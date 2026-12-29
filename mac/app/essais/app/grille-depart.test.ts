@@ -26,12 +26,12 @@ import {
 
 /**
  * La démo, où l'on a coupé la piste des accords et la caisse, comme l'aurait écrite la DS arrêtée sur une scène. Les
- * places sont celles de « projet_t » (source/coeur/projet.h) ; ce que le moteur en relit est vérifié plus bas.
+ * places sont celles de « projet_t » (source/coeur/projet.h), à la version 10 ; ce que le moteur en relit est vérifié plus bas.
  */
 function demoCoupee(nom = 'Démo'): Uint8Array {
   const o = new Uint8Array(readFileSync(FICHIER_DEMO));
   o[468] = 1; // pistes[0].muet
-  o[2599] = 0b010; // batterie.muets : la caisse
+  o[2711] = 0b010; // batterie.muets : la caisse
   const octets = new TextEncoder().encode(nom);
   o.fill(0, 8, 8 + octets.length + 8);
   o.set(octets, 8);
