@@ -4,9 +4,12 @@
 // qui fait avancer les pas, pas l'horloge.
 //
 // Son frère, essais/app/faux-moteur.ts, est un vrai processus qui parle le protocole sur la prise.
+import type { ReponseVersDs } from '../../modele/versDs';
 import type {
   EtatDocument,
   EtatMoteur,
+  EtatVersDs,
+  FinVersDs,
   MessageDeLInterface,
   MessageDuMoteur,
   Pont,
@@ -110,6 +113,8 @@ export class FauxPont implements Pont {
     suivreLeWifi: () => () => undefined,
     recus: () => Promise.resolve({ nom: '', chemin: '', fichiers: [] }),
   };
+  /** Envoyer à la DS (S652) : une carte branchée, une console qui attend, et tout réussit ; un essai y change ce qu'il veut. */
+  readonly versDs = new FauxVersDs();
   aquarium: Pont['aquarium'] = {
     ecouter: () => Promise.resolve({ ecoute: 'non', adresses: [], ecrans: 0, neuf: 0 }),
     dire: () => undefined,
@@ -131,6 +136,67 @@ export class FauxPont implements Pont {
   }
   prete(): void {
     // Personne n'attend.
+  }
+}
+
+/** Le faux envoi vers la DS. Ce que l'essai commande : `changer` (les destinations, l'envoi), `reponse` et `fin` d'avance, ou
+ * `retenir` pour finir un envoi quand il veut. */
+export class FauxVersDs implements NonNullable<Pont['versDs']> {
+  etat: EtatVersDs = {
+    ecoute: 'non',
+    destinations: [
+      { id: 'carte-1', sorte: 'carte', nom: 'NDS' },
+      { id: 'console-1', sorte: 'console', nom: 'Tako' },
+    ],
+    envoi: null,
+  };
+  /** Les demandes préparées, et les envois : ce morceau, vers là. */
+  readonly demandes: string[] = [];
+  readonly envois: (readonly [pret: string, vers: string])[] = [];
+  reponse: ReponseVersDs = { fichier: 'moon', pistes: [null, null, null, null], sons: [], poids: 0, baisse: 0 };
+  /** Un refus de preparer ; null : il réussit. */
+  refus: 'lourd' | 'moteur' | null = null;
+  fin: FinVersDs = { ok: true, fichier: 'moon' };
+  /** Vrai : un envoi attend finir(). */
+  retenir = false;
+  private readonly suites: ((e: EtatVersDs) => void)[] = [];
+  private attend: ((fin: FinVersDs) => void) | null = null;
+
+  changer(e: Partial<EtatVersDs>): void {
+    this.etat = { ...this.etat, ...e };
+    for (const s of this.suites) s(this.etat);
+  }
+  finir(fin: FinVersDs = this.fin): void {
+    this.changer({ envoi: null });
+    this.attend?.(fin);
+    this.attend = null;
+  }
+
+  chercher(oui: boolean): Promise<EtatVersDs> {
+    this.changer({ ecoute: oui ? 'oui' : 'non' });
+    return Promise.resolve(this.etat);
+  }
+  suivre(suite: (etat: EtatVersDs) => void): () => void {
+    return suivre(this.suites, suite);
+  }
+  preparer(demande: string): ReturnType<NonNullable<Pont['versDs']>['preparer']> {
+    this.demandes.push(demande);
+    const { refus } = this;
+    if (refus !== null) return Promise.resolve({ ok: false, raison: refus, detail: '' });
+    return Promise.resolve({ ok: true, pret: `pret-${this.demandes.length}`, reponse: this.reponse, octets: 3632 });
+  }
+  envoyer(pret: string, vers: string): Promise<FinVersDs> {
+    this.envois.push([pret, vers]);
+    const la = this.etat.destinations.find((d) => d.id === vers);
+    if (la === undefined) return Promise.resolve({ ok: false, raison: 'partie', detail: '' });
+    this.changer({ envoi: { vers: la, part: 0 } });
+    return new Promise((ok) => {
+      this.attend = ok;
+      if (!this.retenir) this.finir();
+    });
+  }
+  arreter(): void {
+    this.finir({ ok: false, raison: 'arret', detail: '' });
   }
 }
 
