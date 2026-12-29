@@ -212,6 +212,8 @@
   $effect(() => son.garderUnReglage());
   // Un bras qui change de type oublie son son d'avant.
   $effect(() => suivreLesTypes());
+  // L'écran d'avant l'envoi cherche où envoyer.
+  $effect(() => versLaDs.suivre());
   // REC suit la lecture.
   $effect(() => prise.suivre());
   // Le vrai champ du nom qu'on écrit : caché, il a le clavier ; la toile montre ce qu'il contient.

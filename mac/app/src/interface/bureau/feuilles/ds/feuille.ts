@@ -15,7 +15,6 @@ import {
   coupe,
   couleurDuBras,
   court,
-  ETEINT,
   FAIBLE,
   largeurMot,
   lib,
@@ -34,6 +33,10 @@ const [DROITE, AIR, TETE, PIED] = [300, 40, 44, 44] as const;
 const [NOM, CHOIX] = [26, 92] as const;
 /** Entre deux pertes : la police n'a pas de virgule. */
 const ENTRE = 14;
+/** Le morceau entier, puis l'envoi. */
+const [ENTIER, ENVOI] = [100, 150] as const;
+/** Les pas de son dessin : il paraît, la lettre au bec ; il se pose ; la lettre est à ses pieds. */
+const [PARAIT, TOUCHE, POSE] = [1.5, 8, 16.4] as const;
 
 export const feuille: Lieu = {
   besoins: () => ({ bras: false, droite: false, bas: 0 }),
@@ -48,7 +51,16 @@ export const feuille: Lieu = {
       ...T.places.map((_, k): Zone => ({ nom: `place ${k}`, x: b.x, y: y + k * r, l, h: r, air: [6, 0, 6, 0], dessiner: (X, w, hh) => unePlace(X, w, hh, k) })), // prettier-ignore
       { nom: 'ceux qui restent', x: b.x, y: y + h, l, h: PIED, air: [6, 0, 4, 0], dessiner: ceuxQuiRestent },
       { nom: 'le pigeon', x: xd, y: b.y + 8, l: DROITE, h: 64 * z, dessiner: (X) => lePigeon(X, z) },
-      { nom: 'le morceau entier', x: xd, y: b.y + 8 + 64 * z + 10, l: DROITE, h: b.h - 64 * z - 26, air: [6, 0, 6, 0], dessiner: leMorceau }, // prettier-ignore
+      { nom: 'le morceau entier', x: xd, y: b.y + 8 + 64 * z + 10, l: DROITE, h: ENTIER, air: [6, 0, 6, 0], dessiner: leMorceau }, // prettier-ignore
+      {
+        nom: 'l’envoi',
+        x: xd,
+        y: b.y + 8 + 64 * z + 10 + ENTIER,
+        l: DROITE,
+        h: ENVOI,
+        air: [10, 0, 10, 2],
+        dessiner: lEnvoi,
+      },
     ];
   },
   touche(e) {
@@ -74,7 +86,7 @@ const nomDe = (c: Candidat): string => {
 
 function unePlace(X: Contexte, l: number, h: number, place: number): void {
   const { E } = X;
-  const { projet: p, choix, devient } = versLaDs;
+  const { projet: p, choix, bras } = versLaDs;
   const ici = choix[place] ?? null;
   const teinte = ici === null ? null : teinteDe(ici.tranche);
   const m = Math.min(h * 0.24, 20);
@@ -95,7 +107,7 @@ function unePlace(X: Contexte, l: number, h: number, place: number): void {
 
   // Ce qu'il devient, d'abord ; puis ce qu'il perd.
   const y = m + 14;
-  const [sort, pertes] = motsDe(devient.bras.find((x) => x.tranche === ici.tranche) ?? { tranche: ici.tranche, place: null, sort: 'laisse', pertes: [] }); // prettier-ignore
+  const [sort, pertes] = motsDe(bras.find((x) => x.tranche === ici.tranche) ?? { tranche: ici.tranche, place: null, sort: 'laisse', pertes: [] }); // prettier-ignore
   const w = lib(E, CHOIX, y + 4, sort, { n: BLANC, teinte });
   let u = CHOIX + w;
   let v = y + 4;
@@ -127,28 +139,76 @@ function ceuxQuiRestent(X: Contexte, l: number, h: number): void {
   lib(E, CHOIX, m, coupe(la.map((x) => court(nomDeLaPiste(p, x.tranche), 16)).join('   '), l - CHOIX, 1.5), { n: MOT });
 }
 
-/** Le pigeon attend, la lettre à ses pieds. */
+/** Le pigeon attend, la lettre à ses pieds ; pendant l'envoi il vole avec elle, et la pose quand elle est arrivée. */
 function lePigeon(X: Contexte, z: number): void {
+  const { moment, part, nom } = versLaDs;
+  const vole = moment.quoi === 'part';
   poserUnDessin(
     X,
-    { ecran: 'pigeon', molette: -1, tranche: 0, cle: 'pigeon',
-      // Il vient de se poser.
-      pas: () => 16.4, etat: () => ({ v: [0, 0, 0, 0], nom: court(versLaDs.nom, 12) }) },
+    {
+      ecran: 'pigeon',
+      molette: -1,
+      tranche: 0,
+      cle: 'pigeon',
+      // Il avance avec ce qui est fait, pas avec le temps.
+      pas: () => (vole ? PARAIT + (TOUCHE - PARAIT) * part : POSE),
+      etat: () => ({ v: [0, 0, 0, 0], nom: court(moment.quoi === 'part' ? moment.nom : nom, 12) }),
+    },
     0,
     0,
     z,
     { fige: true, muet: true },
-  ); // prettier-ignore
+  );
+  if (vole) lib(X.E, 0, 57 * z, part >= 1 ? T.range : T.vole(part), { n: BLANC, z: 2 });
 }
 
 function leMorceau(X: Contexte, l: number): void {
   const { E } = X;
-  const { bras, morceau } = versLaDs.devient;
+  const { bras, devient, deplus } = versLaDs;
   const vont = bras.filter((x) => x.place !== null).length;
   mot(E, 0, 4, vont === bras.length ? T.toutes : T.sur(vont, bras.length), { n: BLANC });
   lib(E, 0, 30, T.duMorceau, { n: FAIBLE });
-  const pertes = morceau.map((x): string => T.morceau[x]);
+  const pertes = [...devient.morceau.map((x): string => T.morceau[x]), ...deplus];
   for (const [i, dit] of (pertes.length === 0 ? [T.rien] : pertes).entries())
-    lib(E, 66, 30 + i * 14, coupe(dit, l - 66, 1.5), { n: pertes.length === 0 ? ETEINT + 3 : CLAIR });
-  bouton(X, l - 60, 96, 60, 30, T.annuler, revenir, { a: 'd', z: 2 });
+    lib(E, 66, 30 + i * 14, coupe(dit, l - 66, 1.5), { n: pertes.length === 0 ? MOT : deplus.includes(dit) ? BLANC : CLAIR }); // prettier-ignore
+}
+
+function lEnvoi(X: Contexte, l: number, h: number): void {
+  const { E } = X;
+  const { destinations, destination, ecoute, moment, occupe, deplus, lourd } = versLaDs;
+  lib(E, 0, 8, T.vers, { n: FAIBLE });
+  if (destinations.length === 0) {
+    lib(E, 30, 8, T.personneLa, { n: CLAIR });
+    lib(E, 0, 26, coupe(ecoute === 'refuse' || ecoute === 'pris' ? T.sansWifi[ecoute] : T.comment, l, 1.25), { n: FAIBLE, z: 1.25 }); // prettier-ignore
+  } else {
+    let x = 30;
+    let y = 0;
+    for (const d of destinations.slice(0, 6)) {
+      const nom = coupe(court(d.nom, 24), l - 40, 1.5);
+      const w = largeurMot(nom, 1.5) + 18;
+      if (x + w > l + 9) [x, y] = [30, y + 26];
+      bouton(X, x - 9, y, w, 24, nom, occupe ? null : () => versLaDs.viser(d.id), { la: d.id === destination?.id, n: MOT, nom: `vers ${d.nom}` }); // prettier-ignore
+      x += w;
+    }
+  }
+
+  const dit =
+    moment.quoi === 'prepare'
+      ? T.prepare
+      : moment.quoi === 'fini'
+        ? T.arrive(court(moment.fichier.replaceAll('_', ' '), 24), court(moment.vers, 16))
+        : moment.quoi === 'rate'
+          ? T.rate[moment.raison]
+          : lourd
+            ? T.lourd
+            : '';
+  if (dit !== '') lib(E, 0, h - 52, coupe(dit, l, 1.5), { n: BLANC });
+  if (moment.quoi === 'part')
+    bouton(X, 0, h - 34, 60, 30, T.arreter, () => versLaDs.arreter(), { z: 2, n: BLANC, a: 'g' }); // prettier-ignore
+  else {
+    const peut = destination !== null && !occupe && !lourd && versLaDs.bras.some((x) => x.place !== null);
+    const mot_ = deplus.length > 0 ? T.partQuandMeme : T.part;
+    bouton(X, 0, h - 34, largeurMot(mot_, 2) + 10, 30, mot_, peut ? () => void versLaDs.envoyer() : null, { z: 2, n: BLANC, a: 'g', nom: 'SEND' }); // prettier-ignore
+  }
+  bouton(X, l - 60, h - 34, 60, 30, T.annuler, revenir, { a: 'd', z: 2 });
 }

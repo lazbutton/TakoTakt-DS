@@ -22,6 +22,7 @@ import {
   motsDe,
   resumer,
 } from '../../src/interface/bureau/ds/devenir';
+import { apresLeMoteur, nouvelles } from '../../src/interface/bureau/ds/envoi';
 import { ailleurs } from '../../src/interface/bureau/sound/greffons/loi';
 import { GREFFONS } from '../../src/interface/textes/bureau-greffons';
 import { VERS_LA_DS as T } from '../../src/interface/textes/bureau-ds';
@@ -131,5 +132,25 @@ describe('ce qu’on en dit', () => {
       T.toutes,
       T.toutes,
     ]);
+  });
+});
+
+describe('ce que le moteur en a fait', () => {
+  const proche = { tranche: 1, place: 1, sort: 'proche', pertes: [] } as const;
+  const avec = (timbre: number) => ({ pistes: [null, { ecart: 3, timbre }] });
+  it('un son trouvé à moins d’un décibel est le même ; plus loin, il reste « SIMPLER »', () => {
+    expect(apresLeMoteur(proche, null).sort).toBe('proche');
+    expect(apresLeMoteur(proche, avec(0.9)).sort).toBe('tel_quel');
+    expect(apresLeMoteur(proche, avec(1)).sort).toBe('proche');
+    expect(apresLeMoteur(proche, {}).sort).toBe('proche');
+    // Ce qui se perd pour une autre raison ne s'efface pas.
+    expect(apresLeMoteur({ ...proche, sort: 'sans_effets' }, avec(0)).sort).toBe('sans_effets');
+  });
+  it('ce qu’on n’avait pas dit se dit ; sinon rien', () => {
+    expect(nouvelles({ fichier: 'moon', pistes: [null, { ecart: 0 }], sons: [], poids: 0, baisse: 0, corrige: 0 })).toEqual([]); // prettier-ignore
+    expect(nouvelles({ baisse: 0.4 })).toEqual([]);
+    expect(nouvelles({ baisse: 1.6, corrige: 1 })).toEqual(['QUIETER BY 2 DB', T.nouvelles.corrige]);
+    const futs = { pistes: [], futs: [null, { cran: 2 }, { demi_tons: 1 }] };
+    expect(nouvelles(futs)).toEqual([T.nouvelles.allege, T.nouvelles.desaccorde]);
   });
 });

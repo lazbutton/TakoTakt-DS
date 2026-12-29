@@ -1,5 +1,6 @@
 // Les trois appareils, et l'écran d'avant l'envoi à la DS (S653), en capitales. Ce qui se perd se dit en trois mots au plus.
 import type { PerteDuMorceau, PerteDUnBras, SortDsDUnBras } from '../../modele';
+import type { RaisonVersDs } from '../../pont/api';
 
 export const VERS_LA_DS = {
   appareils: { ds: 'DS', telephone: 'PHONE', mac: 'MAC' },
@@ -62,4 +63,36 @@ export const VERS_LA_DS = {
     nom: 'SHORTER NAMES',
   } satisfies Record<PerteDuMorceau, string>,
   rien: 'NOTHING LOST',
+
+  // --- L'envoi
+  vers: 'TO',
+  /** Aucune carte, aucune DS qui attend. */
+  personneLa: 'NO DS HERE YET',
+  comment: 'ITS CARD IN THIS MAC, OR THE DS WAITING BY WI-FI',
+  sansWifi: { refuse: 'WI-FI IS CLOSED TO THIS APP', pris: 'ANOTHER APP TAKES THE WI-FI' },
+  part: 'SEND',
+  partQuandMeme: 'SEND ANYWAY',
+  prepare: 'GETTING IT READY',
+  arreter: 'STOP',
+  vole: (part: number): string => `${Math.round(part * 100)} %`,
+  range: 'PUTTING IT AWAY',
+  /** Ce que le moteur a trouvé en l'écrivant. */
+  nouvelles: {
+    baisse: (db: number): string => `QUIETER BY ${Math.round(db)} DB`,
+    allege: 'LIGHTER SAMPLES',
+    desaccorde: 'A SOUND OUT OF TUNE',
+    corrige: 'THE DS CHANGED IT',
+  },
+  arrive: (fichier: string, vers: string): string => `${fichier} IS ON ${vers}`,
+  lourd: 'TOO HEAVY, LEAVE A TRACK OUT',
+  rate: {
+    partie: 'THE DS IS GONE',
+    pleine: 'NO ROOM ON THE CARD',
+    protegee: 'THE CARD IS LOCKED',
+    refuse: 'THIS DS CANNOT READ IT',
+    arret: 'STOPPED',
+    occupe: 'ANOTHER SONG IS ON ITS WAY',
+    oublie: 'NOT SENT, TRY AGAIN',
+    moteur: 'NOT SENT',
+  } satisfies Record<RaisonVersDs, string>,
 } as const;

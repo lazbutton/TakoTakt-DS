@@ -11,6 +11,7 @@ import { projetDuStyle } from '../../../feuilles/depart/styles';
 import { COQUE } from '../../../textes/coque';
 import { ETABLI_SONG } from '../../../textes/etabli-song';
 import type { Presence } from '../../appareils';
+import { envoyes } from '../../ds/registre.svelte';
 import { resumer, type Resume } from '../../ds/devenir';
 import { bureau } from '../../etat.svelte';
 import { versLaDs } from '../ds/etat.svelte';
@@ -24,7 +25,11 @@ export const DEPARTS: readonly { readonly nom: string; readonly style: Style | n
 ];
 
 /** Ce qu'on sait d'un morceau sans l'ouvrir ; null : pas encore lu ; « illisible » : il ne s'ouvrira pas. */
-type Lu = Omit<Pochette, 'nom'> & { readonly ailleurs: Resume };
+type Lu = Omit<Pochette, 'nom'> & {
+  readonly ailleurs: Resume;
+  /** Son état, tel que son fichier le dit ; null : pas encore écrit. */
+  readonly marque: string | null;
+};
 export interface Ligne {
   /** Son fichier ; null : le morceau ouvert, qui n'en a pas encore. */
   readonly chemin: string | null;
@@ -35,7 +40,7 @@ export interface Ligne {
   readonly lu: Lu | 'illisible' | null;
 }
 const cleDe = (m: MorceauDuDossier): string => `${m.chemin} ${m.modifie}`;
-const decrire = (p: Parameters<typeof pochetteDe>[0]): Lu => ({ ...pochetteDe(p), ailleurs: resumer(p) });
+const decrire = (p: Projet, marque: string | null): Lu => ({ ...pochetteDe(p), ailleurs: resumer(p), marque });
 
 export class Chansons {
   private morceaux = $state.raw<readonly MorceauDuDossier[]>([]);
@@ -61,7 +66,13 @@ export class Chansons {
   readonly liste = $derived.by((): readonly Ligne[] => {
     const la = atelier.fichier?.chemin ?? null;
     const sien = this.morceaux.find((m) => m.chemin === la) ?? null;
-    const ouvert: Ligne = { chemin: la, nom: atelier.titre, ouvert: true, m: sien, lu: decrire(atelier.projet) };
+    const ouvert: Ligne = {
+      chemin: la,
+      nom: atelier.titre,
+      ouvert: true,
+      m: sien,
+      lu: decrire(atelier.projet, atelier.modifie ? null : (atelier.fichier?.marque ?? null)),
+    };
     const autres = this.morceaux
       .filter((m) => m.chemin !== la)
       .map((m): Ligne => ({ chemin: m.chemin, nom: m.nom, ouvert: false, m, lu: this.lus[cleDe(m)] ?? null }));
@@ -76,12 +87,15 @@ export class Chansons {
   readonly ici = $derived.by((): Ligne => this.liste[this.rang] ?? (this.liste[0] as Ligne));
 
   /** Où en est ce morceau sur chaque appareil. L'iPhone lit le même dossier : ce qui est dans iCloud Drive y est, quand son app
-   * sait l'ouvrir. La DS : ce qu'on en sait d'ici, un morceau qui en vient. */
+   * sait l'ouvrir. La DS : ce qu'on en sait d'ici. On le lui a
+   * envoyé, tel qu'il est ou avant de le changer ; ou il en vient, et elle a celui d'où il est parti. */
   presence(l: Ligne): { readonly ds: Presence; readonly telephone: Presence; readonly mac: Presence } {
     const lu = l.lu === null || l.lu === 'illisible' ? null : l.lu.ailleurs;
     const commun = this.ou?.sorte === 'icloud' && l.m?.dedans === true;
+    const envoye = envoyes.de(l.chemin);
+    const marque = l.lu === null || l.lu === 'illisible' ? null : l.lu.marque;
     return {
-      ds: lu?.deLaDs === true ? 'autre' : 'non',
+      ds: envoye === null ? (lu?.deLaDs === true ? 'autre' : 'non') : envoye.marque === marque ? 'la' : 'autre',
       telephone: !commun ? 'non' : lu?.telephone.ouvre === false || l.lu === 'illisible' ? 'autre' : 'la',
       mac: l.m?.la === false ? 'autre' : 'la',
     };
@@ -144,7 +158,7 @@ export class Chansons {
       if (tour !== this.tour) return;
       let dit: Lu | 'illisible' = 'illisible';
       try {
-        if (lu.ok) dit = decrire(lireProjet(lu.texte));
+        if (lu.ok) dit = decrire(lireProjet(lu.texte), lu.marque ?? null);
       } catch (e) {
         console.warn(`${m.nom} : ${String(e)}`);
       }
@@ -208,10 +222,18 @@ export class Chansons {
   }
   private nommer(l: Ligne, nom: string): Promise<void> {
     return this.unSeul(async () => {
-      if (l.ouvert) return void (await atelier.renommer(nom));
+      const avant = l.chemin;
+      if (l.ouvert) {
+        await atelier.renommer(nom);
+        const apres = atelier.fichier?.chemin;
+        if (avant !== null && apres !== undefined) envoyes.suivre(avant, apres);
+        return;
+      }
       const r = await window.atelier.dossier?.renommer(l.chemin ?? '', nom);
       if (r?.ok === false) return this.rater(r.raison);
-      if (r?.ok === true) this.voulu = r.chemin;
+      if (r?.ok !== true) return;
+      if (avant !== null) envoyes.suivre(avant, r.chemin);
+      this.voulu = r.chemin;
     });
   }
   /** Une copie, à côté ; on reste où l'on est. Le morceau ouvert s'écrit d'abord : ce qu'on copie est ce qu'on entend. */
