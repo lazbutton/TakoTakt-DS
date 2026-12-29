@@ -10,9 +10,9 @@ Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code e
 |---|---|---|---|
 | **TakoTakt DS** | La ROM : synthé, accords, séquenceur, Live | `source/` ; sa nouvelle interface, `pieuvre/` | `roms-1264` |
 | **TakoTakt Lab** | La ROM qui fabrique les sons : synthé, prises, neuf types de sampling | `labo/` | `roms-1264` |
-| **App iPhone** | Les deux jeux, natifs | `ios/` | `iphone-1264` |
+| **App iPhone** | Les deux jeux, natifs | `ios/` | `iphone-1424` |
 | **App iPad mini 1** | Les deux jeux, en pixels, pour iOS 9 | `ipad/` | installée à la main, le 25 décembre 2026 |
-| **Version 3DS** | TakoTakt DS, natif | `3ds/` | `3ds-1264` |
+| **Version 3DS** | TakoTakt DS, natif | `3ds/` | `3ds-1424` |
 | **La box** | Un vieil Android : point d'accès, écran de scène, boîte noire | `box/` | à réinstaller : elle date du miroir 1 |
 | **TakoTakt Atelier** | L'app Mac : moteur C++, Compo et Live, plugins | `mac/` | installée à la main, le 27 décembre 2026 |
 | **Aquarium** | L'écran de l'Atelier sur un iPad mini 2 | `mac/ipad/`, `mac/app/src/aquarium/` | installée à la main, le 27 décembre 2026 |
@@ -21,9 +21,9 @@ Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code e
 | **Le Pupitre autonome** | Le même, avec un Raspberry Pi 5 : le moteur de l'Atelier sans ordinateur | hors de git | des plans |
 | **TakoTakt**, la première app Mac | Studio sur le moteur SuperSonic | `../TakoTakt`, un autre dépôt | à l'arrêt depuis le 16 décembre 2026 |
 
-Tout ce qui est dans ce dépôt vit sur **`main`, le tronc**, depuis le 27 décembre 2026 : `atelier`, l'app de l'iPad mini 1, iCloud et le passage d'un jeu à l'autre y sont réunis. L'app iPhone, la version 3DS et les ROM publiées en viennent, du même commit (1264), et la R4 de l'utilisateur les a gardées, à côté de la nouvelle.
+Tout ce qui est dans ce dépôt vit sur **`main`, le tronc**, depuis le 27 décembre 2026 : `atelier`, l'app de l'iPad mini 1, iCloud et le passage d'un jeu à l'autre y sont réunis. L'app iPhone et la version 3DS publiées en viennent, du même commit (1424, le 29 décembre) ; les ROM publiées sont d'avant (1264), et la R4 de l'utilisateur les a gardées, à côté de la nouvelle.
 
-**`main` est en avance sur ce qui est publié** : depuis le 28 décembre 2026, la nouvelle page Son (un son passe de 40 à 68 réglages) y monte le `.sds` en version 10, le `.son` en 3 et le miroir en 4. **La ROM de la DS a depuis sa propre interface**, dans `pieuvre/` (`make -C pieuvre` ; l'app iPhone la prend aussi depuis le 29 décembre, tracée à sa définition ; celle de `source/ds/ui.c` reste à l'iPad, à la 3DS et à la ROM de la racine). L'app iPhone est publiée ainsi le 29 décembre, seule, à la demande de l'utilisateur ; les ROM, la 3DS, la box et l'Atelier publiés sont encore d'avant : ils ne se lisent pas avec elle ; la nouvelle ROM et le Lab du même code sont sur la R4 de l'utilisateur depuis le 28 décembre 2026, les ROM 1264 à côté, en `…-avant.nds` (`pieuvre/outils/carte.sh`). À choisir avant de publier : laquelle des deux ROM `outils/publier_roms.sh` prend. La prochaine publication est donc un ensemble (les ROM, l'iPhone, la 3DS, la box, l'Atelier) : une ROM ou un Atelier d'avant n'ouvre pas un morceau en version 10, et la box ne se réinstalle pas seule.
+**Les ROM, la box et l'Atelier publiés sont en retard sur `main`** : depuis le 28 décembre 2026, la nouvelle page Son (un son passe de 40 à 68 réglages) y monte le `.sds` en version 10, le `.son` en 3 et le miroir en 4. **La ROM de la DS a depuis sa propre interface**, dans `pieuvre/` (`make -C pieuvre` ; l'app iPhone la prend aussi depuis le 29 décembre, tracée à sa définition ; celle de `source/ds/ui.c` reste à l'iPad, à la 3DS et à la ROM de la racine). L'app iPhone et la 3DS sont publiées ainsi le 29 décembre (1424), à la demande de l'utilisateur ; les ROM (1264), la box et l'Atelier publiés sont encore d'avant : ils ne se lisent pas avec elles ; la nouvelle ROM et le Lab du même code sont sur la R4 de l'utilisateur depuis le 28 décembre 2026, les ROM 1264 à côté, en `…-avant.nds` (`pieuvre/outils/carte.sh`). À choisir avant de publier : laquelle des deux ROM `outils/publier_roms.sh` prend. La prochaine publication est donc un ensemble (les ROM, l'iPhone, la 3DS, la box, l'Atelier) : une ROM ou un Atelier d'avant n'ouvre pas un morceau en version 10, et la box ne se réinstalle pas seule.
 
 ## En chantier
 
