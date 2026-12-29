@@ -41,7 +41,16 @@ class Greffes {
     this.touchees.set(cle, l);
   }
 
-  /** On vient de tourner un bouton dans sa fenêtre. */
+  /** Ce bouton n'est pas dans les huit, et n'a pas où aller. */
+  sansPlace(tranche: number, rang: number, bouton: number): boolean {
+    const tenus = effetDe(atelier.projet, tranche, rang)?.plugin?.boutons ?? [];
+    return !tenus.some((b) => b?.bouton === bouton) && this.placeDe(tranche, rang, { bouton }) === null;
+  }
+  private placeDe(tranche: number, rang: number, b: { readonly bouton: number }): number | null {
+    return placePour(atelier.projet, tranche, rang, b, this.touchees.get(cleDe(tranche, rang)) ?? []);
+  }
+
+  /** On vient de tourner un bouton dans sa fenêtre : SOUND le montre, ou REC l'écrit (../../rec/prise.svelte.ts). */
   async suivre(tranche: number, rang: number): Promise<void> {
     const b = atelier.plugins.touche(tranche, rang);
     if (b === undefined || this.vus.has(b)) return;
@@ -49,7 +58,7 @@ class Greffes {
     if (b.place !== null) return this.toucher(tranche, rang, b.place);
     // Le moteur en dit trente par seconde tant qu'on tourne : le premier suffit.
     if (this.enRoute || atelier.essai !== null) return;
-    const place = placePour(atelier.projet, tranche, rang, b, this.touchees.get(cleDe(tranche, rang)) ?? []);
+    const place = this.placeDe(tranche, rang, b);
     if (place === null) return;
     this.enRoute = true;
     try {

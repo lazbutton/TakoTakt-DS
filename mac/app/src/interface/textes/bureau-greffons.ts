@@ -13,6 +13,8 @@ export const GREFFONS = {
   /** Une place que rien ne tient encore : tourner un bouton dans sa fenêtre l'y met. */
   place: (n: number): string => `KNOB ${n}`,
   libre: '-',
+  /** Pendant REC, un neuvième bouton que rien ne laisse entrer. Un dessin l'écrit : les capitales viennent de lui. */
+  pleines: 'Eight knobs at most',
   oui: 'ON',
   non: 'OFF',
   appareils: { mac: 'MAC', telephone: 'PHONE', ds: 'DS' },

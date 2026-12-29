@@ -33,6 +33,7 @@ Le lieu SOUND (`../lieux/sound/lieu.ts` ne fait que ranger les zones). De la lig
 | `etat.svelte.ts` | ce qui se fait tout seul : demander la liste, ouvrir la fenêtre de celui qu'on pose, faire venir le bouton qu'on tourne |
 
 - **Le bouton qu'on tourne dans sa fenêtre vient dans les huit**, tant que SOUND montre ce plugin : à la première place libre, sinon à celle qu'on a touchée il y a le plus longtemps. Une place que quelque chose mène (un LFO, une macro, un pas) ne cède jamais. Ce qui part reste réglé où il est, dans le plugin.
+- **Pendant REC**, il y vient où que l'on soit dans l'app, et s'écrit pas après pas (`../LISEZMOI.md`, « REC »).
 - **Une place vide** se montre éteinte (KNOB 3) et ne se touche pas.
 - **La valeur s'écrit comme le plugin l'écrit** (`enClair`), redemandée quand elle change ; d'ici là, en centièmes. Un bouton à douze crans au plus avance de l'un à l'autre.
 - **Il manque, ou le moteur l'a écarté** : la ligne MAC le dit, et SCAN AGAIN prend la place d'OPEN WINDOW. Rien ne s'en perd.

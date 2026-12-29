@@ -261,6 +261,7 @@ describe('une prise', () => {
 describe('des gestes au hasard, REC allumé', () => {
   it('quatre mille, sans erreur ; et tout défaire rend le morceau de départ', async () => {
     const b = await ouvrirLeBureau('bureau-rec-hasard');
+    await b.app.page('void (window.resteIci = true)');
     const de = await morceau(b);
     const graine = Number(process.env['BUREAU_GRAINE'] ?? 81);
     for (let i = 0; i < 2; i++) {

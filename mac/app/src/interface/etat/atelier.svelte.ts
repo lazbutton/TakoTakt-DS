@@ -219,6 +219,8 @@ export class Atelier {
   /** L'export en cours est celui des pistes. */
   private enPistes = false;
 
+  /** Les gestes faits chez un plugin pendant la dernière prise. */
+  private readonly gestesDePrise = new Set<number>(); // eslint-disable-line svelte/prefer-svelte-reactivity
   /** Une prise ouverte (ouvrirUnePrise) : ce qui se fait d'ici sa fin n'est qu'une annulation. */
   private prise: (Prise & { readonly nom: string }) | null = null;
   private nbPrises = 0;
@@ -238,8 +240,13 @@ export class Atelier {
       leNotre: () => this.ecoute === null && this.essaiTenu === null,
       envoyer: (x) => magasin.envoyer(x),
       faire: (o, geste) => {
-        if (geste !== null) this.h.faire(o, this.prise?.nom ?? `geste ${geste}`);
-        else if (o.op === 'garder_etat') this.h.completer(o);
+        // Un état relu une fois la prise fermée, d'un geste qu'elle a eu : il en est, « défaire » n'en compte pas un de plus.
+        const deLaPrise = geste !== null && this.prise === null && this.gestesDePrise.has(geste);
+        if (geste !== null && !(deLaPrise && o.op === 'garder_etat')) {
+          if (this.prise !== null) this.gestesDePrise.add(geste);
+          this.prise?.avantDeFaire(o, geste);
+          this.h.faire(o, this.prise?.nom ?? `geste ${geste}`);
+        } else if (o.op === 'garder_etat') this.h.completer(o);
         this.suivre();
       },
       operer: (o) => this.faire(o),
@@ -375,6 +382,7 @@ export class Atelier {
    */
   ouvrirUnePrise(p: Prise): () => void {
     const moi = { ...p, nom: `prise ${++this.nbPrises}` };
+    this.gestesDePrise.clear();
     this.prise = moi;
     return () => {
       if (this.prise !== moi) return;
