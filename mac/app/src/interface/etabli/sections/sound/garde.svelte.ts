@@ -4,9 +4,13 @@
 // Rien ne s'en écrit dans le morceau, et rien ne s'annule : c'est un repère. Il est noté par piste et par origine du son :
 // annuler le choix d'un son retrouve le repère du son d'avant. À l'ouverture d'un morceau (rien à défaire ni à refaire),
 // le repère de chaque piste est son son tel qu'il s'ouvre.
+//
+// Une piste qui change de type (la main, une annulation, un kit devenu une boucle) n'a plus de son d'avant : celui d'un
+// instrument ne va pas à un kit, ni l'inverse. Son repère repart de là. Deux sons sans origine ont la même clé : un kit posé
+// où était un instrument ôté ne doit donc pas non plus prendre le sien.
 import { untrack } from 'svelte';
 
-import { aUnKit, lesPistes, sorteDe, type Operation, type Projet } from '../../../../modele';
+import { aUnKit, estUneBoucle, lesPistes, sorteDe, type Operation, type Projet } from '../../../../modele';
 import type { Entree } from '../../../ecrans/sonotheque/catalogue';
 import { operationCharger } from '../../../ecrans/sonotheque/charger';
 import { sonotheque } from '../../../ecrans/sonotheque/sonotheque.svelte';
@@ -17,6 +21,9 @@ import { autreSon, touchee, type IdEtape } from './etapes';
 
 /** La piste et l'origine de son son. */
 const cleDe = (p: Projet, tranche: number): string => `${tranche} ${p.pistes[tranche]?.son.origine ?? ''}`;
+/** Ce qu'est cette piste : une sorte du modèle, ou une boucle ; null : elle n'est pas là. */
+const typeDe = (p: Projet, tranche: number): string | null =>
+  estUneBoucle(p, tranche) ? 'boucle' : sorteDe(p, tranche);
 /** Ce qu'on en prend : le son, ou sa version poussée quand on l'a choisie. */
 const idDe = (e: Entree): string => (sonotheque.estPousse(e) ? (e.pousse?.id ?? e.son.id) : e.son.id);
 /** Ce que dure la note qui fait entendre un son à l'arrêt, en ms. */
@@ -31,17 +38,18 @@ export class LeSonDAvant {
   /** On tient COMPARE. */
   compare = $state(false);
 
-  /** Note le repère des pistes qui n'en ont pas ; « neuf » : le morceau vient de s'ouvrir, tous se reprennent. */
+  /** Note le repère des pistes qui n'en ont pas, ou qui ont changé de type ; « neuf » : le morceau vient de s'ouvrir, tous se reprennent. */
   suivre(p: Projet, neuf: boolean): void {
     const avant = neuf ? {} : this.reperes;
     const plus = lesPistes(p)
-      .map((x) => cleDe(p, x.tranche))
-      .filter((cle) => avant[cle] === undefined);
+      .filter(({ tranche }) => neuf || this.de(p, tranche) === null)
+      .map(({ tranche }) => cleDe(p, tranche));
     if (neuf || plus.length > 0) this.reperes = { ...avant, ...Object.fromEntries(plus.map((cle) => [cle, p])) };
   }
-  /** Le morceau où cette piste avait encore le son d'avant ; null : on ne le connaît pas. */
+  /** Le morceau où cette piste avait encore le son d'avant ; null : on ne le connaît pas, ou elle était d'un autre type. */
   de(p: Projet, tranche: number): Projet | null {
-    return this.reperes[cleDe(p, tranche)] ?? null;
+    const repere = this.reperes[cleDe(p, tranche)];
+    return repere === undefined || typeDe(repere, tranche) !== typeDe(p, tranche) ? null : repere;
   }
   /** Le son que la piste a maintenant devient son repère, ou celui de ce morceau-là. */
   noter(tranche: number, repere: Projet = atelier.projet): void {
@@ -90,7 +98,8 @@ export class LeSonDAvant {
     if (atelier.essai !== null) void atelier.enSourdine(atelier.piste, () => atelier.finirEssai());
   }
 
-  /** COMPARE, tant qu'on le tient : le son d'avant s'entend, et tous les écrans le montrent. */
+  /** COMPARE, tant qu'on le tient : le son d'avant s'entend, et tous les écrans le montrent. Tout se juge au moment
+   * d'essayer : pendant que la piste se tait, on a pu la quitter, l'ôter, en faire un kit. */
   comparer(oui: boolean): void {
     if (this.compare === oui) return;
     this.compare = oui;
@@ -99,11 +108,12 @@ export class LeSonDAvant {
     const tranche = atelier.piste;
     void atelier
       .enSourdine(tranche, () => {
+        if (tour !== this.tour || atelier.piste !== tranche) return;
         const o = this.leSonDAvant(tranche);
-        if (o !== null && tour === this.tour) atelier.essayer(o);
+        if (o !== null) atelier.essayer(o);
       })
       .then(() => {
-        if (tour === this.tour) this.entendre(tranche);
+        if (tour === this.tour && atelier.essai !== null) this.entendre(tranche);
       });
   }
   /** KEEP : le son qu'on s'est fait entre dans « My sounds », et c'est désormais lui, le son d'avant. */
@@ -162,6 +172,7 @@ export class LeSonDAvant {
   /** L'opération qui rend à cette piste le son d'avant ; null : on ne le connaît pas. */
   private leSonDAvant(tranche: number): Operation | null {
     const p = atelier.projet;
+    if (p.pistes[tranche] === undefined) return null;
     const repere = this.de(p, tranche);
     const avant = repere?.pistes[tranche];
     if (repere === null || avant === undefined) return null;

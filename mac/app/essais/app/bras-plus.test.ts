@@ -87,6 +87,100 @@ describe('le reste d’un bras', () => {
     expect(plaintes(b)).toEqual([]);
   });
 
+  it('TYPE, puis COMPARE : un bras changé de type n’a plus de son d’avant, dans les deux sens et en boucle', async () => {
+    const b = await ouvrirLesBras('plus-type', IPHONES.pro);
+    await ouvrir(b, BASSE);
+    const [bras, tranche] = [await b.page<number>(`${A}.placeDe(${BASSE})`), `${A}.piste`];
+    const mots = async (): Promise<string[]> => (await b.cibles()).map((q) => q.nom);
+    const comparer = async (): Promise<void> => {
+      expect(await mots()).toContain('COMPARE');
+      const q = await b.ou('COMPARE');
+      await b.doigts('touchStart', [[q.mx, q.my]]);
+      await b.attendre('le son d’avant', `${A}.essai !== null`);
+      await b.doigts('touchEnd', []);
+      await b.attendre('rendu', `${A}.essai === null`);
+    };
+    await b.toucher('VARY');
+    await b.attendre('une variante', `${A}.modifie`);
+    await comparer();
+    for (const type of ['batterie', 'melodie'] as const) {
+      await b.toucher('BACK');
+      await b.toucher(`type ${type}`);
+      await b.attendre(`un bras ${type}`, `${A}.estUnKit(${tranche}) === ${type === 'batterie'}`);
+      await b.toucher('MORE');
+      // Rien n'a encore changé depuis qu'il est de ce type : rien à comparer.
+      expect([type, await b.page(`${A}.placeDe(${tranche})`), (await mots()).includes('COMPARE')]).toEqual([type, bras, false]); // prettier-ignore
+      const avant = await b.page<string>(`JSON.stringify(${A}.projet.pistes[${tranche}].son)`);
+      await b.toucher('VARY');
+      await b.attendre('une variante', `JSON.stringify(${A}.projet.pistes[${tranche}].son) !== ${s(avant)}`);
+      await comparer();
+    }
+    // Défait jusqu'à l'instrument du début, un geste à la fois : jamais une erreur, COMPARE tenu ou non.
+    for (let i = 0; i < 5; i++) {
+      await b.toucher('défaire');
+      if ((await mots()).includes('COMPARE')) await comparer();
+    }
+    // Une boucle n'a pas de son d'avant ; redevenue instrument, elle en retrouve un.
+    await b.toucher('BACK');
+    await b.toucher('lecture');
+    await b.attendre('trois mesures', `${ETAT}.magasin.position?.pas_morceau > 50`, 30_000);
+    await b.toucher('type boucle');
+    await b.attendre('la boucle', `${A}.projet.pistes[${tranche}]?.futs[0]?.echantillon !== undefined`, 30_000);
+    if ((await b.page(`${ETAT}.bras.feuille`)) !== 'type') await b.toucher(`type du bras ${bras}`);
+    await b.toucher('MORE');
+    expect(await mots()).not.toContain('COMPARE');
+    await b.toucher('BACK');
+    await b.toucher('type melodie');
+    await b.attendre('un instrument', `!${A}.estUnKit(${tranche})`);
+    await b.toucher('MORE');
+    if ((await mots()).includes('COMPARE')) await comparer();
+    await b.toucher('VARY');
+    await b.attendre('une variante', `${ETAT}.ecran.cibles.some((q) => q.nom === 'COMPARE')`);
+    await comparer();
+    expect(plaintes(b)).toEqual([]);
+  });
+
+  it('un kit à la place d’un instrument ôté : COMPARE ne lui donne pas le son d’un autre', async () => {
+    const b = await ouvrirLesBras('plus-copies', IPHONES.pro);
+    /** La feuille TYPE du bras choisi, posée : ses mots ne bougent plus. */
+    const type = async (): Promise<void> => {
+      await b.page(`(() => { const { bras } = ${ETAT}; bras.fermer(); bras.ouvrir('type'); })()`);
+      await b.image();
+    };
+    const copier = async (tranche: number): Promise<number> => {
+      await b.page(
+        `(() => { const { bras } = ${ETAT}; bras.fermer(); bras.choisir(${tranche}); bras.ouvrir('type'); })()`,
+      );
+      await b.image();
+      const n = await b.page<number>(`${A}.places.length`);
+      await b.toucher('COPY');
+      await b.attendre('la copie', `${A}.places.length === ${n + 1}`);
+      return b.page<number>(`${A}.piste`);
+    };
+    // Deux sons repris de la DS n'ont pas de nom : rien ne distingue leur origine.
+    const basse = await copier(BASSE);
+    await type();
+    await b.toucher('REMOVE');
+    await b.attendre('ôtée', `!${A}.places.includes(${basse})`);
+    const kit = await copier(BATTERIE);
+    expect([kit, await b.page(`${A}.estUnKit(${kit})`)]).toEqual([basse, true]);
+    expect(await b.page(`${A}.projet.pistes[${kit}].son.origine`)).toBe(await b.page(`${A}.projet.pistes[${BASSE}].son.origine`)); // prettier-ignore
+    await type();
+    await b.toucher('MORE');
+    expect((await b.cibles()).map((q) => q.nom)).not.toContain('COMPARE');
+    // Retouché, le sien se compare au sien.
+    const accord = { tranche: kit, rang: 0, id: 'fut_corps.accord' } as const;
+    const avant = await b.valeur(accord);
+    await b.page(`${A}.regler(${s(accord)}, ${avant + 9})`);
+    await b.image();
+    const q = await b.ou('COMPARE');
+    await b.doigts('touchStart', [[q.mx, q.my]]);
+    await b.attendre('le son d’avant', `${A}.essai?.pistes[${kit}].futs[0].reglages['fut_corps.accord'] === ${avant}`);
+    await b.doigts('touchEnd', []);
+    await b.attendre('rendu', `${A}.essai === null`);
+    expect(plaintes(b)).toEqual([]);
+  });
+
   it('un seul fût : son niveau s’entend, un « défaire » le rend', async () => {
     const b = await ouvrirLesBras('plus-fut', IPHONES.pro);
     await ouvrir(b, BATTERIE);
