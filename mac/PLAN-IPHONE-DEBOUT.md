@@ -6,8 +6,8 @@ L'interface à la pieuvre, tenue d'une main, sur le moteur de l'Atelier. 19 fich
 
 - **La vague 0 est faite** (S500, S501, S502, S510, S512), installée le 28 décembre sur le « Oui, installe-la » de l'utilisateur. Son avis au doigt : « Bien, continue ».
 - **La vague 1 est faite** (S511, S513, S520 à S523), installée le même soir : STEPS, la grille, IDEA, CHORDS, REC.
-- **La vague 2 est faite** (S530 à S534 ; trois sessions, une nuit), fusionnée dans la branche du pilote sur son « Oui, installe-la » : SCENES, LOOP, TOUCH, MIX, VIEW, le téléphone couché. Le moteur a reçu un message de plus que prévu, pour lancer ou taire un seul bras à la mesure (`piste_case`, 51001).
-- **Reste** : la fin (S540, S541, S550), sur son mot.
+- **La vague 2 est faite** (S530 à S534 ; trois sessions, une nuit), fusionnée dans la branche du pilote sur son « Oui, installe-la » et installée le 29 : SCENES, LOOP, TOUCH, MIX, VIEW, le téléphone couché. Son avis : « c'est super ». Le moteur a reçu un message de plus que prévu, pour lancer ou taire un seul bras à la mesure (`piste_case`, 51001).
+- **La fin est lancée** le 29 décembre (« c'est super fini tout ! ») : S540 et S541 de front, le moteur qui se vérifie en entier (fuzz, sanitaires, charge), puis S550. L'établi ne quittera l'iPhone que si rien ne s'y perd : S540 en fait la liste, l'utilisateur tranche.
 - **Repassé par le pilote, tout réuni** : les types ; 1 218 essais sans fenêtre ; du moteur, les cases, les variations, la boucle, les scènes, le séquenceur, le live, les kits et le moteur embarqué ; devant le vrai moteur, les onze fichiers de l'iPhone debout, le Live du Mac et trois voisins ; dans le simulateur, les trois lancements, les marges et la coque. À 0 échec. La démo rend les mêmes octets qu'avant la vague 0. Pas repassées : les suites entières, le fuzz.
 - **Ce qui a été tranché en route** :
   - Une lettre lancée en jouant ne s'écrit pas au morceau ; une lettre touchée à l'arrêt, si. KEEP, dans SCENES, écrit ce qu'on entend.
