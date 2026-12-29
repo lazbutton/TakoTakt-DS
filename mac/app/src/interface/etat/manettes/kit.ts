@@ -75,7 +75,7 @@ function futMontre(tranche: number, f: number): FutMontre {
 }
 
 /** Le kit de cette piste ; null : elle n'en est pas un. */
-export function kitMontre(tranche: number): KitMontre | null {
+export function kitMontre(tranche: number, onglet: KitMontre['onglet']): KitMontre | null {
   const place = atelier.placeDe(tranche);
   if (place === null || !atelier.estUnKit(tranche)) return null;
   return {
@@ -83,7 +83,7 @@ export function kitMontre(tranche: number): KitMontre | null {
     tranche,
     volume: atelier.valeur({ tranche, rang: 0, id: 'tranche.volume' }),
     choisi: futs.choisi,
-    onglet: futs.onglet,
+    onglet,
     futs: Array.from({ length: NOMBRES.futs }, (_, f) => futMontre(tranche, f)),
     kits: NB_KITS,
     enScenes: tranche === BATTERIE,
@@ -96,12 +96,12 @@ export const futsDeLaScene = (scene: number): boolean[] =>
 export const mettreLeFut = (scene: number, f: number, joue: boolean, geste: number): void =>
   atelier.regler(dansLaScene(scene, f), joue ? 1 : 0, geste);
 
-/** Vide un fût : ses frappes, et ce qu'elles portent. */
-export const viderLeFut = (g: GrilleDeCompo, f: number): Operation | null =>
+/** Vide un fût : ses frappes, et ce qu'elles portent, sur ses « n » premiers pas. */
+export const viderLeFut = (g: GrilleDeCompo, f: number, n: number): Operation | null =>
   versCela(
     g.tranche,
     g.pas,
-    g.pas.map((p, rang) => (Math.floor(rang / NOMBRES.pas) === f ? PAS_VIDE : p)),
+    g.pas.map((p, rang) => (Math.floor(rang / NOMBRES.pas) === f && rang % NOMBRES.pas < n ? PAS_VIDE : p)),
   );
 
 /** Une des huit d'un fût, ou son verrou. Un son de la DS joué tel quel les ignore : la première qu'on tourne le passe en

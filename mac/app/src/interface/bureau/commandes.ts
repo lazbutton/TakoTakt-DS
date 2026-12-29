@@ -1,14 +1,13 @@
 // Ce que le menu de macOS demande à cette fenêtre. Rend faux : à l'app de le faire (../modes/commandes.ts).
 //
-// Ce que la nouvelle fenêtre n'a pas encore s'ouvre tel quel, dans sa feuille d'avant (Feuilles.svelte) : l'import de la DS, les réglages. Les contrôleurs, eux, ne se montrent pas ici : leur entrée du menu est à la
-// fenêtre d'avant.
+// Ce que la nouvelle fenêtre n'a pas encore s'ouvre tel quel, dans sa feuille d'avant (Feuilles.svelte) : l'import de la DS, les réglages,
+// moins leur page des claviers, qui nomme les machines : « Controllers » ouvre celle d'ici (feuilles/midi/).
 import { annulation } from '../etabli/defaire';
 import { lieux } from '../etat/lieux.svelte';
 import { importer } from '../modes/actions';
 import { bureau, type NomDeLieu } from './etat.svelte';
 import { ouvrirLExport } from './feuilles/export/etat.svelte';
 import { montrerLesMorceaux } from './feuilles/songs/etat.svelte';
-import { quelle } from './quelle.svelte';
 
 const LIEU: Readonly<Record<string, NomDeLieu>> = { composer: 'compo', sculpter: 'sound', mixer: 'mix', jouer: 'live' };
 /** Celles de la fenêtre d'avant, qui n'ont rien à faire ici. */
@@ -43,17 +42,17 @@ export function commander(commande: string): boolean {
       ouvrirLExport();
       return true;
     case 'reglages':
-      lieux.ouvrirPardessus('reglages', { page: 'son' });
+      lieux.ouvrirPardessus('reglages', { page: 'son', sansClaviers: true });
       return true;
     case 'ipad':
-      lieux.ouvrirPardessus('reglages', { page: 'ipad' });
+      lieux.ouvrirPardessus('reglages', { page: 'ipad', sansClaviers: true });
       return true;
     case 'apropos':
-      lieux.ouvrirPardessus('reglages', { page: 'apropos' });
+      lieux.ouvrirPardessus('reglages', { page: 'apropos', sansClaviers: true });
       return true;
     case 'controleurs':
-      quelle.montrer('classique');
-      lieux.ouvrir('manettes');
+      lieux.fermer();
+      if (bureau.feuille !== 'midi') bureau.ouvrir('midi');
       return true;
     default:
       return AILLEURS.has(commande);

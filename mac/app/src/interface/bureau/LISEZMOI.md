@@ -193,6 +193,20 @@ Trois colonnes, un rond chacune : plein, il l'a tel qu'il est ici ; vide, il en 
 
 Essais : `essais/unitaires/bureau-ds.test.ts`, `essais/app/bureau-ds.test.ts` (un faux envoi dans la page, par `versLaDs.brancher`).
 
+## Les contrôleurs (S632)
+
+Ce que fait chaque bouton est décidé dans `modele/manettes/compo/`, le même pour les deux fenêtres. `../etat/manettes/ecran.ts` dit ce que les rôles demandent à la fenêtre qu'on voit ; `manettes/ecran.svelte.ts` est la réponse de celle-ci, donnée par `Fenetre.svelte` tant qu'elle est là.
+
+- **L'écran ne les montre pas.** Le panneau de droite suit la molette qu'on tourne (`manettes/suivre.ts`), dans COMPO et SOUND ; ni le lieu, ni le bras, ni une feuille ne changent. Aucune machine n'est nommée, réglages et annonces compris : un essai lit tous les `textes/bureau-*.ts`.
+- **Les pads tiennent la phrase qu'on entend** : leur premier pas est celui de la variation qui joue. `manettes/tour.ts` leur donne le morceau tourné, et rend ce qu'ils y écrivent. Vider un bras ne vide que cette phrase ; la page d'après la dernière la double, comme 2 et 4 BARS.
+- **Une idée qui attend** se voit sur les pads, et ce qu'ils y écrivent la retouche.
+- **LIVE** : un pad fait ce que fait un clic sur sa case. En jouant, il lance ce bras seul ; à l'arrêt, il écrit la lettre d'après. Un bouton de scène lance aussi la lecture.
+- **Un bras de plus** : la feuille ADD A TRACK s'ouvre, le type choisi y est souligné (`manettes/neuf.svelte.ts`).
+- **Un kit** : les molettes sont toujours celles du fût que montre le panneau.
+- **La page MIDI** (`feuilles/midi/`, View › Controllers, ou MIDI sous la liste des morceaux) : des entrées et des sorties en numéros, une lueur quand on y touche, l'horloge, les molettes d'un clavier. Le moteur ne dit pas de quel clavier vient une note : avec deux claviers branchés, seul un bouton les distingue. Les réglages d'avant s'ouvrent d'ici sans leur page des claviers, qui nomme les ports.
+
+Essais : `essais/unitaires/bureau-manettes.test.ts`, `essais/app/bureau-manettes.test.ts` (deux faux appareils, le vrai moteur ; `BUREAU_GRAINE` pour ses messages au hasard).
+
 ## MIX et EXPORT (S623)
 
 `lieux/mix/lieu.ts` range les zones ; tout le reste est dans `mix/`, et le panneau de droite dans `panneaux/mix/`.

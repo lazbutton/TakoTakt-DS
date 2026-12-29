@@ -27,10 +27,11 @@ import {
 } from '../../modele/manettes/compo';
 import type { MessageDuMoteur } from '../../pont/api';
 import { HORLOGE, type Horloge } from '../../pont/regroupeur';
-import { MANETTES } from '../textes/manettes';
 import { atelier } from './atelier.svelte';
 import { ranger, relire, type Choix, type Rangement } from './manettes/choix';
 import { RolesDeCompo } from './manettes/de-compo.svelte';
+import type { EcranDesRoles } from './manettes/ecran';
+import { ecranDAvant } from './manettes/ecran-d-avant';
 import type { Hote } from './manettes/jeu';
 import {
   APPAREILS,
@@ -156,6 +157,17 @@ export class Manettes {
     };
   }
 
+  /** Les contrôleurs mènent cet écran, tant qu'on le montre ; rend de quoi revenir à celui d'avant. */
+  suivreCetEcran(ecran: EcranDesRoles): () => void {
+    this.compo.ecran = ecran;
+    this.suivreLApp();
+    return () => {
+      if (this.compo.ecran !== ecran) return;
+      this.compo.ecran = ecranDAvant;
+      this.suivreLApp();
+    };
+  }
+
   /** L'app a changé, à la souris ou d'un contrôleur : l'écran, le moteur et les lumières doivent le dire. Rien ne bouge
    * si rien n'a changé. */
   suivreLApp(): void {
@@ -240,7 +252,7 @@ export class Manettes {
     for (const a of APPAREILS) {
       const change = !memeAppareil(avant[a], presents[a]);
       if (dire && change && (avant[a] === null) !== (presents[a] === null))
-        atelier.annoncer(MANETTES.annonces[presents[a] === null ? 'parti' : 'arrive'](a));
+        atelier.annoncer(this.compo.ecran.annonces[presents[a] === null ? 'parti' : 'arrive'](a));
       const sert = this.choix.utilises[a] && presents[a] !== null;
       if (sert && (change || !this.compo.branche(a))) {
         this.rendre(a);
@@ -283,7 +295,8 @@ export class Manettes {
     this.compo.recevoir(ev);
     // Le message suivant du même lot doit voir ce que celui-ci a changé.
     this.suivreLApp();
-    if (this.compo.programme === 'arturia' && avant !== 'arturia') atelier.annoncer(MANETTES.annonces.programme);
+    if (this.compo.programme === 'arturia' && avant !== 'arturia')
+      atelier.annoncer(this.compo.ecran.annonces.programme);
   }
 
   // --- Les lumières ----------------------------------------------------------------------------------------

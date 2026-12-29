@@ -6,6 +6,7 @@ import { INCONNUE, nomDuDisque, TIENT } from '../../../etabli/sections/song/lois
 import { importer } from '../../../modes/actions';
 import { BUREAU_MORCEAUX as T } from '../../../textes/bureau-morceaux';
 import { poserUnDessin } from '../../dessin';
+import { MANETTES_DU_BUREAU } from '../../../textes/bureau-manettes';
 import { VERS_LA_DS as T_DS } from '../../../textes/bureau-ds';
 import { appareil, presence, type Appareil } from '../../appareils';
 import { ditDeLaDs, ditDuTelephone } from '../../ds/devenir';
@@ -31,12 +32,14 @@ import {
   nombre,
   sous,
   trait,
+  type OptionsDeBouton,
 } from '../../traits';
 import { ouvrirLExport } from '../export/etat.svelte';
 import { chansons, DEPARTS, type Ligne } from './etat.svelte';
 import { leJour, leMoment } from './loi';
 
 /** Le panneau de droite, l'air avant lui ; une ligne ; ce qui est au-dessus et au-dessous de la liste. */
+const MIDI = MANETTES_DU_BUREAU.titre;
 const [DROITE, AIR, LIGNE, TETE, PIED] = [300, 40, 40, 66, 40] as const;
 /** Où sont les trois colonnes, en part de la liste. */
 const COLONNES: readonly (readonly [Appareil, number])[] = [
@@ -233,27 +236,24 @@ function leChoisi(X: Contexte, l: number): void {
     });
 }
 
-function pied(X: Contexte, _: number, h: number): void {
+function pied(X: Contexte, l: number, h: number): void {
   const { ici, enRoute, neuf } = chansons;
   const si = (faire: () => void): (() => void) | null => (enRoute ? null : faire);
   const aLui = ici.chemin !== null || ici.ouvert;
   const jeter = ici.ouvert ? null : si(() => void chansons.jeter());
   const sur = chansons.aJeter !== null && chansons.aJeter === ici.chemin;
-  mots(
-    X,
-    0,
-    (h - 32) / 2,
-    32,
-    [
-      [T.neuf, si(() => (chansons.neuf = !neuf)), { la: neuf }],
-      [T.renommer, aLui ? si(() => chansons.renommer()) : null],
-      [T.copier, si(() => void chansons.copier())],
-      [sur ? T.jeterVraiment : T.jeter, jeter, { la: sur, nom: T.jeter }],
-      [T.deLaDs, si(importer)],
-      [T.dUnFichier, si(() => void chansons.dUnFichier())],
-      [T.exporter, si(ouvrirLExport)],
-      [T.reglages, si(() => lieux.ouvrirPardessus('reglages', { page: 'son' }))],
-    ],
-    { ecart: 24, z: 1.8 },
-  );
+  const liste: (readonly [string, (() => void) | null, OptionsDeBouton?])[] = [
+    [T.neuf, si(() => (chansons.neuf = !neuf)), { la: neuf }],
+    [T.renommer, aLui ? si(() => chansons.renommer()) : null],
+    [T.copier, si(() => void chansons.copier())],
+    [sur ? T.jeterVraiment : T.jeter, jeter, { la: sur, nom: T.jeter }],
+    [T.deLaDs, si(importer)],
+    [T.dUnFichier, si(() => void chansons.dUnFichier())],
+    [T.exporter, si(ouvrirLExport)],
+    [T.reglages, si(() => lieux.ouvrirPardessus('reglages', { page: 'son', sansClaviers: true }))],
+    [MIDI, si(() => bureau.ouvrir('midi'))],
+  ];
+  // Tout tient avant l'autre moitié, quelle que soit la fenêtre.
+  const large = liste.reduce((s, [nom]) => s + largeurMot(nom, 1.8), 0);
+  mots(X, 0, (h - 32) / 2, 32, liste, { ecart: Math.min(24, (l - large) / (liste.length - 1)), z: 1.8 });
 }

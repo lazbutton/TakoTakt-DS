@@ -7,6 +7,7 @@ import { bureau } from '../../etat.svelte';
 import { ajouterUnBras, tient } from '../../gestes';
 import type { Lieu } from '../../page';
 import { BRAS_MAX } from '../../place';
+import { neuf } from '../../manettes/neuf.svelte';
 import { couleurDuBras } from '../../traits';
 import { zonesDesTypes } from '../type/types';
 
@@ -15,6 +16,7 @@ const POUSSE = 4;
 
 export const feuille: Lieu = {
   besoins: () => ({ bras: true, droite: false, bas: 0 }),
+  arriver: () => () => neuf.lacher(),
   zones: (b) =>
     zonesDesTypes(
       b,
@@ -32,7 +34,7 @@ export const feuille: Lieu = {
       }),
       () => ({
         teinte: couleurDuBras(atelier.places.length + 1),
-        la: null,
+        la: neuf.nouvelle?.sorte ?? null,
         prendre: (type) => {
           if (type === 'boucle') return tient('batterie') ? () => capture.demander() : null;
           return tient(type) ? () => void ajouterUnBras(type) : null;

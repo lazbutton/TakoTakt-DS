@@ -197,7 +197,9 @@ describe('d’une fenêtre à l’autre', () => {
     await b.frapper('Escape');
     await b.attendre('refermés', `document.querySelector('.bureau [data-feuille="reglages"]') === null`);
     await b.app.demander({ faire: 'menu', id: 'controleurs' });
-    await b.attendre('celle d’avant', `document.querySelector('.fenetre.modes [data-feuille="manettes"]') !== null`);
+    // Les contrôleurs ont leur page ici, sans machine (S632) : plus rien ne ramène à la fenêtre d'avant.
+    await b.attendre('la page MIDI', `${ICI}?.bureau.feuille === 'midi'`);
+    expect(await b.app.page(`document.querySelector('.fenetre.modes')`)).toBe(null);
     expect(await b.plaintes()).toEqual([]);
   });
   it('d’office, l’app s’ouvre sur la nouvelle, avec son morceau ; celle d’avant, choisie au menu, le reste', async () => {
