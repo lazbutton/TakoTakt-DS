@@ -77,7 +77,8 @@ public:
     int port(int k) const noexcept [[clang::nonblocking]] { return ports_[k]; }
     // Le plan a changé : ces cibles-là, dans cet ordre (celui de leurs ports). Un réglage déjà mené garde ses valeurs ; un
     // autre prend celles qu'il a sans la grille, « base[port] » : n par lot, et un fil qu'on pose part de là.
-    void ranger(const PlanGrille::Cible* cibles, int nombre, const double* const* base, int n) noexcept [[clang::nonblocking]];
+    // « ou » : le port de chacune, dans n'importe quel ordre, quand ce n'est pas celui du plan (un effet qui se range).
+    void ranger(const PlanGrille::Cible* cibles, int nombre, const double* const* base, int n, const int* ou = nullptr) noexcept [[clang::nonblocking]];
 
 private:
     std::vector<double> valeurs_;

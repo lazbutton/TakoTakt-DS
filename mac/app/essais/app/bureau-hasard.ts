@@ -29,7 +29,7 @@ export const hasard = (graine: number, combien: number, dans: string | null = nu
     X.cible(l / 2, 0, l / 2, h / 2, { nom: nom + ' jouée', tenir: (f) => { const n = 60; atelier.jeu.jouer(atelier.piste, n, f); return () => atelier.jeu.relacher(n); } });
     X.cible(0, h / 2, l, h / 2, { nom: nom + ' tirée', molette: true, valeur: () => atelier.valeur({ tranche: atelier.piste, rang: 0, id: 'tranche.pano' }), glisser: (d, v, q) => { bureau.croix = nom; atelier.regler({ tranche: atelier.piste, rang: 0, id: 'tranche.pano' }, Math.round(Math.min(Math.max(v + d, -100), 100)), q.numero); } });
   } });
-  poserUnLieu('sound', { besoins: () => ({ bras: true, droite: true, bas: 46 }), droite: () => 'essai', bas: () => 'essai', zones: (b) => [zone('le son', b)] });
+  if (!bureau.estFait('sound')) poserUnLieu('sound', { besoins: () => ({ bras: true, droite: true, bas: 46 }), droite: () => 'essai', bas: () => 'essai', zones: (b) => [zone('le son', b)] });
   poserUnLieu('live', { besoins: () => ({ bras: false, droite: false, bas: 0 }), zones: (b) => [zone('la scène', b)] });
   poserUnPanneau('essai', { zones: (b) => [zone('le panneau', b)] });
   poserUneBande('essai', { zones: (b) => [zone('la bande', b)] });

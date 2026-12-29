@@ -30,6 +30,7 @@
   import { bureau, LIEUX } from './etat.svelte';
   import Feuilles from './Feuilles.svelte';
   import { chansons, montrerLesMorceaux } from './feuilles/songs/etat.svelte';
+  import { son } from './sound/etat.svelte';
   import type { Touches } from './souris';
   import { court } from './traits';
   import { poserUneBande, poserUneFeuille, poserUnLieu, poserUnPanneau } from './trouver.svelte';
@@ -170,6 +171,7 @@
         enPlace: placeDuVolume,
         ecriture,
         futs,
+        son,
         jeu,
         live,
         magasin,

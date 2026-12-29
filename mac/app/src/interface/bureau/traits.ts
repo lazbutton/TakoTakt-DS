@@ -102,6 +102,19 @@ export function mots(
   return u - ecart;
 }
 
+/** Ce que « faire » dessine, plus pâle d'autant (de 0 à 1). */
+export function voile(E: Toile, a: number, faire: () => void): void {
+  E.rendre();
+  E.c.save();
+  E.c.globalAlpha = a;
+  try {
+    faire();
+  } finally {
+    E.rendre();
+    E.c.restore();
+  }
+}
+
 /** Un nom qu'on écrit : ce qui y est pris est entouré, sinon un trait dit où l'on écrit. */
 export function champ(
   E: Toile,

@@ -9,6 +9,7 @@ import { laBoucleEntiere } from '../../boucle/tranches';
 import { poserUnDessin, type DessinDuHaut } from '../../dessin';
 import { bureau } from '../../etat.svelte';
 import { touche } from '../../harmonie/cote.svelte';
+import { lesEffets } from '../../sound/enLigne';
 import type { Panneau } from '../../page';
 import { BLANC, couleurDuBras, mot } from '../../traits';
 import { poserLeDessin } from '../reglage/dessin';
@@ -18,6 +19,8 @@ import { DESSIN, MARGE, SOUS, ZOOM } from '../reglage/place';
 
 const H_NOM = 30;
 const LIGNES = SOUS + 34;
+/** Sous CATCH : ses effets. */
+const APRES = LIGNES + RANG + 8 + 42 + 8;
 
 /** Le ruban entier, sans rien de coupé, tant qu'on n'a rien choisi. */
 function leRubanEntier(): DessinDuHaut {
@@ -72,5 +75,6 @@ export const panneau: Panneau = {
       h: 42,
       dessiner: (X) => attraperIci(X, MARGE, 0, 124, 42),
     },
+    ...lesEffets({ ...b, y: b.y + APRES, h: b.h - APRES }, false),
   ],
 };
