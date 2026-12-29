@@ -640,7 +640,8 @@ function pageDUnEffet(a: Adresse, module: string, nom: string): Page | null {
       case 'echo': {
         const cale = valeurDe(p, { ...a, id: 'echo.synchro' }) === 1;
         plus['mot'] = cale ? fraction(valeurDe(p, { ...a, id: 'echo.temps_pas' })) : '';
-        plus['age'] = Math.min(note(nomDe(p, a.tranche), d.montre).age, 64);
+        // Une note partie à l'instant peut être en avance sur la montre : le galet n'a pas encore touché l'eau.
+        plus['age'] = Math.min(Math.max(note(nomDe(p, a.tranche), d.montre).age, 0), 64);
         break;
       }
       case 'chorus':

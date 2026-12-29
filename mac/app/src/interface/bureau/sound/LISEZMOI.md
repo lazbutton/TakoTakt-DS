@@ -21,3 +21,24 @@ Le lieu SOUND (`../lieux/sound/lieu.ts` ne fait que ranger les zones). De la lig
 - **Ranger** passe par `deplacer_effet` : ce qui visait l'effet (un LFO, un pas) le suit. Le moteur efface le bras 5 ms, à l'entrée de chaque effet : −105 dB au-dessus de 3,5 kHz sous une note tenue. Tiré de plusieurs places d'un coup, rien ne se perd (`moteur/src/effets/LISEZMOI.md`).
 - **Ce que l'iPhone laisse de côté** (`LAISSES`, `../../bras/sound/groupes.ts`) l'est ici aussi, sauf les enveloppes : le grain du bruit et du sub, la phase d'un oscillateur, l'ordre des filtres ne se règlent que dans l'ancienne fenêtre.
 - **Une image** (`mac/build/bureau-sound-image-*.txt`) : 1,3 ms en lecture, 2,6 en réglant, à 2560 × 1440 comme au plus petit.
+
+## Les plugins (S622)
+
+`greffons/` tient la place que laisse `greffons.ts`. Ce que le moteur en dit, et ce qu'on lui demande, passe par `atelier.plugins` (`../../etat/LISEZMOI.md`, « Les plugins »).
+
+| Fichier          | Quoi                                                                                                                    |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `greffons.ts`    | la liste (PLUG-INS, YOUR PLUG-IN SYNTHS), SCAN AGAIN, OPEN WINDOW, les huit réglages, MAC, PHONE et DS                  |
+| `loi.ts`         | sans écran : la place que prend un bouton, ce que le bras devient ailleurs                                              |
+| `etat.svelte.ts` | ce qui se fait tout seul : demander la liste, ouvrir la fenêtre de celui qu'on pose, faire venir le bouton qu'on tourne |
+
+- **Le bouton qu'on tourne dans sa fenêtre vient dans les huit**, tant que SOUND montre ce plugin : à la première place libre, sinon à celle qu'on a touchée il y a le plus longtemps. Une place que quelque chose mène (un LFO, une macro, un pas) ne cède jamais. Ce qui part reste réglé où il est, dans le plugin.
+- **Une place vide** se montre éteinte (KNOB 3) et ne se touche pas.
+- **La valeur s'écrit comme le plugin l'écrit** (`enClair`), redemandée quand elle change ; d'ici là, en centièmes. Un bouton à douze crans au plus avance de l'un à l'autre.
+- **Il manque, ou le moteur l'a écarté** : la ligne MAC le dit, et SCAN AGAIN prend la place d'OPEN WINDOW. Rien ne s'en perd.
+- **PHONE et DS** disent d'avance ce que ces appareils entendront (`ailleurs`). La liste exacte de ce que la DS perd viendra avec l'envoi (S643) ; PRINT, avec S642 (`IMPRIMER`).
+- **À l'écran, « plug-in »**, jamais le nom de la norme : c'est une marque. Un essai ne charge que les plugins du dépôt (`ATELIER_PLUGINS`), et aucun nom de vrai plugin n'entre ici.
+- **Un plugin sans fenêtre** ne met rien dans les huit : c'est en y tournant un bouton qu'il y vient. La pieuvre dit « It has no window ».
+- **Ce que cela coûte** : une image entière 2,8 ms à 2560 × 1440, 1,8 en lecture (`build/bureau-greffons-vitesse-grande.txt`).
+
+Essais : `essais/unitaires/bureau-greffons.test.ts`, `essais/app/bureau-greffons.test.ts`.
