@@ -2,8 +2,8 @@
 //
 // Les dessins naissent à part, avec leurs outils (le rendu en points de la dalle, les contrôles, les planches). L'app
 // n'en prend que le code, tel quel, dans src/interface/pupitre/ecrans/ : ne rien y modifier à la main, refaire ce
-// passage. Une seule chose change : le morceau. Celui de démonstration (musique.js) laisse la place au vrai
-// (../morceau.ts), qui porte les mêmes noms.
+// passage. Deux choses changent : le morceau de démonstration (musique.js) laisse la place au vrai (../morceau.ts), qui
+// porte les mêmes noms ; et ce que RETOUCHES apprend à un dessin, sans rien changer à ce qu'il montrait.
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -18,6 +18,29 @@ if (de === undefined || !existsSync(join(de, 'pages.js'))) {
 }
 for (const f of readdirSync(vers)) if (f.endsWith('.js')) rmSync(join(vers, f));
 
+/** Ce que l'app sait et que le Pupitre ne sait pas : par dessin, ce qu'on cherche et ce qu'on met à la place, partout. */
+const RETOUCHES = {
+  // Le départ d'une scène à 8 mesures (S630) : le quatrième choix de « morceau.depart ».
+  roue: [
+    ["choix: ['BAR', '4 BARS', 'END']", "choix: ['BAR', '4 BARS', 'END', '8 BARS']"],
+    [
+      'quand === 1 ? (Math.floor(ici / 4) + 1) * 4 : mesures',
+      'quand === 1 ? (Math.floor(ici / 4) + 1) * 4 : quand === 3 ? (Math.floor(ici / 8) + 1) * 8 : mesures',
+    ],
+  ],
+};
+function retoucher(n, code) {
+  for (const [avant, apres] of RETOUCHES[n] ?? []) {
+    if (code.includes(apres)) continue;
+    if (!code.includes(avant)) {
+      console.error(`${n}.js : la retouche de l'app n'y trouve plus « ${avant} »`);
+      process.exit(1);
+    }
+    code = code.replaceAll(avant, apres);
+  }
+  return code;
+}
+
 const noms = readdirSync(de)
   .filter((f) => f.endsWith('.js'))
   .map((f) => f.slice(0, -3))
@@ -25,7 +48,10 @@ const noms = readdirSync(de)
 const dessins = [];
 for (const n of noms) {
   const code = readFileSync(join(de, `${n}.js`), 'utf8');
-  writeFileSync(join(vers, `${n}.js`), n === 'musique' ? code : code.replaceAll("'./musique.js'", "'../morceau'"));
+  writeFileSync(
+    join(vers, `${n}.js`),
+    n === 'musique' ? code : retoucher(n, code.replaceAll("'./musique.js'", "'../morceau'")),
+  );
   if (COMMUNS.includes(n)) continue;
   if (!/export const FICHE\b/.test(code) || !/export function dessiner\b/.test(code)) {
     console.error(`${n}.js : ni un dessin, ni un fichier commun connu`);
