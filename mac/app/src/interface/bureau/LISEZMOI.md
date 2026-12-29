@@ -99,12 +99,26 @@ export const lieu: Lieu = {
 | `ligne.ts`, `reglages.ts`, `dessin.ts` | A B C D et les mesures ; les réglages du pas ; le grand dessin                                                                                                    |
 
 - **On écrit dans ce qu'on entend** : la phrase part de la variation qui joue, ou de celle qui attend la mesure. Il n'y a pas de lettre « regardée » à part.
-- **Quatre sortes** (`Sorte`) : `note`, `degre`, `accord`, `tranche` (une boucle : un kit dont chaque pas joue une seule de ses huit tranches). Un kit n'a pas encore sa grille (S611) : `voir` rend null.
+- **Quatre sortes** (`Sorte`) : `note`, `degre`, `accord`, `tranche` (une boucle : un kit dont chaque pas joue une seule de ses huit tranches). Une cinquième, `kit`, est plus bas.
 - **Un geste repart du motif où il a commencé**, jamais de ce qu'il vient d'écrire : une note poussée par-dessus une autre la rend intacte si l'on revient.
 - **Une mesure vide qu'on gagne redit la phrase** ; une mesure écrite se joue telle quelle ; raccourcir n'efface rien.
 - **« Écrit »** veut dire qu'un pas joue ou porte un verrou (`estEcrite`) : un pas vide venu de la DS garde une note au repos, qui ne compte pas.
 - **Où l'on colle** : au pas touché depuis la copie, sinon à la même place, dans cette lettre ou une autre. ⇧ clic dans le vide choisit un pas sans rien poser.
 - **La vitesse** (`mac/build/bureau-grille-vitesse.txt`), à 2560 × 1440 sur quatre mesures en lecture : une note posée est dessinée en 3 ms, et à l'écran à l'image d'après.
+
+### Un kit (S611)
+
+Les mêmes lois, une ligne par fût. En plus : `kit.ts` (les noms des fûts, la grille), `jeu.svelte.ts` (ce que le moteur joue, énergie et fill compris), `energie.ts` (ENERGY, FILL EVERY, HOLD FOR A FILL, WRITE IT DOWN, sous la grille).
+
+- **Une note se nomme par sa case** (`c`, `caseDe(fût, pas)` : fût × 64 + pas), dans toutes les sortes : une mélodie n'a que le fût 0. Ce qu'on prend, copie ou pousse est une liste de cases.
+- **Un fût plus court que la phrase la redit** (`lue`) : la case qu'on montre et celle qu'on écrit ne sont pas toujours les mêmes ; ce qui est redit est plus pâle.
+- **Les gestes** : cliquer pose ou enlève ; glisser de côté dans le vide peint ; tirer une frappe vers le bas l'adoucit ; la glisser de côté la pousse. Le fût touché devient `futs.choisi`, et le panneau du son le suit.
+- **Ce que joue le kit** se lit dans `jeu`, pas dans `jeuMontre` : celui-ci ne connaît que la variation que le morceau écrit, le moteur compte l'énergie sur celle qui joue. Les essais comparent son rendu, octet pour octet, à celui d'un motif où l'on a écrit à la main ce que montre la grille.
+- **Deux rangées sous la grille** : ALL DRUMS (l'énergie, les fills) règle tout le kit ; dessous, à la même place que pour tous les bras, les réglages du coup, dont le bout de la ligne dit le nom (« KICK 5 »).
+- **Une idée** (`../harmonie/idee.svelte.ts`) se dessine en pointillé, et tout ce qui s'écrit passe par `ecriture.ecrire`, qui la retouche au lieu du morceau. Doubler et changer de longueur ne font rien tant qu'elle attend.
+- **Un fill ne se tient que sur la batterie** (la tranche 4) : c'est le seul kit que le moteur relance à la main.
+- **Déposer un fichier** : une cible a `viser` (il est au-dessus) et `deposer` (il est lâché), voir `souris.ts`. Ici, le fût sous la souris ; plusieurs fichiers vont aux suivants.
+- **La vitesse** (`mac/build/bureau-kit-vitesse.txt`), à 2560 × 1440, quatre mesures, énergie +50 : tout redessiner 2,4 ms, une image en lecture 1,6 ms.
 
 ## Les morceaux (S650)
 

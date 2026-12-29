@@ -3,8 +3,8 @@
 // idée n'en touche qu'une : on montre à l'oreille la piste comme si elle n'avait que ces seize pas, et on ne garde de ce
 // qu'elle propose que les pas qu'elle y écrit.
 import { NOMBRES } from '../../gen/registre';
-import { appliquer, aUnKit, oreille, PAS_PAR_VARIATION, valeurParmi, type Operation, type Projet } from '../../modele';
-import { reglage } from '../../gen/registre';
+import { appliquer, aUnKit, oreille, PAS_PAR_VARIATION, type Operation, type Projet } from '../../modele';
+import { aDesNotes } from './pas/ecrite';
 
 export interface Idee {
   readonly tranche: number;
@@ -48,14 +48,10 @@ function garder(o: Operation, variation: number): readonly Operation[] {
   return premier === undefined ? [] : [{ ...o, rang: premier.rang, pas: siens.map((x) => x.pas) }];
 }
 
-/** Y a-t-il des notes dans cette variation ? */
+/** Y a-t-il des notes dans cette variation ? Un verrou sur un pas muet n'en est pas une : il n'y a rien à varier. */
 export function estEcrite(p: Projet, tranche: number, variation: number): boolean {
   const piste = p.pistes[tranche];
-  if (piste === undefined) return false;
-  const kit = aUnKit(p, tranche);
-  const actif = reglage(kit ? 'frappe.actif' : 'pas.actif');
-  const rangees = kit ? piste.futs.map((f) => f.frappes) : [piste.pas];
-  return rangees.some((l) => l.some((x, i) => dedans(i, variation) && valeurParmi(x.reglages, actif) !== 0));
+  return piste !== undefined && aDesNotes(piste, variation);
 }
 
 /** Celle de cette graine : écrite, la variation change de quelques notes ; vide, une mesure neuve dans le rôle de la piste.

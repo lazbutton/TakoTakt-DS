@@ -15,8 +15,10 @@ L'interface à la pieuvre pour l'app Mac, à la souris : écrire, finir un son, 
 - **Pas vérifié** : l'écoute, une vraie souris, un vrai plugin, l'app embarquée d'iOS, les suites entières (S661).
 - **Écarts décidés en route** : SPACE au lieu de REVERB (il mène parfois l'écho) ; CUTOFF et DECAY de 0 à 100 dans COMPO, comme sur l'iPhone ; six degrés à la basse, ceux du moteur ; GLIDE parmi les réglages du pas ; une rangée des huit fûts sous le panneau, que S611 gardera ou non.
 - **À reprendre** : REC n'écrit pas ce qu'on tourne dans la fenêtre d'un plugin (S622) ; ALL SETTINGS et les effets du bras, que la maquette montre dans COMPO, ne sont dans aucune fiche : à donner à S620 ; `bras-rec.test.ts` échoue par moments quand la machine est chargée, déjà avec le moteur d'avant.
-- **À la prochaine réunion avec l'iPhone** : sa vague 2 ajoute deux messages (51001, 51011) à `messages.json`, `figes/` et `vecteurs/trames.json` : garder les deux côtés, refaire les contrats. Elle corrige `estEcrite` et WIDTH : une seule définition pour les deux écrans, ensuite.
-- **La branche du plan** réunit `main` et les vagues 0 et 1 de l'iPhone. Elle reste sur ce Mac : aucune session ne pousse.
+- **S611 est faite** et réunie (ef480099) : la grille d'un kit, Energy, les fills, un fichier de son lâché sur un fût. Le moteur rend, octet pour octet, ce que la grille montre. ENERGY et les fills restent visibles sous la grille, au lieu d'être derrière PATTERN.
+- **Un défaut de l'ancienne fenêtre**, laissé tel quel : elle montre l'énergie de la variation écrite, pas de celle qu'on a lancée à la main.
+- **La vague 2 de l'iPhone est prise** (0f8cba3a, le 29 décembre) : une boucle est un type de bras, une case de scène se lance seule (S630 s'en servira). `estEcrite` y est corrigée, dans `bras/pas/ecrite.ts` : une seule définition pour les deux écrans, à la prochaine fiche qui touche à la grille.
+- **La branche du plan** réunit `main` et les vagues 0 à 2 de l'iPhone. Elle reste sur ce Mac : aucune session ne pousse.
 
 ## Ce que tu as demandé
 
@@ -226,6 +228,8 @@ La file du moteur ne dépend pas de l'écran : elle part la première, sans atte
 
 ### S651 · Le même dossier sur l'iPhone : Opus 5.6, `high`, M
 - Après : S650, et l'accord du pilote de l'iPhone : c'est son app (`mac/iphone/`, `pont-coque/`).
+- **Sur une branche à part, coupée de celle de l'iPhone** : la sienne est publique, celle de ce plan ne l'est pas. Accord de son pilote donné le 29 décembre ; elle entre chez lui sur ton mot. L'écran, dans l'établi (SONG) ; debout, ce sera S540.
+- Sans dossier choisi, rien ne change sur l'iPhone, et ses morceaux y restent toujours.
 - On choisit le dossier une fois, dans Fichiers ; l'app s'en souvient. Pas de droit iCloud à demander à Apple. Un morceau pas encore descendu le dit et arrive.
 - Fini quand : dans le simulateur, un morceau écrit par le Mac s'ouvre, se change et revient. Le vrai trajet : sur ton iPhone.
 

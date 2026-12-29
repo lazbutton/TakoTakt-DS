@@ -5,7 +5,10 @@ import { atelier } from '../etat/atelier.svelte';
 import { battement } from '../etabli/battement.svelte';
 import { briques } from '../etabli/briques.svelte';
 import { dessiner, type Sujet } from '../pupitre/dessin';
+import { instrumentDe } from '../etabli/pistes/loi';
+import { largeurPetit } from '../etabli/lettres';
 import { secondes } from '../pupitre/morceau';
+import { pageDeQuiJoue } from '../pupitre/pages';
 import type { Contexte } from './page';
 
 export type { DessinDuHaut } from '../bras/page';
@@ -45,6 +48,25 @@ export function poserUnDessin(
     T.sansTexte = false;
     T.finir();
   }
+}
+
+/** La place du nom du kit sur la grosse caisse (pupitre/ecrans/joue-batterie.js), en points. */
+const CAISSE = 21;
+/** Qui joue ce bras ; sur la grosse caisse d'un kit, un mot entier de son nom, ou rien : « ROUND KIT » s'y coupait à
+ * « ROUN ». */
+export function quiJoueCeBras(tranche: number): DessinDuHaut | null {
+  const i = instrumentDe(atelier.projet, tranche);
+  if (i === null) return null;
+  const page = pageDeQuiJoue(tranche, i.dessin, () => atelier.joue);
+  if (i.dessin !== 'joue-batterie') return page;
+  return {
+    ...page,
+    etat(p, d) {
+      const etat = page.etat(p, d);
+      const son = 'son' in etat && typeof etat.son === 'string' ? etat.son : '';
+      return { ...etat, son: son.split(' ').find((mot) => mot.length > 1 && largeurPetit(mot) <= CAISSE) ?? '' };
+    },
+  };
 }
 
 /** Ce qui passe en ce moment sur la pieuvre ; null : rien. */

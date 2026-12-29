@@ -6,7 +6,7 @@ import { arc, BLANC, forme, grain, rond, trait } from './traits';
 
 type Points = [number, number][];
 
-/** Le signe d'un type, son milieu en (x, y). La boucle (S511) n'est pas encore une sorte du modèle. */
+/** Le signe d'un type, son milieu en (x, y). */
 export function signe(E: Toile, quoi: Sorte | 'boucle', x: number, y: number, n: number, teinte: Teinte | null): void {
   const t = { teinte };
   switch (quoi) {

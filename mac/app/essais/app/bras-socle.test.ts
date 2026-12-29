@@ -80,8 +80,7 @@ describe('TRACKS', () => {
     const combien = (n: number): Promise<unknown> => b.attendre(`${n} bras`, `${A}.places.length === ${n}`);
     await b.toucher('ajouter un bras');
     expect(await b.page(`${ETAT}.bras.feuille`)).toBe('neuf');
-    // LOOP attend S511.
-    expect((await b.cibles()).filter((q) => q.nom.startsWith('type ')).map((q) => q.nom)).toHaveLength(5);
+    expect((await b.cibles()).filter((q) => q.nom.startsWith('type ')).map((q) => q.nom)).toHaveLength(6);
     await b.toucher('type melodie');
     await combien(6);
     expect(await b.page(`[${A}.placeDe(${A}.piste), ${ETAT}.bras.feuille]`)).toEqual([6, null]);
@@ -155,7 +154,7 @@ describe('ce qu’on joue', () => {
       await b.attendre(`${quoi} : le moteur a tout lâché`, `window.joues.filter((x) => x[2] === 0).length >= 3`);
       expect(await tenues(b)).toEqual([]);
       // Tourné, la page n'est plus la même : le moteur, lui, a tout dit.
-      expect(await b.page(`[${ETAT}?.ecran.doigts.nombre ?? 0, (${ETAT} ?? window.etabliOuvert).atelier.jeu.notes.length]`)).toEqual([0, 0]); // prettier-ignore
+      expect(await b.page(`[${ETAT}?.ecran.doigts.nombre ?? 0, (${ETAT} ?? window.spectacleOuvert).atelier.jeu.notes.length]`)).toEqual([0, 0]); // prettier-ignore
       await b.page('void (window.joues = [])');
     };
     await poser();
@@ -236,12 +235,14 @@ describe('le dessin du haut', () => {
 });
 
 describe('le téléphone qu’on tourne', () => {
-  it('couché, l’établi ; debout, les bras ; et la lecture ne s’arrête pas', async () => {
+  it('couché, l’établi quand VIEW l’a choisi ; debout, les bras ; et la lecture ne s’arrête pas', async () => {
     const b = await ouvrirLesBras('bras-tourner');
     await b.toucher('lecture');
     await b.attendre('la lecture avance', `${ETAT}.battement.direct.pas > 1`);
     const p0 = await pas(b);
     const { lances } = b.moteur();
+    // Sans ce choix, c'est le spectacle : bras-view.test.ts.
+    await b.page(`window.brasCouche.montrer('etabli')`);
     await b.tourner(true);
     await b.attendre('l’établi', `document.querySelector('.etabli-page .lieu') !== null && !document.querySelector('.bras')`); // prettier-ignore
     expect(await b.page('window.etabliOuvert.atelier.joue')).toBe(true);

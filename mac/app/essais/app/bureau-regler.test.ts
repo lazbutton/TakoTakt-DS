@@ -152,6 +152,8 @@ const choisir = async (b: BureauOuvert, tranche: number): Promise<void> => {
   await b.app.page(`${ICI}.bureau.choisir(${tranche})`);
   await b.image();
 };
+/** Par son nom, dans la grille. */
+const choisirLeFut = (b: BureauOuvert, f: number): Promise<void> => b.cliquer('fûts', { ou: [0.4, (f + 0.5) / 8] });
 const DESSIN = 'le dessin du réglage';
 
 describe('le son d’un instrument', () => {
@@ -233,8 +235,9 @@ describe('un kit', () => {
     await choisir(b, KIT);
     const tout = await pistes(b);
     for (const f of [1, 4, 7]) {
-      await b.cliquer(`fût ${f + 1}`);
-      const siennes = (await b.cibles()).filter((q) => q.nom.startsWith('réglage '));
+      await choisirLeFut(b, f);
+      // Celles du panneau : sous la grille, il y a aussi les réglages du pas et l'énergie du kit.
+      const siennes = (await b.cibles()).filter((q) => /^réglage (?!motif\.|frappe\.)/.test(q.nom));
       expect(siennes.length).toBeGreaterThanOrEqual(7);
       expect(siennes.every((q) => q.nom.endsWith(`@${f}`))).toBe(true);
       for (const { nom } of siennes) {
@@ -269,7 +272,7 @@ const hasard = (combien: number): string => `(async () => {
     croix.add(bureau.croix);
     if (al() < 0.05) bureau.choisir(atelier.places[Math.floor(al() * atelier.places.length)]);
     ecran.image();
-    const C = ecran.cibles.filter((q) => /^(réglage|le dessin|son d|fût|couper|défaire|refaire)/.test(q.nom));
+    const C = ecran.cibles.filter((q) => /^(réglage|le dessin|son d|fûts|couper|défaire|refaire)/.test(q.nom));
     const q = C[Math.floor(al() * C.length)], maj = { maj: al() < 0.2, alt: false, cmd: false };
     const [x, y] = [q.x + al() * q.l, q.y + al() * q.h];
     ecran.survoler({ x, y });
@@ -308,7 +311,7 @@ describe('à l’œil', () => {
       await photo(b, `space-${nom}`);
       await choisir(b, KIT);
       await photo(b, `kit-${nom}`);
-      await b.cliquer('fût 2');
+      await choisirLeFut(b, 1);
       await b.cliquer('réglage fut_huit.declin@1');
       await photo(b, `decay-${nom}`);
       expect(await b.hors()).toEqual([]);

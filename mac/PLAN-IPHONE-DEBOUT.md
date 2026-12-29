@@ -2,16 +2,31 @@
 
 L'interface à la pieuvre, tenue d'une main, sur le moteur de l'Atelier. 19 fiches (S500 à S550), quatre vagues, quatre versions à installer.
 
-## Où on en est (28 décembre 2026)
+## Où on en est (29 décembre 2026)
 
-- **La vague 0 est faite** (S500, S501, S502, S510, S512 ; trois sessions, une soirée), fusionnée dans la branche du pilote sur le « Oui, installe-la » de l'utilisateur, et installée sur son iPhone. Son avis au doigt : « Bien, continue ».
-- **La vague 1 est faite** (S511, S513, S520 à S523 ; les trois mêmes sessions, le même soir), fusionnée dans la branche du pilote sur le « Oui, installe-la » de l'utilisateur. STEPS, la grille, IDEA, CHORDS et REC marchent ; au moteur, attraper une boucle et viser des pistes, sans bouton jusqu'à la vague 2. Éteint : LIVE.
-- **Repassé par le pilote, tout réuni** : les types ; un millier d'essais sans fenêtre ; du moteur, la boucle, les variations, le live, les kits, les verrous, les scènes et le moteur embarqué ; devant le vrai moteur, les six pages debout et quatre voisins ; dans le simulateur, les trois lancements, les marges et la coque. À 0 échec, après deux essais corrigés (REC jugé à l'horloge de la page ; un verrou laissé au hasard). La démo rend les mêmes octets qu'avant. Pas repassées : les suites entières, l'app Mac dans sa fenêtre.
-- **Ce qui a été tranché en route** : une lettre lancée en jouant ne s'écrit pas au morceau, une lettre touchée à l'arrêt si ; la longueur va de 16 à 32 puis 64 pas ; REC s'éteint avec la lecture ; une piste d'accords n'enregistre que le coup, pas l'accord touché ; KEY emmène les accords et les mélodies écrites.
-- **Mesuré sur ce Mac** : une image, 1 à 1,6 ms de calcul ; du doigt à la réponse du moteur, 7 à 9 ms au milieu, 20 à 28 au pire ; REC se trompe de 5 ms sur l'heure du doigt. Sur l'iPhone : rien de mesuré.
-- **Pas vérifié** : l'écoute, le toucher, la charge sur l'iPhone, iOS 17.
-- **À reprendre** : la grille du Mac et de l'établi montre toujours les pas depuis A, donc pas la variation qui joue ; dans l'établi, un son pris juste avant de changer de piste (30 ms) peut tomber sur la mauvaise ; la flûte de CHORDS ne dessine que douze des vingt et un types d'accord.
-- **`main` n'est pas reprise.** Elle a des commits qui ne sont pas sur GitHub ; cette branche y est. Les mêler publierait ton `main` avant ton mot. Rien des vagues 0 et 1 n'en a eu besoin.
+- **La vague 0 est faite** (S500, S501, S502, S510, S512), installée le 28 décembre sur le « Oui, installe-la » de l'utilisateur. Son avis au doigt : « Bien, continue ».
+- **La vague 1 est faite** (S511, S513, S520 à S523), installée le même soir : STEPS, la grille, IDEA, CHORDS, REC.
+- **La vague 2 est faite** (S530 à S534 ; trois sessions, une nuit), fusionnée dans la branche du pilote sur son « Oui, installe-la » : SCENES, LOOP, TOUCH, MIX, VIEW, le téléphone couché. Le moteur a reçu un message de plus que prévu, pour lancer ou taire un seul bras à la mesure (`piste_case`, 51001).
+- **Reste** : la fin (S540, S541, S550), sur son mot.
+- **Repassé par le pilote, tout réuni** : les types ; 1 218 essais sans fenêtre ; du moteur, les cases, les variations, la boucle, les scènes, le séquenceur, le live, les kits et le moteur embarqué ; devant le vrai moteur, les onze fichiers de l'iPhone debout, le Live du Mac et trois voisins ; dans le simulateur, les trois lancements, les marges et la coque. À 0 échec. La démo rend les mêmes octets qu'avant la vague 0. Pas repassées : les suites entières, le fuzz.
+- **Ce qui a été tranché en route** :
+  - Une lettre lancée en jouant ne s'écrit pas au morceau ; une lettre touchée à l'arrêt, si. KEEP, dans SCENES, écrit ce qu'on entend.
+  - Dans SCENES, toucher joue, tenir ouvre la feuille où l'on écrit. La maquette faisait les deux d'un toucher.
+  - CATCH coupe les autres bras du même geste. Un vrai kit ne devient pas une boucle : elle va dans un autre bras.
+  - Changer de page lâche BREAK et les autres gestes tenus. L'utilisateur le sait ; à inverser s'il préfère.
+  - Couché, le spectacle ; l'établi se choisit par TOOLS, dans VIEW, jusqu'à S540.
+  - REC s'éteint avec la lecture et quand on tourne le téléphone ; une piste d'accords n'enregistre que le coup.
+- **Mesuré** : une image, 0,3 à 1,6 ms de calcul sur ce Mac ; 60 images par seconde dans le simulateur pour la vue couchée la plus lourde ; du doigt à la réponse du moteur, 7 à 9 ms au milieu ; REC se trompe de 5 ms sur l'heure du doigt. Sur l'iPhone : rien de mesuré.
+- **Pas vérifié** : l'écoute, le toucher, la charge sur l'iPhone, les 30 Mo que prend TOUCH à sa première ouverture, iOS 17.
+- **À reprendre** :
+  - S540 : nommer une scène, la déplacer, régler WHEN et ENERGY.
+  - S541 : les cases de SCENES font 38 points de large (36 sur le plus petit iPhone) ; ses lignes, 34 de haut à huit scènes sur celui-ci.
+  - La grille du Mac et de l'établi montre toujours les pas depuis A, donc pas la variation qui joue.
+  - Dans l'établi, un son pris juste avant de changer de piste (30 ms) peut tomber sur la mauvaise.
+  - TRACKS et SOUND écrivent à chaque mouvement : deux doigts qui y alternent laissent plusieurs « défaire ». MIX a la solution (`live/volumes.svelte.ts`).
+  - Le moteur ne dit pas de quelle mesure vient une boucle attrapée ; la page le déduit.
+- **La fenêtre du Mac** (`mac/PLAN-MAC.md`, une autre session) reprend des lois de `bras/` et prépare un dossier commun dans iCloud Drive (S651), qui touchera à `mac/iphone/Atelier/` et `pont-coque/`.
+- **`main` n'est pas reprise.** Elle a des commits qui ne sont pas sur GitHub ; cette branche y est. Les mêler publierait ton `main` avant ton mot. Rien des vagues 0 à 2 n'en a eu besoin.
 - **S501 est en Opus** : l'app ne laisse pas lancer plus fort que la session qui pilote.
 
 ## Ce que tu as demandé
@@ -172,7 +187,7 @@ Trois sessions à la fois au plus, chacune ses fichiers :
 
 ### S533 · Le téléphone couché : Sonnet 5.6, `high`, S
 - Après : S532. Couché, la scène en grand ; un toucher passe à la vue suivante. **VIEW** la choisit.
-- Fini quand : tourner le téléphone ne coupe ni le son ni un geste, et soixante images par seconde tiennent au simulateur.
+- Fini quand : tourner le téléphone ne coupe ni le son ni ce qui attend la mesure (ce qu'un doigt tenait se lâche proprement), et soixante images par seconde tiennent au simulateur.
 
 ### S534 · La boucle : Opus 5.6, `high`, M
 - Après : S511, S530. **LOOP** : CATCH, les tranches, SHUFFLE, à l'envers, la hauteur.

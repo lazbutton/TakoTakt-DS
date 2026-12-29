@@ -59,6 +59,9 @@ export interface Actes {
   readonly tenir?: (force: number) => () => void;
   readonly molette?: true | ((crans: number, g: Geste) => void);
   readonly lacher?: (annule: boolean) => void;
+  /** Des fichiers du Finder au-dessus d'elle : où, et combien ; null : ils s'en vont. Puis lâchés là. */
+  readonly viser?: (p: Point | null, combien: number) => void;
+  readonly deposer?: (fichiers: readonly File[], p: Point) => void;
   /** La forme de la souris dessus ; sans rien : la main sur ce qui se clique, ↕ sur ce qui se tire. */
   readonly curseur?: string;
   /** Sans cela, un filet gris dit qu'elle se touche, quand on passe dessus. */

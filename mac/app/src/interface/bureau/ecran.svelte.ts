@@ -199,6 +199,25 @@ export class Ecran {
     this.salir();
   }
 
+  // --- Des fichiers du Finder ------------------------------------------------------------------------------------
+
+  private visee: Cible | null = null;
+  /** Ils sont là (en unités) ; null : partis. Rend vrai si quelqu'un les prendrait. */
+  viser(p: Point | null, combien: number): boolean {
+    const q = p === null ? null : sousLePoint(this.cibles, p.x, p.y);
+    const la = q?.deposer === undefined ? null : q;
+    if (this.visee !== null && this.visee.nom !== la?.nom) this.visee.viser?.(null, 0);
+    this.visee = la;
+    if (la === null || p === null) return false;
+    la.viser?.(la.vers?.(p.x, p.y) ?? p, combien);
+    return true;
+  }
+  deposer(p: Point, fichiers: readonly File[]): void {
+    const q = sousLePoint(this.cibles, p.x, p.y);
+    this.viser(null, 0);
+    if (fichiers.length > 0) q?.deposer?.(fichiers, q.vers?.(p.x, p.y) ?? p);
+  }
+
   // --- Poser, ôter -------------------------------------------------------------------------------------------------
 
   /** Dessine sur ce canvas, jusqu'à ce qu'on appelle ce qu'il rend. « voile » : celui du fondu, posé devant. */

@@ -4,8 +4,23 @@
 // La grille montre la variation qui joue ; pendant qu'une autre attend la mesure, celle-là. On ne choisit donc jamais ce
 // qu'on regarde à côté de ce qu'on entend : changer de lettre ou de scène change la grille avec le son.
 import { attendue, jouee } from '../../bras/pas/jouee';
+import { idee } from '../harmonie/idee.svelte';
 import { atelier } from '../../etat/atelier.svelte';
-import { borneHaut, cadrer, enUne, notes, versCela, voir, type Motif, type Note, type Presse, type Vue } from './loi';
+import {
+  borneHaut,
+  cadrer,
+  caseDe,
+  enUne,
+  futDe,
+  pasDe,
+  notes,
+  versCela,
+  voir,
+  type Motif,
+  type Note,
+  type Presse,
+  type Vue,
+} from './loi';
 
 /** Un rectangle qu'on tire autour des notes : en pas, et en lignes. */
 export interface Cadre {
@@ -16,7 +31,7 @@ export interface Cadre {
 }
 
 class Ecriture {
-  private prises = $state.raw<{ readonly cle: string; readonly ks: readonly number[] }>({ cle: '', ks: [] });
+  private prises = $state.raw<{ readonly cle: string; readonly cs: readonly number[] }>({ cle: '', cs: [] });
   presse = $state.raw<Presse | null>(null);
   /** SELECT : le prochain rectangle prend des notes, sans rien écrire. */
   choisit = $state(false);
@@ -30,7 +45,7 @@ class Ecriture {
   depart(tranche = atelier.piste): number {
     return attendue(tranche) ?? jouee(tranche);
   }
-  /** Ce qu'on montre : ce que l'app propose, sinon le morceau. null : un kit (S611), ou aucun bras. */
+  /** Ce qu'on montre : ce que l'app propose, sinon le morceau. null : aucun bras. */
   readonly vue = $derived.by((): Vue | null =>
     voir(atelier.essai ?? atelier.projet, atelier.piste, this.depart(atelier.piste)),
   );
@@ -41,16 +56,16 @@ class Ecriture {
 
   // --- Prendre -------------------------------------------------------------------------------------------
 
-  /** Les pas pris, dans l'ordre ; ailleurs, ou ôtés entre-temps, ils ne le sont plus. */
+  /** Les cases prises, dans l'ordre ; ailleurs, ou ôtés entre-temps, ils ne le sont plus. */
   readonly sel = $derived.by((): readonly number[] => {
-    const { cle, ks } = this.prises;
-    if (cle !== this.cle || ks.length === 0) return [];
-    const la = new Set(this.notes.map((x) => x.k));
-    return ks.filter((k) => la.has(k)).toSorted((a, b) => a - b);
+    const { cle, cs } = this.prises;
+    if (cle !== this.cle || cs.length === 0) return [];
+    const la = new Set(this.notes.map((x) => x.c));
+    return cs.filter((c) => la.has(c)).toSorted((a, b) => a - b);
   });
-  prendre(ks: readonly number[], expres = false): void {
-    this.prises = { cle: this.cle, ks: [...new Set(ks)] };
-    this.expres = expres && ks.length > 0;
+  prendre(cs: readonly number[], expres = false): void {
+    this.prises = { cle: this.cle, cs: [...new Set(cs)] };
+    this.expres = expres && cs.length > 0;
   }
   readonly actions = $derived(this.sel.length > 1 || (this.expres && this.sel.length > 0));
   /** Plus rien n'est pris. Rend faux s'il n'y avait rien. */
@@ -63,11 +78,16 @@ class Ecriture {
 
   // --- D'où l'on part ------------------------------------------------------------------------------------------
 
-  get pas(): number {
-    return Math.min(this.ou.k, (this.vue?.n ?? 1) - 1);
+  /** La case touchée, et son pas dans la phrase. */
+  get case(): number {
+    const { k: c } = this.ou;
+    return caseDe(futDe(c), Math.min(pasDe(c), (this.vue?.n ?? 1) - 1));
   }
-  toucher(k: number): void {
-    this.ou = { k, neuf: true };
+  get pas(): number {
+    return pasDe(this.case);
+  }
+  toucher(c: number): void {
+    this.ou = { k: c, neuf: true };
   }
   copie(x: Presse | null): void {
     if (x === null) return;
@@ -116,7 +136,7 @@ class Ecriture {
     const ici = voir(atelier.projet, v.tranche, v.depart);
     if (ici?.sorte !== v.sorte) return;
     const o = enUne('pas', versCela(v, ici.motif, motif));
-    if (o !== null) atelier.faire(o, numero);
+    if (o !== null && !idee.retoucher(v.tranche, o)) atelier.faire(o, numero);
   }
 }
 export const ecriture = new Ecriture();

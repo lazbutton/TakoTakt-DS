@@ -77,7 +77,7 @@ Les soixante-quatre pas d'une piste en font quatre, A à D, de seize pas chacune
 
 - **`motif.depart`** (0 à 3) : celle d'où part la boucle. `motif.longueur` reste ce qu'elle joue : 16 pas depuis C jouent C, 32 jouent C et D. **Passé le soixante-quatrième pas, elle reprend au premier** : 32 pas depuis D jouent D et A. La longueur d'une boucle ne dépend donc jamais de la variation.
 - **`scene.variation_accords`** à **`scene.variation_piste8`** : celle que joue chaque piste dans cette scène ; 0, par défaut, celle de la piste, puis 1 à 4 pour A à D. Pour un kit, c'est celle de ses huit fûts.
-- Ce qu'une main lance pendant qu'on joue (`piste_variation`) n'est pas au projet.
+- Ce qu'une main lance pendant qu'on joue (`piste_variation`, `piste_case`) n'est pas au projet.
 - La version du fichier n'a pas changé, et un morceau qui ne s'en sert pas s'écrit au même octet. Une app d'avant garde ces réglages sans les jouer : elle lit la première variation.
 
 ## Un kit

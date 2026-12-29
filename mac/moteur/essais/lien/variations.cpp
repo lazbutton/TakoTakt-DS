@@ -1,7 +1,10 @@
 // TakoTakt Atelier : les variations d'une piste (S510) par les messages de l'app. Ce qui joue, ce qui attend et quand ;
 // l'export de la boucle, qui rend celle qu'on entend ; et le silence là-dessus d'un morceau qui ne s'en sert pas.
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <optional>
 #include <string>
 #include <vector>
@@ -98,6 +101,79 @@ ESSAI(variations_l_app_sait_ce_qui_joue_et_ce_qui_attend) {
     VERIFIER(dites.size() == 7 && dites[6].jouent == huit(0, 0));
     ouvrir(r, false);
     VERIFIER(dites.size() == 7);
+}
+
+ESSAI(cases_l_app_sait_ce_qui_attend_et_ce_qui_joue) {
+    Regie r;
+    std::vector<msg::Cases> dites;
+    std::vector<msg::Jouent> jouent;
+    std::vector<msg::Ignore> ignores;
+    r.noter_les(dites);
+    r.noter_les(jouent);
+    r.noter_les(ignores);
+    ouvrir(r, false);
+    r.dire(msg::Transport{1, 0});
+    r.rendre(static_cast<int>(1.5 * MESURE));
+    // Une variation n'est pas une case : rien ne s'en dit.
+    r.dire(msg::PisteVariation{BASSE, 2});
+    r.rendre(8);
+    VERIFIER(dites.empty());
+    // Elle se taira à la mesure 2 ; puis elle se tait, et « jouent » le dit.
+    r.dire(msg::PisteCase{BASSE, 4});
+    r.rendre(8);
+    VERIFIER(dites.size() == 1 && dites[0].attendent == huit(255, 4) && dites[0].mesures[BASSE] == 2 && jouent.back().pistes[BASSE] == 1);
+    r.rendre(static_cast<int>(MESURE));
+    VERIFIER(dites.size() == 2 && dites[1].attendent == huit(255, 255) && jouent.back().pistes[BASSE] == 0);
+    r.dire(msg::PisteCase{BASSE, 255});
+    r.rendre(8);
+    VERIFIER(dites.back().attendent == huit(255, 5));
+    r.dire(msg::PisteCase{BASSE, 3});
+    r.rendre(8);
+    VERIFIER(dites.back().attendent == huit(255, 3));
+    r.rendre(static_cast<int>(MESURE));
+    VERIFIER(jouent.back().pistes[BASSE] == 1 && ignores.empty());
+    r.dire(msg::PisteCase{BASSE, 5});
+    r.dire(msg::PisteCase{RETOUR_REVERBE, 4});
+    VERIFIER(ignores.size() == 2 && ignores[0].id == 51001);
+    // La carte fermée : tout de suite, sans rien qui attende.
+    r.dire(msg::Transport{0, 0});
+    r.rendre(4);
+    r.moteur->fermer();
+    dites.clear();
+    r.dire(msg::PisteCase{BASSE, 4});
+    VERIFIER(jouent.back().pistes[BASSE] == 0 && dites.empty());
+    r.dire(msg::PisteCase{BASSE, 0});
+    VERIFIER(jouent.back().pistes[BASSE] == 1 && dites.empty() && !r.bloquee);
+}
+
+// Une piste que joue la console de la DS : elle coupe d'après les scènes, et entend aussi les cases.
+ESSAI(cases_du_cote_de_la_ds) {
+    Regie r;
+    r.dire(msg::ProjetDebut{});
+    projet([&r](const auto& m) { r.dire(m); });
+    for (std::uint16_t k = 0; k < 16; k++) r.dire(msg::Reglage{BASSE, k, id::pas_actif, 1});
+    for (std::uint8_t t = 0; t < 5; t++) r.dire(msg::Reglage{t, 0, id::piste_cote, 0});
+    r.dire(msg::Reglage{MORCEAU, 0, id::scene_basse, 0});
+    r.dire(msg::ProjetFin{});
+    r.rendre(4);
+    r.dire(msg::Scene{0});
+    r.dire(msg::Transport{1, 0});
+    const auto fort = [&r] {
+        const std::size_t avant = r.g.size();
+        r.rendre(static_cast<int>(0.6 * MESURE));
+        double c = 0;
+        for (std::size_t i = avant; i < r.g.size(); i++) c = std::max(c, std::abs(r.g[i]));
+        return c;
+    };
+    const double tue = fort();
+    r.dire(msg::PisteCase{BASSE, 0});
+    r.rendre(static_cast<int>(0.8 * MESURE));
+    const double entree = fort();
+    r.dire(msg::PisteCase{BASSE, 4});
+    r.rendre(static_cast<int>(1.6 * MESURE));
+    const double sortie = fort();
+    std::printf("    tue par sa scène %.4f, entrée %.4f, sortie %.4f\n", tue, entree, sortie);
+    VERIFIER(tue < 1e-4 && entree > 0.01 && sortie < 1e-3 && !r.bloquee);
 }
 
 // L'export de la boucle rend la variation qu'on entend : le projet y va comme si la piste la jouait d'elle-même.

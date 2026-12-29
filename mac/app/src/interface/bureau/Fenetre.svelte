@@ -7,7 +7,9 @@
   import { onMount } from 'svelte';
 
   import { atelier } from '../etat/atelier.svelte';
+  import { futs } from '../etat/futs.svelte';
   import { lieux } from '../etat/lieux.svelte';
+  import { live } from '../etat/live.svelte';
   import { magasin } from '../etat/magasin.svelte';
   import { seul } from '../etat/seul.svelte';
   import { battement } from '../etabli/battement.svelte';
@@ -18,6 +20,7 @@
   import { clavier } from './clavier';
   import { commander } from './commandes';
   import { ecriture } from './compo/etat.svelte';
+  import { jeu } from './compo/jeu.svelte';
   import { ecran } from './ecran.svelte';
   import { bureau, LIEUX } from './etat.svelte';
   import Feuilles from './Feuilles.svelte';
@@ -67,6 +70,23 @@
     e.preventDefault();
     // Deux doigts qui s'écartent arrivent ici avec ⌃ : ce n'est pas la molette.
     if (!e.ctrlKey) ecran.souris.rouler(...point(e), e.deltaX, e.deltaY, e.timeStamp, touches(e));
+  }
+
+  const porteDesFichiers = (e: DragEvent): boolean => e.dataTransfer?.types.includes('Files') === true;
+  /** Une feuille d'avant est par-dessus : ce qu'on lâche n'est pas pour nous. */
+  function survolerDesFichiers(e: DragEvent): void {
+    if (!porteDesFichiers(e) || e.dataTransfer === null || lieux.feuille !== null) return;
+    // Sans cela, la page refuserait ce qu'on lâche ; hors d'une cible qui en veut, elle le refuse.
+    e.preventDefault();
+    const [x, y] = point(e);
+    const combien = [...e.dataTransfer.items].filter((i) => i.kind === 'file').length;
+    e.dataTransfer.dropEffect = ecran.viser({ x, y }, Math.max(combien, 1)) ? 'copy' : 'none';
+  }
+  function lacherDesFichiers(e: DragEvent): void {
+    if (!porteDesFichiers(e) || lieux.feuille !== null) return;
+    e.preventDefault();
+    const [x, y] = point(e);
+    ecran.deposer({ x, y }, [...(e.dataTransfer?.files ?? [])]);
   }
 
   const ecrit = (e: Event): boolean => e.target instanceof HTMLElement && e.target.matches('input, textarea');
@@ -136,6 +156,9 @@
         ecran,
         clavier,
         ecriture,
+        futs,
+        jeu,
+        live,
         magasin,
         lieux,
         battement,
@@ -174,7 +197,15 @@
   });
 </script>
 
-<svelte:window onkeydown={enfoncer} onkeyup={(e) => clavier.lever(e)} />
+<svelte:window
+  onkeydown={enfoncer}
+  onkeyup={(e) => clavier.lever(e)}
+  ondragover={survolerDesFichiers}
+  ondrop={lacherDesFichiers}
+  ondragleave={(e) => {
+    if (e.relatedTarget === null) ecran.viser(null, 0);
+  }}
+/>
 
 <div
   bind:this={racine}

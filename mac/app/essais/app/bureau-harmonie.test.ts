@@ -1,0 +1,367 @@
+// La suite d'accords, l'accord, le motif, le morceau et l'idée du Mac (S612), devant le vrai moteur. Hors ligne : les vingt
+// et une sortes sonnent comme leur nom, relevées en notes dans le son rendu. Dans l'app, sous une vraie souris : rien n'est
+// écrit au morceau avant KEEP ; un geste, un « défaire ». Les photos : mac/build/bureau-photos/harmonie-…
+import { spawn } from 'node:child_process';
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { reglage, type IdReglage } from '../../src/gen/registre';
+import { nomDe, poser } from '../../src/interface/bras/chords/loi';
+import { leMotif } from '../../src/interface/bureau/panneaux/motif/motif';
+import { appliquer, auMorceau, lesPistes, type Operation, type Projet } from '../../src/modele';
+import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
+import { MOTEUR } from './lancer';
+import { auMorceauDe, BUILD, enTrames, laDemoReprise, projetNu, regle, s } from './parcours';
+
+const PHOTOS = join(BUILD, '..', 'bureau-photos');
+mkdirSync(PHOTOS, { recursive: true });
+const photo = async (b: BureauOuvert, nom: string): Promise<void> => {
+  await b.image();
+  copyFileSync(await b.photo(`harmonie-${nom}`), join(PHOTOS, `harmonie-${nom}.png`));
+};
+afterEach(toutFermer);
+const [ACCORDS, BASSE, ARPEGE, MELODIE, KIT] = [0, 1, 2, 3, 4];
+
+// --- Hors ligne -----------------------------------------------------------------------------------------------------
+
+/** Ce que dit le nom de chaque sorte, en demi-tons : écrit ici à la main, d'après la musique, pas d'après l'app. */
+const SELON_SON_NOM: Readonly<Record<string, readonly number[]>> = {
+  maj: [0, 4, 7],
+  m: [0, 3, 7],
+  dim: [0, 3, 6],
+  aug: [0, 4, 8],
+  '7': [0, 4, 7, 10],
+  maj7: [0, 4, 7, 11],
+  m7: [0, 3, 7, 10],
+  m7b5: [0, 3, 6, 10],
+  dim7: [0, 3, 6, 9],
+  mMaj7: [0, 3, 7, 11],
+  '6': [0, 4, 7, 9],
+  m6: [0, 3, 7, 9],
+  '9': [0, 4, 7, 10, 14],
+  maj9: [0, 4, 7, 11, 14],
+  m9: [0, 3, 7, 10, 14],
+  add9: [0, 4, 7, 14],
+  madd9: [0, 3, 7, 14],
+  sus2: [0, 2, 7],
+  sus4: [0, 5, 7],
+  '7sus4': [0, 5, 7, 10],
+  '5': [0, 7],
+};
+const DOSSIER = join(BUILD, `bureau-harmonie-${process.pid}`);
+const [TAUX, LONG] = [48_000, 24_000];
+/** Une mesure rendue par le moteur, à gauche. */
+async function rendre(projet: Projet, nom: string): Promise<Float32Array> {
+  mkdirSync(DOSSIER, { recursive: true });
+  const fichier = join(DOSSIER, `${nom}.wav`);
+  const moteur = spawn(MOTEUR, ['--rendre', '-', fichier, '--messages', '--format', '32', '--mesures', '1'], {
+    stdio: ['pipe', 'ignore', 'pipe'],
+  });
+  let plaintes = '';
+  moteur.stderr.on('data', (d: Buffer) => (plaintes += d.toString()));
+  moteur.stdin.end(enTrames(projet));
+  const code = await new Promise<number | null>((ok, non) => {
+    moteur.on('error', non);
+    moteur.on('close', ok);
+  });
+  expect([code, plaintes]).toEqual([0, '']);
+  const b = readFileSync(fichier);
+  rmSync(fichier);
+  expect(b.readUInt32LE(24)).toBe(TAUX);
+  let o = 12;
+  while (b.toString('latin1', o, o + 4) !== 'data') o += 8 + b.readUInt32LE(o + 4);
+  const deux = new Float32Array(new Uint8Array(b.subarray(o + 8, o + 8 + b.readUInt32LE(o + 4))).buffer);
+  return deux.filter((_, i) => i % 2 === 0);
+}
+/** La force de cette note dans une demi-seconde du son, prise après l'attaque (une fenêtre de Hann, une seule raie). */
+function force(x: Float32Array, note: number): number {
+  const w = (2 * Math.PI * 440 * 2 ** ((note - 69) / 12)) / TAUX;
+  let [re, im] = [0, 0];
+  for (let i = 0; i < LONG; i++) {
+    const v = (x[i + 4800] ?? 0) * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / LONG));
+    re += v * Math.cos(w * i);
+    im += v * Math.sin(w * i);
+  }
+  return Math.hypot(re, im);
+}
+/** Les notes qu'on y entend : à moins de vingt décibels de la plus forte. */
+function lesNotes(x: Float32Array): number[] {
+  const forces = Array.from({ length: 61 }, (_, i) => force(x, 36 + i));
+  const haut = Math.max(...forces);
+  return forces.flatMap((f, i) => (f > haut / 10 ? [36 + i] : []));
+}
+
+it('les vingt et une sortes d’accord sonnent comme leur nom', { timeout: 300_000 }, async () => {
+  const sortes = reglage('accord.qualite').choix;
+  expect([...sortes].sort()).toEqual(Object.keys(SELON_SON_NOM).sort());
+  const vus: string[] = [];
+  for (const [q, sorte] of sortes.entries()) {
+    // Une fondamentale différente à chaque fois : les douze y passent.
+    const fond = (q * 5) % 12;
+    // Un sinus par note, tenu toute la mesure.
+    const p = projetNu(
+      auMorceauDe('morceau.nb_accords', 1),
+      poser(0, fond, q) as Operation,
+      regle(0, 'osc1.onde', reglage('osc1.onde').choix.indexOf('Sine')),
+      regle(0, 'pas.actif', 1, 0),
+      regle(0, 'pas.duree', 16, 0),
+    );
+    const entendues = lesNotes(await rendre(p, sorte));
+    vus.push(`${nomDe(fond, q)} : ${entendues.join(' ')}`);
+    expect(entendues, nomDe(fond, q)).toEqual((SELON_SON_NOM[sorte] ?? []).map((i) => 60 + fond + i));
+  }
+  rmSync(DOSSIER, { recursive: true, force: true });
+  writeFileSync(join(BUILD, '..', 'bureau-accords.txt'), vus.join('\n'));
+});
+
+it('le motif d’un kit : chacun de ses réglages change ce que rend le moteur', { timeout: 120_000 }, async () => {
+  let p = laDemoReprise();
+  const faire = (o: Operation): void => void (p = appliquer(p, o).projet);
+  for (const x of lesPistes(p)) if (x.tranche !== KIT) faire({ op: 'retirer_piste', tranche: x.tranche });
+  const cases = leMotif(KIT).lire(p);
+  expect(cases.map((m) => m?.id)).toEqual(['motif.division', 'motif.swing', 'motif.humain']);
+  const depart = await rendre(p, 'kit');
+  // Le même morceau rend les mêmes octets : ce qui change vient du réglage.
+  expect(Buffer.from((await rendre(p, 'kit')).buffer).equals(Buffer.from(depart.buffer))).toBe(true);
+  for (const m of cases) {
+    const o = m?.ecrire(m.choix === null ? 1 : m.place === 1 ? 2 : 1) ?? null;
+    if (m === null || o === null) throw new Error('il ne change rien');
+    const x = await rendre(appliquer(p, o).projet, 'kit');
+    const [ecart, force] = [x, depart].map((l, i) => l.reduce((e, v, k) => e + (i === 0 ? v - (depart[k] ?? 0) : v) ** 2, 0)); // prettier-ignore
+    expect(10 * Math.log10((ecart ?? 0) / (force ?? 1)), m.id).toBeGreaterThan(-40);
+  }
+  rmSync(DOSSIER, { recursive: true, force: true });
+});
+
+// --- Dans l'app -----------------------------------------------------------------------------------------------------
+
+const A = `${ICI}.atelier`;
+/** Le morceau, ses clés rangées : une annulation les rend dans un autre ordre. */
+const morceau = (b: BureauOuvert): Promise<string> =>
+  b.app
+    .page(`JSON.stringify([${A}.projet.morceau, ${A}.projet.pistes], (_, v) => v && typeof v === 'object' && !Array.isArray(v)
+    ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)`);
+const accords = (b: BureauOuvert): Promise<[number, number][]> =>
+  b.app.page(`${A}.projet.morceau.accords.slice(0, ${A}.valeur({ tranche: 255, rang: 0, id: 'morceau.nb_accords' })).map((a) => [a['accord.fondamentale'] ?? 0, a['accord.qualite'] ?? 0])`); // prettier-ignore
+const noms = async (b: BureauOuvert): Promise<string[]> => (await b.cibles()).map((q) => q.nom);
+const choisir = async (b: BureauOuvert, tranche: number): Promise<void> => {
+  await b.app.page(`${ICI}.bureau.choisir(${tranche})`);
+  await b.image();
+};
+const rienDeTravers = async (b: BureauOuvert): Promise<void> => {
+  expect(await b.hors()).toEqual([]);
+  expect(await b.petites()).toEqual([]);
+  expect(await b.plaintes()).toEqual([]);
+};
+
+describe('la suite et l’accord', () => {
+  it('choisir, poser un degré, une couleur, tout accord ; ajouter, déplacer, ôter ; un « défaire » chacun', async () => {
+    const b = await ouvrirLeBureau('harmonie-accords');
+    const tout = await morceau(b);
+    const avant = await accords(b);
+    await b.cliquer('accord 2');
+    await b.cliquer('IN KEY');
+    expect(await noms(b)).toContain('degré 1');
+    expect(await morceau(b)).toBe(tout);
+    await b.cliquer('degré 5');
+    expect((await accords(b))[1]).not.toEqual(avant[1]);
+    // Le poteau dit où aller ; ailleurs que sur une flèche, il s'en va.
+    expect(await noms(b)).toContain('le poteau');
+    await b.cliquer('le poteau', { ou: [0.05, 0.9] });
+    expect(await noms(b)).toContain('le dessin du réglage');
+    await b.cliquer('couleur 7TH');
+    await b.cliquer('ANY CHORD');
+    await b.cliquer('fondamentale G');
+    await b.cliquer('sorte mMaj7');
+    expect((await accords(b))[1]).toEqual([7, reglage('accord.qualite').choix.indexOf('mMaj7')]);
+    await rienDeTravers(b);
+    for (let i = 0; i < 4; i++) await b.cliquer('défaire');
+    expect(await morceau(b)).toBe(tout);
+
+    // Ses réglages : tirer, un seul « défaire ».
+    for (const id of ['accord.duree', 'accord.renversement', 'accord.voicing', 'accord.octave']) {
+      await b.tirer(`réglage ${id}`, 60, 0);
+      expect(await morceau(b), id).not.toBe(tout);
+      await b.cliquer('défaire');
+      expect(await morceau(b), id).toBe(tout);
+    }
+    // Tirer un accord dans la suite l'allonge.
+    const beats = auMorceau('accord.duree', 0);
+    const t0 = await b.valeur(beats);
+    await b.tirer('accord 1', 60, 0);
+    expect(await b.valeur(beats)).toBeGreaterThan(t0);
+    await b.cliquer('défaire');
+
+    await b.cliquer('accord 1');
+    await b.cliquer('LATER');
+    expect((await accords(b)).slice(0, 2)).toEqual([avant[1], avant[0]]);
+    await b.cliquer('REMOVE');
+    expect(await accords(b)).toHaveLength(avant.length - 1);
+    await b.cliquer('défaire');
+    await b.cliquer('défaire');
+    expect(await morceau(b)).toBe(tout);
+    // Seize au plus, et tous se touchent.
+    for (let i = avant.length; i < 16; i++) await b.cliquer('un accord de plus');
+    expect(await accords(b)).toHaveLength(16);
+    expect((await noms(b)).filter((n) => /^accord \d+$/.test(n))).toHaveLength(16);
+    expect(await noms(b)).not.toContain('un accord de plus');
+    await rienDeTravers(b);
+    await photo(b, 'seize');
+    // DONE, Échap, un autre bras : le son revient.
+    await b.cliquer('DONE');
+    expect(await noms(b)).toContain('son d’après');
+    await b.cliquer('accord 3');
+    await b.frapper('Escape');
+    await b.image();
+    expect(await noms(b)).toContain('son d’après');
+    await b.cliquer('la tonalité');
+    await b.cliquer('ligne 2');
+    expect(await noms(b)).toContain('son d’après');
+  });
+
+  it('le morceau : la tonalité emmène les accords ; TAP dit le tempo', async () => {
+    const b = await ouvrirLeBureau('harmonie-morceau');
+    const tout = await morceau(b);
+    const avant = await accords(b);
+    await b.cliquer('la tonalité');
+    await b.tirer('réglage morceau.tonique', -42, 0);
+    const [f0, f1] = [avant[0]?.[0] ?? 0, (await accords(b))[0]?.[0] ?? 0];
+    expect((f0 - f1 + 12) % 12).toBe(2);
+    await b.cliquer('défaire');
+    expect(await morceau(b)).toBe(tout);
+    // Quatre temps à 150, à l'heure de la page : au tempo près de ce qu'une machine chargée en fait.
+    await b.app.page(`(async () => { const e = ${ICI}.ecran, de = performance.now();
+      for (let i = 0; i < 4; i++) { while (performance.now() < de + i * 400) await new Promise((ok) => setTimeout(ok, 1));
+        const q = e.cibles.find((c) => c.nom === 'TAP'); e.souris.appuyer(q.x + 5, q.y + 5, performance.now()); e.souris.lacher(); } })()`);
+    expect(Math.abs((await b.valeur(auMorceau('morceau.tempo'))) - 150)).toBeLessThan(8);
+    await b.cliquer('défaire');
+    expect(await morceau(b)).toBe(tout);
+    await rienDeTravers(b);
+  });
+
+  it('le motif de chaque bras : chaque réglage se tire et se défait', async () => {
+    const b = await ouvrirLeBureau('harmonie-motif');
+    const tout = await morceau(b);
+    for (const t of [ACCORDS, BASSE, ARPEGE, MELODIE, KIT]) {
+      await choisir(b, t);
+      await b.cliquer('PATTERN');
+      const siens = (await noms(b)).filter((n) => /^réglage motif\.\w+$/.test(n));
+      expect(siens.length).toBeGreaterThanOrEqual(3);
+      for (const nom of siens) {
+        const adresse = { tranche: t, rang: 0, id: nom.slice(8) as IdReglage };
+        const v = await b.valeur(adresse);
+        await b.tirer(nom, 45, 0);
+        if ((await b.valeur(adresse)) === v) await b.tirer(nom, -45, 0);
+        expect(await b.valeur(adresse), `${t} ${nom}`).not.toBe(v);
+        await b.cliquer('défaire');
+        expect(await morceau(b), `${t} ${nom}`).toBe(tout);
+      }
+      await rienDeTravers(b);
+    }
+  });
+});
+
+describe('l’idée', () => {
+  const essai = (b: BureauOuvert): Promise<boolean> => b.app.page(`${A}.essai !== null`);
+  it('rien n’est écrit avant KEEP, même en dessinant dessus ; BACK, Échap, ailleurs la rendent', async () => {
+    const b = await ouvrirLeBureau('harmonie-idee');
+    for (const t of [BASSE, MELODIE, ACCORDS, KIT]) {
+      await choisir(b, t);
+      const tout = await morceau(b);
+      await b.cliquer('IDEA');
+      expect(await essai(b), `${t}`).toBe(true);
+      expect(await morceau(b)).toBe(tout);
+      const une = await b.app.page<string>(`JSON.stringify(${A}.essai.pistes[${t}])`);
+      await b.cliquer('ANOTHER');
+      expect(await b.app.page(`JSON.stringify(${A}.essai.pistes[${t}])`)).not.toBe(une);
+      await b.cliquer('BACK');
+      expect([await essai(b), await morceau(b)]).toEqual([false, tout]);
+      await b.cliquer('IDEA');
+      await b.frapper('Escape');
+      expect([await essai(b), await morceau(b)]).toEqual([false, tout]);
+      await b.cliquer('IDEA');
+      await b.cliquer('KEEP');
+      expect(await essai(b)).toBe(false);
+      expect(await morceau(b)).not.toBe(tout);
+      await b.cliquer('défaire');
+      expect(await morceau(b)).toBe(tout);
+    }
+    // Dessiner par-dessus reste une idée ; le clavier non plus n'écrit rien.
+    for (const t of [MELODIE, KIT]) {
+      await choisir(b, t);
+      const tout = await morceau(b);
+      await b.cliquer('IDEA');
+      for (const ou of [[0.4, 0.3], [0.6, 0.7]] as const) await b.cliquer('grille', { ou }); // prettier-ignore
+      expect([await essai(b), await morceau(b)], `${t}`).toEqual([true, tout]);
+      for (const c of ['a', 'd', 'x', 'v']) await b.frapper(c, { cmd: true });
+      await b.image();
+      expect([await essai(b), await morceau(b)], `${t}, au clavier`).toEqual([true, tout]);
+      if (t === KIT) await photo(b, 'idee-kit');
+      await b.cliquer('KEEP');
+      expect(await morceau(b), `${t}`).not.toBe(tout);
+      await b.cliquer('défaire');
+      expect(await morceau(b), `${t}`).toBe(tout);
+    }
+    // Un autre bras, une feuille la rendent ; la flèche « défaire » aussi, sans rien défaire d'autre.
+    for (const partir of ['ligne 2', 'TYPE', 'défaire']) {
+      await choisir(b, MELODIE);
+      const ici = await b.app.page<string>(`JSON.stringify(${A}.projet.pistes[${MELODIE}].pas)`);
+      await b.cliquer('IDEA');
+      expect(await essai(b), partir).toBe(true);
+      await b.cliquer(partir);
+      await b.attendre('elle est rendue', `${A}.essai === null`);
+      expect(await b.app.page(`JSON.stringify(${A}.projet.pistes[${MELODIE}].pas)`), partir).toBe(ici);
+      await b.frapper('Escape');
+    }
+    expect(await b.plaintes()).toEqual([]);
+  });
+});
+
+describe('à l’œil', () => {
+  for (const nom of ['petite', 'portable', 'grande'] as const)
+    it(`les photos à ${TAILLES[nom].join(' × ')}, et ce que coûte une image`, async () => {
+      const b = await ouvrirLeBureau(`harmonie-photos-${nom}`, TAILLES[nom], { finesse: 2 });
+      await choisir(b, ACCORDS);
+      await b.cliquer('accord 2');
+      await b.cliquer('IN KEY');
+      await b.cliquer('degré 6');
+      await photo(b, `degre-${nom}`);
+      await b.cliquer('réglage accord.renversement');
+      await photo(b, `accord-${nom}`);
+      await b.cliquer('ANY CHORD');
+      await b.cliquer('sorte m7');
+      await photo(b, `tous-${nom}`);
+      await rienDeTravers(b);
+      await b.cliquer('la tonalité');
+      await photo(b, `morceau-${nom}`);
+      await rienDeTravers(b);
+      await choisir(b, ARPEGE);
+      await b.cliquer('PATTERN');
+      await b.cliquer('réglage motif.sens');
+      await photo(b, `motif-${nom}`);
+      await choisir(b, MELODIE);
+      await b.cliquer('PATTERN');
+      await b.cliquer('IDEA');
+      await photo(b, `idee-${nom}`);
+      await rienDeTravers(b);
+      await b.cliquer('BACK');
+      await b.cliquer('accord 1');
+      await b.cliquer('IN KEY');
+      await b.cliquer('degré 1');
+      await b.cliquer('lecture');
+      await b.attendre('elle avance', `${ICI}.battement.direct.pas > 2`);
+      const cout = await b.app.page<Record<string, number>>(`(() => {
+        const e = ${ICI}.ecran, dit = {};
+        const mesurer = (avant, fois = 200) => { let t = 0; for (let i = 0; i < fois; i++) { avant(i); const de = performance.now(); e.image(); t += performance.now() - de; } return +(t / fois).toFixed(2); };
+        dit['en lecture'] = mesurer(() => {});
+        dit['en réglant, en lecture'] = mesurer((i) => ${A}.regler({ tranche: 255, rang: 0, id: 'accord.duree' }, 1 + (i % 16), 9e8));
+        dit['tout'] = mesurer(() => { e.rangees = ''; });
+        return dit;
+      })()`);
+      writeFileSync(join(BUILD, '..', `bureau-harmonie-image-${nom}.txt`), `${s(cout)} ms, à ${TAILLES[nom].join(' × ')}, deux pixels par point\n`); // prettier-ignore
+      expect(cout['en réglant, en lecture']).toBeLessThan(16);
+      await rienDeTravers(b);
+    });
+});

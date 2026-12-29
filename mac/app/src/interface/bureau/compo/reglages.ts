@@ -9,17 +9,21 @@ import { montrer, type Montre } from '../../bras/sound/montre';
 import { atelier } from '../../etat/atelier.svelte';
 import { pageDUnPas } from '../../pupitre/pages';
 import { PAS } from '../../textes/bras-pas';
+import { KIT } from '../../textes/bureau-batterie';
 import { GRILLE as T } from '../../textes/bureau-grille';
 import { bureau } from '../etat.svelte';
-import type { Actes, Contexte } from '../page';
-import { couleurDuBras } from '../traits';
+import type { Actes, Contexte, Geste } from '../page';
+import { coupe, couleurDuBras, FAIBLE, lib, MOT } from '../traits';
 import { ecriture } from './etat.svelte';
+import { nomDuFut } from './kit';
 import {
   allonger,
   changerDeTranche,
   auPas,
+  futDe,
   idsDe,
   joue,
+  pasDe,
   lire,
   mettre,
   rangDe,
@@ -76,7 +80,7 @@ function casesDe(v: Vue): readonly Case[] {
   };
   return [
     nombre(ids.velocite, c.velocite),
-    ...(v.sorte === 'tranche' ? [tranche] : [duree]),
+    ...(v.sorte === 'tranche' ? [tranche] : v.sorte === 'kit' ? [] : [duree]),
     nombre(ids.chance, c.chance),
     choix(ids.roulement, c.roulement, 1, 4, (i) => PAS.fois(i + 1)),
     nombre(ids.decalage, c.decalage),
@@ -89,8 +93,8 @@ function casesDe(v: Vue): readonly Case[] {
 /** Les pas qu'on règle : ceux qu'on a pris, sinon le dernier touché s'il joue. */
 function vises(v: Vue): readonly number[] {
   if (ecriture.sel.length > 0) return ecriture.sel;
-  const { pas } = ecriture;
-  return joue(v, auPas(v, pas)) ? [pas] : [];
+  const ici = ecriture.case;
+  return joue(v, auPas(v, ici)) ? [ici] : [];
 }
 
 /** Le geste en cours : le motif d'où il est parti, et la place du réglage alors. */
@@ -101,10 +105,14 @@ export function reglages(X: Contexte, l: number, h: number): void {
   const v = ecriture.vue;
   if (v === null) return;
   const ks = vises(v);
-  const k = ks[0] ?? ecriture.pas;
+  const k = ks[0] ?? ecriture.case;
   const cases = casesDe(v);
   const w = Math.min(LARGEUR, l / cases.length);
   for (const [i, c] of cases.entries()) dessinerUneCase(X, i * w - 4, 0, h, laMontre(v, k, c, ks.length === 0), sound.lieu, couleurDuBras(bureau.place), gestes(v, k, c) as ActesDUneCase); // prettier-ignore
+  if (v.sorte !== 'kit') return;
+  // Sur un kit, une rangée de plus au-dessus règle tous les fûts : celle-ci dit de quel coup elle est.
+  const dit = ks.length > 1 ? T.coups(ks.length) : KIT.unCoup(nomDuFut(atelier.projet.pistes[v.tranche], futDe(k)), pasDe(k) + 1); // prettier-ignore
+  lib(X.E, l, h / 2 - 3, coupe(dit, l - cases.length * w, 1.25), { a: 'd', n: ks.length === 0 ? FAIBLE : MOT, z: 1.25 }); // prettier-ignore
 }
 
 function laMontre(v: Vue, k: number, c: Case, vain: boolean): Montre {
@@ -147,11 +155,15 @@ function gestes(v: Vue, k: number, c: Case): Actes {
           : Math.min(Math.max(Math.round(mene.de + d / CRAN), 0), c.choix.n - 1);
       aller(mene.v, mene.ks, g.numero, vers, mene.de);
     },
-    // Remettre : la valeur du registre chez toutes, le « défaire » ordinaire la rend.
-    double: (g) => {
-      const ici = ecriture.vue ?? v;
-      if (c.id !== 'tranche') ecriture.ecrire(ici, mettre(ici, vises(ici), c.reglage, r.defaut), g.numero);
-    },
+    // Remettre un nombre : la valeur du registre chez toutes. Un choix avance à chaque clic, vif ou non.
+    ...(c.choix === undefined
+      ? {
+          double: (g: Geste) => {
+            const ici = ecriture.vue ?? v;
+            ecriture.ecrire(ici, mettre(ici, vises(ici), c.reglage, r.defaut), g.numero);
+          },
+        }
+      : {}),
     molette: true,
   };
 }
