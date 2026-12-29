@@ -219,6 +219,8 @@ describe('jouer', () => {
     await b.page('window.dits.length = 0');
     barre = await laBarre(b);
     await b.toucher('scène 4');
+    // Le moteur l'a entendue : touchée avant qu'il le dise, la case croirait que ce bras fait déjà ce qu'elle demande.
+    await b.attendre('elle attend', `${DEMANDEE} === 3`);
     await b.toucher('case 2.4');
     ALaBarre(await premier(b, 'd.scene === 3'), barre);
     await b.attendre('le Pad reste', `${ETAT}.atelier.quiJouent[3] === true && ${ETAT}.magasin.variations.jouent[3] === 0`); // prettier-ignore
