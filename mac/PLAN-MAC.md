@@ -4,6 +4,10 @@ L'interface à la pieuvre pour l'app Mac, à la souris : écrire, finir un son, 
 
 ## Où on en est (29 décembre 2026)
 
+### Vague 3 et la fin
+
+- **La vague 3 est lancée** le 29 décembre vers 16 h, sur ton « C'est parfait ! continue et fini », et la fin (S660, S661) la suit sans autre arrêt. LIVE (S630, S631) par la session de la grille ; les trois colonnes puis les contrôleurs (S653, S632) par celle du panneau, dans cet ordre parce que S632 attend S630 ; la DS qui reçoit (S652) par celle du moteur.
+
 ### Vague 2
 
 - **La vague 2 est écrite** et réunie, lancée le 29 décembre à midi, sur ton « c'est parfait continue » : SOUND (S620, S621) par la session du panneau de droite, MIX puis les plugins à l'écran (S623, S622) par celle de la grille, PRINT puis l'écriture vers la DS (S642, S643) par celle du moteur. Finie et repassée tout entière le même jour à 15 h 25 ; elle s'arrête là pour ton avis, pas encore installée. À 0 échec : les types ; 1 055 essais sans fenêtre (le modèle, la nouvelle fenêtre, l'iPhone, les plugins, PRINT, l'écriture vers la DS) ; 199 devant la vraie app, vingt-deux fichiers ; du moteur, ceux des effets, des plugins, de PRINT, des variations et de l'écriture vers la DS. Quinze morceaux se rendent à l'octet près comme avant la vague. Pas passées : les suites entières (S661).
