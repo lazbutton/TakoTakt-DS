@@ -67,6 +67,9 @@ export type RaisonFichier =
   | 'ecriture'
   /** L'app n'écrit jamais sur la carte de la DS. */
   | 'carte_ds'
+  /** Le dossier ne répond pas (iCloud, un disque du réseau) : le morceau est gardé dans l'app, et ira à sa place dès qu'il
+   * répondra (contrats/DOSSIER.md). */
+  | 'attend'
   /** Le moteur ne s'est pas lancé pour lire ce fichier, ou n'a pas répondu à temps. */
   | 'moteur'
   /** Le moteur a refusé ce fichier : ce n'est pas un projet de la DS qu'il sait lire. */

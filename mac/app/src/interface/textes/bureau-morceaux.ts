@@ -34,4 +34,6 @@ export const BUREAU_MORCEAUX = {
   exporter: 'EXPORT',
   reglages: 'SETTINGS',
   pasEcrit: 'NOT SAVED',
+  /** Le dossier ne répond pas : le morceau est à l'abri dans l'app, et ira à sa place. */
+  attend: 'WAITING FOR THE FOLDER',
 } as const;

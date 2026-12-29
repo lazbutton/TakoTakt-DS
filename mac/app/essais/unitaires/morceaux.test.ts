@@ -1,15 +1,15 @@
 // Le dossier des morceaux (S650) : deux apps et iCloud y écrivent, l'app meurt au milieu, et aucun morceau ne se perd. Sur de
 // vrais fichiers, avec le vrai atelier-moteur (et sans lui). L'échange lui-même : moteur/essais/outils/morceaux.cpp.
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
-import { rename } from 'node:fs/promises';
+import { rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { build } from 'vite';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import type { FichierEcrit, Resultat } from '../../src/pont/api';
-import { nomDuSecond } from '../../src/pont/partage';
+import { estUnSecond, nomDuSecond } from '../../src/pont/partage';
 import { marqueDe, Morceaux, VERSIONS_MAX, type OptionsDesMorceaux } from '../../src/principal/morceaux';
 import { BUILD, dossierDEssai } from './dossier';
 
@@ -245,12 +245,169 @@ esac
     expect(lire(journal)).toContain(`--resolus Night Bus.atelier ${marqueDe('du téléphone')}`);
     expect(enRoute(donnees)).toEqual([]);
   });
+  // Un appareil sans réseau : iCloud garde le sien sous son nom, et met le nôtre de côté. « conflit » : ce que le faux dit alors.
+  function deCote(nom: string) {
+    const racine = dossierDEssai(nom);
+    const faux = join(racine, 'faux-moteur.sh');
+    writeFileSync(
+      faux,
+      `#!/bin/sh
+case "$1" in
+  --conflits) [ -e '${racine}/mis' ] && cat '${racine}/mis' > "$3/conflit-1" && echo "{\\"morceau\\":\\"Kelp.atelier\\",\\"appareil\\":\\"MacBook\\",\\"fichier\\":\\"conflit-1\\",\\"empreinte\\":\\"$(shasum -a 256 < '${racine}/mis' | cut -d' ' -f1)\\"}" ;;
+  --resolus) rm -f '${racine}/mis' ;;
+  *) exec '${MOTEUR}' "$@" ;;
+esac
+exit 0
+`,
+      { mode: 0o755 },
+    );
+    return { programme: faux, mettre: (contenu: string) => writeFileSync(join(racine, 'mis'), contenu) };
+  }
+  it('ce qu’iCloud a mis de côté et qu’on continue ici ne fait qu’un morceau de plus, dans un ordre ou dans l’autre', async () => {
+    for (const listerDabord of [true, false]) {
+      const f = deCote(`morceaux-continue-${listerDabord ? 1 : 2}`);
+      const { m, dans, dossier, donnees } = monter({ programme: f.programme });
+      const a = await bon(m.ranger('Kelp', 'un'));
+      const b = await bon(m.ecrire(a.chemin, 'deux, sans réseau', a.marque));
+      // Le réseau revient : celui du téléphone gagne la place, le nôtre est de côté, et la page y travaille toujours.
+      poser(a.chemin, 'du téléphone');
+      f.mettre('deux, sans réseau');
+      if (listerDabord) {
+        await bon(m.lister());
+        if (dans().length === 1) throw new Error('rien n’a été rangé');
+      }
+      const c = await bon(m.ecrire(a.chemin, 'trois', b.marque));
+      const d = await bon(m.ecrire(c.chemin, 'quatre', c.marque));
+      await bon(m.lister());
+      expect([c.separe, d.separe, dans().length], `la liste ${listerDabord ? 'avant' : 'après'}`).toEqual([
+        true,
+        false,
+        2,
+      ]);
+      expect([lire(a.chemin), lire(d.chemin)]).toEqual(['du téléphone', 'quatre']);
+      expect([d.chemin.startsWith(join(dossier, 'Kelp (')), enRoute(donnees)]).toEqual([true, []]);
+    }
+  });
   it('le vrai atelier-moteur ne trouve aucun conflit dans un dossier ordinaire', async () => {
     const plaintes: string[] = [];
     const { m } = monter({ journal: (t) => plaintes.push(t) });
     await bon(m.ranger('Kelp', 'x'));
     expect((await bon(m.lister())).morceaux).toHaveLength(1);
     expect(plaintes).toEqual([]);
+  });
+});
+
+describe('un enregistrement après l’autre', () => {
+  it('le même morceau ouvert sur deux appareils, quarante enregistrements chacun : un seul de plus, pas un par fois', async () => {
+    const un = monter();
+    const deux = monter({ icloud: un.icloud, appareil: () => Promise.resolve('iPhone') });
+    const depart = await bon(un.m.ranger('Kelp', '0'));
+    const ici = [un, deux].map(({ m }) => ({ m, chemin: depart.chemin, marque: depart.marque, separes: 0 }));
+    for (let i = 1; i <= 40; i++)
+      for (const [k, x] of ici.entries()) {
+        const r = await bon(x.m.ecrire(x.chemin, `${k}.${i}`, x.marque));
+        Object.assign(x, { chemin: r.chemin, marque: r.marque, separes: x.separes + (r.separe ? 1 : 0) });
+      }
+    expect(un.dans()).toEqual(['Kelp (iPhone).atelier', 'Kelp.atelier']);
+    expect(ici.map((x) => [lire(x.chemin), x.separes])).toEqual([['0.40', 0], ['1.40', 1]]); // prettier-ignore
+  });
+});
+
+describe('le dossier ne répond pas', () => {
+  /** « lent » : --poser ne rend rien ; « pose » : il a posé, et ne le dit pas. */
+  function muet(nom: string, quoi: 'lent' | 'pose') {
+    const racine = dossierDEssai(nom);
+    const faux = join(racine, 'faux-moteur.sh');
+    const avant = quoi === 'pose' ? `'${MOTEUR}' "$@" > /dev/null; ` : '';
+    writeFileSync(
+      faux,
+      `#!/bin/sh
+if [ "$1" = --poser ] && [ -e '${racine}/muet' ]; then ${avant}exec sleep 30; fi
+exec '${MOTEUR}' "$@"
+`,
+      { mode: 0o755 },
+    );
+    const temoin = join(racine, 'muet');
+    return { programme: faux, taire: () => writeFileSync(temoin, ''), rendre: () => rm(temoin) };
+  }
+  it('le morceau attend dans l’app, entier ; le dossier revenu, il y va, une seule fois', async () => {
+    const f = muet('morceaux-muet', 'lent');
+    const { m, dans, donnees } = monter({ programme: f.programme, patience: 400 });
+    const a = await bon(m.ranger('Kelp', 'un'));
+    f.taire();
+    for (const texte of ['deux', 'trois']) expect(await m.ecrire(a.chemin, texte, a.marque)).toMatchObject({ ok: false, raison: 'attend' }); // prettier-ignore
+    // Le plus neuf seul, avec son billet ; et celui du dossier n'a pas bougé.
+    expect(enRoute(donnees)).toHaveLength(2);
+    expect(enRoute(donnees).map((n) => lire(join(donnees, 'enregistrements', n)))).toContain('trois');
+    expect(lire(a.chemin)).toBe('un');
+    // Rouvert pendant ce temps, c'est notre dernière version qui revient, pas celle que montre encore le dossier.
+    expect(await m.lire(a.chemin)).toMatchObject({ ok: true, nom: 'Kelp', texte: 'trois', marque: a.marque });
+    await f.rendre();
+    const b = await bon(m.ecrire(a.chemin, 'quatre', a.marque));
+    expect([b.separe, lire(a.chemin), dans(), enRoute(donnees)]).toEqual([false, 'quatre', ['Kelp.atelier'], []]);
+  });
+  it('un autre morceau ouvert depuis, ou l’app quittée : ce qui attendait se range quand même', async () => {
+    const f = muet('morceaux-muet-ferme', 'lent');
+    const x = monter({ programme: f.programme, patience: 400 });
+    const a = await bon(x.m.ranger('Kelp', 'un'));
+    f.taire();
+    expect(await x.m.ecrire(a.chemin, 'deux', a.marque)).toMatchObject({ raison: 'attend' });
+    await f.rendre();
+    await bon(x.m.ranger('Autre', 'x'));
+    expect([lire(a.chemin), enRoute(x.donnees)]).toEqual(['deux', []]);
+    // Renommer, copier, jeter, revenir : pas tant que sa dernière version n'est pas à sa place, sans quoi elle reviendrait
+    // sous l'ancien nom. Et rien ne se bloque.
+    f.taire();
+    expect(await x.m.ecrire(a.chemin, 'deux et demi', marqueDe('deux'))).toMatchObject({ raison: 'attend' });
+    for (const geste of [
+      () => x.m.renommer(a.chemin, 'Algue'),
+      () => x.m.copier(a.chemin),
+      () => x.m.jeter(a.chemin),
+      () => x.m.revenir(a.chemin),
+    ])
+      expect(await geste()).toMatchObject({ ok: false, raison: 'attend' });
+    expect(await x.m.lire(a.chemin)).toMatchObject({ texte: 'deux et demi' });
+    await f.rendre();
+    const copie = await bon(x.m.copier(a.chemin));
+    expect([copie.nom, lire(copie.chemin), lire(a.chemin)]).toEqual(['Kelp 2', 'deux et demi', 'deux et demi']);
+    await rm(copie.chemin);
+    // Quittée : son billet est au lancement d'après.
+    f.taire();
+    expect(await x.m.ecrire(a.chemin, 'trois', marqueDe('deux et demi'))).toMatchObject({ raison: 'attend' });
+    await f.rendre();
+    const [billet] = enRoute(x.donnees).filter((n) => n.endsWith('.json'));
+    const chemin = join(x.donnees, 'enregistrements', billet ?? '');
+    writeFileSync(chemin, lire(chemin).replace(/"pid":\d+/, '"pid":999999'));
+    const apres = new Morceaux({ endroits: [{ sorte: 'icloud', dans: x.icloud }], donnees: x.donnees, programme: MOTEUR, appareil: () => Promise.resolve('Studio'), jeter: () => Promise.resolve() }); // prettier-ignore
+    expect([await apres.reprendre(), lire(a.chemin), x.dans()]).toEqual([
+      1,
+      'trois',
+      ['Autre.atelier', 'Kelp.atelier'],
+    ]);
+  });
+  it('posé sans qu’on l’ait su : la suite prend sa place, sans faire un second', async () => {
+    const f = muet('morceaux-muet-pose', 'pose');
+    const { m, dans } = monter({ programme: f.programme, patience: 700 });
+    const a = await bon(m.ranger('Kelp', 'un'));
+    f.taire();
+    expect(await m.ecrire(a.chemin, 'deux', a.marque)).toMatchObject({ raison: 'attend' });
+    await f.rendre();
+    const b = await bon(m.ecrire(a.chemin, 'trois', a.marque));
+    expect([b.separe, lire(a.chemin), dans()]).toEqual([false, 'trois', ['Kelp.atelier']]);
+  });
+  it('une lecture qui ne vient pas n’arrête pas ce qui suit', async () => {
+    const { m, dossier, donnees, dans } = monter({ patience: 400 });
+    await bon(m.ranger('Kelp', 'un'));
+    // Un tube nommé retient qui le lit, comme un fichier qu'iCloud ne descend pas.
+    const tube = join(dossier, 'Loin.atelier');
+    execFileSync('mkfifo', [tube]);
+    expect(await m.ecrire(tube, 'le nôtre')).toMatchObject({ raison: 'attend' });
+    expect((await bon(m.ranger('Autre', 'x'))).nom).toBe('Autre');
+    // Quelqu'un y écrit : le fil qui lisait est rendu.
+    execFileSync('sh', ['-c', `: > '${tube}'`], { timeout: 5000 });
+    await rm(tube, { force: true });
+    expect(enRoute(donnees).length).toBeGreaterThan(0);
+    expect(dans()).toContain('Autre.atelier');
   });
 });
 
@@ -263,6 +420,17 @@ describe('le nom du second', () => {
     const long = nomDuSecond('é'.repeat(300), 'Studio');
     expect(new TextEncoder().encode(long).length).toBeLessThanOrEqual(200);
     expect(long.endsWith(' (Studio)')).toBe(true);
+  });
+  it('se reconnaît, et une copie qu’on a voulue n’en est pas un', () => {
+    expect(estUnSecond('Kelp (Studio).atelier', 'Kelp')).toBe(true);
+    for (const non of [
+      'Kelp.atelier',
+      'Kelp 2.atelier',
+      'Kelp (Studio) 2.atelier',
+      'Kelp (a) (b).atelier',
+      'Kelpie (a).atelier',
+    ])
+      expect(estUnSecond(non, 'Kelp'), non).toBe(false);
   });
 });
 

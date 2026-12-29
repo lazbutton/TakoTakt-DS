@@ -14,6 +14,7 @@ const fichiers = {
   lecture: 'Cannot read it',
   ecriture: 'Not saved',
   carte_ds: 'Not saved',
+  attend: 'iCloud is slow',
   moteur: 'Engine is busy',
   illisible: 'Not a DS song',
   refuse: 'Not a song',

@@ -5,11 +5,16 @@
 // D'autres écrivent au même endroit : une autre app, et iCloud, qui pose ce qu'un autre appareil a changé. D'où trois règles.
 //
 //   1. On ne remplace que ce qu'on connaît. Qui écrit un morceau dit sa « marque » (l'empreinte de ce qu'il a lu ou écrit en
-//      dernier) ; si le fichier n'est plus celui-là, le nôtre va à côté, sous son nom et celui de l'appareil. La vérification
-//      et l'échange se font d'un coup, dans atelier-moteur (moteur/src/outils/morceaux.h) : Node ne sait pas le faire.
+//      dernier) ; si le fichier n'est plus celui-là, le nôtre va à côté, sous son nom et celui de l'appareil, et y reste : une
+//      divergence fait un morceau de plus, pas un par enregistrement. La vérification et l'échange se font d'un coup, dans
+//      atelier-moteur (moteur/src/outils/morceaux.h) : Node ne sait pas le faire.
 //   2. Rien ne se perd en route. Le morceau est écrit en entier à part (« enregistrements/ » des données de l'app), avec un
 //      billet qui dit où il va ; l'app tuée au milieu, « reprendre » finit au lancement d'après ce qui restait à faire.
 //   3. La version d'avant se garde (« versions/ ») : celle qu'on a ouverte, puis une par demi-heure de travail.
+//
+// iCloud peut aussi ne pas répondre (un fichier qu'il retient, un disque du réseau parti). Rien ici ne l'attend plus que
+// PATIENCE_MS : le morceau reste alors dans les données de l'app, entier, avec son billet (« attend »), et va à sa place dès que
+// le dossier répond, ou au lancement d'après. La règle, commune avec l'iPhone : contrats/DOSSIER.md.
 import { execFile } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { watch, type FSWatcher } from 'node:fs';
@@ -38,7 +43,7 @@ import type {
   SorteDeDossier,
 } from '../pont/api';
 import { nomDeFichier } from '../pont/noms';
-import { nomDuSecond } from '../pont/partage';
+import { estUnSecond, nomDuSecond } from '../pont/partage';
 import { parPaquets } from './ds';
 import { cheminLibre, codeDe, echec, lire, nomDe, PROJET_MAX, raisonDe } from './fichiers';
 
@@ -50,8 +55,9 @@ export const VERSIONS_MAX = 5;
 const VERSIONS_OCTETS = 500 * 1024 * 1024;
 /** Un travail plus long que cela garde une version de plus. */
 const UNE_VERSION_MS = 30 * 60_000;
-/** iCloud peut retenir un fichier le temps de le poser ; au-delà, on réessaiera. */
-const PATIENCE_MS = 20_000;
+/** iCloud peut retenir un fichier le temps de le poser ; au-delà, le morceau attend dans l'app. Moins que ce que laisse l'app qui se
+ * ferme (document.ts). */
+const PATIENCE_MS = 8000;
 /** Un dossier qu'iCloud remplit fait beaucoup de signaux : un seul avis, une fois posé. */
 const CALME_MS = 300;
 
@@ -77,7 +83,12 @@ export interface OptionsDesMorceaux {
   readonly change?: () => void;
   readonly journal?: (texte: string) => void;
   readonly maintenant?: () => number;
+  /** Ce qu'on laisse au dossier pour répondre, en millisecondes. */
+  readonly patience?: number;
 }
+
+/** Le dossier ne répond pas : on ne sait pas si ce qu'on lui a demandé s'est fait. */
+class SansReponse extends Error {}
 
 /** Ce que répond atelier-moteur (moteur/src/outils/morceaux.h). */
 type Pose = 'fait' | 'change' | 'absent' | 'pris' | 'tiers';
@@ -111,6 +122,13 @@ export class Morceaux {
   private readonly gardes = new Map<string, number>();
   /** Ce que cette app a écrit elle-même : ce n'est pas une version à garder. */
   private readonly nosMarques = new Set<string>();
+  /** Ce que cette app a continué : ce qu'elle a remplacé n'est plus une version à part, même si iCloud la met de côté. */
+  private readonly continues = new Set<string>();
+  /** Ce qu'on a demandé de poser, sans en savoir la fin. */
+  private readonly sansNouvelles = new Set<string>();
+  /** Par place : ce qui attend, dans les données de l'app, que le dossier réponde. */
+  private readonly attentes = new Map<string, Pret>();
+  private readonly lectures = new Map<string, Promise<string | null>>();
   private nomDuMac: Promise<string> | null = null;
 
   constructor(private readonly o: OptionsDesMorceaux) {}
@@ -123,6 +141,19 @@ export class Morceaux {
   }
   private dire(texte: string): void {
     this.o.journal?.(`morceaux : ${texte}\n`);
+  }
+  private get patience(): number {
+    return this.o.patience ?? PATIENCE_MS;
+  }
+  /** Ce que rend le disque, s'il répond à temps ; sinon SansReponse. */
+  private patienter<T>(quoi: Promise<T>): Promise<T> {
+    let montre: NodeJS.Timeout | undefined;
+    const trop = new Promise<never>((_, non) => {
+      montre = setTimeout(() => non(new SansReponse('the folder does not answer')), this.patience);
+    });
+    // Ce qui échoue une fois qu'on ne l'attend plus n'est plus à personne.
+    quoi.catch(() => undefined);
+    return Promise.race([quoi, trop]).finally(() => clearTimeout(montre));
   }
   private appareil(): Promise<string> {
     return (this.nomDuMac ??= this.o.appareil());
@@ -188,8 +219,9 @@ export class Morceaux {
    * ancien. Rien n'en est lu. */
   lister(autres: readonly string[] = []): Promise<Resultat<EtatDuDossier>> {
     return this.unParUn(async () => {
-      const la = await this.dossier();
+      const la = await this.patienter(this.dossier()).catch((e: unknown) => echec('attend', e));
       if (!la.ok) return la;
+      await this.reprendreCeQuiAttend();
       await this.rangerLesConflits(la.chemin);
       const noms = await readdir(la.chemin).catch(() => [] as string[]);
       const siens = noms.filter((n) => n.endsWith(EXTENSION) && !n.startsWith('.')).map((n) => join(la.chemin, n));
@@ -218,14 +250,45 @@ export class Morceaux {
   // --- Lire --------------------------------------------------------------------------------------------------------
 
   async lire(chemin: string): Promise<Resultat<FichierLu>> {
-    const lu = await lire(chemin, PROJET_MAX);
+    return this.lireLa(chemin, await this.ceQuiAttend(chemin));
+  }
+  private async lireLa(
+    chemin: string,
+    plusNeuf: Awaited<ReturnType<Morceaux['ceQuiAttend']>> = null,
+  ): Promise<Resultat<FichierLu>> {
+    const lu = plusNeuf === null ? await lire(chemin, PROJET_MAX) : { ok: true as const, octets: plusNeuf.octets };
     if (!lu.ok) return lu;
     try {
       const texte = new TextDecoder('utf-8', { fatal: true }).decode(lu.octets);
-      return { ok: true, chemin, nom: nomDe(chemin), texte, marque: marqueDe(lu.octets) };
+      // Celui qui attend encore dit ce qu'il remplacera : la suite s'écrira par-dessus la même version.
+      const marque = plusNeuf === null ? marqueDe(lu.octets) : plusNeuf.base;
+      return { ok: true, chemin, nom: nomDe(chemin), texte, ...(marque === null ? {} : { marque }) };
     } catch (e) {
       return echec('lecture', e);
     }
+  }
+  /** Un alias reste un alias : c'est le fichier qu'il désigne qui change. */
+  private cibleDe(chemin: string): Promise<string> {
+    return this.patienter(realpath(chemin)).catch(() => chemin);
+  }
+  /** Un geste sur ce morceau, une fois sa dernière version à sa place : sans cela, elle y reviendrait après lui. */
+  private aSaPlace<T extends object>(chemin: string, faire: () => Promise<Resultat<T>>): Promise<Resultat<T>> {
+    return this.unParUn(async () => {
+      if (this.attentes.size > 0) {
+        await this.reprendreCeQuiAttend();
+        if (this.attentes.has(await this.cibleDe(chemin))) return echec('attend', `${chemin}: still waiting`);
+      }
+      return faire();
+    });
+  }
+  /** Notre dernière version de ce morceau, si elle attend toujours dans l'app que son dossier réponde ; sinon null. */
+  private async ceQuiAttend(chemin: string): Promise<{ octets: Buffer; base: string | null } | null> {
+    if (this.attentes.size === 0) return null;
+    await this.unParUn(() => this.reprendreCeQuiAttend());
+    const pret = this.attentes.get(await this.cibleDe(chemin));
+    if (pret === undefined) return null;
+    const { base = null } = JSON.parse(await readFile(pret.billet, 'utf8')) as Partial<Billet>;
+    return { octets: await readFile(pret.fichier), base };
   }
   /** Ce morceau, s'il n'est plus celui que dit cette marque ; null : rien n'a changé. */
   async relire(chemin: string, marque: string): Promise<Resultat<{ lu: FichierLu | null }>> {
@@ -246,11 +309,47 @@ export class Morceaux {
   /** Range un morceau neuf dans le dossier, sous le nom libre d'après le sien. */
   ranger(nom: string, texte: string): Promise<Resultat<Ecrit>> {
     return this.unParUn(async () => {
-      const la = await this.dossier();
-      if (!la.ok) return la;
       const net = nomDeFichier(nom.normalize('NFC')) || 'Untitled';
-      return this.deposerSousUnNomLibre(la.chemin, net, texte);
+      try {
+        const la = await this.patienter(this.dossier());
+        if (!la.ok) return la;
+        const chemin = await this.patienter(cheminLibre(la.chemin, net, EXTENSION));
+        return await this.deposer(chemin, texte, null, net);
+      } catch (e) {
+        const [ou] = this.o.endroits;
+        if (!(e instanceof SansReponse) || ou === undefined) throw e;
+        // On ne sait pas encore quels noms y sont pris : il se rangera quand on le saura.
+        return this.garderEnAttente(join(ou.dans, DOSSIER, net + EXTENSION), texte, e);
+      }
     });
+  }
+  private async garderEnAttente(cible: string, texte: string, pourquoi: SansReponse): Promise<Echec> {
+    const octets = new TextEncoder().encode(texte);
+    return this.attendre(await this.preparer({ cible, base: null, marque: marqueDe(octets) }, octets), cible, pourquoi);
+  }
+  private async attendre(pret: Pret, cible: string, pourquoi: SansReponse): Promise<Echec> {
+    await this.nePlusAttendre(cible);
+    this.attentes.set(cible, pret);
+    this.dire(`${basename(cible)} attend : ${pourquoi.message}`);
+    return echec('attend', pourquoi);
+  }
+  /** Ce qui attendait pour cette place n'a plus à y aller : plus neuf vient d'y arriver, ou attend à son tour. */
+  private async nePlusAttendre(cible: string): Promise<void> {
+    const pret = this.attentes.get(cible);
+    this.attentes.delete(cible);
+    if (pret !== undefined) await this.oublier(pret);
+  }
+  /** Le dossier répond de nouveau : ce qui attendait y va. */
+  private async reprendreCeQuiAttend(): Promise<void> {
+    for (const [cible, pret] of [...this.attentes]) {
+      try {
+        await this.reprendreUn(pret.billet);
+        this.attentes.delete(cible);
+      } catch (e) {
+        this.dire(`${basename(cible)} attend encore : ${String(e)}`);
+        return;
+      }
+    }
   }
   private async deposerSousUnNomLibre(dossier: string, nom: string, texte: string): Promise<Resultat<Ecrit>> {
     return this.deposer(await cheminLibre(dossier, nom, EXTENSION), texte, null, nom);
@@ -263,29 +362,47 @@ export class Morceaux {
     base: string | null | undefined,
     libre?: string,
   ): Promise<Resultat<Ecrit>> {
-    // Un alias reste un alias : c'est le fichier qu'il désigne qui change.
-    const cible = await realpath(chemin).catch(() => chemin);
+    const cible = await this.cibleDe(chemin);
     const octets = new TextEncoder().encode(texte);
     let billet: Billet = { cible, base: base ?? null, marque: marqueDe(octets) };
     let pret: Pret | null = null;
+    let muet: SansReponse | null = null;
     try {
-      if (base === undefined) billet = { ...billet, base: await this.marqueSurLeDisque(cible) };
+      try {
+        if (base === undefined) billet = { ...billet, base: await this.marqueSurLeDisque(cible) };
+      } catch (e) {
+        if (!(e instanceof SansReponse)) throw e;
+        muet = e;
+      }
       pret = await this.preparer(billet, octets);
+      if (muet !== null) return await this.attendre(pret, cible, muet);
       const pose = await this.placer(billet, pret, octets, libre);
       const ou = pose.cible === cible ? chemin : pose.cible;
       this.nosMarques.add(billet.marque);
+      if (billet.base !== null) this.continues.add(billet.base);
+      await this.nePlusAttendre(cible);
+      await this.reprendreCeQuiAttend();
       return { ok: true, chemin: ou, nom: nomDe(ou), marque: billet.marque, separe: pose.separe };
     } catch (e) {
+      if (pret !== null && e instanceof SansReponse) return this.attendre(pret, cible, e);
       // Le morceau est toujours dans la page, qui réessaiera : rien à reprendre au lancement.
       if (pret !== null) await this.oublier(pret);
       return echec(raisonDe(e, 'ecriture'), e);
     }
   }
-  private async marqueSurLeDisque(chemin: string): Promise<string | null> {
-    return readFile(chemin).then(marqueDe, (e: unknown) => {
-      if (codeDe(e) === 'ENOENT') return null;
-      throw e;
-    });
+  private marqueSurLeDisque(chemin: string): Promise<string | null> {
+    // Une lecture qui ne revient pas retient un des quatre fils de Node : pas une de plus pour le même fichier.
+    let lecture = this.lectures.get(chemin);
+    if (lecture === undefined) {
+      lecture = readFile(chemin)
+        .then(marqueDe, (e: unknown) => {
+          if (codeDe(e) === 'ENOENT') return null;
+          throw e;
+        })
+        .finally(() => this.lectures.delete(chemin));
+      this.lectures.set(chemin, lecture);
+    }
+    return this.patienter(lecture);
   }
 
   /** Écrit le morceau à part, en entier, puis son billet : à partir de là, l'app peut mourir. */
@@ -293,9 +410,15 @@ export class Morceaux {
     await mkdir(this.enCours, { recursive: true });
     const nom = `${process.pid}-${randomBytes(6).toString('hex')}`;
     // L'échange veut le même volume : ailleurs que sur celui des données, à côté du morceau, caché.
-    const [ici, la] = await Promise.all([stat(this.enCours), stat(dirname(billet.cible))]);
-    const fichier = ici.dev === la.dev ? join(this.enCours, nom) : join(dirname(billet.cible), `.atelier-${nom}.tmp`);
-    const avant = await stat(billet.cible).catch(() => null);
+    // (Un dossier qui ne répond pas : à part, où il est à l'abri.)
+    const muet = (e: unknown): null => {
+      if (e instanceof SansReponse) return null;
+      throw e;
+    };
+    const [ici, la] = await Promise.all([stat(this.enCours), this.patienter(stat(dirname(billet.cible))).catch(muet)]);
+    const fichier =
+      la === null || ici.dev === la.dev ? join(this.enCours, nom) : join(dirname(billet.cible), `.atelier-${nom}.tmp`);
+    const avant = await this.patienter(stat(billet.cible)).catch(() => null);
     const f = await open(fichier, 'wx', avant === null ? 0o644 : avant.mode & 0o777);
     try {
       await f.writeFile(octets);
@@ -353,21 +476,39 @@ export class Morceaux {
         case 'change':
         case 'pris': {
           // Le même contenu, déjà là : quelqu'un a fait ce qu'on allait faire.
-          if ((await this.marqueSurLeDisque(billet.cible)) === billet.marque) {
+          const la = await this.marqueSurLeDisque(billet.cible);
+          if (la === billet.marque) {
             await this.oublier(pret);
             return { cible: billet.cible, separe };
           }
+          // Une écriture dont on n'avait pas su la fin y était arrivée : c'est encore le nôtre.
+          if (la !== null && this.sansNouvelles.has(la)) {
+            billet = { ...billet, base: la };
+            break;
+          }
           if (libre === undefined) separe = true;
-          const cible = await (libre === undefined
-            ? this.placeDuSecond(dossier, nom)
-            : cheminLibre(dossier, libre, EXTENSION));
-          billet = { ...billet, base: null, cible };
+          const sien = libre === undefined ? await this.dejaRange(dossier, nom, depart.base) : null;
+          const cible =
+            sien ??
+            (await (libre === undefined ? this.placeDuSecond(dossier, nom) : cheminLibre(dossier, libre, EXTENSION)));
+          billet = { ...billet, base: sien === null ? null : depart.base, cible };
           break;
         }
       }
       await this.noter(pret, billet);
     }
     throw new Error(`${depart.cible}: no room for this song`);
+  }
+  /** iCloud a mis de côté ce que l'on continue ici, et un appareil l'a déjà rangé sous un second nom : c'est là que la suite va,
+   * sans en faire un de plus. Une copie qu'on a voulue (« Kelp 2 ») n'est pas un second : on n'y touche jamais. */
+  private async dejaRange(dossier: string, nom: string, base: string | null): Promise<string | null> {
+    if (base === null) return null;
+    for (const n of await readdir(dossier)) {
+      if (!estUnSecond(n, nom)) continue;
+      const chemin = join(dossier, n);
+      if ((await this.marqueSurLeDisque(chemin).catch(() => null)) === base) return chemin;
+    }
+    return null;
   }
   private async placeDuSecond(dossier: string, nom: string): Promise<string> {
     return cheminLibre(dossier, nomDuSecond(nom, await this.appareil()), EXTENSION);
@@ -397,9 +538,11 @@ export class Morceaux {
 
   private async demander(billet: Billet, pret: Pret): Promise<Pose> {
     const args = ['--poser', billet.cible, pret.fichier, ...(billet.base === null ? [] : [billet.base])];
+    this.sansNouvelles.add(billet.marque);
     const dit = await this.lancer(args);
-    if (dit === null) return this.poserSansLui(billet, pret);
-    return this.repondu(dit);
+    const pose = dit === null ? await this.patienter(this.poserSansLui(billet, pret)) : this.repondu(dit);
+    this.sansNouvelles.delete(billet.marque);
+    return pose;
   }
   private repondu(dit: string): Pose {
     const [mot = '', numero = ''] = dit.trim().split(' ');
@@ -413,10 +556,10 @@ export class Morceaux {
       execFile(
         this.o.programme,
         args,
-        { encoding: 'utf8', timeout: PATIENCE_MS, killSignal: 'SIGKILL', maxBuffer: 1 << 24 },
+        { encoding: 'utf8', timeout: this.patience, killSignal: 'SIGKILL', maxBuffer: 1 << 24 },
         (e, sortie) => {
           if (e === null) ok(sortie);
-          else if (e.killed === true) non(new Error('atelier-moteur: no answer in time'));
+          else if (e.killed === true) non(new SansReponse('atelier-moteur: no answer in time'));
           else {
             this.dire(`atelier-moteur ne sait pas ${args[0] ?? ''} : ${e.message.split('\n')[0] ?? ''}`);
             ok(null);
@@ -510,13 +653,13 @@ export class Morceaux {
   }
   /** Remet la version d'avant à la place de celle d'aujourd'hui, qui devient à son tour la version d'avant. */
   revenir(chemin: string): Promise<Resultat<FichierLu>> {
-    return this.unParUn(async (): Promise<Resultat<FichierLu>> => {
+    return this.aSaPlace(chemin, async (): Promise<Resultat<FichierLu>> => {
       const [avant] = await this.versions(chemin);
       if (avant === undefined) return echec('absent', `${chemin}: no version before this one`);
-      const lu = await this.lire(avant.fichier);
+      const lu = await this.lireLa(avant.fichier);
       if (!lu.ok) return lu;
       // Celle d'aujourd'hui se garde quoi qu'il arrive, et porte l'heure où on la quitte.
-      const la = await this.lire(chemin);
+      const la = await this.lireLa(chemin);
       if (la.ok) await this.poserUneVersion(chemin, this.maintenant(), (vers) => writeFile(vers, la.texte));
       this.gardes.set(chemin, this.maintenant());
       if (la.ok && la.marque !== undefined) this.nosMarques.add(la.marque);
@@ -531,7 +674,7 @@ export class Morceaux {
 
   /** Lui donne ce nom, ou le nom libre d'après ; il reste dans son dossier, et ses versions le suivent. */
   renommer(chemin: string, nom: string): Promise<Resultat<FichierEcrit>> {
-    return this.unParUn(async (): Promise<Resultat<FichierEcrit>> => {
+    return this.aSaPlace(chemin, async (): Promise<Resultat<FichierEcrit>> => {
       const net = nomDeFichier(nom.normalize('NFC')) || 'Untitled';
       if (net === nomDe(chemin)) return { ok: true, chemin, nom: net };
       try {
@@ -572,14 +715,14 @@ export class Morceaux {
   }
   /** Une copie à côté : « Night Bus 2 ». */
   copier(chemin: string): Promise<Resultat<FichierEcrit>> {
-    return this.unParUn(async () => {
-      const lu = await this.lire(chemin);
+    return this.aSaPlace(chemin, async () => {
+      const lu = await this.lireLa(chemin);
       return lu.ok ? this.deposerSousUnNomLibre(dirname(chemin), lu.nom, lu.texte) : lu;
     });
   }
   /** À la corbeille du système : jamais effacé. */
   jeter(chemin: string): Promise<Resultat<object>> {
-    return this.unParUn(async (): Promise<Resultat<object>> => {
+    return this.aSaPlace(chemin, async (): Promise<Resultat<object>> => {
       if (extname(chemin) !== EXTENSION) return echec('refuse', `${chemin}: not a song`);
       try {
         await this.o.jeter(chemin);
@@ -650,7 +793,8 @@ export class Morceaux {
         const { morceau, appareil, fichier, empreinte } = JSON.parse(ligne) as Record<string, string>;
         if (morceau === undefined || fichier === undefined || empreinte === undefined) continue;
         const ici = join(this.enCours, basename(fichier));
-        await this.mettreDeCote(ici, dossier, nomDe(morceau), appareil);
+        // Celui que cette app a continué depuis n'est pas un autre morceau : sa suite est déjà rangée.
+        if (!this.continues.has(empreinte)) await this.mettreDeCote(ici, dossier, nomDe(morceau), appareil);
         await rm(ici, { force: true });
         await this.lancer(['--resolus', join(dossier, basename(morceau)), empreinte]);
       } catch (e) {

@@ -28,6 +28,7 @@ const RAISONS: ReadonlySet<string> = new Set<RaisonFichier>([
   'lecture',
   'ecriture',
   'carte_ds',
+  'attend',
   'moteur',
   'illisible',
   'refuse',

@@ -209,6 +209,20 @@ describe('il s’enregistre seul', () => {
     expect([seul.rate, a.modifie, tempoDe(d.fichiers.get('Kelp'))]).toEqual([null, false, 131]);
   });
 
+  it('le dossier ne répond pas : la barre dit qu’il attend, l’app peut se fermer, et il s’écrit dès que c’est possible', async () => {
+    const { a, d, seul, regler, passe } = await monter(auTempo(120));
+    d.panne = { ok: false, raison: 'attend', detail: 'the folder does not answer' };
+    regler(130);
+    await passe(CALME);
+    expect([seul.rate, a.annonce?.erreur, a.modifie]).toEqual(['attend', true, true]);
+    // Ce que demande l'app en se fermant : il est à l'abri, rien ne la retient.
+    expect(await a.enregistrer()).toBe(true);
+    d.panne = null;
+    await passe(20_000);
+    seul.noter();
+    expect([seul.rate, a.modifie, tempoDe(d.fichiers.get('Kelp'))]).toEqual([null, false, 130]);
+  });
+
   it('d’une carte ou d’un disque où l’on n’écrit pas : il continue dans le dossier', async () => {
     const { a, d, pont, regler, passe } = await monter(auTempo(120));
     pont.fichiers = { ...pont.fichiers, enregistrer: () => Promise.resolve({ ok: false, raison: 'carte_ds', detail: '' }) }; // prettier-ignore

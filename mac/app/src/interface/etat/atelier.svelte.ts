@@ -803,7 +803,11 @@ export class Atelier {
     const r = await (ailleurs
       ? pont.fichiers.enregistrerSous(titre, texte)
       : this.poserLeTexte(pont, chemin, titre, texte));
-    if (!r.ok) return this.echouer(r);
+    if (!r.ok) {
+      this.echouer(r);
+      // Le dossier ne répond pas : le morceau est à l'abri dans l'app, qui peut se fermer. Il reste à enregistrer.
+      return r.raison === 'attend';
+    }
     if (h === this.h) {
       // Changé pendant que la boîte était ouverte : ce qui est écrit n'est déjà plus le projet.
       this.ecritLa(r, h.projet === ecrit, false);

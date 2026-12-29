@@ -61,7 +61,7 @@ export function barre(X: Contexte, L: number): void {
   }
 
   // Le morceau : il s'enregistre seul, et rien ne le dit, sauf quand il n'a pas pu.
-  const rate = seul.rate === null ? '' : BUREAU_MORCEAUX.pasEcrit;
+  const rate = seul.rate === null ? '' : BUREAU_MORCEAUX[seul.rate === 'attend' ? 'attend' : 'pasEcrit'];
   const large = rate === '' ? 0 : largeurMot(rate, 1.25) + 14;
   const w = mot(E, debut, m - 5, coupe(court(atelier.titre, 32), place - 20 - large, 2), { n: BLANC });
   if (rate !== '') lib(E, debut + w + 26, m - 3, rate, { n: MOT, z: 1.25 });
