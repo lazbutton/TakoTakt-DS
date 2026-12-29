@@ -7,6 +7,10 @@ L'interface à la pieuvre pour l'app Mac, à la souris : écrire, finir un son, 
 ### Vague 3 et la fin
 
 - **La vague 3 est lancée** le 29 décembre vers 15 h 30, sur ton « C'est parfait ! continue et fini », et la fin (S660, S661) la suit sans autre arrêt. LIVE (S630, S631) par la session de la grille ; les trois colonnes puis les contrôleurs (S653, S632) par celle du panneau, dans cet ordre parce que S632 attend S630 ; la DS qui reçoit (S652) par celle du moteur.
+- **S630 est faite** et réunie (f82ede54) : LIVE, les scènes par les bras, et le départ à 8 mesures, que le moteur ne savait pas. Ce que l'écran annonce part à la mesure dite, mesuré. L'iPhone d'aujourd'hui garde ce départ et part à la fin du cycle ; la DS le reçoit à 4. Quinze morceaux à l'octet près comme avant.
+- **S653 est faite** et réunie (11f2b6aa, 7f28ac71, a689c171) : DS, PHONE, MAC, et l'écran vers la DS, qui dit bras par bras ce qui se perd avant de partir. Le nom du bouton sur la DS est provisoire (`BOUTON_DE_LA_DS`, `textes/bureau-ds.ts`).
+- **S652, deux étapes sur trois** (f9b1e20d, 2d82b7b9) : le contrat pour l'écran, et la carte. Le Mac n'y remplace jamais rien ; coupée trente-deux fois au milieu, la carte est comme avant. Reste le Wi-Fi.
+- **S631 et S632 sont en cours.**
 
 ### Vague 2
 
