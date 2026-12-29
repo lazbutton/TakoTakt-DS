@@ -111,7 +111,10 @@
       e.preventDefault();
       return;
     }
-    if (!ecrit(e) && clavier.enfoncer(e)) e.preventDefault();
+    if (ecrit(e) || !clavier.enfoncer(e)) return;
+    e.preventDefault();
+    // Comme un clic : ce qu'elle change se voit, et se touche, sans attendre l'image d'après.
+    ecran.montrer();
   }
   function noter(): void {
     if (!champ || document.activeElement !== champ) return;
