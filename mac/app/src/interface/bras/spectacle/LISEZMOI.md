@@ -11,7 +11,7 @@ Couché, l'iPhone montre une vue du morceau en plein écran, et rien d'autre ; u
 
 ## À savoir
 
-- **TOOLS, dans VIEW**, c'est l'établi au lieu du spectacle : jusqu'à S540, lui seul ouvre, nomme, partage un morceau et le reprend de la DS. Choisir une vue ramène le spectacle.
+- **TOOLS, dans VIEW**, c'est l'établi au lieu du spectacle : il est là depuis qu'il était seul à ouvrir, nommer et partager un morceau ; la feuille du morceau le fait depuis S540 (`../morceau/`), et il reste tant que l'utilisateur n'a pas tranché. Choisir une vue ramène le spectacle.
 - **Depuis la page** : `window.brasCouche.montrer('etabli')` ou `'spectacle'` ; l'interface change tout de suite, même couchée. Dans `localStorage` : `bras.couche`, `bras.vue`. `window.spectacleOuvert` dit que c'est lui qu'on voit.
 - **Le moteur parti pour de bon** : couché, c'est l'établi qui se montre, avec sa façon de le relancer.
 - **Tourner** ne change que l'interface : ce qu'un doigt tenait se lâche, ce qui attend sa mesure part quand même. Une prise de REC se ferme, comme quand l'app passe derrière.
