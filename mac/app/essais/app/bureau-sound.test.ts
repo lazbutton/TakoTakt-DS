@@ -7,7 +7,9 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
-import { BUILD, s } from './parcours';
+import type { Projet } from '../../src/modele';
+import { DEUX_SINUS } from './bras-sinus';
+import { BUILD, enTrames, s } from './parcours';
 
 const PHOTOS = join(BUILD, '..', 'bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
@@ -217,7 +219,8 @@ describe('dans COMPO', () => {
 const auHasard = (combien: number): string => `(async () => {
   const { ecran, atelier, bureau, son } = ${ICI}, erreurs = [], vues = new Set();
   let g = 6200, t = 3e7;
-  const al = () => (g = (g * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  // Mulberry32 : l'ancien tirage, trop grand pour un nombre de JavaScript, se répétait au bout de dix mille.
+  const al = () => { g = (g + 0x6d2b79f5) | 0; let t = Math.imul(g ^ (g >>> 15), 1 | g); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const dire = console.error;
   console.error = (...x) => { erreurs.push(x.map((y) => y?.stack ?? String(y)).join(' ').slice(0, 400)); };
   addEventListener('error', (e) => erreurs.push(String(e.message)));
@@ -230,7 +233,7 @@ const auHasard = (combien: number): string => `(async () => {
     if (al() < 0.03) bureau.choisir(atelier.places[Math.floor(al() * atelier.places.length)]);
     ecran.image();
     vues.add(son.etape + son.page + (son.choix ?? ''));
-    const C = ecran.cibles.filter((q) => /^(réglage|le dessin|étape|page|un effet|prendre|allumer|changer|ôter|fût|CANCEL|défaire|refaire)/.test(q.nom));
+    const C = ecran.cibles.filter((q) => /^(réglage|le dessin|étape|page|un effet|prendre|allumer|changer|ôter|fût|CANCEL|défaire|refaire|bouge|but|délier|mener|lier|pas à|CLEAR|comparer|ACCEPT)/.test(q.nom));
     const q = C[Math.floor(al() * C.length)], maj = { maj: al() < 0.2, alt: false, cmd: false };
     const [x, y] = [q.x + al() * q.l, q.y + al() * q.h];
     ecran.survoler({ x, y });
@@ -265,6 +268,178 @@ it(
   },
 );
 
+describe('ce qui fait bouger (S621)', () => {
+  /** Ce que le moteur reçoit de ce morceau : les mêmes messages rendent les mêmes octets. */
+  const trames = async (b: BureauOuvert): Promise<Buffer> =>
+    enTrames(JSON.parse(await b.app.page<string>(`JSON.stringify(${A}.projet)`)) as Projet);
+
+  it('un clic relie, tirer dose, un clic délie ; défaire rend les mêmes octets', async () => {
+    const b = await ouvrirLeBureau('sound-relier');
+    await dansSound(b, BASSE);
+    await b.cliquer('étape filtre');
+    const [tout, octets] = [await pistes(b), await trames(b)];
+    const fil = (source: string): Promise<number | null> =>
+      b.app.page(`${A}.projet.pistes[${BASSE}].son.fils.find((f) => f?.source === ${s(source)} && f.cible === 'filtre1.coupure')?.reglages['fil.quantite'] ?? null`); // prettier-ignore
+    for (const source of ['lfo1', 'lfo4', 'env_mod', 'suiveur', 'velocite']) {
+      expect(await fil(source), source).toBe(null);
+      await b.cliquer(`bouge ${source}`);
+      expect(await fil(source), source).toBe(source === 'suiveur' ? -25 : 25);
+      await b.cliquer(`bouge ${source}`);
+      expect(await pistes(b), source).toBe(tout);
+      // Tiré sans être relié : le même geste relie et dose, et ne fait qu'un « défaire ».
+      await b.tirer(`bouge ${source}`, -60, 0);
+      expect(await fil(source), source).toBeLessThan(-15);
+      await b.cliquer('défaire');
+      expect(await pistes(b), source).toBe(tout);
+      expect((await trames(b)).equals(octets), source).toBe(true);
+    }
+    expect(await b.plaintes()).toEqual([]);
+  });
+
+  it('MOVE A SETTING : on clique le réglage, où qu’il soit ; la liste le dose et l’ôte', async () => {
+    const b = await ouvrirLeBureau('sound-mener');
+    await dansSound(b, BASSE);
+    await b.cliquer('un effet de plus');
+    await b.cliquer('prendre echo');
+    await b.cliquer('étape lfo');
+    await b.cliquer('page 3');
+    const tout = await pistes(b);
+    await b.cliquer('mener un réglage');
+    expect([await etape(b), await cadres(b)]).toEqual(['osc', 0]);
+    // Rien ne s'y règle : on y choisit. Échap y renonce, et l'on revient au LFO.
+    expect((await noms(b)).filter((n) => n.startsWith('réglage ') || n === 'le dessin du réglage')).toEqual([]);
+    await b.frapper('Escape');
+    await b.image();
+    expect([await etape(b), await b.app.page(`${SON}.page`), await pistes(b)]).toEqual(['lfo', 2, tout]);
+    await b.cliquer('mener un réglage');
+    await b.cliquer('étape fx0');
+    await b.cliquer('lier echo.retour@0');
+    expect([await etape(b), await b.app.page(`${SON}.page`)]).toEqual(['lfo', 2]);
+    const q = `${A}.projet.pistes[${BASSE}].son.fils.find((f) => f?.source === 'lfo3')?.reglages['fil.quantite'] ?? null`;
+    expect(await b.app.page(q)).toBe(25);
+    const but = (await noms(b)).find((n) => n.startsWith('but ')) ?? '';
+    await b.tirer(but, 70, 0);
+    expect(await b.app.page(q)).toBeGreaterThan(40);
+    await b.cliquer(but.replace('but', 'délier'));
+    expect(await b.app.page(q)).toBe(null);
+    for (let i = 0; i < 3; i++) await b.cliquer('défaire');
+    expect(await pistes(b)).toBe(tout);
+    expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+  });
+
+  it('pas à pas : on peint d’un trait, un seul « défaire » ; le bouton droit rend une note, CLEAR les rend toutes', async () => {
+    const b = await ouvrirLeBureau('sound-ruban');
+    await dansSound(b, BASSE);
+    await b.cliquer('étape filtre');
+    const tout = await pistes(b);
+    const verrous = (cible: string, t = BASSE): Promise<number> =>
+      b.app.page(`(() => { const q = ${A}.projet.pistes[${t}]; return [...q.pas, ...q.futs.flatMap((f) => f.frappes)].filter((x) => ${s(cible)} in x.verrous).length; })()`); // prettier-ignore
+    await b.tirer('pas à pas', 500, -12, { ou: [0.02, 0.6] });
+    const n = await verrous('filtre1.coupure');
+    expect(n).toBeGreaterThan(5);
+    await b.cliquer('défaire');
+    expect(await pistes(b)).toBe(tout);
+    await b.cliquer('refaire');
+    await b.cliquer('pas à pas', { ou: [0.02, 0.6], droit: true });
+    expect(await verrous('filtre1.coupure')).toBe(n - 1);
+    await b.cliquer('CLEAR');
+    expect(await pistes(b)).toBe(tout);
+    // Un réglage qui ne va pas aux pas : la force. Un fût d'un kit : ses coups à lui.
+    await b.cliquer('réglage filtre1.type@0');
+    await b.cliquer('pas à pas', { ou: [0.02, 0.8] });
+    expect(await pistes(b)).not.toBe(tout);
+    await dansSound(b, KIT);
+    await b.cliquer('fût Hat');
+    await b.cliquer('réglage fut_huit.declin@2');
+    await b.tirer('pas à pas', 500, 10, { ou: [0.02, 0.4] });
+    expect(await verrous('fut_huit.declin@2', KIT)).toBeGreaterThan(3);
+    expect(await b.plaintes()).toEqual([]);
+  });
+});
+
+describe('comparer', () => {
+  it('le son d’avant tant qu’on tient, rien au morceau ; ACCEPT fait de celui-ci le nouvel avant', async () => {
+    const b = await ouvrirLeBureau('sound-comparer');
+    await b.app.page(`${ICI}.bureau.choisir(${BASSE})`);
+    await b.cliquer('SOUND');
+    expect(await noms(b)).not.toContain('comparer');
+    await b.cliquer('étape filtre');
+    const avant = await b.valeur({ tranche: BASSE, rang: 0, id: 'filtre1.coupure' });
+    await b.tirer('réglage filtre1.coupure@0', 40, 0);
+    await b.cliquer('un effet de plus');
+    await b.cliquer('prendre bits');
+    const [projet, defaire] = [await pistes(b), await b.app.page(`JSON.stringify(${A}.aAnnuler)`)];
+    const q = await b.ou('comparer');
+    await b.souris('mousePressed', q.mx, q.my);
+    await b.attendre('le son d’avant', `${A}.essai !== null`);
+    const entendu = `${A}.essai.pistes[${BASSE}]`;
+    expect(await b.app.page(`${entendu}.son.reglages['filtre1.coupure']`)).toBe(avant);
+    expect(await b.app.page(`${entendu}.effets.some((e) => e?.sorte === 'bits')`)).toBe(false);
+    expect([await pistes(b), await b.app.page(`JSON.stringify(${A}.aAnnuler)`)]).toEqual([projet, defaire]);
+    await b.souris('mouseReleased', q.mx, q.my);
+    await b.attendre('le sien', `${A}.essai === null`);
+    expect(await pistes(b)).toBe(projet);
+    // Où l'on était n'a pas bougé.
+    expect(await etape(b)).toMatch(/^fx/);
+    await b.cliquer('ACCEPT');
+    expect(await noms(b)).not.toContain('comparer');
+    expect(await pistes(b)).toBe(projet);
+    // Un double clic rend désormais la valeur qu'on vient d'accepter.
+    await b.cliquer('étape filtre');
+    const ici = await b.valeur({ tranche: BASSE, rang: 0, id: 'filtre1.coupure' });
+    await b.tirer('réglage filtre1.coupure@0', -30, 0);
+    await b.cliquer('réglage filtre1.coupure@0', { fois: 2 });
+    expect(await b.valeur({ tranche: BASSE, rang: 0, id: 'filtre1.coupure' })).toBe(ici);
+    expect(await b.plaintes()).toEqual([]);
+  });
+
+  it('sous une note tenue, il ne claque pas', async () => {
+    const b = await ouvrirLeBureau('sound-comparer-clic', TAILLES.portable, { projet: DEUX_SINUS });
+    await b.app.page(`${A}.regler({ tranche: 3, rang: 0, id: 'tranche.muet' }, 1)`);
+    await b.app.page(`${ICI}.bureau.choisir(${BASSE})`);
+    // Le même sinus, une quinte plus haut et plus fort : rien au-dessus de 3,5 kHz, d'un côté comme de l'autre.
+    await b.app.page(`(${A}.regler({ tranche: ${BASSE}, rang: 0, id: 'osc1.demi_tons' }, 7), ${A}.regler({ tranche: ${BASSE}, rang: 0, id: 'melange.osc1' }, 60))`); // prettier-ignore
+    await b.cliquer('SOUND');
+    await b.cliquer('lecture');
+    await b.attendre('elle joue', `${ICI}.battement.direct.pas > 8`);
+    await b.app.page(`(() => { window.S = [];
+      window.atelier.moteur.recevoir((lot) => { for (const m of lot) if (m.type === 'spectres') window.S.push(Math.max(...m.tranches[7].points.slice(48))); });
+      window.fin = ${A}.regards.ajouter({ spectres: true }); })()`);
+    const pire = async (faire: () => Promise<unknown>): Promise<number> => {
+      await b.app.page('void (window.S = [])');
+      await faire();
+      await b.attendre('de quoi entendre', 'window.S.length > 30');
+      return b.app.page('Math.max(...window.S)');
+    };
+    const calme = await pire(async () => new Promise((ok) => setTimeout(ok, 400)));
+    const q = await b.ou('comparer');
+    const pendant = await pire(async () => {
+      for (let i = 0; i < 8; i++) {
+        await b.souris('mousePressed', q.mx, q.my);
+        await b.attendre('le son d’avant', `${A}.essai !== null`);
+        await new Promise((ok) => setTimeout(ok, 90 + 13 * i));
+        await b.souris('mouseReleased', q.mx, q.my);
+        await b.attendre('le sien', `${A}.essai === null`);
+        await new Promise((ok) => setTimeout(ok, 90 + 7 * i));
+      }
+    });
+    // Le même changement sans baisser le bras : ce que la mesure sait voir.
+    const nu = await pire(async () => {
+      for (let i = 0; i < 6; i++) {
+        await b.app.page(
+          `${A}.essayer({ op: 'regler', adresse: { tranche: ${BASSE}, rang: 0, id: 'osc1.onde' }, valeur: ${i % 2 === 0 ? 2 : 3} })`,
+        );
+        await new Promise((ok) => setTimeout(ok, 80));
+        await b.app.page(`${A}.finirEssai()`);
+        await new Promise((ok) => setTimeout(ok, 80));
+      }
+    });
+    writeFileSync(join(BUILD, '..', 'bureau-sound-comparer.txt'), `au-dessus de 3,5 kHz : au repos ${calme.toFixed(1)} dB, en comparant huit fois ${pendant.toFixed(1)} dB ; une autre onde, sans baisser le bras : ${nu.toFixed(1)} dB\n`); // prettier-ignore
+    expect(pendant).toBeLessThan(-70);
+    expect(await b.plaintes()).toEqual([]);
+  });
+});
+
 describe('à l’œil', () => {
   for (const t of ['petite', 'portable', 'grande'] as const)
     it(`les photos à ${TAILLES[t].join(' × ')}, et ce que coûte une image`, async () => {
@@ -277,6 +452,8 @@ describe('à l’œil', () => {
       }
       await photo(b, `${t}-effet`);
       await b.cliquer('étape filtre');
+      await b.cliquer('bouge lfo2');
+      await b.tirer('pas à pas', 200, -20, { ou: [0.1, 0.7] });
       await photo(b, `${t}-filtre`);
       if (t === 'portable')
         for (const e of ['osc', 'env', 'lfo']) {

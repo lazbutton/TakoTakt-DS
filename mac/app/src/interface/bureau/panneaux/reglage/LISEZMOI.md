@@ -37,5 +37,5 @@ poserLeDessin(X, 4, 6, 248 / 128, montre(), g);
 - **`remettre`** : sans lui, un double clic rend la valeur de départ du registre. Ce n'est pas la bonne partout : une macro se repose à 0, 50 ou 100 selon le son (`reposDeLaMacro`, `../son/huit.ts`), et SOUND voudra sans doute la valeur du son tel qu'on l'a pris. Rendre null s'il y est déjà : sinon un « défaire » pour rien.
 - **`avant`** : ce qu'il faut au projet pour qu'on y écrive (les macros d'un son qui n'en a pas), du même « défaire ». **`apres`** : à l'arrêt, faire entendre ce qu'on règle.
 - **Éteint** (`vain`) : il ne ferait rien. Il se montre en gris et ne se touche pas, de sa ligne ni du dessin.
-- **Pas là** : le point d'un réglage qui bouge tout seul et le mode qui le relie (S621). Leur place est `ligne.ts`, sur la jauge.
+- **Le point** d'un réglage qui bouge tout seul, et le mode qui le relie, sont dans `../../sound/bouge.ts` (S621).
 - Essais : `essais/unitaires/bureau-regler.test.ts` (les lois) ; `essais/app/bureau-regler.test.ts` (devant le vrai moteur : chaque réglage change ce qu'il rend). Un groupe neuf passe par les deux.

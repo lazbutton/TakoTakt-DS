@@ -33,7 +33,8 @@ describe('la barre et les bras', () => {
     expect(await b.hors()).toEqual([]);
     expect(await b.petites()).toEqual([]);
     // Un lieu pas fait est éteint, et ne se touche pas.
-    expect((await noms(b)).filter((n) => /^(COMPO|SOUND|MIX|LIVE|REC)$/.test(n))).toEqual(['COMPO', 'REC']);
+    const faits = await b.app.page<string[]>(`['compo', 'sound', 'mix', 'live'].filter((l) => ${ICI}.bureau.estFait(l)).map((l) => l.toUpperCase())`); // prettier-ignore
+    expect((await noms(b)).filter((n) => /^(COMPO|SOUND|MIX|LIVE|REC)$/.test(n))).toEqual([...faits, 'REC']);
     // La fenêtre se prend entre les cibles, jamais dessus.
     const [prises, cibles] = [
       await b.app.page<{ x: number; l: number }[]>(`${ICI}.ecran.prises`),

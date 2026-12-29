@@ -195,6 +195,9 @@
   $effect(() => annonces.releverLesErreurs());
   $effect(() => annonces.releverLeMoteur());
   $effect(() => annonces.passer());
+  // SOUND regarde le moteur, et garde un réglage choisi.
+  $effect(() => son.regarder());
+  $effect(() => son.garderUnReglage());
   // REC suit la lecture.
   $effect(() => prise.suivre());
   // Le vrai champ du nom qu'on écrit : caché, il a le clavier ; la toile montre ce qu'il contient.
