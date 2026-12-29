@@ -21,6 +21,7 @@
 #include "outils/morceaux.h"
 #include "outils/rendre.h"
 #include "outils/sons.h"
+#include "outils/vers_ds.h"
 #include "plugins/recherche.h"
 
 namespace atelier::outils {
@@ -187,7 +188,7 @@ bool commande(int argc, char** argv, int& code) {
     if (quoi == "--importer") code = importer(argc, argv);
     else if (quoi == "--demo") code = demo(argc, argv);
     else if (quoi == "--rendre") code = rendre_fichier(argc, argv);
-    else if (commande_sons(argc, argv, code) || commande_futs(argc, argv, code) || commande_intensites(argc, argv, code) || commande_midi(argc, argv, code) || commande_morceaux(argc, argv, code) ||
+    else if (commande_sons(argc, argv, code) || commande_futs(argc, argv, code) || commande_intensites(argc, argv, code) || commande_midi(argc, argv, code) || commande_morceaux(argc, argv, code) || commande_vers_ds(argc, argv, code) ||
              plugins::commande_plugins(argc, argv, code) || impression::commande_imprimer(argc, argv, code)) return true;
     else return false;
     return true;

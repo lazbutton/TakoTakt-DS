@@ -6,6 +6,7 @@
 - `--ds` : la console DS seule, avec son propre séquenceur : la référence. Elle va de 8 000 à 384 000 Hz.
 - `atelier-moteur --poser <cible> <pret> [empreinte]`, `--deplacer <de> <vers>`, `--conflits <dossier> <travail>`, `--resolus <morceau> <empreinte>…` : poser un morceau dans un dossier que d'autres écrivent aussi (`morceaux.*`, S650). Node ne sait ni échanger deux fichiers d'un coup, ni se coordonner avec iCloud. L'app seule s'en sert (`app/src/principal/morceaux.ts`) ; rien n'est lu du morceau. Hors du moteur embarqué.
 - `atelier-moteur --imprimer <messages | -> <sortie> --tranche t --impulsions n --variations 0,2 [--avance]` (S642) : un bras en boucles d'AAC, écrites dans `sortie` en messages `piste_imprimee` (`impression/LISEZMOI.md`).
+- `atelier-moteur --vers-ds <x.json | -> <dossier>` (S643) : l'import à l'envers, un `.sds` et ses sons du Lab, tel que le dit `mac/contrats/VERS-DS.md`.
 - `atelier-moteur --importer <x.sds>` : le projet en JSON, tel que le dit `mac/contrats/IMPORT.md`.
 - `atelier-moteur --demo <x.sds>` : écrit la démo de la DS.
 - `atelier-moteur --sons <mac/sons> [--fils n] [nom…]`, `--mesurer-sons <mac/sons>`, `--niveler-sons <x.json>…`, `--recabler-sons [--fils n] <x.json>…`, `--ecouter-sons <mac/sons> <dossier>` : la sonothèque (S30). Quand s'en servir : `mac/sons/LISEZMOI.md`.
@@ -45,6 +46,14 @@ mac/build/moteur/atelier-moteur --midi envoyer apc 96 00 05
 ```
 
 Des octets en hexadécimal, pour ce qui ne s'allume pas par une note (un exclusif, de `F0` à `F7`). Un bout du nom suffit partout ; si plusieurs ports le portent, tous reçoivent.
+
+## Écrire un morceau de la DS (S643)
+
+- `patch_proche.*` : le patch de la DS qui s'approche le plus d'un son. **Aucune loi n'y est récrite** : il cherche, réglage par réglage, le patch dont `importer_son` rend ce son-là. Ce que la DS n'a pas s'y ramène d'abord (les molettes à ce qu'elles valent, une table à l'onde qui lui ressemble, deux oscillateurs sur trois, deux LFO sur quatre). `approcher` le retouche ensuite au son lui-même, effets compris, et rend le niveau à rattraper : une à six secondes par son.
+- `son_du_lab.*` : changer de fréquence, et écrire un `.son` par le code de la DS.
+- `vers_ds.*` : la demande, les pistes, la batterie, les niveaux, la réponse.
+
+Mesuré le 29 décembre 2026 (`atelier-essais vers_ds`, `essais/unitaires/vers-ds-moteur.test.ts`) : les 65 sons de la DS et 300 patchs au hasard reviennent réglage pour réglage, avec ou sans sample ; dix morceaux du dépôt et quarante projets au hasard, à l'octet près. Un bras imprimé sort au même niveau à 0,2 dB près, à chaque pas. Seize sons de l'Atelier (`--banc vers_ds_les_sons_d_usine`) : 3,7 dB d'écart de timbre en moyenne, 9,2 au pire.
 
 ## La sonothèque (S30)
 

@@ -11,6 +11,7 @@ Trois contrats, écrits une fois ici ; le C++ et le TypeScript en sont **fabriqu
 | `figes/` | ce qui est figé : chaque identifiant, son code, son genre, son unité ; chaque message, ses champs |
 | `DOSSIER.md` | le dossier d'iCloud Drive que le Mac, l'iPhone et l'iPad partagent : sa forme, et ce qui se passe quand deux appareils changent le même morceau |
 | `PROJET.md` | les grandes lignes du fichier `.atelier` |
+| `VERS-DS.md` | un morceau écrit pour la DS : ce que l'app demande au moteur, ce qu'il répond (l'import à l'envers) |
 | `generer.py` | vérifie tout, fabrique `mac/moteur/gen/` et `mac/app/src/gen/` (non suivis par git) |
 | `essais.py` | les essais du générateur : chaque faute est refusée |
 

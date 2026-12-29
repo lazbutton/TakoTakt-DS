@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest';
+
+import { appliquer, type Operation } from './operations';
+import { auMorceau, projetNeuf, type Adresse, type Impression, type Json, type Pas, type Projet } from './projet';
+import { choixDOffice, futsDOffice, placesPour, versDs, type BrasVersDs } from './versDs';
+
+const faire = (p: Projet, ...l: readonly Operation[]): Projet => l.reduce((q, o) => appliquer(q, o).projet, p);
+const regler = (tranche: number, id: Adresse['id'], valeur: number, rang = 0): Operation => ({ op: 'regler', adresse: { tranche, rang, id }, valeur }); // prettier-ignore
+const pas = (reglages: Record<string, number>, verrous: Record<string, number> = {}): Pas => ({ reglages: { 'pas.actif': 1, ...reglages }, verrous }); // prettier-ignore
+const poser = (tranche: number, rang: number, ...l: readonly Pas[]): Operation => ({ op: 'poser_pas', tranche, rang, pas: l }); // prettier-ignore
+const frappe: Pas = { reglages: { 'frappe.actif': 1 }, verrous: {} };
+/** Une boucle imprimée de tant d'impulsions, sans son : ce que le moteur en fait n'est pas ici. */
+const imprimee = (variation: number, impulsions: number): Impression => ({ cle: 'x', boucles: [{ variation, impulsions, trames: 1000, tete: 0, gain: 0, octets: 'AAAA' }] }); // prettier-ignore
+
+type Lu = Readonly<Record<string, Json>>;
+const demande = (p: Projet, choix?: readonly (BrasVersDs | null)[]): Lu => JSON.parse(versDs(p, choix).demande) as Lu;
+const piste = (d: Lu, t: number): Lu => (d.pistes as readonly Json[])[t] as Lu;
+const allumes = (v: Json | undefined): readonly (readonly [number, Lu])[] =>
+  (v as readonly Lu[]).flatMap((s, i) => (s.on === 1 ? [[i, s] as const] : []));
+const pertes = (p: Projet, tranche: number, choix?: readonly (BrasVersDs | null)[]): readonly string[] =>
+  versDs(p, choix).bras.find((b) => b.tranche === tranche)?.pertes ?? ['absent'];
+
+const neuf = projetNeuf('Moon');
+const PLUGIN: Operation = { op: 'poser_effet', tranche: 0, emplacement: 0, effet: { sorte: 'plugin', reglages: {}, plugin: { id: 'A'.repeat(32), nom: 'X', editeur: 'Y', etat: '' } } }; // prettier-ignore
+
+describe('qui va où', () => {
+  it('chacun à la place de sa sorte, le premier arrivé d’abord', () => {
+    const deux = faire(neuf, { op: 'ajouter_piste', sorte: 'basse' }, { op: 'ajouter_piste', sorte: 'batterie' });
+    expect(choixDOffice(deux).map((b) => b?.tranche)).toEqual([0, 1, 2, 3, 4]);
+    expect(versDs(deux).bras.map((b) => [b.tranche, b.place, b.sort])).toEqual([
+      [0, 0, 'proche'], [1, 1, 'proche'], [2, 2, 'proche'], [3, 3, 'proche'], [4, 4, 'tel_quel'], [8, null, 'laisse'], [9, null, 'laisse'],
+    ]); // prettier-ignore
+  });
+
+  it('celui qui joue passe devant celui qui ne joue rien', () => {
+    const p = faire(neuf, { op: 'ajouter_piste', sorte: 'basse' }, poser(8, 0, pas({})));
+    expect(choixDOffice(p).map((b) => b?.tranche)).toEqual([0, 8, 2, 3, 4]);
+  });
+
+  it('un bras imprimé va à la mélodie, ou à la basse s’il suit les accords ; sinon il joue ses voix', () => {
+    const p = faire(neuf, PLUGIN, { op: 'imprimer', tranche: 0, imprime: imprimee(0, 96 * 4) });
+    const b = { tranche: 0, variation: 0, imprime: true };
+    // Quatre mesures d'accords d'un temps : la suite dure seize temps.
+    expect(placesPour(faire(p, regler(255, 'morceau.nb_accords', 4)), 0, b)).toEqual([3, 1]);
+    expect(placesPour(faire(p, regler(255, 'morceau.nb_accords', 3)), 0, b)).toEqual([3]);
+    expect(placesPour(p, 0, { ...b, variation: 2 })).toEqual([]);
+    // La mélodie et la basse sont prises : ses voix, à sa place.
+    expect(versDs(p).bras[0]).toEqual({ tranche: 0, place: 0, sort: 'sans_plugin', pertes: ['plugin'] });
+    const libre = faire(p, { op: 'retirer_piste', tranche: 3 });
+    expect(versDs(libre).bras[0]).toEqual({ tranche: 0, place: 3, sort: 'imprime', pertes: [] });
+    expect(piste(demande(libre), 3).boucle).toMatchObject({ impulsions: 384, octets: 'AAAA' });
+    // Plus de quatre mesures : une DS n'a que soixante-quatre pas.
+    expect(placesPour(faire(neuf, { op: 'imprimer', tranche: 0, imprime: imprimee(0, 96 * 8) }), 0, b)).toEqual([]);
+  });
+
+  it('trois fûts : ceux qui jouent', () => {
+    const p = faire(neuf, poser(4, 4 * 64, frappe), poser(4, 3 * 64, frappe));
+    expect(futsDOffice(p.pistes[4] as Projet['pistes'][number], 0)).toEqual([0, 4, 3]);
+    const d = demande(p).batterie as Lu;
+    expect((d.futs as readonly Lu[]).map((f) => [f.fut, f.nom, allumes(f.pas).length])).toEqual([[0, 'Moon Kick', 0], [4, 'Moon Clap', 1], [3, 'Moon Open', 1]]); // prettier-ignore
+    expect(pertes(faire(p, poser(4, 64, frappe)), 4)).toEqual(['futs']);
+  });
+
+  it('sa variation la plus jouée, et ce que ses scènes en disent', () => {
+    let p = faire(neuf, regler(255, 'morceau.nb_scenes', 3), poser(1, 32, pas({ 'pas.degre': 2 })));
+    p = faire(p, regler(255, 'scene.variation_basse', 3, 1), regler(255, 'scene.variation_basse', 3, 2));
+    p = faire(p, regler(255, 'scene.basse', 0, 0), regler(255, 'scene.fut2', 0, 1));
+    expect(choixDOffice(p)[1]?.variation).toBe(2);
+    expect(pertes(p, 1)).toEqual([]);
+    const d = demande(p);
+    expect(allumes(piste(d, 1).pas)).toEqual([[0, { on: 1, vel: 100, duree: 1, prob: 100, val: 2 }]]);
+    expect((d.scenes as readonly Lu[]).map((s) => s.jouent)).toEqual([0b11111101, 0b10111111, 0xff]);
+    expect(pertes(faire(p, regler(255, 'scene.basse', 1, 0)), 1)).toEqual(['variations']);
+  });
+});
+
+describe('les pas, à la mesure de la DS', () => {
+  it('une croche fait deux pas, une noire quatre', () => {
+    const p = faire(neuf, regler(3, 'motif.division', 1), regler(3, 'motif.longueur', 8), poser(3, 0, pas({ 'pas.note': 70 }), pas({ 'pas.note': 72, 'pas.duree': 2 }))); // prettier-ignore
+    const m = piste(demande(p), 3);
+    expect([m.longueur, allumes(m.pas).map(([i, s]) => [i, s.val, s.duree])]).toEqual([16, [[0, 70, 2], [2, 72, 4]]]); // prettier-ignore
+    expect(pertes(p, 3)).toEqual([]);
+    // Un triolet n'y tombe pas juste, une triple croche non plus.
+    expect(pertes(faire(p, regler(3, 'motif.division', 2)), 3)).toEqual(['division', 'longueur']);
+    expect(pertes(faire(p, regler(3, 'motif.division', 4)), 3)).toEqual(['division']);
+  });
+
+  it('une transposition va dans les notes d’une mélodie, dans l’octave d’un accord', () => {
+    const p = faire(neuf, poser(3, 0, pas({ 'pas.note': 60 })), regler(3, 'motif.transposition', 5), regler(0, 'motif.transposition', 12)); // prettier-ignore
+    const d = demande(p);
+    expect([allumes(piste(d, 3).pas)[0]?.[1].val, piste(d, 3).octave, piste(d, 0).octave]).toEqual([65, 0, 1]);
+    expect([pertes(p, 3), pertes(p, 0)]).toEqual([[], []]);
+    expect(pertes(faire(p, regler(0, 'motif.transposition', 7)), 0)).toEqual(['transposition']);
+  });
+
+  it('un accord s’égrène de trois impulsions au plus', () => {
+    const a = (ms: number): Projet => faire(neuf, regler(0, 'motif.egrenage', ms));
+    expect([pertes(a(62.5), 0), pertes(a(100), 0)]).toEqual([[], ['egrenage']]);
+  });
+
+  it('ce qu’elle ne sait pas se dit', () => {
+    const p = faire(
+      neuf,
+      poser(3, 0, pas({ 'pas.roulement': 3, 'pas.decalage': 10, 'pas.glisse': 1, 'pas.duree': 20 }, { 'filtre1.coupure': 500 })), // prettier-ignore
+      regler(3, 'tranche.envoi_reverbe', 30),
+      regler(3, 'tranche.largeur', 150),
+      regler(3, 'motif.swing', 60),
+      { op: 'poser_effet', tranche: 3, emplacement: 0, effet: { sorte: 'saturation', reglages: {} } },
+      regler(255, 'morceau.tempo', 120.5),
+    );
+    expect(pertes(p, 3)).toEqual(['effets', 'reverbe', 'largeur', 'verrous', 'glisse', 'decalage', 'roulement', 'duree', 'swing']); // prettier-ignore
+    expect(versDs(p).bras[3]?.sort).toBe('sans_effets');
+    expect(versDs(p).morceau).toEqual(['tempo']);
+    // Un effet à 0 de mélange n'enlève rien : c'est ce que posent les huit molettes.
+    const dort = faire(p, regler(3, 'saturation.melange' as Adresse['id'], 0));
+    expect(pertes(dort, 3)).not.toContain('effets');
+  });
+
+  it('un kit dont les fûts ont chacun leur longueur les déroule', () => {
+    const p = faire(neuf, regler(4, 'fut_jeu.longueur', 12, 1), poser(4, 0, frappe), poser(4, 64, frappe));
+    const d = demande(p).batterie as Lu;
+    expect(d.longueur).toBe(48);
+    expect((d.futs as readonly Lu[]).map((f) => allumes(f.pas).map(([i]) => i))).toEqual([[0, 16, 32], [0, 12, 24, 36], []]); // prettier-ignore
+    expect(pertes(p, 4)).toEqual([]);
+    expect(pertes(faire(p, regler(4, 'fut_jeu.longueur', 7, 2)), 4)).toEqual(['longueur']);
+  });
+
+  it('le morceau neuf n’a rien d’une base, et ses réglages sont ceux de la DS', () => {
+    const d = demande(faire(neuf, regler(auMorceau('morceau.tempo').tranche, 'morceau.tempo', 132)));
+    expect([d.base, d.tempo, d.nom, (d.accords as readonly Lu[])[0]]).toEqual([undefined, 132, 'Moon', { fond: 0, qualite: 0, renv: 0, voicing: 0, octave: 3, duree: 4 }]); // prettier-ignore
+  });
+});

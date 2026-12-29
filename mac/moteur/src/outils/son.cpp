@@ -46,6 +46,7 @@ Json reglages_json(const std::vector<Valeur>& v) {
 
 struct Lecture {
     std::string pourquoi;
+    bool dans_ses_bornes = true;
     bool non(const std::string& quoi) {
         if (pourquoi.empty()) pourquoi = quoi;
         return false;
@@ -68,7 +69,7 @@ struct Lecture {
             const bool ici = std::find(portees.begin(), portees.end(), r->portee) != portees.end() || (id.starts_with("suiveur.") && *portees.begin() == reg::Portee::son);
             if (!ici) return non(id + " : pas à sa place");
             if (x.genre != Json::Genre::nombre) return non(id + " : un nombre est attendu");
-            if (x.n < r->min || x.n > r->max) return non(id + " : hors de ses bornes");
+            if (dans_ses_bornes && (x.n < r->min || x.n > r->max)) return non(id + " : hors de ses bornes");
             v.push_back({r->code, x.n});
         }
         return true;
@@ -122,10 +123,11 @@ std::uint8_t module_nomme(const std::string& nom) {
     return 0;
 }
 
-bool lire_son(const std::string& texte, Son& son, std::string& pourquoi) {
+bool lire_son(const std::string& texte, Son& son, std::string& pourquoi, bool dans_ses_bornes) {
     Json j;
     if (!lire_json(texte, j, pourquoi)) return false;
     Lecture l;
+    l.dans_ses_bornes = dans_ses_bornes;
     auto lire = [&] {
         if (j["format"].s != FORMAT_SON) return l.non("ce n'est pas un son de TakoTakt Atelier");
         // Une version de plus : la relecture de l'ancienne se met ici, comme dans app/src/modele/sons.ts.

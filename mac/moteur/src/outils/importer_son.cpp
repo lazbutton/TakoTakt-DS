@@ -8,8 +8,10 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <map>
 #include <numbers>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -87,7 +89,7 @@ struct Ajuste {
     double k = 1.2 * K_MILLE;
 };
 // « k_impose » < 0 : la courbe se cherche aussi (de droite à l'exponentielle de ds.h).
-Ajuste ajuster(double blocs_ds, Entre entre, double k_impose = -1) {
+Ajuste ajuster_vraiment(double blocs_ds, Entre entre, double k_impose) {
     const double c = std::pow(0.001, 1 / blocs_ds), horizon = blocs_ds * 1.3 + 2;
     Ajuste mieux;
     double moindre = 1e300;
@@ -104,6 +106,13 @@ Ajuste ajuster(double blocs_ds, Entre entre, double k_impose = -1) {
         if (k_impose >= 0) break;
     }
     return mieux;
+}
+// Chaque réponse se garde : chercher le patch le plus proche d'un son (patch_proche.cpp) redemande les mêmes des milliers de fois.
+Ajuste ajuster(double blocs_ds, Entre entre, double k_impose = -1) {
+    thread_local std::map<std::tuple<double, Entre, double>, Ajuste> gardes;
+    const auto cle = std::make_tuple(blocs_ds, entre, k_impose);
+    const auto la = gardes.find(cle);
+    return la != gardes.end() ? la->second : gardes.emplace(cle, ajuster_vraiment(blocs_ds, entre, k_impose)).first->second;
 }
 
 }  // namespace
@@ -468,6 +477,7 @@ const char* nom_source(std::uint8_t source) {
         case reg::source::env_filtre: return "env_filtre";
         case reg::source::env_mod: return "env_mod";
         case reg::source::lfo1: return "lfo1";
+        case reg::source::lfo2: return "lfo2";
         default: return "";
     }
 }

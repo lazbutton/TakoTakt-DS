@@ -320,6 +320,22 @@ Une seule règle : `compiler` et `compilerEcart` disent ce qui sépare deux proj
 
 `fut.echantillon` : son nom, sa fréquence, ses canaux, ses octets en base 64 (`contrats/PROJET.md`, « Un sample »). `fut_echantillon.actif` le fait jouer. `poser_fut` et `poser_son` le prennent, le gardent si leurs réglages l'allument encore, et l'ôtent sinon ; de l'écran, un fichier se pose par `prendreUnSample` (`modes/zones/futs/samples.svelte.ts`). `lesSamples`, `poidsDesSamples` ; `futAGarder` (`futs/sample.ts`) : ce que range « Keep », Tune et Decay dans les octets du sample. Les samples et les états des plugins partagent `ETATS_MAX` : ce qui les ferait dépasser lève `SamplesTropLourds`.
 
+## Vers la DS (`versDs.ts`, S643)
+
+L'import à l'envers. Cinq places (`PLACES_DS` : accords, basse, arpège, mélodie, batterie), un bras et une variation par place.
+
+```ts
+const choix = choixDOffice(p); // qui va où : (BrasVersDs | null)[], cinq places
+placesPour(p, tranche, { variation, imprime }); // celles où ce bras peut aller, pour en choisir une autre
+const { demande, bras, morceau } = versDs(p, choix); // ce qu'on donne au moteur, et tout ce qui se perd
+```
+
+- **`bras`** : tous ceux du morceau, `place` (null : il reste là), `sort` et `pertes`. Les sorts : `tel_quel`, `proche`, `sans_plugin`, `sans_effets`, `imprime`, `laisse`. Les pertes sont des codes (`PERTES_D_UN_BRAS`) ; leurs mots sont à l'écran.
+- **`morceau`** : ce que perd le morceau entier (`tempo`, `general`, `retours`, `nom`).
+- **D'office**, un bras qui a un plugin part imprimé s'il l'est (`imprimer.ts`), à la mélodie, ou à la basse quand la suite d'accords tombe juste dans sa boucle ; si les deux sont prises, il garde sa place et joue ses voix.
+- **`demande`** va à `atelier-moteur --vers-ds` (`contrats/VERS-DS.md`), dont `ReponseVersDs` est la réponse. Son `timbre` dit de combien un son `proche` s'écarte : sous 1 dB, c'est le même.
+- **Un effet qui dort ne compte pas** : à 0 de mélange, comme en posent les huit molettes.
+
 ## Les sons du Lab d'un morceau de la DS (`sonLab.ts`)
 
 La forme : `contrats/PROJET.md`, « Un son du Lab ». `importerProjet(vidage, sds, fichiers)` reçoit les `.son` trouvés sur la carte, par leur nom, et les met à l'origine du morceau (`origine.sons`), allégés de ce que seul le Lab relit.
