@@ -82,7 +82,7 @@ export function dessinerUneLigne(X: Contexte, x: number, y: number, l: number, m
   lib(E, cx, y + 3, coupe(m.nom, large, 1.5), { n: la ? BLANC : m.vain ? ETEINT : MOT, a: 'c' });
   if (largeurNombre(m.dit) <= large) nombre(E, cx, y + 12, m.dit, { n: encre, a: 'c' });
   else {
-    const z = largeurMot(m.dit) <= large ? 2 : 1.5;
+    const z = [2, 1.5].find((k) => largeurMot(m.dit, k) <= large) ?? 1.25;
     mot(E, cx, y + 17, coupe(m.dit, large, z), { n: encre, a: 'c', z });
   }
   const [a, b, yj] = [x + 9, x + l - 9, y + 36];
