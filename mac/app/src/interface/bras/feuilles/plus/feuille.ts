@@ -1,5 +1,6 @@
 // « MORE », ouverte sous TYPE : le reste d'un bras. Où il est dans le mélange ; son nom ; son son (une variante, comme il
-// était, le garder) ; et pour un kit, un fichier de son sur le fût choisi, qu'on coupe et qu'on retourne. Tout existait dans
+// était, le garder) ; et pour un kit, le fût choisi : son niveau, son pano, ses envois, ou un fichier de son
+// qu'on coupe et qu'on retourne. Tout existait dans
 // l'établi ; rien de tout cela ne se faisait debout.
 import { nomDeLaPiste } from '../../../../modele';
 import { NOMBRES } from '../../../../gen/registre';
@@ -19,7 +20,7 @@ import { dessinerLesMots, type Mot } from '../../morceau/mots';
 import type { Contexte, Page } from '../../page';
 import { surLaDalle } from '../../pas/doigt';
 import { mener } from '../../pas/mener';
-import { actesDe, casesDuMelange, casesDuSample, choisie, leSample, meneur, montre } from '../../plus/cases';
+import { actesDe, casesDuMelange, casesDuFutChoisi, choisie, leSample, meneur, montre } from '../../plus/cases';
 import { sansCadre } from '../../sound/epure';
 import { dessinerUneCase, LARGEUR } from '../../sound/case';
 import { sound } from '../../sound/etat.svelte';
@@ -45,7 +46,7 @@ export const feuille: Page = {
     dessinerLesMots(X, y + CASES, mots, lesMots(t));
     if (kit) {
       leFichier(X, y + CASES + mots, 30);
-      rangee(X, y + CASES + mots + 30, casesDuSample(p, t));
+      rangee(X, y + CASES + mots + 30, casesDuFutChoisi(p, t));
     }
     rangeeDActes(X, y + h - BAS, BAS, [{ mot: SONG.fini, faire: () => bras.fermer() }, { mot: SONG.retour, faire: () => bras.ouvrir('type') }], null); // prettier-ignore
   },

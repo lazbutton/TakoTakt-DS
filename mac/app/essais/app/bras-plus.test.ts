@@ -21,8 +21,9 @@ const plaintes = (b: BrasOuverts): string[] => b.journal().split('\n').filter((l
 const A = `${ETAT}.atelier`;
 async function ouvrir(b: BrasOuverts, tranche: number): Promise<void> {
   await b.page(`${ETAT}.bras.choisir(${tranche})`);
-  await b.page(`${ETAT}.bras.ouvrir('plus')`);
-  await b.image();
+  // Par TYPE, comme un doigt : le signe du bras, puis MORE.
+  await b.toucher(`type du bras ${await b.page<number>(`${A}.placeDe(${tranche})`)}`);
+  await b.toucher('MORE');
   expect(await b.page(`${ETAT}.bras.feuille`)).toBe('plus');
 }
 /** Un quart de seconde d'un sinus, 16 bits, mono, 44,1 kHz : monté au début, éteint à la fin. */
@@ -86,11 +87,34 @@ describe('le reste d’un bras', () => {
     expect(plaintes(b)).toEqual([]);
   });
 
+  it('un seul fût : son niveau s’entend, un « défaire » le rend', async () => {
+    const b = await ouvrirLesBras('plus-fut', IPHONES.pro);
+    await ouvrir(b, BATTERIE);
+    const neuf = await morceau(b);
+    // La grosse caisse, frappée seule : ce que dit le moteur de la batterie.
+    const fort = async (): Promise<number> =>
+      b.page(`(async () => { const { magasin, atelier } = ${ETAT}; let fort = -200;
+        const fin = magasin.entendre((m) => { if (m.type === 'niveaux') fort = Math.max(fort, m.tranches[${BATTERIE}].crete_g); });
+        atelier.jeu.frapper(${BATTERIE}, 0, 110, false); await new Promise((ok) => setTimeout(ok, 500));
+        atelier.jeu.lever(0); fin(); await new Promise((ok) => setTimeout(ok, 700)); return fort; })()`);
+    const avant = await fort();
+    await b.glisser('réglage fut_couleur.volume', -60);
+    const v = await b.valeur({ tranche: BATTERIE, rang: 0, id: 'fut_couleur.volume' });
+    expect(v).toBeLessThan(70);
+    const apres = await fort();
+    expect(apres, `${avant} puis ${apres} dB`).toBeLessThan(avant - 3);
+    await b.glisser('réglage fut_couleur.echo', 40);
+    expect(await b.valeur({ tranche: BATTERIE, rang: 0, id: 'fut_couleur.echo' })).toBeGreaterThan(0);
+    for (let i = 0; i < 2; i++) await b.toucher('défaire');
+    expect(await morceau(b)).toBe(neuf);
+    expect(plaintes(b)).toEqual([]);
+  });
+
   it('un fichier de son sur un fût : chargé, entendu, coupé, retourné, défait', async () => {
     const b = await ouvrirLesBras('plus-sample', IPHONES.pro);
     await ouvrir(b, BATTERIE);
     const neuf = await morceau(b);
-    // Le deuxième fût. Sans fichier, il n'y a rien à couper.
+    // Le deuxième fût. Sans fichier, il n'y a rien à couper : c'est son niveau qu'on règle.
     await b.toucher('fût d’après');
     expect((await b.cibles()).map((q) => q.nom)).not.toContain('réglage fut_echantillon.debut');
     b.systeme.choisir({ nom: 'Clack.wav', contenu: wav(440) });

@@ -17,6 +17,7 @@ export const TAILLES = {
 const faire = (p: Projet, ...l: readonly Operation[]): Projet => l.reduce((q, o) => appliquer(q, o).projet, p);
 const silence = (): Boucle => ({
   mesures: 2,
+  mesure: 0,
   tempo: 120,
   frequence: 48_000,
   canaux: 2,
