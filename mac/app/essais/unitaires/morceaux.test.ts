@@ -413,7 +413,7 @@ exec '${MOTEUR}' "$@"
 
 describe('le nom du second', () => {
   it('ne grandit pas à chaque fois, et tient dans un nom de fichier', () => {
-    expect(nomDuSecond('Night Bus', 'MacBook de Laz')).toBe('Night Bus (MacBook de Laz)');
+    expect(nomDuSecond('Night Bus', 'MacBook Air 2')).toBe('Night Bus (MacBook Air 2)');
     expect(nomDuSecond('Night Bus (Studio)', 'Studio')).toBe('Night Bus (Studio)');
     expect(nomDuSecond('Night Bus', 'a/b:c')).toBe('Night Bus (a b c)');
     expect(nomDuSecond('Night Bus', '')).toBe('Night Bus (copy)');

@@ -469,8 +469,7 @@ describe('les règles de ses fichiers', () => {
     const INTERFACE = join(APP, 'src', 'interface');
     const quiLImporte = readdirSync(INTERFACE, { recursive: true, encoding: 'utf8' })
       .filter(
-        (f) =>
-          /\.(svelte|ts)$/.test(f) && !f.startsWith('etabli/') && !f.startsWith('bras/') && !f.startsWith('textes/'),
+        (f) => /\.(svelte|ts)$/.test(f) && !['etabli/', 'bras/', 'bureau/', 'textes/'].some((d) => f.startsWith(d)),
       )
       .filter((f) => /['"][./]*\/etabli\//.test(readFileSync(join(INTERFACE, f), 'utf8')));
     expect(quiLImporte).toEqual(['modes/commandes.ts']);

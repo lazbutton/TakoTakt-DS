@@ -7,7 +7,7 @@ import { nomDeFichier } from './noms';
 const OCTETS_MAX = 200;
 const octets = (s: string): number => new TextEncoder().encode(s).length;
 
-/** « Night Bus » changé aussi sur « MacBook de Laz » : « Night Bus (MacBook de Laz) ». Deux fois de suite sur le même
+/** « Night Bus » changé aussi sur « MacBook d'Ana » : « Night Bus (MacBook d'Ana) ». Deux fois de suite sur le même
  * appareil, le nom ne s'allonge pas : à qui l'écrit d'y mettre un numéro. */
 export function nomDuSecond(nom: string, appareil: string): string {
   const suite = ` (${nomDeFichier(appareil).slice(0, 60).trim() || 'copy'})`;
