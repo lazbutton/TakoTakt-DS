@@ -12,6 +12,7 @@ import { battement } from '../etabli/battement.svelte';
 import { briques } from '../etabli/briques.svelte';
 import { annulation } from '../etabli/defaire';
 import { oterLEtabli, poserLEtabli } from '../etabli/poser';
+import * as banc from './banc/banc';
 import { ecran } from './ecran.svelte';
 import { bras } from './etat.svelte';
 import { suivreLeLive, surface } from './live/tenus.svelte';
@@ -93,8 +94,9 @@ export function oterLeSpectacle(): void {
 export function choisirLInterface({ iPhone, nue }: { iPhone: boolean; nue: boolean }): void {
   if (!iPhone) return poserLEtabli({ nue });
   // Pour les parcours de la coque (mac/iphone/essais/) : window.brasCouche.montrer('etabli').
-  // Et le banc de l'app (mac/iphone/Atelier/Banc/), qui ne se charge que s'il le demande.
-  Object.assign(window, { brasCouche: couche, bancDeLApp: () => import('./banc/banc') });
+  // Et le banc de l'app (mac/iphone/Atelier/Banc/). Chargé avec le reste : à la demande, il couperait autrement la page en
+  // morceaux, ses feuilles de style changeraient d'ordre, et l'établi de l'iPad déborderait (essais/app/etabli-socle.test.ts).
+  Object.assign(window, { brasCouche: couche, bancDeLApp: () => Promise.resolve(banc) });
   const poser = (quoi: 'bras' | 'spectacle' | 'etabli'): void => {
     // Ce qu'on tenait se lâche avec l'interface qui s'en va ; le morceau, lui, continue.
     if (quoi !== 'bras') oterLesBras();

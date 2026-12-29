@@ -12,4 +12,4 @@ Ce que coûte l'app sur un téléphone : le son, la page, la mémoire, la chaleu
 - **Rien n'en reste** : avant toute chose, `preparer` ôte à sa page le droit d'écrire un fichier ou une préférence. Une page qui a servi au banc se jette ; elle refuse de resservir.
 - **Une image en retard** est une image de moins que soixante par seconde. Le coût d'une image est ce que calculent, en tout, ceux qui l'ont demandée ; ce que WebKit met à la peindre n'y est pas.
 - **Le pire bloc** vient du message `charge` du moteur, deux fois par seconde. Il peut dépasser 100 % sans un trou : la carte garde un peu d'avance.
-- **`window.bancDeLApp()`** le charge ; il n'est lu que si on le demande. Essais : `essais/unitaires/bras-banc.test.ts`, `essais/app/bras-banc.test.ts`, et `iphone.sh --banc` au simulateur.
+- **`window.bancDeLApp()`** le donne ; rien n'en tourne tant qu'on ne l'appelle pas. Il se charge avec la page : à la demande, il en changerait le découpage, donc l'ordre des feuilles de style. Essais : `essais/unitaires/bras-banc.test.ts`, `essais/app/bras-banc.test.ts`, et `iphone.sh --banc` au simulateur.
