@@ -7,6 +7,8 @@
 #   outils/mesurer.sh takotakt-mesure2.nds
 #   CARTE=<dossier> outils/mesurer.sh …   le contenu de la carte SD (d'ordinaire vide)
 #   VITESSE=1 outils/mesurer.sh …         au rythme de la DS (sinon, aussi vite que le Mac)
+#   COUPER=<fichier> outils/mesurer.sh …  la DS s'éteint dès que ce fichier existe
+#   GARDER=1 outils/mesurer.sh …          la carte de la fois d'avant, telle qu'elle est restée
 #
 # melonDS est lancé à part, une dizaine de secondes, avec ses réglages à lui
 # (build/melonds/) : ceux de l'utilisateur et sa carte ne bougent pas. Les
@@ -24,11 +26,13 @@ BAVARDAGE = ('Opened', 'Failed', 'remapping', 'PU', 'unknown', 'Resetting', 'don
 
 rom, duree, maison, carte, vitesse = sys.argv[1], float(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5]
 reglages = os.path.join(maison, 'Library/Preferences/melonDS')
-shutil.rmtree(maison, ignore_errors=True)
-os.makedirs(reglages)
+if not os.environ.get('GARDER'):
+    shutil.rmtree(maison, ignore_errors=True)
+os.makedirs(reglages, exist_ok=True)
+couper = os.environ.get('COUPER', '')
 if not carte:
     carte = os.path.join(maison, 'carte')
-    os.makedirs(carte)
+    os.makedirs(carte, exist_ok=True)
 with open(os.path.join(reglages, 'melonDS.toml'), 'w') as f:
     f.write(f'''LimitFPS = {'true' if vitesse else 'false'}
 AudioSync = false
@@ -57,7 +61,7 @@ if pid == 0:
     os.execv(MELONDS, ['melonDS', rom])
 fin, reste, lancee, fini = time.time() + duree, b'', False, False
 voulus, sauts = int(os.environ.get('SAUTS', 0)), 0       # outils/sauts.sh : les démarrages à compter
-while not fini and time.time() < fin:
+while not fini and time.time() < fin and not (couper and os.path.exists(couper)):
     if not select.select([journal], [], [], 0.5)[0]:
         continue
     try:

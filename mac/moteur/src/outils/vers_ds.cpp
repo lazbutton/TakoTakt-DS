@@ -25,6 +25,7 @@
 #include "ds/relire.h"
 #include "impression/aac.h"
 #include "impression/boucle.h"
+#include "outils/carte.h"
 #include "outils/importer_son.h"
 #include "outils/json.h"
 #include "outils/patch_proche.h"
@@ -784,7 +785,7 @@ private:
         m.sds.assign(o, o + sizeof p_);
         m.sons = std::move(sons_);
 
-        Json r = Json::un_objet(), pistes = Json::une_liste(), futs = Json::une_liste(), sons = Json::une_liste();
+        Json r = Json::un_objet(), pistes = Json::une_liste(), futs = Json::une_liste(), sons = Json::une_liste(), empreintes = Json::une_liste();
         r.mettre("fichier", Json::de(m.fichier));
         r.mettre("nom", Json::de(std::string(p_.nom)));
         for (std::size_t t = 0; t < NB_PISTES; t++) {
@@ -806,10 +807,17 @@ private:
             if (fut_sample_[f] >= 0) x.mettre("cran", Json::de(a_ecrire_[static_cast<std::size_t>(fut_sample_[f])].cran));
             futs.ajouter(std::move(x));
         }
-        for (const FichierSonDs& s : m.sons) sons.ajouter(Json::de(s.nom));
+        for (const FichierSonDs& s : m.sons) {
+            sons.ajouter(Json::de(s.nom));
+            // En hexadécimal : un nombre de JSON n'a ici que sept chiffres.
+            char t[16];
+            std::snprintf(t, sizeof t, "%08x", static_cast<unsigned>(empreinte_de(s.octets)));
+            empreintes.ajouter(Json::de(std::string(t)));
+        }
         r.mettre("pistes", std::move(pistes));
         r.mettre("futs", std::move(futs));
         r.mettre("sons", std::move(sons));
+        r.mettre("empreintes", std::move(empreintes));
         r.mettre("poids", Json::de(poids_));
         r.mettre("baisse", Json::de(std::round(10 * baisse_) / 10));
         // Ce que le jeu a corrigé : rien, sinon ce que l'on a écrit n'était pas à sa mesure.

@@ -16,11 +16,11 @@
     _calloc _free _malloc _qsort _getenv _arc4random
     _realloc _usleep
     _memcmp _memcpy _memmove _memset _memset_pattern16
-    _strcasecmp _strcat _strchr _strcmp _strcpy _strlen _strncmp _strncpy _strnlen _strstr
+    _strcasecmp _strncasecmp _strcat _strchr _strcmp _strcpy _strlen _strncmp _strncpy _strnlen _strstr
     _memchr _strcspn _strrchr ___strlcpy_chk ___tolower
     _snprintf _sprintf _vsnprintf
     _fclose _fopen _fread _fwrite _remove _rename
-    _fputc _fseek _ftell _rewind _link _unlink _write
+    _fputc _fseek _ftell _rewind _link _unlink _rmdir _write
     _chdir _close _closedir _fcntl _lseek _mkdir _open _opendir _read _readdir _stat
     _bind _freeifaddrs _getifaddrs _recvfrom _sendto _setsockopt _socket
     _mach_absolute_time _mach_timebase_info _mach_wait_until

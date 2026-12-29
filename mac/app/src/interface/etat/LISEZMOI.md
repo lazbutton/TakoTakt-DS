@@ -192,6 +192,8 @@ atelier.impressions.joue(tranche); // les entend-on en ce moment ?
 
 Les rôles sont ceux de `modele/manettes/compo/`, et le jeu qui les mène, `de-compo.svelte.ts`.
 
+Ce qui tient à la fenêtre qu'on voit (sa grille, ses pas choisis, une piste de plus, les mots d'une annonce) passe par `manettes/ecran.ts` : `ecran-d-avant.ts` pour la fenêtre à deux modes, `bureau/manettes/ecran.svelte.ts` pour celle du Mac, qui se donne par `manettes.suivreCetEcran(…)` (S632). Une action de plus qui dépend de l'écran s'ajoute aux deux.
+
 **Pendant qu'une macro attend son réglage** (S120, `modes/zones/son/macros.svelte.ts`), une molette du MiniLab dit laquelle on assigne et ne règle rien ; hors de là, son rôle ne change pas. Sur une piste sans macros (un projet d'avant), le premier cran pose celles d'office.
 
 | Fichier de `manettes/`                                  | Quoi                                                                                                    |

@@ -152,7 +152,9 @@ enum
     B_AU_MAC_ARRETER,
     B_AUTRE_JEU,    // Réglages › Écran, sur la DS : passer à TakoTakt Lab (autre_jeu.h)
     B_SOUS_PAGE,    // Son : les sous-pages d'un groupe (SOUS_PAGES_MAX)
-    B_FIN = B_SOUS_PAGE + SOUS_PAGES_MAX,
+    // (Après les autres : le miroir d'une ROM d'avant garde les numéros qu'il connaît.)
+    B_DU_MAC = B_SOUS_PAGE + SOUS_PAGES_MAX,    // Réglages › Projet, ••• : attendre un morceau de l'Atelier
+    B_FIN,
     // Les boutons des lots, une plage chacun (lot_du_bouton de ui.c). Le
     // clavier ouvert pour l'un d'eux (ouvrir_clavier) revient à son fragment.
     B_LOTS = 200,

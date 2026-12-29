@@ -85,20 +85,6 @@ std::optional<std::vector<std::uint8_t>> lire(const std::string& chemin) {
     return o;
 }
 
-// Ce que TakoTakt DS joue de ce son (fson_empreinte) ; 0 : ce n'en est pas un qu'elle lise.
-std::uint32_t empreinte_de(const std::vector<std::uint8_t>& octets) {
-    fson_lecteur_t l;
-    const auto lire_dedans = [](void* ctx, std::uint32_t ou, void* vers, std::uint32_t n) {
-        const auto& o = *static_cast<const std::vector<std::uint8_t>*>(ctx);
-        if (ou > o.size() || n > o.size() - ou) return false;
-        std::memcpy(vers, o.data() + ou, n);
-        return true;
-    };
-    if (fson_ouvrir(&l, lire_dedans, const_cast<std::vector<std::uint8_t>*>(&octets), static_cast<std::uint32_t>(octets.size())) != FSON_OK) return 0;
-    std::vector<std::uint8_t> tampon(FSON_BLOC);
-    return fson_verifier(&l, tampon.data(), FSON_BLOC) == FSON_OK ? fson_empreinte(&l) : 0;
-}
-
 class Pose_ {
 public:
     Pose_(std::string takotakt, const PoserSurLaCarte& comment) : carte_(std::move(takotakt)), comment_(comment), essai_reste_(comment.essai_octets) {}
@@ -125,6 +111,10 @@ public:
             // Le même son y est déjà, sous ce nom : c'est le sien. Un autre a pris le nom : il en prend un libre, et le projet le suit.
             const auto la = sous_ce_nom(sons, s.nom, ".son");
             if (la && empreinte_de(*la) == s.empreinte) {
+                // Une réception coupée sur la DS se défait à son prochain démarrage (source/ds/stockage.c) : elle ôterait ce son, s'il
+                // en venait. Il sert maintenant : qu'elle le garde.
+                unlink((carte_ + "/arrive/journal").c_str());
+                unlink((carte_ + "/arrive/journal.tmp").c_str());
                 avancer(s.octets.size());
                 continue;
             }
@@ -284,6 +274,19 @@ volatile std::sig_atomic_t arrete = 0;
 void arreter(int) { arrete = 1; }
 
 }  // namespace
+
+std::uint32_t empreinte_de(const std::vector<std::uint8_t>& octets) {
+    fson_lecteur_t l;
+    const auto lire_dedans = [](void* ctx, std::uint32_t ou, void* vers, std::uint32_t n) {
+        const auto& o = *static_cast<const std::vector<std::uint8_t>*>(ctx);
+        if (ou > o.size() || n > o.size() - ou) return false;
+        std::memcpy(vers, o.data() + ou, n);
+        return true;
+    };
+    if (fson_ouvrir(&l, lire_dedans, const_cast<std::vector<std::uint8_t>*>(&octets), static_cast<std::uint32_t>(octets.size())) != FSON_OK) return 0;
+    std::vector<std::uint8_t> tampon(FSON_BLOC);
+    return fson_verifier(&l, tampon.data(), FSON_BLOC) == FSON_OK ? fson_empreinte(&l) : 0;
+}
 
 SurLaCarte poser_sur_la_carte(const std::string& dossier, const std::string& takotakt, const PoserSurLaCarte& comment) {
     return Pose_(takotakt, comment).faire(dossier);

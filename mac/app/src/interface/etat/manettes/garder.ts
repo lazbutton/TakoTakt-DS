@@ -9,8 +9,7 @@ export function pisteAGarder(tranches: readonly number[]): number | null {
   return tranches.find((t) => (atelier.prises.nombres[t] ?? 0) > 0) ?? null;
 }
 
-export function garder(piste: number | null): void {
-  if (piste === null) return;
+export function garder(piste: number): void {
   if (piste === atelier.piste) {
     atelier.capturer();
     return;

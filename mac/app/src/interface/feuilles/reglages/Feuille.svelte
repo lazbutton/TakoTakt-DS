@@ -34,6 +34,12 @@
   /** Dans l'ordre d'ONGLETS ; « Plugins » (S223) et « iPad » ont leurs noms à eux. */
   const NOMS = [...T.onglets.slice(0, 2), SIMPLE_PLUGINS.page.onglet, AQUARIUM.onglet, ...T.onglets.slice(2)];
   let choisie = $derived(demandee >= 0 ? demandee : derniere);
+  /** La fenêtre du Mac a sa page MIDI, qui ne nomme aucune machine : celle des claviers n'y est pas. */
+  const montres = $derived.by(() => {
+    const pour = lieux.feuille?.pour;
+    const sans = typeof pour === 'object' && pour !== null && 'sansClaviers' in pour;
+    return ONGLETS.map((_, rang) => rang).filter((rang) => !sans || ONGLETS[rang] !== 'claviers');
+  });
   const page = $derived(ONGLETS[choisie] ?? 'son');
   $effect(() => void (derniere = choisie));
 
@@ -57,9 +63,9 @@
       hauteur={34}
       corps={13}
       etiquette={T.titre}
-      noms={NOMS}
-      choisi={choisie}
-      choisir={(rang) => (choisie = rang)}
+      noms={montres.map((rang) => NOMS[rang] ?? '')}
+      choisi={montres.indexOf(choisie)}
+      choisir={(rang) => (choisie = montres[rang] ?? 0)}
     />
     <span class="souple"></span>
     <BoutonNu icone="croix" etiquette={T.fermer} cote={30} ton="second" onclick={() => lieux.fermer()} />

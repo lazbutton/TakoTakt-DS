@@ -2,8 +2,9 @@
 import type { PerteDuMorceau, PerteDUnBras, SortDsDUnBras } from '../../modele';
 import type { RaisonVersDs } from '../../pont/api';
 
-/** Le bouton de la DS qui attend un morceau : le nom qu'il porte sur elle (S652, étape 3, le dira). */
-const BOUTON_DE_LA_DS = 'RECEIVE';
+/** Le bouton de la DS qui attend un morceau, et où il est (S652) : pieuvre/source/ui/textes.c, « Du Mac ». */
+const BOUTON_DE_LA_DS = 'IMPORT';
+const CHEMIN_SUR_LA_DS = `SETUP · SONG · ... · ${BOUTON_DE_LA_DS}`;
 
 export const VERS_LA_DS = {
   appareils: { ds: 'DS', telephone: 'PHONE', mac: 'MAC' },
@@ -72,7 +73,7 @@ export const VERS_LA_DS = {
   /** Aucune carte, aucune DS qui attend. */
   personneLa: 'NO DS HERE YET',
   /** Ce qu'il faut faire, ligne à ligne. */
-  comment: ['PUT ITS CARD IN THIS MAC', `OR PRESS ${BOUTON_DE_LA_DS} ON THE DS`],
+  comment: ['PUT ITS CARD IN THIS MAC', `OR PRESS ${BOUTON_DE_LA_DS} ON THE DS`, CHEMIN_SUR_LA_DS],
   sansWifi: {
     refuse: ['PUT ITS CARD IN THIS MAC', 'WI-FI IS CLOSED TO THIS APP'],
     pris: ['PUT ITS CARD IN THIS MAC', 'ANOTHER APP TAKES THE WI-FI'],

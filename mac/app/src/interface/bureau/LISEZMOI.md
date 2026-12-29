@@ -189,9 +189,23 @@ Trois colonnes, un rond chacune : plein, il l'a tel qu'il est ici ; vide, il en 
 
 **Vers la DS** (`feuilles/ds/`, par SEND TO DS ou par le rond d'une ligne) : les cinq places, ce que devient chacun, ce qui s'y perd. Tout vient de `versDs` (`contrats/VERS-DS.md`) : `ds/devenir.ts` le met en mots, `ds/choisir.ts` assied les bras, aucun des deux ne connaît une règle de la DS. SOUND lit la même ligne (`sound/greffons/loi.ts`). Les choix ne s'écrivent pas au morceau.
 
-**SEND** fait écrire le morceau par le moteur (`Pont.versDs`, S652). S'il en sort une perte que l'écran n'avait pas dite (plus bas, samples allégés, un son désaccordé : `ds/envoi.ts`), rien ne part : elle s'affiche, et il faut SEND ANYWAY. Un bras changé, tout se refait. L'envoi continue quand on quitte la feuille. STOP rend aussi la main pendant que le moteur prépare. Là où `Pont.versDs` manque, l'écran montre ce qui se perd et n'offre pas l'envoi. Le nom du bouton de la DS : `BOUTON_DE_LA_DS`, dans `textes/bureau-ds.ts`. `chercher(true)` ne part qu'à l'ouverture de cette feuille : macOS demande alors l'accès au réseau.
+**SEND** fait écrire le morceau par le moteur (`Pont.versDs`, S652). S'il en sort une perte que l'écran n'avait pas dite (plus bas, samples allégés, un son désaccordé : `ds/envoi.ts`), rien ne part : elle s'affiche, et il faut SEND ANYWAY. Un bras changé, tout se refait. L'envoi continue quand on quitte la feuille. STOP rend aussi la main pendant que le moteur prépare. Là où `Pont.versDs` manque, l'écran montre ce qui se perd et n'offre pas l'envoi. Le bouton de la DS est IMPORT, dans SETUP › SONG › ••• (`BOUTON_DE_LA_DS`, dans `textes/bureau-ds.ts`) : il change avec celui de `pieuvre/`. `chercher(true)` ne part qu'à l'ouverture de cette feuille : macOS demande alors l'accès au réseau.
 
-Essais : `essais/unitaires/bureau-ds.test.ts`, `essais/app/bureau-ds.test.ts` (un faux envoi dans la page, par `versLaDs.brancher`).
+Essais : `essais/unitaires/bureau-ds.test.ts`, `essais/app/bureau-ds.test.ts` (un faux envoi dans la page, par `versLaDs.brancher`) ; `essais/app/bureau-ds-rom.test.ts`, d'un bout à l'autre jusqu'à la carte de la vraie ROM : seulement si on la lui donne (`ATELIER_ROM`), melonDS ouvrant sa fenêtre.
+
+## Les contrôleurs (S632)
+
+Ce que fait chaque bouton est décidé dans `modele/manettes/compo/`, le même pour les deux fenêtres. `../etat/manettes/ecran.ts` dit ce que les rôles demandent à la fenêtre qu'on voit ; `manettes/ecran.svelte.ts` est la réponse de celle-ci, donnée par `Fenetre.svelte` tant qu'elle est là.
+
+- **L'écran ne les montre pas.** Le panneau de droite suit la molette qu'on tourne (`manettes/suivre.ts`), dans COMPO et SOUND ; ni le lieu, ni le bras, ni une feuille ne changent. Aucune machine n'est nommée, réglages et annonces compris : un essai lit tous les `textes/bureau-*.ts`.
+- **Les pads tiennent la phrase qu'on entend** : leur premier pas est celui de la variation qui joue. `manettes/tour.ts` leur donne le morceau tourné, et rend ce qu'ils y écrivent. Vider un bras ne vide que cette phrase ; la page d'après la dernière la double, comme 2 et 4 BARS.
+- **Une idée qui attend** se voit sur les pads, et ce qu'ils y écrivent la retouche.
+- **LIVE** : un pad fait ce que fait un clic sur sa case. En jouant, il lance ce bras seul ; à l'arrêt, il écrit la lettre d'après. Un bouton de scène lance aussi la lecture.
+- **Un bras de plus** : la feuille ADD A TRACK s'ouvre, le type choisi y est souligné (`manettes/neuf.svelte.ts`).
+- **Un kit** : les molettes sont toujours celles du fût que montre le panneau.
+- **La page MIDI** (`feuilles/midi/`, View › Controllers, ou MIDI sous la liste des morceaux) : des entrées et des sorties en numéros, une lueur quand on y touche, l'horloge, les molettes d'un clavier. Le moteur ne dit pas de quel clavier vient une note : avec deux claviers branchés, seul un bouton les distingue. Les réglages d'avant s'ouvrent d'ici sans leur page des claviers, qui nomme les ports.
+
+Essais : `essais/unitaires/bureau-manettes.test.ts`, `essais/app/bureau-manettes.test.ts` (deux faux appareils, le vrai moteur ; `BUREAU_GRAINE` pour ses messages au hasard).
 
 ## MIX et EXPORT (S623)
 

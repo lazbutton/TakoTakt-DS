@@ -1,11 +1,11 @@
-// Les rôles des contrôleurs dans la fenêtre à deux modes (S111) : ce qu'elle leur montre (l'image), et ce que font leurs
-// actions. Ce que fait chaque bouton est décidé dans modele/manettes/compo/ (son LISEZMOI.md dit l'image champ par
+// Les rôles des contrôleurs, reliés à l'app (S111, S632) : ce qu'elle leur montre (l'image), et ce que font leurs actions.
+// Ce qui tient à la fenêtre qu'on voit passe par « ecran » (ecran.ts) ; le reste est le même partout. Ce que fait chaque bouton est décidé dans modele/manettes/compo/ (son LISEZMOI.md dit l'image champ par
 // champ, et chaque action). Une action de plus y demande son « case » dans « faire » et son essai.
 //
 // Les rôles ne changent ni devant un tiroir, ni devant une feuille : les pads tiennent les pas de la piste choisie, les
 // molettes ses macros, les faders ce que dit leur banque. Seule « Nouvelle piste » prend la molette centrale.
 import { NOMBRES } from '../../../gen/registre';
-import { auMorceau, BATTERIE, lesPistes, motifVide, reglageDeScene, sorteDe, type Operation } from '../../../modele';
+import { auMorceau, BATTERIE, lesPistes, reglageDeScene, sorteDe, type Operation } from '../../../modele';
 import {
   brancher,
   clavier,
@@ -37,19 +37,19 @@ import {
 import { tonaliteDe } from '../../../modele/manettes/gamme';
 import { nombreDeScenes } from '../../modes/zones/scenes/matrice/gestes';
 import { bande } from '../../modes/zones/pistes/bande.svelte';
-import { couper, creer, doubler, estCoupee, estSeule, isoler, retirer, vider } from '../../modes/zones/pistes/gestes';
-import { lancer, mettre } from '../../modes/zones/scenes/gestes';
-import { ecriture } from '../../modes/zones/grille/ecriture.svelte';
-import { GrilleDeCompo } from '../../modes/zones/grille/grille';
+import { couper, estCoupee, estSeule, isoler, retirer } from '../../modes/zones/pistes/gestes';
+import { lancer } from '../../modes/zones/scenes/gestes';
+import type { GrilleDeCompo } from '../../modes/zones/grille/grille';
 import { macros } from '../../modes/zones/son/macros.svelte';
 import { atelier } from '../atelier.svelte';
 import { futs } from '../futs.svelte';
 import { lieux, type Manettes as Montrees } from '../lieux.svelte';
 import { live } from '../live.svelte';
-import { modes } from '../modes.svelte';
 import { nomDuSon } from '../vues';
 import { Apercu } from './apercu';
-import { garder, pisteAGarder } from './garder';
+import type { EcranDesRoles } from './ecran';
+import { ecranDAvant } from './ecran-d-avant';
+import { pisteAGarder } from './garder';
 import { Gestes } from './gestes';
 import * as pads from './grille-de-compo';
 import type { Hote } from './jeu';
@@ -63,6 +63,8 @@ const memes = (a: readonly number[], b: readonly number[]): boolean =>
   a.length === b.length && a.every((x, k) => x === b[k]);
 
 export class RolesDeCompo {
+  /** Celui qu'on voit. */
+  ecran = $state.raw<EcranDesRoles>(ecranDAvant);
   /** Ce que les rôles retiennent : ce qui est tenu, Shift, la vue des pads, le rôle gardé en bas. */
   etat = $state.raw<Etat>(ETAT_NEUF);
   /** Les molettes du MiniLab qu'une main tourne. */
@@ -109,7 +111,7 @@ export class RolesDeCompo {
         teinte: atelier.teinteDe(tranche) ?? 'rose',
         coupee: estCoupee(tranche),
         seule: estSeule(tranche),
-        vide: motifVide(p, tranche),
+        vide: this.ecran.vide(tranche),
         volume: valeur('tranche.volume'),
         pano: valeur('tranche.pano'),
         echo: valeur('tranche.envoi_echo'),
@@ -120,12 +122,12 @@ export class RolesDeCompo {
   });
   private readonly grille = $derived.by(() => this.laGrille());
   private readonly choisis = $derived.by((): readonly CaseVisee[] => {
-    const { choisis } = ecriture;
+    const { choisis } = this.ecran;
     const siens = this.parLesPads;
     const desPads = siens !== null && siens.tranche === atelier.piste && memes(siens.rangs, choisis);
     if (this.grille === null || (choisis.length < 2 && !desPads)) return [];
     const { notes } = this.grille;
-    const g = this.aEcrire(atelier.piste);
+    const g = this.ecran.grille(atelier.piste);
     return choisis.map((rang) => pads.caseDe(g, rang, notes));
   });
   private readonly scene = $derived(live.moment.quoi === 'arret' ? null : live.moment.scene);
@@ -137,10 +139,10 @@ export class RolesDeCompo {
       }),
     ),
   );
-  private readonly kit = $derived.by(() => kitMontre(atelier.piste));
+  private readonly kit = $derived.by(() => kitMontre(atelier.piste, this.ecran.onglet));
   /** Les scènes par fût, telles que le Live les montre. */
   private readonly scenesDesFuts = $derived.by((): Image['scenesDesFuts'] => {
-    const kit = modes.mode === 'live' && futs.scenes ? kitMontre(BATTERIE) : null;
+    const kit = this.ecran.mode === 'live' && futs.scenes ? kitMontre(BATTERIE, this.ecran.onglet) : null;
     return kit === null ? null : { kit, jouent: Array.from({ length: nombreDeScenes() }, (_, s) => futsDeLaScene(s)) };
   });
   private readonly aGarder = $derived.by(() => this.ouGarder() !== null);
@@ -150,7 +152,7 @@ export class RolesDeCompo {
   readonly image = $derived.by((): Image => {
     const { piste } = atelier;
     return {
-      mode: modes.mode,
+      mode: this.ecran.mode,
       places: this.places,
       choisie: atelier.placeDe(piste),
       grille: this.grille,
@@ -158,25 +160,25 @@ export class RolesDeCompo {
       kit: this.kit,
       scenesDesFuts: this.scenesDesFuts,
       choisis: this.choisis,
-      page: ecriture.page,
+      page: this.ecran.page,
       banque: bande.banque,
       general: atelier.valeur({ tranche: GENERAL, rang: 0, id: 'tranche.volume' }),
-      nouvelle: bande.nouvelle,
+      nouvelle: this.ecran.nouvelle,
       tonalite: tonaliteDe(atelier.projet),
       lit: atelier.joue,
       scenes: this.scenes,
       scene: this.scene,
       demandee: atelier.demandee,
       aGarder: this.aGarder,
-      aAnnuler: atelier.aAnnuler !== null,
-      aRefaire: atelier.aRefaire !== null,
+      aAnnuler: this.ecran.aAnnuler,
+      aRefaire: this.ecran.aRefaire,
       doses: EFFETS_DOSES.map((e) => live.doses[e]),
     };
   });
 
   /** Ce que font les boutons du bas de l'APC, et si Shift l'y a gardé : ce que l'écran peut rappeler. */
   readonly bas = $derived.by((): { readonly role: RoleDuBas; readonly garde: boolean } =>
-    roleDuBas(this.etat, modes.mode),
+    roleDuBas(this.etat, this.ecran.mode),
   );
 
   /** Ce que l'app prend au clavier du MiniLab, en ce moment. */
@@ -184,21 +186,16 @@ export class RolesDeCompo {
     return surfaceDuMinilab(this.etat, this.image);
   }
 
-  /** La grille où s'écrivent les pas d'une piste : celle de l'écran, sans ses demi-tons. */
-  private aEcrire(tranche: number): GrilleDeCompo {
-    const bas = tranche === atelier.piste ? ecriture.grille.bas : null;
-    return new GrilleDeCompo(atelier.projet, tranche, { bas, octaves: ecriture.octaves });
-  }
   /** Refaite seulement si les pas, le motif, la gamme ou l'octave ont changé : une macro qu'on tourne change la piste
    * cent fois par seconde. */
   private laGrille(): GrilleMontree | null {
-    const { projet, piste: tranche } = atelier;
+    const { piste: tranche } = atelier;
+    const { projet, premiere, cadrage } = this.ecran;
     const piste = projet.pistes[tranche];
     if (piste === undefined) return null;
-    const { premiereRangee: premiere, octaves } = ecriture;
-    const de = [projet.morceau, tranche, piste.motif, piste.pas, piste.futs, ecriture.grille.bas, octaves, premiere];
-    if (this.gardee === null || de.some((x, k) => x !== this.gardee?.de[k]))
-      this.gardee = { de, grille: pads.montrer(this.aEcrire(tranche), premiere) };
+    const de = [this.ecran, projet.morceau, tranche, piste.motif, piste.pas, piste.futs, premiere, ...cadrage];
+    if (this.gardee?.de.length !== de.length || de.some((x, k) => x !== this.gardee?.de[k]))
+      this.gardee = { de, grille: pads.montrer(this.ecran.grille(tranche), premiere) };
     return this.gardee.grille;
   }
 
@@ -271,7 +268,7 @@ export class RolesDeCompo {
   /** Pendant qu'une macro attend son réglage, une molette tournée dit laquelle on assigne : elle ne règle rien. Sa
    * position se retient, pour que la valeur ne saute pas quand elle réglera de nouveau. */
   private designe(ev: Evenement): boolean {
-    if (!macros.attend || !('canal' in ev) || ev.appareil !== 'minilab') return false;
+    if (!this.ecran.attend || !('canal' in ev) || ev.appareil !== 'minilab') return false;
     const c = this.commandeDe(ev);
     if (c?.nom !== 'molette') return false;
     const { minilab } = this.etat;
@@ -295,7 +292,7 @@ export class RolesDeCompo {
       // « servi » change l'objet, pas le pas.
       if (deja?.quoi === 'pas' && deja.geste === t.geste && deja.pas === t.pas) continue;
       this.parLesPads = null;
-      ecriture.choisirCeux([pads.rangDe(this.aEcrire(t.tranche), t)]);
+      this.ecran.choisirCeux([pads.rangDe(this.ecran.grille(t.tranche), t)]);
     }
   }
   /** Le fader qui mène quelque chose, la molette qu'on tourne : l'écran les montre tenus. */
@@ -316,6 +313,7 @@ export class RolesDeCompo {
       case 'regler': {
         const { adresse } = a;
         const geste = this.numero(a.geste);
+        this.ecran.tourner(adresse);
         // Une piste sans macros reçoit les siennes au premier cran ; les suivants les règlent.
         if (adresse.id === 'macro.valeur' && macros.poserSiVides(adresse.tranche, geste)) return;
         if (adresse.id.startsWith('fut_huit.')) {
@@ -330,7 +328,7 @@ export class RolesDeCompo {
       }
 
       case 'choisir':
-        lieux.choisirPiste(a.tranche);
+        this.ecran.choisirPiste(a.tranche);
         return;
       // Ceux de la bande basculent : l'action, elle, dit où arriver.
       case 'couper':
@@ -356,25 +354,25 @@ export class RolesDeCompo {
         return;
       }
       case 'vider_fut':
-        this.ecrire(a.tranche, (g) => viderLeFut(g, a.fut), a.geste);
+        this.ecrire(a.tranche, (g) => viderLeFut(g, a.fut, this.ecran.etendue(a.tranche)), a.geste);
         return;
       case 'prendre_fut':
         this.sonsDesFuts.prendre(a.tranche, a.fut, a.kit, this.numero(a.geste));
         return;
       case 'vider':
-        vider(a.tranche, this.numero(a.geste));
+        this.ecran.vider(a.tranche, this.numero(a.geste));
         return;
       case 'retirer_piste':
         retirer(a.tranche, this.numero(a.geste));
         return;
       case 'demander':
-        bande.demander(a.place);
+        this.ecran.demander(a.place);
         return;
       case 'sorte':
-        bande.montrer(a.sorte);
+        this.ecran.montrer(a.sorte);
         return;
       case 'creer':
-        void creer(a.place, a.sorte, this.numero(a.geste));
+        this.ecran.creer(a.place, a.sorte, this.numero(a.geste));
         return;
 
       case 'poser':
@@ -391,45 +389,50 @@ export class RolesDeCompo {
         const { tranche, rang: pas, cible, valeur } = a;
         const geste = this.numero(a.geste);
         if (cible.startsWith('macro.valeur') && macros.poserSiVides(tranche, geste)) return;
-        const o = { op: 'verrouiller', tranche, pas, cible, valeur } as const;
         const duFut = cible.startsWith('fut_huit.');
-        atelier.faire(duFut ? avecSesCouches(tranche, Math.floor(pas / NOMBRES.pas), o) : o, geste);
+        const verrou = (rang: number): Operation => {
+          const o = { op: 'verrouiller', tranche, pas: rang, cible, valeur } as const;
+          return duFut ? avecSesCouches(tranche, Math.floor(rang / NOMBRES.pas), o) : o;
+        };
+        this.ecran.verrouiller(tranche, pas, verrou, geste);
         return;
       }
       case 'choisir_pas': {
         const { tranche } = a;
         if (tranche !== atelier.piste) return;
-        const g = this.aEcrire(tranche);
-        ecriture.choisirCeux(a.pas.map((c) => pads.rangDe(g, c)));
-        this.parLesPads = a.pas.length === 0 ? null : { tranche, rangs: ecriture.choisis };
+        const g = this.ecran.grille(tranche);
+        this.ecran.choisirCeux(a.pas.map((c) => pads.rangDe(g, c)));
+        this.parLesPads = a.pas.length === 0 ? null : { tranche, rangs: this.ecran.choisis };
         return;
       }
       case 'doubler':
-        doubler(a.tranche, this.numero(a.geste));
+        this.ecran.doubler(a.tranche, this.numero(a.geste));
         return;
 
       case 'page':
-        ecriture.allerALaPage(a.page);
+        this.ecran.allerALaPage(a.page);
         return;
       case 'octave':
-        if (a.tranche === atelier.piste) ecriture.changerOctave(a.sens);
+        if (a.tranche === atelier.piste) this.ecran.changerOctave(a.sens);
         return;
       case 'banque':
         bande.banque = a.banque;
         return;
       case 'aller':
-        modes.aller(a.mode);
+        this.ecran.aller(a.mode);
         return;
 
       case 'annuler':
-        atelier.annuler();
+        this.ecran.annuler();
         return;
       case 'refaire':
-        atelier.refaire();
+        this.ecran.refaire();
         return;
-      case 'garder':
-        garder(this.ouGarder());
+      case 'garder': {
+        const ou = this.ouGarder();
+        if (ou !== null) this.ecran.garder(ou);
         return;
+      }
       case 'lire':
         if (!atelier.joue) atelier.basculerLecture();
         return;
@@ -442,7 +445,7 @@ export class RolesDeCompo {
         lancer(a.scene);
         return;
       case 'scene':
-        mettre(a.scene, a.tranche, a.joue, this.numero(a.geste));
+        this.ecran.mettre(a.scene, a.tranche, a.joue, this.numero(a.geste));
         return;
       case 'scenes_des_futs':
         futs.scenes = a.ouvertes;
@@ -498,20 +501,15 @@ export class RolesDeCompo {
     return this.gestes.numero(geste, tenu, this.hote.horloge.maintenant());
   }
 
-  /** Change les pas d'une piste. Dès qu'on écrit, les notes que montre une mélodie ne bougent plus : la prochaine ne
-   * déplacera pas les rangées sous les doigts (la grille fait de même ; c'est la même valeur gardée). */
   private ecrire(tranche: number, f: (g: GrilleDeCompo) => Operation | null, geste: number): void {
-    const g = this.aEcrire(tranche);
-    const o = f(g);
-    if (o === null) return;
-    if (g.genre === 'melodie' && tranche === atelier.piste) atelier.noterEcran(`composer.bas.${tranche}`, g.bas);
-    atelier.faire(o, this.numero(geste));
+    const g = this.ecran.grille(tranche);
+    this.ecran.ecrire(g, f(g), this.numero(geste));
   }
 
   /** À l'arrêt, un pas posé se fait entendre, comme à la souris. */
   private donnerLaNote(tranche: number, v: CaseVisee): void {
     if (atelier.joue) return;
-    const g = this.aEcrire(tranche);
+    const g = this.ecran.grille(tranche);
     const r = pads.rangeeDuHaut(g, v.rangee);
     const force = g.valeur(g.pasA(v.pas, r), 'velocite');
     this.apercu.donner({ tranche, notes: g.notesA(v.pas, r), fut: g.genre === 'batterie' ? r : null }, force);
@@ -525,6 +523,7 @@ export class RolesDeCompo {
     return clavier(this.image, this.hote.reglages).tranche ?? atelier.piste;
   }
   private ouGarder(): number | null {
+    if (this.ecran.ecritSeul) return null;
     if (!this.etat.minilab.branche || this.hote.reglages.clavier === 'choisie') return pisteAGarder([atelier.piste]);
     const melodie = this.places.find((p) => p?.sorte === 'melodie')?.tranche;
     return pisteAGarder(melodie === undefined ? [atelier.piste] : [melodie, atelier.piste]);

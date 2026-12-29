@@ -38,7 +38,7 @@ typedef void dessin_t(const vue_t *V, const etat_t *E, const musique_t *M);
 
 dessin_t dessin_accueil;        // l'allumage ; ne lit rien
 dessin_t dessin_iris;           // Son : Filtre. v : CUTOFF, RESO, DRIVE, NOISE, de 0 à 100
-dessin_t dessin_bouteille;      // l'envoi au Mac. v[0] : ce qui est fait, de 0 à 100 ; nom : le morceau. Vit d'horloge
+dessin_t dessin_bouteille;      // l'envoi au Mac. v[0] : ce qui est fait, de 0 à 100 ; v[1] : c'est lui qui envoie ; nom : le morceau. Vit d'horloge
 dessin_t dessin_yoyo;           // UNDO, REDO, un moment. v[0] : -1 ou 1 ; nom : quoi. Vit d'horloge, depuis son début
 
 // Posés vides, chacun pour sa fiche ; `v` : ce que la page de la maquette lui donne (pages.js), à garder ou à préciser ici. Ce qui n'y

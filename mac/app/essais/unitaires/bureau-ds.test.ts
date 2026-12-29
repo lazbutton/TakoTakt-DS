@@ -150,7 +150,7 @@ describe('ce que le moteur en a fait', () => {
     expect(nouvelles({ fichier: 'moon', pistes: [null, { ecart: 0 }], sons: [], poids: 0, baisse: 0, corrige: 0 })).toEqual([]); // prettier-ignore
     expect(nouvelles({ baisse: 0.4 })).toEqual([]);
     expect(nouvelles({ baisse: 1.6, corrige: 1 })).toEqual(['QUIETER BY 2 DB', T.nouvelles.corrige]);
-    const futs = { pistes: [], futs: [null, { cran: 2 }, { demi_tons: 1 }] };
+    const futs = { pistes: [null, { ecart: 0, demi_tons: 1 }], futs: [{}, { cran: 2 }, {}] };
     expect(nouvelles(futs)).toEqual([T.nouvelles.allege, T.nouvelles.desaccorde]);
   });
 });

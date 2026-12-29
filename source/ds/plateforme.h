@@ -240,6 +240,22 @@ bool stockage_son_supprimer(const char *fichier);
 // sinon en le recopiant (un son d'avant le sampler, une fois).
 bool stockage_son_marquer(const char *fichier, uint8_t favori, const char *etiquette);
 
+// Un morceau qui arrive du Mac (vers_atelier.c). Ses sons s'écrivent à part, dans
+// takotakt/arrive/, que rien ne lit ; ils prennent leur nom quand tout est là et
+// vérifié, le projet en dernier. Rien n'est jamais remplacé. Une coupure, où
+// qu'elle tombe, se défait au démarrage suivant (stockage_init) : un journal dit
+// ce qui venait d'être rangé.
+bool stockage_arrivee_ouvrir(int n, son_ouvert_t *s);       // le n-ième, vide, à écrire puis à relire (stockage_son_lire)
+bool stockage_arrivee_ecrire(son_ouvert_t *s, const void *octets, uint32_t n);     // faux : plein, ou retirée (errno)
+// Le n-ième, refermé, prend sa place parmi les sons du Lab : sous le nom
+// « voulu », ou le premier libre d'après lui, rendu dans « nom ».
+bool stockage_arrivee_ranger_son(int n, const char *voulu, char nom[FICHIER_MAX]);
+// Le projet, sous son nom ou le premier libre : le morceau est à elle.
+bool stockage_arrivee_ranger_projet(const projet_t *p, char fichier[FICHIER_MAX]);
+// Ce qui est à part s'en va ; et, si le projet n'est pas rangé, ses sons aussi :
+// la carte est comme avant.
+void stockage_arrivee_finir(void);
+
 // Les dossiers de la carte que se partagent TakoTakt DS, le Lab et la coque
 // de l'iPhone, dans takotakt/ : des WAV que le Lab peut prendre (ce que la
 // coque a converti, ce que TakoTakt DS a rendu pour lui) ; les morceaux rendus.
@@ -387,11 +403,25 @@ enum
     ATELIER_SANS_WIFI,      // pas de réseau choisi, ou il ne répond pas
     ATELIER_ABSENT,         // personne n'a répondu
     ATELIER_PERDU,          // il s'est tu en route
+    // Dans l'autre sens (atelier_recevoir)
+    ATELIER_ATTEND,         // elle attend qu'il envoie
+    ATELIER_ARRIVE,         // un morceau arrive, et se vérifie
+    ATELIER_RANGE,          // il est sur la carte (atelier_range)
+    ATELIER_ILLISIBLE,      // la DS ne sait pas le lire, ou n'en a pas la mémoire
+    ATELIER_PLEINE,         // la carte est pleine
+    ATELIER_CARTE,          // la carte ne s'écrit pas
 };
 void atelier_envoyer(const projet_t *p, const config_t *c);
+// Attendre un morceau de l'Atelier, et le ranger sur la carte à côté des autres,
+// sans rien remplacer. Un son du Lab déjà là, et qui joue pareil, ne revient pas.
+// La lecture s'arrête dès qu'il arrive : écrire la carte prend du temps au son.
+void atelier_recevoir(const config_t *c);
+bool atelier_recoit(void);              // c'est lui qui envoie, ou qui vient de le faire
+const char *atelier_nom(void);          // celui du morceau qui arrive
+const char *atelier_range(char fichier[FICHIER_MAX]);      // le nom du morceau rangé, et son fichier (ou NULL)
 void atelier_arreter(void);             // et oublier comment il a fini
 int atelier_etat(int *pour_cent);       // « pour_cent » : NULL si l'on n'en veut pas
-bool atelier_occupe(void);              // le Wi-Fi sert à l'envoi
+bool atelier_occupe(void);              // le Wi-Fi sert à l'envoi, ou à la réception
 void atelier_tache(void);               // reseau_tache l'appelle, à chaque tour
 
 // Sa prise UDP (PORT_COLIS), que tient le réseau de chaque machine. Une adresse

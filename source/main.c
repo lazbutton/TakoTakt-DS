@@ -63,12 +63,34 @@ static void son_si_besoin(void)
 // La charge, lue deux fois par seconde (charge_fenetre), va aussi au journal de
 // l'émulateur : cinq secondes pour se poser, puis vingt mesurées
 // (outils/mesurer.sh le lit). Et la mémoire qui reste, le Wi-Fi allumé ou non.
-#if MESURE == 5
-// L'envoi à l'Atelier : la charge pendant qu'il prend les morceaux.
+#if MESURE != 5
+static uint32_t memoire_libre(void)
+{
+    struct mallinfo m = mallinfo();
+    return (uint32_t)(getHeapLimit() - getHeapEnd()) + (uint32_t)m.fordblks;
+}
+#endif
+
+#if MESURE == 5 || MESURE == 6
+#define EN_ROUTE (MESURE == 5 ? ATELIER_ENVOIE : ATELIER_ARRIVE)
+#if MESURE == 6
+// Ce que la DS lit sur sa carte : avant, et une fois le morceau rangé.
+static void dire_la_carte(void)
+{
+    static fiche_projet_t projets[64];
+    static fiche_lab_t sons[32];
+    const int np = stockage_lister(projets, 64, NULL), ns = stockage_lister_sons(sons, 32, NULL);
+    for (int i = 0; i < np; i++)
+        fprintf(stderr, "Carte : projet %s\n", projets[i].fichier);
+    for (int i = 0; i < ns; i++)
+        fprintf(stderr, "Carte : son %s\n", sons[i].fichier);
+}
+#endif
+// L'envoi à l'Atelier, ou ce qui en vient : la charge pendant que les morceaux passent.
 static void mesurer(void)
 {
     static int avant = -1;
-    static uint32_t vue, n, somme[NB_CHARGES], pire, decr, debut;
+    static uint32_t vue, n, somme[NB_CHARGES], pire, decr, debut, fini;
     int pour_cent;
     const int e = atelier_etat(&pour_cent);
     const uint32_t ms = horloge_ms();
@@ -77,21 +99,32 @@ static void mesurer(void)
         const uint32_t ip = reseau_ip();
         fprintf(stderr, "Envoi : etat %d a %u ms ; la DS est a %u.%u.%u.%u\n", e, (unsigned)ms, (unsigned)(ip & 255),
                 (unsigned)(ip >> 8 & 255), (unsigned)(ip >> 16 & 255), (unsigned)(ip >> 24));
-        if (e == ATELIER_ENVOIE)
+        if (e == EN_ROUTE)
         {
             debut = ms;
             decr = audio_decrochages();
         }
-        if (avant == ATELIER_ENVOIE)
-            fprintf(stderr, "Mesure 5 : %u ms ; son %u, ecran %u, reseau %u, libre %u ; au pire %u ; %u decrochages\n",
-                    (unsigned)(ms - debut), (unsigned)(somme[CHARGE_SON] / (n + !n)),
+        if (avant == EN_ROUTE)
+            fprintf(stderr, "Mesure %d : %u ms ; son %u, ecran %u, reseau %u, libre %u ; au pire %u ; %u decrochages\n",
+                    MESURE, (unsigned)(ms - debut), (unsigned)(somme[CHARGE_SON] / (n + !n)),
                     (unsigned)(somme[CHARGE_ECRAN] / (n + !n)), (unsigned)(somme[CHARGE_RESEAU] / (n + !n)),
                     (unsigned)(somme[CHARGE_LIBRE] / (n + !n)), (unsigned)pire, (unsigned)(audio_decrochages() - decr));
+#if MESURE == 6
+        fprintf(stderr, "Memoire : %u octets libres ; la lecture %d\n", (unsigned)memoire_libre(), seq_joue());
         if (!atelier_occupe())
-            fprintf(stderr, "Fini.\n");
+            dire_la_carte();
+#endif
+        if (!atelier_occupe())
+            fini = ms;
         avant = e;
     }
-    if (e != ATELIER_ENVOIE || ms - debut < 1000 || ms - vue < 500)
+    // Un instant après : ce que l'Atelier doit entendre de la fin part encore.
+    if (fini && ms - fini > 700)
+    {
+        fini = 0;
+        fprintf(stderr, "Fini.\n");
+    }
+    if (e != EN_ROUTE || ms - debut < 1000 || ms - vue < 500)
         return;
     vue = ms;
     n++;
@@ -124,7 +157,7 @@ static void mesurer(void)
     if (n < 51)
         return;
     struct mallinfo m = mallinfo();
-    uint32_t reste = (uint32_t)(getHeapLimit() - getHeapEnd()) + (uint32_t)m.fordblks;
+    uint32_t reste = memoire_libre();
     // Le son au centième : le reste vient de l'écran, au pour cent entier.
     unsigned son = (unsigned)((uint64_t)(audio_tops_son() - son0) * 10000 / (horloge_tops64() - t0));
 #define DIXIEMES(i) (unsigned)(somme[i] * 10 / 41 / 10), (unsigned)(somme[i] * 10 / 41 % 10)
@@ -197,8 +230,8 @@ int main(int argc, char **argv)
     // la démo sans son ici (ui.c, son_ailleurs) ; MESURE=4 : le projet en cours
     // de la carte, tel quel (CARTE=… outils/mesurer.sh : la carte d'un iPhone) ;
     // MESURE=5 : le même, envoyé à l'Atelier par le Wi-Fi de melonDS, qui voit
-    // ce Mac à 10.64.0.1.
-#if MESURE == 5
+    // ce Mac à 10.64.0.1 ; MESURE=6 : elle en attend un de lui, et dit sa carte.
+#if MESURE == 5 || MESURE == 6
     config.wifi = 2;
     strcpy(config.ssid, "melonAP");
     memcpy(config.ip, (const uint8_t[4]){ 10, 64, 0, 1 }, 4);
@@ -220,6 +253,9 @@ int main(int argc, char **argv)
     consoleDebugInit(DebugDevice_NOCASH);
 #if MESURE == 5
     atelier_envoyer(&projet, &config);
+#elif MESURE == 6
+    dire_la_carte();
+    atelier_recevoir(&config);
 #endif
 #endif
 

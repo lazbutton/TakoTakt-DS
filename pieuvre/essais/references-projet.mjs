@@ -24,4 +24,7 @@ plume('morceau', 'My song', 0, 0, 1); plume('signes', 'Demo 2', 0, 3); plume('sc
 const NOMS = ['AFTER RAIN', 'DEMO', 'HANGAR', 'MAGNET', 'NIGHT BUS', 'SLOW TIDE'];
 const disques = (nom, noms, v, p, tempo = 135, minutes = 5) => pose(`disques-${nom}`, 'disques', { v: [v, 1, 0, 0], morceaux: noms.map((n) => ({ nom: n, tempo, ton: 'B MAJ', minutes })), ouvert: noms[v], t: secondes(p) }, { dossier: 'dessins-ds' });
 disques('seul', ['DEMO'], 0, 1.2, 124, 2); disques('six', NOMS, 2, 1.2); disques('premier', NOMS, 0, 4); disques('dernier', NOMS, 5, 9);
+
+// --- L'autre rangée d'actions (•••) : celle de `projet-suite` dans la maquette, avec IMPORT (S652 : un morceau vient du Mac), les mots resserrés pour lui
+planche('projet-suite-import', (E) => ['NEW', 'DEMO', 'IMPORT', 'RENAME', 'DELETE'].forEach((q, k) => O.mot(E, [6, 51, 94, 145, 193][k], 142, q, { z: 1.5, n: O.CLAIR, a: k ? 'c' : 'g' })));
 fini();

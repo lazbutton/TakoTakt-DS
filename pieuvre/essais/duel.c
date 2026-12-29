@@ -122,7 +122,7 @@ static void demarrer(bool sons)
 // Un geste au hasard : des éléments de l'écran, des touches, la croix, du MIDI. Pas ce qui coupe la radio, ferme le groupe ou quitte la ROM.
 static bool interdit(int genre, int id)
 {
-    static const int NON[] = { B_QUITTER, B_COUPER, B_WFC, B_CHERCHER, B_AUTRE_JEU, B_WIFI, B_AU_MAC, B_MAJ, B_SESSION, B_WIFI_FIXE, B_PAR_BOX };
+    static const int NON[] = { B_QUITTER, B_COUPER, B_WFC, B_CHERCHER, B_AUTRE_JEU, B_WIFI, B_AU_MAC, B_DU_MAC, B_MAJ, B_SESSION, B_WIFI_FIXE, B_PAR_BOX };
     if (genre == W_AP || genre == W_CHEF) return true;
     for (int i = 0; genre == W_BOUTON && i < (int)(sizeof NON / sizeof NON[0]); i++) if (id == NON[i]) return true;
     return false;

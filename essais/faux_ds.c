@@ -4,6 +4,7 @@
 // mémoire (les projets), un Wi-Fi et une session MIDI simulés. Rien ne part
 // sur le réseau ; les messages MIDI que la DS enverrait sont comptés.
 
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -279,12 +280,13 @@ bool stockage_son_ouvrir(const char *fichier, son_ouvert_t *s)
     return true;
 }
 
+static const uint8_t *son_octets(int f);
 bool stockage_son_lire(void *ctx, uint32_t position, void *octets, uint32_t n)
 {
     const son_ouvert_t *s = ctx;
     if ((uint64_t)position + n > s->octets)
         return false;
-    memcpy(octets, sons[s->f].octets + position, n);
+    memcpy(octets, son_octets(s->f) + position, n);
     return true;
 }
 
@@ -394,6 +396,72 @@ bool stockage_son_marquer(const char *fichier, uint8_t favori, const char *etiqu
     sons[i].n = c.n;
     sons[i].date = ++date_sons;
     return true;
+}
+
+// Un morceau qui arrive du Mac : ses sons à part, puis parmi les autres ; rien
+// n'y est remplacé (stockage.c, essayé pour de vrai par recevoir.c).
+int faux_carte_pleine;
+static struct { uint8_t *octets; uint32_t n; } arrives[1 + COLIS_SONS_MAX];
+static char ranges[COLIS_SONS_MAX][FICHIER_MAX];
+static int nb_ranges;
+#define SON_ARRIVE 1000         // « f » d'un son à part : son rang, après ceux de la carte
+
+static const uint8_t *son_octets(int f)
+{
+    return f >= SON_ARRIVE ? arrives[f - SON_ARRIVE].octets : sons[f].octets;
+}
+bool stockage_arrivee_ouvrir(int n, son_ouvert_t *s)
+{
+    if (!carte_presente || n < 0 || n > COLIS_SONS_MAX)
+        return false;
+    free(arrives[n].octets);
+    arrives[n].octets = NULL;
+    arrives[n].n = 0;
+    *s = (son_ouvert_t){ .f = SON_ARRIVE + n };
+    return true;
+}
+bool stockage_arrivee_ecrire(son_ouvert_t *s, const void *octets, uint32_t n)
+{
+    const int i = s->f - SON_ARRIVE;
+    if (!carte_presente || faux_carte_pleine)
+    {
+        errno = faux_carte_pleine ? faux_carte_pleine : EIO;
+        return false;
+    }
+    arrives[i].octets = realloc(arrives[i].octets, arrives[i].n + n);
+    memcpy(arrives[i].octets + arrives[i].n, octets, n);
+    s->octets = arrives[i].n += n;
+    return true;
+}
+bool stockage_arrivee_ranger_son(int n, const char *voulu, char nom[FICHIER_MAX])
+{
+    char libre[FICHIER_MAX] = { 0 };
+    strcpy(libre, voulu);
+    if (!carte_presente || nb_sons == SONS_CARTE_MAX
+        || (son_pris(libre, NULL) && !projet_fichier_choisir(voulu, "", son_pris, NULL, libre)))
+        return false;
+    faux_son(libre, arrives[n].octets, arrives[n].n);
+    strcpy(ranges[nb_ranges++], libre);
+    strcpy(nom, libre);
+    return true;
+}
+bool stockage_arrivee_ranger_projet(const projet_t *p, char fichier[FICHIER_MAX])
+{
+    if (!stockage_enregistrer("", p, fichier))
+        return false;
+    nb_ranges = 0;
+    return true;
+}
+void stockage_arrivee_finir(void)
+{
+    for (int i = 0; i <= COLIS_SONS_MAX; i++)
+    {
+        free(arrives[i].octets);
+        arrives[i].octets = NULL;
+        arrives[i].n = 0;
+    }
+    while (nb_ranges)
+        stockage_son_supprimer(ranges[--nb_ranges]);
 }
 
 // Les dossiers que se partagent les deux jeux et la coque : de vrais fichiers,
@@ -676,9 +744,111 @@ static void mac_avancer(void)
     mac_d_ici.fini = !mac_d_ici.voulus;
 }
 
+// Dans l'autre sens : il propose à la DS qui attend, puis lui donne ce qu'elle
+// demande, un paquet sur huit perdu.
+static struct
+{
+    projet_t p;
+    uint8_t *octets;
+    uint32_t n, jeton, reste, position, parti;
+    char son[FICHIER_MAX];
+    bool demande;
+    int fichier, compte, fin;
+} envoi_d_ici;
+
+void faux_atelier_a(const projet_t *p, const char *son, const void *octets, uint32_t n)
+{
+    free(envoi_d_ici.octets);
+    memset(&envoi_d_ici, 0, sizeof(envoi_d_ici));
+    envoi_d_ici.p = *p;
+    if (!son)
+        return;
+    strcpy(envoi_d_ici.son, son);
+    envoi_d_ici.octets = malloc(n);
+    memcpy(envoi_d_ici.octets, octets, n);
+    envoi_d_ici.n = n;
+}
+int faux_atelier_fin(void) { return envoi_d_ici.fin; }
+
+static void envoi_ecrire(uint32_t ip, uint16_t port, const uint8_t *b, int n)
+{
+    if (!mac_d_ici.prise || ip == ATELIER_A_TOUS || port != PORT_COLIS || n < 8)
+        return;
+    if (b[2] == 'R')
+        envoi_d_ici.jeton = petit32(b + 4);
+    else if (b[2] == 'W')
+    {
+        envoi_d_ici.demande = true;
+        envoi_d_ici.fichier = b[8];
+        envoi_d_ici.position = petit32(b + 12);
+        envoi_d_ici.reste = petit32(b + 16);
+    }
+    else if ((b[2] == 'S' || b[2] == 'A') && envoi_d_ici.jeton && petit32(b + 4) == envoi_d_ici.jeton)     // pas la fin de l'envoi d'avant, redite
+        envoi_d_ici.fin = b[2] == 'S' ? b[8] : -1;
+}
+
+static bool lire_envoye(void *ctx, uint32_t ou, void *vers, uint32_t n)
+{
+    (void)ctx;
+    if (ou > envoi_d_ici.n || n > envoi_d_ici.n - ou)
+        return false;
+    memcpy(vers, envoi_d_ici.octets + ou, n);
+    return true;
+}
+
+static int envoi_lire(uint32_t *ip, uint16_t *port, uint8_t *b)
+{
+    if (!envoi_d_ici.jeton || envoi_d_ici.fin || ++envoi_d_ici.compte % 3 == 0)
+        return 0;
+    *ip = 0x0101A8C0u;
+    *port = PORT_COLIS;
+    memset(b, 0, COLIS_PAQUET);
+    memcpy(b, "TCP\1", 4);
+    memcpy(b + 4, &envoi_d_ici.jeton, 4);
+    const uint32_t tailles[2] = { sizeof(projet_t), envoi_d_ici.n };
+    const uint8_t *octets[2] = { (const uint8_t *)&envoi_d_ici.p, envoi_d_ici.octets };
+    if (!envoi_d_ici.demande)
+    {
+        static fson_lecteur_t l;
+        const int nb = envoi_d_ici.n ? 2 : 1;
+        b[8] = (uint8_t)nb;
+        memcpy(b + 12, envoi_d_ici.p.nom, NOM_MAX);
+        for (int i = 0; i < nb; i++)
+        {
+            const uint32_t crc = fson_crc(0, octets[i], tailles[i]);
+            const uint32_t e = i && fson_ouvrir(&l, lire_envoye, NULL, envoi_d_ici.n) == FSON_OK ? fson_empreinte(&l) : 0;
+            memcpy(b + 36 + 44 * i, &tailles[i], 4);
+            memcpy(b + 40 + 44 * i, &crc, 4);
+            memcpy(b + 44 + 44 * i, &e, 4);
+            strcpy((char *)b + 48 + 44 * i, i ? envoi_d_ici.son : "x");
+        }
+        return 36 + 44 * nb;
+    }
+    if (!envoi_d_ici.reste || (mac_d_ici.comment == FAUX_ATELIER_ENVOIE_ET_SE_TAIT && envoi_d_ici.parti > 3000))
+        return 0;
+    const uint32_t ou = envoi_d_ici.position + (uint32_t)__builtin_ctz(envoi_d_ici.reste) * COLIS_MORCEAU;
+    const uint32_t reste = tailles[envoi_d_ici.fichier] - ou, k = reste < COLIS_MORCEAU ? reste : COLIS_MORCEAU;
+    envoi_d_ici.reste &= envoi_d_ici.reste - 1;
+    if (envoi_d_ici.compte % 8 == 0)
+        return 0;
+    b[2] = 'M';
+    b[8] = (uint8_t)envoi_d_ici.fichier;
+    b[10] = (uint8_t)k;
+    b[11] = (uint8_t)(k >> 8);
+    memcpy(b + 12, &ou, 4);
+    memcpy(b + 16, octets[envoi_d_ici.fichier] + ou, k);
+    envoi_d_ici.parti += k;
+    return 16 + (int)k;
+}
+
 void reseau_colis_ecrire(uint32_t ip, uint16_t port, const uint8_t *b, int n)
 {
     // L'offre part deux fois : à l'adresse du Mac, et à tout le réseau.
+    if (mac_d_ici.comment >= FAUX_ATELIER_ENVOIE)
+    {
+        envoi_ecrire(ip, port, b, n);
+        return;
+    }
     if (!mac_d_ici.prise || mac_d_ici.comment == FAUX_ATELIER_ABSENT || ip == ATELIER_A_TOUS || port != PORT_COLIS
         || ++mac_d_ici.compte % 8 == 0)
         return;
@@ -715,6 +885,8 @@ void reseau_colis_ecrire(uint32_t ip, uint16_t port, const uint8_t *b, int n)
 
 int reseau_colis_lire(uint32_t *ip, uint16_t *port, uint8_t *b, int n)
 {
+    if (mac_d_ici.comment >= FAUX_ATELIER_ENVOIE)
+        return envoi_lire(ip, port, b);
     if (!mac_d_ici.demande || n < 28 || (mac_d_ici.comment == FAUX_ATELIER_SE_TAIT && mac_d_ici.octets > 3000))
         return 0;
     mac_d_ici.demande = false;

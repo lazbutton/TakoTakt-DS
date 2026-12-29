@@ -1,17 +1,21 @@
 // TakoTakt Atelier : envoyer un morceau à la DS (S652). Le moteur l'écrit d'abord sur le Mac (atelier-moteur --vers-ds,
-// mac/contrats/VERS-DS.md), dans un dossier de travail ; puis il part, sur la carte que l'utilisateur a choisie. Rien n'y est
-// jamais remplacé, et un envoi qui n'aboutit pas la laisse comme avant : c'est le moteur qui y écrit (--poser-carte,
-// moteur/src/outils/carte.h), l'app ne fait que le lancer.
+// mac/contrats/VERS-DS.md), dans un dossier de travail ; puis il part, là où l'utilisateur l'a choisi. Rien n'y est jamais
+// remplacé, et un envoi qui n'aboutit pas laisse la carte comme avant. Sur une carte branchée au Mac, c'est le moteur qui
+// écrit (--poser-carte, moteur/src/outils/carte.h), l'app ne fait que le lancer ; par le Wi-Fi, c'est la DS (consoles.ts).
 //
-// C'est le seul endroit de l'app qui écrive sur une carte de la DS ; la page n'en nomme aucune que l'app ne lui ait donnée.
+// C'est le seul endroit de l'app qui écrive sur une carte de la DS, ou à une DS ; la page n'en nomme aucune que l'app ne lui ait
+// donnée.
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import type { ReponseVersDs } from '../modele/versDs';
 import type { DestinationDs, EtatVersDs, FinVersDs, Pont, RaisonVersDs } from '../pont/api';
+import type { FichierPropose } from './colis';
+import { Consoles } from './consoles';
 import { listerCartes } from './ds';
+import type { Prise } from './prise';
 
 type Preparation = Awaited<ReturnType<NonNullable<Pont['versDs']>['preparer']>>;
 
@@ -40,14 +44,17 @@ export interface OptionsVersDs {
   /** Le dossier des volumes de macOS (dans les essais, un faux). */
   volumes: string;
   change: (etat: EtatVersDs) => void;
+  /** Sans elle, seulement les cartes. */
+  prise?: Prise;
   /** L'app se ferme. */
   arret: AbortSignal;
-  patience?: { preparer?: number; carte?: number };
+  patience?: { preparer?: number; carte?: number; console?: number };
 }
 
 interface Pret {
   readonly id: string;
   readonly dossier: string;
+  readonly reponse: ReponseVersDs;
 }
 interface Lance {
   readonly code: number | null;
@@ -60,17 +67,24 @@ export class VersDs {
   private cherche = false;
   /** Où est chaque carte qu'on a donnée à la page. */
   private readonly cartes = new Map<string, string>();
+  private readonly consoles: Consoles | null;
   private pret: Pret | null = null;
   private preparation: AbortController | null = null;
   private envoi: { arreter: () => void; fini: Promise<unknown> } | null = null;
 
-  constructor(private readonly o: OptionsVersDs) {}
+  constructor(private readonly o: OptionsVersDs) {
+    this.consoles =
+      o.prise === undefined
+        ? null
+        : new Consoles({ prise: o.prise, change: () => this.dire(), patience: o.patience?.console });
+  }
 
   /** Cherche où envoyer, ou cesse ; rend où l'on en est. */
   async chercher(oui: boolean): Promise<EtatVersDs> {
     this.cherche = oui;
-    if (oui) await this.relever();
-    else this.changer({ destinations: [] });
+    if (!oui) this.cartes.clear();
+    await Promise.all([oui ? this.relever() : rien(), this.consoles?.chercher(oui)]);
+    this.dire();
     return this.etat;
   }
 
@@ -85,8 +99,16 @@ export class VersDs {
     this.cartes.clear();
     // « <volume>/takotakt/projets » : la carte est le dossier du dessus.
     for (const c of cartes) this.cartes.set(`carte:${c.nom}`, dirname(c.chemin));
-    const destinations = cartes.map((c): DestinationDs => ({ id: `carte:${c.nom}`, sorte: 'carte', nom: c.nom }));
-    this.changer({ destinations });
+    this.dire();
+  }
+
+  /** Les cartes d'abord, puis les consoles qui attendent. */
+  private dire(): void {
+    const cartes = [...this.cartes.keys()].map((id): DestinationDs => ({ id, sorte: 'carte', nom: id.slice(6) }));
+    const destinations = [...cartes, ...(this.consoles?.destinations ?? [])];
+    const ecoute = this.consoles?.ecoute ?? 'non';
+    if (ecoute !== this.etat.ecoute || JSON.stringify(destinations) !== JSON.stringify(this.etat.destinations))
+      this.changer({ ecoute, destinations });
   }
 
   private changer(etat: Partial<EtatVersDs>): void {
@@ -119,7 +141,7 @@ export class VersDs {
       const octets = await poids(dossier);
       const avant = this.pret;
       const id = randomBytes(8).toString('hex');
-      this.pret = { id, dossier };
+      this.pret = { id, dossier, reponse };
       dossier = null;
       // Celui d'avant est peut-être en train de partir : il finit d'abord.
       if (avant !== null) void (this.envoi?.fini ?? rien()).then(() => effacer(avant.dossier));
@@ -138,9 +160,12 @@ export class VersDs {
     if (this.pret?.id !== pret) return rate('oublie');
     const la = this.etat.destinations.find((d) => d.id === vers);
     const carte = this.cartes.get(vers);
-    if (la === undefined || carte === undefined) return rate('partie', `${vers}: not there`);
+    if (la === undefined || (la.sorte === 'carte' && carte === undefined)) return rate('partie', `${vers}: not there`);
     const arret = new AbortController();
-    const fini = this.surLaCarte(this.pret.dossier, carte, la, arret.signal);
+    const fini =
+      carte === undefined
+        ? this.aLaConsole(this.pret, la, arret.signal)
+        : this.surLaCarte(this.pret.dossier, carte, la, arret.signal);
     this.envoi = { arreter: () => arret.abort(), fini };
     this.changer({ envoi: { vers: la, part: 0 } });
     try {
@@ -180,6 +205,26 @@ export class VersDs {
     return rate(RAISONS.find((x) => x === r.refus) ?? 'moteur', r.detail ?? lance.erreurs.trim());
   }
 
+  private async aLaConsole(pret: Pret, vers: DestinationDs, arret: AbortSignal): Promise<FinVersDs> {
+    const { fichier = '', nom = fichier, sons = [], empreintes = [] } = pret.reponse;
+    const lire = (sorte: string, f: string): Promise<Uint8Array> => readFile(join(pret.dossier, sorte, f));
+    const fichiers: FichierPropose[] = [
+      { nom: fichier, octets: await lire('projets', `${fichier}.sds`), empreinte: 0 },
+      ...(await Promise.all(
+        sons.map(async (s, i) => ({
+          nom: s,
+          octets: await lire('sons', `${s}.son`),
+          empreinte: parseInt(empreintes[i] ?? '0', 16) >>> 0,
+        })),
+      )),
+    ];
+    const tous = AbortSignal.any([arret, this.o.arret]);
+    return (
+      (await this.consoles?.envoyer(vers.id, nom, fichiers, (part) => this.avancer(vers, part), tous)) ??
+      rate('partie', 'no network')
+    );
+  }
+
   arreter(): void {
     this.envoi?.arreter();
   }
@@ -187,6 +232,7 @@ export class VersDs {
   /** L'app se ferme : ce qui se faisait se défait, puis le morceau préparé s'en va. */
   async fermer(): Promise<void> {
     this.cherche = false;
+    void this.consoles?.chercher(false);
     this.preparation?.abort();
     this.arreter();
     await (this.envoi?.fini ?? rien()).catch(() => undefined);

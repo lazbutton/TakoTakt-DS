@@ -8,10 +8,15 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <string>
+#include <vector>
 
 namespace atelier::outils {
+
+// Ce que TakoTakt DS joue de ce son (fson_empreinte) ; 0 : ce n'en est pas un qu'elle lise.
+std::uint32_t empreinte_de(const std::vector<std::uint8_t>& octets);
 
 struct SurLaCarte {
     std::string fichier;        // le nom du morceau là-bas, sans extension ; vide : rien n'y est

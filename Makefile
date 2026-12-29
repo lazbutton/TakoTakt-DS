@@ -18,8 +18,9 @@ BLOCKSDS	?= /opt/wonderful/thirdparty/blocksds/core
 # Son ici éteint) ; MESURE=4 : takotakt-mesure4.nds, le projet en cours de la
 # carte (CARTE=<dossier> outils/mesurer.sh takotakt-mesure4.nds : celle d'un
 # iPhone, ses samples compris) ; MESURE=5 : takotakt-mesure5.nds, le même,
-# envoyé à l'Atelier par le Wi-Fi de melonDS (l'app en essai, ATELIER_WIFI=5009,
-# doit l'attendre). Chaque valeur a sa ROM et son dossier build/ : les objets
+# envoyé à l'Atelier par le Wi-Fi de melonDS (l'app en essai, ATELIER_WIFI=5019,
+# doit l'attendre) ; MESURE=6 : takotakt-mesure6.nds, qui attend un morceau de
+# l'Atelier (mac/app/outils/envoyer.ts). Chaque valeur a sa ROM et son dossier build/ : les objets
 # ne dépendent pas des options de compilation, une ROM commune garderait la
 # mesure d'avant.
 # make RADIO=1 : la ROM d'essai takotakt-radio.nds, où la veille du Wi-Fi
@@ -35,7 +36,8 @@ else ifneq ($(MESURE),)
 NAME		:= takotakt-mesure$(MESURE)
 GAME_TITLE	:= TakoTakt mesure $(MESURE)
 GAME_SUBTITLE	:= Demo lancee au demarrage
-DEFINES		:= -DMESURE=$(MESURE)
+# Un port à elles : l'Atelier de tous les jours tient peut-être 5009.
+DEFINES		:= -DMESURE=$(MESURE) -DPORT_COLIS=5019
 else ifeq ($(RADIO),1)
 NAME		:= takotakt-radio
 GAME_TITLE	:= TakoTakt radio

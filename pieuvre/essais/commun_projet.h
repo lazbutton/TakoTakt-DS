@@ -70,7 +70,9 @@ static void projet_contre(void)
     compare("projet-liste-cadre", "projet-liste", BAS, 0, 84, 8, 23, MOYEN_INTERFACE); compare("projet-liste-fleches", "projet-liste", BAS, 222, 60, 34, 70, MOYEN_INTERFACE);
     compare("projet-liste-actions", "projet-liste", BAS, 0, 130, 256, 32, MOYEN_INTERFACE);
     // l'autre rangée d'actions
-    toucher(W_BOUTON, B_SUITE); attendre(3); regard("suite"); compare("projet-suite-actions", "projet-suite", BAS, 0, 132, 216, 28, MOYEN_INTERFACE);
+    // (IMPORT n'est pas dans la maquette : S652. La même rangée, dessinée par ses outils avec lui : references-projet.mjs)
+    toucher(W_BOUTON, B_SUITE); attendre(3); regard("suite");
+    controles++; if (!conforme("projet-suite-actions", &ecran_image[BAS][0][0], accent_hote, "reference/projet-suite-import.png", 0, 132, 216, 28, MOYEN_INTERFACE)) echecs++;
     toucher(W_BOUTON, B_SUITE); toucher(W_BOUTON, B_LISTE_BAS); attendre(3); regard("liste-descendue");
 
     // vers le Mac : on le cherche, puis le morceau part
@@ -84,6 +86,15 @@ static void projet_contre(void)
     for (int i = 0; i < 1200 && atelier_occupe() && !(atelier_etat(&pc) == ATELIER_ENVOIE && pc >= 69); i++) image(0, false, 0, 0);
     zones_oublier(BAS); zones_oublier(HAUT); ui_dessiner(HAUT); ui_dessiner(BAS); verifier(atelier_etat(&pc) == ATELIER_ENVOIE && pc >= 69 && pc < 75, "l'envoi à 69"); ecrans("projet", "vers-mac");
     compare("projet-vers-mac", "projet-vers-mac", BAS, 0, 131, 256, 31, MOYEN_INTERFACE);
+    toucher(W_BOUTON, B_AU_MAC_ARRETER); attendre(3); faux_atelier(FAUX_ATELIER_ABSENT);
+
+    // un morceau vient du Mac (S652) : on l'attend, puis il arrive, la bouteille revenue de l'horizon
+    demarrer(); attendre(92); P.horloge = P.envoi_horloge = 0; C.wifi = 2; snprintf(C.ssid, sizeof C.ssid, "Studio-DS"); page_projet_(SECTION_PROJET);
+    toucher(W_BOUTON, B_SUITE); toucher(W_BOUTON, B_DU_MAC); for (int i = 0; i < 900 && atelier_etat(&pc) != ATELIER_ATTEND; i++) image(0, false, 0, 0);
+    attendre(4); verifier(atelier_recoit(), "la réception ne commence pas"); regard("attend-mac"); toucher(W_BOUTON, B_AU_MAC_ARRETER); attendre(3); verifier(!atelier_occupe(), "STOP n'arrête pas la réception");
+    { static projet_t q; q = P; snprintf(q.nom, sizeof q.nom, "Night Bus"); faux_atelier(FAUX_ATELIER_ENVOIE); snprintf(q.samples[2], sizeof q.samples[2], "nappe"); faux_atelier_a(&q, "nappe", gros, sizeof gros); }
+    toucher(W_BOUTON, B_SUITE); toucher(W_BOUTON, B_DU_MAC); for (int i = 0; i < 1200 && atelier_occupe() && !(atelier_etat(&pc) == ATELIER_ARRIVE && pc >= 69); i++) image(0, false, 0, 0);
+    zones_oublier(BAS); zones_oublier(HAUT); ui_dessiner(HAUT); ui_dessiner(BAS); verifier(atelier_etat(&pc) == ATELIER_ARRIVE && pc >= 69, "l'arrivée à 69"); ecrans("projet", "du-mac");
     toucher(W_BOUTON, B_AU_MAC_ARRETER); attendre(3); faux_atelier(FAUX_ATELIER_ABSENT);
 
     // ce que la maquette n'a pas

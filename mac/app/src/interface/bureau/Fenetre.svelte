@@ -4,12 +4,14 @@
   d'emploi : LISEZMOI.md.
 -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
 
   import { atelier } from '../etat/atelier.svelte';
   import { futs } from '../etat/futs.svelte';
   import { lieux } from '../etat/lieux.svelte';
   import { live } from '../etat/live.svelte';
+  import { manettes } from '../etat/manettes.svelte';
+  import { ecranDuBureau } from './manettes/ecran.svelte';
   import { magasin } from '../etat/magasin.svelte';
   import { seul } from '../etat/seul.svelte';
   import { battement } from '../etabli/battement.svelte';
@@ -30,6 +32,7 @@
   import { ecran } from './ecran.svelte';
   import { bureau, LIEUX } from './etat.svelte';
   import { versLaDs } from './feuilles/ds/etat.svelte';
+  import { midi } from './feuilles/midi/etat.svelte';
   import Feuilles from './Feuilles.svelte';
   import { chansons, montrerLesMorceaux } from './feuilles/songs/etat.svelte';
   import { suivreLesTypes } from './sound/comparer';
@@ -166,6 +169,7 @@
         bureau,
         chansons,
         versLaDs,
+        midi,
         ecran,
         clavier,
         touches: lesTouches,
@@ -216,6 +220,8 @@
   $effect(() => suivreLesTypes());
   // L'écran d'avant l'envoi cherche où envoyer.
   $effect(() => versLaDs.suivre());
+  // Les contrôleurs mènent cette fenêtre-ci.
+  $effect(() => untrack(() => manettes.suivreCetEcran(ecranDuBureau)));
   // REC suit la lecture.
   $effect(() => prise.suivre());
   // Le vrai champ du nom qu'on écrit : caché, il a le clavier ; la toile montre ce qu'il contient.
