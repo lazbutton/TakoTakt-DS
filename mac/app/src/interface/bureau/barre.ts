@@ -5,7 +5,9 @@ import { reglage } from '../../gen/registre';
 import { auMorceau } from '../../modele';
 import { atelier } from '../etat/atelier.svelte';
 import { magasin } from '../etat/magasin.svelte';
+import { seul } from '../etat/seul.svelte';
 import { annulation } from '../etabli/defaire';
+import { BUREAU_MORCEAUX } from '../textes/bureau-morceaux';
 import { BUREAU as T } from '../textes/bureau-socle';
 import { bureau, LIEUX } from './etat.svelte';
 import type { Contexte } from './page';
@@ -29,7 +31,7 @@ import {
 } from './traits';
 import { feuilleNommee, leRec } from './trouver.svelte';
 
-/** Le nom du morceau ouvre sa feuille (S650) dès qu'elle est posée. */
+/** Le nom du morceau ouvre sa feuille (feuilles/songs/, S650). */
 const MORCEAUX = 'songs';
 const TEMPO = reglage('morceau.tempo');
 /** Une unité tirée, en BPM. */
@@ -58,12 +60,15 @@ export function barre(X: Contexte, L: number): void {
     x += l;
   }
 
-  // Le morceau. Un point après son nom : il a changé depuis qu'il est enregistré.
-  const w = mot(E, debut, m - 5, coupe(court(atelier.titre, 32), place - 20, 2), { n: BLANC });
+  // Le morceau : il s'enregistre seul, et rien ne le dit, sauf quand il n'a pas pu.
+  const rate = seul.rate === null ? '' : BUREAU_MORCEAUX.pasEcrit;
+  const large = rate === '' ? 0 : largeurMot(rate, 1.25) + 14;
+  const w = mot(E, debut, m - 5, coupe(court(atelier.titre, 32), place - 20 - large, 2), { n: BLANC });
+  if (rate !== '') lib(E, debut + w + 26, m - 3, rate, { n: MOT, z: 1.25 });
   if (feuilleNommee(MORCEAUX) !== null) {
     chevronBas(E, debut + w + 8, m);
     X.cible(debut - 8, y, w + 32, h, { nom: 'le morceau', faire: () => bureau.ouvrir(MORCEAUX) });
-  } else if (atelier.modifie) grain(E, debut + w + 9, m, MOT, 1.2);
+  }
 
   // De droite à gauche : la lecture, où l'on en est, le tempo.
   const xl = L - 26;

@@ -156,6 +156,8 @@ export async function ouvrirLeBureau(
         .filter((q) => Math.min(q.l, q.h) < 23.95 && sauf?.test(q.nom) !== true)
         .map((q) => `${q.nom} ${q.l.toFixed(1)} × ${q.h.toFixed(1)}`),
     async aLaTaille([l, h], d = finesse) {
+      // Celle d'une fois d'avant tiendrait la page à l'ancienne taille.
+      await commande('Emulation.clearDeviceMetricsOverride', {});
       await p.taille(l, h);
       await commande('Emulation.setDeviceMetricsOverride', {
         width: l,

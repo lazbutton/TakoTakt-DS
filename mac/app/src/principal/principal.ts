@@ -15,6 +15,7 @@ import { HORLOGE, Regroupeur } from '../pont/regroupeur';
 import { ouvrirCanaux } from './canaux';
 import { demanderQuoiFaire } from './dialogues';
 import { DocumentOuvert } from './document';
+import { appareil, endroits, jeter } from './dossier';
 import { importerSds, suivreVolumes } from './ds';
 import { preparerEssai, suivreEssai, volumesDeLEssai } from './essai';
 import { FEUX, LaFenetre, mettreEnPleinEcran, retrouver } from './fenetre';
@@ -23,6 +24,7 @@ import { Adieux } from './manettes';
 import { poserMenus } from './menus';
 import { laisserOuvrirLaMini } from './mini';
 import { enDeveloppement, enEssai, env, refuserLesOptions } from './mode';
+import { Morceaux } from './morceaux';
 import { Moteur } from './moteur';
 import { toutRendre } from './rechargement';
 import { Recus } from './recus';
@@ -170,6 +172,16 @@ const volumes = enEssai() ? volumesDeLEssai() : '/Volumes';
 const travail = enEssai() ? app.getPath('userData') : app.getPath('temp');
 let nePlusSuivreLesVolumes: () => void = () => undefined;
 
+const morceaux = new Morceaux({
+  endroits: endroits(),
+  donnees: app.getPath('userData'),
+  programme: PROGRAMME,
+  appareil,
+  jeter,
+  change: () => dire(CANAUX.dossierChange),
+  journal: (texte) => process.stderr.write(texte),
+});
+
 const wifi = new Wifi({
   dossier: join(app.getPath('userData'), 'from-ds'),
   juger: async (chemin) => {
@@ -188,7 +200,11 @@ const aquarium = new Aquarium({
   essai: enEssai() ? Number(env('ATELIER_AQUARIUM') ?? 0) : undefined,
 });
 
-void app.whenReady().then(() => {
+// Ce qu'une app tuée était en train d'écrire se finit avant que la page ne demande son dernier morceau. Un dossier qui ne
+// répond pas ne retient pas l'app.
+const repris = Promise.race([morceaux.reprendre(), new Promise((ok) => setTimeout(ok, 3000))]);
+
+void Promise.all([app.whenReady(), repris]).then(() => {
   fermerLaSession(session.defaultSession, INTERFACE);
   const faire = (commande: CommandeMenu): void => {
     // Le grossissement se fait ici : la page ne le reçoit que refusé, pour le dire.
@@ -202,6 +218,7 @@ void app.whenReady().then(() => {
     moteur,
     programme: PROGRAMME,
     recents: new Recents(join(app.getPath('userData'), 'recents.json')),
+    morceaux,
     document: documentOuvert,
     recus,
     montrer: (montree) => poserMenus(faire, montree),
@@ -218,6 +235,7 @@ void app.whenReady().then(() => {
     documentOuvert.ferme();
   });
   nePlusSuivreLesVolumes = suivreVolumes(volumes, () => dire(CANAUX.dsCartesChangent));
+  void morceaux.commencer();
   suivreEssai(fenetre, moteur);
   moteur.lancer();
 });
@@ -234,6 +252,7 @@ app.on('before-quit', (e) => {
     if (!oui) return;
     nePlusSuivreLesVolumes();
     wifi.fermer();
+    morceaux.fermer();
     aquarium.fermer();
     arret.abort();
     return moteur.arreter().finally(() => {

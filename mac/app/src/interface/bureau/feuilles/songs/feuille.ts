@@ -1,0 +1,212 @@
+// Les morceaux (S650) : la liste, celui qu'on regarde, et ce qu'on en fait. La planche `mac/maquettes/bureau/chansons.png`,
+// moins ses trois colonnes d'appareils, qui viendront avec l'envoi à la DS (S653). Le nom du morceau, dans la barre, l'ouvre.
+import { atelier } from '../../../etat/atelier.svelte';
+import { lieux } from '../../../etat/lieux.svelte';
+import { INCONNUE, nomDuDisque, TIENT } from '../../../etabli/sections/song/lois';
+import { exporter, importer } from '../../../modes/actions';
+import { BUREAU_MORCEAUX as T } from '../../../textes/bureau-morceaux';
+import { poserUnDessin } from '../../dessin';
+import { bureau } from '../../etat.svelte';
+import type { Contexte, Lieu, Zone } from '../../page';
+import type { Boite } from '../../place';
+import {
+  BLANC,
+  bouton,
+  champ,
+  CLAIR,
+  coupe,
+  court,
+  ETEINT,
+  FAIBLE,
+  largeurMot,
+  largeurNombre,
+  lib,
+  MOT,
+  mot,
+  mots,
+  nombre,
+  sous,
+  trait,
+} from '../../traits';
+import { chansons, DEPARTS, type Ligne } from './etat.svelte';
+import { leJour, leMoment } from './loi';
+
+/** Le panneau de droite, l'air avant lui ; une ligne ; ce qui est au-dessus et au-dessous de la liste. */
+const [DROITE, AIR, LIGNE, TETE, PIED] = [300, 40, 40, 34, 40] as const;
+/** Un nom à l'écran : la police n'a que des capitales, sans accent. */
+const net = (s: string): string => court(s, 60);
+
+export const feuille: Lieu = {
+  besoins: () => ({ bras: false, droite: false, bas: 0 }),
+  zones(b): readonly Zone[] {
+    const xd = b.x + b.l - DROITE;
+    const g: Boite = { x: b.x, y: b.y + 8, l: b.l - DROITE - AIR, h: b.h - 8 - PIED };
+    const z = DROITE / 128;
+    return [
+      { nom: 'où ils sont', ...g, h: TETE, dessiner: ou },
+      { nom: 'les morceaux', ...g, y: g.y + TETE, h: g.h - TETE, air: [6, 2, 14, 2], dessiner: laListe },
+      { nom: 'le disque', x: xd, y: b.y + 8, l: DROITE, h: 64 * z, dessiner: (X) => disques(X, z) },
+      { nom: 'le morceau choisi', x: xd, y: b.y + 8 + 64 * z + 10, l: DROITE, h: b.h - PIED - 64 * z - 18, air: [6, 0, 6, 0], dessiner: leChoisi }, // prettier-ignore
+      { nom: 'ce qu’on en fait', x: b.x, y: b.y + b.h - PIED, l: b.l, h: PIED, air: [14, 0, 14, 0], dessiner: pied },
+    ];
+  },
+  touche(e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return false;
+    const pas = { ArrowUp: -1, ArrowDown: 1, PageUp: -chansons.tient, PageDown: chansons.tient }[e.key];
+    if (pas !== undefined) chansons.choisir(chansons.rang + pas);
+    else if (e.key === 'Enter') void chansons.ouvrir();
+    else if (e.key === 'Backspace') void chansons.jeter();
+    // Rien ne joue sous ses doigts pendant qu'on cherche un morceau : seule la barre d'espace passe.
+    else return e.key !== ' ' && e.key !== 'Escape' && e.key !== 'Tab' && e.key.length === 1;
+    return true;
+  },
+};
+
+function ou({ E }: Contexte, l: number): void {
+  const { ou: la, sansDossier } = chansons;
+  if (la === null && !sansDossier) return;
+  const dit = la === null ? T.ou.rien : T.ou[la.sorte];
+  const w = lib(E, 0, 6, dit, { n: MOT });
+  const pourquoi = la === null || la.sorte === 'icloud' ? null : la.refuse ? T.ou.refuse : T.ou.sansICloud;
+  if (pourquoi !== null) lib(E, w + 14, 6.6, coupe(pourquoi, l - w - 14, 1.25), { n: FAIBLE, z: 1.25 });
+}
+
+function laListe(X: Contexte, l: number, h: number): void {
+  const { E } = X;
+  const { liste, rang } = chansons;
+  const tient = Math.max(Math.floor(h / LIGNE), 1);
+  chansons.tient = tient;
+  const debut = Math.min(chansons.debut, Math.max(liste.length - tient, 0));
+  // La liste entière est une cible pour la molette ; chaque ligne, posée par-dessus, se clique et la laisse passer.
+  const molette = (crans: number): void => chansons.defiler(-crans);
+  for (const [k, q] of liste.slice(debut, debut + tient).entries()) {
+    const i = debut + k;
+    const y = k * LIGNE;
+    ligne(E, y, l, q, i === rang);
+    X.cible(-6, y, l + 12, LIGNE, {
+      nom: `morceau ${q.nom}`,
+      faire: () => chansons.choisir(i),
+      double: () => void chansons.ouvrir(q),
+      molette,
+    });
+  }
+  if (liste.length > tient) {
+    const part = tient / liste.length;
+    const y = (debut / liste.length) * h;
+    trait(E, [[l + 11, y], [l + 11, y + part * h]], ETEINT, { gras: 1.2 }); // prettier-ignore
+  }
+}
+function ligne(E: Contexte['E'], y: number, l: number, q: Ligne, la: boolean): void {
+  const m = y + LIGNE / 2;
+  const s = bureau.saisie;
+  const quand = q.ouvert ? T.quand.maintenant : q.m === null ? '' : leJour(q.m.modifie);
+  const w = largeurMot(quand, 1.25);
+  const nom = coupe(net(q.nom), l - w - 30, 2);
+  if (la && s?.quoi === 'morceau') champ(E, 0, m - 11, { ...s, texte: net(s.texte) });
+  else {
+    mot(E, 0, m - 11, nom, { n: la ? BLANC : CLAIR });
+    if (la) sous(E, 0, largeurMot(nom), m + 14, { n: BLANC });
+  }
+  lib(E, l, m - 5, quand, { n: q.ouvert ? MOT : FAIBLE, z: 1.25, a: 'd' });
+  const dit =
+    q.m?.la === false
+      ? T.dansICloud
+      : q.lu === 'illisible'
+        ? T.illisible
+        : q.lu === null
+          ? ''
+          : T.ligne(Math.round(q.lu.tempo * 10) / 10, q.lu.ton);
+  const u = lib(E, 0, m + 3, dit, { n: FAIBLE, z: 1.25 });
+  if (q.m?.dedans === false)
+    lib(E, u + 12, m + 3, coupe(T.dans(net(q.m.ou)), l - u - 30, 1.25), { n: FAIBLE, z: 1.25 });
+}
+
+/** L'étagère du Pupitre, une quinzaine de disques autour de celui qu'on regarde ; ses mots sont les nôtres : le dessin
+ * compterait les siens, et dirait un ordre qu'on ne change pas ici. */
+function disques(X: Contexte, z: number): void {
+  const { liste, rang } = chansons;
+  const debut = Math.min(Math.max(rang - (TIENT >> 1), 0), Math.max(liste.length - TIENT, 0));
+  const morceaux = liste.slice(debut, debut + TIENT).map((q) => {
+    const lu = q.lu === null || q.lu === 'illisible' ? INCONNUE : q.lu;
+    return { nom: nomDuDisque(q.nom), tempo: Math.round(lu.tempo), ton: lu.ton, minutes: lu.minutes };
+  });
+  poserUnDessin(
+    X,
+    {
+      ecran: 'disques',
+      molette: -1,
+      tranche: atelier.piste,
+      cle: 'morceaux',
+      etat: () => ({ v: [rang - debut, 0, 0, 0], morceaux, ouvert: nomDuDisque(atelier.titre) }),
+      pas: (_, d) => d.pas + 12,
+    },
+    0,
+    0,
+    z,
+    { muet: true },
+  );
+  const { E } = X;
+  const { ici } = chansons;
+  let nom = court(ici.nom, 40);
+  const r = largeurNombre(nom, 3, z) <= DROITE ? 3 : 2;
+  while (nom.length > 1 && largeurNombre(nom, r, z) > DROITE) nom = nom.slice(0, -1).trimEnd();
+  nombre(E, 0, (r === 3 ? 1 : 3) * z, nom, { r, z });
+  lib(E, 0, 57 * z, `${rang + 1}/${liste.length}`, { n: MOT, z: 2 });
+  if (ici.lu === null || ici.lu === 'illisible') return;
+  nombre(E, 127 * z, 51 * z, String(Math.round(ici.lu.tempo)), { r: 3, z, a: 'd' });
+  // Dans l'étiquette que trace le dessin (disques.js).
+  mot(E, (96 - largeurMot(ici.lu.ton, 1)) * z, 57 * z, ici.lu.ton, { n: MOT, z });
+}
+
+function leChoisi(X: Contexte, l: number): void {
+  const { E } = X;
+  if (chansons.neuf) {
+    lib(E, 0, 4, T.partirDe, { n: FAIBLE });
+    for (const [i, { nom, style }] of DEPARTS.entries()) {
+      const y = 18 + i * 30;
+      bouton(X, 0, y, l, 28, net(nom), chansons.enRoute ? null : () => void chansons.commencer(style), {
+        nom: `départ ${nom}`,
+        z: 2,
+        a: 'g',
+        n: BLANC,
+      });
+    }
+    return;
+  }
+  const { ici, enRoute } = chansons;
+  if (ici.lu !== null && ici.lu !== 'illisible') lib(E, 0, 4, T.pistes(ici.lu.bras), { n: MOT });
+  const y = 20;
+  const lisible = ici.lu !== 'illisible' && !enRoute;
+  bouton(X, 0, y, 70, 30, T.ouvrir, lisible ? () => void chansons.ouvrir() : null, { z: 2, n: BLANC, a: 'g' });
+  const avant = ici.m?.avant ?? null;
+  if (avant !== null)
+    bouton(X, 0, y + 34, l, 28, T.revenir(leMoment(avant)), enRoute ? null : () => void chansons.revenir(), {
+      nom: 'la version d’avant',
+      a: 'g',
+    });
+}
+
+function pied(X: Contexte, _: number, h: number): void {
+  const { ici, enRoute, neuf } = chansons;
+  const si = (faire: () => void): (() => void) | null => (enRoute ? null : faire);
+  const aLui = ici.chemin !== null || ici.ouvert;
+  const jeter = ici.ouvert ? null : si(() => void chansons.jeter());
+  const sur = chansons.aJeter !== null && chansons.aJeter === ici.chemin;
+  mots(
+    X,
+    0,
+    (h - 32) / 2,
+    32,
+    [
+      [T.neuf, si(() => (chansons.neuf = !neuf)), { la: neuf }],
+      [T.renommer, aLui ? si(() => chansons.renommer()) : null],
+      [T.copier, si(() => void chansons.copier())],
+      [sur ? T.jeterVraiment : T.jeter, jeter, { la: sur, nom: T.jeter }],
+      [T.deLaDs, si(importer)],
+      [T.dUnFichier, si(() => void chansons.dUnFichier())],
+      [T.exporter, si(exporter)],
+      [T.reglages, si(() => lieux.ouvrirPardessus('reglages', { page: 'son' }))],
+    ],
+    { ecart: 24, z: 1.8 },
+  );
+}

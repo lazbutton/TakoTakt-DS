@@ -98,6 +98,8 @@ export class FauxPont implements Pont {
     lireRecu: () => Promise.resolve(ANNULE),
     suivreRecus: () => () => undefined,
   };
+  /** Le dossier des morceaux (S650) : aucun, sauf celui qu'un essai y met. */
+  dossier?: NonNullable<Pont['dossier']>;
   ds: Pont['ds'] = {
     cartes: () => Promise.resolve([]),
     suivreCartes: () => () => undefined,

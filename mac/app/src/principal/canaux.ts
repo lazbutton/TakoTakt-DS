@@ -46,8 +46,9 @@ import {
 import { apercevoir, programmeDApercu } from './apercu';
 import { importerSds, listerCartes, listerSds, parPaquets, SDS_MAX, surUneCarte } from './ds';
 import type { DocumentOuvert } from './document';
-import { cheminLibre, echec, ecrire, lire, lireTexte, nomDe, PROJET_MAX, ranger, type Recents } from './fichiers';
+import { cheminLibre, echec, lire, PROJET_MAX, ranger, type Recents } from './fichiers';
 import { enEssai } from './mode';
+import type { Morceaux } from './morceaux';
 import type { Moteur } from './moteur';
 import type { Recus } from './recus';
 import { vientDeLaPage } from './securite';
@@ -69,6 +70,8 @@ export interface OptionsCanaux {
   /** Le chemin de atelier-moteur, pour relire les `.sds`. */
   programme: string;
   recents: Recents;
+  /** Les morceaux et leur dossier : tout projet se lit et s'écrit par lui. */
+  morceaux: Morceaux;
   document: DocumentOuvert;
   /** Le fichier que macOS a donné. */
   recus: Recus;
@@ -152,10 +155,7 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
 
   // Les projets
   /** Le lit, sans plus : ni en tête des récents, ni bon à écrire. */
-  async function regarderProjet(chemin: string): Promise<Resultat<FichierLu>> {
-    const lu = await lireTexte(chemin);
-    return lu.ok ? { ok: true, chemin, nom: nomDe(chemin), texte: lu.texte } : lu;
-  }
+  const regarderProjet = (chemin: string): Promise<Resultat<FichierLu>> => o.morceaux.lire(chemin);
   async function lireProjet(chemin: string): Promise<Resultat<FichierLu>> {
     const lu = await regarderProjet(chemin);
     if (!lu.ok) return lu;
@@ -163,14 +163,19 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
     await o.recents.ajouter(chemin);
     return lu;
   }
-  async function ecrireProjet(chemin: string, texte: string): Promise<Resultat<FichierEcrit>> {
+  /** « marque » : celle de ce qu'il remplace ; sans elle, ce qui est là s'écrase (l'utilisateur vient de le dire). */
+  async function ecrireProjet(chemin: string, texte: string, marque?: string): Promise<Resultat<FichierEcrit>> {
     if (await surUneCarte(chemin, o.volumes)) return echec('carte_ds', chemin);
-    const ecrit = await ecrire(chemin, texte);
-    if (!ecrit.ok) return ecrit;
-    projets.add(chemin);
-    await o.recents.ajouter(chemin);
-    return { ok: true, chemin, nom: nomDe(chemin) };
+    return retenir(await o.morceaux.ecrire(chemin, texte, marque));
   }
+  /** Un morceau vient de s'écrire là : la page peut l'y réécrire, et c'est le dernier. */
+  async function retenir<T extends Resultat<FichierEcrit>>(ecrit: T): Promise<T> {
+    if (!ecrit.ok) return ecrit;
+    projets.add(ecrit.chemin);
+    await o.recents.ajouter(ecrit.chemin);
+    return ecrit;
+  }
+  const bonneMarque = (m: unknown): m is string => typeof m === 'string' && /^[0-9a-f]{64}$/.test(m);
   const bonTexte = (t: unknown): t is string => typeof t === 'string' && t.length <= PROJET_MAX;
   /** Un nom proposé : jamais un chemin. */
   const bonNom = (n: unknown): string =>
@@ -209,10 +214,11 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
     };
   repondre(CANAUX.fichiersRouvrir, siConnu(lireProjet));
   repondre(CANAUX.fichiersRegarder, siConnu(regarderProjet));
-  repondre(CANAUX.fichiersEnregistrer, (chemin, texte) => {
+  repondre(CANAUX.fichiersEnregistrer, (chemin, texte, marque) => {
     if (typeof chemin !== 'string' || !bonTexte(texte)) return refus('not a song');
+    if (marque !== undefined && !bonneMarque(marque)) return refus('not a mark');
     if (!projets.has(chemin)) return refus(`${chemin}: neither opened nor saved here`);
-    return ecrireProjet(chemin, texte);
+    return ecrireProjet(chemin, texte, marque);
   });
   repondre(CANAUX.fichiersEnregistrerSous, (nom, texte) => {
     if (!bonTexte(texte)) return refus('not a song');
@@ -241,6 +247,65 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
       return { ok: true, dossier: basename(dossier), fichiers };
     });
   });
+
+  // Le dossier des morceaux (S650)
+  /** Ceux que la feuille a montrés : la page peut les regarder, les ouvrir, les ranger ; rien d'autre. */
+  const duDossier = (chemin: unknown): chemin is string =>
+    typeof chemin === 'string' && extname(chemin) === '.atelier' && projets.has(chemin);
+  const unMorceau =
+    <T>(faire: (chemin: string, ...args: unknown[]) => Promise<Resultat<T>>) =>
+    async (chemin: unknown, ...args: unknown[]): Promise<Resultat<T>> => {
+      if (!duDossier(chemin)) return refus('not a song of the app’s lists');
+      if (await surUneCarte(chemin, o.volumes)) return echec('carte_ds', chemin);
+      return faire(chemin, ...args);
+    };
+  repondre(CANAUX.dossierLister, async () => {
+    const recents = (await o.recents.lister()).filter((r) => r.present).map((r) => r.chemin);
+    const la = await o.morceaux.lister(recents);
+    if (la.ok) for (const m of la.morceaux) projets.add(m.chemin);
+    return la;
+  });
+  repondre(CANAUX.dossierRanger, async (nom, texte) =>
+    bonTexte(texte) ? retenir(await o.morceaux.ranger(bonNom(nom), texte)) : refus('not a song'),
+  );
+  repondre(CANAUX.dossierRelire, (chemin, marque) =>
+    duDossier(chemin) && bonneMarque(marque)
+      ? o.morceaux.relire(chemin, marque)
+      : refus('not a song of the app’s lists'),
+  );
+  repondre(CANAUX.dossierGarderAvant, async (chemin, texte) => {
+    if (duDossier(chemin) && bonTexte(texte)) await o.morceaux.garderAvant(chemin, texte);
+  });
+  repondre(
+    CANAUX.dossierRevenir,
+    unMorceau(async (chemin) => {
+      const lu = await o.morceaux.revenir(chemin);
+      if (lu.ok) projets.add(lu.chemin);
+      return lu;
+    }),
+  );
+  repondre(
+    CANAUX.dossierRenommer,
+    unMorceau(async (chemin, nom) => {
+      const r = await o.morceaux.renommer(chemin, bonNom(nom));
+      if (r.ok) await o.recents.remplacer(chemin, r.chemin);
+      if (r.ok) projets.add(r.chemin);
+      return r;
+    }),
+  );
+  repondre(
+    CANAUX.dossierCopier,
+    unMorceau(async (chemin) => {
+      const r = await o.morceaux.copier(chemin);
+      if (r.ok) projets.add(r.chemin);
+      return r;
+    }),
+  );
+  repondre(
+    CANAUX.dossierJeter,
+    unMorceau((chemin) => o.morceaux.jeter(chemin)),
+  );
+
   repondre(CANAUX.fichiersRecents, () => o.recents.lister());
   repondre(CANAUX.fichiersOublierRecents, () => o.recents.oublier());
   const entier = (v: unknown, max: number): v is number =>

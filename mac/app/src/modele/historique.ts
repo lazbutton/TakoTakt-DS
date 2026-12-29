@@ -113,9 +113,10 @@ export class Historique {
     return this.etat !== this.enregistre;
   }
 
-  /** Le projet vient d'être écrit dans son fichier. */
-  marquerEnregistre(): void {
-    this.geste = null;
+  /** Le projet vient d'être écrit dans son fichier. « enPassant » : l'app l'a fait d'elle-même (S650), le geste en cours
+   * reste une seule annulation. */
+  marquerEnregistre(enPassant = false): void {
+    if (!enPassant) this.geste = null;
     this.enregistre = this.etat;
   }
 

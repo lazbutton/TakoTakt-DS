@@ -1,5 +1,6 @@
 // La coque de l'app, fenêtre cachée : le moteur relancé et l'app qui le dit, aucun processus laissé
 // derrière, le pont et ses refus, les fichiers, la carte de la DS sur un faux volume.
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -137,6 +138,7 @@ describe('le pont', () => {
     expect(await app.page(`Object.keys(window.atelier).sort()`)).toEqual([
       'aquarium',
       'document',
+      'dossier',
       'ds',
       'fichiers',
       'menu',
@@ -213,12 +215,14 @@ describe('les fichiers', () => {
     // Sans extension : l'app la met. Sur la carte : elle refuse.
     await app.demander({ faire: 'dialogues', chemins: [join(dossier, 'Mon morceau'), surLaCarte, ou] });
     const ecrit = await app.page(`${f}.enregistrerSous('Mon morceau', '{"v":1}')`);
-    expect(ecrit).toEqual({ ok: true, chemin: ou, nom: 'Mon morceau' });
+    // Avec son empreinte : la page la redonne, et l'app n'écrase pas ce qu'un autre y aurait mis (S650).
+    const marque = (t: string): string => createHash('sha256').update(t).digest('hex');
+    expect(ecrit).toEqual({ ok: true, chemin: ou, nom: 'Mon morceau', marque: marque('{"v":1}'), separe: false });
     expect(await app.page(`${f}.enregistrerSous('x', '{}')`)).toMatchObject({ ok: false, raison: 'carte_ds' });
     expect(readdirSync(join(volumes, 'R4'))).toEqual(['takotakt']);
     expect(await app.page(`${f}.enregistrer(${s(ou)}, '{"v":2}')`)).toMatchObject({ ok: true });
     const lu = await app.page<Resultat<FichierLu>>(`${f}.ouvrir()`);
-    expect(lu).toEqual({ ok: true, chemin: ou, nom: 'Mon morceau', texte: '{"v":2}' });
+    expect(lu).toEqual({ ok: true, chemin: ou, nom: 'Mon morceau', texte: '{"v":2}', marque: marque('{"v":2}') });
     const autre = join(dossier, 'Autre.atelier');
     await app.demander({ faire: 'dialogues', chemins: [autre] });
     await app.page(`${f}.enregistrerSous('Autre', '{"v":3}')`);
@@ -234,6 +238,12 @@ describe('les fichiers', () => {
     expect(await app.page(`${f}.regarder(${s(secret)})`)).toMatchObject({ ok: false, raison: 'refuse' });
     expect(await app.page(`${f}.rouvrir(${s(ou)})`)).toEqual(lu);
     expect(await app.page<Recent[]>(`${f}.recents()`)).toEqual([...recents].reverse());
+    // Le dossier des morceaux ne touche qu'à ceux que l'app a montrés, et jamais à autre chose qu'un morceau.
+    const d = 'window.atelier.dossier';
+    for (const chemin of [secret, '/etc/hosts', surLaCarte])
+      for (const geste of ['jeter', 'copier', 'revenir', 'renommer', 'relire'])
+        expect(await app.page(`${d}.${geste}(${s(chemin)}, ${s('a'.repeat(64))})`), geste).toMatchObject({ ok: false, raison: 'refuse' }); // prettier-ignore
+    expect(readFileSync(secret, 'utf8')).toBe('à moi');
     await app.page(`${f}.oublierRecents()`);
     expect(await app.page(`${f}.recents()`)).toEqual([]);
   });

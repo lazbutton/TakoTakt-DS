@@ -88,6 +88,9 @@ export interface FichierLu {
   /** Son nom, sans dossier ni extension. */
   nom: string;
   texte: string;
+  /** L'empreinte de ce qui a été lu : la redonner en l'enregistrant, pour ne pas écraser ce qu'un autre appareil y aurait
+   * écrit depuis (S650). */
+  marque?: string;
 }
 /** Ce que pèse au plus un fichier de son qu'on pose sur un fût : trois minutes de WAV, dont on garde quatre secondes. */
 export const SON_OCTETS_MAX = 32 * 1024 * 1024;
@@ -97,8 +100,12 @@ export interface SonLu {
   octets: Uint8Array<ArrayBuffer>;
 }
 export interface FichierEcrit {
+  /** Là où il est : ailleurs que demandé s'il avait changé des deux côtés (« separe »). */
   chemin: string;
   nom: string;
+  marque?: string;
+  /** Un autre appareil l'avait changé aussi : le sien garde le nom, celui-ci est à côté, au nom de cet appareil. */
+  separe?: boolean;
 }
 /** Un projet à écrire : son nom, sans extension, et le texte de son fichier. */
 export interface ProjetAEcrire {
@@ -112,6 +119,8 @@ export interface EtatDocument {
   chemin: string | null;
   /** Il diffère de son fichier, ou n'en a pas et serait perdu. */
   modifie: boolean;
+  /** Il s'enregistre seul (la nouvelle fenêtre du Mac) : en fermant, l'app l'écrit sans demander, et ne le dit pas modifié. */
+  seul?: boolean;
 }
 /** Que faire d'un projet non enregistré. */
 export type Reponse = 'enregistrer' | 'abandonner' | 'annuler';
@@ -122,6 +131,31 @@ export interface Recent {
   present: boolean;
   /** Sa dernière modification, en millisecondes depuis 1970 ; sans rien : il n'est plus là. */
   modifie?: number;
+}
+
+/** Où est le dossier des morceaux : dans iCloud Drive, que tous les appareils voient, ou dans Documents, sur ce Mac seul. */
+export type SorteDeDossier = 'icloud' | 'documents';
+/** Un morceau que montre la feuille des morceaux. */
+export interface MorceauDuDossier {
+  chemin: string;
+  nom: string;
+  /** Sa dernière modification, en millisecondes depuis 1970. */
+  modifie: number;
+  /** Dans le dossier des morceaux ; faux : il vit ailleurs, et y reste. */
+  dedans: boolean;
+  /** Le nom du dossier où il est. */
+  ou: string;
+  /** Il est sur ce Mac ; faux : encore dans iCloud, il descendra quand on le lira. */
+  la: boolean;
+  /** Quand la version d'avant a été écrite ; null : il n'y en a pas. */
+  avant: number | null;
+}
+export interface EtatDuDossier {
+  sorte: SorteDeDossier;
+  /** macOS n'a pas laissé l'app entrer dans iCloud Drive. */
+  refuse: boolean;
+  /** Du plus récent au plus ancien. */
+  morceaux: MorceauDuDossier[];
 }
 
 /** Un `.sds` trouvé dans un dossier. */
@@ -260,8 +294,9 @@ export interface Pont {
     /** Demande des fichiers de son et les lit, un par fût au plus : « Load a sample… » (S322). « laisses » : combien ont été
      * choisis en trop, et pas lus. */
     ouvrirSons(): Promise<Resultat<{ sons: SonLu[]; laisses: number }>>;
-    /** Écrit un projet là où il a été ouvert ou enregistré. */
-    enregistrer(chemin: string, texte: string): Promise<Resultat<FichierEcrit>>;
+    /** Écrit un projet là où il a été ouvert ou enregistré. « marque » : celle de ce qu'il remplace (FichierLu, FichierEcrit) ;
+     * changé ailleurs depuis, il va à côté (« separe »). */
+    enregistrer(chemin: string, texte: string, marque?: string): Promise<Resultat<FichierEcrit>>;
     /** Demande où écrire, puis écrit. « nom » : celui proposé, sans extension. */
     enregistrerSous(nom: string, texte: string): Promise<Resultat<FichierEcrit>>;
     /**
@@ -345,6 +380,27 @@ export interface Pont {
     /** La feuille de partage du système, pour ce morceau. */
     partager(chemin: string): Promise<Resultat<object>>;
   };
+  /** Les morceaux et leur dossier (S650), que l'app tient elle-même : « TakoTakt » d'iCloud Drive, ou de Documents. Un
+   * faux pont, et une coque, n'en ont pas. */
+  dossier?: {
+    /** Ce qu'il contient, et les derniers morceaux ouverts ailleurs. Le fait s'il manque. Rien n'est lu. */
+    lister(): Promise<Resultat<EtatDuDossier>>;
+    /** Range un morceau neuf, sous le nom libre d'après le sien (« Techno 2 »). */
+    ranger(nom: string, texte: string): Promise<Resultat<FichierEcrit>>;
+    /** Ce morceau, s'il a changé ailleurs depuis cette marque ; null : non. */
+    relire(chemin: string, marque: string): Promise<Resultat<{ lu: FichierLu | null }>>;
+    /** Garde ce texte comme version d'avant : l'app va en montrer un autre, venu d'ailleurs. */
+    garderAvant(chemin: string, texte: string): Promise<void>;
+    /** Remet la version d'avant ; celle d'aujourd'hui prend sa place. */
+    revenir(chemin: string): Promise<Resultat<FichierLu>>;
+    renommer(chemin: string, nom: string): Promise<Resultat<FichierEcrit>>;
+    /** En fait une copie, à côté. */
+    copier(chemin: string): Promise<Resultat<FichierEcrit>>;
+    /** À la corbeille du système : jamais effacé. */
+    jeter(chemin: string): Promise<Resultat<object>>;
+    /** Appelle « suite » quand quelque chose y a bougé ; rend de quoi ne plus suivre. */
+    suivre(suite: () => void): () => void;
+  };
   /** Ce que le menu de macOS demande à la fenêtre. Un faux pont (FauxPont) n'en a pas. */
   menu?: {
     suivre(suite: (commande: CommandeMenu) => void): () => void;
@@ -386,6 +442,15 @@ export const CANAUX = {
   fichiersPrendreRecu: 'fichiers:prendre-recu',
   fichiersLireRecu: 'fichiers:lire-recu',
   fichiersAttend: 'fichiers:attend',
+  dossierLister: 'dossier:lister',
+  dossierRanger: 'dossier:ranger',
+  dossierRelire: 'dossier:relire',
+  dossierGarderAvant: 'dossier:garder-avant',
+  dossierRevenir: 'dossier:revenir',
+  dossierRenommer: 'dossier:renommer',
+  dossierCopier: 'dossier:copier',
+  dossierJeter: 'dossier:jeter',
+  dossierChange: 'dossier:change',
   dsCartes: 'ds:cartes',
   dsCartesChangent: 'ds:cartes-changent',
   dsChoisirDossier: 'ds:choisir-dossier',

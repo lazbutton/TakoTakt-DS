@@ -1,12 +1,12 @@
 // Ce que le menu de macOS demande à cette fenêtre. Rend faux : à l'app de le faire (../modes/commandes.ts).
 //
-// Ce que la nouvelle fenêtre n'a pas encore s'ouvre tel quel, dans sa feuille d'avant (Feuilles.svelte) : un morceau neuf,
-// l'import de la DS, l'export, les réglages. Les contrôleurs, eux, ne se montrent pas ici : leur entrée du menu est à la
+// Ce que la nouvelle fenêtre n'a pas encore s'ouvre tel quel, dans sa feuille d'avant (Feuilles.svelte) : l'import de la DS, l'export, les réglages. Les contrôleurs, eux, ne se montrent pas ici : leur entrée du menu est à la
 // fenêtre d'avant.
 import { annulation } from '../etabli/defaire';
 import { lieux } from '../etat/lieux.svelte';
 import { exporter, importer } from '../modes/actions';
 import { bureau, type NomDeLieu } from './etat.svelte';
+import { montrerLesMorceaux } from './feuilles/songs/etat.svelte';
 import { quelle } from './quelle.svelte';
 
 const LIEU: Readonly<Record<string, NomDeLieu>> = { composer: 'compo', sculpter: 'sound', mixer: 'mix', jouer: 'live' };
@@ -28,6 +28,11 @@ export function commander(commande: string): boolean {
       if (dansUnChamp) return false;
       if (commande === 'annuler') annulation.defaire();
       else annulation.refaire();
+      return true;
+    case 'nouveau':
+    case 'ouvrir':
+      lieux.fermer();
+      montrerLesMorceaux(commande === 'nouveau');
       return true;
     case 'importer':
       importer();

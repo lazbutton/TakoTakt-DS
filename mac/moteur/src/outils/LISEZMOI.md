@@ -4,6 +4,7 @@
 - `--messages` : le projet n'est pas un `.sds` mais les trames du protocole, de `projet_debut` à `projet_fin` (`lien/projet.h`). C'est ainsi que l'export de l'app rend un projet de l'Atelier.
 - `--sons <takotakt/sons>` : les sons du Lab que nomme le `.sds`, pris dans ce dossier. Sans lui, ou sans le fichier, la piste joue ses oscillateurs.
 - `--ds` : la console DS seule, avec son propre séquenceur : la référence. Elle va de 8 000 à 384 000 Hz.
+- `atelier-moteur --poser <cible> <pret> [empreinte]`, `--deplacer <de> <vers>`, `--conflits <dossier> <travail>`, `--resolus <morceau> <empreinte>…` : poser un morceau dans un dossier que d'autres écrivent aussi (`morceaux.*`, S650). Node ne sait ni échanger deux fichiers d'un coup, ni se coordonner avec iCloud. L'app seule s'en sert (`app/src/principal/morceaux.ts`) ; rien n'est lu du morceau. Hors du moteur embarqué.
 - `atelier-moteur --importer <x.sds>` : le projet en JSON, tel que le dit `mac/contrats/IMPORT.md`.
 - `atelier-moteur --demo <x.sds>` : écrit la démo de la DS.
 - `atelier-moteur --sons <mac/sons> [--fils n] [nom…]`, `--mesurer-sons <mac/sons>`, `--niveler-sons <x.json>…`, `--recabler-sons [--fils n] <x.json>…`, `--ecouter-sons <mac/sons> <dossier>` : la sonothèque (S30). Quand s'en servir : `mac/sons/LISEZMOI.md`.
