@@ -39,7 +39,7 @@ ESSAI(moteur_joue_la_demo) {
     Scene s;
     VERIFIER(s.prete);
     // L'écho sans répétitions : l'essai attend le silence à la fin, et elles dureraient cinq secondes.
-    std::vector<std::uint8_t> sds = octets_de(DEMO);
+    std::vector<std::uint8_t> sds = octets_a_changer(DEMO);
     sds[32 + 9] = 0;        // echo_retour
     s.app.envoyer(msg::DsProjet{{sds}});
     s.app.envoyer(msg::Transport{1, 0});
@@ -59,6 +59,7 @@ ESSAI(moteur_joue_la_demo) {
     VERIFIER(s.app.guetter(v, [](const msg::Voix& x) { return x.total >= 4 && x.pistes.size() == 5 && x.pistes[0] >= 4; }));
     msg::Niveaux n;
     VERIFIER(s.app.guetter(n, [](const msg::Niveaux& x) { return x.tranches.size() == 8 && x.tranches[7].crete_g > -30 && x.tranches[0].rms_g > -60; }));
+    if (n.tranches.size() != 8) return;     // le guet l'a dit : la suite les lit une à une
     VERIFIER(n.futs.size() == 3 && n.tranches[6].crete_g == -200);
     // L'intensité et la vraie crête de ce qui sort : la démo fait autour de −16 LUFS, et le plafond tient.
     VERIFIER(s.app.guetter(n, [](const msg::Niveaux& x) { return x.intensite > -24 && x.intensite_morceau > -24; }));

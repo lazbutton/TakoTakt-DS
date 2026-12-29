@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cerrno>
+#include <chrono>
 #include <csignal>
 #include <cstdlib>
 #include <cstring>
@@ -184,15 +185,23 @@ struct App {
     }
 
     // Le prochain message de cette sorte, les autres jetés (la position, les niveaux… arrivent quand
-    // ils veulent) ; « bon » dit s'il est celui qu'on attend.
+    // ils veulent) ; « bon » dit s'il est celui qu'on attend. Le moteur, lui, ne se tait jamais : sans heure limite, un essai
+    // qui n'aura pas son message bloquerait toute la passe. Un guet manqué, les suivants du même essai se lassent vite.
+    double guet_s = 120;
     template <typename M, typename F>
     bool guetter(M& voulu, F bon) {
+        const auto fin = std::chrono::steady_clock::now() + std::chrono::duration<double>(guet_s);
         msg::Message m;
-        while (recevoir(m) == 1)
+        while (recevoir(m) == 1) {
             if (auto* x = std::get_if<M>(&m); x != nullptr && bon(*x)) {
                 voulu = *x;
                 return true;
             }
+            if (std::chrono::steady_clock::now() > fin) {
+                guet_s = 5;
+                break;
+            }
+        }
         return false;
     }
     template <typename M>

@@ -83,7 +83,7 @@ ESSAI(apercu_d_un_autre_projet) {
 
 ESSAI(apercu_refuse_un_fichier_abime) {
     Dossier d;
-    std::vector<std::uint8_t> demo = octets_de(DEMO);
+    std::vector<std::uint8_t> demo = octets_a_changer(DEMO);
     ecrire(d / "rien.sds", {});
     ecrire(d / "texte.sds", {'r', 'i', 'e', 'n', ' ', 'd', 'e', ' ', 'b', 'o', 'n'});
     ecrire(d / "coupe.sds", {demo.begin(), demo.begin() + 1000});
@@ -103,7 +103,7 @@ ESSAI(apercu_refuse_un_fichier_abime) {
 // elle le refuse. Jamais un plantage.
 ESSAI(apercu_d_octets_au_hasard) {
     Dossier d;
-    const std::vector<std::uint8_t> demo = octets_de(DEMO);
+    const std::vector<std::uint8_t> demo = octets_a_changer(DEMO);
     std::mt19937 hasard(28);
     int lus = 0;
     for (int essai = 0; essai < 60; essai++) {
