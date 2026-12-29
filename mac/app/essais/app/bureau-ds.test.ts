@@ -62,6 +62,13 @@ const FAUX = `(() => {
   return 0;
 })()`;
 const V = `${ICI}.versLaDs`;
+/** La souris reste sur cette cible : son cadre se voit. */
+const photoDessus = async (b: BureauOuvert, cible: string, nom: string): Promise<void> => {
+  const q = await b.ou(cible);
+  await b.souris('mouseMoved', q.mx, q.my, { button: 'none' });
+  await b.image();
+  copyFileSync(await b.photo(`ds-${nom}`), join(PHOTOS, `ds-${nom}.png`));
+};
 const nomsDe = async (b: BureauOuvert): Promise<string[]> => (await b.cibles()).map((q) => q.nom);
 
 /** Le bouton qui mène à cet écran : SEND TO DS, ou ON THE DS tant que l'app ne sait pas envoyer. */
@@ -145,6 +152,8 @@ describe('avant d’envoyer', () => {
     // Deux endroits : rien ne part avant d'avoir choisi.
     expect(await nomsDe(b)).not.toContain('SEND');
     await b.cliquer('vers Tako');
+    await photoDessus(b, 'SEND', 'survol-send');
+    await photoDessus(b, 'BACK', 'survol-back');
     await b.app.page(`(window.fauxDs.reponse = { ...window.fauxDs.reponse, baisse: 3 }, 0)`);
     await b.cliquer('SEND');
     await b.attendre('dit', `${V}.deplus.length === 1`);
@@ -176,6 +185,23 @@ describe('avant d’envoyer', () => {
     // C'est à l'app, pas au dossier.
     const garde = await b.app.page<string>(`localStorage.getItem('bureau.envoyes-ds')`);
     expect(garde).toContain('night_bus_2');
+
+    // Renommé, celui qui est au dossier comme celui qui est ouvert : ce qu'on sait de lui le suit.
+    const nommer = async (nom: string, neuf: string): Promise<void> => {
+      await b.cliquer(`morceau ${nom}`);
+      await b.cliquer('RENAME');
+      await b.app.demander({ faire: 'commande', nom: 'Input.insertText', parametres: { text: neuf } });
+      await b.frapper('Enter');
+      await b.attendre('renommé', `${ICI}.chansons.liste.some((l) => l.nom === ${JSON.stringify(neuf)} && l.lu !== null) && !${ICI}.chansons.enRoute`); // prettier-ignore
+      await b.image();
+    };
+    await nommer('Night Bus', 'Harbour');
+    expect(await presence('Harbour')).toBe('la');
+    await b.cliquer('OPEN');
+    await b.attendre('ouvert', `${ICI}.atelier.titre === 'Harbour'`);
+    if ((await b.app.page(`${ICI}.bureau.feuille`)) !== 'songs') await b.cliquer('le morceau');
+    await nommer('Harbour', 'Pier');
+    expect(await presence('Pier')).toBe('la');
 
     // Ce qui rate se dit : trop lourd, arrêté.
     await b.cliquer('Kelp vers la DS');

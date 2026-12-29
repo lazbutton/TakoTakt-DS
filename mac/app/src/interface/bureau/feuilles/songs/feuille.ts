@@ -60,7 +60,7 @@ export const feuille: Lieu = {
       { nom: 'où ils sont', ...g, h: TETE, dessiner: ou },
       { nom: 'les morceaux', ...g, y: g.y + TETE, h: g.h - TETE, air: [6, 2, 14, 2], dessiner: laListe },
       { nom: 'le disque', x: xd, y: b.y + 8, l: DROITE, h: 64 * z, dessiner: (X) => disques(X, z) },
-      { nom: 'le morceau choisi', x: xd, y: b.y + 8 + 64 * z + 10, l: DROITE, h: b.h - PIED - 64 * z - 18, air: [6, 0, 6, 0], dessiner: leChoisi }, // prettier-ignore
+      { nom: 'le morceau choisi', x: xd, y: b.y + 8 + 64 * z + 10, l: DROITE, h: b.h - PIED - 64 * z - 18, air: [10, 0, 6, 0], dessiner: leChoisi }, // prettier-ignore
       { nom: 'ce qu’on en fait', x: b.x, y: b.y + b.h - PIED, l: b.l, h: PIED, air: [14, 0, 14, 0], dessiner: pied },
     ];
   },
@@ -226,8 +226,13 @@ function leChoisi(X: Contexte, l: number): void {
   }
   const y = 82;
   const lisible = ici.lu !== 'illisible' && !enRoute;
-  bouton(X, 0, y, 70, 30, T.ouvrir, lisible ? () => void chansons.ouvrir() : null, { z: 2, n: BLANC, a: 'g' });
-  bouton(X, 86, y, 130, 30, versLaDs.peut ? T_DS.envoyer : T_DS.voir, lu !== null && !enRoute ? () => void chansons.versLaDs() : null, { z: 2, n: BLANC, a: 'g' }); // prettier-ignore
+  bouton(X, 0, y, 70, 30, T.ouvrir, lisible ? () => void chansons.ouvrir() : null, {
+    z: 2,
+    n: BLANC,
+    a: 'g',
+    marge: 8,
+  });
+  bouton(X, 86, y, 130, 30, versLaDs.peut ? T_DS.envoyer : T_DS.voir, lu !== null && !enRoute ? () => void chansons.versLaDs() : null, { z: 2, n: BLANC, a: 'g', marge: 8 }); // prettier-ignore
   const avant = ici.m?.avant ?? null;
   if (avant !== null)
     bouton(X, 0, y + 34, l, 28, T.revenir(leMoment(avant)), enRoute ? null : () => void chansons.revenir(), {

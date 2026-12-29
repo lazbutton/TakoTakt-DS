@@ -176,7 +176,7 @@ function leMorceau(X: Contexte, l: number): void {
 function lEnvoi(X: Contexte, l: number, h: number): void {
   const { E } = X;
   const { destinations, destination, ecoute, moment, occupe, deplus, lourd } = versLaDs;
-  bouton(X, l - 60, h - 34, 60, 30, T.annuler, revenir, { a: 'd', z: 2 });
+  bouton(X, l - 60, h - 34, 60, 30, T.annuler, revenir, { a: 'd', z: 2, marge: 8 });
   if (!versLaDs.peut) return;
   lib(E, 0, 8, T.vers, { n: FAIBLE });
   if (destinations.length === 0) {
@@ -207,10 +207,10 @@ function lEnvoi(X: Contexte, l: number, h: number): void {
             : '';
   if (dit !== '') lib(E, 0, h - 52, coupe(dit, l, 1.5), { n: BLANC });
   if (occupe)
-    bouton(X, 0, h - 34, 60, 30, T.arreter, () => versLaDs.arreter(), { z: 2, n: BLANC, a: 'g' }); // prettier-ignore
+    bouton(X, 0, h - 34, 60, 30, T.arreter, () => versLaDs.arreter(), { z: 2, n: BLANC, a: 'g', marge: 8 }); // prettier-ignore
   else {
     const peut = destination !== null && !lourd && versLaDs.bras.some((x) => x.place !== null);
     const mot_ = deplus.length > 0 ? T.partQuandMeme : T.part;
-    bouton(X, 0, h - 34, largeurMot(mot_, 2) + 10, 30, mot_, peut ? () => void versLaDs.envoyer() : null, { z: 2, n: BLANC, a: 'g', nom: 'SEND' }); // prettier-ignore
+    bouton(X, 0, h - 34, largeurMot(mot_, 2) + 10, 30, mot_, peut ? () => void versLaDs.envoyer() : null, { z: 2, n: BLANC, a: 'g', nom: 'SEND', marge: 8 }); // prettier-ignore
   }
 }
