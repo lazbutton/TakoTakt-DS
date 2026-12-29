@@ -94,7 +94,7 @@ export function envois(X: Contexte, l: number): void {
     }
     const la = mix.choisie === t;
     const on = entend(t);
-    const nom = coupe(c.nom, c.l - 4, 1.5);
+    const nom = coupe(c.nom, c.l - 9, 1.5);
     if (on || la) choix(E, cx, 5, nom, la, { n: CLAIR, teinte: c.teinte, z: 1.5 });
     else barre(E, cx, 5, nom, { n: FAIBLE, z: 1.5, a: 'c' });
     X.cible(cx - c.l / 2, 0, c.l, NOMS, { nom: `tranche ${nomDe(c)}`, faire: () => mix.choisir(t) });

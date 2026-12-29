@@ -65,7 +65,7 @@ export const lieu: Lieu = {
 - **Une cible** a un nom unique à l'écran. Tirer : `glisser` (le chemin, vers la droite ou vers le haut ; `g.sens` dit par où elle est partie, `g.dx` et `g.dy` chaque axe) ; ⇧ y est dix fois plus fin sans rien faire. Peindre, un pavé, un fader qui suit la souris : `suivre`. Une grille de mille cases est **une** cible à `suivre`, pas mille.
 - **Un geste, un « défaire »** : passer `g.numero` (le `numero` de `suivre`) à `atelier.regler` ou `atelier.faire`. Les crans de molette qui se suivent en font un seul.
 - **La molette ne fait rien** sans `molette` : on survole sans dérégler. À ne pas mettre sur ce qui défile.
-- **Le survol** entoure d'un filet gris ce qui se touche ; `nue: true` l'ôte d'une grille ou d'un dessin.
+- **Le survol** entoure d'un filet gris ce qui se touche ; `nue: true` l'ôte d'une grille ou d'un dessin. Un `bouton` collé à un bord (`a: 'g'` ou `'d'`) prend 7 unités de plus que son mot, pour que le filet ne passe pas dessus : sa zone les lui laisse (`air`).
 - **Le bouton droit** : `droit`. Une cible de l'iPhone qui a un `long` le reçoit là.
 - **Tout se lâche** quoi qu'il arrive (la souris lâchée dehors, l'app passée derrière) : `lacher(true)` est appelé. Ce qu'une zone tient d'elle-même se lâche là.
 - **Un nom qu'on écrit** : `bureau.nommer('scene', avant, (nom) => …)`, et `champ(X.E, x, y, bureau.saisie)` à sa place tant que `bureau.saisie?.quoi === 'scene'`.
@@ -240,5 +240,7 @@ Essais : `essais/unitaires/bureau-manettes.test.ts`, `essais/app/bureau-manettes
 **Arriver, partir** : un lieu peut avoir `arriver()`, appelé quand il se montre ; ce qu'il rend est appelé quand on le quitte. MIX y demande les spectres (`atelier.regards.ajouter`) : le moteur ne les calcule que pendant qu'on les regarde.
 
 ## Dans un essai
+
+**Le tour** (S660, `essais/app/bureau-tour.test.ts`) passe par chaque lieu, chaque page, chaque effet, chaque feuille, aux six tailles, avec le pire morceau qu'on puisse avoir : aucun mot coupé, posé sur un autre ou collé à lui, aucun cadre de survol sur un mot, aucune cible sous 24 points, une image sous 4 ms (relevé : `mac/build/bureau-tour.txt`). Un écran neuf s'ajoute à ses `etats`. `PHOTOS=1440` photographie cette largeur-là. Le détecteur, `essais/app/bureau-mots.ts`, lit les mots que la toile vient d'écrire.
 
 `essais/unitaires/bureau-<nom>.test.ts` pour les lois ; `essais/app/bureau-<nom>.test.ts` devant le vrai moteur, après `node outils/construire.mjs` : `ouvrirLeBureau(nom, TAILLES.portable)` d'`essais/app/bureau.ts`, avec une vraie souris. Dans la page, `window.bureauOuvert` a tout (`atelier`, `bureau`, `ecran`, `poserUnLieu`…) ; `ecran.releve` dit combien de fois chaque zone s'est dessinée, et ce que cela a coûté. `b.plaintes()` relève les erreurs dans la page même : le journal de l'app ne les entend pas. `BUREAU_GRAINE=<n>` change le hasard ; `hasard(graine, combien, 'grille')` (`bureau-hasard.ts`) tire des gestes, un sur deux dans la zone qu'on nomme ; `morceauxDeLaDs` (`bureau-morceaux.ts`) donne trente morceaux de la DS.

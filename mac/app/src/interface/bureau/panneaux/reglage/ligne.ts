@@ -80,11 +80,11 @@ export function dessinerUneLigne(X: Contexte, x: number, y: number, l: number, m
   if (la) cadre(E, x + 1, y - 1, l - 2, HAUTEUR + 1);
   const large = l - 8;
   const zn = largeurMot(m.nom, 1.5) <= large ? 1.5 : 1.25;
-  lib(E, cx, y + 3, coupe(m.nom, large, zn), { n: la ? BLANC : m.vain ? ETEINT : MOT, a: 'c', z: zn });
-  if (largeurNombre(m.dit) <= large) nombre(E, cx, y + 12, m.dit, { n: encre, a: 'c' });
+  lib(E, cx, y + 2, coupe(m.nom, large, zn), { n: la ? BLANC : m.vain ? ETEINT : MOT, a: 'c', z: zn });
+  if (largeurNombre(m.dit) <= large) nombre(E, cx, y + 13.5, m.dit, { n: encre, a: 'c' });
   else {
     const z = [2, 1.5].find((k) => largeurMot(m.dit, k) <= large) ?? 1.25;
-    mot(E, cx, y + 17, coupe(m.dit, large, z), { n: encre, a: 'c', z });
+    mot(E, cx, y + 18, coupe(m.dit, large, z), { n: encre, a: 'c', z });
   }
   const [a, b, yj] = [x + 9, x + l - 9, y + 36];
   const jauge = (de: number, vers: number, n: number, gras: number, sienne: Teinte | null): void =>
