@@ -7,6 +7,7 @@ import { redire } from '../../../etabli/sections/sound/etapes/kit/gestes.svelte'
 import { passerEnCouches } from '../../../ecrans/batterie/fut';
 import { appliquer, joueTelQuel, valeurDe, type Projet, type Son } from '../../../../modele';
 import { filsDeMacro, poserLesMacros, sansMacro } from '../../../../modele/macros';
+import { banque } from '../../banque/etat.svelte';
 import type { Groupe } from '../reglage/groupe';
 
 /** Où cette macro ne change rien au son : 0, 50 ou 100, d'après le décalage de ses fils (modele/macros.ts). */
@@ -49,5 +50,7 @@ export const lesHuitDuFut = (tranche: number, fut: number): Groupe => ({
     const sansBruit = casesDuFut(passe, tranche, fut)[BRUIT]?.place === 0;
     return cases.map((m, rang) => (m !== null && rang === LARGEUR && sansBruit ? { ...m, vain: true } : m));
   },
+  // On essaie un kit de la banque : toucher à ses réglages, c'est le prendre.
+  avant: () => banque.aPrendre,
   apres: redire,
 });

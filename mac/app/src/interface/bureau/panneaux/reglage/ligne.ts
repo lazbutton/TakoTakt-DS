@@ -39,7 +39,7 @@ export interface OptionsDeLigne {
 /** Pose ce réglage dans la case dont le coin est en (x, y). */
 export function poserUneLigne(X: Contexte, x: number, y: number, m: Montre, g: Groupe, o: OptionsDeLigne): void {
   const { l = LARGEUR, h = RANG } = o;
-  dessiner(X, x, y + (h - HAUTEUR) / 2, l, m, m.vain ? null : o.teinte);
+  dessinerUneLigne(X, x, y + (h - HAUTEUR) / 2, l, m, m.vain ? null : o.teinte);
   // Ce qui ne ferait rien ne se touche pas.
   if (m.vain) return;
   const { id } = m;
@@ -69,7 +69,10 @@ export function poserLesLignes(
     if (m !== null) poserUneLigne(X, x + (i % COLONNES) * l, y + Math.floor(i / COLONNES) * h, m, g, o);
 }
 
-function dessiner(X: Contexte, x: number, y: number, l: number, m: Montre, teinte: Teinte | null): void {
+/** Ce qu'il en faut pour le dessiner : un réglage qui n'est pas du morceau (VARY, dans la banque) a sa ligne aussi. */
+export type Ligne = Pick<Montre, 'id' | 'nom' | 'choix' | 'place' | 'centre' | 'dit' | 'vain'>;
+/** Son mot, sa valeur, sa jauge, son cadre s'il est choisi ; sans rien qui se touche. « y » : son haut, il en prend HAUTEUR. */
+export function dessinerUneLigne(X: Contexte, x: number, y: number, l: number, m: Ligne, teinte: Teinte | null): void {
   const { E } = X;
   const cx = x + l / 2;
   const la = bureau.croix === m.id;
