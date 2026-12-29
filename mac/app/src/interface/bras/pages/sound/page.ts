@@ -12,6 +12,7 @@ import { pageDeQuiJoue } from '../../../pupitre/pages';
 import { BOUCLE as LOOP } from '../../../textes/bras-boucle';
 import { dessinDeLaBoucle, doigtDeLaBoucle, laBoucleEntiere, leNomDeLaBoucle } from '../../boucle/entiere';
 import { bras } from '../../etat.svelte';
+import { imprime } from '../../imprime/imprime.svelte';
 import type { Contexte, Page } from '../../page';
 import { DOIGT } from '../../place';
 import { LARGEUR } from '../../sound/case';
@@ -97,8 +98,13 @@ function leNom(X: Contexte, y: number, h: number): void {
   const nom = coupe(court(nomCourt(montre(), atelier.piste), 20), 140, 2);
   chevron(E, 14, m, -1);
   chevron(E, 242, m, 1);
-  const w = mot(E, 124, m - 5, nom, { n: BLANC, a: 'c' });
-  deroule(E, 124 + w / 2 + 7, m - 2);
+  // D'un bras du Mac, ce qu'on entend se dit dessous.
+  const dit = imprime.dit(atelier.piste);
+  const haut = dit === null ? m : m - 5;
+  const w = mot(E, 124, haut - 5, nom, { n: BLANC, a: 'c' });
+  deroule(E, 124 + w / 2 + 7, haut - 2);
+  if (dit !== null)
+    lib(E, 124, m + 5, dit, { n: imprime.vientDEtreMuet(atelier.piste) ? BLANC : CLAIR, a: 'c', z: 1.32 });
   X.cible(MARGE, y, 44, h, { nom: 'son d’avant', faire: () => voisin(-1) });
   X.cible(208, y, 44, h, { nom: 'son d’après', faire: () => voisin(1) });
   X.cible(48, y, 160, h, { nom: 'la liste des sons', faire: () => bras.ouvrir('sons') });
