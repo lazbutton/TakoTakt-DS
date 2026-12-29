@@ -142,7 +142,7 @@ describe('le fil', () => {
     const ou = f.coque.commun.ou();
     expect(f.derniere()).toEqual({ n: 1, quoi: 'commun.ou' });
     f.dire({ n: 1, ok: true, nom: null, appareil: 'iPhone' });
-    expect(await ou).toEqual({ ok: true, nom: null, appareil: 'iPhone' });
+    expect(await ou).toEqual({ ok: true, nom: null, perdu: false, appareil: 'iPhone' });
     const lu = f.coque.commun.lire('Kelp.atelier');
     f.dire({ n: 2, ok: true, octets: versBase64(Uint8Array.of(1, 2)), marque });
     expect(await lu).toEqual({ ok: true, octets: Uint8Array.of(1, 2), marque });

@@ -10,8 +10,6 @@
 #                                        ses captures dans mac/build/iphone/
 #   mac/iphone/iphone.sh --marges        l'app dans ce simulateur : les marges sûres, encoche d'un côté puis de l'autre, le
 #                                        clavier d'un nom (S450) ; captures dans mac/build/iphone/marges-*.png
-#   mac/iphone/iphone.sh --commun        le dossier partagé avec le Mac (S651), dans ce simulateur : un morceau écrit par le Mac
-#                                        s'ouvre, se change et revient ; captures dans mac/build/iphone/commun-*.png
 #   mac/iphone/iphone.sh --banc          le banc de la charge (S404) dans ce simulateur : il tourne et écrit son fichier
 #   mac/iphone/iphone.sh --maj           l'écran de mise à jour dans ce simulateur : il lit les releases publiques du dépôt
 #                                        (une connexion à api.github.com), dit ce qu'il trouve ; capture maj.png
@@ -178,60 +176,6 @@ marges_dans_le_simulateur() {
     grep -q '^essai : fini, 0 échec' "$dit" || { echo "Le parcours a échoué." >&2; exit 1; }
 }
 
-# Le dossier commun (S651) : deux lancements, le parcours essais/commun.js. Un dossier du Mac, jetable, y tient lieu d'iCloud
-# Drive, et essais/commun.mjs y écrit à la place de l'app du Mac. Hors de Documents : macOS en demanderait l'accès.
-commun_dans_le_simulateur() {
-    app=$sortie/xcode/Build/Products/Debug-iphonesimulator/Atelier.app
-    ligne=$(xcrun simctl list devices available | grep -F "    $SIMULATEUR (" | head -1)
-    id=$(echo "$ligne" | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
-    [ -n "$id" ] || { echo "Pas de simulateur « $SIMULATEUR » : xcrun simctl list devices available" >&2; exit 1; }
-    case "$ligne" in
-    *Booted*) echo "« $SIMULATEUR » est déjà démarré : il sert à quelqu'un d'autre. En choisir un : SIMULATEUR=…" >&2; exit 1 ;;
-    esac
-    icloud=$(mktemp -d "${TMPDIR:-/tmp}/atelier-commun.XXXXXX")
-    trap 'xcrun simctl shutdown "$id"; rm -rf "$icloud"' EXIT
-    trap 'exit 1' INT TERM
-    node essais/commun.mjs "$icloud" "$sortie/Demo.atelier"
-    xcrun simctl boot "$id"
-    xcrun simctl bootstatus "$id" > /dev/null
-    xcrun simctl uninstall "$id" "$IDENTIFIANT"
-    xcrun simctl install "$id" "$app"
-    rm -f "$sortie"/commun-*.png
-    for tour in 1 2; do
-        dit=$sortie/commun-$tour.txt
-        : > "$dit"
-        # Au second, plus rien ne lui dit le dossier : l'app s'en souvient.
-        [ $tour = 1 ] && ou=$icloud/TakoTakt || ou=
-        SIMCTL_CHILD_ATELIER_ESSAI=$(cat essais/commun.js) SIMCTL_CHILD_ATELIER_TOUR=$tour \
-            xcrun simctl launch --console-pty --terminate-running-process "$id" "$IDENTIFIANT" ${ou:+--commun "$ou"} > "$dit" 2>&1 &
-        lance=$!
-        data=$(xcrun simctl get_app_container "$id" "$IDENTIFIANT" data)
-        n=0
-        while ! grep -q '^essai : fini' "$dit" && [ $n -lt 600 ] && kill -0 "$lance" 2> /dev/null; do
-            # Le parcours attend : une capture, puis ce que fait le Mac à ce moment-là.
-            nom=$(grep -oE '^essai : capture [a-z-]+ \?' "$dit" | tail -1 | sed 's/^essai : capture \(.*\) ?$/\1/')
-            if [ -n "$nom" ] && [ ! -f "$sortie/commun-$nom.png" ]; then
-                xcrun simctl io "$id" screenshot "$sortie/commun-$nom.png" > /dev/null 2>&1
-                node essais/commun.mjs "$icloud" "$sortie/Demo.atelier" "$nom" || { echo "Le Mac n'a pas trouvé ce qu'il attendait." >&2; exit 1; }
-                touch "$data/tmp/capture-$nom"
-                if [ "$nom" = ouvert ]; then
-                    # On quitte l'app, on y revient : c'est là qu'elle regarde ce qui a changé sans elle.
-                    xcrun simctl launch "$id" com.apple.Preferences > /dev/null
-                    sleep 2
-                    xcrun simctl launch "$id" "$IDENTIFIANT" > /dev/null
-                fi
-            fi
-            sleep 0.5
-            n=$((n + 1))
-        done
-        xcrun simctl terminate "$id" "$IDENTIFIANT" || true
-        wait "$lance" || true
-        grep -E '^(essai|page|coque) : ' "$dit" || true
-        grep -q '^essai : fini, 0 échec' "$dit" || { echo "Le parcours a échoué." >&2; exit 1; }
-    done
-    ls "$icloud/TakoTakt" "$sortie"/commun-*.png
-}
-
 # Le banc de la charge (Atelier/Banc), sans un son. Ses nombres sont ceux du Mac : il prouve qu'il tourne et qu'il écrit son
 # fichier, rien d'autre. SECONDES : de chaque morceau (3).
 banc_dans_le_simulateur() {
@@ -313,7 +257,7 @@ case "$1" in
     ;;
 --essais)
     swiftc -parse-as-library -warnings-as-errors -o "$sortie/essais" essais/essais.swift Atelier/Tuyau.swift Atelier/Dossier.swift \
-        Atelier/Fichiers/DossierDePlus.swift Atelier/Fichiers/Commun.swift Atelier/Vie/Loi.swift Atelier/Maj/Versions.swift
+        Atelier/Fichiers/DossierDePlus.swift Atelier/Vie/Loi.swift Atelier/Maj/Versions.swift
     # Le manifeste que publier.sh écrirait, pour que l'app le reconnaisse (essais.swift).
     ./publier.sh --manifeste lazbutton/TakoTakt-DS atelier-iphone-7 "$IDENTIFIANT" 0.1 > "$sortie/manifeste-essai.plist"
     exec "$sortie/essais" "$sortie/manifeste-essai.plist" "$IDENTIFIANT"
@@ -327,11 +271,6 @@ case "$1" in
     [ -n "$VITE" ] || preparer iphonesimulator
     construire -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
     marges_dans_le_simulateur
-    ;;
---commun)
-    [ -n "$VITE" ] || preparer iphonesimulator
-    construire -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
-    commun_dans_le_simulateur
     ;;
 --banc)
     [ -n "$VITE" ] || preparer
@@ -375,7 +314,7 @@ FIN
     exec xcrun devicectl device install app --device "$APPAREIL" "$sortie/signee/Atelier.app"
     ;;
 *)
-    echo "Usage : $0 --preparer | --compiler | --essais | --simulateur | --marges | --commun | --banc | --maj | --signer | --installer" >&2
+    echo "Usage : $0 --preparer | --compiler | --essais | --simulateur | --marges | --banc | --maj | --signer | --installer" >&2
     exit 1
     ;;
 esac

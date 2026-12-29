@@ -66,6 +66,12 @@ export class FausseCoque implements Coque {
   aChoisir: Map<string, { octets: Uint8Array; modifie: number }> | null = null;
   /** Tout ce qu'on demande au dossier commun échoue ainsi ; null : il marche. */
   communRefuse: RaisonFichier | null = null;
+  /** Le nom de cet appareil. */
+  appareil = 'iPhone';
+  /** Choisi, et plus là. */
+  communPerdu = false;
+  /** iCloud retient tout ce qu'on lui demande, jusqu'à ce qu'on le rende. */
+  communMuet = false;
   /** Ce qu'iCloud a mis de côté. */
   readonly deCote: { nom: string; appareil: string; octets: Uint8Array; marque: string }[] = [];
   /** Ce qui se passe juste avant chaque « poser » : un autre appareil qui écrit. */
@@ -230,7 +236,10 @@ export class FausseCoque implements Coque {
   };
 
   readonly commun: DossierCommun = {
-    ou: () => Promise.resolve({ ok: true, nom: this.partage === null ? null : 'TakoTakt', appareil: 'iPhone' }),
+    ou: () => {
+      const nom = this.partage === null ? null : 'TakoTakt';
+      return Promise.resolve({ ok: true, nom, appareil: this.appareil, perdu: this.communPerdu });
+    },
     choisir: () => {
       if (this.aChoisir === null) return Promise.resolve(echec('annule'));
       this.partage = this.aChoisir;
@@ -296,6 +305,7 @@ export class FausseCoque implements Coque {
     },
   };
   private auPartage<T extends object>(faire: (p: NonNullable<FausseCoque['partage']>) => T): Promise<T | Echec> {
+    if (this.communMuet) return new Promise(() => undefined);
     if (this.communRefuse !== null) return Promise.resolve(echec(this.communRefuse));
     return Promise.resolve(this.partage === null ? echec('refuse', 'no shared folder') : faire(this.partage));
   }

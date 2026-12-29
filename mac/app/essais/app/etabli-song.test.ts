@@ -1,7 +1,7 @@
 // SONG sur l'établi (S442), devant le vrai moteur, à 844 × 390 : un morceau neuf joue dès qu'on l'ouvre ; le tempo changé
 // s'entend et se lit en haut ; renommer un morceau renomme son fichier ; un disque s'ouvre, se double, se retire après une
 // question ; l'export se partage. Les photos : mac/build/etabli-photos/, à côté des planches Song, SongNew et SongIphone.
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, expect, it } from 'vitest';
@@ -199,6 +199,9 @@ it('le dossier partagé avec le Mac : choisi une fois, son morceau s’ouvre, se
   await e.page(`${ETAT}.atelier.enregistrer()`);
   expect([la(), tempoDe('Low tide'), tempoDe('Low tide (iPhone)')]).toEqual([['Low tide (iPhone).atelier', 'Low tide.atelier'], 90, encore]); // prettier-ignore
   expect(await titre(e)).toBe('Low tide (iPhone)');
+  await annoncee(e, 'annonce-copie');
+  await e.page('new Promise((ok) => setTimeout(ok, 1000))');
+  await photographier(e, 'iphone-song-deux');
 
   // Laissé après une question : ses morceaux y restent, et ceux de l'app n'ont pas bougé.
   await e.nom(T.dire.neuf);
@@ -206,9 +209,50 @@ it('le dossier partagé avec le Mac : choisi une fois, son morceau s’ouvre, se
   await photographier(e, 'iphone-song-laisser');
   expect(await e.debordements()).toEqual([]);
   expect(await e.cibles()).toEqual([]);
+  // KEEP, puis en changer : le sélecteur rend le même dossier, rien n'a bougé.
+  await e.nom(T.dire.partageOui);
+  await e.nom(T.dire.partage('TakoTakt'));
+  await e.nom(T.dire.partageAutre);
+  await e.attendre('la feuille refermée', `${ETAT}.etabli.choix === null`);
+  expect(await titre(e)).toBe('Low tide (iPhone)');
+
+  // Un morceau du même nom de chaque côté : on voit lequel est lequel. Et retirer celui du dossier dit que le Mac le perd.
+  duMac('Night bus', 100);
+  await e.attendre('arrivé', `window.atelier.morceaux.lister().then((l) => l.length === 6)`);
+  await e.section('compose');
+  await e.section('song');
+  await e.glisser('disques', 0, 1, 22);
+  // La pieuvre partie, on voit les disques.
+  await e.page('new Promise((ok) => setTimeout(ok, 2500))');
+  await photographier(e, 'iphone-song-homonymes');
+  await e.nom(T.dire.neuf);
+  await e.nom(T.dire.retirer('SHARED/NIGHT BUS'));
+  await photographier(e, 'iphone-song-retirer-partout');
+  expect(await e.debordements()).toEqual([]);
+  await e.nom(T.dire.retirerOui('SHARED/NIGHT BUS'));
+  await e.attendre('retiré', `window.atelier.morceaux.lister().then((l) => l.length === 5)`);
+  expect([la(), dossier(e)]).toEqual([['Low tide (iPhone).atelier', 'Low tide.atelier'], ['Demo.atelier', 'Night bus.atelier', 'Slow tide.atelier']]); // prettier-ignore
+  await e.page(`${ETAT}.etabli.fermer()`);
+
+  // Le dossier s'en va (déplacé, effacé) : cela se dit, et le morceau ouvert continue dans l'app ; revenu, il sert encore.
+  renameSync(e.commun.dossier, `${e.commun.dossier} ailleurs`);
+  await e.glisser('metronome', 0, 6);
+  const seul = await e.valeur(TEMPO);
+  expect(await e.page(`${ETAT}.atelier.enregistrer()`)).toBe(true);
+  expect([await titre(e), dossier(e).includes('Low tide (iPhone).atelier'), await e.valeur(TEMPO)]).toEqual(['Low tide (iPhone)', true, seul]); // prettier-ignore
+  await annoncee(e, 'annonce-oups');
+  await photographier(e, 'iphone-song-replie');
+  await e.nom(T.dire.neuf);
+  await e.attendre('perdu', `window.bouton(${s(T.dire.partagePerdu('TakoTakt'))}) !== undefined`);
+  await photographier(e, 'iphone-song-perdu');
+  expect(await e.debordements()).toEqual([]);
+  await e.page(`${ETAT}.etabli.fermer()`);
+  renameSync(`${e.commun.dossier} ailleurs`, e.commun.dossier);
+  await e.nom(T.dire.neuf);
+  await e.nom(T.dire.partage('TakoTakt'));
   await e.nom(T.dire.partageNon('TakoTakt'));
   await e.attendre('laissé', `window.bouton(${s(T.dire.partager)}) !== undefined`);
-  expect([la().length, dossier(e)]).toEqual([2, ['Demo.atelier', 'Night bus.atelier', 'Slow tide.atelier']]);
+  expect([la().length, dossier(e).length]).toEqual([2, 4]);
 });
 
 it('SONG tient sur l’iPad et sur le Mac', async () => {

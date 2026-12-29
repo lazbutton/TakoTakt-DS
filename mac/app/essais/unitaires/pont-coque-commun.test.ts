@@ -7,6 +7,7 @@ import { FauxPont } from '../../src/interface/etat/faux';
 import { Magasin } from '../../src/interface/etat/magasin.svelte';
 import { appliquer, auMorceau, ecrireProjet, lireProjet, projetNeuf, valeurDe } from '../../src/modele';
 import type { MessageDeLInterface } from '../../src/pont/api';
+import { enCourt } from '../../src/interface/textes/etabli-vie';
 import { nomDuSecond } from '../../src/pont/partage';
 import { dsDeCoque } from '../../src/pont-coque/ds';
 import { fichiersDeCoque } from '../../src/pont-coque/fichiers';
@@ -49,7 +50,7 @@ describe('choisir le dossier', () => {
     coque.aChoisir.set('.cache.atelier', { octets: new Uint8Array(), modifie: 9_000_000 });
     coque.aChoisir.set('notes.txt', { octets: new Uint8Array(), modifie: 9_000_000 });
     expect(await m.commun.choisir()).toEqual({ ok: true, nom: 'TakoTakt' });
-    expect(await m.commun.ou()).toBe('TakoTakt');
+    expect(await m.commun.ou()).toEqual({ nom: 'TakoTakt', perdu: false });
     // Le dernier ouvert d'abord, puis le plus récent.
     expect((await m.lister()).map((r) => [r.chemin, r.nom])).toEqual([
       ['Ici.atelier', 'Ici'],
@@ -132,12 +133,89 @@ describe('à plusieurs dans le même dossier', () => {
     expect([la().length, coque.deCote]).toEqual([2, []]);
   });
 
-  it('le dossier parti ou refusé : le morceau continue dans celui de l’app', async () => {
+  it('le même morceau ouvert des deux côtés, quarante enregistrements chacun : un seul de plus, pas un par fois', async () => {
+    const [un, deux] = [monter(), monter()];
+    deux.coque.partage = un.coque.partage;
+    un.coque.appareil = 'Studio';
+    const depart = await un.f.enregistrerSous('Kelp', '0');
+    if (!depart.ok) throw new Error(depart.detail);
+    const ici = [un, deux].map(({ f }) => ({ f, chemin: depart.chemin, marque: depart.marque, separes: 0 }));
+    for (let i = 1; i <= 40; i++)
+      for (const [k, x] of ici.entries()) {
+        const r = await x.f.enregistrer(x.chemin, `${k}.${i}`, x.marque);
+        if (!r.ok) throw new Error(r.detail);
+        Object.assign(x, { chemin: r.chemin, marque: r.marque, separes: x.separes + (r.separe === true ? 1 : 0) });
+      }
+    expect(un.la()).toEqual(['Kelp (iPhone).atelier', 'Kelp.atelier']);
+    expect([un.coque.texteCommun('Kelp.atelier'), un.coque.texteCommun('Kelp (iPhone).atelier')]).toEqual(['0.40', '1.40']); // prettier-ignore
+    expect(ici.map((x) => x.separes)).toEqual([0, 1]);
+  });
+
+  it('ce qu’iCloud a mis de côté et qu’on continue ici ne fait qu’un morceau de plus, dans un ordre ou dans l’autre', async () => {
+    for (const listerDabord of [true, false]) {
+      const { coque, f, m, la } = monter();
+      await f.enregistrerSous('Kelp', 'un');
+      await f.enregistrer('commun/Kelp.atelier', 'deux, sans réseau', marqueDe('un'));
+      // Une copie voulue, du même contenu : personne n'y touche.
+      await m.dupliquer('commun/Kelp.atelier');
+      // Le réseau revient : celui du Mac gagne la place, le nôtre est de côté, et la page y travaille toujours.
+      coque.ecrireAilleurs('Kelp.atelier', 'du Mac');
+      const octets = new TextEncoder().encode('deux, sans réseau');
+      coque.deCote.push({ nom: 'Kelp.atelier', appareil: 'iPhone', octets, marque: marqueDe(octets) });
+      if (listerDabord) await m.lister();
+      const c = await f.enregistrer('commun/Kelp.atelier', 'trois', marqueDe(octets));
+      expect(c).toMatchObject({ separe: true, chemin: 'commun/Kelp (iPhone).atelier' });
+      expect(await f.enregistrer('commun/Kelp (iPhone).atelier', 'quatre', marqueDe('trois'))).toMatchObject({ separe: false }); // prettier-ignore
+      await m.lister();
+      expect(la(), `la liste ${listerDabord ? 'avant' : 'après'}`).toEqual(['Kelp (iPhone).atelier', 'Kelp 2.atelier', 'Kelp.atelier']); // prettier-ignore
+      expect(la().map((n) => coque.texteCommun(n))).toEqual(['quatre', 'deux, sans réseau', 'du Mac']);
+      expect(coque.deCote).toEqual([]);
+    }
+  });
+
+  it('le dossier parti ou refusé : le morceau continue dans celui de l’app, et le dit', async () => {
     const { coque, f } = monter();
     await f.enregistrerSous('Kelp', 'un');
     coque.communRefuse = 'interdit';
-    expect(await f.enregistrer('commun/Kelp.atelier', 'deux', marqueDe('un'))).toEqual({ ok: true, chemin: 'Kelp.atelier', nom: 'Kelp' }); // prettier-ignore
+    expect(await f.enregistrer('commun/Kelp.atelier', 'deux', marqueDe('un'))).toEqual({ ok: true, chemin: 'Kelp.atelier', nom: 'Kelp', replie: true }); // prettier-ignore
     expect(coque.texteDe('Kelp.atelier')).toBe('deux');
+  });
+
+  it('iCloud ne répond pas : le morceau est dans l’app avant qu’iOS ne la fige, et la liste vient quand même', async () => {
+    const { coque, f, m } = monter();
+    await f.enregistrerSous('Kelp', 'un');
+    coque.communMuet = true;
+    vi.useFakeTimers();
+    const attendu = async <T>(ms: number, quoi: Promise<T>): Promise<T> => {
+      await vi.advanceTimersByTimeAsync(ms);
+      return Promise.race([quoi, Promise.reject(new Error(`rien en ${ms} ms`))]);
+    };
+    expect(await attendu(4000, f.enregistrer('commun/Kelp.atelier', 'deux', marqueDe('un')))).toMatchObject({ chemin: 'Kelp.atelier', replie: true }); // prettier-ignore
+    expect(coque.texteDe('Kelp.atelier')).toBe('deux');
+    // Et il y continue, sans attendre : c'est là qu'il est.
+    expect(await attendu(0, f.enregistrer('Kelp.atelier', 'trois'))).toEqual({ ok: true, chemin: 'Kelp.atelier', nom: 'Kelp' }); // prettier-ignore
+    expect((await attendu(2500, m.lister())).map((r) => r.chemin)).toEqual(['Kelp.atelier']);
+    expect(await attendu(4000, f.enregistrerSous('Neuf', 'x'))).toMatchObject({ chemin: 'Neuf.atelier', replie: true });
+    coque.choix.push([{ nom: 'Reçu.atelier', octets: new TextEncoder().encode('{}') }]);
+    expect(await attendu(8000, f.ouvrir())).toMatchObject({ ok: true, chemin: 'Reçu.atelier' });
+    // Il répond de nouveau : les deux morceaux sont là, chacun chez lui.
+    coque.communMuet = false;
+    expect((await m.lister()).map((r) => r.chemin)).toContain('commun/Kelp.atelier');
+    expect(coque.texteCommun('Kelp.atelier')).toBe('un');
+  });
+
+  it('le dossier perdu : il se dit, rien ne s’y écrit, et le choisir de nouveau rend ses morceaux', async () => {
+    const { coque, f, m } = monter();
+    await f.enregistrerSous('Kelp', 'un');
+    Object.assign(coque, { communPerdu: true, communRefuse: 'absent' });
+    expect(await m.commun.ou()).toEqual({ nom: 'TakoTakt', perdu: true });
+    expect(await m.lister()).toEqual([]);
+    expect(await f.enregistrerSous('Neuf', 'x')).toEqual({ ok: true, chemin: 'Neuf.atelier', nom: 'Neuf' });
+    expect(await f.enregistrer('commun/Kelp.atelier', 'deux', marqueDe('un'))).toMatchObject({ chemin: 'Kelp.atelier', replie: true }); // prettier-ignore
+    coque.aChoisir = coque.partage;
+    Object.assign(coque, { communPerdu: false, communRefuse: null });
+    await m.commun.choisir();
+    expect((await m.lister()).map((r) => r.chemin).sort()).toEqual(['Kelp.atelier', 'Neuf.atelier', 'commun/Kelp.atelier']); // prettier-ignore
   });
 
   it('renommer, doubler, partager, jeter à la corbeille', async () => {
@@ -214,6 +292,15 @@ describe('l’app par-dessus', () => {
     expect(await a.enregistrer()).toBe(true);
     expect([...(coque.partage?.keys() ?? [])]).toEqual(['Kelp.atelier']);
     expect(tempoDe(coque.texteCommun('Kelp.atelier'))).toBe(141);
+  });
+  it('le dossier ne répond plus : le morceau ouvert ne bouge pas, il est dans l’app, et cela se dit', async () => {
+    const { a, coque } = await ouvrir();
+    a.regler(TEMPO, 130);
+    coque.communMuet = true;
+    const fait = a.enregistrer();
+    await vi.advanceTimersByTimeAsync(4000);
+    expect([await fait, a.modifie, a.fichier?.chemin, a.valeur(TEMPO)]).toEqual([true, false, 'Kelp.atelier', 130]);
+    expect([a.annonce?.erreur, enCourt(a.annonce?.texte ?? '')]).toEqual([true, 'Saved here only']);
   });
   it('changé des deux côtés : les deux restent, et l’on continue dans le sien', async () => {
     const { a, coque, passer } = await ouvrir();

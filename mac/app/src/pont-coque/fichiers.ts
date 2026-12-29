@@ -16,7 +16,8 @@
 // LE DOSSIER COMMUN (S651). L'utilisateur a pu choisir un second dossier, que le Mac voit aussi (coque.ts, DossierCommun). Un
 // morceau qui y vit se nomme « commun/Song.atelier » ; il s'y ouvre et s'y enregistre, sans copie. Un morceau neuf y va. Un
 // autre appareil a pu le changer entre-temps : la loi est celle du Mac (pont/partage.ts), on garde les deux, le second au nom
-// de cet appareil. Et si le dossier ne se laisse plus écrire, le morceau continue dans celui de l'app : rien ne se perd.
+// de cet appareil. Et si le dossier ne répond pas, ou n'est plus là, le morceau continue dans celui de l'app, et cela se dit
+// (« replie ») : rien ne se perd. La règle, commune avec le Mac : contrats/DOSSIER.md.
 import type { MessageVersMoteur } from '../gen/protocole';
 import { NOMBRES } from '../gen/registre';
 import { EXPORTER } from '../interface/textes/exporter';
@@ -37,7 +38,7 @@ import {
   type SorteRecue,
 } from '../pont/api';
 import { nomDeFichier } from '../pont/noms';
-import { nomDuSecond } from '../pont/partage';
+import { estUnSecond, nomDuSecond } from '../pont/partage';
 import { DOSSIER_OCTETS_MAX, type Coque, type FichierDonne } from './coque';
 
 const EXTENSION = '.atelier';
@@ -47,6 +48,11 @@ const RECENTS_MAX = 12;
 export const SDS_MAX = 1024 * 1024;
 /** Ce que l'interface sait lire d'un sample (principal/dialogues.ts). */
 const SONS = ['wav', 'aif', 'aiff', 'aifc', 'mp3', 'm4a', 'aac', 'flac'] as const;
+/** Ce qu'on laisse au dossier commun pour prendre un morceau, en millisecondes : passé derrière, iOS fige l'app en cinq secondes,
+ * et il faut encore l'écrire dans celui de l'app. */
+export const PATIENCE_POSER = 3500;
+/** Et pour dire ce qu'il contient : l'app qui s'ouvre n'attend pas plus son dernier morceau (feuilles/depart/ouvrir.ts). */
+export const PATIENCE_LISTER = 2000;
 /** Où pont-coque garde le dernier morceau ouvert : c'est lui que l'app rouvre en se lançant. */
 const CLE_DERNIER = 'coque.dernier';
 
@@ -55,6 +61,22 @@ export type Rangement = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 const echec = (raison: Echec['raison'], detail: string): Echec => ({ ok: false, raison, detail });
 const refus = (detail: string): Echec => echec('refuse', detail);
+/** Une montre pour tout un geste : ce qui n'a pas répondu quand elle sonne répond « attend ». */
+function montre(ms: number) {
+  let quand: ReturnType<typeof setTimeout>;
+  const sonne = new Promise<Echec>((ok) => {
+    quand = setTimeout(() => ok(echec('attend', 'the shared folder does not answer')), ms);
+  });
+  return {
+    avant: <T>(quoi: Promise<T>): Promise<T | Echec> => Promise.race([quoi, sonne]),
+    fini: () => clearTimeout(quand),
+  };
+}
+type Montre = ReturnType<typeof montre>;
+async function enMoinsDe<T>(ms: number, faire: (m: Montre) => Promise<T>): Promise<T> {
+  const m = montre(ms);
+  return faire(m).finally(m.fini);
+}
 
 /** Ce qui précède le nom d'un morceau du dossier commun. */
 const COMMUN = 'commun/';
@@ -121,10 +143,13 @@ export function fichiersDeCoque(o: OptionsDeFichiers): FichiersDeCoque {
 
   // ---- Le dossier commun ----
 
-  /** Celui qu'on a choisi, et le nom de cet appareil ; null : aucun. */
-  async function leCommun(): Promise<{ nom: string; appareil: string } | null> {
-    const r = await commun.ou();
-    return r.ok && r.nom !== null ? { nom: r.nom, appareil: r.appareil } : null;
+  /** Ce que cette app a continué : ce qu'elle a remplacé n'est plus une version à part, même si iCloud la met de côté. */
+  const continues = new Set<string>();
+
+  /** Celui qu'on a choisi, et le nom de cet appareil ; null : aucun, ou il n'est plus là. */
+  async function leCommun(m: Montre): Promise<{ nom: string; appareil: string } | null> {
+    const r = await m.avant(commun.ou());
+    return r.ok && r.nom !== null && !r.perdu ? { nom: r.nom, appareil: r.appareil } : null;
   }
   async function libreAuCommun(nom: string, sauf?: string): Promise<Resultat<{ nom: string }>> {
     const la = await commun.lister();
@@ -136,42 +161,73 @@ export function fichiersDeCoque(o: OptionsDeFichiers): FichiersDeCoque {
         return { ok: true, nom: essai };
     }
   }
+  /** iCloud a mis de côté ce que l'on continue ici, et un appareil l'a déjà rangé sous un second nom : c'est là que la suite va,
+   * sans en faire un de plus. Une copie qu'on a voulue (« Kelp 2 ») n'est pas un second : on n'y touche jamais. */
+  async function dejaRange(sien: string, base: string, m: Montre): Promise<string | null> {
+    const la = await m.avant(commun.lister());
+    for (const e of la.ok ? la.entrees : []) {
+      if (!e.la || !estUnSecond(e.nom, sien)) continue;
+      const lu = await m.avant(commun.lire(e.nom));
+      if (lu.ok && lu.marque === base) return e.nom;
+    }
+    return null;
+  }
   /**
    * Écrit un morceau dans le dossier commun. « marque » : celle de ce qu'il remplace ; null : il est neuf, et prend un nom
-   * libre d'après le sien ; sans rien : ce qui s'y trouve. Changé ailleurs depuis : il va à côté, au nom de cet appareil ;
-   * effacé ailleurs : il y revient.
+   * libre d'après le sien ; sans rien : ce qui s'y trouve. Changé ailleurs depuis : il va à côté, au nom de cet appareil, et y
+   * reste ; effacé ailleurs : il y revient. En PATIENCE_POSER en tout, sinon « attend ».
    */
-  async function ecrireAuCommun(
+  function ecrireAuCommun(
+    nom: string,
+    octets: Uint8Array,
+    marque: string | null | undefined,
+  ): Promise<Resultat<FichierEcrit>> {
+    return enMoinsDe(PATIENCE_POSER, (m) => ecrireAvant(m, nom, octets, marque));
+  }
+  async function ecrireAvant(
+    m: Montre,
     nom: string,
     octets: Uint8Array,
     marque: string | null | undefined,
   ): Promise<Resultat<FichierEcrit>> {
     const neuf = marque === null;
+    const sien = nom.slice(0, -EXTENSION.length);
     let [ici, base, separe] = [nom, marque, false];
     if (base === undefined) {
-      const la = await commun.lire(nom);
+      const la = await m.avant(commun.lire(nom));
       if (!la.ok && la.raison !== 'absent') return la;
       base = la.ok ? la.marque : null;
     }
+    const depart = base;
+    if (neuf) {
+      const libre = await m.avant(libreAuCommun(sien));
+      if (!libre.ok) return libre;
+      ici = libre.nom;
+    }
     for (let essai = 0; essai < 50; essai++) {
-      const r = await commun.poser(ici, octets, base);
+      const r = await m.avant(commun.poser(ici, octets, base));
       if (!r.ok) return r;
       if (r.pose === 'absent') {
         base = null;
         continue;
       }
       // Le même contenu y est déjà : quelqu'un a fait ce qu'on allait faire.
-      const la = r.pose === 'fait' ? null : await commun.lire(ici);
-      if (la === null || (la.ok && memes(la.octets, octets))) {
+      const la = r.pose === 'fait' ? null : await m.avant(commun.lire(ici));
+      if (la === null || (!neuf && la.ok && memes(la.octets, octets))) {
         const chemin = `${COMMUN}${ici}`;
+        if (depart !== null) continues.add(depart);
         return { ok: true, chemin, nom: nomDe(chemin), marque: la?.ok === true ? la.marque : r.marque, separe };
       }
-      const sien = nom.slice(0, -EXTENSION.length);
-      const libre = await libreAuCommun(neuf ? sien : nomDuSecond(sien, (await leCommun())?.appareil ?? ''));
+      const range = neuf || separe || depart === null ? null : await dejaRange(sien, depart, m);
+      if (!neuf) separe = true;
+      if (range !== null) {
+        [ici, base] = [range, depart];
+        continue;
+      }
+      const second = neuf ? sien : nomDuSecond(sien, (await leCommun(m))?.appareil ?? '');
+      const libre = await m.avant(libreAuCommun(second));
       if (!libre.ok) return libre;
-      separe = !neuf;
-      ici = libre.nom;
-      base = null;
+      [ici, base] = [libre.nom, null];
     }
     return echec('ecriture', `${nom}: no free name`);
   }
@@ -180,26 +236,36 @@ export function fichiersDeCoque(o: OptionsDeFichiers): FichiersDeCoque {
     const c = await commun.conflits();
     for (const v of c.ok ? c.versions : []) {
       if (!aPlat(v.nom)) continue;
-      const second = nomDuSecond(v.nom.slice(0, -EXTENSION.length), v.appareil);
+      const second = `${nomDuSecond(v.nom.slice(0, -EXTENSION.length), v.appareil)}${EXTENSION}`;
       // Rangée la dernière fois, sans avoir pu le dire au système.
-      const la = await commun.lire(`${second}${EXTENSION}`);
-      const deja = la.ok && la.marque === v.marque;
-      const rangee = deja || (await ecrireAuCommun(`${second}${EXTENSION}`, v.octets, null)).ok;
-      if (rangee) await commun.resoudre(v.nom, v.marque);
+      const deja = async (): Promise<boolean> => {
+        const la = await commun.lire(second);
+        return la.ok && la.marque === v.marque;
+      };
+      // Celle que cette app a continuée depuis n'est pas un autre morceau : sa suite est déjà rangée.
+      if (continues.has(v.marque) || (await deja()) || (await ecrireAuCommun(second, v.octets, null)).ok)
+        await commun.resoudre(v.nom, v.marque);
     }
   }
-  async function ceuxDuCommun(): Promise<Recent[]> {
-    if ((await leCommun()) === null) return [];
-    await rangerLesConflits();
-    const la = await commun.lister();
-    if (!la.ok) return [];
-    return la.entrees
-      .filter((e) => aPlat(e.nom))
-      .map((e): Recent => {
-        const chemin = `${COMMUN}${e.nom}`;
-        const r = { chemin, nom: nomDe(chemin), present: true, modifie: e.modifie };
-        return e.la ? r : { ...r, pasLa: true };
-      });
+  /** Un à la fois : deux listes demandées ensemble rangeraient la même version deux fois. */
+  let rangement: Promise<void> | null = null;
+  function ceuxDuCommun(): Promise<Recent[]> {
+    return enMoinsDe(PATIENCE_LISTER, async (m) => {
+      if ((await leCommun(m)) === null) return [];
+      const range = (rangement ??= rangerLesConflits());
+      // Une version qui tarde à descendre ne cache pas les autres morceaux : la prochaine fois.
+      await enMoinsDe(PATIENCE_LISTER / 2, (moitie) => moitie.avant(range));
+      if (rangement === range) rangement = null;
+      const la = await m.avant(commun.lister());
+      if (!la.ok) return [];
+      return la.entrees
+        .filter((e) => aPlat(e.nom))
+        .map((e): Recent => {
+          const chemin = `${COMMUN}${e.nom}`;
+          const r = { chemin, nom: nomDe(chemin), present: true, modifie: e.modifie };
+          return e.la ? r : { ...r, pasLa: true };
+        });
+    });
   }
 
   function noterLeDernier(chemin: string | null): void {
@@ -250,10 +316,11 @@ export function fichiersDeCoque(o: OptionsDeFichiers): FichiersDeCoque {
         noterLeDernier(ecrit.chemin);
         return ecrit;
       }
-      // Le dossier est parti, ou se refuse : le morceau continue dans celui de l'app.
+      // Le dossier est parti, se refuse ou ne répond pas : le morceau continue dans celui de l'app.
       console.warn(`${ecrit.raison} : ${ecrit.detail}`);
       const libre = await nomLibre(nomDe(chemin), EXTENSION);
-      return libre.ok ? poser(libre.chemin, octets) : libre;
+      const ici = libre.ok ? await poser(libre.chemin, octets) : libre;
+      return ici.ok ? { ...ici, replie: true } : ici;
     }
     const ecrit = await dossier.ecrire(chemin, octets);
     if (!ecrit.ok) return ecrit;
@@ -262,10 +329,8 @@ export function fichiersDeCoque(o: OptionsDeFichiers): FichiersDeCoque {
   }
   /** Un morceau neuf, sous un nom libre : dans le dossier commun s'il y en a un, sinon dans celui de l'app. */
   async function poserUnNeuf(nom: string, octets: Uint8Array): Promise<Resultat<FichierEcrit>> {
-    if ((await leCommun()) !== null) {
-      const la = await libreAuCommun(nom);
-      return poser(`${COMMUN}${la.ok ? la.nom : `${nom}${EXTENSION}`}`, octets, null);
-    }
+    if ((await enMoinsDe(PATIENCE_LISTER, leCommun)) !== null)
+      return poser(`${COMMUN}${nom}${EXTENSION}`, octets, null);
     const libre = await nomLibre(nom, EXTENSION);
     return libre.ok ? poser(libre.chemin, octets) : libre;
   }
@@ -280,8 +345,11 @@ export function fichiersDeCoque(o: OptionsDeFichiers): FichiersDeCoque {
     if (donne.octets[0] !== 0x7b) return echec('lecture', `${donne.nom}: not the content of a song`);
     const nom = bonNom(couper(donne.nom).nom);
     for (const chemin of [`${COMMUN}${nom}${EXTENSION}`, `${nom}${EXTENSION}`]) {
-      if (estCommun(chemin) && (await leCommun()) === null) continue;
-      const la = await (estCommun(chemin) ? commun.lire(nu(chemin)) : dossier.lire(chemin));
+      const la = estCommun(chemin)
+        ? await enMoinsDe(PATIENCE_LISTER, async (m) =>
+            (await leCommun(m)) === null ? echec('absent', nom) : m.avant(commun.lire(nu(chemin))),
+          )
+        : await dossier.lire(chemin);
       if (!la.ok || !memes(la.octets, donne.octets)) continue;
       noterLeDernier(chemin);
       return lire(chemin);
@@ -544,9 +612,7 @@ export function fichiersDeCoque(o: OptionsDeFichiers): FichiersDeCoque {
       if (!estUnMorceau(chemin)) return refus('not a song of the app’s folder');
       if (estCommun(chemin)) {
         const lu = await commun.lire(nu(chemin));
-        if (!lu.ok) return lu;
-        const libre = await libreAuCommun(nomDe(chemin));
-        return libre.ok ? ecrireAuCommun(libre.nom, lu.octets, null) : libre;
+        return lu.ok ? ecrireAuCommun(nu(chemin), lu.octets, null) : lu;
       }
       const lu = await dossier.lire(chemin);
       if (!lu.ok) return lu;
@@ -567,7 +633,10 @@ export function fichiersDeCoque(o: OptionsDeFichiers): FichiersDeCoque {
         ? systeme.partager(nu(chemin), estCommun(chemin))
         : Promise.resolve(refus('not a song of the app’s folder')),
     commun: {
-      ou: async () => (await leCommun())?.nom ?? null,
+      ou: async () => {
+        const r = await commun.ou();
+        return r.ok && r.nom !== null ? { nom: r.nom, perdu: r.perdu } : null;
+      },
       choisir: () => commun.choisir(),
       oublier: () => commun.oublier(),
     },

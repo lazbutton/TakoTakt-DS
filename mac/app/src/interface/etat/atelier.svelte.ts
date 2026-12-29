@@ -811,7 +811,8 @@ export class Atelier {
     if (h === this.h) {
       // Changé pendant que la boîte était ouverte : ce qui est écrit n'est déjà plus le projet.
       this.ecritLa(r, h.projet === ecrit, false);
-      this.annoncer(r.separe === true ? CADRE.annonces.separe(r.nom) : CADRE.annonces.enregistre(r.nom));
+      if (r.replie === true) this.annoncer(CADRE.annonces.replie(r.nom), true);
+      else this.annoncer(r.separe === true ? CADRE.annonces.separe(r.nom) : CADRE.annonces.enregistre(r.nom));
     }
     return true;
   }

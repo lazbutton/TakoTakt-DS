@@ -206,6 +206,7 @@ export function coqueParFil(poster: (texte: string) => void): CoqueParFil {
             ok: true,
             nom: typeof nom === 'string' && nom !== '' ? compose(nom) : null,
             appareil: typeof appareil === 'string' ? appareil : '',
+            perdu: r['perdu'] === true,
           }
         );
       },

@@ -47,11 +47,17 @@ const COURTS = new Map<string, string>([
   [CADRE.annonces.verrous, 'Too many locks'],
   [CADRE.annonces.exportCoupe, 'Export was cut'],
 ]);
+const avantLeNom = (dit: string): string => dit.slice(0, dit.indexOf('“'));
+/** Ce qui n'est pas une erreur, et qu'il faut savoir : un morceau en fait deux (S651). */
+const DEUX = avantLeNom(CADRE.annonces.separe(''));
+export const aSavoir = (texte: string): boolean => texte.startsWith(DEUX);
 /** Celles qui portent un nom : leur fin, ou leur début. */
 const AVEC_UN_NOM: readonly (readonly [string, string])[] = [
   [SIMPLE_DEPART.disparu(''), 'The file is gone'],
   [SIMPLE_DEPART.refuse(''), 'Cannot open it'],
   [CADRE.annonces.exportRate(''), 'No export'],
+  [DEUX, 'Both versions'],
+  [avantLeNom(CADRE.annonces.replie('')), 'Saved here only'],
 ];
 export function enCourt(texte: string): string {
   const court = COURTS.get(texte);

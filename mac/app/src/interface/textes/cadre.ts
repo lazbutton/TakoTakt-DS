@@ -79,6 +79,8 @@ export const CADRE = {
     enregistre: (nom: string) => `“${nom}” is saved`,
     /** Un morceau du dossier que les appareils partagent (S651). */
     separe: (nom: string) => `Changed on two devices, both kept. This one: “${nom}”`,
+    /** Une coque : le dossier partagé ne répond pas, ou n'est plus là ; le morceau continue dans celui de l'app. */
+    replie: (nom: string) => `The shared folder is not answering. Saved on this device: “${nom}”`,
     relu: (nom: string) => `“${nom}” changed on another device`,
     exporte: (fichier: string) => `“${fichier}” is exported`,
     pistesExportees: (dossier: string) => `Tracks exported to “${dossier}”, before the master`,

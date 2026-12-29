@@ -109,6 +109,8 @@ export interface FichierEcrit {
   marque?: string;
   /** Un autre appareil l'avait changé aussi : le sien garde le nom, celui-ci est à côté, au nom de cet appareil. */
   separe?: boolean;
+  /** Une coque : le dossier partagé n'a pas répondu, ou n'est plus là. Le morceau est dans celui de l'app, et y continue. */
+  replie?: true;
 }
 /** Un projet à écrire : son nom, sans extension, et le texte de son fichier. */
 export interface ProjetAEcrire {
@@ -389,8 +391,9 @@ export interface Pont {
      * fois ; ses morceaux sont alors dans la liste avec ceux de l'app, et un morceau neuf y va. Ceux de l'app y restent.
      */
     commun: {
-      /** Son nom ; null : on n'en a pas choisi, ou il n'est plus là. */
-      ou(): Promise<string | null>;
+      /** Son nom ; null : on n'en a pas choisi. « perdu » : il n'est plus là, il faut le choisir de nouveau. */
+      ou(): Promise<{ nom: string; perdu: boolean } | null>;
+      /** Le sélecteur du système. Refermé sans rien choisir (« annule »), celui d'avant reste. */
       choisir(): Promise<Resultat<{ nom: string }>>;
       /** Ne plus s'en servir : ses morceaux y restent, et sortent de la liste. */
       oublier(): Promise<Resultat<object>>;

@@ -9,7 +9,16 @@ import { projetDuStyle } from '../../../feuilles/depart/styles';
 import { ETABLI_SONG as T } from '../../../textes/etabli-song';
 import { briques } from '../../briques.svelte';
 import { court } from '../../lettres';
-import { INCONNUE, nomDuDisque, pochetteDe, prendLaConsole, ranger, type Disque, type Pochette } from './lois';
+import {
+  direLesquels,
+  INCONNUE,
+  nomDuDisque,
+  pochetteDe,
+  prendLaConsole,
+  ranger,
+  type Disque,
+  type Pochette,
+} from './lois';
 
 /** Les cinq départs de NEW : quatre styles, et rien. */
 export const DEPARTS: readonly { readonly nom: string; readonly tempo: number; readonly style: Style | null }[] = [
@@ -40,25 +49,31 @@ export class Etagere {
   private voulu = $state.raw<string | null>(null);
   private tour = 0;
   private enRoute = false;
-  /** Le dossier que les appareils partagent (S651) : son nom ; null : on n'en a pas choisi. */
-  commun = $state.raw<string | null>(null);
+  /** Le dossier que les appareils partagent (S651) : son nom, et s'il n'est plus là ; null : on n'en a pas choisi. */
+  commun = $state.raw<{ readonly nom: string; readonly perdu: boolean } | null>(null);
 
   /** Ce que l'app a de plus qu'un Mac : son dossier. */
   readonly pont = (): NonNullable<typeof window.atelier.morceaux> | null => window.atelier.morceaux ?? null;
 
   private readonly tous = $derived.by((): readonly Disque[] => {
     const la = atelier.fichier?.chemin ?? null;
-    const ouvert: Disque = { chemin: la, nom: nomDuDisque(atelier.titre), ...pochetteDe(atelier.projet) };
+    const ouvert: Disque = {
+      chemin: la,
+      nom: nomDuDisque(atelier.titre),
+      partage: estPartage(la),
+      ...pochetteDe(atelier.projet),
+    };
     const autres = this.fichiers.filter((r) => r.present && r.chemin !== la);
     // Le morceau ouvert est le plus récent, qu'il ait déjà un fichier ou non.
-    return [
+    return direLesquels([
       ouvert,
       ...autres.map((r) => ({
         chemin: r.chemin,
         nom: nomDuDisque(r.nom),
+        partage: estPartage(r.chemin),
         ...(this.lus[cleDe(r)] ?? (r.pasLa === true ? DANS_ICLOUD : INCONNUE)),
       })),
-    ];
+    ]);
   });
   readonly liste = $derived.by((): readonly Disque[] => ranger(this.tous, this.tri));
   readonly rang = $derived.by((): number => {
@@ -84,6 +99,8 @@ export class Etagere {
     const commun = (await this.pont()?.commun.ou()) ?? null;
     const liste = await (this.pont()?.lister() ?? fichiers.recents());
     if (tour !== this.tour) return;
+    // Il a disparu depuis la dernière fois : cela se dit, une fois. Le morceau ouvert, lui, n'a pas bougé.
+    if (commun?.perdu === true && this.commun?.perdu !== true) oups(T.rate.perdu);
     this.commun = commun;
     this.fichiers = liste;
     for (const r of liste) {
@@ -147,7 +164,8 @@ export class Etagere {
       etabli.fermer();
     });
   }
-  /** SHARED : le sélecteur du système, pour le dossier que les appareils partagent. Ses morceaux arrivent dans l'étagère. */
+  /** SHARED, et CHANGE : le sélecteur du système, pour le dossier que les appareils partagent. Ses morceaux arrivent dans
+   * l'étagère ; ceux d'un dossier qu'on quitte y restent. Refermé sans rien choisir, rien ne change. */
   partager(): Promise<void> {
     return this.unSeul(async () => {
       const r = await this.pont()?.commun.choisir();
@@ -246,6 +264,8 @@ export class Etagere {
   }
 }
 
+/** Un morceau du dossier partagé se nomme « commun/… » (pont-coque/fichiers.ts). */
+const estPartage = (chemin: string | null): boolean => chemin?.startsWith('commun/') === true;
 const cleDe = (r: Recent): string => `${r.chemin} ${r.modifie ?? ''}`;
 
 export const etagere = new Etagere();

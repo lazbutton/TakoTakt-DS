@@ -47,7 +47,8 @@ export class CommunDEssai {
 
   servir(d: Record<string, unknown>): Rend {
     const quoi = String(d['quoi']).slice('commun.'.length);
-    if (quoi === 'ou') return { ok: true, nom: this.choisi ? basename(this.dossier) : null, appareil: 'iPhone' };
+    const perdu = this.choisi && !existsSync(this.dossier);
+    if (quoi === 'ou') return { ok: true, nom: this.choisi ? basename(this.dossier) : null, appareil: 'iPhone', perdu };
     if (quoi === 'choisir') {
       this.choisi = true;
       return { ok: true, nom: basename(this.dossier) };
@@ -56,7 +57,7 @@ export class CommunDEssai {
       this.choisi = false;
       return { ok: true };
     }
-    if (!this.choisi) return refus('absent', 'no shared folder');
+    if (!this.choisi || perdu) return refus('absent', 'no shared folder');
     if (quoi === 'conflits') return { ok: true, versions: [] };
     if (quoi === 'resoudre') return { ok: true };
     if (quoi === 'lister') {
