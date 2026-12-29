@@ -38,13 +38,15 @@ await quand('les marges', () => marges().Top > 0 && marges().Bottom > 0);
   const m = marges();
   dire(`debout : page ${innerWidth} × ${innerHeight}, marges haut ${m.Top}, bas ${m.Bottom}`);
   const toile = document.querySelector('#bras canvas');
+  // Le nom du morceau est écrit sous la marge du haut ; sa cible y monte de dix unités, pour faire ses 44 points (cadre.ts).
+  const monte = (q) => (q.nom === 'le morceau' ? 10 : 0);
   const juger = async (ou) => {
     await attendre(700);
     const p = ecran.place;
     const hors = ecran.cibles
       .filter((q) => {
         const [x, y] = [(q.x + p.x0) * p.s, (q.y + p.y0) * p.s];
-        return x < m.Left - 0.5 || x + q.l * p.s > innerWidth - m.Right + 0.5 || y < m.Top - 0.5 || y + q.h * p.s > innerHeight - m.Bottom + 0.5;
+        return x < m.Left - 0.5 || x + q.l * p.s > innerWidth - m.Right + 0.5 || y + monte(q) * p.s < m.Top - 0.5 || y + q.h * p.s > innerHeight - m.Bottom + 0.5;
       })
       .map((q) => q.nom);
     const [haut, bas] = [allumes(toile, 0, 0, innerWidth, m.Top - 1), allumes(toile, 0, innerHeight - m.Bottom + 1, innerWidth, m.Bottom - 1)];
@@ -61,13 +63,13 @@ await quand('les marges', () => marges().Top > 0 && marges().Bottom > 0);
     if (onglet === 'steps' || onglet === 'touch') await photographier(`debout-${onglet}`);
   }
   bras.aller('tracks');
-  for (const feuille of ['type', 'neuf', 'sons', 'effets']) {
+  for (const feuille of ['type', 'neuf', 'sons', 'effets', 'plus', 'song']) {
     bras.ouvrir(feuille);
     await juger(`feuille ${feuille}`);
     if (feuille === 'sons') await photographier('debout-sons');
     bras.fermer();
   }
-  dire(`  huit pages et quatre feuilles : ${fautes === 0 ? 'dans les marges' : `${fautes} hors`}`);
+  dire(`  huit pages et six feuilles : ${fautes === 0 ? 'dans les marges' : `${fautes} hors`}`);
 }
 
 // Couché : le spectacle, l'encoche d'un côté puis de l'autre. Le dessin tient entre les deux, et rien ne passe sous l'encoche.
