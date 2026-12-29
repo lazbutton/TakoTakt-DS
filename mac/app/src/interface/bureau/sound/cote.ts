@@ -1,0 +1,113 @@
+// À droite de SOUND, de haut en bas : le nom du son, les pages de l'étape (les fûts d'un kit), ses réglages, ce qu'on fait
+// d'un effet. Les réglages, leur dessin et la souris sont ceux de ../panneaux/reglage/.
+import { FUTS, NOMBRES } from '../../../gen/registre';
+import { mesuresDeLaBoucle, SYNTHE } from '../../../modele';
+import { estAllume } from '../../etabli/pieces/chaine/loi';
+import { atelier } from '../../etat/atelier.svelte';
+import { futs } from '../../etat/futs.svelte';
+import { BOUCLE } from '../../textes/bureau-boucle';
+import { SOUND as T } from '../../textes/bureau-sound';
+import { attraperIci } from '../boucle/attraper.svelte';
+import { entendreUnFut } from '../compo/entendre';
+import { nomDuFut } from '../compo/kit';
+import { bureau } from '../etat.svelte';
+import type { Contexte, Zone } from '../page';
+import type { Boite } from '../place';
+import { poserLesLignes } from '../panneaux/reglage/ligne';
+import { MARGE } from '../panneaux/reglage/place';
+import { H_NOM, leNom } from '../panneaux/son/panneau';
+import { BLANC, bouton, coupe, couleurDuBras, MOT, mot, mots, type OptionsDeBouton } from '../traits';
+import { bougePar, ceQuIlMene, HAUT, onLie, pointsQuiBougent, reglagesALier } from './bouge';
+import { emplacementDe } from './etapes';
+import { montre, son } from './etat.svelte';
+import { lesGreffons } from './greffons';
+
+/** D'un rang de réglages à l'autre ; une rangée de mots. */
+const [RANG, MOTS] = [46, 26];
+const DEBUT = 12;
+
+export function leCote(b: Boite): readonly Zone[] {
+  const { etape, lesPages, lier } = son;
+  const i = emplacementDe(etape) ?? (etape === 'synthe' ? SYNTHE : null);
+  const zones: Zone[] = [];
+  let y = b.y;
+  const zone = (nom: string, h: number, dessiner: Zone['dessiner']): void => {
+    zones.push({ nom: `sound, ${nom}`, x: b.x, y, l: b.l, h, dessiner });
+    y += h;
+  };
+  if (i === null) zone('le nom', H_NOM, etape === 'boucle' ? leNomDeLaBoucle : leNom);
+  if (etape === 'fut') zone('les fûts', MOTS, lesFuts);
+  else if (lesPages.length > 0) zone('les pages', MOTS, lesPagesDeLEtape);
+  // Sa hauteur ne dépend que de l'étape : tourner un réglage ne déplace rien.
+  zone('les réglages', son.rangs * RANG + 4, lesReglages);
+  if (i !== null && lier === null) zone('l’effet', MOTS + 2, (X, _, h) => lesActes(X, h, i));
+  else if (etape === 'boucle') zone('attraper', 42, (X) => attraperIci(X, MARGE, 0, 124, 42));
+  else if (etape === 'osc' && lesGreffons() !== null && lier === null) zone('un synthé', MOTS + 2, unSynthe);
+  y += 4;
+  if (lier !== null) zone('relier', HAUT, (X, l) => onLie(X, l, lier));
+  else if (etape === 'lfo') zone('ce qu’il mène', b.y + b.h - y, ceQuIlMene);
+  else zone('bougé par', HAUT, bougePar);
+  return zones;
+}
+function lesReglages(X: Contexte): void {
+  const g = son.groupe;
+  const cases = g.lire(montre());
+  if (son.lier !== null) return reglagesALier(X, cases, RANG, son.lier);
+  poserLesLignes(X, MARGE, 0, cases, g, { teinte: couleurDuBras(bureau.place), h: RANG });
+  pointsQuiBougent(X, cases, RANG);
+}
+function leNomDeLaBoucle(X: Contexte, _: number, h: number): void {
+  mot(X.E, 128, h / 2 - 5, BOUCLE.mesures(mesuresDeLaBoucle(atelier.projet, atelier.piste)), { n: BLANC, a: 'c' });
+}
+function lesPagesDeLEtape(X: Contexte, l: number, h: number): void {
+  const { etape, lesPages, page } = son;
+  mots(
+    X,
+    DEBUT,
+    0,
+    h,
+    lesPages.map((nom, k) => [nom, () => son.aller(etape, k), { la: k === page, nom: `page ${k + 1}` }]),
+    { ecart: Math.min(26, 20 + (4 - lesPages.length) * 3), teinte: couleurDuBras(bureau.place), n: MOT },
+  );
+  void l;
+}
+/** Les huit fûts : la grille de COMPO n'est pas là pour en choisir un. Toucher son nom le fait entendre. */
+function lesFuts(X: Contexte, l: number, h: number): void {
+  const w = (l - 2 * MARGE) / NOMBRES.futs;
+  const teinte = couleurDuBras(bureau.place);
+  const piste = montre().pistes[atelier.piste];
+  for (let f = 0; f < NOMBRES.futs; f++) {
+    const o: OptionsDeBouton = { nom: `fût ${FUTS[f]?.[0] ?? f}`, la: f === futs.choisi, teinte, z: 1.2, n: MOT };
+    bouton(X, MARGE + f * w, 0, w, h, coupe(nomDuFut(piste, f), w - 2, 1.2), () => prendreLeFut(f), o);
+  }
+}
+function prendreLeFut(f: number): void {
+  const { croix } = bureau;
+  futs.choisir(f);
+  // Le même réglage, sur l'autre fût.
+  if (croix !== null) bureau.croix = croix.replace(/@\d+$/, `@${f}`);
+  if (atelier.essai === null) entendreUnFut(atelier.piste, f);
+}
+function lesActes(X: Contexte, h: number, i: number): void {
+  const [p, { piste: tranche }] = [montre(), atelier];
+  const siens = lesGreffons()?.actes?.(tranche, i) ?? [];
+  const synthe = i === SYNTHE;
+  mots(
+    X,
+    DEBUT,
+    0,
+    h,
+    [
+      ...siens.map((a) => [a.mot, a.faire, { la: a.la === true, ...(a.fort === true ? { n: BLANC } : {}) }] as const),
+      ...(synthe
+        ? []
+        : ([[estAllume(p, tranche, i) ? T.eteindre : T.allumer, () => son.basculer(i), { nom: 'allumer' }]] as const)),
+      [T.changer, () => son.choisir(synthe ? 'synthe' : 'remplacer'), { nom: 'changer' }],
+      [T.oter, () => son.oter(i), { nom: 'ôter' }],
+    ],
+    siens.length > 0 ? { ecart: 11, z: 1.3 } : { ecart: 20 },
+  );
+}
+function unSynthe(X: Contexte, _: number, h: number): void {
+  mots(X, DEBUT, 0, h, [[T.unSynthe, () => son.choisir('synthe'), { nom: 'un synthé' }]]);
+}

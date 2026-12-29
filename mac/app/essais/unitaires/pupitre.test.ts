@@ -217,6 +217,10 @@ describe('le morceau que lisent les dessins', () => {
     suivre(instant(p, 21.5, { joue: false }), 1.1);
     expect(note('MELODY', secondes(21.5)).age).toBeLessThan(1);
     jouerALaMain(3, 60, 0, 1.1);
+    // Datée juste après l'heure de l'image : elle vient de tomber, son âge n'est pas négatif (le dessin de l'écho y plantait).
+    jouerALaMain(3, 62, 100, 1.104);
+    expect(note('MELODY', secondes(21.5))).toMatchObject({ age: 0, n: 62 });
+    jouerALaMain(3, 62, 0, 1.105);
   });
 
   it('donne les coups de la batterie : le dernier, le prochain', () => {

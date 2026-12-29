@@ -234,6 +234,12 @@ export class Ecran {
           this.salir();
         });
       }),
+      $effect.root(() => {
+        $effect(() => {
+          const { lieu } = this;
+          return untrack(() => lieu.arriver?.());
+        });
+      }),
       battement.inscrire(this.dessinable),
       // La pieuvre de la colonne montre ce que l'app annonce, là où il y a une colonne.
       briques.poser({ id: ICI, ou: 'etabli', tenue: () => this.souris.tient === 'elle' || !this.posees.has('elle') }),

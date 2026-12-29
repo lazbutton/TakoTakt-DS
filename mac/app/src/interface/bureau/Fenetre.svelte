@@ -20,6 +20,9 @@
   import { touches as lesTouches } from './bandes/jouer/touches.svelte';
   import { clavier } from './clavier';
   import { prise } from './rec/prise.svelte';
+  import { mix } from './mix/etat.svelte';
+  import { placeDuVolume } from './mix/reglages';
+  import { sortie } from './feuilles/export/etat.svelte';
   import { commander } from './commandes';
   import { ecriture } from './compo/etat.svelte';
   import { jeu } from './compo/jeu.svelte';
@@ -27,6 +30,8 @@
   import { bureau, LIEUX } from './etat.svelte';
   import Feuilles from './Feuilles.svelte';
   import { chansons, montrerLesMorceaux } from './feuilles/songs/etat.svelte';
+  import { suivreLesTypes } from './sound/comparer';
+  import { son } from './sound/etat.svelte';
   import type { Touches } from './souris';
   import { court } from './traits';
   import { poserUneBande, poserUneFeuille, poserUnLieu, poserUnPanneau } from './trouver.svelte';
@@ -108,7 +113,10 @@
       e.preventDefault();
       return;
     }
-    if (!ecrit(e) && clavier.enfoncer(e)) e.preventDefault();
+    if (ecrit(e) || !clavier.enfoncer(e)) return;
+    e.preventDefault();
+    // Comme un clic : ce qu'elle change se voit, et se touche, sans attendre l'image d'après.
+    ecran.montrer();
   }
   function noter(): void {
     if (!champ || document.activeElement !== champ) return;
@@ -159,8 +167,12 @@
         clavier,
         touches: lesTouches,
         prise,
+        mix,
+        sortie,
+        enPlace: placeDuVolume,
         ecriture,
         futs,
+        son,
         jeu,
         live,
         magasin,
@@ -193,6 +205,11 @@
   $effect(() => annonces.releverLesErreurs());
   $effect(() => annonces.releverLeMoteur());
   $effect(() => annonces.passer());
+  // SOUND regarde le moteur, et garde un réglage choisi.
+  $effect(() => son.regarder());
+  $effect(() => son.garderUnReglage());
+  // Un bras qui change de type oublie son son d'avant.
+  $effect(() => suivreLesTypes());
   // REC suit la lecture.
   $effect(() => prise.suivre());
   // Le vrai champ du nom qu'on écrit : caché, il a le clavier ; la toile montre ce qu'il contient.

@@ -469,7 +469,9 @@ void Atelier::appliquer(Montage& m, const Commande& c, bool a_cote, Dechet* rend
     switch (c.quoi) {
         case Commande::Quoi::reglage: {
             const reg::Reglage* r = reg::trouver(c.id);
-            if (r != nullptr) t.table().poser(ports::de(*r, c.rang), c.valeur, a_cote);
+            // Un effet qu'on vient de ranger n'est pas encore à sa place : ses réglages le trouvent où il est.
+            const auto rang = r != nullptr && r->portee == reg::Portee::effet ? static_cast<std::uint16_t>(t.chaine().rang_present(c.rang)) : c.rang;
+            if (r != nullptr) t.table().poser(ports::de(*r, rang), c.valeur, a_cote);
             break;
         }
         case Commande::Quoi::fil: {
@@ -488,8 +490,9 @@ void Atelier::appliquer(Montage& m, const Commande& c, bool a_cote, Dechet* rend
             break;
         }
         case Commande::Quoi::effet: {
-            t.table().sorte(c.a, c.b);
-            effets::Emplacement& e = t.chaine().emplacement(c.a);
+            const int ici = t.chaine().rang_present(c.a);
+            t.table().sorte(ici, c.b);
+            effets::Emplacement& e = t.chaine().emplacement(ici);
             e.poser(static_cast<Effet*>(c.objet), c.b);
             while (Effet* f = e.retire()) rendre(Dechet::Quoi::effet, f);
             t.reveiller();
@@ -506,7 +509,7 @@ void Atelier::appliquer(Montage& m, const Commande& c, bool a_cote, Dechet* rend
             }
             break;
         case Commande::Quoi::tenir:
-            t.tenir(c.a, *static_cast<const BoutonsTenus*>(c.objet));
+            t.tenir(t.chaine().rang_present(c.a), *static_cast<const BoutonsTenus*>(c.objet));
             rendre(Dechet::Quoi::tenir, c.objet);
             break;
         case Commande::Quoi::plan: rendre(Dechet::Quoi::plan, const_cast<PlanGrille*>(t.brancher(static_cast<const PlanGrille*>(c.objet)))); break;

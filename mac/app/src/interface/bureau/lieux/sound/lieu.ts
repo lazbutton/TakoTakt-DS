@@ -1,0 +1,78 @@
+// SOUND : finir le son d'un bras. De sa ligne, à gauche, il se déroule en chaîne ; l'étape choisie vient en grand, avec ses
+// réglages. `sound` de la maquette (outils/maquettes_bureau/source/sound.js). Tout ce qui fait quelque chose est dans
+// ../../sound/.
+import { atelier } from '../../../etat/atelier.svelte';
+import { poserUnDessin } from '../../dessin';
+import { comparer } from '../../sound/comparer';
+import { leRuban, TITRE, titreDuRuban } from '../../sound/ruban';
+import { leSpectre } from '../../sound/spectre';
+import { dessinDuGroupe } from '../../panneaux/reglage/groupe';
+import { filHorsDElle, laChaine } from '../../sound/chaine';
+import { leChoix, toucheDuChoix } from '../../sound/choix';
+import { leCote } from '../../sound/cote';
+import { montre, son } from '../../sound/etat.svelte';
+import { lesGreffons } from '../../sound/greffons';
+import { debutDuFil, JOUER, placeDeSound, type PlaceDeSound } from '../../sound/place';
+import { bureau } from '../../etat.svelte';
+import type { Lieu, Zone } from '../../page';
+import type { Boite, Place } from '../../place';
+import { poserLeDessin } from '../../panneaux/reglage/dessin';
+import { CLAIR, couleurDuBras, trait } from '../../traits';
+
+const ouTout = (b: Boite, P: Place): PlaceDeSound => placeDeSound(b, P, Math.max(bureau.place - 1, 0));
+
+export const lieu: Lieu = {
+  besoins: () => ({ bras: true, droite: false, bas: JOUER }),
+  bas: () => 'jouer',
+  page: () => `${son.choix ?? ''} ${son.etape} ${son.page}`,
+  zones(b, P) {
+    if (atelier.places.length === 0) return [];
+    const L = ouTout(b, P);
+    const chaine = [laChaine(L), ...filHorsDElle(L)];
+    if (son.choix !== null) return [...chaine, ...leChoix(L.dessous)];
+    const dessin: Zone = {
+      nom: 'le grand dessin',
+      ...L.dessin,
+      air: [4, 0, 4, 0],
+      dessiner(X) {
+        if (son.lier === null) return poserLeDessin(X, 0, 0, L.dessin.z, montre(), son.groupe);
+        // On y cherche un réglage à mener : le dessin se regarde, et ne se tire pas.
+        const d = dessinDuGroupe(son.groupe.lire(montre()), null);
+        if (d !== null)
+          poserUnDessin(X, { ...d.page, ...(d.dessin === undefined ? {} : { sien: d.dessin }) }, 0, 0, L.dessin.z);
+      },
+    };
+    const { ruban: r } = L;
+    const pasAPas: readonly Zone[] = [
+      { nom: 'le titre du ruban', ...r, h: TITRE, air: [0, 0, 4, 0], dessiner: titreDuRuban },
+      { nom: 'le ruban', ...r, y: r.y + TITRE, h: r.h - TITRE, air: [1, 0, 2, 2], dessiner: leRuban },
+    ];
+    return [
+      ...chaine,
+      dessin,
+      ...(son.lier === null ? pasAPas : []),
+      { nom: 'le spectre', ...L.spectre, air: [1, 0, 2, 0], dessiner: leSpectre },
+      ...leCote(L.cote),
+      { nom: 'comparer', ...L.comparer, dessiner: comparer },
+      ...(lesGreffons()?.ailleurs?.(L.ailleurs) ?? []),
+    ];
+  },
+  /** Le départ du fil est dans la colonne des bras. */
+  traverser(X, P) {
+    if (atelier.places.length > 0)
+      trait(X.E, debutDuFil(ouTout(P.milieu, P)), CLAIR, { teinte: couleurDuBras(bureau.place), gras: 1.1 });
+  },
+  touche(e) {
+    if (bureau.saisie !== null) return false;
+    if (son.choix !== null) return toucheDuChoix(e);
+    if (e.key === 'Escape' && son.lier !== null) {
+      son.finirDeLier();
+      return true;
+    }
+    if (e.metaKey || e.ctrlKey || e.altKey) return false;
+    if (e.key === 'ArrowLeft') son.voisine(-1);
+    else if (e.key === 'ArrowRight') son.voisine(1);
+    else return false;
+    return true;
+  },
+};

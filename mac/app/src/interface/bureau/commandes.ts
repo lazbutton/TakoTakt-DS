@@ -1,11 +1,12 @@
 // Ce que le menu de macOS demande à cette fenêtre. Rend faux : à l'app de le faire (../modes/commandes.ts).
 //
-// Ce que la nouvelle fenêtre n'a pas encore s'ouvre tel quel, dans sa feuille d'avant (Feuilles.svelte) : l'import de la DS, l'export, les réglages. Les contrôleurs, eux, ne se montrent pas ici : leur entrée du menu est à la
+// Ce que la nouvelle fenêtre n'a pas encore s'ouvre tel quel, dans sa feuille d'avant (Feuilles.svelte) : l'import de la DS, les réglages. Les contrôleurs, eux, ne se montrent pas ici : leur entrée du menu est à la
 // fenêtre d'avant.
 import { annulation } from '../etabli/defaire';
 import { lieux } from '../etat/lieux.svelte';
-import { exporter, importer } from '../modes/actions';
+import { importer } from '../modes/actions';
 import { bureau, type NomDeLieu } from './etat.svelte';
+import { ouvrirLExport } from './feuilles/export/etat.svelte';
 import { montrerLesMorceaux } from './feuilles/songs/etat.svelte';
 import { quelle } from './quelle.svelte';
 
@@ -38,7 +39,8 @@ export function commander(commande: string): boolean {
       importer();
       return true;
     case 'exporter':
-      exporter();
+      lieux.fermer();
+      ouvrirLExport();
       return true;
     case 'reglages':
       lieux.ouvrirPardessus('reglages', { page: 'son' });

@@ -3,7 +3,7 @@
 import { atelier } from '../../../etat/atelier.svelte';
 import { lieux } from '../../../etat/lieux.svelte';
 import { INCONNUE, nomDuDisque, TIENT } from '../../../etabli/sections/song/lois';
-import { exporter, importer } from '../../../modes/actions';
+import { importer } from '../../../modes/actions';
 import { BUREAU_MORCEAUX as T } from '../../../textes/bureau-morceaux';
 import { poserUnDessin } from '../../dessin';
 import { bureau } from '../../etat.svelte';
@@ -28,6 +28,7 @@ import {
   sous,
   trait,
 } from '../../traits';
+import { ouvrirLExport } from '../export/etat.svelte';
 import { chansons, DEPARTS, type Ligne } from './etat.svelte';
 import { leJour, leMoment } from './loi';
 
@@ -204,7 +205,7 @@ function pied(X: Contexte, _: number, h: number): void {
       [sur ? T.jeterVraiment : T.jeter, jeter, { la: sur, nom: T.jeter }],
       [T.deLaDs, si(importer)],
       [T.dUnFichier, si(() => void chansons.dUnFichier())],
-      [T.exporter, si(exporter)],
+      [T.exporter, si(ouvrirLExport)],
       [T.reglages, si(() => lieux.ouvrirPardessus('reglages', { page: 'son' }))],
     ],
     { ecart: 24, z: 1.8 },

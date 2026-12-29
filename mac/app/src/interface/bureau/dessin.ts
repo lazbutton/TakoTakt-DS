@@ -1,5 +1,7 @@
 // Un dessin du Pupitre posé quelque part : tel quel, à la taille qu'on veut. Il bouge avec la lecture : sa zone se refait à
 // chaque image tant qu'elle tourne. C'est le dessin du haut de l'iPhone (../bras/ecran.svelte.ts), n'importe où.
+import { untrack } from 'svelte';
+
 import type { DessinDuHaut } from '../bras/page';
 import { atelier } from '../etat/atelier.svelte';
 import { battement } from '../etabli/battement.svelte';
@@ -19,11 +21,15 @@ export const ICI = 'bureau';
 export interface OptionsDeDessin {
   /** Un dessin dépasse un peu de sa dalle : le nom d'un bras du bout, quand elle en tient sept ou huit. En unités. */
   readonly bord?: number;
-  /** Sans aucun de ses mots. */
+  /** Sans aucun de ses mots. Pas avec un dessin « sien » : ceux d'epure.ts posent les leurs. */
   readonly muet?: boolean;
   /** Ce qui s'annonce passe devant lui. */
   readonly annonces?: boolean;
+  /** Il ne suit pas la lecture : une image, qui ne se refait pas. */
+  readonly fige?: boolean;
 }
+/** L'instant d'un dessin figé, en secondes : celui où tous montrent quelque chose. */
+const FIGE = 8.2;
 
 /** Son coin en (x, y), « z » unités par point de dalle : il en fait 128 × 64. */
 export function poserUnDessin(
@@ -32,12 +38,12 @@ export function poserUnDessin(
   x: number,
   y: number,
   z: number,
-  { bord = 4, muet = false, annonces = false }: OptionsDeDessin = {},
+  { bord = 4, muet = false, annonces = false, fige = false }: OptionsDeDessin = {},
 ): void {
   // Lu avant tout le reste : ce qui commence à passer salit la zone, et tout ce qui est ici suit l'image.
   if (annonces) void briques.passage;
-  void X.pas;
-  const s = (annonces ? lAnnonce() : null) ?? (page === null ? null : leSujet(page));
+  if (!fige) void X.pas;
+  const s = fige ? leSujetFige(page) : ((annonces ? lAnnonce() : null) ?? (page === null ? null : leSujet(page)));
   if (s === null) return;
   const T = X.E.vueDeDessin({ z, x, y, coupe: [x - bord, y, 128 * z + 2 * bord, 64 * z] });
   T.sansTexte = muet;
@@ -82,6 +88,12 @@ function lAnnonce(): (Sujet & Pick<DessinDuHaut, 'sien'>) | null {
     tranche: atelier.piste,
     etat: { v: [0, 0, 0, 0], ...passe.etat, actif: -1 },
   };
+}
+function leSujetFige(page: DessinDuHaut | null): ReturnType<typeof leSujet> {
+  if (page === null) return null;
+  const s = untrack(() => leSujet(page));
+  // Rien n'a encore battu : elle se refera quand ce sera fait.
+  return s === null ? leSujet(page) : { ...s, t: FIGE, v: 1 };
 }
 function leSujet(page: DessinDuHaut): (Sujet & Pick<DessinDuHaut, 'sien'>) | null {
   const d = battement.direct;

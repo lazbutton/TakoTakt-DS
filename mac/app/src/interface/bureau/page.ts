@@ -78,6 +78,9 @@ export interface Lieu extends Panneau {
   /** Le nom de son panneau de droite, de ce qu'on y joue en bas. */
   droite?(): string | null;
   bas?(): string | null;
+  /** Il vient de se montrer ; rend de quoi le quitter. C'est là qu'on demande au moteur ce qu'il ne calcule que pour un écran
+   * qui le regarde (atelier.regards). */
+  arriver?(): () => void;
   /** Ce qu'il montre en ce moment : un autre nom, et l'écran passe de l'un à l'autre en fondu. */
   page?(): string;
   /** Ce qui passe d'une zone à l'autre (le fil de SOUND) : tracé dans les unités de la fenêtre, sous chaque zone, qui n'en

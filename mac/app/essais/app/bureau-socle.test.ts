@@ -33,7 +33,9 @@ describe('la barre et les bras', () => {
     expect(await b.hors()).toEqual([]);
     expect(await b.petites()).toEqual([]);
     // Un lieu pas fait est éteint, et ne se touche pas.
-    expect((await noms(b)).filter((n) => /^(COMPO|SOUND|MIX|LIVE|REC)$/.test(n))).toEqual(['COMPO', 'REC']);
+    const faits = [...(await b.app.page<string[]>(`['compo', 'sound', 'mix', 'live'].filter((l) => ${ICI}.bureau.estFait(l)).map((l) => l.toUpperCase())`)), 'REC']; // prettier-ignore
+    expect(faits).toContain('MIX');
+    expect((await noms(b)).filter((n) => /^(COMPO|SOUND|MIX|LIVE|REC)$/.test(n))).toEqual(faits);
     // La fenêtre se prend entre les cibles, jamais dessus.
     const [prises, cibles] = [
       await b.app.page<{ x: number; l: number }[]>(`${ICI}.ecran.prises`),
@@ -274,6 +276,7 @@ describe('les morceaux de la DS', () => {
 describe('des gestes au hasard', () => {
   it('vingt mille, sans erreur', async () => {
     const b = await ouvrirLeBureau('bureau-hasard');
+    await b.app.page('void (window.peutPartir = true)');
     const graine = Number(process.env['BUREAU_GRAINE'] ?? 1);
     for (let i = 0; i < 4; i++) {
       const r = await b.app.page<Bilan>(hasard(graine + i, 5000)); // prettier-ignore

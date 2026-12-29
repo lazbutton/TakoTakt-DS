@@ -16,7 +16,8 @@ import { bureau } from '../../etat.svelte';
 import { nomme, remise, type Groupe, type Montre } from './groupe';
 
 /** En unités : la course entière d'un nombre, et un choix de plus, sur sa ligne. */
-const [COURSE, CRAN] = [90, 14];
+export const COURSE = 90;
+const CRAN = 14;
 /** Sur son dessin, on cherche : le même chemin mène moins loin. */
 export const SUR_LE_DESSIN = 0.6;
 

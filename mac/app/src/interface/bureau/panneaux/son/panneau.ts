@@ -10,6 +10,7 @@ import { bureau } from '../../etat.svelte';
 import type { Contexte, Panneau, Zone } from '../../page';
 import { BLANC, chevron, chevronBas, CLAIR, coupe, couleurDuBras, court, mot } from '../../traits';
 import { touche } from '../../harmonie/cote.svelte';
+import { lesEffets } from '../../sound/enLigne';
 import { feuilleNommee } from '../../trouver.svelte';
 import { poserLeDessin } from '../reglage/dessin';
 import type { Groupe } from '../reglage/groupe';
@@ -19,7 +20,8 @@ import { lesHuitDuFut, lesHuitDuSon } from './huit';
 
 /** De haut en bas, en unités : le dessin, le nom, les deux rangs. */
 const [NOM, LIGNES] = [SOUS, SOUS + 34];
-const H_NOM = 30;
+const APRES = LIGNES + 2 * RANG;
+export const H_NOM = 30;
 
 /** Ce qu'on montre : le son qu'on essaie, sinon le morceau. */
 const montre = () => atelier.essai ?? atelier.projet;
@@ -41,6 +43,7 @@ export const panneau: Panneau = {
       zone('le dessin', 0, NOM, leDessin),
       zone('le nom', NOM, LIGNES - NOM, leNom),
       zone('les huit', LIGNES, 2 * RANG, lesHuit),
+      ...lesEffets({ ...b, y: b.y + APRES, h: b.h - APRES }),
     ];
   },
 };
@@ -55,7 +58,7 @@ function lesHuit(X: Contexte): void {
 }
 
 /** ‹ le son › : celui d'à côté dans sa famille ; son nom ouvre la banque. */
-function leNom(X: Contexte): void {
+export function leNom(X: Contexte): void {
   const { E } = X;
   const m = H_NOM / 2;
   const s = coupe(court(nomCourt(montre(), atelier.piste), 20), 150, 2);

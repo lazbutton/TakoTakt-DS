@@ -16,7 +16,8 @@ export interface Bilan {
 export const hasard = (graine: number, combien: number, dans: string | null = null): string => `(async () => {
   const { ecran, atelier, bureau, clavier, ecriture, magasin, poserUnLieu, poserUnPanneau, poserUneBande } = ${ICI};
   let g = ${graine} * 7919 + 13, t = 0;
-  const al = () => (g = (g * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  // Mulberry32 : l'ancien tirage, trop grand pour un nombre de JavaScript, se répétait au bout de dix mille.
+  const al = () => { g = (g + 0x6d2b79f5) | 0; let t = Math.imul(g ^ (g >>> 15), 1 | g); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const erreurs = [], dehors = new Set(), vues = new Set();
   const dire = console.error;
   console.error = (...x) => { erreurs.push(x.map((y) => y?.stack ?? String(y)).join(' ').slice(0, 400)); };
@@ -29,7 +30,7 @@ export const hasard = (graine: number, combien: number, dans: string | null = nu
     X.cible(l / 2, 0, l / 2, h / 2, { nom: nom + ' jouée', tenir: (f) => { const n = 60; atelier.jeu.jouer(atelier.piste, n, f); return () => atelier.jeu.relacher(n); } });
     X.cible(0, h / 2, l, h / 2, { nom: nom + ' tirée', molette: true, valeur: () => atelier.valeur({ tranche: atelier.piste, rang: 0, id: 'tranche.pano' }), glisser: (d, v, q) => { bureau.croix = nom; atelier.regler({ tranche: atelier.piste, rang: 0, id: 'tranche.pano' }, Math.round(Math.min(Math.max(v + d, -100), 100)), q.numero); } });
   } });
-  poserUnLieu('sound', { besoins: () => ({ bras: true, droite: true, bas: 46 }), droite: () => 'essai', bas: () => 'essai', zones: (b) => [zone('le son', b)] });
+  if (!bureau.estFait('sound')) poserUnLieu('sound', { besoins: () => ({ bras: true, droite: true, bas: 46 }), droite: () => 'essai', bas: () => 'essai', zones: (b) => [zone('le son', b)] });
   poserUnLieu('live', { besoins: () => ({ bras: false, droite: false, bas: 0 }), zones: (b) => [zone('la scène', b)] });
   poserUnPanneau('essai', { zones: (b) => [zone('le panneau', b)] });
   poserUneBande('essai', { zones: (b) => [zone('la bande', b)] });
@@ -37,6 +38,9 @@ export const hasard = (graine: number, combien: number, dans: string | null = nu
   const { l, h } = ecran.mesure;
   let n = 0;
   for (; n < ${combien} && erreurs.length === 0; n++) {
+    // On reste sur son morceau : la feuille des morceaux en ouvrirait un autre, que défaire ne rendrait pas. L'essai du socle
+    // seul y va (« peutPartir »).
+    if (window.peutPartir !== true && bureau.feuille === 'songs') bureau.fermer();
     ecran.image();
     t += 40 + al() * 500;
     const C = ecran.cibles, { L, H } = ecran.place;

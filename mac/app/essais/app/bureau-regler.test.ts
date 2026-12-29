@@ -260,8 +260,9 @@ describe('un kit', () => {
 /** Des gestes au hasard sur le panneau seul, bras et fûts compris ; après chacun, l'écran se refait. */
 const hasard = (combien: number): string => `(async () => {
   const { ecran, atelier, bureau } = ${ICI}, erreurs = [], croix = new Set();
-  let g = 6020, t = 2e7;
-  const al = () => (g = (g * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  let g = ${Number(process.env['BUREAU_GRAINE'] ?? 6020)}, t = 2e7;
+  // Mulberry32 : l'ancien tirage, trop grand pour un nombre de JavaScript, se répétait au bout de dix mille.
+  const al = () => { g = (g + 0x6d2b79f5) | 0; let t = Math.imul(g ^ (g >>> 15), 1 | g); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const dire = console.error;
   console.error = (...x) => { erreurs.push(x.map((y) => y?.stack ?? String(y)).join(' ').slice(0, 400)); };
   const entendre = (e) => erreurs.push(String(e.reason?.stack ?? e.message));

@@ -214,6 +214,7 @@ private:
     const voix::osc::SonDePisteTenu* son_ = nullptr;
     ReglagesFil fils_[FILS];
     modulation::Menes menes_;               // les réglages de la piste menés par la grille
+    int menes_ou_[PlanGrille::CIBLES_MAX] = {};     // où est chaque cible du plan : un effet qu'on range n'est pas encore à sa place
     bool menee_[PlanGrille::CIBLES_MAX] = {};       // cette cible du plan est bien là : son effet est dans son emplacement
     bool grille_neuve_ = false;             // le plan, ou un effet qu'il vise, a changé depuis le dernier lot
 
