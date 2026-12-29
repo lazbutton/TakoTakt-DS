@@ -12,6 +12,7 @@
 //
 // afterEach(toutFermerLesCoques), et « node outils/construire.mjs » avant : une page pas reconstruite essaie l'ancienne.
 import { ecrireProjet, type Adresse, type Projet } from '../../src/modele';
+import { TIRAGE } from '../tirage';
 import { ouvrirCoque, PAGE_DE_L_ETABLI, type CoqueDEssai } from './coque-essai';
 import { laDemoReprise, s } from './parcours';
 
@@ -44,6 +45,10 @@ export interface OptionsDesBras {
   fichiers?: Readonly<Record<string, Uint8Array | string>>;
   /** Pixels par point : 3 sur un iPhone. */
   finesse?: number;
+  /** Un iPhone neuf : aucun morceau. */
+  neuf?: boolean;
+  /** L'app relancée, sur le dossier et le rangement de celle-ci, qu'on vient de tuer. */
+  reprendre?: CoqueDEssai;
 }
 export interface BrasOuverts extends CoqueDEssai {
   cibles(): Promise<CibleVue[]>;
@@ -72,7 +77,11 @@ export async function ouvrirLesBras(
   options: OptionsDesBras = {},
 ): Promise<BrasOuverts> {
   const c = await ouvrirCoque(nom, {
-    fichiers: { 'Demo.atelier': ecrireProjet(options.projet ?? laDemoReprise()), ...options.fichiers },
+    fichiers:
+      options.neuf === true || options.reprendre !== undefined
+        ? {}
+        : { 'Demo.atelier': ecrireProjet(options.projet ?? laDemoReprise()), ...options.fichiers },
+    ...(options.reprendre === undefined ? {} : { reprendre: options.reprendre }),
     taille: [iphone.l, iphone.h],
     page: PAGE_DE_L_ETABLI,
     suite: '?calme&iphone',
@@ -174,13 +183,12 @@ export const hasard = (
   enRec = false,
 ): string => `(async () => {
   const { ecran, atelier, bras, magasin, rec } = ${ETAT};
-  let g = ${graine} * 7919 + 13;
-  const al = () => (g = (g * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const al = (${TIRAGE})(${graine} * 7919 + 13);
   const dehors = new Set(), vues = new Set(), erreurs = [];
   const dire = console.error;
-  console.error = (...x) => { erreurs.push(x.map((y) => y?.stack ?? String(y)).join(' ').slice(0, 400)); };
+  console.error = (...x) => { erreurs.push(x.map((y) => y?.stack ?? String(y)).join(' ').slice(0, 1600)); };
   addEventListener('error', (e) => erreurs.push(String(e.message)));
-  addEventListener('unhandledrejection', (e) => erreurs.push(String(e.reason?.stack ?? e.reason).slice(0, 400)));
+  addEventListener('unhandledrejection', (e) => erreurs.push(String(e.reason?.stack ?? e.reason).slice(0, 1600)));
   const attentes = [];
   Object.assign(ecran.doigts.autour, { attendre: (f) => attentes.push(f) - 1, renoncer: (i) => { attentes[i] = null; } });
   let n = 0;

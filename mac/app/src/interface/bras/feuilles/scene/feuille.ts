@@ -1,6 +1,7 @@
 // Une scène, en grand : ce qu'elle dit de chaque bras. Sous chacun, ses quatre lettres et OFF : on touche celle qu'il y
-// joue. Son nom, entre celles d'avant et d'après ; sa longueur : un toucher donne 4, 8, 16, 32 mesures, glisser la règle
-// d'une en une. Dessous : KEEP y écrit ce qu'on entend, COPY la double, REMOVE l'ôte. Tout s'écrit au morceau et se défait.
+// joue. Son nom, entre celles d'avant et d'après : le toucher ouvre le clavier. Puis sa place dans le morceau, sa longueur
+// (un toucher donne 4, 8, 16, 32 mesures, glisser la règle d'une en une), son énergie, et quand part une scène qu'on lance,
+// qui est au morceau entier. Dessous : KEEP y écrit ce qu'on entend, COPY la double, REMOVE l'ôte. Tout s'écrit au morceau et se défait.
 import { VARIATIONS_PAR_PISTE } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { peutGarder } from '../../../modes/zones/scenes/gestes';
@@ -8,43 +9,45 @@ import { nomsDesScenes } from '../../../pupitre/morceau';
 import { pageDeLOrdre } from '../../../pupitre/pages';
 import { PAS } from '../../../textes/bras-pas';
 import { SCENES as T } from '../../../textes/bras-scenes';
+import { SONG } from '../../../textes/bras-song';
 import { bras } from '../../etat.svelte';
+import { nommer } from '../../morceau/clavier';
 import type { Contexte, Page } from '../../page';
+import { DOIGT } from '../../place';
 import { estEcrite } from '../../pas/ecrite';
-import {
-  allonger,
-  aRetenir,
-  copier,
-  ecrite,
-  ecrireLaCase,
-  garder,
-  mesures,
-  oter,
-  plein,
-  reglerLesMesures,
-  sOte,
-} from '../../scenes/ecrire.svelte';
+import { aRetenir, copier, ecrite, ecrireLaCase, garder, oter, plein, sOte } from '../../scenes/ecrire.svelte';
 import { ditDe, type Dit } from '../../scenes/jeu.svelte';
-import { BLANC, chevron, CLAIR, coupe, couleurDuBras, ETEINT, FAIBLE, largeurMot, lib, mot, sous } from '../../traits';
+import { BLANC, chevron, CLAIR, coupe, couleurDuBras, ETEINT, FAIBLE, lib, mot, sous } from '../../traits';
+import { surLaDalle } from '../../pas/doigt';
+import { mener } from '../../pas/mener';
+import { actesDeLaCase, casesDeLaScene, meneur } from '../../scenes/cases';
+import { dessinerUneCase, LARGEUR } from '../../sound/case';
+import { sound } from '../../sound/etat.svelte';
+import { enHaut } from '../../sound/haut';
 import { rangeeDActes } from '../type/types';
 
-const [TETE, RANGEE, BAS] = [30, 30, 30];
+const [TETE, CASES, RANGEE, BAS] = [30, 38, 30, 30];
 /** Les colonnes du rail, juste au-dessus : la lettre d'un bras est sous son nom. */
 const [MARGE, L] = [4, 31];
+const NOMS = SONG.noms;
 const RANGS = VARIATIONS_PAR_PISTE + 1;
 
 export const feuille: Page = {
-  besoins: () => ({ page: TETE + RANGS * RANGEE + BAS, bande: 0, rail: true }),
+  besoins: () => ({ page: TETE + CASES + RANGS * RANGEE + BAS, bande: 0, rail: true }),
   dessiner(X, y, h) {
     const k = ecrite.scene;
-    const r = Math.min((h - TETE - BAS) / RANGS, 34);
+    // Au plus petit iPhone, ce sont les cases qui cèdent : les lettres gardent leurs 44 points.
+    const haut = TETE + Math.max(Math.min(CASES, h - TETE - BAS - RANGS * RANGEE), DOIGT / X.E.s);
+    const r = Math.min((h - haut - BAS) / RANGS, 34);
     tete(X, y, k);
-    for (const [i, t] of atelier.places.entries()) colonne(X, y + TETE, r, k, i, t);
+    for (const [i, m] of casesDeLaScene(atelier.projet, k).entries())
+      dessinerUneCase(X, 4 + i * LARGEUR, y + TETE, haut - TETE, m, sound.lieu, BLANCHE, actesDeLaCase(m));
+    for (const [i, t] of atelier.places.entries()) colonne(X, y + haut, r, k, i, t);
     const g = T.actes;
     rangeeDActes(
       X,
-      y + TETE + RANGS * r,
-      h - TETE - RANGS * r,
+      y + haut + RANGS * r,
+      h - haut - RANGS * r,
       [
         { mot: g.fini, faire: () => bras.fermer() },
         { mot: g.garder, faire: peutGarder() && aRetenir(k) ? () => garder(k) : null },
@@ -54,16 +57,18 @@ export const feuille: Page = {
       null,
     );
   },
-  dessin: () => pageDeLOrdre(ecrite.scene, 3),
-  surLeDessin: () => ({ nom: 'dessin', ...longueur(ecrite.scene) }),
+  /** Les pierres du gué, une par scène ; l'énergie et le départ se voient sur la roue. */
+  dessin() {
+    const m = casesDeLaScene(atelier.projet, ecrite.scene).find((x) => x.id === bras.croix);
+    return m === undefined ? pageDeLOrdre(ecrite.scene, -1) : enHaut(m.dessin);
+  },
+  surLeDessin: () =>
+    surLaDalle(() => {
+      const id = bras.croix ?? 'scene.cycle';
+      return { glisser: (traversees, numero) => mener(meneur, numero, id, traversees) };
+    }),
 };
-
-const longueur = (
-  k: number,
-): { valeur: () => number; glisser: (d: number, v0: number, g: { numero: number }) => void } => ({
-  valeur: () => mesures(k),
-  glisser: (d, v0, g) => reglerLesMesures(k, v0 + d / 4, g.numero),
-});
+const BLANCHE = [1, 1, 1] as const;
 
 function tete(X: Contexte, y: number, k: number): void {
   const { E } = X;
@@ -85,12 +90,10 @@ function tete(X: Contexte, y: number, k: number): void {
       });
   }
   mot(E, 80, m - 5, nom, { n: BLANC, a: 'c' });
-  const n = String(mesures(k));
-  const dit = T.mesures(mesures(k)).replace(n, '').trim();
-  const w = largeurMot(dit, 1.3);
-  lib(E, 250, m - 2, dit, { n: FAIBLE, a: 'd', z: 1.3 });
-  mot(E, 246 - w, m - 5, n, { n: CLAIR, a: 'd' });
-  X.cible(176, y, 80, TETE, { nom: 'mesures', faire: () => allonger(k), ...longueur(k) });
+  X.cible(34, y, 100, TETE, {
+    nom: 'nommer la scène',
+    faire: () => nommer(NOMS.scene, atelier.projet.morceau.scenes[k]?.nom || nom, { quoi: 'scene', rang: k }),
+  });
 }
 
 function colonne(X: Contexte, y: number, r: number, k: number, i: number, t: number): void {

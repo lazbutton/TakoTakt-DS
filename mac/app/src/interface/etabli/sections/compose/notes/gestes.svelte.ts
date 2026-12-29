@@ -21,6 +21,7 @@ import { futs } from '../../../../etat/futs.svelte';
 import * as un from '../../../../modes/zones/grille/lois/gestes';
 import type { Geste } from '../../../ecrans/doigt';
 import { caseEn, type Mesures } from '../../../ecrans/grille';
+import { jouee } from '../../../../bras/pas/jouee';
 import { enAttente, type EnAttente } from '../attente.svelte';
 import {
   etendueDe,
@@ -36,6 +37,8 @@ import {
   type Page,
   type Vue,
 } from './lignes';
+
+import { detourner, placeDe, tourner } from './tour';
 
 /** Tenir une note aussi longtemps la choisit, en millisecondes. */
 export const TENIR = 420;
@@ -53,6 +56,8 @@ interface Prise {
   readonly avant: Motif;
   /** Ce que l'app proposait déjà : on retouche la proposition, le morceau reste comme il est. */
   readonly proposee: Operation | null;
+  /** La variation d'où partait la phrase : elle ne change pas sous le doigt. */
+  readonly variation: number;
 }
 
 /** La phrase d'une mélodie, note par note : ce qui change ailleurs (sa chance, sa force) n'y est pas. */
@@ -91,16 +96,27 @@ export class LaGrille {
     private readonly a: Atelier,
     private readonly l: Pick<Lecture, 'position' | 'joue'>,
     private readonly attente: EnAttente,
+    /** Celle que joue cette piste, de 0 à 3 : la grille montre la phrase qui en part. */
+    private readonly joueeDe: (tranche: number) => number = () => 0,
   ) {}
 
   // --- Ce qu'elle montre ------------------------------------------------------------------------------------
 
+  readonly variation = $derived.by((): number => this.prise?.variation ?? this.joueeDe(this.a.piste));
+  private enPhrase(p: Projet): Projet {
+    return tourner(p, this.a.piste, this.variation);
+  }
+  private detourner(o: Operation): Operation {
+    return detourner(o, this.a.piste, this.variation);
+  }
+  /** Le morceau tel qu'il est écrit, la piste lue comme elle se joue : sur lui se calcule ce qu'on propose. */
+  readonly phrase = $derived.by((): Projet => this.enPhrase(this.a.projet));
   /** Le morceau, ou ce que l'app en propose. */
-  readonly projet = $derived.by((): Projet => this.a.essai ?? this.a.projet);
+  readonly projet = $derived.by((): Projet => this.enPhrase(this.a.essai ?? this.a.projet));
   readonly presente = $derived.by(() => this.projet.pistes[this.a.piste] !== undefined);
   /** Ce que l'app glisse d'elle-même ; rien tant qu'on écoute autre chose. */
   readonly suggestion = $derived.by(() =>
-    this.a.essai === null ? oreille.suggestion(this.a.projet, this.a.piste) : null,
+    this.a.essai === null ? oreille.suggestion(this.phrase, this.a.piste) : null,
   );
   /** Les notes de la suggestion qui se voient sur ce motif : une réponse le double, elles sont plus loin. */
   readonly pointilles = $derived.by(() => {
@@ -108,7 +124,7 @@ export class LaGrille {
     return s === null || s.longueur > this.ecrite.longueur ? [] : s.notes;
   });
   /** Le motif tel qu'il est écrit, sans ce qu'on en propose. */
-  private readonly ecrite = $derived.by(() => new GrilleDeNotes(this.a.projet, this.a.piste, null));
+  private readonly ecrite = $derived.by(() => new GrilleDeNotes(this.phrase, this.a.piste, null));
 
   private readonly naturelle = $derived.by((): Etendue | null =>
     etendueDe(
@@ -178,6 +194,10 @@ export class LaGrille {
     const k = g.pas.findIndex((p, i) => i < g.longueur && g.actif(p));
     return k < 0 ? null : k;
   });
+  /** Sa place dans la piste : c'est là que se règlent sa chance, son avance. */
+  readonly place = $derived.by((): number | null =>
+    this.reglee === null ? null : placeDe(this.reglee, this.variation),
+  );
   choisir(rang: number | null): void {
     this.choisie = rang === null ? null : { tranche: this.a.piste, rang };
   }
@@ -223,12 +243,12 @@ export class LaGrille {
     const [une] = this.pointilles;
     if (s.longueur > this.ecrite.longueur) this.proposer(s);
     else if (une !== undefined && this.voirLesPointilles().length === 0) this.montrer(this.pageDuPas(une.pas));
-    else this.a.faire(s.operation, nouveauGeste());
+    else this.a.faire(this.detourner(s.operation), nouveauGeste());
   }
-  /** Fait entendre une proposition, et va à la page où elle commence s'il n'y en a rien sur celle-ci. */
+  /** Fait entendre une proposition, comptée dans la phrase, et va à la page où elle commence s'il n'y en a rien sur celle-ci. */
   proposer(x: { readonly tranche: number; readonly operation: Operation }): void {
     this.lacher();
-    this.attente.entendre(x);
+    this.attente.entendre({ tranche: x.tranche, operation: detourner(x.operation, x.tranche, this.variation) });
     if (!this.attente.la || this.pasLu >= 0) return;
     const { premier, pas } = this.page;
     const { grille: g } = this;
@@ -267,17 +287,19 @@ export class LaGrille {
     const apres = f(p.avant);
     if (p.proposee === null) {
       const o = versCela(p.grille.tranche, this.grille.pas, apres);
-      if (o !== null) this.a.faire(o, p.geste);
+      if (o !== null) this.a.faire(this.detourner(o), p.geste);
       return;
     }
     const o = versCela(p.grille.tranche, p.avant, apres);
-    const operation: Operation = o === null ? p.proposee : { op: 'ensemble', nom: 'pas', operations: [p.proposee, o] };
+    const operation: Operation =
+      o === null ? p.proposee : { op: 'ensemble', nom: 'pas', operations: [p.proposee, this.detourner(o)] };
     this.attente.entendre({ tranche: p.grille.tranche, operation });
   }
   private commencer(): Prise {
     const { grille, page } = this;
     const proposee = this.attente.la ? (this.attente.ici?.operation ?? null) : null;
-    const p = { geste: nouveauGeste(), grille, page, avant: grille.pas, proposee };
+    const { variation } = this;
+    const p = { geste: nouveauGeste(), grille, page, avant: grille.pas, proposee, variation };
     this.prise = p;
     return p;
   }
@@ -451,4 +473,4 @@ export class LaGrille {
   }
 }
 
-export const laGrille = new LaGrille(atelier, lecture, enAttente);
+export const laGrille = new LaGrille(atelier, lecture, enAttente, jouee);

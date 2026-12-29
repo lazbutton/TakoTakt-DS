@@ -537,6 +537,7 @@ void Moteur::attraper(const msg::Attraper& a) {
     const live::Filet* filet = atelier_.filet();
     boucle_.emplace(filet != nullptr ? filet->attraper(a.mesures) : live::Attrapee{}, a.jeton);
     serveur_.envoyer(boucle_->annonce());
+    if (const auto mesure = boucle_->mesure()) serveur_.envoyer(*mesure);
 }
 
 // Seulement quand l'app a lu ce qui précède, et assez tôt pour qu'elle l'ait lu avant la télémétrie qui vient : celle-ci ne

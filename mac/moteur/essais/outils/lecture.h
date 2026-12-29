@@ -25,6 +25,17 @@ inline std::vector<std::uint8_t> octets_de(const std::string& chemin) {
     return {std::istreambuf_iterator<char>(f), {}};
 }
 
+// Un fichier du dépôt dont l'essai va changer des octets. Illisible ou trop court (un dossier que macOS ne laisse plus lire,
+// le 29 décembre 2026), l'essai échoue et le dit ; il finit sur des zéros, au lieu d'écrire dans rien et d'arrêter la passe.
+inline std::vector<std::uint8_t> octets_a_changer(const std::string& chemin, std::size_t au_moins = 1000) {
+    std::vector<std::uint8_t> o = octets_de(chemin);
+    if (o.size() < au_moins) {
+        echec(__FILE__, __LINE__, chemin + " : illisible, ou trop court");
+        o.resize(au_moins);
+    }
+    return o;
+}
+
 // Un dossier à cet essai, sous build/ à côté du programme des essais ; vidé et retiré à la fin.
 struct Dossier {
     std::string chemin;

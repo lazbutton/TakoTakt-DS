@@ -84,7 +84,7 @@ describe('la vie d’une app', () => {
     expect(await f.valeur(auMorceau('morceau.tempo'))).toBe(131);
   });
 
-  it('derrière, LOOP tourne sans la page ; devant, elle le reprend, et la musique ne s’est pas arrêtée', async () => {
+  it('derrière, LOOP tourne sans la page ; devant aussi, et la musique ne s’est pas arrêtée', async () => {
     const e = await ouvrirEtabli('vie-loop', TAILLES.iphone, { projet: enScenes(4) });
     await e.section('compose');
     // Sur un téléphone, COMPOSE s'ouvre sur sa grille : LOOP est à l'autre rangée.

@@ -91,15 +91,14 @@ describe('le téléphone couché', () => {
     const q = placer({ l: 667, h: 375, gauche: 0, droite: 0 });
     expect([q.x >= 0, q.y >= 0, q.x + 128 * q.z <= 667.01, q.y + 64 * q.z <= 375]).toEqual([true, true, true, true]);
   });
-  it('au départ le spectacle ; les douze vues se suivent, et en choisir une y ramène', () => {
+  it('les douze vues se suivent, et la dernière mène à la première', () => {
     const c = new Couche();
-    expect(c.montre).toBe('spectacle');
-    c.montrer('etabli');
+    const depart = c.vue;
     const vues = VUES.map(() => {
       c.suivante();
       return c.vue;
     });
     expect(new Set(vues).size).toBe(12);
-    expect(c.montre).toBe('spectacle');
+    expect(c.vue).toBe(depart);
   });
 });

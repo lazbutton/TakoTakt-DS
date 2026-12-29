@@ -152,12 +152,12 @@ L'utilisateur peut choisir un second dossier, une fois, dans le sélecteur du sy
 
 `Pont.vie` est facultatif : le pont d'Electron n'en a pas. `suivre(suite)` donne chaque moment (`MomentDeVie`) ; l'établi s'en sert dans `interface/etabli/vie.svelte.ts`.
 
-| Moment     | Ce que fait le pont, dans l'ordre                                                                      | Ce que fait l'établi                                                                                                                              |
-| ---------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `derriere` | l'interface d'abord ; puis le moteur n'est plus surveillé ; puis le morceau s'enregistre s'il a changé | lâche tout ce que tiennent les doigts (il annonce `blur` à la page : toute pièce qui tient l'écoute déjà), confie LOOP au moteur (`partie_tenue`) |
-| `devant`   | le moteur est de nouveau surveillé, son silence repart de zéro ; puis l'interface                      | reprend LOOP, redessine tout                                                                                                                      |
-| `memoire`  | l'interface                                                                                            | oublie les ondes que rien ne montre ; derrière, lâche aussi les images des écrans et des onglets                                                  |
-| `casque`   | l'interface ; dit avant qu'elle ne soit là, il l'attend                                                | le dit d'un dessin, une seule fois pour cet appareil                                                                                              |
+| Moment     | Ce que fait le pont, dans l'ordre                                                                      | Ce que fait l'établi                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `derriere` | l'interface d'abord ; puis le moteur n'est plus surveillé ; puis le morceau s'enregistre s'il a changé | lâche tout ce que tiennent les doigts (il annonce `blur` à la page : toute pièce qui tient l'écoute déjà) |
+| `devant`   | le moteur est de nouveau surveillé, son silence repart de zéro ; puis l'interface                      | redessine tout                                                                                            |
+| `memoire`  | l'interface                                                                                            | oublie les ondes que rien ne montre ; derrière, lâche aussi les images des écrans et des onglets          |
+| `casque`   | l'interface ; dit avant qu'elle ne soit là, il l'attend                                                | le dit d'un dessin, une seule fois pour cet appareil                                                      |
 
 **La page est figée derrière.** Une coque doit compter qu'après quelques secondes plus rien n'y tourne, même quand l'app joue. Un appel, la veille, lire et arrêter depuis l'écran verrouillé ne passent donc pas par elle : ils sont au moteur (`moteur/src/embarque/LISEZMOI.md`) et à la coque ; la page les voit dans la position du moteur, au retour. `Vie.titre` donne à la coque le nom du morceau, pour l'écran verrouillé.
 

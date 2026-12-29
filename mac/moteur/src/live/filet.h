@@ -41,6 +41,7 @@ struct Attrapee {
     Suite suite = Suite::a_l_arret;
     double manque = 0;                          // trop tôt, à l'arrêt : les noires à jouer encore
     int mesures = 0;
+    std::int64_t mesure = 0;                    // du morceau : celle où elle commence
     double tempo = 120, frequence = 48000;
     std::vector<float> cotes[2];
     std::array<std::size_t, TRANCHES + 1> coupes{};     // des places dans « cotes »

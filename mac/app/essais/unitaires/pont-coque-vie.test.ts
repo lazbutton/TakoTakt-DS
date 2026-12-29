@@ -112,6 +112,7 @@ describe('l’établi', () => {
     annonces.releverLesErreurs();
     annonces.releverLeMoteur();
     annonces.passer();
+    partieQuiTourne.dire();
   };
   const garde = new Map<string, string>();
   const passer = (ms = 0): Promise<unknown> => vi.advanceTimersByTimeAsync(ms);
@@ -172,19 +173,24 @@ describe('l’établi', () => {
     expect(partis('tout_relacher')).toHaveLength(1);
   });
 
-  it('derrière, le moteur tient la partie à la place de la page, et la rend au retour', async () => {
+  it('le moteur tient la partie, devant comme derrière : passer derrière et revenir ne dit rien de plus', async () => {
     await vivre('derriere');
     await vivre('devant');
     expect(partis('partie_tenue')).toEqual([]);
-    // À COMPOSE, la dernière partie tourne d'elle-même ; LOOP tient celle qui joue.
+    // À COMPOSE, l'établi à l'écran, la dernière partie tourne d'elle-même ; LOOP tient celle qui joue.
     etabli.aller('compose');
+    const oter = partieQuiTourne.montrer();
     await vivre('derriere');
     await vivre('devant');
     partieQuiTourne.oui = true;
     await vivre('derriere');
     await vivre('derriere');
     await vivre('devant');
-    expect(partis('partie_tenue').map((m) => (m as { laquelle: number }).laquelle)).toEqual([2, 0, 1, 0]);
+    oter();
+    await vivre('devant');
+    partieQuiTourne.oui = false;
+    await vivre('devant');
+    expect(partis('partie_tenue').map((m) => (m as { laquelle: number }).laquelle)).toEqual([2, 1, 0]);
   });
 
   it('la mémoire basse : les ondes s’oublient ; les images aussi, mais seulement derrière', async () => {

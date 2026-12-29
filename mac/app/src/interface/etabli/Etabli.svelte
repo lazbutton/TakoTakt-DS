@@ -46,8 +46,11 @@
     document.documentElement.dataset['moteur'] = magasin.moteur.etat;
   });
 
-  // La partie qu'on fait tourner (LOOP, à COMPOSE) tourne dans toutes les sections, tant que l'établi est ouvert.
-  $effect(() => partieQuiTourne.tenir());
+  // La partie qu'on fait tourner (LOOP, à COMPOSE) tourne dans toutes les sections : le moteur la tient.
+  $effect(() => {
+    const fins = [partieQuiTourne.montrer(), partieQuiTourne.suivre()];
+    return () => fins.forEach((f) => f());
+  });
 
   const t = $derived(mesure.pour());
   const Section = $derived(nue ? null : sectionDe(etabli.section));

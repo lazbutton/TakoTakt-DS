@@ -28,6 +28,7 @@ const silence = (mesures: 1 | 2): Boucle => {
   const octets = versBase64(new Uint8Array(4 * (mesures === 2 ? 24_048 : 12_048)));
   return {
     mesures,
+    mesure: 0,
     tempo: 120,
     frequence: 48_000,
     canaux: 2,
