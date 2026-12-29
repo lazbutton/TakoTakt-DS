@@ -6,6 +6,7 @@
 //
 // Une case allumée est celle d'où le bras joue ; elle peut être sur une autre ligne que la scène qu'on entend. KEEP paraît
 // dès que ce qu'on entend n'est plus ce que dit la scène, et l'y écrit.
+import { sansCadre } from '../../sound/epure';
 import { nomDeLaPiste } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { live } from '../../../etat/live.svelte';
@@ -44,6 +45,9 @@ const NOM = CASES - 9;
 
 const lignes = (): number => nombreDeScenes() + (plein() ? 0 : 1);
 
+/** Sans le cadre de « NEXT » : le seul cadre de l'écran est celui de ce qu'on a choisi. */
+const LA_ROUE = sansCadre('roue');
+
 export const page: Page = {
   besoins: () => ({ page: TETE + lignes() * LIGNE, bande: 58, rail: false }),
   dessiner(X, y, h) {
@@ -57,7 +61,7 @@ export const page: Page = {
     lib(X.E, 24, m - 4, T.ajouter, { n: FAIBLE });
     X.cible(0, yy, 256, r, { nom: 'une scène de plus', faire: ajouter });
   },
-  dessin: () => pageDesScenes(laScene(), -1),
+  dessin: () => ({ ...pageDesScenes(laScene(), -1), sien: LA_ROUE }),
   /** La roue touchée fait partir la nacelle qui vient. */
   surLeDessin: () => ({
     nom: 'dessin',

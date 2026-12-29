@@ -5,9 +5,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
 
+  import { atelier } from '../../etat/atelier.svelte';
   import { magasin } from '../../etat/magasin.svelte';
   import { lumiere } from '../../etabli/lumiere.svelte';
   import { VIEW } from '../../textes/bras-view';
+  import { lire } from '../cadre';
+  import { bras } from '../etat.svelte';
   import { couche } from './couche.svelte';
   import { spectacle } from './vue.svelte';
 
@@ -31,11 +34,21 @@
     const fins = [spectacle.brancher(canvas), lumiere.suivre(), () => yeux.disconnect()];
     return () => fins.forEach((f) => f());
   });
+  /** La barre d'espace d'un clavier branché lit et arrête, comme debout ; elle ne change pas de vue. */
+  function touche(e: KeyboardEvent): void {
+    if (e.code !== 'Space' || e.metaKey || e.ctrlKey) return;
+    e.preventDefault();
+    if (e.type === 'keydown' && !e.repeat) lire();
+  }
+  // Couché depuis LIVE, lire lit le morceau, scène après scène, comme debout.
+  $effect(() => (bras.mode === 'live' ? atelier.menerLeMorceau() : undefined));
   // L'état du moteur, sur la racine : comme sur les bras et sur l'établi.
   $effect(() => {
     document.documentElement.dataset['moteur'] = magasin.moteur.etat;
   });
 </script>
+
+<svelte:window onkeydown={touche} onkeyup={touche} />
 
 <div bind:this={racine} class="spectacle" data-vue={couche.vue}>
   <button type="button" aria-label="{VIEW.dit}, {VIEW.vues[couche.vue]}" onclick={() => couche.suivante()}>

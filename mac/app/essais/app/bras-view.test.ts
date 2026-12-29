@@ -126,6 +126,20 @@ describe('le téléphone couché', () => {
     expect(b.journal()).not.toMatch(/Erreur|TypeError/);
   });
 
+  it('couché, la barre d’espace d’un clavier lit et arrête, sans changer de vue', async () => {
+    const b = await ouvrir('view-espace');
+    const espace = (): Promise<void> =>
+      b.page(`['keydown', 'keyup'].forEach((t) => window.dispatchEvent(new KeyboardEvent(t, { key: ' ', code: 'Space', bubbles: true })))`); // prettier-ignore
+    await coucher(b, true);
+    const vue = await b.page<string>(`${SHOW}.couche.vue`);
+    await espace();
+    await b.attendre('la lecture', `${SHOW}.atelier.joue`);
+    // Couché depuis LIVE : le morceau, scène après scène, et non la boucle.
+    await b.attendre('le déroulé', `${SHOW}.atelier.deroule?.lecture === 1`);
+    await espace();
+    await b.attendre('l’arrêt', `!${SHOW}.atelier.joue`);
+    expect(await b.page(`${SHOW}.couche.vue`)).toBe(vue);
+  });
   it('ce que coûte une image, vue par vue, et les photos', { timeout: 110_000 }, async () => {
     const b = await ouvrir('view-cout');
     await b.toucher(`vue ${T.vues['vue-platines']}`);
