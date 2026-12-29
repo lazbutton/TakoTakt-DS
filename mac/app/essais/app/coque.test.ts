@@ -144,6 +144,7 @@ describe('le pont', () => {
       'menu',
       'moteur',
       'prete',
+      'versDs',
     ]);
     expect(
       await app.page(`[typeof require, typeof process, typeof module, typeof Buffer].every((t) => t === 'undefined')`),

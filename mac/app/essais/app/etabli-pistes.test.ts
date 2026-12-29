@@ -107,6 +107,9 @@ describe('les pistes, le plan et les annonces', () => {
       await dansLaFeuille(e, `[data-instrument="${instrument}"]`);
       await e.attendre(`${n} pistes`, `${ETAT}.atelier.places.length === ${n}`);
     }
+    // Le morceau a sa piste un instant avant l'écran : on mesure ce qu'on voit, deux images plus tard.
+    await e.attendre('les huit à l’écran', `document.querySelectorAll('.pistes .vignette').length === 8`);
+    await e.page(`new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(null))))`);
     expect(await e.debordements()).toEqual([]);
     expect(await e.cibles()).toEqual([]);
     await photographier(e, 'iphone-huit');
