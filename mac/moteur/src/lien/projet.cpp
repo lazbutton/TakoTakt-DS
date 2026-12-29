@@ -342,7 +342,9 @@ bool relire(std::span<const std::uint8_t> trames, Atelier& atelier, ProjetLu& lu
         } else if (const auto* ech = std::get_if<msg::FutEchantillon>(&m)) {
             atelier.echantillon(ech->tranche, ech->fut, echantillon_du(*ech));
         } else if (const auto* im = std::get_if<msg::PisteImprimee>(&m)) {
-            atelier.boucle(im->tranche, im->variation, boucle_du(*im));
+            auto boucle = boucle_du(*im);
+            lu.morceau->imprimer(im->tranche, im->variation, boucle != nullptr);
+            atelier.boucle(im->tranche, im->variation, std::move(boucle));
         } else if (const auto* v = std::get_if<msg::Verrou>(&m)) {
             verrouiller(*v);
         } else if (const auto* vf = std::get_if<msg::VerrouFrappe>(&m)) {

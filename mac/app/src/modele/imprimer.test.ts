@@ -319,7 +319,8 @@ describe('ce qu’on entend', () => {
     expect(compiler(q)).toEqual(compiler(p));
     expect(compiler(q, { manque: () => false })).toEqual(compiler(p));
     const m = compiler(q, SANS_PLUGIN);
-    expect(types(m).filter((t) => !['reglages', 'reglage'].includes(t))).toEqual(['projet_debut', 'piste_imprimee', 'piste_imprimee', 'fil', 'verrou', 'projet_fin']); // prettier-ignore
+    // Ses effets et ce qui les mène y sont encore, pour une variation sans boucle ; son synthé en plugin, non.
+    expect(types(m).filter((t) => !['reglages', 'reglage'].includes(t))).toEqual(['projet_debut', 'piste_imprimee', 'piste_imprimee', 'effet', 'fil', 'fil', 'verrou', 'verrou', 'projet_fin']); // prettier-ignore
     expect(m.find((x) => x.type === 'piste_imprimee')).toEqual({ type: 'piste_imprimee', tranche: BASSE, ...boucle(0), octets: new Uint8Array(3) }); // prettier-ignore
     // Un morceau sans impression ne dépend pas de la machine ; ni un réglage écrit à la main dans un fichier.
     expect(compiler(p, SANS_PLUGIN)).toEqual(compiler(p));

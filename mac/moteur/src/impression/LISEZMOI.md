@@ -13,6 +13,10 @@ Dans le séquenceur, un pas se compte depuis le début du morceau, pas depuis la
 
 Le séquenceur dit où il en est à chaque double croche (`Sorte::Imprime`). Au tempo de l'impression, le lecteur y est déjà et n'y change rien : la boucle passe d'un bout à l'autre sans une couture. À un autre tempo, il se recale à chaque fois en 5 ms : la hauteur reste juste, le son hache d'autant plus que le tempo s'éloigne.
 
+## Où elle entre
+
+Après la chaîne d'effets de la piste, avant son fader (`Tranche::rendre`) : les effets du bras sont déjà dans la boucle, et sa chaîne reste là pour ce que ses voix jouent encore, un clavier ou une variation sans boucle. Elle attend le retard de l'instrument et de la chaîne, pour tomber avec eux. **Une variation qui n'a pas de boucle joue ses notes** (`Morceau::joue_sa_boucle`) : au bit près le bras vivant, sans les plugins qui manquent (`impression_une_variation_sans_boucle_joue_ses_notes`).
+
 ## Ce qu'elle ne garde pas
 
 - Le hasard (chances, humain, arpège au hasard) : un tour est figé, il revient à chaque fois.

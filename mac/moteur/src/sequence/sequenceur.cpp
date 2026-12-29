@@ -558,7 +558,10 @@ void Sequenceur::decider(int voie) noexcept [[clang::nonblocking]] {
         } else {
             oublies_++;
         }
-        if (agit && p.actif && !m_->est_imprimee(piste_de(voie))) jouer_notes(voie, k, p, depart);
+        // Imprimé, il joue sa boucle ; une variation qui n'en a pas joue ses notes, plutôt que de se taire.
+        const int piste = piste_de(voie);
+        const bool en_boucle = m_->est_imprimee(piste) && m_->joue_sa_boucle(piste, variation_a(piste, static_cast<double>(k * DIVISIONS[m_->motifs[z(piste)].division])));
+        if (agit && p.actif && !en_boucle) jouer_notes(voie, k, p, depart);
     }
     prevoir(voie);
 }

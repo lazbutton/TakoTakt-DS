@@ -181,7 +181,7 @@ Une piste d'instrument peut porter ce qu'elle joue, déjà rendu (PRINT, S642), 
                               "octets": "//FQgD…" }, … ] } }     // de l'AAC à 256 kbit/s, en trames ADTS, en base 64
 ```
 
-- **Une boucle par variation que jouent les scènes**, au plus quatre. Elle dure le plus petit multiple commun du motif, de la suite d'accords et de ce que la piste écoute (Pompe, suiveur). Une variation où rien ne sonne n'en a pas ; une variation qu'on lance et qui n'en a pas se tait.
+- **Une boucle par variation que jouent les scènes**, au plus quatre. Elle dure le plus petit multiple commun du motif, de la suite d'accords et de ce que la piste écoute (Pompe, suiveur). Une variation où rien ne sonne n'en a pas ; une variation qu'on lance et qui n'en a pas joue ses notes, par les voix et les effets du bras.
 - **Ce qui est dedans** : le son, le plugin, les effets de la piste. **Ce qui n'y est pas**, et reste vivant : son fader, sa place, sa largeur, ses envois, ses coupures, et les fils et les verrous qui les mènent.
 - **Les champs d'une boucle sont ceux du message `piste_imprimee`** : `tete`, les trames à sauter au début de ce que rend le décodeur ; `gain`, ce qui lui rend son niveau, en dB. Tout décodeur AAC lit `octets`.
 - **`cle` dit si elle est à jour.** Le même bras a la même empreinte sur tous les appareils : son nom, sa teinte, sa place et son mixage n'y comptent pas. Différente, le bras a changé depuis, et l'app le dit.

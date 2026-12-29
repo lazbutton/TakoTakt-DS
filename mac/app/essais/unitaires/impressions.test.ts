@@ -151,11 +151,11 @@ it('le plugin manque : ses boucles jouent ; il revient : le bras vivant ; écart
   expect(passe()).toEqual([]);
   a.plugins.chercher(true);
   expect([passe(), a.impressions.joue(BASSE)]).toEqual([imprime, false]);
-  // L'écouter quand même, puis revenir ; un moteur neuf reçoit tout, une fois.
+  // L'écouter quand même, puis revenir : le plugin reste chargé, prêt ; seules les boucles viennent et s'en vont.
   a.impressions.ecouter(BASSE, true);
-  expect([passe(), a.impressions.joue(BASSE)]).toEqual([imprime, true]);
+  expect([passe(), a.impressions.joue(BASSE)]).toEqual([['piste_imprimee'], true]);
   a.impressions.ecouter(BASSE, false);
-  expect(passe()).toEqual(imprime);
+  expect(passe()).toEqual(['piste_imprimee']);
 });
 
 it('sur un téléphone, il n’y a jamais de plugin : les boucles d’emblée, et le morceau qu’on enregistre garde tout', async () => {
