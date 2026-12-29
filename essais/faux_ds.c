@@ -433,12 +433,13 @@ bool stockage_arrivee_ecrire(son_ouvert_t *s, const void *octets, uint32_t n)
     s->octets = arrives[i].n += n;
     return true;
 }
-bool stockage_arrivee_ranger_son(int n, const char *voulu, char nom[FICHIER_MAX])
+static bool son_pris_ou_nomme(const char *fichier, void *ctx) { return son_pris(fichier, NULL) || colis_nomme(ctx, fichier); }
+bool stockage_arrivee_ranger_son(int n, const char *voulu, const projet_t *p, char nom[FICHIER_MAX])
 {
     char libre[FICHIER_MAX] = { 0 };
     strcpy(libre, voulu);
     if (!carte_presente || nb_sons == SONS_CARTE_MAX
-        || (son_pris(libre, NULL) && !projet_fichier_choisir(voulu, "", son_pris, NULL, libre)))
+        || (son_pris(libre, NULL) && !projet_fichier_choisir(voulu, "", son_pris_ou_nomme, (void *)p, libre)))
         return false;
     faux_son(libre, arrives[n].octets, arrives[n].n);
     strcpy(ranges[nb_ranges++], libre);

@@ -595,13 +595,18 @@ bool stockage_arrivee_ecrire(son_ouvert_t *s, const void *octets, uint32_t n)
     return true;
 }
 
-bool stockage_arrivee_ranger_son(int n, const char *voulu, char nom[FICHIER_MAX])
+static bool son_pris_ou_nomme(const char *fichier, void *ctx)
+{
+    return son_pris(fichier, NULL) || colis_nomme(ctx, fichier);
+}
+
+bool stockage_arrivee_ranger_son(int n, const char *voulu, const projet_t *p, char nom[FICHIER_MAX])
 {
     char de[CHEMIN_MAX], vers[CHEMIN_MAX], libre[FICHIER_MAX] = { 0 };
     if (nb_arrives >= COLIS_SONS_MAX || !projet_fichier_valide(voulu))
         return false;
     strcpy(libre, voulu);
-    if (son_pris(libre, NULL) && !projet_fichier_choisir(voulu, "", son_pris, NULL, libre))
+    if (son_pris(libre, NULL) && !projet_fichier_choisir(voulu, "", son_pris_ou_nomme, (void *)p, libre))
         return false;
     memset(arrives[1 + nb_arrives], 0, FICHIER_MAX);
     strcpy(arrives[1 + nb_arrives++], libre);

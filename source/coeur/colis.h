@@ -85,11 +85,16 @@ typedef struct
 
 void colis_init(colis_t *c);
 
-// Les sons que nomme un projet, chacun une fois (des pistes, seconds, des fûts) :
-// combien.
+// Les sons que nomme un projet, chacun une fois (des pistes, seconds, des fûts ;
+// Aurora et aurora n'en font qu'un, comme sur la carte) : combien.
 int colis_sons(const projet_t *p, char noms[COLIS_SONS_MAX][FICHIER_MAX]);
 
-// Un son du projet change de nom, partout où il le nomme.
+// Ce projet nomme-t-il ce fichier ? Un son qui s'y ajoute sous un autre nom que le
+// sien n'en prend pas un qu'il donne déjà : ses pistes joueraient l'un pour l'autre,
+// que cet autre soit du même envoi, ou qu'on ne l'ait pas.
+bool colis_nomme(const projet_t *p, const char *fichier);
+// Un son du projet change de nom, partout où il le nomme. « apres » : un nom qu'il
+// ne donnait pas.
 void colis_renommer(projet_t *p, const char *avant, const char *apres);
 
 // Offrir ce projet (« fichier » : son nom sur la carte ; "" : celui qu'il

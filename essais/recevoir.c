@@ -607,6 +607,76 @@ static void essai_noms(void)
     free(marque.o);
 }
 
+// Deux sons du même envoi, dont l'un prendrait le nom de l'autre en se faisant de la place : chaque piste, chaque fût joue le sien.
+static void essai_noms_en_chaine(void)
+{
+    printf("[essai] deux sons qui voudraient le même nom : chaque piste garde le sien\n");
+    static const struct { const char *dit, *un, *autre_un, *deux; bool porte, deja, inverse; } CAS[] = {
+        { "aurora puis aurora_2", "aurora", "aurora", "aurora_2", true, false, false },
+        { "aurora_2 d'abord", "aurora", "aurora", "aurora_2", true, false, true },
+        { "Aurora_2, une majuscule", "aurora", "aurora", "Aurora_2", true, false, false },
+        { "aurora_2 est pris aussi", "aurora", "aurora", "aurora_2", true, true, false },
+        { "aurora_2 manque à l'envoi", "aurora", "aurora", "aurora_2", false, false, false },
+        { "un même son, écrit Aurora et aurora", "Aurora", "aurora", "aurora_2", true, false, false },
+    };
+    octets_t autre = un_son(5000, 72, false), autre2 = un_son(6000, 74, false);
+    for (size_t i = 0; i < sizeof(CAS) / sizeof(CAS[0]); i++)
+    {
+        carte_neuve();
+        deposer("sons/aurora.son", autre.o, autre.n);
+        if (CAS[i].deja)
+            deposer("sons/aurora_2.son", autre2.o, autre2.n);
+        preparer();
+        projet_t *p = &morceau_ici;
+        memset(p->samples, 0, sizeof(p->samples));
+        memset(p->samples2, 0, sizeof(p->samples2));
+        memset(p->samples_futs, 0, sizeof(p->samples_futs));
+        // « un » : une piste, un second sample, un fût ; « deux » : de même.
+        strcpy(p->samples[CAS[i].inverse ? 3 : 0], CAS[i].un);
+        strcpy(p->samples2[2], CAS[i].autre_un);
+        strcpy(p->samples_futs[1], CAS[i].un);
+        strcpy(p->samples[CAS[i].inverse ? 0 : 3], CAS[i].deux);
+        strcpy(p->samples2[0], CAS[i].deux);
+        strcpy(p->samples_futs[2], CAS[i].deux);
+        mac_ici.f[0].crc = fson_crc(0, p, sizeof(*p));
+        // L'Atelier les propose dans l'ordre où le projet les nomme.
+        const int k1 = CAS[i].inverse ? 2 : 1, k2 = 3 - k1;
+        const arrivee_fichier_t f1 = mac_ici.f[1], f2 = mac_ici.f[2];
+        mac_ici.f[k1] = f1;
+        mac_ici.f[k2] = f2;
+        mac_ici.octets[k1] = aurora.o;
+        mac_ici.octets[k2] = nuit.o;
+        strcpy(mac_ici.f[k1].nom, CAS[i].un);
+        strcpy(mac_ici.f[k2].nom, CAS[i].deux);
+        mac_ici.nb = CAS[i].porte ? 3 : 2;
+        atelier_recevoir(&config);
+        vivre(20000);
+        static projet_t q;
+        memset(&q, 0, sizeof(q));
+        VERIFIER(atelier_etat(NULL) == ATELIER_RANGE && stockage_charger("moon", &q), "%s : état %d", CAS[i].dit, atelier_etat(NULL));
+        const char *uns[3] = { q.samples[CAS[i].inverse ? 3 : 0], q.samples2[2], q.samples_futs[1] };
+        const char *deux[3] = { q.samples[CAS[i].inverse ? 0 : 3], q.samples2[0], q.samples_futs[2] };
+        const uint32_t crc1 = fson_crc(0, aurora.o, aurora.n), crc2 = fson_crc(0, nuit.o, nuit.n);
+        for (int k = 0; k < 3; k++)
+        {
+            char c[64];
+            snprintf(c, sizeof(c), "sons/%s.son", uns[k]);
+            VERIFIER(fichier_vaut(c) == crc1, "%s : « %s » ne joue pas le premier", CAS[i].dit, uns[k]);
+            snprintf(c, sizeof(c), "sons/%s.son", deux[k]);
+            // Celui que l'Atelier n'a pas garde son nom, et rien ne s'y est mis.
+            VERIFIER(CAS[i].porte ? fichier_vaut(c) == crc2 : !fichier_vaut(c) && !strcmp(deux[k], CAS[i].deux), "%s : « %s » ne joue pas le second",
+                     CAS[i].dit, deux[k]);
+        }
+        VERIFIER(fichier_vaut("sons/aurora.son") == fson_crc(0, autre.o, autre.n)
+                 && (!CAS[i].deja || fichier_vaut("sons/aurora_2.son") == fson_crc(0, autre2.o, autre2.n)), "%s : un son de la carte a changé", CAS[i].dit);
+        fiche_lab_t liste[8];
+        VERIFIER(stockage_lister_sons(liste, 8, NULL) == 1 + CAS[i].deja + 1 + CAS[i].porte, "%s : %d sons sur la carte", CAS[i].dit,
+                 stockage_lister_sons(liste, 8, NULL));
+    }
+    free(autre.o);
+    free(autre2.o);
+}
+
 // L'envoi, la carte qui tombe à cet accès ; rend ce que le programme en dit : 0 rangé, 1 pas rangé, 9 coupé.
 static int dans_un_autre(int panne_, int a)
 {
@@ -884,6 +954,7 @@ int main(int argc, char **argv)
         return fausse_ds(argc, argv);
     essai_entier();
     essai_noms();
+    essai_noms_en_chaine();
     essai_arrets();
     essai_refus();
     essai_hostile();

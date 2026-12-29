@@ -119,7 +119,7 @@ public:
                 continue;
             }
             std::string nom;
-            if (!ranger(sons, s.nom, s.nom, ".son", s.octets, nom)) return defaire();
+            if (!ranger(sons, s.nom, s.nom, ".son", s.octets, nom, &p)) return defaire();
             if (nom != s.nom) colis_renommer(&p, s.nom.c_str(), nom.c_str());
         }
         if (projet_valider(&p) == 0) return rater(EINVAL, "projet");
@@ -177,7 +177,9 @@ private:
     }
 
     // Écrit ces octets sous ce nom, ou sous le premier libre d'après la DS (« nomme » : ce dont elle le tire). « pris » : lui.
-    bool ranger(const std::string& ou, const std::string& voulu, const char* nomme, const char* ext, const std::vector<std::uint8_t>& octets, std::string& pris) {
+    // « p », pour un son : un nom que ce projet donne à un autre n'est pas libre (colis_nomme).
+    bool ranger(const std::string& ou, const std::string& voulu, const char* nomme, const char* ext, const std::vector<std::uint8_t>& octets, std::string& pris,
+                const projet_t* p = nullptr) {
         const std::string provisoire = ou + "/" + DEBUT + std::to_string(getpid()) + FIN;
         if (!ecrire(provisoire, octets)) {
             const int e = errno;
@@ -188,16 +190,21 @@ private:
         struct Vu {
             const std::vector<std::string>* noms;
             const char* ext;
-        } vu{&la, ext};
+            const projet_t* p;
+        } vu{&la, ext, nullptr};
         const auto est_pris = [](const char* fichier, void* ctx) {
             const Vu& v = *static_cast<const Vu*>(ctx);
+            if (v.p != nullptr && colis_nomme(v.p, fichier)) return true;
             const std::string f = std::string(fichier) + v.ext;
             return std::any_of(v.noms->begin(), v.noms->end(), [&](const std::string& x) { return strcasecmp(x.c_str(), f.c_str()) == 0; });
         };
         char libre[FICHIER_MAX] = {};
         std::memcpy(libre, voulu.data(), std::min(voulu.size(), sizeof libre - 1));
         int e = 0;
-        if (est_pris(libre, &vu) && !projet_fichier_choisir(nomme, "", est_pris, &vu, libre)) e = EEXIST;
+        if (est_pris(libre, &vu)) {
+            vu.p = p;
+            if (!projet_fichier_choisir(nomme, "", est_pris, &vu, libre)) e = EEXIST;
+        }
         const std::string vers = ou + "/" + libre + ext;
         if (e == 0 && deplacer(provisoire, vers, e) == Pose::fait) {
             faits_.push_back(vers);
@@ -207,8 +214,9 @@ private:
         unlink(provisoire.c_str());
         return noter(e != 0 ? e : EEXIST, libre);
     }
-    bool ranger(const std::string& ou, const std::string& voulu, const std::string& nomme, const char* ext, const std::vector<std::uint8_t>& octets, std::string& pris) {
-        return ranger(ou, voulu, nomme.c_str(), ext, octets, pris);
+    bool ranger(const std::string& ou, const std::string& voulu, const std::string& nomme, const char* ext, const std::vector<std::uint8_t>& octets, std::string& pris,
+                const projet_t* p = nullptr) {
+        return ranger(ou, voulu, nomme.c_str(), ext, octets, pris, p);
     }
 
     bool ecrire(const std::string& chemin, const std::vector<std::uint8_t>& octets) {
