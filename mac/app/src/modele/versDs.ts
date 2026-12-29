@@ -610,7 +610,8 @@ export function versDs(p: Projet, choix: ChoixDs = choixDOffice(p)): VersDs {
     septiemes: vu('morceau.septiemes'),
     horloge: vu('morceau.horloge'),
     envoi_horloge: vu('morceau.envoi_horloge'),
-    depart: vu('morceau.depart'),
+    // Elle ne sait pas attendre 8 mesures : aux 4, elle part au plus près.
+    depart: vu('morceau.depart') === 3 ? 1 : vu('morceau.depart'),
     general: vaut(p.general.tranche, 'tranche.volume'),
     accords: Array.from({ length: vu('morceau.nb_accords') }, (_, k) => ({
       fond: vu('accord.fondamentale', k),

@@ -8,7 +8,7 @@
     "morceau.septiemes": {"code": 261, "genre": "bascule", "unite": "", "choix": 0},
     "morceau.horloge": {"code": 262, "genre": "choix", "unite": "", "choix": 2},
     "morceau.envoi_horloge": {"code": 263, "genre": "bascule", "unite": "", "choix": 0},
-    "morceau.depart": {"code": 264, "genre": "choix", "unite": "", "choix": 3},
+    "morceau.depart": {"code": 264, "genre": "choix", "unite": "", "choix": 4},
     "morceau.nb_scenes": {"code": 265, "genre": "entier", "unite": "", "choix": 0},
     "accord.fondamentale": {"code": 512, "genre": "choix", "unite": "", "choix": 12},
     "accord.qualite": {"code": 513, "genre": "choix", "unite": "", "choix": 21},
