@@ -1,6 +1,7 @@
 // Ce qu'on entend, sur un téléphone, d'un bras venu du Mac. Un bras joué par un plugin n'a pas le sien ici : il joue ce que le
 // Mac en a imprimé, ou à défaut ses propres voix. Sans écran : le projet, et ce que la machine n'a pas.
 import {
+  auMorceau,
   etatDImpression,
   joueSonImpression,
   pluginsDuBras,
@@ -8,6 +9,7 @@ import {
   type Machine,
   type Piste,
   type Projet,
+  valeurDe,
 } from '../../../modele';
 
 /**
@@ -58,6 +60,20 @@ export function estMuet(avant: Projet, apres: Projet, tranche: number, machine: 
   if (a === undefined || b === undefined || a === b) return false;
   if (memeSon(a, b) && memesFils(a, b) && a.effets === b.effets && a.synthe === b.synthe) return false;
   return joueSonImpression(avant, tranche, machine) && joueSonImpression(apres, tranche, machine);
+}
+/** Le tempo auquel ses boucles ont été imprimées : ce qu'elles durent, dans le morceau et en son (48 kHz, 24 impulsions par
+ * noire) ; null : il n'en a pas. */
+export function tempoDImpression(p: Projet, tranche: number): number | null {
+  const [b] = p.pistes[tranche]?.imprime?.boucles ?? [];
+  return b === undefined || b.trames <= 0 ? null : (b.impulsions * 120_000) / b.trames;
+}
+const tempoDe = (p: Projet): number => valeurDe(p, auMorceau('morceau.tempo'));
+/** Le tempo vient de changer, et n'est plus celui de ses boucles : la hauteur reste juste, le son hache à chaque double
+ * croche, d'autant plus qu'on s'en éloigne. */
+export function seMetAHacher(avant: Projet, apres: Projet, tranche: number, machine: Machine): boolean {
+  const sien = tempoDImpression(apres, tranche);
+  if (sien === null || tempoDe(avant) === tempoDe(apres) || Math.abs(tempoDe(apres) - sien) < 0.1) return false;
+  return joueSonImpression(apres, tranche, machine);
 }
 /** Son plugin est parti avec ce qu'on vient de changer : un autre son, une variante. */
 export function plugInParti(avant: Projet, apres: Projet, tranche: number): boolean {

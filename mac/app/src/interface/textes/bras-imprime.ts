@@ -16,6 +16,7 @@ export const IMPRIME = {
     muet: ['PRINTED', 'TAP: OWN SOUND'],
     notes: ['NEW NOTES', 'NOW ITS OWN SOUND'],
     lettre: ['NO PRINT', 'NOW ITS OWN SOUND'],
+    tempo: ['NEW TEMPO', 'THE PRINT CHOPS'],
     parti: ['PLUG-IN OUT', 'UNDO TO KEEP IT'],
   },
   /** Dans MORE : jouer ses voix, plus l'impression. */

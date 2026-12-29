@@ -4,7 +4,14 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { casDuBras, enBoucles, estMuet, plugInParti } from '../../src/interface/bras/imprime/loi';
+import {
+  casDuBras,
+  enBoucles,
+  estMuet,
+  plugInParti,
+  seMetAHacher,
+  tempoDImpression,
+} from '../../src/interface/bras/imprime/loi';
 import { largeurMot } from '../../src/interface/bras/traits';
 import { IMPRIME as T } from '../../src/interface/textes/bras-imprime';
 import type { IdReglage } from '../../src/gen/registre';
@@ -47,6 +54,16 @@ describe('ce qu’on entend d’un bras du Mac', () => {
     // Sorti de son impression, tout s'entend.
     const sorti = faire(IMPRIMEE, { op: 'imprimer', tranche: BASSE, imprime: null });
     expect(estMuet(sorti, faire(sorti, regle('filtre1.coupure', 99)), BASSE, SANS_PLUGIN)).toBe(false);
+  });
+  it('un autre tempo que le sien le fait hacher ; y revenir, non', () => {
+    expect(tempoDImpression(IMPRIMEE, BASSE)).toBe(240);
+    expect(tempoDImpression(IMPRIMEE, 0)).toBe(null);
+    const autre = faire(IMPRIMEE, regle('morceau.tempo', 200, 255));
+    const hache = (a: Projet, b: Projet, t = BASSE): boolean => seMetAHacher(a, b, t, SANS_PLUGIN);
+    expect([hache(IMPRIMEE, autre), hache(autre, IMPRIMEE), hache(autre, autre), hache(IMPRIMEE, autre, 0)]).toEqual([true, false, false, false]); // prettier-ignore
+    // Il joue déjà ses voix : elles suivent le tempo.
+    const voix = faire(IMPRIMEE, regle('pas.note', 50));
+    expect(hache(voix, faire(voix, regle('morceau.tempo', 200, 255)))).toBe(false);
   });
   it('son plug-in parti se voit ; l’impression ôtée, non', () => {
     const sans = faire(IMPRIMEE, { op: 'poser_effet', tranche: BASSE, emplacement: 8, effet: null });

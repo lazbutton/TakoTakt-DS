@@ -125,9 +125,14 @@ describe('un bras imprimé', () => {
   it('le tempo le vieillit ; une variation pas imprimée joue ses voix ; une variante emporte le plug-in, et le dit', async () => {
     const b = await ouvrir('imprime-vieilli', vecteur('v8_imprime'));
     await b.page(`${A}.regler({ tranche: 255, rang: 0, id: 'morceau.tempo' }, 200)`);
+    // À un autre tempo que le sien, l'impression hache : il le dit, et une fois.
+    await attendreLeBocal(b, T.annonces.tempo[0]);
+    expect([await joue(b), await dit(b)]).toEqual([true, T.cas.vieilli]);
+    await oterLeBocal(b);
+    await b.page(`${A}.regler({ tranche: 255, rang: 0, id: 'morceau.tempo' }, 190)`);
     await b.image();
-    expect([await joue(b), await dit(b), await bocal(b)]).toEqual([true, T.cas.vieilli, null]);
-    await b.toucher('défaire');
+    expect(await bocal(b)).toBe(null);
+    for (let i = 0; i < 2; i++) await b.toucher('défaire');
     expect(await dit(b)).toBe(T.cas.imprime);
     await b.page(`${A}.lire()`);
     await b.attendre('la lecture', `${ETAT}.magasin.position?.pas_morceau > 4`);
@@ -260,6 +265,13 @@ for (const [nom, iphone] of [
     await b.toucher('défaire');
     await b.page(`${ETAT}.imprime.sortir(${BASSE})`);
     await deux('sans');
+    await b.toucher('défaire');
+    await b.page(`${ETAT}.bras.ouvrir('song')`);
+    await b.page(`${A}.regler({ tranche: 255, rang: 0, id: 'morceau.tempo' }, 200)`);
+    await attendreLeBocal(b, T.annonces.tempo[0]);
+    await b.page('new Promise((ok) => setTimeout(ok, 700))');
+    await photo(b, `tempo-${nom}`);
+    await b.page(`${ETAT}.bras.fermer()`);
     await b.toucher('défaire');
     const bilan = await auHasard(b, 'sound', BASSE, 2000);
     expect(bilan.erreurs).toEqual([]);

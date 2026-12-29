@@ -16,7 +16,7 @@ import { briques, type Passage } from '../../etabli/briques.svelte';
 import { IMPRIME as T } from '../../textes/bras-imprime';
 import { jouee } from '../pas/jouee';
 import { sousLeDoigt } from '../sousledoigt.svelte';
-import { casDuBras, enBoucles, estMuet, jeuDuBras, plugInParti, type Cas } from './loi';
+import { casDuBras, enBoucles, estMuet, jeuDuBras, plugInParti, seMetAHacher, type Cas } from './loi';
 
 const montre = (): Projet => atelier.essai ?? atelier.projet;
 
@@ -104,6 +104,9 @@ class Imprime {
       this.avant = { p, ecrit, cas: ici };
       if (neuf) return this.oublier();
       if (la === null || (rendu && la.p !== p)) return;
+      // Tous ses bras imprimés hachent ensemble : une fois pour le morceau.
+      const hache = p.places.find((t) => seMetAHacher(la.p, p, t, machine));
+      if (hache !== undefined) return this.annoncer('tempo', 0);
       for (const t of p.places) {
         const [de, vers] = [la.cas[t] ?? null, ici[t] ?? null];
         if (estMuet(la.p, p, t, machine)) this.direMuet(t);
