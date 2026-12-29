@@ -37,7 +37,6 @@
   import { reprise } from './feuilles/importer/etat.svelte';
   import { imports } from '../etat/import.svelte';
   import { chansons, montrerLesMorceaux } from './feuilles/songs/etat.svelte';
-  import { suivreLesTypes } from './sound/comparer';
   import { son } from './sound/etat.svelte';
   import type { Touches } from './souris';
   import { court } from './traits';
@@ -214,8 +213,6 @@
   // SOUND regarde le moteur, et garde un réglage choisi.
   $effect(() => son.regarder());
   $effect(() => son.garderUnReglage());
-  // Un bras qui change de type oublie son son d'avant.
-  $effect(() => suivreLesTypes());
   // L'écran d'avant l'envoi cherche où envoyer.
   $effect(() => versLaDs.suivre());
   // Les contrôleurs mènent cette fenêtre-ci.
