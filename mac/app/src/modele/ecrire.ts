@@ -1,7 +1,16 @@
 // Écrire un fichier .atelier. Le même projet donne toujours les mêmes octets : les clés du format dans leur ordre,
 // les réglages par ordre alphabétique (connus ou non : une version plus neuve écrit donc pareil), rien de ce qui
 // est vide ou à sa valeur par défaut.
-import { aDesSonsDuLab, aDesSynthes, BATTERIE, estDeLOrigine, lesPlugins, lesSamples, SORTES } from './projet';
+import {
+  aDesSonsDuLab,
+  aDesSynthes,
+  BATTERIE,
+  estDeLOrigine,
+  lesPlugins,
+  lesSamples,
+  poidsDesImpressions,
+  SORTES,
+} from './projet';
 import type {
   BoutonTenu,
   Bus,
@@ -183,6 +192,16 @@ const pairesBus = (b: Bus): Paires => [
 const bus = (b: Bus): Json => objet([['reglages', reglages(b.reglages)], ...pairesBus(b)], b.autres);
 
 /** Ce qu'une piste a laissé dans un type : la forme d'une piste, réduite à ce qui est à ce type. */
+const impression = (i: Impression): Json =>
+  objet(
+    [
+      ['cle', i.cle],
+      ['ecrit', i.ecrit],
+      ['boucles', i.boucles.map((b) => ({ ...b }))],
+    ],
+    i.autres,
+  );
+
 const garde = (g: GardeDeSorte, origine: Origine | null): Json =>
   objet(
     [
@@ -195,6 +214,7 @@ const garde = (g: GardeDeSorte, origine: Origine | null): Json =>
       ['futs', liste(g.futs, fut)],
       ['effets', liste(g.effets, ecrireEffet)],
       ['synthe', g.synthe && ecrireEffet(g.synthe)],
+      ['imprime', g.imprime && impression(g.imprime)],
       ['tranche', reglages(g.tranche)],
       ['verrous', liste(g.verrous, ecrirePas)],
       ['vides', g.vides],
@@ -206,15 +226,6 @@ const lesGardes = (g: Gardes, origine: Origine | null): Json =>
   objet(
     SORTES.map((s) => [s, g[s] && garde(g[s], origine)] as const),
     g.autres,
-  );
-
-const impression = (i: Impression): Json =>
-  objet(
-    [
-      ['cle', i.cle],
-      ['boucles', i.boucles.map((b) => ({ ...b }))],
-    ],
-    i.autres,
   );
 
 function piste(p: Piste, adresse: number, origine: Origine | null): Json {
@@ -241,7 +252,7 @@ function piste(p: Piste, adresse: number, origine: Origine | null): Json {
  * donc en version 2, à l'octet près ce qu'il était, et s'ouvre encore dans l'app d'avant ; les autres, elle les refuse au
  * lieu de les perdre. */
 function versionDe(p: Projet): number {
-  if (p.pistes.some((x) => x.imprime !== undefined)) return VERSION_DES_IMPRESSIONS;
+  if (poidsDesImpressions(p) > 0) return VERSION_DES_IMPRESSIONS;
   if (aDesSynthes(p)) return VERSION_DES_SYNTHES;
   if (aDesSonsDuLab(p)) return VERSION_DES_SONS_DU_LAB;
   if (lesSamples(p).length > 0) return VERSION_DES_SAMPLES;

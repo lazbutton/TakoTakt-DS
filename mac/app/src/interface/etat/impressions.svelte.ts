@@ -4,11 +4,12 @@
 import { coder, type MessageVersMoteur } from '../../gen/protocole';
 import {
   compiler,
+  ecritDuBras,
   empreinteDuBras,
   etatDImpression,
   impulsionsDuBras,
   placePourImprimer,
-  pluginsDuBras,
+  joueSonImpression,
   poidsDUneImpression,
   poidsPrevu,
   pourquoiPasImprimer,
@@ -77,10 +78,9 @@ export class Impressions {
   etat(tranche: number): EtatDImpression | null {
     return etatDImpression(this.h.projet(), tranche);
   }
-  /** Joue-t-on ses boucles en ce moment, faute de plugin ou parce qu'on l'a demandé ? */
+  /** Joue-t-on ses boucles en ce moment, faute de plugin ou parce qu'on l'a demandé ? (Ses notes changées, non : ses voix.) */
   joue(tranche: number): boolean {
-    const x = this.h.projet().pistes[tranche];
-    return x?.imprime !== undefined && (this.ecoutes.includes(tranche) || pluginsDuBras(x).some(this.machine.manque));
+    return joueSonImpression(this.h.projet(), tranche, this.machine);
   }
   avant(tranche: number): AvantDImprimer {
     const p = this.h.projet();
@@ -110,12 +110,12 @@ export class Impressions {
       const pourquoi = pourquoiPasImprimer(p, tranche);
       if (pourquoi !== null) return non(pourquoi);
       if (muets.length > 0) return non('plugin', muets.join(', '));
-      const cle = empreinteDuBras(p, tranche);
+      const [cle, ecrit] = [empreinteDuBras(p, tranche), ecritDuBras(p, tranche)];
       const fin = await this.demander(p, tranche);
       if (!fin.ok) return fin;
       const boucles = fin.boucles;
       if (boucles.length === 0) return non('vide');
-      const imprime: Impression = { cle, boucles };
+      const imprime: Impression = { cle, ecrit, boucles };
       const [poids, la] = [poidsDUneImpression(imprime), this.h.projet()];
       if (la.pistes[tranche] === undefined || pourquoiPasImprimer(la, tranche) === 'kit') return non('autre');
       // Elle pèse ce qu'elle pèse : trop pour le morceau, celle d'avant y reste, et rien n'est perdu.

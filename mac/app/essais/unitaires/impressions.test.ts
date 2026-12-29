@@ -86,7 +86,10 @@ it('elle demande un rendu tout prêt, suit où il en est, et range les boucles :
   dire(boucle(ordre.jeton + 1), { type: 'impression_finie', jeton: ordre.jeton + 1, ok: 1, texte: '' });
   dire(boucle(ordre.jeton), { type: 'impression_finie', jeton: ordre.jeton, ok: 1, texte: '' });
   expect(await fin).toEqual({ ok: true, poids: 4 });
-  expect([a.impressions.enCours, a.impressions.etat(BASSE)]).toEqual([null, { perime: false, manque: [], poids: 4 }]);
+  expect([a.impressions.enCours, a.impressions.etat(BASSE)]).toEqual([
+    null,
+    { perime: false, autresNotes: false, manque: [], poids: 4 },
+  ]);
   // Le bras vivant joue toujours : le moteur n'a rien de neuf à savoir.
   expect(types(partis())).toEqual([]);
   a.annuler();

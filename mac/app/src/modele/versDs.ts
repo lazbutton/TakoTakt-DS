@@ -9,7 +9,7 @@ import { deNorme, FUTS, NOMBRES, reglage, reglageNomme, versNorme, type IdReglag
 import { estUneBoucle } from './boucle';
 import { ecrireFichierSon, sonDeLaPiste } from './sons';
 import { longueurDuFut } from './futs/longueur';
-import { pluginsDuBras } from './imprimer';
+import { etatDImpression, pluginsDuBras } from './imprimer';
 import { aUnKit, lesPistes, nomDeLaPiste, reglageDeScene, sorteDe } from './pistes';
 import {
   auMorceau,
@@ -168,12 +168,12 @@ const joueLa = (piste: Piste, kit: boolean, variation: number): boolean =>
     lues(l, variation, kit ? longueurDuFut(piste, f) : vaut(piste.motif, 'motif.longueur')).some((s) => actif(s, kit)),
   );
 /** Ce qu'on propose : chacun à la place de sa sorte, le premier qui joue d'abord ; un bras qui a un plugin y va imprimé s'il
- * l'est, là où un bras imprimé peut jouer. */
+ * l'est, là où un bras imprimé peut jouer, et si ses notes sont encore celles-là. */
 export function choixDOffice(p: Projet): ChoixDs {
   const places: (BrasVersDs | null)[] = Array.from({ length: PLACES_DS }, () => null);
   const pistes = lesPistes(p).map(({ tranche, piste }) => {
     const variations = variationsJouees(p, tranche);
-    const imprime = !aUnKit(p, tranche) && pluginsDuBras(piste).length > 0 && variations.some((v) => boucleDe(piste, v) !== null); // prettier-ignore
+    const imprime = !aUnKit(p, tranche) && pluginsDuBras(piste).length > 0 && etatDImpression(p, tranche)?.autresNotes === false && variations.some((v) => boucleDe(piste, v) !== null); // prettier-ignore
     const variation = (imprime ? variations.find((v) => boucleDe(piste, v) !== null) : variations[0]) ?? 0;
     const bras: BrasVersDs = {
       tranche,

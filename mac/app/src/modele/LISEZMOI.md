@@ -308,9 +308,9 @@ Les deux rendent un son au niveau du sien (ou entre ceux des coins). Ce niveau e
 
 ## Un bras imprimé (`imprimer.ts`, S642)
 
-Ce qu'il faut savoir d'un bras pour le rendre en son, et de ce son pour dire s'il est à jour. `impulsionsDuBras` et `variationsDuBras` : ce qu'on imprime ; `projetAImprimer` : le morceau à rendre, le fader du bras à zéro ; `empreinteDuBras`, `etatDImpression` : à jour ou non ; `pourquoiPasImprimer`, `poidsPrevu`, `placePourImprimer` : avant de le demander. L'opération `imprimer` le range ou l'ôte ; trop lourd, elle lève `ImpressionTropLourde` et le morceau n'a pas changé.
+Ce qu'il faut savoir d'un bras pour le rendre en son, et de ce son pour dire s'il est à jour. `impulsionsDuBras` et `variationsDuBras` : ce qu'on imprime ; `projetAImprimer` : le morceau à rendre, le fader du bras à zéro ; `empreinteDuBras`, `etatDImpression` : à jour ou non ; `pourquoiPasImprimer`, `poidsPrevu`, `placePourImprimer` : avant de le demander. L'opération `imprimer` le range ou l'ôte ; `changer_sorte` le met en garde, `dupliquer_piste` le copie s'il tient ; trop lourd, elle lève `ImpressionTropLourde` et le morceau n'a pas changé.
 
-`compiler`, `compilerEcart` et `compilerOperation` prennent en dernier ce que joue la machine (`Machine` : `RIEN_NE_MANQUE` sans rien, `SANS_PLUGIN` pour un téléphone). `brasVu` décide : le bras vivant, ou `brasImprime`, ses boucles et ce qui mène son fader. Un morceau sans bras imprimé dit les mêmes messages quelle que soit la machine.
+`compiler`, `compilerEcart` et `compilerOperation` prennent en dernier ce que joue la machine (`Machine` : `RIEN_NE_MANQUE` sans rien, `SANS_PLUGIN` pour un téléphone). `brasVu` décide : le bras vivant, ou `brasImprime`, ses boucles et ce qui mène son fader. `ecritDuBras` est l'empreinte de ses notes : changée, l'impression se tait et le bras joue ses voix (`joueSonImpression`). Un morceau sans bras imprimé dit les mêmes messages quelle que soit la machine.
 
 ## Compiler
 

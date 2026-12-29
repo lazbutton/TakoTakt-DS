@@ -13,6 +13,7 @@ import {
   avecLesMacrosDOffice,
   choixDOffice,
   compiler,
+  ecritDuBras,
   empreinteDuBras,
   estUneBoucle,
   importerProjet,
@@ -178,7 +179,11 @@ function imprimer(p: Projet, tranche: number): Projet {
     const m = decoder(trames.subarray(i + 4, i + 4 + trames.readUInt32LE(i)));
     if (m.type === 'piste_imprimee') boucles.push({ variation: m.variation, impulsions: m.impulsions, trames: m.trames, tete: m.tete, gain: m.gain, octets: versBase64(m.octets) }); // prettier-ignore
   }
-  return appliquer(p, { op: 'imprimer', tranche, imprime: { cle: empreinteDuBras(p, tranche), boucles } }).projet;
+  return appliquer(p, {
+    op: 'imprimer',
+    tranche,
+    imprime: { cle: empreinteDuBras(p, tranche), ecrit: ecritDuBras(p, tranche), boucles },
+  }).projet;
 }
 const plugin: Operation = { op: 'poser_effet', tranche: 0, emplacement: 0, effet: { sorte: 'plugin', reglages: {}, plugin: { id: 'A'.repeat(32), nom: 'X', editeur: 'Y', etat: '' } } }; // prettier-ignore
 

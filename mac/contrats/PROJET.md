@@ -169,11 +169,12 @@ Une piste d'instrument peut être jouée par un plugin à la place de ses voix. 
 
 ## Un bras imprimé
 
-Une piste d'instrument peut porter ce qu'elle joue, déjà rendu (PRINT, S642), à côté d'elle-même : rien du bras vivant n'est touché. **Un appareil à qui il manque un de ses plugins allumés joue l'imprimé ; les autres jouent le vivant.** Cela se décide dans l'app (`app/src/modele/compiler.ts`), jamais dans le fichier.
+Une piste d'instrument peut porter ce qu'elle joue, déjà rendu (PRINT, S642), à côté d'elle-même : rien du bras vivant n'est touché. **Un appareil à qui il manque un de ses plugins allumés joue l'imprimé, tant que ses notes n'ont pas changé ; les autres jouent le vivant.** Cela se décide dans l'app (`app/src/modele/compiler.ts`), jamais dans le fichier.
 
 ```
 { "adresse": 1, "synthe": { … }, "effets": [ … ],
   "imprime": { "cle": "90f3a1…",                        // l'empreinte de ce qu'était le bras (empreinteDuBras)
+               "ecrit": "ec3b59…",                      // celle de ses notes seules (ecritDuBras)
                "boucles": [ { "variation": 0,             // A à D
                               "impulsions": 384,          // ce qu'elle dure dans le morceau, 24 par noire
                               "trames": 384000, "tete": 4400, "gain": -2.1,
@@ -183,9 +184,11 @@ Une piste d'instrument peut porter ce qu'elle joue, déjà rendu (PRINT, S642), 
 - **Une boucle par variation que jouent les scènes**, au plus quatre. Elle dure le plus petit multiple commun du motif, de la suite d'accords et de ce que la piste écoute (Pompe, suiveur). Une variation où rien ne sonne n'en a pas ; une variation qu'on lance et qui n'en a pas se tait.
 - **Ce qui est dedans** : le son, le plugin, les effets de la piste. **Ce qui n'y est pas**, et reste vivant : son fader, sa place, sa largeur, ses envois, ses coupures, et les fils et les verrous qui les mènent.
 - **Les champs d'une boucle sont ceux du message `piste_imprimee`** : `tete`, les trames à sauter au début de ce que rend le décodeur ; `gain`, ce qui lui rend son niveau, en dB. Tout décodeur AAC lit `octets`.
-- **`cle` dit si elle est à jour.** Le même bras a la même empreinte sur tous les appareils : son nom, sa teinte, sa place et son mixage n'y comptent pas. Différente : le bras a changé depuis, et l'app le dit ; l'imprimé joue quand même là où le plugin manque.
+- **`cle` dit si elle est à jour.** Le même bras a la même empreinte sur tous les appareils : son nom, sa teinte, sa place et son mixage n'y comptent pas. Différente, le bras a changé depuis, et l'app le dit.
+- **`ecrit` dit si on l'entend encore.** Elle porte le motif, les pas, le swing, et les accords si le bras les suit ; ni son son, ni ses effets, ni le tempo (les boucles suivent celui du morceau). Différente, l'appareil sans plugin joue les voix du bras : on entend ce qu'on écrit. L'impression reste au fichier, et rejoue si les notes reviennent. Absente ou vide : elle joue.
+- **Changée de type**, la piste laisse son impression dans ses `gardes`, sous la même clé, et la retrouve en revenant. Elle y pèse toujours.
 - **Le poids** des bras imprimés compte dans les 6 Mo des samples et des plugins (`ETATS_MAX`) : 42 Ko par seconde d'ordinaire, 53 au pire (vingt bras, mesurés le 29 décembre 2026). Trop lourde, elle est refusée avant d'entrer (`ImpressionTropLourde`), et celle d'avant reste.
-- **Ni la batterie ni un kit n'en ont** : `imprime` y fait refuser le fichier. Une piste qui change de type perd la sienne. Une boucle abîmée fait refuser le fichier, comme un sample.
+- **Ni la batterie ni un kit n'en ont** : `imprime` y fait refuser le fichier. Une boucle abîmée fait refuser le fichier, comme un sample.
 - **`piste.imprime`** (au registre) est posé par l'app dans ce qu'elle dit au moteur. Écrit dans un fichier, il ne fait rien.
 - **La version est 8**, pour les seuls morceaux qui en portent un.
 

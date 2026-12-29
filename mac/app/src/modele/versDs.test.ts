@@ -10,7 +10,7 @@ const pas = (reglages: Record<string, number>, verrous: Record<string, number> =
 const poser = (tranche: number, rang: number, ...l: readonly Pas[]): Operation => ({ op: 'poser_pas', tranche, rang, pas: l }); // prettier-ignore
 const frappe: Pas = { reglages: { 'frappe.actif': 1 }, verrous: {} };
 /** Une boucle imprimée de tant d'impulsions, sans son : ce que le moteur en fait n'est pas ici. */
-const imprimee = (variation: number, impulsions: number): Impression => ({ cle: 'x', boucles: [{ variation, impulsions, trames: 1000, tete: 0, gain: 0, octets: 'AAAA' }] }); // prettier-ignore
+const imprimee = (variation: number, impulsions: number): Impression => ({ cle: 'x', ecrit: '', boucles: [{ variation, impulsions, trames: 1000, tete: 0, gain: 0, octets: 'AAAA' }] }); // prettier-ignore
 
 type Lu = Readonly<Record<string, Json>>;
 const demande = (p: Projet, choix?: readonly (BrasVersDs | null)[]): Lu => JSON.parse(versDs(p, choix).demande) as Lu;
@@ -49,6 +49,9 @@ describe('qui va où', () => {
     const libre = faire(p, { op: 'retirer_piste', tranche: 3 });
     expect(versDs(libre).bras[0]).toEqual({ tranche: 0, place: 3, sort: 'imprime', pertes: [] });
     expect(piste(demande(libre), 3).boucle).toMatchObject({ impulsions: 384, octets: 'AAAA' });
+    // Ses notes changées depuis, son impression ne dit plus ce qu'on voit : ses voix.
+    const change = faire(neuf, PLUGIN, { op: 'imprimer', tranche: 0, imprime: { ...imprimee(0, 96 * 4), ecrit: 'autre' } }, { op: 'retirer_piste', tranche: 3 }); // prettier-ignore
+    expect(versDs(change).bras[0]).toMatchObject({ place: 0, sort: 'sans_plugin' });
     // Plus de quatre mesures : une DS n'a que soixante-quatre pas.
     expect(placesPour(faire(neuf, { op: 'imprimer', tranche: 0, imprime: imprimee(0, 96 * 8) }), 0, b)).toEqual([]);
   });

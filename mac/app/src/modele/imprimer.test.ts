@@ -7,11 +7,13 @@ import { FauxMoteur } from './essais/faux_moteur';
 import { Hasard, operationAuHasard } from './essais/hasard';
 import {
   appliquer,
+  attraper,
   auMorceau,
   compiler,
   compilerEcart,
   compilerOperation,
   ecrireProjet,
+  ecritDuBras,
   empreinteDuBras,
   ErreurProjet,
   etatDImpression,
@@ -20,6 +22,7 @@ import {
   importerProjet,
   impulsionsDuBras,
   ImpressionTropLourde,
+  joueSonImpression,
   lireProjet,
   MIGRATIONS,
   pasDe,
@@ -31,9 +34,11 @@ import {
   projetNeuf,
   RIEN_NE_MANQUE,
   SANS_PLUGIN,
+  SON_VIDE,
   SYNTHE,
   valeurDe,
   variationsDuBras,
+  versBase64,
   VERSION_PROJET,
   type BoucleImprimee,
   type Effet,
@@ -65,7 +70,7 @@ const boucle = (variation = 0, octets = 'AAAA'): BoucleImprimee => ({ variation,
 const imprimer = (p: Projet, tranche: number, boucles = [boucle()]): Operation => ({
   op: 'imprimer',
   tranche,
-  imprime: { cle: empreinteDuBras(p, tranche), boucles },
+  imprime: { cle: empreinteDuBras(p, tranche), ecrit: ecritDuBras(p, tranche), boucles },
 });
 /** Une basse jouée par un synthé en plugin, quelques pas, un effet et un verrou de chaque côté du fader. */
 const avecUnSynthe = (): Projet =>
@@ -195,12 +200,58 @@ describe('au morceau', () => {
     faire(pleine, { op: 'poser_pas', tranche: ARPEGE, rang: 0, pas: [pasDe({ 'pas.actif': 1 })] });
   });
 
-  it('changé de type, il la perd ; le même bras la garde', () => {
+  it('changé de type, elle l’y attend, et pèse toujours ; revenu, il la retrouve', () => {
     const p = avecUnSynthe();
     const q = faire(p, imprimer(p, BASSE));
-    const kit = faire(q, { op: 'changer_sorte', tranche: BASSE, sorte: 'batterie' });
-    expect(kit.pistes.some((x) => x.imprime !== undefined)).toBe(false);
-    expect(faire(q, { op: 'nommer', cible: { quoi: 'piste', tranche: BASSE }, nom: 'Sub' }).pistes[BASSE]?.imprime).toBe(q.pistes[BASSE]?.imprime); // prettier-ignore
+    const sienne = q.pistes[BASSE]?.imprime;
+    for (const sorte of ['batterie', 'melodie'] as const) {
+      const autre = faire(q, { op: 'changer_sorte', tranche: BASSE, sorte });
+      const la = autre.pistes.findIndex((x) => x.gardes?.basse?.imprime !== undefined);
+      expect([sorte, autre.pistes.some((x) => x.imprime !== undefined), autre.pistes[la]?.gardes?.basse?.imprime === sienne]).toEqual([sorte, false, true]); // prettier-ignore
+      expect(poidsDesImpressions(autre)).toBe(poidsDesImpressions(q));
+      const relu = lireProjet(ecrireProjet(autre));
+      expect([JSON.parse(ecrireProjet(autre)), relu.pistes[la]?.gardes?.basse?.imprime]).toMatchObject([{ version: 8 }, sienne]); // prettier-ignore
+      const revenu = faire(autre, { op: 'changer_sorte', tranche: la, sorte: 'basse' });
+      expect(revenu.pistes[BASSE]?.imprime).toBe(sienne);
+      expect(etatDImpression(revenu, BASSE)).toMatchObject({ autresNotes: false });
+    }
+    expect(faire(q, { op: 'nommer', cible: { quoi: 'piste', tranche: BASSE }, nom: 'Sub' }).pistes[BASSE]?.imprime).toBe(sienne); // prettier-ignore
+  });
+
+  it('attrapé dans une boucle à sa place : elle attend de même', () => {
+    const p = avecUnSynthe();
+    const q = faire(p, imprimer(p, BASSE));
+    const son = versBase64(new Uint8Array(64));
+    const r = faire(q, attraper(q, { mesures: 2, tempo: 120, frequence: 48_000, canaux: 1, gain: 0, tranches: Array.from({ length: 8 }, () => son) }, { tranche: BASSE })); // prettier-ignore
+    expect(r.pistes.flatMap((x) => (x.gardes?.basse?.imprime === undefined ? [] : [x.futs.length]))).toEqual([8]);
+  });
+
+  it('copié : la copie l’a aussi, à jour ; si le morceau ne peut pas en porter une de plus, la copie s’en passe', () => {
+    const p = avecUnSynthe();
+    const q = faire(p, imprimer(p, BASSE));
+    const copie = faire(q, { op: 'dupliquer_piste', tranche: BASSE });
+    const la = copie.places.at(-1) ?? -1;
+    expect(copie.pistes[la]?.imprime).toBe(q.pistes[BASSE]?.imprime);
+    expect(etatDImpression(copie, la)).toMatchObject({ perime: false, autresNotes: false });
+    const lourde = faire(p, imprimer(p, BASSE, [boucle(0, 'A'.repeat(4 * Math.floor(ETATS_MAX / 6)))]));
+    const sans = faire(lourde, { op: 'dupliquer_piste', tranche: BASSE });
+    expect([sans.pistes[la]?.imprime, sans.pistes[la]?.synthe]).toEqual([undefined, p.pistes[BASSE]?.synthe]);
+    expect(sans.pistes[BASSE]?.imprime).toBe(lourde.pistes[BASSE]?.imprime);
+  });
+
+  it('un son chargé, une scène de plus, un geste sur ses pas : elle reste au morceau', () => {
+    const p = avecUnSynthe();
+    const q = faire(p, imprimer(p, BASSE));
+    for (const o of [
+      { op: 'poser_son', tranche: BASSE, son: SON_VIDE },
+      { op: 'inserer_scene', rang: 0, scene: { nom: 'Drop', reglages: {} } },
+      { op: 'vider_motif', tranche: BASSE },
+      { op: 'deplacer_piste', tranche: BASSE, place: 3 },
+      { op: 'retirer_piste', tranche: ARPEGE },
+    ] satisfies Operation[])
+      expect(faire(q, o).pistes[BASSE]?.imprime, JSON.stringify(o)).toBe(q.pistes[BASSE]?.imprime);
+    // Retiré, le bras l'emporte.
+    expect(poidsDesImpressions(faire(q, { op: 'retirer_piste', tranche: BASSE }))).toBe(0);
   });
 });
 
@@ -211,7 +262,7 @@ describe('à jour, ou pas', () => {
 
   it('ce qui ne change pas son son avant le fader ne la périme pas', () => {
     expect(etatDImpression(p, BASSE)).toBeNull();
-    expect(etatDImpression(q, BASSE)).toEqual({ perime: false, manque: [], poids: 4 });
+    expect(etatDImpression(q, BASSE)).toEqual({ perime: false, autresNotes: false, manque: [], poids: 4 });
     for (const o of [
       regler('tranche.volume', -9, BASSE),
       regler('tranche.muet', 1, BASSE),
@@ -286,8 +337,35 @@ describe('ce qu’on entend', () => {
     expect(compilerEcart(q, q, SANS_PLUGIN)).toEqual([]);
     // Un fader bougé sur un bras imprimé : un réglage, pas ses boucles.
     expect(types(compilerOperation(q, regler('tranche.volume', -3, BASSE), SANS_PLUGIN).messages)).toEqual(['reglage']);
-    // Une note, elle, ne s'entend pas : le bras est rendu.
-    expect(compilerOperation(q, { op: 'poser_pas', tranche: BASSE, rang: 5, pas: [pasDe({ 'pas.actif': 1 })] }, SANS_PLUGIN).messages.length).toBeLessThan(2); // prettier-ignore
+  });
+
+  it('ses notes changées, il joue ses voix ; l’impression attend, et revient avec elles', () => {
+    const joue = (x: Projet): boolean => joueSonImpression(x, BASSE, SANS_PLUGIN);
+    const note: Operation = { op: 'poser_pas', tranche: BASSE, rang: 5, pas: [pasDe({ 'pas.actif': 1 })] };
+    expect(joue(q)).toBe(true);
+    for (const o of [note, regler('motif.longueur', 12, BASSE), auMorceauDe('accord.fondamentale', 5, 0), auMorceauDe('morceau.swing', 60), { op: 'vider_motif', tranche: BASSE }] satisfies Operation[]) {
+      const r = appliquer(q, o);
+      const e = etatDImpression(r.projet, BASSE);
+      expect([joue(r.projet), e?.perime, e?.autresNotes], JSON.stringify(o)).toEqual([false, true, true]);
+      expect(r.projet.pistes[BASSE]?.imprime).toBe(q.pistes[BASSE]?.imprime);
+      expect(etat(r.projet, SANS_PLUGIN)).toEqual(etat(faire(p, o)));
+      // Défaite, elle rejoue ; et le Mac, qui a le plugin, n'en a rien su.
+      expect(joue(appliquer(r.projet, r.inverse).projet)).toBe(true);
+      expect(compiler(r.projet)).toEqual(compiler(faire(p, o)));
+    } // prettier-ignore
+    // Son son, son tempo, ou les accords d'un bras qui ne les suit pas : elle est périmée, et joue encore.
+    const libre = faire(p, regler('motif.suit', 0, BASSE));
+    const r = faire(libre, imprimer(libre, BASSE));
+    for (const [x, o] of [
+      [q, regler('saturation.gain', 6, BASSE)],
+      [q, auMorceauDe('morceau.tempo', 133)],
+      [r, auMorceauDe('accord.fondamentale', 5, 0)],
+    ] as const) {
+      const y = faire(x, o);
+      expect([joue(y), etatDImpression(y, BASSE)], JSON.stringify(o)).toMatchObject([true, { perime: true, autresNotes: false }]); // prettier-ignore
+    }
+    // Demandée, elle joue quoi qu'il en soit.
+    expect(joueSonImpression(faire(q, note), BASSE, { manque: () => false, imprimes: [BASSE] })).toBe(true);
   });
 
   it('au hasard : par les différences ou d’un trait, le même moteur, avec ou sans les plugins', () => {

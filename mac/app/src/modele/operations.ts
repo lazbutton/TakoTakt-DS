@@ -773,7 +773,10 @@ function dupliquerPiste(p: Projet, de: number, place: number | undefined): Proje
     reglages: { ...sansCles(modele.reglages, ['piste.cote', 'piste.sorte']), ...(kit ? reglagesDUnKit(tranche) : {}) },
     ds: sansCles(modele.ds, DE_LA_CONSOLE),
   };
-  const q = dansLesScenes(installer(p, tranche, piste, place), tranche, de);
+  const entiere = installer(p, tranche, piste, place);
+  // Son impression se copie aussi, si le morceau peut en porter une de plus : sinon la copie s'en passe, et joue ses voix.
+  const tient = piste.imprime === undefined || poidsDesEtats(entiere) + poidsDesSamples(entiere) + poidsDesImpressions(entiere) <= ETATS_MAX; // prettier-ignore
+  const q = dansLesScenes(tient ? entiere : installer(p, tranche, sansCle(piste, 'imprime'), place), tranche, de);
   // Celle qui s'écoutait elle-même : sa copie aussi, et non l'original. (Une copie de la batterie qui en écoutait un fût
   // l'écoute encore : aucune source ne nomme les siens, et ils jouent d'abord la même chose.)
   return quiEcoutent(q, de)

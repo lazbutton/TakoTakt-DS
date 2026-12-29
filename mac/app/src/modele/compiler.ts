@@ -290,8 +290,8 @@ function ecartTranche(
   const vide = pisteVide(tranche);
   // Un bras imprimé se dit comme cette machine le joue : vivant, ou ses boucles.
   const [pa, pb] = [avant.pistes[tranche], apres.pistes[tranche]];
-  const x = pa === undefined ? vide : brasVu(pa, tranche, machines[0]);
-  const y = pb === undefined ? vide : brasVu(pb, tranche, machines[1]);
+  const x = pa === undefined ? vide : brasVu(avant, tranche, machines[0]);
+  const y = pb === undefined ? vide : brasVu(apres, tranche, machines[1]);
   const a = pa === undefined ? (busDe(avant, tranche) ?? vide) : x;
   const b = pb === undefined ? (busDe(apres, tranche) ?? vide) : y;
   if (a === b) return;

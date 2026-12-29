@@ -270,7 +270,8 @@ function lireImpression(v: Json | undefined, ou: string, kit: boolean): Pick<Pis
   const boucles = l.map((b, i) => lireBoucleImprimee(b, `${ou}.boucles[${i}]`));
   if (new Set(boucles.map((b) => b.variation)).size < boucles.length)
     return refuser(`${ou}.boucles`, 'two loops for one variation');
-  return { imprime: { cle: texte(o.cle, `${ou}.cle`), boucles, ...autres(o, ['cle', 'boucles']) } };
+  const [cle, ecrit] = [texte(o.cle, `${ou}.cle`), texte(o.ecrit, `${ou}.ecrit`)];
+  return { imprime: { cle, ecrit, boucles, ...autres(o, ['cle', 'ecrit', 'boucles']) } };
 }
 
 function lireFil(v: Json, ou: string): Fil {
@@ -447,6 +448,7 @@ function lireGarde(v: Json, ou: string, kit: boolean, sons: Readonly<Record<stri
     son: lireSon(o.son, `${ou}.son`, sons),
     effets: liste(o.effets, `${ou}.effets`, NOMBRES.emplacements, null, lireEffet),
     ...lireSynthe(o.synthe, `${ou}.synthe`, kit),
+    ...lireImpression(o.imprime, `${ou}.imprime`, kit),
     tranche: lireReglages(o.tranche, `${ou}.tranche`),
     ds: objet(o.ds, `${ou}.ds`),
     futs: kit ? lireFuts(o.futs, `${ou}.futs`) : [],
@@ -454,7 +456,20 @@ function lireGarde(v: Json, ou: string, kit: boolean, sons: Readonly<Record<stri
     verrous: desPas(o.verrous, `${ou}.verrous`),
     vides: rangs('vides', VARIATIONS_PAR_PISTE),
     c3: rangs('c3', NOMBRES.pas),
-    ...autres(o, [...CLES_BUS, 'synthe', 'adresse', 'son', 'motif', 'pas', 'futs', 'ds', 'verrous', 'vides', 'c3']),
+    ...autres(o, [
+      ...CLES_BUS,
+      'synthe',
+      'imprime',
+      'adresse',
+      'son',
+      'motif',
+      'pas',
+      'futs',
+      'ds',
+      'verrous',
+      'vides',
+      'c3',
+    ]),
   };
 }
 

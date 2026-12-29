@@ -321,6 +321,8 @@ export function enSorte(p: Projet, tranche: number, vers: number, sorte: Sorte, 
   const effets = garde?.effets ?? piste.effets;
   // Un kit n'a pas de synthé ; d'un instrument à l'autre, il suit comme le son et les effets.
   const synthe = kit ? undefined : garde === undefined ? piste.synthe : garde.synthe;
+  // Son impression est celle du type qu'elle quitte : elle l'y attend.
+  const imprime = kit ? undefined : garde?.imprime;
   const [chaineAvant, chaine] = [etages(piste), etages({ effets, ...(synthe && { synthe }) })];
 
   const { porteur, pas: ecrits } = sesPas(piste, de);
@@ -362,6 +364,7 @@ export function enSorte(p: Projet, tranche: number, vers: number, sorte: Sorte, 
       son: piste.son,
       effets: piste.effets,
       ...(piste.synthe && { synthe: piste.synthe }),
+      ...(piste.imprime && { imprime: piste.imprime }),
       tranche: parmi(piste.tranche, ENVOIS),
       ds: piste.ds,
       ...laisses,
@@ -370,10 +373,10 @@ export function enSorte(p: Projet, tranche: number, vers: number, sorte: Sorte, 
     });
 
   const commun = {
-    // (Son impression était celle de l'autre type.)
     ...sansGardes(piste, 'synthe', 'imprime'),
     effets,
     ...(synthe && { synthe }),
+    ...(imprime && { imprime }),
     pas,
     futs,
     motif: { ...sansCles(piste.motif, DU_TYPE), ...(garde?.motif ?? MOTIFS[sorte]) },
