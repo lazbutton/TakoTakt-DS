@@ -50,6 +50,14 @@ struct VariationDite {
     bool operator==(const VariationDite&) const = default;
 };
 
+// La case qui attend une piste (le message « cases ») : une lettre, de 0 à 3 ; Sequenceur::SILENCE ; DE_LA_SCENE.
+struct CaseDite {
+    static constexpr std::int8_t AUCUNE = -2;
+    std::int8_t attend = AUCUNE;
+    std::int64_t mesure = 0;    // la mesure du morceau où elle partira
+    bool operator==(const CaseDite&) const = default;
+};
+
 // Où en est la lecture, à la fin du dernier bloc (le message « position »).
 struct Place {
     bool lecture = false;
@@ -61,6 +69,7 @@ struct Place {
     double tempo = 0;
     Deroule deroule;
     std::array<VariationDite, PISTES> variations{};     // dans l'ordre de LES_PISTES
+    std::array<CaseDite, PISTES> cases{};
 };
 
 class Sequenceur {
@@ -123,6 +132,16 @@ public:
     // l'arrêt : tout de suite.
     static constexpr int DE_LA_SCENE = -1;
     void lancer_variation(int tranche, int variation) noexcept [[clang::nonblocking]];
+
+    // Une case de scène pour une seule piste, sans qu'aucune scène parte : une lettre, de 0 à 3, et la piste joue, même si sa
+    // scène la tait ; SILENCE, et elle se tait ; DE_LA_SCENE, et elle revient à ce que dit sa scène, sa lettre et si elle joue.
+    // Les règles d'une variation, et la même attente : une piste n'a qu'une demande, la dernière. Partie, elle est pour cette
+    // piste ce qu'est une scène qui part, et prend la place de ce que dit la sienne, jusqu'à la prochaine : dans la boucle,
+    // une lettre rétablit une piste coupée à la main ; dans le déroulé, non. Les gestes du live et l'écoute seule
+    // l'emportent, comme sur une scène. Pour la batterie, ses fûts redeviennent ceux que dit sa scène ; tous les huit, si
+    // elle n'en fait jouer aucun : elle entrerait sans un son.
+    static constexpr int SILENCE = VARIATIONS;
+    void lancer_case(int tranche, int quoi) noexcept [[clang::nonblocking]];
 
     // Dans le déroulé, une scène qui finit repart de son début (partie_tenue, S452) : 1, quelle qu'elle soit ; 2, la dernière
     // seulement ; 0, aucune. Une scène lancée à la main part quand même. Comme les doses du live, vaut jusqu'à ce qu'on la rende.
@@ -235,7 +254,27 @@ private:
     double swinguer(const Motif& m, double place_) const noexcept [[clang::nonblocking]];
     double tirage(int quoi, int voie, std::int64_t pas) const noexcept [[clang::nonblocking]];
     int accord_a(double place_, double& debut) const noexcept [[clang::nonblocking]];
-    std::uint16_t jouent_de(int scene) const noexcept [[clang::nonblocking]];
+    // Ce qu'une demande change à ce que joue une piste : sa lettre, si elle joue, ou les deux.
+    enum class Presence : std::uint8_t { inchangee, joue, se_tait, de_la_scene };
+    static constexpr std::int8_t AUCUNE = -2;
+    struct Demande {
+        std::int8_t variation = AUCUNE;
+        Presence presence = Presence::inchangee;
+        bool operator==(const Demande&) const = default;
+    };
+    // Ce que des cases ont mis à la place de ce que dit la scène : les cibles qui jouent, celles qui se taisent.
+    struct Cases {
+        std::uint16_t jouent = 0, se_taisent = 0;
+    };
+    void demander(int tranche, const Demande& d) noexcept [[clang::nonblocking]];
+    bool part(int tranche) const noexcept [[clang::nonblocking]];
+    void mettre(Cases& c, int tranche, Presence p, int scene) const noexcept [[clang::nonblocking]];
+    std::uint16_t avec_la_case(std::uint16_t jouent, int tranche, Presence p, int scene) const noexcept [[clang::nonblocking]];
+    void oublier_les_demandes() noexcept [[clang::nonblocking]];
+    std::uint16_t dit(int scene, const Cases& c) const noexcept [[clang::nonblocking]] {
+        return static_cast<std::uint16_t>((m_->scenes[static_cast<std::size_t>(scene)].jouent | c.jouent) & ~c.se_taisent);
+    }
+    std::uint16_t jouent_de(int scene, const Cases& c) const noexcept [[clang::nonblocking]];
     std::int64_t fin_de_la_scene() const noexcept [[clang::nonblocking]];
     int ce_qui_commence() const noexcept [[clang::nonblocking]];
     int apres_la_scene() const noexcept [[clang::nonblocking]];
@@ -249,7 +288,6 @@ private:
     int pas_lu(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
     int variation_qui_joue(int tranche) const noexcept [[clang::nonblocking]];
     int variation_a(int tranche, double place_) const noexcept [[clang::nonblocking]];
-    bool variation_part(int tranche) const noexcept [[clang::nonblocking]];
     std::int64_t prochain_depart() const noexcept [[clang::nonblocking]];
     // Le pas tel qu'on l'entendra : écrit, ou ce qu'en font l'énergie et le fill de son kit.
     Pas pas_de(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
@@ -324,22 +362,25 @@ private:
     int scene_attend_ = -1;
     int tenue_ = 0;                     // 1 : celle qui joue repart quand elle finit ; 2 : la dernière seulement
     std::int64_t scene_mesure_ = 0;     // la mesure où elle partira
-    // Les variations lancées à la main, par tranche ; celles qui attendent, et la mesure où elles partiront. Celles qui
-    // jouaient avant la mesure « avant_mesure_ » : un pas qu'un décalage fait tomber après elle est encore à elles.
-    static constexpr std::int8_t AUCUNE = -2;
+    // Les variations lancées à la main, par tranche. Celles qui jouaient avant la mesure « avant_mesure_ » : un pas qu'un
+    // décalage fait tomber après elle est encore à elles.
     using Variations = std::array<std::int8_t, TRANCHES>;
     static constexpr Variations toutes(int v) noexcept {
         Variations r{};
         for (std::int8_t& x : r) x = static_cast<std::int8_t>(v);
         return r;
     }
-    Variations lancees_ = toutes(DE_LA_SCENE), demandees_ = toutes(AUCUNE), avant_{}, boucle_lancees_ = toutes(DE_LA_SCENE);
+    Variations lancees_ = toutes(DE_LA_SCENE), avant_{}, boucle_lancees_ = toutes(DE_LA_SCENE);
+    // Ce qui attend chaque piste, variation ou case, et la mesure où cela partira ; et si l'une au moins attend.
+    std::array<Demande, TRANCHES> demandees_{};
     std::array<std::int64_t, TRANCHES> demandees_mesure_{};
+    std::uint16_t attendent_ = 0;
     std::int64_t avant_mesure_ = -1;
     // Le déroulé joue ; la scène et les coupures de la boucle, qu'elle retrouvera ; où il s'est arrêté.
     bool deroule_ = false;
     int boucle_scene_ = 0;
     std::uint16_t boucle_jouent_ = TOUTES;
+    Cases cases_;                       // du déroulé, qui relit sa scène à chaque réglage ; la boucle, elle, garde jouent_
     Deroule dernier_;
 
     // Les voies du morceau qui vivent, dans l'ordre.

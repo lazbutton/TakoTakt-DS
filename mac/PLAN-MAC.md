@@ -15,8 +15,8 @@ L'interface à la pieuvre pour l'app Mac, à la souris : écrire, finir un son, 
 - **Pas vérifié** : l'écoute, une vraie souris, un vrai plugin, l'app embarquée d'iOS, les suites entières (S661).
 - **Écarts décidés en route** : SPACE au lieu de REVERB (il mène parfois l'écho) ; CUTOFF et DECAY de 0 à 100 dans COMPO, comme sur l'iPhone ; six degrés à la basse, ceux du moteur ; GLIDE parmi les réglages du pas ; une rangée des huit fûts sous le panneau, que S611 gardera ou non.
 - **À reprendre** : REC n'écrit pas ce qu'on tourne dans la fenêtre d'un plugin (S622) ; ALL SETTINGS et les effets du bras, que la maquette montre dans COMPO, ne sont dans aucune fiche : à donner à S620 ; `bras-rec.test.ts` échoue par moments quand la machine est chargée, déjà avec le moteur d'avant.
-- **À la prochaine réunion avec l'iPhone** : sa vague 2 ajoute deux messages (51001, 51011) à `messages.json`, `figes/` et `vecteurs/trames.json` : garder les deux côtés, refaire les contrats. Elle corrige `estEcrite` et WIDTH : une seule définition pour les deux écrans, ensuite.
-- **La branche du plan** réunit `main` et les vagues 0 et 1 de l'iPhone. Elle reste sur ce Mac : aucune session ne pousse.
+- **La vague 2 de l'iPhone est prise** (0f8cba3a, le 29 décembre) : une boucle est un type de bras, une case de scène se lance seule (S630 s'en servira). `estEcrite` y est corrigée, dans `bras/pas/ecrite.ts` : une seule définition pour les deux écrans, à la prochaine fiche qui touche à la grille.
+- **La branche du plan** réunit `main` et les vagues 0 à 2 de l'iPhone. Elle reste sur ce Mac : aucune session ne pousse.
 
 ## Ce que tu as demandé
 

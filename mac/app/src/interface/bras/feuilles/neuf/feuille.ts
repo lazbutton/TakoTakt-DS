@@ -2,8 +2,9 @@
 import { atelier } from '../../../etat/atelier.svelte';
 import { secondes } from '../../../pupitre/morceau';
 import { BRAS } from '../../../textes/bras-socle';
+import { capture } from '../../boucle/capture.svelte';
 import { bras } from '../../etat.svelte';
-import { ajouter, tient } from '../../gestes';
+import { ajouter, tient, type Type } from '../../gestes';
 import type { Page } from '../../page';
 import { couleurDuBras } from '../../traits';
 import { dessinerLesTypes } from '../type/types';
@@ -11,20 +12,19 @@ import { dessinerLesTypes } from '../type/types';
 /** Le moment du dessin où le bras a poussé, en pas. */
 const POUSSE = 4;
 
+const prendre = (type: Type): (() => void) | null => {
+  if (type === 'boucle') return tient('batterie') ? () => capture.demander() : null;
+  return tient(type) ? () => void ajouter(type) : null;
+};
+
 export const feuille: Page = {
   besoins: () => ({ page: 190, bande: 0, rail: true }),
   dessiner(X, y, h) {
     // Le premier bras d'un morceau vide ne se refuse pas.
     const fermer = atelier.places.length > 0 ? () => bras.fermer() : null;
-    dessinerLesTypes(
-      X,
-      y,
-      h,
-      couleurDuBras(atelier.places.length + 1),
-      null,
-      (sorte) => (tient(sorte) ? () => void ajouter(sorte) : null),
-      [{ mot: BRAS.actes.fermer, faire: fermer }],
-    );
+    dessinerLesTypes(X, y, h, couleurDuBras(atelier.places.length + 1), null, (type) => prendre(type), [
+      { mot: BRAS.actes.fermer, faire: fermer },
+    ]);
   },
   dessin: () => ({
     ecran: 'annonce-pousse',

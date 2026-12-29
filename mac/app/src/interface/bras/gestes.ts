@@ -2,13 +2,25 @@
 // qu'il est. Les opérations du modèle, par les gestes que l'établi a déjà (etabli/pieces/pistes.ts, etabli/pistes/) :
 // une annulation chacun, et la pieuvre l'annonce en haut de l'écran.
 import { deNorme, reglage, versNorme } from '../../gen/registre';
-import { peutDevenir, sorteDe, trancheEnSorte, tranchePour, type Adresse, type Sorte } from '../../modele';
+import {
+  ErreurOperation,
+  estUneBoucle,
+  peutDevenir,
+  sorteDe,
+  trancheEnSorte,
+  tranchePour,
+  type Adresse,
+  type Sorte,
+} from '../../modele';
 import { sonotheque } from '../ecrans/sonotheque/sonotheque.svelte';
 import { atelier } from '../etat/atelier.svelte';
+import { annoncer } from '../etabli/annonces/annoncer';
 import { couper as couperEtDire, isoler } from '../etabli/pieces/pistes';
 import { ajouter as ajouterUn, dupliquer, retirer } from '../etabli/pistes/gestes';
 import { INSTRUMENTS, seDuplique, seRetire } from '../etabli/pistes/loi';
 import { couper as couperTout, estSeule } from '../modes/zones/pistes/gestes';
+import { BRAS } from '../textes/bras-socle';
+import { gardeEnKit, sortirDeLaBoucle } from './boucle/loi';
 import { bras } from './etat.svelte';
 
 /** L'entend-on ? D'après le moteur : ni coupé, ni tu par un autre écouté seul, ni par la scène. */
@@ -36,7 +48,13 @@ export async function ajouter(sorte: Sorte): Promise<void> {
 }
 export const seCopie = (tranche: number): boolean => seDuplique(atelier.projet, tranche);
 export function copier(tranche: number): void {
-  dupliquer(tranche);
+  try {
+    dupliquer(tranche);
+  } catch (x) {
+    // Une boucle de plus, et le morceau pèserait trop.
+    if (!(x instanceof ErreurOperation)) throw x;
+    void annoncer('annonce-plateau', { quoi: BRAS.morceau });
+  }
   bras.fermer();
 }
 export const sOte = (tranche: number): boolean => seRetire(atelier.projet, tranche);
@@ -45,10 +63,23 @@ export function oter(tranche: number): void {
   bras.fermer();
 }
 
+/** Ce qu'est un bras à l'écran : une sorte du modèle, ou une boucle, qui y est un kit de huit tranches. */
+export type Type = Sorte | 'boucle';
 /** Ce qu'est ce bras ; null : il n'y en a pas. */
-export const typeDe = (tranche: number): Sorte | null => sorteDe(atelier.projet, tranche);
+export const typeDe = (tranche: number): Type | null =>
+  estUneBoucle(atelier.projet, tranche) ? 'boucle' : sorteDe(atelier.projet, tranche);
 /** Peut-il devenir ceci ? Les huit prises, la seule batterie ne le peut pas : sa place au moteur n'est qu'à un kit. */
-export const peutChanger = (tranche: number, sorte: Sorte): boolean => peutDevenir(atelier.projet, tranche, sorte);
+export const peutChanger = (tranche: number, sorte: Sorte): boolean =>
+  peutDevenir(atelier.projet, tranche, sorte) &&
+  // Son kit est une boucle : DRUMS la rendrait. C'est LOOP qui la rend.
+  (sorte !== 'batterie' || (typeDe(tranche) !== 'boucle' && gardeEnKit(atelier.projet, tranche) !== 'boucle'));
+/** Rend sa boucle à un bras qui en a déjà été une. */
+export function rendreLaBoucle(tranche: number): void {
+  const vers = trancheEnSorte(atelier.projet, tranche, 'batterie');
+  if (vers === null) return;
+  atelier.faire({ op: 'changer_sorte', tranche, sorte: 'batterie' });
+  if (vers !== tranche) atelier.choisirPiste(vers);
+}
 let enRoute = false;
 /**
  * Change ce qu'est un bras, sans perdre ses pas (changer_sorte). Il prend le son de ce type, le même qu'un bras neuf ; s'il
@@ -63,7 +94,8 @@ export async function changerDeType(tranche: number, sorte: Sorte): Promise<void
     // Le morceau a pu changer pendant la lecture du son.
     const vers = trancheEnSorte(atelier.projet, tranche, sorte);
     if (fichier === null || vers === null || typeDe(tranche) === null) return;
-    atelier.faire({ op: 'changer_sorte', tranche, sorte, son: { id: i.son, fichier } });
+    const o = { op: 'changer_sorte', tranche, sorte, son: { id: i.son, fichier } } as const;
+    atelier.faire(typeDe(tranche) === 'boucle' ? sortirDeLaBoucle(atelier.projet, tranche, o) : o);
     if (vers !== tranche) atelier.choisirPiste(vers);
   } finally {
     enRoute = false;

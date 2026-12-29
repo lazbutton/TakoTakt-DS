@@ -9,13 +9,13 @@
 // Une case est celle de SOUND : elle se touche, se glisse, et le dessin du haut la règle. Le réglage choisi le reste quand
 // on change de pas.
 import { NOMBRES, type IdReglage } from '../../../gen/registre';
-import { sorteDe, valeurDe, type Projet } from '../../../modele';
+import { estUneBoucle, sorteDe, valeurDe, type Projet } from '../../../modele';
 import { nomDeNote } from '../../composants/touches';
 import { Partition } from '../../ecrans/pas/partition';
 import { atelier } from '../../etat/atelier.svelte';
-import { futs } from '../../etat/futs.svelte';
 import { pageDUneFrappe, pageDUnPas } from '../../pupitre/pages';
 import { PAS as T } from '../../textes/bras-pas';
+import { casesDeLaBoucle, leRuban } from '../boucle/cases';
 import type { Actes } from '../doigts';
 import { bras } from '../etat.svelte';
 import type { Contexte, DessinDuHaut } from '../page';
@@ -41,7 +41,7 @@ const duPas = (tranche: number, molette: number, ecran: 'oiseaux' | 'nid'): Dess
   return { page, dessin: sansCadre(page.ecran) };
 };
 const deLaFrappe = (tranche: number, molette: number): Dessin => {
-  const page = surLaMesure(pageDUneFrappe(tranche, futs.choisi * NOMBRES.pas + ici.pas, molette));
+  const page = surLaMesure(pageDUneFrappe(tranche, ici.fut * NOMBRES.pas + ici.pas, molette));
   return { page, dessin: sansCadre(page.ecran) };
 };
 
@@ -55,6 +55,7 @@ function la(p: Projet, tranche: number, rang: number, id: IdReglage, plus: Plus 
 function duPasChoisi(p: Projet, tranche: number): readonly Montre[] {
   const { rang } = ici;
   const kit = atelier.kit;
+  const boucle = estUneBoucle(p, tranche);
   const v = (id: IdReglage): number => valeurDe(p, { tranche, rang, id });
   const vain = v(kit ? 'frappe.actif' : 'pas.actif') === 0;
   const c = T.cases;
@@ -63,7 +64,8 @@ function duPasChoisi(p: Projet, tranche: number): readonly Montre[] {
       la(p, tranche, rang, id, {
         nom,
         vain,
-        dessin: deLaFrappe(tranche, molette),
+        // Une tranche se voit sur le ruban, pas parmi des fûts qu'elle n'a pas.
+        dessin: boucle ? leRuban(tranche, id === 'frappe.velocite' ? 3 : -1) : deLaFrappe(tranche, molette),
         ...(dit === undefined ? {} : { dit }),
       });
     return [
@@ -125,7 +127,7 @@ function deLaPiste(p: Projet, tranche: number): readonly Montre[] {
         motif('motif.octave', c.octave),
       ];
     default:
-      return [];
+      return estUneBoucle(p, tranche) ? casesDeLaBoucle(p, tranche) : [];
   }
 }
 const ordre = (p: Projet, tranche: number): string =>
@@ -134,7 +136,7 @@ const ordre = (p: Projet, tranche: number): string =>
 export function casesDuPanneau(p: Projet, tranche: number, rangees: 1 | 2): readonly Montre[] {
   return [...duPasChoisi(p, tranche), ...(rangees === 2 ? deLaPiste(p, tranche) : [])];
 }
-const toutes = (): readonly Montre[] => casesDuPanneau(leProjet(), atelier.piste, atelier.kit ? 1 : 2);
+const toutes = (): readonly Montre[] => casesDuPanneau(leProjet(), atelier.piste, 2);
 /** Le réglage qu'on y a choisi ; null : aucun. */
 const choisie = (): Montre | null => (bras.croix === null ? null : (toutes().find((m) => m.id === bras.croix) ?? null));
 
@@ -144,23 +146,26 @@ const meneur: Meneur = {
 };
 
 export function panneau(X: Contexte, y: number, h: number, rangees: 1 | 2): void {
-  const teinte = couleurDuBras(bras.place);
   const ph = h / rangees;
-  for (const [i, m] of casesDuPanneau(leProjet(), atelier.piste, rangees).entries()) {
-    // La case de SOUND, avec nos gestes : un pas n'est dans aucun de ses groupes.
-    const sienne = X.cible.bind(X);
-    const Y: Contexte = Object.create(X, { cible: { value: (...[x, yy, l, hh]: Parameters<Contexte['cible']>) => sienne(x, yy, l, hh, actesDe(m)) } }) as Contexte; // prettier-ignore
-    dessinerUneCase(Y, MARGE + (i % 4) * LARGEUR, y + (i < 4 ? 0 : ph), ph, m, sound.lieu, teinte);
-  }
+  const cases = casesDuPanneau(leProjet(), atelier.piste, rangees);
+  dessinerLesCases(X, y, ph, cases.slice(0, 4), meneur);
+  if (rangees === 2) dessinerLesCases(X, y + ph, ph, cases.slice(4), meneur);
 }
-function actesDe(m: Montre): Actes {
+/** Une rangée de cases que règle ce meneur : celles du pas, celles d'une boucle entière. */
+export function dessinerLesCases(X: Contexte, y: number, h: number, cases: readonly Montre[], par: Meneur): void {
+  const teinte = couleurDuBras(bras.place);
+  for (const [i, m] of cases.entries())
+    // La case de SOUND, avec nos gestes : un pas n'est dans aucun de ses groupes.
+    dessinerUneCase(X, MARGE + i * LARGEUR, y, h, m, sound.lieu, teinte, actesDe(m, par));
+}
+function actesDe(m: Montre, par: Meneur): Actes {
   const parUnite = m.choix === null ? 1 / COURSE / PAR_TRAVERSEE : 1 / CRAN / CHOIX_PAR_TRAVERSEE;
   return {
     nom: `réglage ${m.id}`,
-    faire: () => (bras.croix === m.id ? avancer(meneur, m.id) : void (bras.croix = m.id)),
+    faire: () => (bras.croix === m.id ? avancer(par, m.id) : void (bras.croix = m.id)),
     glisser(d, _, g) {
       if (bras.croix !== m.id) bras.croix = m.id;
-      mener(meneur, g.numero, m.id, d * parUnite);
+      mener(par, g.numero, m.id, d * parUnite);
     },
   };
 }

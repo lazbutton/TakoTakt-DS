@@ -37,7 +37,9 @@ export const auHasard = (
         } catch (x) { erreurs.push(String(x?.stack ?? x)); }
       }
       await image();
-      if (B.bras.onglet !== '${onglet}' || B.bras.feuille !== null) B.bras.aller('${onglet}');
+      // Revenue, la page se redessine : jusque-là, ce qui se touche est à l'autre.
+      if (B.bras.onglet !== '${onglet}' || B.bras.feuille !== null) {
+        B.bras.aller('${onglet}'); for (let i = 0; i < 3; i++) await image(); }
       if (gestes % 400 === 0) B.atelier.basculerLecture();
       if (gestes % 200 === 0 && B.atelier.piste !== ${tranche}) B.bras.choisir(${tranche});
     }

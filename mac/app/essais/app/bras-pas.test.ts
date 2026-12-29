@@ -209,6 +209,24 @@ describe('les variations', () => {
   });
 });
 
+describe('un morceau de la DS', () => {
+  it('une mesure dont les notes sont au repos se compte vide : allonger y redit la phrase', async () => {
+    // La mélodie de la démo garde quinze notes au repos par mesure ; on lui ôte le seul pas de la seconde.
+    const MELODIE = 3;
+    const p = projetFait(laDemoReprise(), [regle(MELODIE, 'motif.longueur', 16), regle(MELODIE, 'pas.actif', 0, 16)]);
+    const b = await ouvrirLesBras('steps-de-la-ds', IPHONES.pro, { projet: p });
+    await b.page(`${ETAT}.bras.choisir(${MELODIE})`);
+    await b.toucher('onglet steps');
+    const actifs = (): Promise<number[]> =>
+      b.page(`${A}.projet.pistes[${MELODIE}].pas.flatMap((x, i) => (x.reglages['pas.actif'] ? [i] : []))`);
+    expect(await actifs()).toEqual([0, 32, 48]);
+    await b.toucher('longueur');
+    expect(await actifs()).toEqual([0, 16, 32, 48]);
+    expect(await b.page(`${A}.projet.pistes[${MELODIE}].pas[16]`)).toEqual(await b.page(`${A}.projet.pistes[${MELODIE}].pas[0]`)); // prettier-ignore
+    expect(plaintes(b)).toEqual([]);
+  });
+});
+
 describe('des gestes au hasard', () => {
   for (const [i, nom] of (['pro', 'petit'] as const).entries())
     it(`4 000 sur STEPS, à ${IPHONES[nom].l} × ${IPHONES[nom].h}`, async () => {

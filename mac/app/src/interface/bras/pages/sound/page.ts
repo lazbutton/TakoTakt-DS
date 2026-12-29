@@ -1,6 +1,7 @@
 // SOUND : le son du bras choisi. ‹ son nom › (le toucher ouvre la liste) ; ses groupes ; huit réglages. FX : les huit places
 // de la chaîne et les quatre molettes de l'effet choisi. Un kit : ses huit kits, ses molettes, celles du fût choisi. En
 // haut, le dessin du réglage qu'on a choisi, et on le règle là. Les lois sont dans ../../sound/ (son LISEZMOI.md).
+import { estUneBoucle } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { futs } from '../../../etat/futs.svelte';
 import { nomCourt } from '../../../etabli/sections/sound/ciel';
@@ -8,7 +9,9 @@ import { kitDeLaPiste, lesKits } from '../../../etabli/sections/sound/etapes/kit
 import { court } from '../../../pupitre/ecrans/lettres.js';
 import { FUTS } from '../../../pupitre/lecture';
 import { pageDeQuiJoue } from '../../../pupitre/pages';
+import { BOUCLE as LOOP } from '../../../textes/bras-boucle';
 import { SOUND as T } from '../../../textes/bras-sound';
+import { dessinDeLaBoucle, doigtDeLaBoucle, laBoucleEntiere, leNomDeLaBoucle } from '../../boucle/entiere';
 import { bras } from '../../etat.svelte';
 import type { Contexte, Page } from '../../page';
 import { DOIGT } from '../../place';
@@ -52,12 +55,15 @@ export const page: Page = {
     const doigt = DOIGT / X.E.s;
     const hl = Math.max(Math.min(34, h * 0.2), Math.min(doigt, h * 0.25));
     const teinte = couleurDuBras(bras.place);
-    leNom(X, y, hl);
-    lesGroupes(X, y + hl, hl, teinte);
+    const boucle = estUneBoucle(montre(), atelier.piste);
+    if (boucle) leNomDeLaBoucle(X, y, hl);
+    else leNom(X, y, hl);
+    lesGroupes(X, y + hl, hl, teinte, boucle);
     const [y2, reste] = [y + 2 * hl, h - 2 * hl];
     const { lieu } = sound;
     const id = sound.groupe.id;
-    if (id === 'kit') {
+    if (boucle && id !== 'fx') laBoucleEntiere(X, y2, reste);
+    else if (id === 'kit') {
       const r = Math.min(Math.max(reste * 0.3, doigt), reste / 3);
       lesHuitKits(X, y2, r, teinte);
       rangee(X, y2 + 2 * r, reste - 2 * r, casesDe(montre(), lieu), teinte);
@@ -71,11 +77,17 @@ export const page: Page = {
     }
   },
   dessin() {
+    if (enBoucle()) return dessinDeLaBoucle();
     if (sound.groupe.id === 'kit' && bras.croix === null) return quiJoueDuKit();
     return leDessin();
   },
-  surLeDessin: () => (sound.groupe.id === 'kit' && bras.croix === null ? null : doigtSurLeDessin()),
+  surLeDessin: () => {
+    if (enBoucle()) return doigtDeLaBoucle();
+    return sound.groupe.id === 'kit' && bras.croix === null ? null : doigtSurLeDessin();
+  },
 };
+/** Une boucle n'a que deux groupes : elle, et ses effets (../../boucle/). */
+const enBoucle = (): boolean => sound.groupe.id !== 'fx' && estUneBoucle(atelier.projet, atelier.piste);
 /** La pieuvre à la batterie : ce que montre un kit dont on ne règle rien. */
 export const quiJoueDuKit = () => enHaut({ page: pageDeQuiJoue(atelier.piste, 'joue-batterie', () => atelier.joue) });
 
@@ -98,16 +110,16 @@ function leNom(X: Contexte, y: number, h: number): void {
   X.cible(48, y, 160, h, { nom: 'la liste des sons', faire: () => bras.ouvrir('sons') });
 }
 
-function lesGroupes(X: Contexte, y: number, h: number, teinte: Teinte): void {
+function lesGroupes(X: Contexte, y: number, h: number, teinte: Teinte, boucle: boolean): void {
   const { E } = X;
-  const groupes = groupesDe(sound.kit);
+  const groupes = groupesDe(sound.kit).filter((g) => !boucle || g.id === 'kit' || g.id === 'fx');
   const l = LARGE / groupes.length;
   const ici = sound.groupe;
   for (const [k, g] of groupes.entries()) {
     const cx = MARGE + (k + 0.5) * l;
-    const la = g.id === ici.id;
+    const la = g.id === ici.id || (boucle && (g.id === 'fx') === (ici.id === 'fx'));
     // Un fût se nomme : ses molettes ne sont qu'à lui.
-    const nom = g.id === 'fut' ? (FUTS[futs.choisi] ?? g.nom) : g.nom;
+    const nom = g.id === 'fut' ? (FUTS[futs.choisi] ?? g.nom) : boucle && g.id === 'kit' ? LOOP.groupe : g.nom;
     const [yy, bas] = [y + h / 2 - 5, y + h / 2 + 8];
     if (la && g.pages > 1) {
       // Un trait par page, celle où l'on est allumée.

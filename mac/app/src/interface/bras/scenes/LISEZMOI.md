@@ -1,0 +1,24 @@
+# bras/scenes : SCENES, ce qu'on joue et ce qu'on écrit (S530)
+
+La page est `../pages/scenes/page.ts` ; la feuille d'une scène, `../feuilles/scene/feuille.ts`. Ici, ce qu'elles font.
+
+**Toucher joue, tenir ouvre.** La maquette faisait écrire une case de la scène qui joue et lancer les autres : le doigt ne savait pas lequel des deux il ferait. Ici un toucher ne fait jamais que jouer, à la mesure, et rien n'en va au morceau ; ce que dit une scène s'écrit dans sa feuille, qu'on ouvre en tenant son nom ou une de ses cases.
+
+| Le doigt                         | En jouant                                                                    | À l'arrêt                      |
+| -------------------------------- | ---------------------------------------------------------------------------- | ------------------------------ |
+| touche un nom                    | la scène part à la mesure ; retouché, elle n'attend plus                     | le morceau partira de là       |
+| touche une case                  | ce bras seul prend ce qu'elle dit, à la mesure ; retouchée, il n'attend plus | ouvre la feuille de la scène   |
+| tient un nom, une case           | ouvre la feuille de la scène                                                 | de même                        |
+| touche le nom d'un bras, en haut | le coupe, ou le rend                                                         | de même                        |
+| touche la roue                   | la scène qui vient part à la mesure                                          | le morceau partira d'elle      |
+| touche KEEP                      | écrit dans la scène qu'on entend ce qui joue : qui, et quelle lettre         | n'y est pas                    |
+| touche ADD A SCENE               | une scène de plus au bout, telle qu'on entend celle-ci                       | une copie de celle où l'on est |
+
+- **`jeu.svelte.ts`** : lancer. Le moteur dit ce qui joue et ce qui attend (`atelier.quiJouent`, `magasin.variations`, `atelier.caseEnAttente`, `atelier.demandee`) ; il ne dit pas de quelle case c'est venu. C'est tout ce qui est gardé ici, et seulement pour allumer la bonne case.
+- **`ecrire.svelte.ts`** : écrire, une annulation par geste. `garder` prend les opérations de `aGarder` (`modes/zones/scenes/gestes.ts`) et y ajoute les lettres, en un seul « ensemble ». Écrire une case de la scène qu'on entend rend le bras à sa scène : une case lancée l'emporterait sur ce qu'on vient d'écrire.
+- **Une scène qui part remplace les cases lancées** ; une case lancée après une scène qui attend part avec elle et l'emporte. C'est la loi du moteur (`moteur/src/sequence/LISEZMOI.md`), l'écran n'en rajoute aucune.
+- **Une case dit une lettre, ou un silence** : lancée, elle fait entrer un bras que la scène tait, ou fait sortir celui qui joue (`atelier.lancerLaCase`). Celle de la scène qu'on entend rend le bras à sa scène ; si une scène attend, elle l'y garde au contraire tel qu'il est. Un bras coupé à la main le reste : c'est son nom, en haut, qui le rend.
+- **En LIVE, lire lit le morceau**, scène après scène (`atelier.menerLeMorceau`, dans `Toile.svelte`). Une boucle qui jouait déjà en venant de COMPO continue : une scène lancée y part aussi, et y reste.
+- Une ligne fait 44 points de haut jusqu'à huit scènes sur un Pro ; sur un SE, le dessin rétrécit d'abord, puis les lignes (34 points à huit scènes). Une case fait 24,5 unités de large (38 points sur un Pro, 36 sur un SE), comme sur la maquette : les 58 premières sont aux noms. La feuille d'une scène a toutes ses cibles à 44 points.
+
+Essai : `essais/app/bras-scenes.test.ts`, devant le vrai moteur ; ses photos vont dans `mac/build/bras-photos/scenes-…`.

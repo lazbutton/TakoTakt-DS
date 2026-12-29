@@ -1,7 +1,8 @@
 // Ce que peut être un bras : six types, en deux colonnes. La même feuille change celui qu'on a choisi (« type ») et en
 // ajoute un (« neuf »).
-import type { Sorte } from '../../../../modele';
 import { BRAS } from '../../../textes/bras-socle';
+import { capture } from '../../boucle/capture.svelte';
+import type { Type } from '../../gestes';
 import type { Contexte } from '../../page';
 import { signe } from '../../signes';
 import type { Teinte } from '../../toile';
@@ -23,8 +24,8 @@ export function dessinerLesTypes(
   y: number,
   h: number,
   teinte: Teinte,
-  la: Sorte | null,
-  prendre: (sorte: Sorte) => (() => void) | null,
+  la: Type | null,
+  prendre: (type: Type) => (() => void) | null,
   actes: readonly Acte[],
 ): void {
   const { E } = X;
@@ -33,13 +34,14 @@ export function dessinerLesTypes(
     const [x, yy] = [4 + (k % 2) * 124, y + Math.floor(k / 2) * r];
     const m = yy + r / 2;
     const sien = t === la;
-    // LOOP attend S511.
-    const faire = t === 'boucle' ? null : prendre(t);
+    const faire = prendre(t);
     const eteint = faire === null && !sien;
-    const [nom, quoi] = BRAS.types[t];
+    const [nom, dit] = BRAS.types[t];
+    // LOOP dit là pourquoi elle ne vient pas, ou qu'elle écoute.
+    const quoi = (t === 'boucle' ? capture.mot : null) ?? dit;
     signe(E, t, x + 16, m, sien ? BLANC : eteint ? ETEINT : MOT, sien ? teinte : null);
     mot(E, x + 32, m - 13, nom, { n: sien ? BLANC : eteint ? ETEINT : CLAIR, z: 2.4 });
-    lib(E, x + 32, m + 5, quoi, { n: sien ? CLAIR : eteint ? ETEINT : FAIBLE, z: 1.25 });
+    lib(E, x + 32, m + 5, quoi, { n: sien || quoi !== dit ? CLAIR : eteint ? ETEINT : FAIBLE, z: 1.25 });
     if (sien) sous(E, x + 32, x + 32 + largeurMot(nom, 2.4), m + 18, { n: BLANC, teinte });
     if (faire !== null) X.cible(x, yy, 124, r, { nom: `type ${t}`, faire });
   }

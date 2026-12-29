@@ -1,6 +1,7 @@
 // Ce que peut être un bras, au milieu de la fenêtre : le dessin, les six types en deux colonnes, et de quoi refermer. La
 // même feuille change celui qu'on a choisi (« type ») et en ajoute un (« neuf »).
 import type { Sorte } from '../../../../modele';
+import type { Type } from '../../../bras/gestes';
 import { BRAS } from '../../../textes/bras-socle';
 import { poserUnDessin, type DessinDuHaut } from '../../dessin';
 import type { Boite, Contexte, Zone } from '../../page';
@@ -27,7 +28,7 @@ export interface Choix {
   /** Le bras qu'il est, ou qu'il sera : sa teinte. */
   readonly teinte: Teinte;
   /** Ce qu'il est déjà. */
-  readonly la: Sorte | null;
+  readonly la: Type | null;
   /** null : ce type ne se prend pas. */
   readonly prendre: (sorte: Sorte) => (() => void) | null;
   readonly fermer: { readonly mot: string; readonly faire: () => void } | null;
