@@ -10,6 +10,9 @@
 #                                        ses captures dans mac/build/iphone/
 #   mac/iphone/iphone.sh --marges        l'app dans ce simulateur : les marges sûres, encoche d'un côté puis de l'autre, le
 #                                        clavier d'un nom (S450) ; captures dans mac/build/iphone/marges-*.png
+#   mac/iphone/iphone.sh --imprime       un morceau du Mac à plugins, ses bras imprimés : le moteur embarqué sur le Mac et dans ce
+#                                        simulateur rend le même son, puis l'app l'ouvre, le joue, l'exporte ; la mémoire
+#                                        qu'elle prend ; captures dans mac/build/iphone/imprime-*.png
 #   mac/iphone/iphone.sh --banc          le banc de la charge (S404) dans ce simulateur : il tourne et écrit son fichier
 #   mac/iphone/iphone.sh --maj           l'écran de mise à jour dans ce simulateur : il lit les releases publiques du dépôt
 #                                        (une connexion à api.github.com), dit ce qu'il trouve ; capture maj.png
@@ -176,6 +179,82 @@ marges_dans_le_simulateur() {
     grep -q '^essai : fini, 0 échec' "$dit" || { echo "Le parcours a échoué." >&2; exit 1; }
 }
 
+# Un morceau du Mac, ses bras imprimés (S642). D'abord sans app : le même témoin (moteur/essais/embarque/temoin_imprime.cpp) sur
+# le Mac et sous l'iOS du simulateur, et leurs fichiers comparés. Puis l'app entière, par essais/imprime.js.
+temoin_imprime() {
+    mac=$(cd .. && pwd)
+    set -- -std=c++20 -O1 -Wall -Wextra -Werror -I"$mac/moteur/gen" -I"$mac/moteur/src/embarque" \
+        "$mac/moteur/essais/embarque/temoin_imprime.cpp" "$mac/moteur/gen/protocole_gen.cpp" "$mac/moteur/gen/registre_gen.cpp" \
+        -framework AudioToolbox -framework CoreFoundation -framework Accelerate -framework CoreMIDI
+    clang++ "$@" -o "$sortie/imprime/temoin-mac" "$mac/build/moteur/libatelier-embarque.a" -framework CoreAudio -framework AppKit
+    xcrun --sdk iphonesimulator clang++ -target arm64-apple-ios17.0-simulator "$@" -o "$sortie/imprime/temoin-ios" \
+        "$mac/build/moteur-ios/iphonesimulator/libatelier-embarque.a" -framework AVFAudio -framework Foundation
+}
+imprime_dans_le_simulateur() {
+    app=$sortie/xcode/Build/Products/Debug-iphonesimulator/Atelier.app
+    ligne=$(xcrun simctl list devices available | grep -F "    $SIMULATEUR (" | head -1)
+    id=$(echo "$ligne" | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
+    [ -n "$id" ] || { echo "Pas de simulateur « $SIMULATEUR » : xcrun simctl list devices available" >&2; exit 1; }
+    case "$ligne" in
+    *Booted*) echo "« $SIMULATEUR » est déjà démarré : il sert à quelqu'un d'autre. En choisir un : SIMULATEUR=…" >&2; exit 1 ;;
+    esac
+    # Des chemins entiers : iOS les lit et les écrit tels quels. Rien d'un passage d'avant.
+    morceaux=$(cd "$sortie/imprime" && pwd)
+    rm -rf "$morceaux/mac" "$morceaux/ios"
+    ds=$(cd .. && pwd)/contrats/vecteurs/import/demo.sds
+    bilan=0
+    echo "Le moteur embarqué, sur le Mac :"
+    "$morceaux/temoin-mac" "$morceaux" "$morceaux/mac" "$ds" > "$morceaux/mac.txt" || bilan=1
+    grep -v ' se lit$' "$morceaux/mac.txt"
+    trap 'xcrun simctl shutdown "$id"' EXIT
+    trap 'exit 1' INT TERM
+    xcrun simctl boot "$id"
+    xcrun simctl bootstatus "$id" > /dev/null
+    echo "Sous l'iOS du simulateur, par sa vraie sortie, sans un son :"
+    xcrun simctl spawn "$id" "$morceaux/temoin-ios" "$morceaux" "$morceaux/ios" "$ds" --carte > "$morceaux/ios.txt" || bilan=1
+    grep -v ' se lit$' "$morceaux/ios.txt"
+    echo "Ce que l'un et l'autre ont écrit :"
+    python3 -I essais/comparer.py "$morceaux/mac" "$morceaux/ios" || bilan=1
+    # Et la démo, contre le programme du Mac.
+    ../build/moteur/atelier-moteur --rendre - "$morceaux/demo-moteur.wav" --messages --mesures 8 < "$morceaux/demo.trames" > /dev/null
+    cmp "$morceaux/demo-moteur.wav" "$morceaux/ios/demo.wav" && echo "  la démo : les octets du moteur du Mac" || bilan=1
+
+    xcrun simctl uninstall "$id" "$IDENTIFIANT"
+    xcrun simctl install "$id" "$app"
+    dit=$sortie/imprime.txt
+    : > "$dit"
+    rm -f "$sortie"/imprime-*.png
+    SIMCTL_CHILD_ATELIER_ESSAI=$(cat essais/imprime.js) \
+        xcrun simctl launch --console-pty --terminate-running-process "$id" "$IDENTIFIANT" > "$dit" 2>&1 &
+    lance=$!
+    data=$(xcrun simctl get_app_container "$id" "$IDENTIFIANT" data)
+    n=0
+    echo "L'app :"
+    while ! grep -q '^essai : fini' "$dit" && [ $n -lt 900 ] && kill -0 "$lance" 2> /dev/null; do
+        if grep -q '^essai : fichiers ?' "$dit" && [ ! -f "$data/Documents/Plein.atelier" ]; then
+            cp "$ds" "$data/Documents/Carte.sds"
+            cp "$morceaux/plein.atelier" "$data/Documents/.plein" && mv "$data/Documents/.plein" "$data/Documents/Plein.atelier"
+        fi
+        nom=$(grep -oE '^essai : capture [a-z-]+ \?' "$dit" | tail -1 | sed 's/^essai : capture \(.*\) ?$/\1/')
+        if [ -n "$nom" ] && [ ! -f "$sortie/imprime-$nom.png" ]; then
+            xcrun simctl io "$id" screenshot "$sortie/imprime-$nom.png" > /dev/null 2>&1
+            # Ce que compte iOS (phys_footprint) : l'app, où est le moteur ; et le programme de la page, le plus gros des siens.
+            echo "  $nom : l'app $(memoire "$(pgrep -f "$id.*/Atelier.app/Atelier$" | head -1)") Mo, la page $(for p in $(pgrep -f 'iOS.*com.apple.WebKit.WebContent'); do memoire "$p"; done | sort -n | tail -1) Mo"
+            touch "$data/tmp/capture-$nom"
+        fi
+        sleep 0.3
+        n=$((n + 1))
+    done
+    xcrun simctl terminate "$id" "$IDENTIFIANT" || true
+    wait "$lance" || true
+    grep -E '^(essai|page|coque) : ' "$dit" | grep -v ' ?$' || true
+    grep -q '^essai : fini, 0 échec' "$dit" || bilan=1
+    [ $bilan = 0 ] || { echo "Le parcours a échoué." >&2; exit 1; }
+}
+memoire() {
+    footprint "$1" 2> /dev/null | grep -oE 'phys_footprint: [0-9.]+ [KMG]B' | head -1 | awk '{ print int($2 * ($3 == "GB" ? 1024 : $3 == "KB" ? 1 / 1024 : 1) + 0.5) }'
+}
+
 # Le banc de la charge (Atelier/Banc), sans un son. Ses nombres sont ceux du Mac : il prouve qu'il tourne et qu'il écrit son
 # fichier, rien d'autre. SECONDES : de chaque morceau (3).
 banc_dans_le_simulateur() {
@@ -272,6 +351,16 @@ case "$1" in
     construire -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
     marges_dans_le_simulateur
     ;;
+--imprime)
+    if [ -z "$VITE" ]; then
+        make -C .. moteur FILS="$FILS"
+        preparer iphonesimulator
+        construire -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+        node essais/morceaux.mjs "$sortie/imprime"
+        temoin_imprime
+    fi
+    imprime_dans_le_simulateur
+    ;;
 --banc)
     [ -n "$VITE" ] || preparer
     construire -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
@@ -314,7 +403,7 @@ FIN
     exec xcrun devicectl device install app --device "$APPAREIL" "$sortie/signee/Atelier.app"
     ;;
 *)
-    echo "Usage : $0 --preparer | --compiler | --essais | --simulateur | --marges | --banc | --maj | --signer | --installer" >&2
+    echo "Usage : $0 --preparer | --compiler | --essais | --simulateur | --marges | --imprime | --banc | --maj | --signer | --installer" >&2
     exit 1
     ;;
 esac

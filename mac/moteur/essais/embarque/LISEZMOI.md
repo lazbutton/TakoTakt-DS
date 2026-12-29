@@ -2,6 +2,8 @@
 
 - `embarque.cpp` (S400) : la bibliothèque telle qu'une app la lie, dans `atelier-essais`, à côté du moteur du Mac. Sans carte. `atelier-essais embarque`.
 - `lien.c` (S400) : elle se lie pour iOS, toutes ses fonctions, depuis du C. Compilé par `make -C mac moteur-ios`.
+- `imprime.cpp` : un bras du Mac, vivant puis imprimé, geste par geste, dans le moteur entier (`Regie`, donc sans horloge). `atelier-essais embarque_imprime`, en cinq essais à passer de front.
+- `temoin_imprime.cpp` : un morceau plein d'impressions dans la bibliothèque, le même programme sur le Mac et sous l'iOS du simulateur : l'ouvrir pendant qu'un autre joue, sa mémoire, ses exports, une boucle abîmée, un projet de la DS. `mac/iphone/iphone.sh --imprime` le construit, le lance des deux côtés et compare.
 - `temoin.mm` (S401) : elle joue dans un vrai iOS, sans page ni app, par sa vraie sortie, sans un son. Pas dans `atelier-essais` : il y faut un simulateur, qui passe par son verrou.
 
 ```bash

@@ -434,7 +434,7 @@ export class RolesDeCompo {
         return;
       }
       case 'lire':
-        if (!atelier.joue) atelier.basculerLecture();
+        atelier.faireJouer();
         return;
       case 'arreter':
         atelier.arreter();

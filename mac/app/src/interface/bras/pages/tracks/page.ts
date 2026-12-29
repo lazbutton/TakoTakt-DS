@@ -27,6 +27,7 @@ import {
   sOte,
   typeDe,
 } from '../../gestes';
+import { imprime } from '../../imprime/imprime.svelte';
 import type { Contexte, Page } from '../../page';
 import { signe } from '../../signes';
 import {
@@ -39,6 +40,7 @@ import {
   ETEINT,
   FAIBLE,
   grain,
+  largeurMot,
   lib,
   MOT,
   mot,
@@ -135,10 +137,11 @@ function ligne(X: Contexte, y: number, r: number, place: number, t: number, lett
   (entend ? mot : barre)(E, NOM, m - 12, coupe(court(nomDeLaPiste(p, t)), 72, 2), {
     n: la ? BLANC : entend ? CLAIR : FAIBLE,
   });
-  lib(E, NOM, m + 1.4, coupe(sorte === 'boucle' ? LOOP.mesures : court(nomDuSon(p, t), 20), 70, 1.25), {
-    n: la ? CLAIR : FAIBLE,
-    z: 1.25,
-  });
+  // D'un bras du Mac, ce qu'on entend passe avant le nom d'un son qui ne joue pas.
+  const duMac = imprime.dit(t);
+  const dessous = duMac ?? (sorte === 'boucle' ? LOOP.mesures : court(nomDuSon(p, t), 20));
+  const z = duMac === null ? 1.25 : Math.min(1.25, 70 / largeurMot(dessous, 1));
+  lib(E, NOM, m + 1.4, coupe(dessous, 70, z), { n: la || duMac !== null ? CLAIR : FAIBLE, z });
 
   const bas = y + r - 2.5;
   const v = leVolume(t);

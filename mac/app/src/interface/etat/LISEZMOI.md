@@ -168,6 +168,7 @@ atelier.impressions.joue(tranche); // les entend-on en ce moment ?
 
 ## Les règles
 
+- **Un geste qui dépend de ce qui joue** ne se décide pas sur `atelier.joue`, en retard d'un instant sur la demande : il passe par `basculerLecture`, par `faireJouer` (lire, et rien d'autre) ou par `sceneQuiPart()` (la scène qui attend, même lancée à l'instant). Jamais « si elle joue, bascule » : arrêtée à l'instant, elle repartirait. `demande.ts` dit pourquoi ; `joue` et `demandee` restent à ce qui se dessine.
 - **`projetEntier`** : celui qui tient le projet y pose de quoi le redonner en entier (`projet_debut` … `projet_fin`). Le magasin l'appelle à chaque moteur neuf ; rien d'autre à faire quand le moteur est relancé. La lecture, elle, ne reprend pas seule.
 - `envoyer` rend faux quand il n'y a pas de moteur. Les messages sont alors perdus, et c'est sans suite : l'opération est dans le projet, qui repartira en entier.
 - Les envois partent au repos à la fin de la tâche en cours, puis tous les soixantièmes de seconde au plus : une note jouée pendant qu'on tourne un bouton attend au plus 17 ms.

@@ -66,7 +66,7 @@ export function lancerUn(scene: number, tranche: number): void {
   const [attend, venue] = [enAttente(tranche), quiAttend(tranche)];
   dOu.cases = { ...dOu.cases, [tranche]: { scene, quoi } };
   // Une scène qui attend emporterait ce bras : lui demander ce qu'il fait déjà, c'est l'y garder.
-  const { demandee } = atelier;
+  const demandee = atelier.sceneQuiPart();
   if (attend === quoi) {
     // La même, redemandée, s'annule ; la même chose dite par une autre ligne attend déjà : elle change seulement de case.
     if (venue === scene) renoncer(tranche);

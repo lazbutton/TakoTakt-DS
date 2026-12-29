@@ -49,6 +49,27 @@ Construite pour macOS (par les essais), elle garde `sortie_coreaudio`. Le progra
 - **Un plugin** du Mac garde sa place, son état et ce que tiennent ses huit places dans le morceau, l'app apprend qu'il manque (`plugin_dit`, présence 0), et le son passe. Un synthé (S641) de même : la piste joue ses voix, ou ses boucles si le bras est imprimé (S642, `src/impression/`) ; l'app ne parle alors pas du plugin au moteur. Ce qu'on demande de ses boutons (64000 à 64003) reste sans réponse. L'export s'en passe sans se plaindre.
 - **Relire un `.sds`** passe par `ds::relire_projet`, un fil à la fois : pour une ancienne version, le cœur travaille dans une mémoire commune à tout le programme.
 
+## Un bras imprimé, geste par geste
+
+Un morceau du Mac dont un bras est joué par un plugin s'ouvre sur un téléphone, qui n'en a aucun : le bras y joue ses boucles (S642, `src/impression/`). Ce que le LIVE en fait entendre, contre le même bras vivant (`atelier-essais embarque_imprime`, la basse et l'arpège, le 29 décembre 2026) :
+
+| Geste | Sur un bras imprimé |
+|---|---|
+| FILTER, ECHO, CRUSH, SPACE, visés ou non ; STUTTER, WASH | comme un bras vivant, à 0,7 dB près |
+| ROLL | la caisse roule par-dessus ; le bras continue |
+| BREAK | ne tait que la basse (tranche 1) et le kick, comme toujours. La basse imprimée se tait à la double croche suivante, et revient de même, au milieu de sa phrase ; la vivante attend sa prochaine note |
+| Volume, coupé, envois | comme un bras vivant |
+| CATCH, LOOP | pris et tenu comme les autres, sans un trou au retour |
+| Une scène, une variation qui a sa boucle | part à sa mesure ; ce qui sonnait encore est coupé en 5 ms |
+| Une variation sans boucle | ses notes, par les voix et les effets du bras |
+| Une note du clavier | par-dessus, par les voix du bras |
+| Un bouton de SOUND, un effet posé | rien |
+| Un autre tempo | la hauteur reste ; chaque double croche est coupée, ou suivie d'un silence |
+
+**Ce que cela prend** (`mac/iphone/iphone.sh --imprime`, dans le simulateur) : sept bras imprimés sur quatre variations, 286 secondes de boucles dans 5,8 Mo, ajoutent 75 Mo à l'app (129 à 204). Le morceau s'ouvre en 0,4 s sans que l'autre s'arrête de jouer, et rend sa mémoire quand on le quitte. Une seconde de boucle prend 192 Ko une fois décodée, quel que soit son poids au fichier : des bras presque vides, longs de deux minutes, tiendraient dans les 6 Mo et en prendraient des centaines.
+
+**Le décodeur est celui du système**, et il ne rend pas toujours les mêmes octets : pour la même boucle, l'un ou l'autre de deux sons, à un cran de 16 bits l'un de l'autre (−90 dB, 663 échantillons sur 383 000), selon l'endroit où ses tampons tombent en mémoire. Deux exports d'un morceau imprimé peuvent donc différer d'autant ; un essai ne les compare pas à l'octet près.
+
 ## La puissance et les fils (S404)
 
 `atelier_options.facteur` : combien de fois la fréquence de la carte calculent les voix, 8 (le Mac), 4 ou 2. `atelier_options.fils` : ceux qui aident le fil du son (4 sur un Mac, qui a quatre cœurs rapides ; un iPhone en a deux). Les deux se donnent au lancement et valent pour ce moteur ; ce sont des réglages de l'app, jamais du morceau. Au-dessus de 60 kHz la carte en demande moins, et le choix n'y ajoute rien (`facteur_choisi`, `noyau/bloc.h`). L'export prend toujours le plus fin. `atelier_regarder` dit ceux qui jouent.

@@ -614,6 +614,8 @@ describe('le morceau et le live', () => {
     d.partis('lire_deroule');
     d.jouer(apc.droite(3));
     expect(d.partis('lire_deroule')).toEqual([{ type: 'lire_deroule', scene: 3, mesure: 0 }]);
+    // Aucun moteur ne répond ici : passé un instant, on n'est toujours pas parti.
+    d.laisser(200);
     d.jouer(minilab.pad('B', 1), minilab.lever('B', 1));
     expect(d.partis('lire_deroule')).toEqual([{ type: 'lire_deroule', scene: 1, mesure: 0 }]);
   });

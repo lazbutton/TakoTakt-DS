@@ -119,8 +119,11 @@ describe('attraper', () => {
     expect(await places(b)).toEqual(avant);
     // Un second toucher n'attend plus.
     await b.toucher('lecture');
+    // Plus vite qu'un doigt (sous 40 ms), le second toucher croirait encore qu'elle joue, et l'arrêterait de nouveau.
+    await b.attendre('arrêtée', `${ETAT}.magasin.position?.lecture === 0`);
     await b.toucher('lecture');
-    await b.attendre('elle repart', `${ETAT}.magasin.position?.pas_morceau > 4`);
+    // Sous deux mesures : on lit encore un instant la position d'avant l'arrêt.
+    await b.attendre('elle repart', `((x) => x > 4 && x < 24)(${ETAT}.magasin.position?.pas_morceau)`);
     await b.toucher('ajouter un bras');
     await b.toucher('type boucle');
     await b.page('new Promise((ok) => setTimeout(ok, 200))');
@@ -226,8 +229,11 @@ describe('les tranches', () => {
     await b.attendre('la boucle', `${A}.projet.pistes[${A}.places[${place - 1}]].futs[0]?.echantillon !== undefined`);
     await b.toucher('lecture');
     const boucle = await sien();
-    const noms = async (): Promise<string[]> =>
-      (await b.cibles()).map((q) => q.nom).filter((x) => x.startsWith('type '));
+    // (Ce qui se touche est celui de l'image d'après.)
+    const noms = async (): Promise<string[]> => {
+      await b.image();
+      return (await b.cibles()).map((q) => q.nom).filter((x) => x.startsWith('type '));
+    };
     await b.toucher(`bras ${place}`);
     // DRUMS rendrait la boucle : il est éteint. LOOP l'est déjà.
     expect(await noms()).not.toContain('type batterie');
