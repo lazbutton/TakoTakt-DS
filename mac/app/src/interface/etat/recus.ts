@@ -68,6 +68,7 @@ export class Reception {
     } else if (this.atelier.ouvrirLe(recu)) {
       // Ce qui était posé par-dessus le projet d'avant cacherait celui-ci.
       while (this.lieux.feuille !== null) this.lieux.fermer();
+      this.imports.ecran?.ranger();
     }
   }
 
@@ -75,7 +76,7 @@ export class Reception {
   private async duWifi({ arrive, fini }: EtatWifi, avant: EtatWifi): Promise<void> {
     const A = WIFI.annonces;
     const { atelier, imports, lieux } = this;
-    const ouvert = lieux.feuille?.nom === 'importer';
+    const ouvert = imports.ecran?.ouvert() ?? lieux.feuille?.nom === 'importer';
     if (arrive !== null && avant.arrive === null && !(ouvert && imports.source === 'wifi')) {
       atelier.annoncer(A.arrive(arrive.morceau));
     }
@@ -93,8 +94,9 @@ export class Reception {
   }
 
   private montrerImporter(): void {
-    const { atelier, lieux } = this;
+    const { atelier, imports, lieux } = this;
     atelier.finirEssai();
+    if (imports.ecran !== null) return imports.ecran.montrer();
     // Venu du départ, on y revient en refermant, comme par son bouton.
     const f = lieux.feuille;
     const duDepart = f?.nom === 'depart' || (f?.nom === 'importer' && f.pour === 'depart');

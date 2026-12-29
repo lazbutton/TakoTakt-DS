@@ -7,10 +7,7 @@ export const MANETTES_DU_BUREAU = {
     programme: 'Controller: Shift and pad 3',
   },
 
-  titre: 'MIDI',
-  retour: 'BACK',
-  entrees: 'INPUTS',
-  comment: 'PLAY ONE, IT LIGHTS UP',
+  comment: 'PLAY ONE TO SEE IT LIGHT UP',
   aucune: 'NOTHING PLUGGED IN',
   aucuneAide: 'THE KEYS OF THIS MAC ALWAYS PLAY',
   sansMoteur: 'THE ENGINE IS NOT HERE YET',
@@ -26,11 +23,17 @@ export const MANETTES_DU_BUREAU = {
   choisie: 'CHOSEN TRACK',
   canal: 'BY CHANNEL',
   autre: 'ONE TRACK',
+  /** Son horloge peut mener. */
+  mene: 'CLOCK',
 
   horloge: 'CLOCK',
   interne: 'THIS MAC',
   externe: 'MIDI IN',
-  recoit: { aucune: 'NOTHING COMING IN', recue: 'WAITING FOR START', suivie: 'FOLLOWING' },
+  recoit: {
+    aucune: 'NOTHING COMING IN',
+    recue: (bpm: number): string => `${bpm.toFixed(1)} BPM · WAITING`,
+    suivie: (bpm: number): string => `FOLLOWING ${bpm.toFixed(1)} BPM`,
+  },
   envoi: 'SEND IT TO',
   nulle: 'NOWHERE',
   debranchee: 'UNPLUGGED',

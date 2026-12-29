@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { entreesDe } from '../../src/interface/bureau/feuilles/midi/etat.svelte';
+import { entreesDe } from '../../src/interface/bureau/feuilles/reglages/midi.svelte';
 import { rangEcrit, rendre, tourner } from '../../src/interface/bureau/manettes/tour';
 import { reglage } from '../../src/gen/registre';
 import { appliquer, attraper, enTour, valeurParmi, type Operation, type Projet } from '../../src/modele';

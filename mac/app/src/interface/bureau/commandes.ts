@@ -1,12 +1,10 @@
 // Ce que le menu de macOS demande à cette fenêtre. Rend faux : à l'app de le faire (../modes/commandes.ts).
-//
-// Ce que la nouvelle fenêtre n'a pas encore s'ouvre tel quel, dans sa feuille d'avant (Feuilles.svelte) : l'import de la DS, les réglages,
-// moins leur page des claviers, qui nomme les machines : « Controllers » ouvre celle d'ici (feuilles/midi/).
+// Rien n'ouvre plus une feuille de la fenêtre d'avant (S660).
 import { annulation } from '../etabli/defaire';
-import { lieux } from '../etat/lieux.svelte';
-import { importer } from '../modes/actions';
 import { bureau, type NomDeLieu } from './etat.svelte';
 import { ouvrirLExport } from './feuilles/export/etat.svelte';
+import { reprise } from './feuilles/importer/etat.svelte';
+import { reglages } from './feuilles/reglages/etat.svelte';
 import { montrerLesMorceaux } from './feuilles/songs/etat.svelte';
 
 const LIEU: Readonly<Record<string, NomDeLieu>> = { composer: 'compo', sculpter: 'sound', mixer: 'mix', jouer: 'live' };
@@ -16,7 +14,6 @@ const AILLEURS = new Set(['accords', 'dupliquer', 'expert']);
 export function commander(commande: string): boolean {
   const lieu = Object.hasOwn(LIEU, commande) ? LIEU[commande] : undefined;
   if (lieu !== undefined) {
-    lieux.fermer();
     bureau.aller(lieu);
     return true;
   }
@@ -31,28 +28,25 @@ export function commander(commande: string): boolean {
       return true;
     case 'nouveau':
     case 'ouvrir':
-      lieux.fermer();
       montrerLesMorceaux(commande === 'nouveau');
       return true;
     case 'importer':
-      importer();
+      reprise.montrer();
       return true;
     case 'exporter':
-      lieux.fermer();
       ouvrirLExport();
       return true;
     case 'reglages':
-      lieux.ouvrirPardessus('reglages', { page: 'son', sansClaviers: true });
+      reglages.montrer('son');
       return true;
     case 'ipad':
-      lieux.ouvrirPardessus('reglages', { page: 'ipad', sansClaviers: true });
+      reglages.montrer('ecrans');
       return true;
     case 'apropos':
-      lieux.ouvrirPardessus('reglages', { page: 'apropos', sansClaviers: true });
+      reglages.montrer('apropos');
       return true;
     case 'controleurs':
-      lieux.fermer();
-      if (bureau.feuille !== 'midi') bureau.ouvrir('midi');
+      reglages.montrer('horloge');
       return true;
     default:
       return AILLEURS.has(commande);

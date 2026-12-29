@@ -192,13 +192,13 @@ describe('d’une fenêtre à l’autre', () => {
 
     // Ce qu'elle n'a pas encore s'ouvre par-dessus ; ses touches sont à elle, Échap la ferme.
     await b.app.demander({ faire: 'menu', id: 'reglages' });
-    await b.attendre('les réglages', `document.querySelector('.bureau .voile[data-feuille="reglages"]') !== null`);
+    await b.attendre('les réglages', `${ICI}.bureau.feuille === 'reglages'`);
     await photo(b, 'reglages');
     await b.frapper('Escape');
-    await b.attendre('refermés', `document.querySelector('.bureau [data-feuille="reglages"]') === null`);
+    await b.attendre('refermés', `${ICI}.bureau.feuille === null`);
     await b.app.demander({ faire: 'menu', id: 'controleurs' });
     // Les contrôleurs ont leur page ici, sans machine (S632) : plus rien ne ramène à la fenêtre d'avant.
-    await b.attendre('la page MIDI', `${ICI}?.bureau.feuille === 'midi'`);
+    await b.attendre('la page MIDI', `${ICI}?.reglages.onglet === 'horloge' && ${ICI}.bureau.feuille === 'reglages'`);
     expect(await b.app.page(`document.querySelector('.fenetre.modes')`)).toBe(null);
     expect(await b.plaintes()).toEqual([]);
   });
