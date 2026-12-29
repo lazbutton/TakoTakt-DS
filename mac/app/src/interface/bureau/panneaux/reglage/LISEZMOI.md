@@ -27,7 +27,7 @@ poserLeDessin(X, 4, 6, 248 / 128, montre(), g);
 
 ## Ce que fait la souris
 
-- **La ligne** : tirer règle (90 unités font toute la course, 14 un choix de plus) ; cliquer choisit, et passe au suivant un choix déjà pris ; double-cliquer remet ; la molette tourne. ⇧ : dix fois plus fin.
+- **La ligne** : tirer règle (90 unités font toute la course, 14 un choix de plus) ; cliquer choisit, et passe au suivant un choix déjà pris ; double-cliquer remet un nombre (sur un choix, deux clics vifs avancent deux fois) ; la molette tourne. ⇧ : dix fois plus fin.
 - **Le dessin** : ses quatre colonnes sont ses quatre molettes. Appuyer y prend celle qui est dessous ; le reste est pareil, un peu plus lent. Tant que rien n'est choisi, il montre celui du premier réglage, rien d'allumé.
 - **Au bout de sa course**, le réglage attend la souris : revenir le bouge tout de suite.
 

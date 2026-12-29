@@ -44,7 +44,7 @@ export function bande(X: Contexte, l: number, h: number): void {
     const [a, long] = [x.k * w + 1.5, Math.max(4, x.duree * w - 3)];
     const c = Math.min(4, long / 2);
     const cime = sol - BAS - (course * x.velocite) / 127;
-    const prise = prises.has(x.k);
+    const prise = prises.has(x.c);
     const sienne = x.k >= v.lus ? null : teinte;
     const n = prise ? BLANC : sienne === null ? FAIBLE : 8 + (7 * x.velocite) / 127;
     trait(

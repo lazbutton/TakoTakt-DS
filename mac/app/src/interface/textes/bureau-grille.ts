@@ -11,6 +11,7 @@ export const GRILLE = {
   fini: 'DONE',
   notes: (n: number): string => `${n} ${n === 1 ? 'NOTE' : 'NOTES'}`,
   pas: (n: number): string => `${n} ${n === 1 ? 'STEP' : 'STEPS'}`,
+  coups: (n: number): string => `${n} ${n === 1 ? 'HIT' : 'HITS'}`,
   ecrire: 'CLICK TO WRITE',
   tranche: 'SLICE',
   /** Les degrés d'une basse, au rang de « pas.degre ». */

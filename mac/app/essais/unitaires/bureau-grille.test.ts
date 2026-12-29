@@ -80,9 +80,6 @@ describe('la phrase', () => {
     const jouent = [0, 1, 2, 3].map((v) => piste.pas.slice(v * 16, v * 16 + 16).some((x) => lire(x, 'pas.actif') !== 0)); // prettier-ignore
     expect(ecrites).toEqual(jouent);
   });
-  it('un kit n’a pas de grille ici', () => {
-    expect(voir(laDemoReprise(), 4, 0)).toBe(null);
-  });
 });
 
 describe('les lignes', () => {
@@ -173,7 +170,7 @@ describe('ce qu’on écrit', () => {
     expect([x.de, x.long]).toEqual([4, 5]);
     expect(dit(avec(v, coller(v, x, 1).motif))).toBe('0:60×1 1:64×1 4:64×1 5:67×1 8:67×1');
     // Ce qui passerait le bout n'y est pas.
-    expect(coller(v, x, 12).ks).toEqual([12]);
+    expect(coller(v, x, 12).cs).toEqual([12]);
     const c = avec(vue(vierge(), MELODIE, 2), v.motif);
     expect(dit(avec(c, coller(c, x, x.de).motif))).toBe('4:64×1 8:67×1');
     expect([1, 4, 5, 9, 17, 40].map(ecartDeDoublage)).toEqual([4, 4, 8, 16, 32, 64]);

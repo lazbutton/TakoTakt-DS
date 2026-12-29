@@ -14,15 +14,17 @@ import {
   faireMesures,
   idsDe,
   oter,
+  pousseeDe,
   pousser as pousserDans,
   regler,
+  toutesLesCases,
   versCela,
   type Motif,
   type Vue,
 } from './loi';
 
 export function toutPrendre(): void {
-  const l = ecriture.notes.map((x) => x.k);
+  const l = ecriture.notes.map((x) => x.c);
   ecriture.prendre(l, true);
 }
 export function copier(): void {
@@ -43,9 +45,9 @@ export const seColle = (): boolean => ecriture.presse !== null && ecriture.press
 export function coller(): void {
   const { vue: v, presse } = ecriture;
   if (v === null || presse === null || !seColle()) return;
-  const { motif, ks } = collerDans(v, presse, ecriture.cible);
+  const { motif, cs } = collerDans(v, presse, ecriture.cible);
   ecriture.ecrire(v, motif, nouveauGeste());
-  ecriture.prendre(ks, true);
+  ecriture.prendre(cs, true);
 }
 /** Les mêmes, juste après : au temps, à la mesure, selon ce qu'on a pris. La phrase s'allonge s'il n'y a plus de place. */
 export function doubler(): void {
@@ -56,9 +58,9 @@ export function doubler(): void {
   let ici = v;
   while (ou + x.long > ici.n && ici.n < 64) ici = faireMesures(ici, (2 * ici.n) / PAS_PAR_VARIATION).v;
   if (ou >= ici.n) return;
-  const { motif, ks } = collerDans(ici, x, ou);
+  const { motif, cs } = collerDans(ici, x, ou);
   changerLaPhrase(v, ici, motif);
-  ecriture.prendre(ks, true);
+  ecriture.prendre(cs, true);
 }
 /** Les notes prises avancent de « dk » pas et montent de « dl » lignes. Sur une bande, monter les rend plus fortes. */
 export function pousser(dk: number, dl: number, numero: number): void {
@@ -71,10 +73,10 @@ export function pousser(dk: number, dl: number, numero: number): void {
   const motif = pousserDans(v, sel, dk, dl);
   if (motif === null) return;
   ecriture.ecrire(v, motif, numero);
-  const la = sel.map((k) => k + dk);
+  const la = sel.map((c) => pousseeDe(v, c, dk, dl));
   ecriture.prendre(la, true);
-  const [k] = la;
-  if (k !== undefined) entendre({ ...v, motif }, k);
+  const [premiere] = la;
+  if (premiere !== undefined) entendre({ ...v, motif }, premiere);
 }
 
 // --- La phrase ---------------------------------------------------------------------------------------------------
@@ -98,8 +100,7 @@ export function mesures(m: number): void {
 export function vider(mot: string): void {
   const v = ecriture.vue;
   if (v === null || ecriture.notes.length === 0) return;
-  const tous = Array.from({ length: v.n }, (_, k) => k);
-  ecriture.ecrire(v, oter(v, tous), nouveauGeste());
+  ecriture.ecrire(v, oter(v, toutesLesCases(v)), nouveauGeste());
   ecriture.lacher();
   void annoncer('annonce-balai', { quoi: mot });
 }
