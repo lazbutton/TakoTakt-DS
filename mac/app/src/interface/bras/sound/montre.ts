@@ -35,6 +35,10 @@ export interface Montre extends Course {
   /** Il ne ferait rien : il se montre éteint. */
   readonly vain: boolean;
   readonly dessin: Dessin;
+  /** Le même de près, tant qu'un doigt le vise sur sa case. */
+  readonly enGrand?: Dessin;
+  /** Le chemin d'un doigt sur sa case pour toute la course, en unités ; rien : celui de toutes. */
+  readonly course?: number;
   /** Le projet de la photo : ce que « depart » rend. */
   readonly projet: Projet;
   /** Le mener là ; null : il y est déjà. « depart » : la photo prise quand le doigt s'est posé ; y revenir rend la valeur

@@ -11,6 +11,15 @@ export const BOUCLE = {
     poids: 'SONG IS FULL',
     rate: 'TRY AGAIN',
   },
+  /** Deux fois moins vite, deux fois plus. */
+  lent: '/2',
+  vite: 'X2',
+  /** D'où elle part dans son fichier, en doubles croches. */
+  depart: 'START',
+  doubles: (n: number): string => `${n}/16`,
+  /** Remettre ses tranches au tempo du morceau. */
+  recaler: 'FIT',
+  auTempo: (bpm: number): string => `TO ${Math.round(bpm)} BPM`,
   melanger: 'SHUFFLE',
   tranches: 'SLICES',
   /** Le groupe de SOUND. */

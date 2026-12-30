@@ -21,7 +21,7 @@ import { LARGEUR } from '../../sound/case';
 import { placesDe } from '../../sound/chaine';
 import { montre, sound } from '../../sound/etat.svelte';
 import { laChaine, lEffet, rangeeDeCases, type UneChaine } from '../../sound/fx';
-import { casesDe, groupesDe } from '../../sound/groupes';
+import { casesDe, deSonFichier, groupesDe } from '../../sound/groupes';
 import { doigtSurLeDessin, enHaut, leDessin } from '../../sound/haut';
 import { voisinDuFut } from '../../sound/fut.svelte';
 import { prendre, voisin } from '../../sound/prendre';
@@ -138,7 +138,8 @@ function leNomDuFut(X: Contexte, y: number, h: number): void {
 
 function lesGroupes(X: Contexte, y: number, h: number, teinte: Teinte, boucle: boolean): void {
   const { E } = X;
-  const groupes = groupesDe(sound.kit).filter((g) => !boucle || g.id === 'kit' || g.id === 'fx');
+  const fichier = deSonFichier(montre(), atelier.piste, futs.choisi);
+  const groupes = groupesDe(sound.kit, fichier).filter((g) => !boucle || g.id === 'kit' || g.id === 'fx');
   const l = LARGE / groupes.length;
   const ici = sound.groupe;
   for (const [k, g] of groupes.entries()) {

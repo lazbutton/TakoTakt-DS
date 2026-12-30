@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { adresseValide, REGLAGES, reglage } from '../../src/gen/registre';
+import { adresseValide, REGLAGES, reglage, type IdReglage } from '../../src/gen/registre';
 import {
   casesDeLEffet,
   dessinDeLaPlace,
@@ -19,17 +19,22 @@ import {
 import { CHOIX_PAR_TRAVERSEE, glisser, placeDe, saisir, suivante } from '../../src/interface/bras/sound/course';
 import {
   casesDe,
+  deSonFichier,
   dessinDuHaut,
   groupesDe,
+  laCoupeA,
   LAISSES,
   mene,
   sousLeDessin,
+  surUnRuban,
   type Lieu,
 } from '../../src/interface/bras/sound/groupes';
 import type { Montre } from '../../src/interface/bras/sound/montre';
+import { futDuFichier, sonDuFichier } from '../../src/interface/bras/fichiers/loi';
 import { epure, sansCadre } from '../../src/interface/bras/sound/epure';
 import { laPage, nomSous, pagesDe, placeDuNom } from '../../src/interface/bras/sound/sons';
 import { operationCharger } from '../../src/interface/ecrans/sonotheque/charger';
+import { prendreUnSample } from '../../src/interface/modes/zones/futs/samples.svelte';
 import { poser } from '../../src/interface/etabli/pieces/chaine/loi';
 import { ECRANS } from '../../src/interface/pupitre/ecrans/tous.js';
 import { Fine } from '../../src/interface/pupitre/ecrans/toile-hd.js';
@@ -44,6 +49,7 @@ import {
   lireFichierSon,
   lireIndex,
   valeurDe,
+  versDs,
   type Operation,
   type Projet,
 } from '../../src/modele';
@@ -94,7 +100,8 @@ const mot = (s: string): string => s.toUpperCase();
 
 /** Tous les endroits de SOUND pour cette piste. */
 function lieuxDe(p: Projet, tranche: number): readonly Lieu[] {
-  return groupesDe(aUnKit(p, tranche)).flatMap((g) => {
+  return groupesDe(aUnKit(p, tranche), deSonFichier(p, tranche, 0)).flatMap((g) => {
+    if (g.id === 'fut' && g.pages > 1) return [0, 1].map((page) => lieu({ tranche, groupe: g.id, page }));
     const combien = g.id === 'fut' ? 8 : g.id === 'fx' ? PLACES : g.pages;
     return Array.from({ length: combien }, (_, i) =>
       lieu({ tranche, groupe: g.id, ...(g.id === 'fut' ? { fut: i } : g.id === 'fx' ? { place: i } : { page: i }) }),
@@ -209,6 +216,97 @@ describe('chaque réglage que SOUND montre', () => {
   });
 });
 
+// --- Un fichier à soi --------------------------------------------------------------------------------------------------
+
+const F = 32_728;
+const DOUZE = 12;
+/** Douze secondes, une attaque à trois secondes et quart. Dessous, un fond à −38 dB d'un bout à l'autre : le silence du début
+ * et celui de la fin s'ôteraient, et le fichier ne durerait plus douze secondes. */
+const voie = Float32Array.from({ length: DOUZE * F }, (_, i) => {
+  const t = i / F - 3.25;
+  const fond = 0.01 * Math.sin((2 * Math.PI * 220 * i) / F);
+  return fond + (t < 0 ? 0 : 0.8 * Math.sin(2 * Math.PI * 220 * t) * Math.exp(-t));
+});
+const FICHIER = { frequence: F, voies: [voie] };
+const A_SOI = faire(
+  DEPART,
+  operationCharger(DEPART, BASSE, 'fichiers/Samples/La.wav', sonDuFichier(FICHIER, 'La', 'basse').son).operation,
+);
+const UN_FUT = faire(DEPART, prendreUnSample(DEPART, KIT, 0, futDuFichier(FICHIER, 'La').echantillon));
+
+describe('un fichier à soi (S712)', () => {
+  const l = lieu({ groupe: 'osc' });
+  const vaut = (p: Projet, id: IdReglage): number => valeurDe(p, { tranche: BASSE, rang: 0, id });
+  it('prend la page du premier oscillateur ; chaque case s’écrit, se relit, et rend le fichier intact', () => {
+    expect(groupesDe(false, true).find((g) => g.id === 'osc')).toMatchObject({ nom: 'Sample', pages: 5 });
+    expect(casesDe(A_SOI, l).map((c) => c?.nom)).toEqual(['Start', 'End', 'Loop', 'From', 'Way', 'Pitch', 'Level', 'Smooth']); // prettier-ignore
+    expect(casesDe(A_SOI, lieu({ groupe: 'osc', page: 2 })).some((c) => c?.adresse.id === 'osc2.onde')).toBe(true);
+    const enBoucle = faire(A_SOI, trouver(A_SOI, l, 'sample.boucle').ecrire(1));
+    for (const p of [A_SOI, enBoucle])
+      for (const ici of lieuxDe(p, BASSE)) for (const m of casesDe(p, ici)) if (m !== null) eprouver(p, ici, m);
+    for (const ici of lieuxDe(UN_FUT, KIT)) for (const m of casesDe(UN_FUT, ici)) if (m !== null) eprouver(UN_FUT, ici, m); // prettier-ignore
+    expect(enBoucle.pistes[BASSE]?.son.sample).toBe(A_SOI.pistes[BASSE]?.son.sample);
+  });
+  it('START s’arrête avant END, FROM jamais avant START ; tout se dit en secondes', () => {
+    let p = faire(A_SOI, trouver(A_SOI, l, 'sample.fin').ecrire(0.5));
+    p = faire(p, trouver(p, l, 'sample.debut').ecrire(0.9));
+    expect(vaut(p, 'sample.debut')).toBeLessThan(50);
+    expect(vaut(p, 'sample.debut')).toBeGreaterThan(49.8);
+    p = faire(p, trouver(p, l, 'sample.debut').ecrire(0.25));
+    expect(trouver(p, l, 'sample.debut').dit).toMatch(/^2\.\d\dS$|^3\.0\dS$/);
+    expect(trouver(p, l, 'sample.retour').vain).toBe(true);
+    p = faire(p, trouver(p, l, 'sample.boucle').ecrire(1));
+    const retour = trouver(p, l, 'sample.retour');
+    expect([retour.vain, retour.place, retour.dit]).toEqual([false, 0.25, trouver(p, l, 'sample.debut').dit]);
+    p = faire(p, retour.ecrire(0.1));
+    expect(trouver(p, l, 'sample.retour').place).toBeCloseTo(0.25, 9);
+  });
+  it('LOOP : ONCE, LOOP, BOUNCE', () => {
+    const [dits, vus]: [string[], number[]] = [[], []];
+    for (const place of [0, 1, 2]) {
+      const p = faire(A_SOI, trouver(A_SOI, l, 'sample.boucle').ecrire(place));
+      dits.push(trouver(p, l, 'sample.boucle').dit);
+      vus.push(vaut(p, 'sample.boucle'));
+    }
+    expect([dits, vus]).toEqual([['Once', 'Loop', 'Bounce'], [0, 2, 3]]); // prettier-ignore
+  });
+  it('vers la DS, qui le joue entier, ce qu’on en a fait se dit', () => {
+    const pertes = (p: Projet): readonly string[] => versDs(p).bras.find((b) => b.tranche === BASSE)?.pertes ?? [];
+    expect(pertes(A_SOI)).not.toContain('coupe');
+    const touches = lieu({ groupe: 'osc', page: 1 });
+    for (const [ici, id, place] of [
+      [l, 'sample.debut', 0.3],
+      [l, 'sample.boucle', 1],
+      [l, 'sample.sens', 1],
+      [touches, 'sample.suivi', 0],
+    ] as const)
+      // prettier-ignore
+      expect(pertes(faire(A_SOI, trouver(A_SOI, ici, id).ecrire(place)))).toContain('coupe');
+  });
+  it('sur le ruban, le doigt prend la coupe la plus proche ; de près, l’attaque se voit', () => {
+    let p = faire(A_SOI, trouver(A_SOI, l, 'sample.debut').ecrire(0.27));
+    expect(surUnRuban(p, l)).toBe(true);
+    expect(surUnRuban(p, lieu({ groupe: 'osc', page: 2 }))).toBe(false);
+    expect(laCoupeA(casesDe(p, l), 0.2)?.nom).toBe('Start');
+    expect(laCoupeA(casesDe(p, l), 0.8)?.nom).toBe('End');
+    p = faire(p, trouver(p, l, 'sample.boucle').ecrire(1));
+    // L'une sur l'autre : FROM, à droite, a encore où aller ; START, à gauche.
+    expect(laCoupeA(casesDe(p, l), 0.35)?.nom).toBe('From');
+    expect(laCoupeA(casesDe(p, l), 0.2)?.nom).toBe('Start');
+    const m = trouver(p, l, 'sample.debut');
+    const loin = dessinDuHaut(p, l, m.id).page.etat(p, D);
+    const pres = dessinDuHaut(p, l, m.id, m.id).page.etat(p, D);
+    expect(loin.v[0]).toBe(27);
+    // Une demi-seconde, la coupe au milieu : l'attaque, dix millièmes plus loin, est juste à sa droite.
+    expect(pres.v[0]).toBe(50);
+    const forme = pres['forme'] as readonly number[];
+    expect(Math.max(...forme.slice(0, 28))).toBeLessThan(0.05);
+    expect(Math.max(...forme.slice(28, 40))).toBeGreaterThan(0.3);
+    // Une course entière sur la case : une demi-seconde.
+    expect(m.course).toBeCloseTo(90 * DOUZE * 2, 0);
+  });
+});
+
 describe('ce que SOUND montre', () => {
   it('tient sur huit cases, et ne redit jamais un nom dans un groupe', () => {
     for (const tranche of [BASSE, KIT])
@@ -241,7 +339,7 @@ describe('ce que SOUND montre', () => {
       })),
     });
     const montres = new Set(
-      [DEPART, tables, cale].flatMap((p) =>
+      [DEPART, tables, cale, A_SOI].flatMap((p) =>
         lieuxDe(p, BASSE).flatMap((l) => casesDe(p, l).map((c) => c?.adresse.id ?? '')),
       ),
     );

@@ -9,6 +9,7 @@ import {
   aUnKit,
   estUneBoucle,
   joueTelQuel,
+  sampleDeLaPiste,
   SYNTHE,
   valeurDe,
   VIDE,
@@ -17,6 +18,7 @@ import {
 } from '../../../modele';
 import { reglageDuNiveau } from '../../../modele/futs/niveau';
 import { casesDeLaVoix, casesDeLOsc, casesDuFiltre, lesHuitCases } from '../../bras/sound/instrument';
+import { casesDuSample } from '../../bras/sound/sample';
 import { dessinDe, montrer, surLaMolette, type Montre } from '../../bras/sound/montre';
 import { casesDuLfo, casesDuMod } from '../../bras/sound/mouvement';
 import { effetDe, nomDe, PLACES } from '../../etabli/pieces/chaine/loi';
@@ -103,7 +105,10 @@ const enPlus = (
   );
 };
 const vaut = (p: Projet, tranche: number, id: IdReglage): number => valeurDe(p, { tranche, rang: 0, id });
+/** Un fichier, ou un son du Lab, joue à la place du premier oscillateur : c'est lui qu'on règle là. */
 function deLOsc(p: Projet, tranche: number, n: 1 | 2 | 3): readonly Case[] {
+  if (n === 1 && sampleDeLaPiste(p, tranche) !== undefined)
+    return [...casesDuSample(p, tranche, 0), ...casesDuSample(p, tranche, 1)];
   const seul = vaut(p, tranche, `osc${n}.unisson`) <= 1;
   return [
     ...casesDeLOsc(p, tranche, n),

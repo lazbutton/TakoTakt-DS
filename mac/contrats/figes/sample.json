@@ -1,0 +1,11 @@
+{
+  "reglages": {
+    "sample.debut": {"code": 4864, "genre": "continu", "unite": "%", "choix": 0},
+    "sample.fin": {"code": 4865, "genre": "continu", "unite": "%", "choix": 0},
+    "sample.boucle": {"code": 4866, "genre": "choix", "unite": "", "choix": 4},
+    "sample.retour": {"code": 4867, "genre": "continu", "unite": "%", "choix": 0},
+    "sample.fondu": {"code": 4868, "genre": "continu", "unite": "%", "choix": 0},
+    "sample.sens": {"code": 4869, "genre": "choix", "unite": "", "choix": 2},
+    "sample.suivi": {"code": 4870, "genre": "bascule", "unite": "", "choix": 0}
+  }
+}

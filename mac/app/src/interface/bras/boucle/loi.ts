@@ -4,7 +4,7 @@
 // Une boucle attrapée est un kit : un fût par tranche, une frappe par fût (modele/boucle.ts). STEPS la montre dans l'autre
 // sens : huit cases qui se suivent, et dans chacune la tranche qu'elle joue. Une case garde tout ce qui est frappé
 // pendant son temps, même décalé (REC, la grille du Mac) ; déplacée, elle l'emmène entier.
-import { NOMBRES, reglage } from '../../../gen/registre';
+import { NOMBRES, reglage, TRANCHE_MORCEAU } from '../../../gen/registre';
 import {
   appliquer,
   estUneBoucle,
@@ -13,6 +13,9 @@ import {
   SORTES,
   valeurDe,
   valeurParmi,
+  variationDeScene,
+  type Adresse,
+  type Boucle,
   type Echantillon,
   type Operation,
   type Pas,
@@ -50,6 +53,14 @@ export const ouEst = (p: Projet, tranche: number, lettre: number): Ou => {
   return { debut: ecart === 8 ? 0 : (ecart === 4 ? lettre - (lettre % 2) : lettre) * 16, ecart };
 };
 
+/** Ses tranches ne durent pas ce que dure une case : le tempo du morceau a changé depuis. */
+export function horsTempo(p: Projet, tranche: number): boolean {
+  const e = p.pistes[tranche]?.futs[0]?.echantillon;
+  if (e === undefined) return false;
+  const [dure, devrait] = [dureeDe(e) - 0.001, (ecartDe(p, tranche) * 15) / tempoDe(p)];
+  return Math.abs(dure / devrait - 1) > 0.004;
+}
+
 const joue = (x: Pas): boolean => valeurParmi(x.reglages, reglage('frappe.actif')) !== 0;
 /** Ce que joue chacune des huit cases, dans l'ordre où on l'entend. */
 export function lesCases(p: Projet, tranche: number, { debut, ecart }: Ou): readonly Contenu[] {
@@ -81,6 +92,56 @@ const memes = (a: Contenu, b: Contenu): boolean =>
     const y = b[i];
     return y !== undefined && x.fut === y.fut && x.a === y.a && x.pas === y.pas;
   });
+
+/**
+ * Les mêmes huit tranches, d'un autre son : plus vite, plus lent, parti plus tard, au tempo d'aujourd'hui. Tout le reste tient :
+ * l'ordre des cases, la hauteur et le sens de chacune, le volume, les effets. Si elle ne dure plus autant de mesures, ses cases
+ * s'écartent ou se resserrent avec elle.
+ */
+export function refaireLesTranches(p: Projet, tranche: number, b: Boucle): Operation | null {
+  const piste = p.pistes[tranche];
+  if (piste === undefined || !estUneBoucle(p, tranche)) return null;
+  const operations: Operation[] = [];
+  if (b.fichier !== undefined) operations.push({ op: 'poser_son', tranche, son: { ...piste.son, ...b.fichier } });
+  for (const [fut, f] of piste.futs.entries()) {
+    const nom = f.echantillon?.nom ?? '';
+    const echantillon: Echantillon = { nom, frequence: b.frequence, canaux: b.canaux, octets: b.tranches[fut] ?? '' };
+    const reglages = { ...f.reglages, 'fut_echantillon.gain': b.gain };
+    operations.push({ op: 'poser_fut', tranche, fut, reglages, son: f.son ?? null, echantillon });
+  }
+  const [avant, apres] = [ecartDe(p, tranche), 2 * b.mesures];
+  if (avant !== apres) operations.push(...reposer(p, tranche, avant, apres));
+  return { op: 'ensemble', nom: 'tranches', operations };
+}
+/** Ses frappes, d'un écart à l'autre : chaque groupe de huit cases garde son rang ; ce qui ne tient plus dans les 64 pas s'en va. */
+function reposer(p: Projet, tranche: number, avant: number, apres: number): readonly Operation[] {
+  const [groupes, places] = [NOMBRES.pas / (CASES * avant), NOMBRES.pas / (CASES * apres)];
+  const pas = Array.from({ length: CASES * NOMBRES.pas }, () => PAS_VIDE);
+  for (let g = 0; g < Math.min(groupes, places); g++)
+    for (const [j, c] of lesCases(p, tranche, { debut: g * CASES * avant, ecart: avant as Ou['ecart'] }).entries())
+      for (const x of c) pas[x.fut * NOMBRES.pas + (g * CASES + j) * apres + Math.floor((x.a * apres) / avant)] = x.pas;
+  // Une lettre dit où la boucle commence : la sienne suit son groupe.
+  const lettre = (v: number): number => {
+    const g = Math.floor((v * 2) / avant);
+    return g < places ? (g * apres) / 2 : 0;
+  };
+  const mener = (adresse: Adresse, valeur: number): readonly Operation[] =>
+    valeurDe(p, adresse) === valeur ? [] : [{ op: 'regler', adresse, valeur }];
+  const depart: Adresse = { tranche, rang: 0, id: 'motif.depart' };
+  const id = variationDeScene(tranche);
+  return [
+    { op: 'poser_pas', tranche, rang: 0, pas },
+    ...mener({ tranche, rang: 0, id: 'motif.longueur' }, CASES * apres),
+    ...mener(depart, lettre(valeurDe(p, depart))),
+    ...(id === null
+      ? []
+      : p.morceau.scenes.flatMap((_, scene) => {
+          const a: Adresse = { tranche: TRANCHE_MORCEAU, rang: scene, id };
+          const v = valeurDe(p, a);
+          return v === 0 ? [] : mener(a, lettre(v - 1) + 1);
+        })),
+  ];
+}
 
 export const NEUVE: Pas = { reglages: { 'frappe.actif': 1, 'frappe.velocite': 127 }, verrous: {} };
 const avec = (cases: readonly Contenu[], j: number, c: Contenu): readonly Contenu[] =>

@@ -244,6 +244,112 @@ describe('FILES', () => {
     expect(plaintes(b).filter((l) => !/refuse|illisible/.test(l))).toEqual([]);
   });
 
+  it('SAMPLE (S712) : ce qu’on en garde, sur le ruban et sur sa case ; il se rejoue, et le moteur le rend', async () => {
+    const depart = projetNu(
+      ...[0, 8].flatMap((k) => [regle(BASSE, 'pas.actif', 1, k), regle(BASSE, 'pas.duree', 4, k)]),
+    );
+    const b = await ouvrirLesBras('fichiers-coupes', IPHONES.pro, { projet: depart, fichiers: SONS });
+    await ouvrir(b, 2);
+    await prendre(b, 2);
+    await b.attendre('il est pris', `${A}.projet.pistes[${BASSE}].son.nom.startsWith('Voix')`);
+    await b.toucher('fini');
+    // SOUND s'ouvre sur ce qu'on peut en faire.
+    await b.ou('réglage sample.debut@0');
+    await photo(b, 'coupes');
+    expect(await b.petites(/^touche/)).toEqual([]);
+    expect(await b.hors()).toEqual([]);
+    const pris = await morceau(b);
+    const tel = await projetDe(b);
+    const sample = { tranche: BASSE, rang: 0 } as const;
+    // Sur le ruban, le doigt prend la coupe la plus proche, START, et l'emmène vers la droite.
+    const r = await b.ou('dessin');
+    await b.doigts('touchStart', [[r.x + r.l * 0.08, r.my]]);
+    for (let i = 1; i <= 8; i++) await b.doigts('touchMove', [[r.x + r.l * (0.08 + 0.03 * i), r.my]]);
+    await b.doigts('touchEnd', []);
+    const debut = await b.valeur({ ...sample, id: 'sample.debut' });
+    expect(debut).toBeGreaterThan(0);
+    expect(await b.valeur({ ...sample, id: 'sample.fin' })).toBe(100);
+    // À l'arrêt, ce qu'on taille se rejoue.
+    await b.attendre('il se rejoue', `${ETAT}.battement.direct.niveaux[${BASSE}] > 0.01`);
+    // Sur sa case, END de près : le ruban montre une demi-seconde, et la course est longue.
+    const fin = await b.ou('réglage sample.fin@0');
+    await b.doigts('touchStart', [[fin.mx, fin.my]]);
+    for (let i = 1; i <= 8; i++) await b.doigts('touchMove', [[fin.mx - 5 * i, fin.my]]);
+    await photo(b, 'coupes-de-pres');
+    await b.doigts('touchEnd', []);
+    const bout = await b.valeur({ ...sample, id: 'sample.fin' });
+    expect(bout).toBeLessThan(100);
+    expect(bout).toBeGreaterThan(debut);
+    // LOOP : il tourne, et FROM s'allume.
+    await b.glisser('réglage sample.boucle@0', 40);
+    expect(await b.valeur({ ...sample, id: 'sample.boucle' })).toBeGreaterThanOrEqual(2);
+    await photo(b, 'coupes-boucle');
+    expect(await b.petites(/^touche/)).toEqual([]);
+    // Ce qu'on a coupé arrive au moteur : le rendu n'est plus le même, et reste du son.
+    const avant = await rendre(tel, join(b.dossier, 'tel.wav'), 1);
+    const apres = await rendre(await projetDe(b), join(b.dossier, 'coupe.wav'), 1);
+    expect([avant, apres].every((x) => x.every(Number.isFinite) && crete(x) > 0.01 && crete(x) < 1)).toBe(true);
+    expect(apres).not.toEqual(avant);
+    for (let k = 0; k < 3; k++) await b.toucher('défaire');
+    expect(await morceau(b)).toBe(pris);
+    expect(plaintes(b)).toEqual([]);
+  });
+
+  it('ALLURE (S712) : /2, X2, START, et FIT quand le tempo a changé ; la boucle suit, d’un « défaire » chaque fois', async () => {
+    const depart = projetNu(regle(255, 'morceau.tempo', 120));
+    const b = await ouvrirLesBras('fichiers-allure', IPHONES.petit, { projet: depart, fichiers: SONS });
+    const neuf = await morceau(b);
+    await ouvrir(b, 4);
+    await b.toucher('rayon boucle');
+    await prendre(b, 0);
+    await b.attendre('la boucle est là', `${A}.projet.pistes[${A}.piste]?.futs.length === 8`);
+    await b.toucher('fini');
+    const t = await b.page<number>(`${A}.piste`);
+    const origine = `${A}.projet.pistes[${t}].son.origine`;
+    const longueur = (): Promise<number> => b.valeur({ tranche: t, rang: 0, id: 'motif.longueur' });
+    expect(await longueur()).toBe(32);
+    await photo(b, 'allure');
+    expect(await b.petites()).toEqual([]);
+    expect(await b.hors()).toEqual([]);
+    expect((await b.cibles()).some((q) => q.nom === 'FIT')).toBe(false);
+    await b.toucher('/2');
+    await b.attendre('deux fois moins vite', `${origine}.endsWith('//16+0')`);
+    expect(await longueur()).toBe(64);
+    await b.toucher('X2');
+    await b.attendre('revenue', `${origine}.endsWith('//8+0')`);
+    await b.toucher('X2');
+    await b.attendre('deux fois plus vite', `${origine}.endsWith('//4+0')`);
+    expect(await longueur()).toBe(16);
+    await b.toucher('partir plus tard');
+    await b.attendre('une double croche plus tard', `${origine}.endsWith('//4+1')`);
+    // Le moteur : la même boucle, deux fois plus vite, une attaque à chaque croche de 120, et chacune à sa force.
+    const x = await rendre(await projetDe(b), join(b.dossier, 'vite.wav'), 2);
+    const seuil = crete(x) * 0.35;
+    const croche = (48_000 * 30) / 120;
+    const attaques: number[] = [];
+    for (let i = 0; i < x.length / 2; i++)
+      if (Math.abs(x[2 * i] ?? 0) > seuil && (attaques.length === 0 || i - (attaques.at(-1) ?? 0) > croche * 0.6))
+        attaques.push(i);
+    expect(attaques.length).toBe(16);
+    for (const [k, a] of attaques.entries()) {
+      expect(Math.abs(a - (attaques[0] ?? 0) - k * croche) / 48).toBeLessThan(12);
+      expect(crete(x.subarray(2 * a, 2 * (a + 480)))).toBeGreaterThan(crete(x) * 0.8);
+    }
+    // Le tempo change : FIT paraît, et la remet au sien.
+    const octets = `${A}.projet.pistes[${t}].futs[0].echantillon.octets.length`;
+    const avant = await b.page<number>(octets);
+    await b.page(`${A}.regler({ tranche: 255, rang: 0, id: 'morceau.tempo' }, 100)`);
+    await b.toucher('FIT');
+    await b.attendre('à 100', `${octets} > ${avant} * 1.15`);
+    await b.image();
+    expect((await b.cibles()).some((q) => q.nom === 'FIT')).toBe(false);
+    await photo(b, 'allure-vite');
+    expect(await b.petites()).toEqual([]);
+    for (let k = 0; k < 7; k++) await b.toucher('défaire');
+    expect(await morceau(b)).toBe(neuf);
+    expect(plaintes(b)).toEqual([]);
+  });
+
   it('HASARD : des gestes, dans la feuille', async () => {
     const b = await ouvrirLesBras('fichiers-hasard', IPHONES.petit, { fichiers: SONS });
     await ouvrir(b, 2);

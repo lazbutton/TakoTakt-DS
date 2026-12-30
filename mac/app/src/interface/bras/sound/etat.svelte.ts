@@ -6,7 +6,7 @@ import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
 import { bras } from '../etat.svelte';
 import { PLACES } from './chaine';
-import { groupeDe, type Groupe, type IdGroupe, type Lieu } from './groupes';
+import { deSonFichier, groupeDe, type Groupe, type IdGroupe, type Lieu } from './groupes';
 
 class Sound {
   /** Le groupe de chaque sorte : revenir d'un kit à un instrument retrouve le sien. */
@@ -19,10 +19,12 @@ class Sound {
     return aUnKit(atelier.projet, atelier.piste);
   }
   get groupe(): Groupe {
-    return groupeDe(this.kit, this.choisis[this.kit ? 'kit' : 'inst']);
+    const fichier = deSonFichier(montre(), atelier.piste, futs.choisi);
+    return groupeDe(this.kit, this.choisis[this.kit ? 'kit' : 'inst'], fichier);
   }
   get page(): number {
-    return this.pages[this.groupe.id] ?? 0;
+    const g = this.groupe;
+    return Math.min(this.pages[g.id] ?? 0, g.pages - 1);
   }
   /** La place choisie de la chaîne de cette piste. */
   get place(): number {
@@ -39,6 +41,12 @@ class Sound {
       fut: futs.choisi,
       place: this.place,
     };
+  }
+  /** Va à ce qu'on règle d'un fichier : celui du bras, ou de son fût. */
+  auSample(): void {
+    this.choisis = this.kit ? { ...this.choisis, kit: 'fut' } : { ...this.choisis, inst: 'osc' };
+    this.pages = { ...this.pages, ...(this.kit ? { fut: 1 } : { osc: 0 }) };
+    bras.croix = null;
   }
   /** Va à ce groupe ; on y est déjà : sa page suivante, et la première après la dernière. */
   aller(g: Groupe): void {

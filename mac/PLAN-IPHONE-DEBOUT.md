@@ -240,4 +240,4 @@ Sans un mot de toi là-dessus, je pars avec ces trois choix.
 
 Les plugins, une version Android.
 
-Le Lab y était aussi : il est entré dans l'app le 30 décembre 2026, avec tes fichiers (S710, FILES ; S711, le Lab), sur ta demande : « Je veux mettre le lab dans l'app takotakt iphone, je veux pouvoir importer des samples de mes fichiers » ; « que l'onglet instruments intègre des loops et samples simples de mes fichiers ». Le micro n'est qu'au Lab : le moteur n'a toujours pas d'entrée son.
+Le Lab y était aussi : il est entré dans l'app le 30 décembre 2026, avec tes fichiers (S710, FILES ; S711, le Lab), sur ta demande : « Je veux mettre le lab dans l'app takotakt iphone, je veux pouvoir importer des samples de mes fichiers » ; « que l'onglet instruments intègre des loops et samples simples de mes fichiers ». Le micro n'est qu'au Lab : le moteur n'a toujours pas d'entrée son. Puis, le même jour, « Je veux plus de contrôle quand j'ai importé des samples » (S712) : SAMPLE dans SOUND, et l'allure d'une boucle.

@@ -1,0 +1,201 @@
+// SAMPLE : ce qu'on fait du fichier que joue un bras (S712). Il a pris la place du premier oscillateur ; ses cases prennent donc
+// la page du premier oscillateur, qui n'avait plus rien à régler. Ce qu'on en garde (START, END), comment il tourne (LOOP, FROM,
+// SMOOTH), dans quel sens (WAY), à quelle hauteur, à quel niveau. Et, pour un fût qui joue un fichier, ses deux coupes.
+//
+// START, END et FROM se visent : sur la case, une demi-seconde du fichier fait toute la course d'un doigt, et le ruban la montre
+// de près ; sur le ruban, on les prend et on les emmène d'un bout à l'autre.
+import { reglage, type IdReglage } from '../../../gen/registre';
+import { joueUnSample, sampleDeLaPiste, valeurDe, valeurParmi, type Adresse, type Projet } from '../../../modele';
+import { SAMPLE as T } from '../../textes/bras-sample';
+import { niveauDeLOsc } from './instrument';
+import { montrer, motDuChoix, regler, remettre, type Montre } from './montre';
+import {
+  DE_PRES,
+  enSecondes,
+  leRubanDuSample,
+  matiereDuFut,
+  matiereDuSample,
+  type Coupes,
+  type Matiere,
+} from './ruban';
+
+/** Ce fût joue-t-il un fichier ? */
+export const futJoueUnSample = (p: Projet, tranche: number, fut: number): boolean => {
+  const f = p.pistes[tranche]?.futs[fut];
+  return f?.echantillon !== undefined && joueUnSample(f.reglages);
+};
+/** Le chemin d'un doigt pour toute la course, sur une case (case.ts). */
+const COURSE = 90;
+/** Les deux coupes ne se touchent pas : il en reste toujours de quoi faire un bruit. En secondes, et en part au plus. */
+const [RESTE_S, RESTE] = [0.01, 0.01];
+const resteDe = (m: Matiere): number => Math.min(RESTE_S / m.secondes, RESTE);
+
+/** Une coupe : elle se dit en secondes, se vise de près, et celle d'en face l'arrête. */
+function coupe(m: Matiere, base: Montre, enGrand: Montre['dessin'], borner: (place: number) => number): Montre {
+  return {
+    ...base,
+    dit: `${enSecondes(m.secondes * base.place)}S`,
+    enGrand,
+    course: Math.max(COURSE, (COURSE * m.secondes) / DE_PRES),
+    ecrire: (v, depart) => base.ecrire(v === depart?.place ? v : borner(v), depart),
+  };
+}
+
+// --- Un instrument --------------------------------------------------------------------------------------
+
+/** Les rangs de « sample.boucle ». */
+const [TELLE, UNE_FOIS, TOURNE, REBONDIT] = [0, 1, 2, 3];
+function coupesDuSample(p: Projet, tranche: number): { readonly matiere: Matiere; readonly coupes: Coupes } | null {
+  const s = sampleDeLaPiste(p, tranche);
+  if (s === undefined) return null;
+  const x = (id: IdReglage): number => valeurDe(p, { tranche, rang: 0, id });
+  const boucle = x('sample.boucle');
+  const debut = x('sample.debut');
+  return {
+    matiere: matiereDuSample(s),
+    coupes: {
+      debut,
+      fin: x('sample.fin'),
+      sens: x('sample.sens'),
+      niveau: x('osc1.actif') === 0 ? 0 : x('melange.osc1'),
+      retour: boucle >= TOURNE ? Math.max(x('sample.retour'), debut) : null,
+      rebond: boucle === REBONDIT,
+    },
+  };
+}
+
+/** Deux pages : ce qu'on en garde ; ce qui l'accorde et l'élargit. */
+export const PAGES_DU_SAMPLE = 2;
+export function casesDuSample(p: Projet, tranche: number, page: number): readonly (Montre | null)[] {
+  const la = coupesDuSample(p, tranche);
+  if (la === null) return [];
+  const { matiere: m, coupes: c } = la;
+  const a = (id: IdReglage): Adresse => ({ tranche, rang: 0, id });
+  const ruban = (molette: number, autour?: (c: Coupes) => number): Montre['dessin'] =>
+    leRubanDuSample(tranche, 'sample', molette, (q) => coupesDuSample(q, tranche), autour);
+  const une = (id: IdReglage, nom: string, molette = -1, vain = false): Montre =>
+    montrer(p, a(id), { nom, vain, dessin: ruban(molette) });
+  if (page > 0)
+    return [
+      une('osc1.fin', T.fin),
+      une('sample.suivi', T.touches),
+      une('osc1.unisson', T.unisson),
+      une('osc1.ecart', T.ecart, -1, valeurDe(p, a('osc1.unisson')) <= 1),
+    ];
+  const reste = resteDe(m);
+  const [debut, fin] = [une('sample.debut', T.debut, 0), une('sample.fin', T.bout, 1)];
+  const tourne = c.retour !== null;
+  return [
+    coupe(
+      m,
+      debut,
+      ruban(0, (x) => x.debut),
+      (v) => Math.min(v, fin.place - reste),
+    ),
+    coupe(
+      m,
+      fin,
+      ruban(1, (x) => x.fin),
+      (v) => Math.max(v, debut.place + reste),
+    ),
+    laBoucle(p, m, une('sample.boucle', T.boucle)),
+    leRetour(
+      p,
+      m,
+      une('sample.retour', T.retour, -1, !tourne),
+      ruban(-1, (x) => x.retour ?? 0),
+      debut.place,
+      fin.place - reste,
+    ),
+    une('sample.sens', T.sens, 2),
+    une('osc1.demi_tons', T.hauteur),
+    { ...niveauDeLOsc(p, tranche, 1), nom: T.niveau, dessin: ruban(3) },
+    une('sample.fondu', T.fondu, -1, valeurDe(p, a('sample.boucle')) !== TOURNE),
+  ];
+}
+/** ONCE, LOOP, BOUNCE ; un son du Lab qui a sa boucle à lui la garde d'abord : OWN. */
+function laBoucle(p: Projet, m: Matiere, base: Montre): Montre {
+  const rangs = m.tourne ? [TELLE, UNE_FOIS, TOURNE, REBONDIT] : [TELLE, TOURNE, REBONDIT];
+  const v = valeurDe(p, base.adresse);
+  const place = Math.max(rangs.indexOf(!m.tourne && v === UNE_FOIS ? TELLE : v), 0);
+  const { choix } = reglage('sample.boucle');
+  const nom = (rang: number): string =>
+    rang === TELLE ? (m.tourne ? T.sienne : T.uneFois) : motDuChoix(choix[rang] ?? '');
+  return {
+    ...base,
+    choix: rangs.length,
+    place,
+    dit: nom(rangs[place] ?? TELLE),
+    ecrire(vers, depart) {
+      if (vers === depart?.place) return remettre(p, depart.projet, [base.adresse]);
+      const w = rangs[Math.min(Math.max(Math.round(vers), 0), rangs.length - 1)] ?? TELLE;
+      return w === v || (w === TELLE && place === 0) ? null : regler(base.adresse, w);
+    },
+  };
+}
+/** FROM ne passe pas avant START : au repos, il le suit. */
+function leRetour(p: Projet, m: Matiere, base: Montre, enGrand: Montre['dessin'], bas: number, haut: number): Montre {
+  const place = Math.min(Math.max(base.place, bas), 1);
+  const c = coupe(m, { ...base, place }, enGrand, (v) => Math.max(Math.min(v, haut), bas));
+  return {
+    ...c,
+    ecrire: (v, depart) => (v === depart?.place ? remettre(p, depart.projet, [base.adresse]) : c.ecrire(v, depart)),
+  };
+}
+/** La note où on l'entend tel quel ; null : on ne sait pas. */
+export const saNote = (p: Projet, tranche: number): number | null => {
+  const s = sampleDeLaPiste(p, tranche);
+  const racine = s === undefined ? null : matiereDuSample(s).racine;
+  return racine === null ? null : Math.min(Math.max(Math.round(racine), 0), 127);
+};
+
+// --- Un fût -----------------------------------------------------------------------------------------------
+
+function coupesDuFut(
+  p: Projet,
+  tranche: number,
+  fut: number,
+): { readonly matiere: Matiere; readonly coupes: Coupes } | null {
+  const f = p.pistes[tranche]?.futs[fut];
+  if (f?.echantillon === undefined) return null;
+  const x = (id: IdReglage): number => valeurParmi(f.reglages, reglage(id));
+  return {
+    matiere: matiereDuFut(f.echantillon),
+    coupes: {
+      debut: x('fut_echantillon.debut'),
+      fin: x('fut_echantillon.fin'),
+      sens: x('fut_echantillon.sens'),
+      niveau: x('fut_echantillon.niveau'),
+      retour: null,
+      rebond: false,
+    },
+  };
+}
+/** START, END, WAY, LEVEL du fichier que joue ce fût ; vide : il n'en joue pas. */
+export function casesDesCoupes(p: Projet, tranche: number, fut: number): readonly Montre[] {
+  const la = coupesDuFut(p, tranche, fut);
+  if (la === null || !futJoueUnSample(p, tranche, fut)) return [];
+  const m = la.matiere;
+  const ruban = (molette: number, autour?: (c: Coupes) => number): Montre['dessin'] =>
+    leRubanDuSample(tranche, `fut ${fut}`, molette, (q) => coupesDuFut(q, tranche, fut), autour);
+  const une = (nom: 'debut' | 'fin' | 'sens' | 'niveau', dit: string, molette: number): Montre =>
+    montrer(p, { tranche, rang: fut, id: `fut_echantillon.${nom}` }, { nom: dit, dessin: ruban(molette) });
+  const reste = resteDe(m);
+  const [debut, fin] = [une('debut', T.debut, 0), une('fin', T.bout, 1)];
+  return [
+    coupe(
+      m,
+      debut,
+      ruban(0, (x) => x.debut),
+      (v) => Math.min(v, fin.place - reste),
+    ),
+    coupe(
+      m,
+      fin,
+      ruban(1, (x) => x.fin),
+      (v) => Math.max(v, debut.place + reste),
+    ),
+    une('sens', T.sens, 2),
+    une('niveau', T.niveau, 3),
+  ];
+}

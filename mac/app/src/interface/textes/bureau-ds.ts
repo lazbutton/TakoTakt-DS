@@ -58,6 +58,7 @@ export const VERS_LA_DS = {
     transposition: 'MOVED BY OCTAVES',
     egrenage: 'FASTER STRUM',
     superposes: 'ONE SLICE AT A TIME',
+    coupe: 'SAMPLE AS MADE',
   } satisfies Record<PerteDUnBras, string>,
   duMorceau: 'THE SONG',
   morceau: {

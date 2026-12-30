@@ -7,15 +7,18 @@ import type { DessinDuHaut } from '../page';
 import { atelier } from '../../etat/atelier.svelte';
 import { lampionPres } from '../../etabli/pieces/chaine/loi';
 import { montre, sound } from './etat.svelte';
-import { casesDe, dessinDuHaut, mene, sousLeDessin, type Lieu } from './groupes';
+import { PAR_TRAVERSEE } from './course';
+import { casesDe, dessinDuHaut, laCoupeA, mene, sousLeDessin, surUnRuban, type Lieu } from './groupes';
+import { loupe } from './loupe.svelte';
 import { mener } from './mener';
 import type { Dessin, Montre } from './montre';
+import { RUBAN } from './ruban';
 
 export const enHaut = (d: Dessin): DessinDuHaut => ({
   ...d.page,
   ...(d.dessin === undefined ? {} : { sien: d.dessin }),
 });
-export const leDessin = (): DessinDuHaut => enHaut(dessinDuHaut(montre(), sound.lieu, bras.croix));
+export const leDessin = (): DessinDuHaut => enHaut(dessinDuHaut(montre(), sound.lieu, bras.croix, loupe.ici));
 
 /** La dalle : 128 points de large, quatre molettes. */
 const [DALLE, COLONNE] = [128, 32];
@@ -72,7 +75,30 @@ export const dansLeLieu = (lieu: () => Lieu, choisir: (place: number) => void): 
     if (lieu().groupe === 'fx') choisir(lampionPres(x, lieu().place));
   },
 });
-export const doigtSurLeDessin = (): Actes =>
+/** Sur le ruban d'un fichier, le doigt prend la coupe la plus proche et l'emmène : elle fait tout son chemin. */
+let prise: { readonly id: string; readonly x: number } | null = null;
+const doigtSurLeRuban = (): Actes => ({
+  nom: 'dessin',
+  suivre(x, _, debut, numero) {
+    const { lieu } = sound;
+    const large = RUBAN.x1 - RUBAN.x0;
+    if (debut || prise === null) {
+      const m = laCoupeA(
+        casesDe(atelier.projet, { ...lieu, page: lieu.groupe === 'osc' ? 0 : lieu.page }),
+        (x - RUBAN.x0) / large,
+      );
+      prise = m === null ? null : { id: m.id, x };
+      if (m === null) return;
+      if (lieu.groupe === 'osc' && lieu.page > 0) sound.auSample();
+      bras.croix = m.id;
+      return;
+    }
+    mener(numero, sound.lieu, prise.id, (x - prise.x) / large / PAR_TRAVERSEE);
+  },
+  lacher: () => void (prise = null),
+});
+export const doigtSurLeDessin = (): Actes => (surUnRuban(atelier.projet, sound.lieu) ? doigtSurLeRuban() : leDoigt());
+const leDoigt = (): Actes =>
   doigtPar(
     dansLeLieu(
       () => sound.lieu,

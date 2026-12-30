@@ -7,18 +7,26 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
+  autrement,
   boucleDuFichier,
+  boucleRefaite,
   ceQuIlDit,
   futDuLab,
   lireLeRelu,
+  lireOrigine,
   mesuresDe,
+  mesuresPour,
+  origineDe,
+  recoller,
   sonDuFichier,
   sonDuLab,
   tempoDuNom,
+  tempsDe,
   tempsDeLEnTete,
+  type Lecture,
 } from '../../src/interface/bras/fichiers/loi';
-import { crete, etirer, force, hauteur, refaire } from '../../src/interface/bras/fichiers/onde';
-import { ecartDe, lesCases, ouEst } from '../../src/interface/bras/boucle/loi';
+import { coups, crete, etirer, force, hauteur, refaire } from '../../src/interface/bras/fichiers/onde';
+import { ecartDe, horsTempo, lesCases, ouEst, refaireLesTranches } from '../../src/interface/bras/boucle/loi';
 import type { Sons } from '../../src/interface/ecrans/batterie/sample';
 import {
   appliquer,
@@ -33,6 +41,10 @@ import {
   mesuresDeLaBoucle,
   projetNeuf,
   sampleDeLaPiste,
+  valeurDe,
+  type Boucle,
+  type Echantillon,
+  type Projet,
 } from '../../src/modele';
 import { NOMBRES } from '../../src/gen/registre';
 import { sonsDeCoque } from '../../src/pont-coque/sons';
@@ -86,6 +98,31 @@ describe('l’onde', () => {
     const y = etirer(son(48_000, 2, clics(120)), Math.round((48_000 * 2 * 120) / 130));
     for (const [i, t] of attaques(y).entries()) expect(Math.abs(t - (i * 60) / 130)).toBeLessThan(0.012);
     expect(attaques(y)).toHaveLength(4);
+  });
+  it('ses coups : un par noire d’une batterie, aucun dans une nappe', () => {
+    const l = coups(son(44_100, 4, clics(120)));
+    expect(l).toHaveLength(8);
+    for (const [k, c] of l.entries()) expect(Math.abs(c / 44_100 - k / 2)).toBeLessThan(0.006);
+    expect(coups(son(44_100, 4, sinus(220)))).toEqual([0]);
+    expect(coups(son(44_100, 1, () => 0))).toEqual([0]);
+  });
+  it('étirée de moitié comme du double, chaque coup garde sa force, et rien ne claque aux coutures (S712)', () => {
+    // Des clics sur une basse qui ne s'arrête pas : une couture s'entendrait sur elle.
+    const x = son(44_100, 4, (t) => clics(120)(t) + 0.05 * Math.sin(2 * Math.PI * 110 * t));
+    const pente = (v: Float32Array): number => v.reduce((m, y, i) => (i === 0 ? m : Math.max(m, Math.abs(y - (v[i - 1] ?? 0)))), 0); // prettier-ignore
+    const avant = pente(x.voies[0] ?? new Float32Array());
+    for (const rapport of [0.5, 120 / 126, 126 / 120, 2]) {
+      const y = etirer(x, Math.round(x.voies[0]?.length ?? 0) * rapport).voies[0] ?? new Float32Array();
+      const noire = 0.5 * 44_100 * rapport;
+      for (let k = 0; k < 8; k++) {
+        const coup = crete({
+          frequence: 44_100,
+          voies: [y.subarray(Math.round(k * noire), Math.round((k + 1) * noire))],
+        });
+        expect(coup).toBeGreaterThan(0.8 * 0.95);
+      }
+      expect(pente(y)).toBeLessThan(avant * 1.05);
+    }
   });
   it('la note qu’on entend ; un bruit et une batterie n’en ont pas', () => {
     for (const note of [33, 45, 60, 71.3, 84]) {
@@ -155,7 +192,7 @@ describe('une boucle', () => {
       [2, 4],
       [4, 8],
     ] as const) {
-      const b = boucleDuFichier(son(44_100, (mesures * 240) / 120, clics(120)), 'Beat', 'fichiers/x', 128, ceQuIlDit('Beat 120', new Uint8Array())); // prettier-ignore
+      const b = boucleDuFichier(son(44_100, (mesures * 240) / 120, clics(120)), 'Beat', 'Loops/x.wav', 128, ceQuIlDit('Beat 120', new Uint8Array())); // prettier-ignore
       expect(b).toMatchObject({ mesures, tempo: 128, canaux: 1, gain: 0 });
       expect(b.tranches).toHaveLength(8);
       const trames = b.tranches.reduce((n, t) => n + deBase64(t).length / 2, 0) - 8 * Math.round(0.001 * b.frequence);
@@ -164,7 +201,7 @@ describe('une boucle', () => {
       p = appliquer(p, { op: 'regler', adresse: { tranche: 255, rang: 0, id: 'morceau.tempo' }, valeur: 128 }).projet;
       const { projet, inverse } = appliquer(p, attraper(p, b));
       const t = projet.places.at(-1) ?? -1;
-      expect(projet.pistes[t]?.son).toMatchObject({ nom: 'Beat', origine: 'fichiers/x' });
+      expect(projet.pistes[t]?.son).toMatchObject({ nom: 'Beat', origine: 'fichiers/Loops/x.wav' });
       expect(mesuresDeLaBoucle(projet, t)).toBe(mesures);
       expect(ecartDe(projet, t)).toBe(ecart);
       expect(lesCases(projet, t, ouEst(projet, t, 3)).map((c) => c[0]?.fut ?? -1)).toEqual(mesures === 4 ? [0, 1, 2, 3, 4, 5, 6, 7] : [-1, -1, -1, -1, -1, -1, -1, -1]); // prettier-ignore
@@ -198,6 +235,97 @@ describe('une boucle', () => {
         dit,
       ),
     ).toThrow();
+  });
+});
+
+describe('l’allure d’une boucle (S712)', () => {
+  /** Deux mesures à 120 : un clic au premier temps, et rien d'autre. */
+  const UN_CLIC = son(44_100, 4, (t) => (t < 0.05 ? 0.8 * Math.sin(2 * Math.PI * 900 * t) * Math.exp(-t * 60) : 0));
+  const DIT = { tempo: 120, temps: null };
+  const lue = (b: Boucle): Sons | undefined => recoller(enSamples(b), b.mesures, b.gain)?.sons;
+  const enSamples = (b: Boucle): Echantillon[] =>
+    b.tranches.map((octets, f) => ({ nom: `${f}`, frequence: b.frequence, canaux: b.canaux, octets }));
+  const auTempo = (p: Projet, tempo: number): Projet =>
+    appliquer(p, { op: 'regler', adresse: { tranche: 255, rang: 0, id: 'morceau.tempo' }, valeur: tempo }).projet;
+
+  it('d’où elle vient, et comment on la lit, tient dans son origine', () => {
+    const l: Lecture = { temps: 16, depart: 3 };
+    expect(origineDe('Loops/Break 174.wav')).toBe('fichiers/Loops/Break 174.wav');
+    expect(lireOrigine(origineDe('Loops/Break 174.wav', l))).toEqual({ chemin: 'Loops/Break 174.wav', lecture: l });
+    expect(lireOrigine(origineDe('Loops/a.wav'))).toEqual({ chemin: 'Loops/a.wav', lecture: null });
+    expect(lireOrigine('fichiers/Loops/a.wav//0+2')?.lecture).toBeNull();
+    expect(lireOrigine('basses/Sub')).toBeNull();
+  });
+  it('tant de temps dans tout le fichier : une, deux ou quatre mesures, et on les retrouve', () => {
+    expect(mesuresPour(4, 8)).toEqual({ mesures: 2, secondes: 4, fois: 1 });
+    expect(mesuresPour(4, 2)).toEqual({ mesures: 1, secondes: 4, fois: 2 });
+    expect(mesuresPour(4, 32)).toEqual({ mesures: 4, secondes: 2, fois: 1 });
+    expect(mesuresPour(4, 7.95)).toEqual({ mesures: 2, secondes: 4, fois: 1 });
+    for (const temps of [1, 2, 4, 8, 16, 32, 64]) expect(tempsDe(4, mesuresPour(4, temps))).toBe(temps);
+    for (const s of [1.3, 4, 7.7]) expect(tempsDe(s, mesuresDe(s, 120, { tempo: null, temps: null }))).toBe(Math.round(tempsDe(s, mesuresDe(s, 120, { tempo: null, temps: null })))); // prettier-ignore
+  });
+  it('/2, X2, plus tôt, plus tard : le départ reste au même endroit du fichier, et en fait le tour', () => {
+    expect(autrement({ temps: 16, depart: 0 }, 2, 0)).toEqual({ temps: 8, depart: 0 });
+    expect(autrement({ temps: 16, depart: 4 }, 0.5, 0)).toEqual({ temps: 32, depart: 8 });
+    expect(autrement({ temps: 16, depart: 4 }, 2, 0)).toEqual({ temps: 8, depart: 2 });
+    expect(autrement({ temps: 16, depart: 0 }, 1, -1)).toEqual({ temps: 16, depart: 63 });
+    expect(autrement({ temps: 16, depart: 63 }, 1, 1)).toEqual({ temps: 16, depart: 0 });
+    expect(autrement({ temps: 1, depart: 0 }, 2, 0).temps).toBe(1);
+    expect(autrement({ temps: 256, depart: 0 }, 0.5, 0).temps).toBe(256);
+  });
+  it('lue autrement, elle change de mesures, part plus tard, et le dit dans son origine', () => {
+    const tel = boucleDuFichier(UN_CLIC, 'Clic', 'Loops/clic.wav', 120, DIT);
+    expect([tel.mesures, tel.fichier?.origine]).toEqual([2, 'fichiers/Loops/clic.wav']);
+    expect(attaques(lue(tel) ?? UN_CLIC)[0]).toBeLessThan(0.01);
+    const vite = boucleDuFichier(UN_CLIC, 'Clic', 'Loops/clic.wav', 120, DIT, { temps: 4, depart: 0 });
+    expect([vite.mesures, vite.fichier?.origine]).toEqual([1, 'fichiers/Loops/clic.wav//4+0']);
+    expect(boucleDuFichier(UN_CLIC, 'Clic', 'Loops/clic.wav', 120, DIT, { temps: 16, depart: 0 }).mesures).toBe(4);
+    // Un temps plus tard : le clic est au dernier temps.
+    const tard = boucleDuFichier(UN_CLIC, 'Clic', 'Loops/clic.wav', 120, DIT, { temps: 8, depart: 4 });
+    const [clic] = attaques(lue(tard) ?? UN_CLIC);
+    expect(Math.abs((clic ?? 0) - 3.5)).toBeLessThan(0.01);
+  });
+  it('attrapée, ses huit tranches se refont d’elles-mêmes : à l’identique, plus vite, à un autre tempo', () => {
+    const b = boucleDuFichier(son(44_100, 4, clics(120)), 'Beat', 'Loops/b.wav', 120, DIT);
+    const r = recoller(enSamples(b), b.mesures, -3);
+    if (r === null) throw new Error('pas recollée');
+    const pareille = boucleRefaite(r, 120);
+    expect([pareille.mesures, pareille.gain, pareille.fichier]).toEqual([2, -3, undefined]);
+    for (const [f, t] of b.tranches.entries()) {
+      const [x, y] = [new Int16Array(deBase64(t).buffer), new Int16Array(deBase64(pareille.tranches[f] ?? '').buffer)];
+      expect(y.length).toBe(x.length);
+      expect(Math.max(...x.map((v, i) => Math.abs(v - (y[i] ?? 0))))).toBeLessThan(40);
+    }
+    expect(boucleRefaite(r, 120, 2).mesures).toBe(1);
+    const lente = boucleRefaite(r, 60);
+    expect(deBase64(lente.tranches[0] ?? '').length / 2 - Math.round(0.001 * lente.frequence)).toBe(Math.round((4 * 2 * 44_100) / 8)); // prettier-ignore
+    expect(recoller(enSamples(b).slice(1), 2, 0)).toBeNull();
+  });
+  it('refaite dans le morceau, elle garde ses cases, leur hauteur, et se remet au tempo', () => {
+    let p = auTempo(projetNeuf(''), 120);
+    const b = boucleDuFichier(son(44_100, 4, clics(120)), 'Beat', 'Loops/b.wav', 120, DIT);
+    p = appliquer(p, attraper(p, b)).projet;
+    const t = p.places.at(-1) ?? -1;
+    // La troisième tranche un ton plus haut.
+    p = appliquer(p, { op: 'regler', adresse: { tranche: t, rang: 2, id: 'fut_huit.accord' }, valeur: 2 }).projet;
+    expect(horsTempo(p, t)).toBe(false);
+    const lent = auTempo(p, 100);
+    expect(horsTempo(lent, t)).toBe(true);
+    const o = refaireLesTranches(lent, t, boucleDuFichier(son(44_100, 4, clics(120)), 'Beat', 'Loops/b.wav', 100, DIT));
+    if (o === null) throw new Error('pas refaite');
+    const refaite = appliquer(lent, o);
+    expect(horsTempo(refaite.projet, t)).toBe(false);
+    expect(appliquer(refaite.projet, refaite.inverse).projet).toEqual(lent);
+    // X2 : une seule mesure, les huit cases resserrées dans le même ordre.
+    const vite = boucleDuFichier(son(44_100, 4, clics(120)), 'Beat', 'Loops/b.wav', 120, DIT, { temps: 4, depart: 0 });
+    const q = appliquer(p, refaireLesTranches(p, t, vite) ?? { op: 'ensemble', nom: '', operations: [] }).projet;
+    expect([mesuresDeLaBoucle(q, t), ecartDe(q, t)]).toEqual([1, 2]);
+    expect(lesCases(q, t, ouEst(q, t, 0)).map((c) => c[0]?.fut)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(valeurDe(q, { tranche: t, rang: 2, id: 'fut_huit.accord' })).toBe(2);
+    expect(q.pistes[t]?.son.origine).toBe('fichiers/Loops/b.wav//4+0');
+    expect(valeurDe(q, { tranche: t, rang: 0, id: 'motif.longueur' })).toBe(16);
+    // Un bras qui n'est pas une boucle ne se refait pas.
+    expect(refaireLesTranches(p, 0, vite)).toBeNull();
   });
 });
 

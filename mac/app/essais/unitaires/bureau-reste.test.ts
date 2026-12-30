@@ -11,6 +11,8 @@ import { leMorceau } from '../../src/interface/bureau/panneaux/morceau/morceau';
 import { leMotif } from '../../src/interface/bureau/panneaux/motif/motif';
 import type { Case } from '../../src/interface/bureau/panneaux/reglage/groupe';
 import { etapesDe, groupeDe, pagesDe } from '../../src/interface/bureau/sound/etapes';
+import { sonDuFichier } from '../../src/interface/bras/fichiers/loi';
+import { operationCharger } from '../../src/interface/ecrans/sonotheque/charger';
 import { neuf } from '../../src/interface/etabli/pieces/chaine/loi';
 import { appliquer, type Operation } from '../../src/modele';
 import type { IdReglage } from '../../src/gen/registre';
@@ -60,6 +62,10 @@ it('chaque réglage est à l’écran, ou RESTE.md dit qu’il manque', () => {
     regler(3, 0, `lfo${n}.synchro`, 1);
     regler(1, 0, `lfo${n}.synchro`, 0);
   }
+  // Un fichier à la place du premier oscillateur d'un bras : ce qu'on en garde, comment il tourne (S712).
+  const la = Float32Array.from({ length: 16_000 }, (_, i) => 0.5 * Math.sin((2 * Math.PI * 220 * i) / 32_000));
+  const fichier = sonDuFichier({ frequence: 32_000, voies: [la] }, 'La', 'arpege').son;
+  op(operationCharger(p, 2, 'fichiers/Samples/La.wav', fichier).operation);
   const vus = new Set<string>();
   const voir = (l: readonly Case[]): void => l.forEach((m) => m !== null && vus.add(m.adresse.id));
   for (const t of p.places) {

@@ -9,6 +9,7 @@ Une boucle est un kit de huit samples, une tranche par fût (`modele/boucle.ts`,
 | `cases.ts`          | les réglages (SLICE, PITCH, WAY ; VOLUME, PAN, PITCH, WAY pour toutes), l'onde du moteur, le ruban du haut |
 | `gestes.ts`         | ce qu'un doigt fait des cases                                                                              |
 | `boucle.ts`         | STEPS d'une boucle ; `entiere.ts` : son SOUND ; `tranches.ts` : la bande, une tranche par doigt            |
+| `allure.svelte.ts`  | /2, X2, ‹ START ›, FIT : la refaire autrement, d'un seul « défaire »                                       |
 
 - **CATCH prend les deux dernières mesures entières** et en fait un bras, d'un seul « défaire ». Depuis « nouvelle piste », un bras de plus ; depuis TYPE, le bras choisi ; depuis STEPS ou SOUND d'une boucle, elle remplace celle qui y est.
 - **Les autres se taisent.** La boucle porte tout ce qu'on entendait : par-dessus, elle le doublerait. Ils sont coupés du même geste (et plus aucun n'est écouté seul) ; on les rend un à un d'un toucher sur leur nom.
@@ -20,4 +21,6 @@ Une boucle est un kit de huit samples, une tranche par fût (`modele/boucle.ts`,
 
 - **Une boucle peut venir d'un fichier** (`../fichiers/`) : elle a alors un nom, que SOUND montre, et peut durer quatre mesures ; ses huit cases vont de A à D, une blanche chacune.
 
-Essais : `essais/unitaires/bras-boucle.test.ts` (les lois), `essais/app/bras-boucle.test.ts` (devant le vrai moteur ; deux rendus comparés, relevés dans `mac/build/bras-boucle.txt` ; ses photos dans `mac/build/bras-photos/boucle-…`).
+- **L'allure** (S712) : en haut de son SOUND, /2 et X2 (deux fois moins, deux fois plus vite), ‹ START › (une double croche plus tôt, plus tard), et FIT quand le tempo du morceau a changé depuis (`horsTempo`) : elle s'y remet. Sa hauteur ne bouge pas, elle s'étire. Venue d'un fichier, elle se refait chaque fois de lui, d'après ce que son origine garde (`../fichiers/`) : dix allers-retours n'y laissent rien, et START compte dans le fichier, dont il fait le tour ; attrapée, ou son fichier parti, de ses huit tranches recollées (`recoller`, `boucleRefaite`), et START n'a plus de chiffre. Tout le reste tient : l'ordre de ses cases, la hauteur et le sens de chaque tranche, son volume, ses effets ; si elle change de mesures, ses cases s'écartent ou se resserrent, et sa lettre suit (`refaireLesTranches`). Les touchers qui arrivent pendant le calcul s'ajoutent : le suivant les prend d'un coup. À l'arrêt, elle s'entend une fois.
+
+Essais : `essais/unitaires/bras-boucle.test.ts` (les lois ; l'allure dans `bras-fichiers.test.ts`), `essais/app/bras-boucle.test.ts` (devant le vrai moteur ; deux rendus comparés, relevés dans `mac/build/bras-boucle.txt` ; ses photos dans `mac/build/bras-photos/boucle-…`).

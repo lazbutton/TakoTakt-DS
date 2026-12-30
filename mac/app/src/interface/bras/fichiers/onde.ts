@@ -44,13 +44,84 @@ export function refaire({ frequence, voies }: Sons, vers: number): Sons {
 
 /** Une fenêtre, et de combien on cherche autour de sa place, en secondes. */
 const [FENETRE, CHERCHE] = [0.042, 0.009];
+/** Un coup : 5 ms qui montent de 9 dB au-dessus des 30 ms d'avant, à 30 dB au plus sous le plus fort du son ; jamais deux
+ * en moins de 50 ms. Il commence une milliseconde avant d'y être. */
+const [TRAME_S, AVANT_S, MONTE, SOUS, ENTRE_S] = [0.005, 0.03, 8, 0.001, 0.05];
+/** Où commencent ses coups, en trames ; le premier est toujours au début. Une nappe n'en a pas d'autre. */
+export function coups({ frequence, voies }: Sons): readonly number[] {
+  const n = voies[0]?.length ?? 0;
+  const pas = Math.max(Math.round(TRAME_S * frequence), 1);
+  const energies = Float64Array.from({ length: Math.ceil(n / pas) }, (_, j) => {
+    let e = 0;
+    for (let i = j * pas; i < Math.min((j + 1) * pas, n); i++) {
+      const x = voies.reduce((m, v) => m + (v[i] ?? 0), 0) / voies.length;
+      e += x * x;
+    }
+    return e;
+  });
+  const fort = energies.reduce((m, e) => Math.max(m, e), 0);
+  const [avant, entre] = [Math.round(AVANT_S / TRAME_S), Math.round(ENTRE_S * frequence)];
+  const l = [0];
+  /** Il a pu commencer à la fin de la trame d'avant : là où il passe le quart de sa crête, moins une milliseconde. */
+  const attaque = (ici: number): number => {
+    const [de, a] = [Math.max(ici - pas, (l.at(-1) ?? 0) + 1), Math.min(ici + pas, n)];
+    const mono = (i: number): number => Math.abs(voies.reduce((m, v) => m + (v[i] ?? 0), 0));
+    let haut = 0;
+    for (let i = de; i < a; i++) haut = Math.max(haut, mono(i));
+    let i = de;
+    while (i < a && mono(i) < haut / 4) i++;
+    return Math.max(i - Math.round(0.001 * frequence), de);
+  };
+  for (let j = 1; j < energies.length; j++) {
+    let haut = 0;
+    for (let k = Math.max(j - avant, 0); k < j; k++) haut = Math.max(haut, energies[k] ?? 0);
+    const e = energies[j] ?? 0;
+    if (e > MONTE * haut && e > SOUS * fort && j * pas - (l.at(-1) ?? 0) >= entre) l.push(attaque(j * pas));
+  }
+  return l;
+}
+
+const doux = (x: number): number => x * x * (3 - 2 * x);
+/** Ce qu'un morceau garde de celui d'avant, en fondant : assez pour qu'on n'entende pas la couture, trop peu pour la voir. */
+const ENCHAINE_S = 0.002;
 /**
- * Le même son, à la même hauteur, sur « trames » trames : des fenêtres qui se croisent, chacune prise là où elle prolonge le
- * mieux la précédente (WSOLA). Les deux voies avancent ensemble : l'image ne bouge pas.
+ * Le même son, à la même hauteur, sur « trames » trames. Chaque coup garde son attaque entière : le son se coupe à ses coups,
+ * et chaque morceau s'étire seul ; le suivant arrive à sa place, par-dessus la fin du précédent. Sans coups, d'un trait.
  */
-export function etirer({ frequence, voies }: Sons, trames: number): Sons {
+export function etirer(sons: Sons, trames: number): Sons {
+  const { frequence, voies } = sons;
   const de = voies[0]?.length ?? 0;
-  if (de === 0 || trames <= 0 || trames === de) return { frequence, voies };
+  if (de === 0 || trames <= 0 || trames === de) return sons;
+  const l = coups(sons);
+  if (l.length < 2) return dUnTrait(sons, trames);
+  const [r, F] = [trames / de, Math.max(Math.round(ENCHAINE_S * frequence), 1)];
+  const sorties = voies.map(() => new Float32Array(trames + F));
+  for (const [k, a] of l.entries()) {
+    const b = l[k + 1];
+    const [ici, la] = [Math.round(a * r), b === undefined ? trames : Math.round(b * r)];
+    if (la <= ici) continue;
+    // Il déborde sur le suivant, qu'il laisse entrer sans fondu.
+    const deborde = b === undefined ? 0 : F;
+    const morceau = dUnTrait({ frequence, voies: voies.map((v) => v.subarray(a, b ?? de)) }, la - ici + deborde);
+    for (const [c, s] of sorties.entries()) {
+      const v = morceau.voies[c];
+      if (v === undefined) continue;
+      for (let i = 0; i < v.length; i++) {
+        const passe = i - (la - ici);
+        s[ici + i] = (s[ici + i] ?? 0) + (v[i] ?? 0) * (passe < 0 ? 1 : 1 - doux((passe + 1) / (F + 1)));
+      }
+    }
+  }
+  return { frequence, voies: sorties.map((s) => s.slice(0, trames)) };
+}
+
+/**
+ * D'un trait : des fenêtres qui se croisent, chacune prise là où elle prolonge le mieux la précédente (WSOLA). La première
+ * entre sans fondu. Les deux voies avancent ensemble : l'image ne bouge pas.
+ */
+function dUnTrait({ frequence, voies }: Sons, trames: number): Sons {
+  const de = voies[0]?.length ?? 0;
+  if (de === 0 || trames <= 0 || trames === de) return { frequence, voies: voies.map((v) => v.slice(0, trames)) };
   const H = Math.round((FENETRE * frequence) / 2);
   const N = 2 * H;
   const D = Math.round(CHERCHE * frequence);

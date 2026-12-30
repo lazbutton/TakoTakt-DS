@@ -45,20 +45,23 @@ import { sortirDeLaBoucle } from '../boucle/loi';
 import { ICI } from '../ecran.svelte';
 import { bras } from '../etat.svelte';
 import { volumes } from '../live/volumes.svelte';
+import { sound } from '../sound/etat.svelte';
 import {
   boucleDuFichier,
   ceQuIlDit,
   futDuFichier,
   futDuLab,
   lireLeRelu,
+  lireOrigine,
   mesuresDe,
+  origineDe,
   SECONDES,
   sonDuFichier,
   sonDuLab,
+  tempsDe,
+  type Lecture,
 } from './loi';
 
-/** D'où vient un son à soi, dans le morceau (Son.origine). */
-const ORIGINE = 'fichiers/';
 export const PAR_PAGE = 10;
 /** Un doigt qui reste ce temps-là sur un nom l'entend avant de le prendre, en ms. */
 const TENIR = 160;
@@ -144,7 +147,8 @@ class Fichiers {
       return s.sorte === 'sample' ? (this.liste.find((x) => x.nom === s.nom) ?? null) : null;
     }
     const { origine } = p.pistes[t].son;
-    return origine.startsWith(ORIGINE) ? (this.liste.find((x) => ORIGINE + x.chemin === origine) ?? null) : null;
+    const chemin = lireOrigine(origine)?.chemin;
+    return this.liste.find((x) => x.chemin === chemin) ?? null;
   });
   /** Celui que montre le dessin du haut, et ce qu'on en sait (null : pas encore lu). */
   get enHaut(): { readonly x: SonAMoi; readonly lu: Lu | null } | null {
@@ -161,7 +165,7 @@ class Fichiers {
     const t = atelier.piste;
     if (!neuf && atelier.projet.pistes[t] !== undefined) {
       const { origine } = atelier.projet.pistes[t].son;
-      const sorte = this.tous.find((x) => ORIGINE + x.chemin === origine)?.sorte;
+      const sorte = this.tous.find((x) => x.chemin === lireOrigine(origine)?.chemin)?.sorte;
       if (sorte !== undefined) this.choisi = sorte;
       else if (estUneBoucle(atelier.projet, t)) this.choisi = 'boucle';
     }
@@ -298,13 +302,13 @@ class Fichiers {
   /** Ce que ferait ce fichier au morceau tel qu'il est ; lève un Refus. « neuf » : un bras de plus. */
   private preparer(x: SonAMoi, m: Matiere, t: number, neuf: boolean): Pret {
     const p = atelier.projet;
-    const id = ORIGINE + x.chemin;
+    const id = origineDe(x.chemin);
     const kit = !neuf && aUnePiste(p, t) && aUnKit(p, t);
     const enBoucle = kit && estUneBoucle(p, t);
     const rien = { note: null, boucle: null, fut: null, coupe: null } as const;
     if (x.sorte === 'boucle') {
       if (m.sons === null) throw new Refus('pas_du_son');
-      const b = boucleDuFichier(m.sons, x.nom, id, tempoDe(p), ceQuIlDit(x.nom, m.octets));
+      const b = boucleDuFichier(m.sons, x.nom, x.chemin, tempoDe(p), ceQuIlDit(x.nom, m.octets));
       const ou = !neuf && aUnePiste(p, t) && (!kit || enBoucle) && capture.prendrait(t) ? { tranche: t } : {};
       const vers = trancheDeLaBoucle(p, ou);
       if (vers === null) throw new Refus('pistes');
@@ -434,6 +438,8 @@ class Fichiers {
       if (pret.boucle !== null) atelier.lancerLaCase(pret.vers, null);
       if (atelier.piste === tranche || neuf) {
         if (pret.vers !== atelier.piste) atelier.choisirPiste(pret.vers);
+        // Derrière la feuille, SOUND montre déjà ce qu'on peut en faire.
+        if (pret.boucle === null) sound.auSample();
         this.jouer(pret);
       }
       if (pret.coupe !== null) briques.passer('annonce-tampon', { quoi: T.coupe(pret.coupe) }, 1.4, ICI);
@@ -448,13 +454,46 @@ class Fichiers {
   async voisin(sens: -1 | 1): Promise<void> {
     if (this.tous.length === 0) await this.relire();
     const { origine } = atelier.projet.pistes[atelier.piste]?.son ?? { origine: '' };
-    const la = this.tous.find((x) => ORIGINE + x.chemin === origine);
+    const la = this.tous.find((x) => x.chemin === lireOrigine(origine)?.chemin);
     const l = this.tous.filter((x) => x.sorte === (la?.sorte ?? 'boucle'));
     const rang = la === undefined ? (sens > 0 ? -1 : 0) : l.indexOf(la);
     const x = l[(rang + sens + l.length) % Math.max(l.length, 1)];
     if (x !== undefined && x !== la) await this.prendre(x, atelier.piste, false);
   }
-  private refuser(e: unknown): void {
+  /** Le fichier d'où vient la boucle de ce bras, et comment on la lit ; null : on l'a attrapée, ou il n'est plus là. */
+  async deLaBoucle(
+    tranche: number,
+  ): Promise<{ readonly refaire: (l: Lecture) => Boucle; readonly lecture: Lecture } | null> {
+    const o = lireOrigine(atelier.projet.pistes[tranche]?.son.origine ?? '');
+    if (o === null) return null;
+    if (this.tous.length === 0) await this.relire();
+    const x = this.tous.find((y) => y.chemin === o.chemin);
+    const m = x === undefined ? null : await this.matiere(x).catch(() => null);
+    if (x === undefined || m === null || m.sons === null) return null;
+    const { sons, octets } = m;
+    const dit = ceQuIlDit(x.nom, octets);
+    const duree = (sons.voies[0]?.length ?? 0) / sons.frequence;
+    const tempo = tempoDe(atelier.projet);
+    return {
+      lecture: o.lecture ?? { temps: tempsDe(duree, mesuresDe(duree, tempo, dit)), depart: 0 },
+      refaire: (l) => boucleDuFichier(sons, x.nom, x.chemin, tempo, dit, l),
+    };
+  }
+  /** À l'arrêt, la boucle qu'on vient de changer s'entend une fois. */
+  entendreLaBoucle(vers: number, { mesures, tempo }: Pick<Boucle, 'mesures' | 'tempo'>): void {
+    this.taire();
+    if (atelier.joue) return;
+    const ecart = (mesures * 240_000) / tempo / 8;
+    // Les huit tranches, une fois : la boucle comme elle tournera.
+    this.coups = Array.from({ length: 8 }, (_, f) =>
+      setTimeout(() => {
+        if (atelier.joue) return this.taire();
+        atelier.jeu.frapper(vers, f, 127, false);
+        atelier.jeu.lever(f);
+      }, f * ecart),
+    );
+  }
+  refuser(e: unknown): void {
     if (e instanceof EtatsTropLourds) this.dire('poids');
     else if (e instanceof Refus) this.dire(e.mot);
     else if (e instanceof SampleRefuse) this.dire(e.raison);
@@ -471,22 +510,13 @@ class Fichiers {
       return;
     }
     if (pret.boucle === null) return avant.entendre(pret.vers, pret.note ?? undefined);
-    const { mesures, tempo } = pret.boucle;
-    const ecart = (mesures * 240_000) / tempo / 8;
-    // Les huit tranches, une fois : la boucle comme elle tournera.
-    this.coups = Array.from({ length: 8 }, (_, f) =>
-      setTimeout(() => {
-        if (atelier.joue) return this.taire();
-        atelier.jeu.frapper(pret.vers, f, 127, false);
-        atelier.jeu.lever(f);
-      }, f * ecart),
-    );
+    this.entendreLaBoucle(pret.vers, pret.boucle);
   }
 }
 export const fichiers = new Fichiers();
 /** Le son de ce bras est-il un des siens ? */
 export const estAMoi = (p: Projet, tranche: number): boolean =>
-  p.pistes[tranche]?.son.origine.startsWith(ORIGINE) ?? false;
+  lireOrigine(p.pistes[tranche]?.son.origine ?? '') !== null;
 
 /** Arrête la lecture, et attend que le moteur l'ait fait : endormi avant, il la croirait encore en route à son réveil. Elle a pu
  * être demandée à l'instant, sans que « joue » le dise déjà : un court moment, quoi qu'il en soit. */

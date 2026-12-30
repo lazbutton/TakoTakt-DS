@@ -20,6 +20,7 @@ import {
 } from '../traits';
 import { CHOIX_PAR_TRAVERSEE, PAR_TRAVERSEE } from './course';
 import type { Lieu } from './groupes';
+import { loupe } from './loupe.svelte';
 import { avancer, mener } from './mener';
 import type { Montre } from './montre';
 
@@ -80,14 +81,16 @@ export function dessinerUneCase(
     return;
   }
   // Une case se règle plus vite que le dessin : sur elle, on vise ; sur lui, on cherche.
-  const parUnite = m.choix === null ? 1 / COURSE / PAR_TRAVERSEE : 1 / CRAN / CHOIX_PAR_TRAVERSEE;
+  const parUnite = m.choix === null ? 1 / (m.course ?? COURSE) / PAR_TRAVERSEE : 1 / CRAN / CHOIX_PAR_TRAVERSEE;
   X.cible(x, y, LARGEUR, h, {
     nom: `réglage ${m.id}`,
     faire: () => (la ? avancer(lieu, m.id) : (bras.croix = m.id)),
     valeur: () => m.place,
     glisser(d, _, g) {
       if (bras.croix !== m.id) bras.croix = m.id;
+      if (m.enGrand !== undefined) loupe.ici = m.id;
       mener(g.numero, lieu, m.id, d * parUnite);
     },
+    lacher: () => void (loupe.ici = null),
   });
 }

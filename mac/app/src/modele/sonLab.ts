@@ -11,6 +11,8 @@ const GARDES = ['PATC', 'SAMP', 'GRAI', 'TEMP', 'TABL', 'TYPE'];
 const ZONES = Array.from({ length: ZONES_MAX }, (_, z) => `ZON${'123456789ABCDEFG'[z] ?? ''}`);
 
 export interface ZoneDuLab {
+  /** La note qu'on entend en le lisant tel quel, en demi-tons, centièmes compris. */
+  readonly racine: number;
   /** En trames : la tête se joue une fois, la boucle ensuite, sans fin ; 0 : le son finit. */
   readonly tete: number;
   readonly boucle: number;
@@ -70,7 +72,7 @@ export function lireSonLab(o: Uint8Array): SonLab | null {
     const octets = l.find((m) => m.etiquette === ZONES[z])?.contenu;
     const [tete, boucle] = [s.getUint32(4 + 12 * z + 4, true), s.getUint32(4 + 12 * z + 8, true)];
     if (octets === undefined || octets.length !== (tete + boucle) * canaux * 2) return null;
-    zones.push({ tete, boucle, octets });
+    zones.push({ racine: s.getUint8(4 + 12 * z) + s.getInt8(5 + 12 * z) / 100, tete, boucle, octets });
   }
   const nom = o.subarray(12, 36);
   const fin = nom.indexOf(0);
@@ -129,8 +131,6 @@ export interface SonAEcrire {
   readonly nom: string;
   readonly canaux: 1 | 2;
   readonly zones: readonly (ZoneDuLab & {
-    /** La note qu'on entend en le lisant tel quel, en demi-tons, centièmes compris. */
-    readonly racine: number;
     /** La dernière note qu'elle joue. */
     readonly derniere: number;
   })[];

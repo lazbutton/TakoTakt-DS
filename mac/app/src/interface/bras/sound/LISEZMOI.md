@@ -16,6 +16,8 @@ L'iPhone debout règle un son par ses dessins : un doigt posé sur l'iris tourne
 | `fut.svelte.ts`                           | le son d'un seul fût : ses modèles et les kits, ‹ ›, le doigt dans la liste                                                        |
 | `epure.ts`                                | un dessin du Pupitre sans ses cadres, et qui écrit des hertz à la place de ses centièmes                                           |
 | `essayer.ts`                              | un doigt dans la liste des sons ou dans le ciel : il entend, et prend en se levant                                                 |
+| `sample.ts`                               | SAMPLE (S712) : les cases du fichier que joue un bras, et les coupes de celui d'un fût                                             |
+| `ruban.ts`, `loupe.svelte.ts`             | le ruban : l'onde du fichier entre ses ciseaux, sa boucle ; de près, tant qu'un doigt vise une coupe sur sa case                   |
 
 ## À savoir
 
@@ -32,6 +34,10 @@ L'iPhone debout règle un son par ses dessins : un doigt posé sur l'iris tourne
 - **La chaîne se touche** : choisir, retoucher ouvre la liste, tenir éteint, tirer emmène.
 - **Un lien ne s'ôte pas ici** : DEPTH ou AMOUNT à zéro le fait taire, sans claquement. TO passe d'un but à l'autre et rend la quantité si l'on revient.
 - **La chaîne** : huit places sur une rangée, chacune large comme un bras, l'effet en quatre lettres. Les noms viennent de `textes/bras-sound.ts`, dans l'ordre de la liste. Un plugin posé sur le Mac se montre et ne se touche pas.
+- **Un fichier à soi** (S712) prend la place du premier oscillateur : OSC devient SAMPLE, avec deux pages à lui avant OSC 2, OSC 3 et la voix. La première : START, END, LOOP, FROM, WAY, PITCH, LEVEL, SMOOTH ; la seconde : FINE, KEYS, UNISON, DETUNE. LOOP dit OWN pour la boucle qu'un son a reçue au Lab, ONCE sinon, puis LOOP et BOUNCE. FROM ne se règle que s'il tourne, SMOOTH qu'en LOOP. Prendre un fichier ouvre SOUND sur SAMPLE (`sound.auSample`).
+- **START, END, FROM se disent en secondes.** Sur leur case, une course entière vaut une demi-seconde du fichier, et le ruban montre alors une demi-seconde autour de la coupe, par colonnes entières (`loupe`, `Montre.enGrand`, `Montre.course`). Sur le ruban, le doigt prend la coupe la plus proche et l'emmène (`laCoupeA`, `surUnRuban`) ; deux l'une sur l'autre : à droite, celle qui a encore où aller. Elles ne se croisent jamais : il en reste toujours dix millisecondes (un centième d'un son de moins d'une seconde). À l'arrêt, ce qu'on taille se rejoue à la note où il s'entend tel quel, 1,8 s, pour qu'une boucle tourne.
+- **Un fût qui joue un fichier** a une page de plus sous DRUM : ses coupes, START, END, WAY, LEVEL, sur le même ruban.
+- **Vers la DS**, rien de cela ne passe : elle joue le fichier entier, et l'écran d'avant l'envoi le dit (« SAMPLE AS MADE », `versDs`).
 - **Un réglage de plus au registre** (portée « son ») doit être montré, ou entrer dans `LAISSES` avec sa raison : l'essai le réclame.
 
 Essais : `essais/unitaires/bras-sound.test.ts` (les lois), `essais/app/bras-sound.test.ts` (devant le vrai moteur ; ses photos dans `mac/build/bras-photos/`).

@@ -129,6 +129,36 @@ export function tempsDeLEnTete(o: Uint8Array): number | null {
   return null;
 }
 
+/** Comment on lit une boucle, quand on ne s'en remet pas à elle : les temps qu'on compte dans tout son fichier (deux fois plus :
+ * elle va deux fois moins vite), et d'où l'on part, en doubles croches. */
+export interface Lecture {
+  readonly temps: number;
+  readonly depart: number;
+}
+/** Un temps au moins dans tout le fichier, et assez peu pour qu'on y entende encore quelque chose. */
+const [PEU, BEAUCOUP] = [1, 256];
+/** La même, « fois » plus vite (2 : X2, 0,5 : /2), partie « plus » doubles croches plus tard. Le départ fait le tour du
+ * fichier : passé la fin, on est revenu au début. */
+export function autrement({ temps, depart }: Lecture, fois: number, plus: number): Lecture {
+  const t = Math.min(Math.max(temps / fois, PEU), BEAUCOUP);
+  const tour = Math.max(Math.round(t * 4), 1);
+  // Plus lente, le même endroit du fichier est deux fois plus loin.
+  const d = Math.round((depart * t) / temps) + plus;
+  return { temps: t, depart: ((d % tour) + tour) % tour };
+}
+/** D'où vient un son à soi, dans le morceau (Son.origine) : « fichiers/Loops/Break 174.wav », et comment on le lit quand on en a
+ * décidé, « …//16+3 ». Un chemin n'a jamais deux barres de suite. */
+const ORIGINE = 'fichiers/';
+export const origineDe = (chemin: string, l?: Lecture): string =>
+  ORIGINE + chemin + (l === undefined ? '' : `//${l.temps}+${l.depart}`);
+export function lireOrigine(origine: string): { readonly chemin: string; readonly lecture: Lecture | null } | null {
+  if (!origine.startsWith(ORIGINE)) return null;
+  const [chemin = '', dite = ''] = origine.slice(ORIGINE.length).split('//');
+  const [temps, depart] = dite.split('+').map(Number);
+  const juste = temps !== undefined && depart !== undefined && temps > 0 && Number.isFinite(temps + depart);
+  return { chemin, lecture: juste ? { temps, depart } : null };
+}
+
 export interface Mesures {
   readonly mesures: 1 | 2 | 4;
   /** Ce qu'on en garde, en secondes du fichier. */
@@ -157,6 +187,19 @@ export function mesuresDe(secondes: number, tempo: number, dit: Dit): Mesures {
   return { mesures: (pres / 4) as 1 | 2 | 4, secondes, fois: 1 };
 }
 
+/** Tant de temps dans tout le fichier, quoi qu'il en dise : on en garde quatre mesures au plus. */
+export function mesuresPour(secondes: number, temps: number): Mesures {
+  const juste = Math.abs(temps - Math.round(temps)) < 0.13 ? Math.max(Math.round(temps), 1) : Math.max(temps, 1);
+  const garde = [16, 8, 4, 2, 1].find((x) => juste >= x) ?? 1;
+  const s = (garde * secondes) / juste;
+  return garde < 4
+    ? { mesures: 1, secondes: s, fois: 4 / garde }
+    : { mesures: (garde / 4) as 1 | 2 | 4, secondes: s, fois: 1 };
+}
+/** Combien de temps on compte dans tout le fichier, d'après ce qu'on en garde. */
+export const tempsDe = (secondes: number, m: Mesures): number =>
+  Math.round(((secondes * 4 * m.mesures) / m.fois / m.secondes) * 1e4) / 1e4;
+
 const TRANCHES = NOMBRES.futs;
 /** Ce que deux tranches partagent, pour qu'on n'entende pas la couture : la règle du moteur (lien/boucle.h). */
 const COUTURE = 0.001;
@@ -165,23 +208,50 @@ const POIDS = 1.5e6;
 const doux = (x: number): number => x * x * (3 - 2 * x);
 
 /** Ses huit tranches, au tempo du morceau et à sa hauteur à elle : elle s'étire au lieu de monter ou de descendre. */
-export function boucleDuFichier(sons: Sons, nom: string, origine: string, tempo: number, dit: Dit): Boucle {
+export function boucleDuFichier(
+  sons: Sons,
+  nom: string,
+  chemin: string,
+  tempo: number,
+  dit: Dit,
+  lecture?: Lecture,
+): Boucle {
   const duree = (sons.voies[0]?.length ?? 0) / sons.frequence;
   if (duree < 0.05) throw new SampleRefuse('vide');
-  const { mesures, secondes, fois } = mesuresDe(duree, tempo, dit);
+  const m = lecture === undefined ? mesuresDe(duree, tempo, dit) : mesuresPour(duree, lecture.temps);
+  const depart = lecture === undefined ? 0 : (lecture.depart * duree) / lecture.temps / 4;
+  return enTranches(sons, m, tempo, { depart, fichier: { nom, origine: origineDe(chemin, lecture) } });
+}
+interface EnPlus {
+  /** D'où l'on part, en secondes : ce qui dépasse la fin reprend au début. */
+  readonly depart?: number;
+  readonly fichier?: Boucle['fichier'];
+  /** Elle garde le niveau qu'elle a, et celui que lui rend son gain ; rien : elle prend celui d'une boucle de l'app. */
+  readonly gain?: number;
+}
+function enTranches(
+  sons: Sons,
+  { mesures, secondes, fois }: Mesures,
+  tempo: number,
+  { depart = 0, fichier, gain }: EnPlus,
+): Boucle {
   const cible = (mesures * 240) / tempo;
   const [g, d] = sons.voies;
   const mono = d === undefined || (g?.every((x, i) => Math.abs(x - (d[i] ?? 0)) < 1 / 65_536) ?? true);
   const voies = mono ? sons.voies.slice(0, 1) : sons.voies.slice(0, 2);
   const lourde = (cible * 48_000 * 2 * voies.length * 4) / 3 > POIDS;
   const frequence = lourde ? 32_000 : Math.min(Math.max(Math.round(sons.frequence), 32_000), 48_000);
-  const gardee = trancher({ ...sons, voies }, 0, Math.round(secondes * sons.frequence));
+  const gardee = tourner(
+    { ...sons, voies },
+    Math.round(depart * sons.frequence),
+    Math.round(secondes * sons.frequence),
+  );
   if (crete(gardee) < 0.0003) throw new SampleRefuse('vide');
   const total = Math.round(cible * frequence);
   const une = Math.round(total / fois);
   const tiree = etirer(refaire(gardee, frequence), une);
   const niveau = Math.min(UNE_BOUCLE - force(tiree), HAUT - enDb(crete(tiree)), MONTE);
-  const { voies: l } = doser(tiree, niveau);
+  const { voies: l } = gain === undefined ? doser(tiree, niveau) : tiree;
   const c = Math.round(COUTURE * frequence);
   const coupes = Array.from({ length: TRANCHES + 1 }, (_, k) => Math.round((k * total) / TRANCHES));
   const tranches = Array.from({ length: TRANCHES }, (_, k) => {
@@ -205,10 +275,58 @@ export function boucleDuFichier(sons: Sons, nom: string, origine: string, tempo:
     tempo,
     frequence,
     canaux: l.length === 2 ? 2 : 1,
-    gain: 0,
+    gain: gain ?? 0,
     tranches,
-    fichier: { nom, origine },
+    ...(fichier === undefined ? {} : { fichier }),
   };
+}
+/** « n » trames à partir de là, en tournant dans ce qui fait un compte rond de fois « n » : une queue ne s'y entend pas. */
+function tourner(sons: Sons, de: number, n: number): Sons {
+  const tout = sons.voies[0]?.length ?? 0;
+  if (de === 0) return trancher(sons, 0, n);
+  const tour = Math.max(Math.floor((tout + n * 0.02) / n) * n, Math.min(n, tout), 1);
+  const la = ((de % tour) + tour) % tour;
+  return {
+    ...sons,
+    voies: sons.voies.map((v) => Float32Array.from({ length: n }, (_, i) => v[(la + i) % tour] ?? 0)),
+  };
+}
+
+/** Une boucle telle qu'elle est dans le morceau, ses huit tranches recollées. */
+export interface Recollee {
+  readonly sons: Sons;
+  readonly mesures: number;
+  readonly gain: number;
+}
+/** Les huit samples d'un bras LOOP, bout à bout : chacun déborde sur le suivant du temps d'une couture. */
+export function recoller(tranches: readonly Echantillon[], mesures: number, gain: number): Recollee | null {
+  const [une] = tranches;
+  if (une === undefined || tranches.length !== TRANCHES) return null;
+  const c = Math.round(COUTURE * une.frequence);
+  const lues = tranches.map((t) => {
+    const o = deBase64(t.octets);
+    return { v: new DataView(o.buffer, o.byteOffset, o.byteLength), trames: Math.floor(o.length / 2 / une.canaux) };
+  });
+  const total = lues.reduce((n, t) => n + Math.max(t.trames - c, 0), 0);
+  if (total < TRANCHES) return null;
+  const voies = Array.from({ length: une.canaux }, () => new Float32Array(total));
+  let ou = 0;
+  for (const { v, trames } of lues) {
+    for (let i = 0; i < trames; i++)
+      for (const [w, x] of voies.entries()) {
+        const k = (ou + i) % total;
+        x[k] = (x[k] ?? 0) + v.getInt16(2 * (i * une.canaux + w), true) / 32_768;
+      }
+    ou += Math.max(trames - c, 0);
+  }
+  return { sons: { frequence: une.frequence, voies }, mesures, gain };
+}
+/** La même, plus vite ou moins vite (« fois » : 2, elle fait deux fois plus de chemin), partie plus tard d'autant de doubles
+ * croches, ou seulement remise au tempo du morceau. */
+export function boucleRefaite({ sons, mesures, gain }: Recollee, tempo: number, fois = 1, depart = 0): Boucle {
+  const duree = (sons.voies[0]?.length ?? 0) / sons.frequence;
+  const temps = (4 * mesures) / fois;
+  return enTranches(sons, mesuresPour(duree, temps), tempo, { depart: (depart * duree) / (4 * mesures) / 4, gain });
 }
 
 // --- Un son du Lab ---------------------------------------------------------------------------------------------------

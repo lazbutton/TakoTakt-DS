@@ -1,12 +1,14 @@
 // Ce que montre SOUND, sans écran : d'une piste vers ses groupes, d'un groupe vers ses cases. Un groupe tient sur huit
 // cases, deux rangées de quatre ; celui qui en a davantage a plusieurs pages (trois oscillateurs et la voix, deux filtres,
 // quatre LFO), et toucher son mot une seconde fois passe à la suivante.
-import { aUnKit, type Projet } from '../../../modele';
+import { aUnKit, sampleDeLaPiste, type Projet } from '../../../modele';
 import { casesDeLEffet, dessinDeLaPlace } from './chaine';
 import { casesDeLaVoix, casesDeLEnveloppe, casesDeLOsc, casesDuFiltre, lesHuitCases, type Case } from './instrument';
 import { casesDuFut, casesDuKit } from './kit';
 import type { Dessin, Montre } from './montre';
 import { casesDuLfo } from './mouvement';
+import { casesDesCoupes, casesDuSample, futJoueUnSample, PAGES_DU_SAMPLE } from './sample';
+import { SAMPLE } from '../../textes/bras-sample';
 import { GROUPES_DU_SON } from '../../textes/bras-sound';
 
 export type IdGroupe = keyof typeof GROUPES_DU_SON;
@@ -31,10 +33,21 @@ const D_UN_INSTRUMENT: readonly Groupe[] = [
 ];
 const D_UN_KIT: readonly Groupe[] = [groupe('kit'), groupe('tout'), groupe('fut'), groupe('fx')];
 
-export const groupesDe = (kit: boolean): readonly Groupe[] => (kit ? D_UN_KIT : D_UN_INSTRUMENT);
+/** Un fichier prend la place du premier oscillateur : le groupe prend son nom, et ses deux pages à lui. Un fût qui en joue un
+ * a une page de plus, ses coupes. */
+const D_UN_SAMPLE: readonly Groupe[] = D_UN_INSTRUMENT.map((g) =>
+  g.id === 'osc' ? { ...g, nom: SAMPLE.groupe, pages: g.pages - 1 + PAGES_DU_SAMPLE } : g,
+);
+const D_UN_FUT_A_SOI: readonly Groupe[] = D_UN_KIT.map((g) => (g.id === 'fut' ? { ...g, pages: 2 } : g));
+
+/** Ce que joue ce bras, ou son fût choisi, vient-il d'un fichier (ou du Lab) ? */
+export const deSonFichier = (p: Projet, tranche: number, fut: number): boolean =>
+  aUnKit(p, tranche) ? futJoueUnSample(p, tranche, fut) : sampleDeLaPiste(p, tranche) !== undefined;
+export const groupesDe = (kit: boolean, fichier = false): readonly Groupe[] =>
+  kit ? (fichier ? D_UN_FUT_A_SOI : D_UN_KIT) : fichier ? D_UN_SAMPLE : D_UN_INSTRUMENT;
 /** Le groupe de ce nom, ou le premier : une piste changée de type n'a plus les mêmes. */
-export const groupeDe = (kit: boolean, id: IdGroupe): Groupe => {
-  const l = groupesDe(kit);
+export const groupeDe = (kit: boolean, id: IdGroupe, fichier = false): Groupe => {
+  const l = groupesDe(kit, fichier);
   return l.find((g) => g.id === id) ?? (l[0] as Groupe);
 };
 
@@ -56,8 +69,12 @@ export function casesDe(p: Projet, l: Lieu): readonly Case[] {
     case 'main':
     case 'tout':
       return lesHuitCases(p, tranche, kit);
-    case 'osc':
-      return l.page >= 3 ? casesDeLaVoix(p, tranche) : casesDeLOsc(p, tranche, ([1, 2, 3] as const)[l.page] ?? 1);
+    case 'osc': {
+      const plus = sampleDeLaPiste(p, tranche) === undefined ? 0 : PAGES_DU_SAMPLE - 1;
+      if (plus > 0 && l.page <= plus) return casesDuSample(p, tranche, l.page);
+      const page = l.page - plus;
+      return page >= 3 ? casesDeLaVoix(p, tranche) : casesDeLOsc(p, tranche, ([1, 2, 3] as const)[page] ?? 1);
+    }
     case 'filtre':
       return casesDuFiltre(p, tranche, l.page === 1 ? 2 : 1);
     case 'env':
@@ -69,6 +86,7 @@ export function casesDe(p: Projet, l: Lieu): readonly Case[] {
     case 'kit':
       return casesDuKit(p, tranche);
     case 'fut':
+      if (l.page === 1 && futJoueUnSample(p, tranche, l.fut)) return casesDesCoupes(p, tranche, l.fut);
       return casesDuFut(p, tranche, l.fut);
   }
 }
@@ -80,10 +98,26 @@ export function mene(p: Projet, l: Lieu, choisi: string | null): Montre | null {
   return cases.find((c) => c?.id === choisi) ?? cases[phare] ?? cases.find((c) => c !== null) ?? null;
 }
 /** Le dessin du haut : celui du réglage choisi ; tant qu'on n'en a pas choisi, celui du groupe, sans rien d'allumé. */
-export function dessinDuHaut(p: Projet, l: Lieu, choisi: string | null): Dessin {
+export function dessinDuHaut(p: Projet, l: Lieu, choisi: string | null, dePres: string | null = null): Dessin {
   const m = mene(p, l, choisi);
   if (m === null) return dessinDeLaPlace(p, l.tranche, l.place);
+  if (m.id === dePres && m.enGrand !== undefined) return m.enGrand;
   return m.id === choisi ? m.dessin : { ...m.dessin, page: { ...m.dessin.page, molette: -1 } };
+}
+/** Montre-t-on le ruban d'un fichier ? On y prend alors les coupes elles-mêmes. */
+export const surUnRuban = (p: Projet, l: Lieu): boolean =>
+  deSonFichier(p, l.tranche, l.fut) &&
+  ((l.groupe === 'osc' && l.page < PAGES_DU_SAMPLE) || (l.groupe === 'fut' && l.page === 1));
+/** La coupe la plus proche de cette place du ruban, de 0 à 1 : START, END, FROM quand il tourne. */
+export function laCoupeA(cases: readonly Case[], part: number): Montre | null {
+  let mieux: Montre | null = null;
+  for (const c of cases) {
+    if (c?.enGrand === undefined || c.vain) continue;
+    const [d, avant] = [Math.abs(c.place - part), mieux === null ? Infinity : Math.abs(mieux.place - part)];
+    // L'une sur l'autre : à droite, celle qui a encore où aller.
+    if (d < avant - 0.02 || (d < avant + 0.02 && part > c.place && c.place >= (mieux?.place ?? 0))) mieux = c;
+  }
+  return mieux;
 }
 /** La case qu'on touche sur le dessin, d'après la molette sous le doigt (de 0 à 3) ; null : il n'en porte pas. */
 export function sousLeDessin(cases: readonly Case[], dessin: Dessin, molette: number): Montre | null {

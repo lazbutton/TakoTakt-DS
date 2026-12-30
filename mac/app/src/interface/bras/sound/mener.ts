@@ -1,12 +1,14 @@
 // Un doigt qui règle : d'une case ou du dessin, le même geste. Il part de la photo du réglage prise en commençant, avance
 // du chemin du doigt, et s'écrit sous un seul numéro : un seul « défaire ». Plusieurs doigts règlent à la fois.
 import { atelier } from '../../etat/atelier.svelte';
+import { avant } from '../../etabli/sections/sound/garde.svelte';
 import { redire } from '../../etabli/sections/sound/etapes/kit/gestes.svelte';
 import { emmener, PLACES } from './chaine';
 import { glisser, placeDe, saisir, suivante, type Prise } from './course';
-import { casesDe, type Lieu } from './groupes';
+import { casesDe, surUnRuban, type Lieu } from './groupes';
 import { sousLeDoigt } from '../sousledoigt.svelte';
 import type { Montre } from './montre';
+import { saNote } from './sample';
 
 interface Mene {
   readonly numero: number;
@@ -28,6 +30,23 @@ function ecrire(lieu: Lieu, id: string, place: number, depart: Montre, numero?: 
   if (o === null) return;
   // À l'arrêt, le fût qu'on règle se frappe ; en lecture, la boucle le joue.
   if (lieu.groupe === 'fut') redire();
+  else if (surUnRuban(atelier.projet, lieu)) redireLeSample(lieu.tranche);
+}
+/** À l'arrêt, le fichier qu'on taille se rejoue, à la note où il s'entend tel quel ; assez longtemps pour qu'une boucle tourne.
+ * La dernière coupe s'entend toujours, même quand le doigt va plus vite. En ms. */
+const [REDIRE, DUREE] = [320, 1800];
+let dite = -Infinity;
+let bientot: ReturnType<typeof setTimeout> | undefined;
+function redireLeSample(tranche: number): void {
+  clearTimeout(bientot);
+  if (atelier.joue) return;
+  bientot = setTimeout(
+    () => {
+      dite = performance.now();
+      if (atelier.piste === tranche) avant.entendre(tranche, saNote(atelier.projet, tranche) ?? undefined, DUREE);
+    },
+    Math.max(dite + REDIRE - performance.now(), 0),
+  );
 }
 
 /** Le geste « numero » a fait « traversees » depuis son départ : le premier appel saisit ce réglage. */

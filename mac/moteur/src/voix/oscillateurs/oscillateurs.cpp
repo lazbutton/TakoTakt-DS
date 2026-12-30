@@ -134,6 +134,13 @@ public:
         p_bruit_sorte_ = ports::piste(reg::id::melange_bruit_sorte);
         p_bruit_frequence_ = ports::piste(reg::id::melange_bruit_frequence);
         p_unisson_ = ports::piste(reg::id::melange_unisson);
+        p_debut_ = ports::piste(reg::id::sample_debut);
+        p_fin_ = ports::piste(reg::id::sample_fin);
+        p_boucle_ = ports::piste(reg::id::sample_boucle);
+        p_retour_ = ports::piste(reg::id::sample_retour);
+        p_fondu_ = ports::piste(reg::id::sample_fondu);
+        p_sens_ = ports::piste(reg::id::sample_sens);
+        p_suivi_ = ports::piste(reg::id::sample_suivi);
     }
 
     void preparer(const Contexte& ctx) override {
@@ -499,9 +506,12 @@ private:
         sample_repart_ = false;
         etats_[0].neuf = etats_[0].neuf || !sonnait;
         const int note = lot.note + static_cast<int>(std::lround(lot.r[ports_[0].demi_tons][0]));
-        for (LectureSample& l : lectures_) {
-            if (son_ == nullptr) l.lacher();
-            else l.commencer(*son_, note, rebours_ && son_->envers == 2, sonnait);
+        const Coupe coupe{lot.r[p_debut_][0], lot.r[p_fin_][0], lot.r[p_retour_][0], lot.r[p_fondu_][0], static_cast<int>(lot.r[p_boucle_][0]), lot.r[p_sens_][0] >= 0.5};
+        if (son_ == nullptr) {
+            for (LectureSample& l : lectures_) l.lacher();
+        } else {
+            lectures_[0].commencer(*son_, note, rebours_ && son_->envers == 2, sonnait, coupe);
+            for (int u = 1; u < UNITES; u++) lectures_[u].commencer_comme(lectures_[0], sonnait);
         }
         lues_ = 0;
     }
@@ -512,7 +522,9 @@ private:
         const Plan& plan = plans_[0];
         const int facteur = lot.ctx->facteur;
         // Tant de trames du son par cycle de la note : à la racine de sa zone, il se relit à sa fréquence.
-        const double par_cycle = son_->frequence / (440.0 * std::exp2((lectures_[0].racine() - 69) * (1.0 / 12)));
+        double par_cycle = son_->frequence / (440.0 * std::exp2((lectures_[0].racine() - 69) * (1.0 / 12)));
+        // Il ne suit pas les touches : la note jouée ne compte plus, le reste (l'accord, un vibrato, la molette) si.
+        if (lot.r[p_suivi_][0] < 0.5) par_cycle *= std::exp2((lectures_[0].racine() - lot.note) * (1.0 / 12));
         double sg[FACTEUR_MAX], sd[FACTEUR_MAX];
         for (int u = 0; u < plan.n; u++) {
             LectureSample& l = lectures_[u];
@@ -844,6 +856,7 @@ private:
 
     Ports ports_[OSCILLATEURS];
     int p_mode_, p_fm_, p_sub_, p_sub_octave_, p_sub_onde_, p_bruit_, p_bruit_sorte_, p_bruit_frequence_, p_unisson_;
+    int p_debut_ = 0, p_fin_ = 0, p_boucle_ = 0, p_retour_ = 0, p_fondu_ = 0, p_sens_ = 0, p_suivi_ = 0;     // ce qu'on garde d'un sample
     const Banque* banque_ = nullptr;
     std::unique_ptr<Brouillon> b_;
     Etat etats_[OSCILLATEURS];

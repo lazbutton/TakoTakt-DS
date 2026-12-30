@@ -7,6 +7,9 @@
 // sans fin ; sans boucle, le son finit. À sa racine, elle se relit à la fréquence de la console. Le filtre est celui des
 // samples de fûts (batterie/echantillon.h). Rien ne se replie : on lit à la fréquence haute, bien au-dessus de celle du son,
 // et ce qui dépasse la bande s'en va avec le reste de la voix.
+//
+// On peut n'en garder qu'un morceau, le faire tourner ou le lire à l'envers (Coupe, les réglages « sample. ») : tout se lit
+// quand la note part. Au repos, le chemin est celui d'avant, au bit près.
 #pragma once
 
 #include <cstdint>
@@ -56,11 +59,21 @@ struct SonDePisteTenu {
     std::shared_ptr<const SonDePiste> son;
 };
 
+// Ce qu'on garde d'un son, en centièmes de sa zone, et comment il tourne.
+struct Coupe {
+    enum Boucle : int { TELLE, UNE_FOIS, TOURNE, REBONDIT };
+    double debut = 0, fin = 100, retour = 0, fondu = 20;
+    int boucle = TELLE;
+    bool envers = false;
+};
+
 class LectureSample {
 public:
     void preparer() { filtre_ = batterie::rangees_de_lecture(); }
     // Une note part. Si la voix sonnait encore (Mono), le passage au nouveau départ ne claque pas.
-    void commencer(const SonDePiste& son, int note, bool rebours, bool sonnait) noexcept [[clang::nonblocking]];
+    void commencer(const SonDePiste& son, int note, bool rebours, bool sonnait, const Coupe& coupe = {}) noexcept [[clang::nonblocking]];
+    // La même note pour une autre voix de l'unisson : ce que la première a cherché ne se cherche pas deux fois.
+    void commencer_comme(const LectureSample& premiere, bool sonnait) noexcept [[clang::nonblocking]];
     void lacher() noexcept [[clang::nonblocking]] { zone_ = nullptr; }
     bool stereo() const noexcept [[clang::nonblocking]] { return zone_ != nullptr && !zone_->cotes[1].empty(); }
     double racine() const noexcept [[clang::nonblocking]] { return zone_ != nullptr ? zone_->racine : 60; }
@@ -73,11 +86,24 @@ private:
     static constexpr int RACCORD = 2048;    // échantillons hauts : 5 ms à 384 kHz
 
     void retourner_dans_la_boucle() noexcept [[clang::nonblocking]];
+    void couper(const SonDePiste& son, const Coupe& c, bool rebours) noexcept [[clang::nonblocking]];
+    void lire_coupe(double vitesse, double par, int n, double* gauche, double* droite) noexcept [[clang::nonblocking]];
+    // Pousse le retour de la boucle là où il prolonge le mieux sa fin, à quelques millisecondes près.
+    void accorder(double frequence) noexcept [[clang::nonblocking]];
+    // Avance d'autant ; vrai : il vient de sauter d'un bout de la boucle à l'autre.
+    bool aller(double trames) noexcept [[clang::nonblocking]];
     batterie::RangeesDeLecture filtre_;
     const SonDePiste::Zone* zone_ = nullptr;
     double ici_ = 0;                        // en trames, depuis le début de la zone
     double dernier_[2] = {}, saut_[2] = {};
     int raccord_ = 0;                       // ce qui reste du passage ; −1 : l'écart se prend au premier échantillon
+    int raccord_sur_ = RACCORD;             // ce que dure celui d'un son coupé : une boucle courte l'aurait à peine fini
+    // Un son coupé, en trames de sa zone : ce qu'on en garde (de_ à a_), où il tourne (retour_ à a_), le
+    // croisement ; ce qu'il lit après sa fin quand sa boucle est celle de son fichier, qui se suit elle-même.
+    bool coupee_ = false, tourne_ = false, rebondit_ = false, monte_ = false, descend_ = false, finie_ = false;
+    double de_ = 0, a_ = 0, retour_ = 0, croise_ = 0, apres_ = 0, sens_ = 1;
+    double entree_ = 1, sortie_ = 1, parti_ = 0;
+    double pareils_ = 0;                    // ce que se ressemblent les deux bouts qu'on croise, de 0 à 1
 };
 
 }  // namespace atelier::voix::osc

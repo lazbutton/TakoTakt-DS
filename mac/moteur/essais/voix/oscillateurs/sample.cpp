@@ -1,5 +1,6 @@
 // TakoTakt Atelier : le lecteur de samples d'une voix (voix/oscillateurs/sample.h), seul. Contre la console :
 // essais/tels_quels/samples.cpp.
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <memory>
@@ -8,10 +9,12 @@
 
 #include "essai.h"
 #include "mesures/banc.h"
+#include "noyau/outils.h"
 #include "voix/oscillateurs/sample.h"
 
 using namespace atelier;
 using namespace atelier::banc;
+using voix::osc::Coupe;
 using voix::osc::LectureSample;
 using voix::osc::SonDePiste;
 
@@ -96,4 +99,109 @@ ESSAI(osc_sample_repris_ou_change_sans_claquer) {
     for (std::size_t i = 1; i < suite.size(); i++) VERIFIER(std::fabs(suite[i] - suite[i - 1]) < 2.5 * pas);
     l.lacher();
     VERIFIER(lire(l, v, 8)[0] == 0);
+}
+
+namespace {
+
+std::shared_ptr<const SonDePiste> un_son(const std::vector<std::int16_t>& x, int boucle = 0) {
+    const auto b = static_cast<std::uint32_t>(boucle), tete = static_cast<std::uint32_t>(x.size()) - b;
+    return SonDePiste::faire(std::vector<SonDePiste::Brute>{{x, tete, b, 60, 127}}, 1, FS, false, 0);
+}
+Signal coupe_et_lu(const SonDePiste& son, const Coupe& c, double vitesse, int n) {
+    LectureSample l;
+    l.preparer();
+    l.commencer(son, 60, false, false, c);
+    return lire(l, vitesse, n);
+}
+// Les places des pics au-dessus de la moitié du plus haut, en trames du son.
+std::vector<int> pics(const Signal& s, double vitesse) {
+    double haut = 0;
+    for (double x : s) haut = std::max(haut, std::fabs(x));
+    std::vector<int> l;
+    for (std::size_t i = 1; i + 1 < s.size(); i++)
+        if (std::fabs(s[i]) > 0.5 * haut && std::fabs(s[i]) >= std::fabs(s[i - 1]) && std::fabs(s[i]) > std::fabs(s[i + 1])) l.push_back(static_cast<int>(std::lround(static_cast<double>(i) * vitesse)));
+    return l;
+}
+double pas_max(const Signal& s) {
+    double p = 0;
+    for (std::size_t i = 1; i < s.size(); i++) p = std::max(p, std::fabs(s[i] - s[i - 1]));
+    return p;
+}
+
+}  // namespace
+
+ESSAI(osc_sample_coupe_ce_qu_on_garde) {
+    std::vector<std::int16_t> x(4000, 0);
+    x[500] = x[1500] = x[2500] = 20000;
+    const auto son = un_son(x);
+    using L = std::vector<int>;
+    VERIFIER(pics(coupe_et_lu(*son, {}, 0.5, 8000), 0.5) == (L{500, 1500, 2500}));
+    // De 1000 à 2000 : un seul pic, à 500 du départ ; à l'envers, à 499 de la fin.
+    VERIFIER(pics(coupe_et_lu(*son, {.debut = 25, .fin = 50}, 0.5, 8000), 0.5) == (L{500}));
+    VERIFIER(pics(coupe_et_lu(*son, {.debut = 25, .fin = 50, .envers = true}, 0.5, 8000), 0.5) == (L{499}));
+    VERIFIER(pics(coupe_et_lu(*son, {.envers = true}, 0.5, 8000), 0.5) == (L{1499, 2499, 3499}));
+    // En boucle : tous les mille ; d'un bout à l'autre et retour : 500, puis 1498 plus tard, moins le demi-tour.
+    VERIFIER(pics(coupe_et_lu(*son, {.debut = 25, .fin = 50, .fondu = 0, .boucle = Coupe::TOURNE}, 0.5, 8000), 0.5) == (L{500, 1500, 2500, 3500}));
+    VERIFIER(pics(coupe_et_lu(*son, {.debut = 25, .fin = 50, .fondu = 0, .boucle = Coupe::TOURNE, .envers = true}, 0.5, 8000), 0.5) == (L{499, 1499, 2499, 3499}));
+    VERIFIER(pics(coupe_et_lu(*son, {.debut = 25, .fin = 50, .boucle = Coupe::REBONDIT}, 0.5, 8000), 0.5) == (L{500, 1498, 2498, 3496}));
+    // Le retour plus loin que le départ : la tête ne s'entend qu'une fois.
+    VERIFIER(pics(coupe_et_lu(*son, {.fin = 75, .retour = 50, .fondu = 0, .boucle = Coupe::TOURNE}, 0.5, 10000), 0.5) == (L{500, 1500, 2500, 3500, 4500}));
+    // Rien entre les deux coupes, rien à entendre ; et rien de plus après la fin.
+    for (double v : coupe_et_lu(*son, {.debut = 60, .fin = 40}, 0.5, 8000)) VERIFIER(v == 0);
+    const Signal court = coupe_et_lu(*son, {.fin = 50}, 0.5, 8000);
+    for (std::size_t i = 4000; i < court.size(); i++) VERIFIER(court[i] == 0);
+}
+
+ESSAI(osc_sample_coupe_sans_claquer) {
+    // Un sinus dont aucune coupe ne tombe juste : un bord ou une couture feraient un saut.
+    std::vector<std::int16_t> x;
+    for (int i = 0; i < 12000; i++) x.push_back(static_cast<std::int16_t>(std::lround(16000 * std::sin(2 * std::numbers::pi * 300 * i / FS))));
+    const auto son = un_son(x);
+    const double v = FS / HAUTE, pente = pas_max(coupe_et_lu(*son, {}, v, 200000));
+    for (const Coupe& c : {Coupe{.debut = 10.3, .fin = 40.7}, Coupe{.debut = 10.3, .fin = 40.7, .envers = true}, Coupe{.debut = 10.3, .fin = 40.7, .boucle = Coupe::TOURNE},
+                           Coupe{.debut = 10.3, .fin = 40.7, .fondu = 0, .boucle = Coupe::TOURNE}, Coupe{.debut = 10.3, .fin = 40.7, .boucle = Coupe::TOURNE, .envers = true},
+                           Coupe{.debut = 10.3, .fin = 40.7, .boucle = Coupe::REBONDIT}, Coupe{.fin = 33.3, .fondu = 100, .boucle = Coupe::TOURNE},
+                           Coupe{.debut = 5, .fin = 60, .retour = 41.9, .fondu = 100, .boucle = Coupe::TOURNE}}) {
+        const Signal s = coupe_et_lu(*son, c, v, 600000);
+        VERIFIER(pas_max(s) < 1.6 * pente);
+        // Une boucle ne s'arrête pas ; croisée, elle garde son niveau à 1 dB près : ses deux bouts se sont accordés.
+        if (c.boucle != Coupe::TOURNE || c.fondu <= 0 || (c.debut <= 0 && c.retour <= 0)) continue;
+        for (std::size_t de = 100000; de + 4000 <= s.size(); de += 4000) {
+            double haut = 0;
+            for (std::size_t i = de; i < de + 4000; i++) haut = std::max(haut, std::fabs(s[i]));
+            VERIFIER(haut > 0.435 && haut < 0.548);
+        }
+    }
+}
+
+ESSAI(osc_sample_coupe_au_bout_de_tout) {
+    // Des coupes et des vitesses extrêmes, un son d'une trame ou de vingt : jamais une lecture hors du son, jamais un nombre fou.
+    Hasard h(712);
+    for (const int n : {1, 2, 3, 17, 20, 900}) {
+        std::vector<std::int16_t> x;
+        for (int i = 0; i < n; i++) x.push_back(static_cast<std::int16_t>(20000 * (2 * h.unite() - 1)));
+        for (const int boucle : {0, n / 2, n}) {
+            const auto son = un_son(x, boucle);
+            for (int k = 0; k < 120; k++) {
+                const Coupe c{.debut = 130 * h.unite() - 15, .fin = 130 * h.unite() - 15, .retour = 130 * h.unite() - 15, .fondu = 100 * h.unite(), .boucle = k % 4, .envers = h.unite() < 0.5};
+                LectureSample l;
+                l.preparer();
+                l.commencer(*son, 60, false, false, c);
+                for (const double v : {0.0, 0.04, 1.0, 37.0, 5000.0}) {
+                    for (double y : lire(l, v, 64)) VERIFIER(std::isfinite(y) && std::fabs(y) < 4);
+                    l.avancer(v * 8);
+                }
+            }
+        }
+    }
+}
+
+ESSAI(osc_sample_coupe_garde_la_boucle_du_lab) {
+    // Un son du Lab dont on ne change que le départ tourne encore dans sa boucle à lui, sans couture.
+    const auto x = sinus(2000, 1000, 61);
+    const auto son = un_son(x, 1000);
+    const Signal s = a_la_carte(coupe_et_lu(*son, {.debut = 40}, FS / HAUTE, 768000));
+    const Signal tenu(s.begin() + 9600, s.end());
+    VERIFIER(std::fabs(cents(hauteur_hz(tenu, 48000, 61.0 * FS / 1000), 61.0 * FS / 1000)) < 0.05);
+    VERIFIER(repliement(tenu, 48000, 61.0 * FS / 1000).pire_db < -85);
 }

@@ -1,0 +1,21 @@
+{
+  "fiche": "S712",
+  "quoi": "Le sample d’un instrument (message piste_son) : ce qu’on en garde, comment il tourne, dans quel sens. Au repos, il se lit tel que son fichier le dit.",
+  "modules": [
+    {
+      "module": "sample",
+      "nom": "Sample",
+      "portee": "son",
+      "code": 19,
+      "reglages": [
+        {"n": 0, "id": "debut", "nom": "Start", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true, "note": "Read when a note starts."},
+        {"n": 1, "id": "fin", "nom": "End", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "boucle", "nom": "Loop", "genre": "choix", "choix": ["As made", "Once", "Loop", "Bounce"], "defaut": 0, "note": "As made: a Lab sound keeps its own loop, a file plays once."},
+        {"n": 3, "id": "retour", "nom": "From", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Loop start", "se_module": true, "se_verrouille": true, "note": "Where the loop goes back to; never before Start."},
+        {"n": 4, "id": "fondu", "nom": "Smooth", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 20, "nom_long": "Loop crossfade", "note": "Up to half of the loop, as long as there is sound before its start."},
+        {"n": 5, "id": "sens", "nom": "Direction", "genre": "choix", "choix": ["Forward", "Reverse"], "defaut": 0},
+        {"n": 6, "id": "suivi", "nom": "Keys", "genre": "bascule", "defaut": 1, "nom_long": "Follow the keys", "note": "Off: every note plays the sample at its own pitch."}
+      ]
+    }
+  ]
+}

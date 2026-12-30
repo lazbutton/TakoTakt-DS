@@ -81,7 +81,7 @@ export function casesDeLOsc(p: Projet, tranche: number, n: 1 | 2 | 3): readonly 
     montrer(p, a(`osc${n}.onde`)),
     montrer(p, a(`osc${n}.demi_tons`), { dessin: leBoulierSur(tranche, n - 1, 0) }),
     montrer(p, a(`osc${n}.fin`), { dessin: leBoulierSur(tranche, n - 1, 1) }),
-    niveau(p, tranche, n),
+    niveauDeLOsc(p, tranche, n),
     montrer(p, a(`osc${n}.unisson`)),
     montrer(p, a(`osc${n}.ecart`), { vain: lire(p, tranche, `osc${n}.unisson`) <= 1 }),
     ...(table
@@ -93,7 +93,7 @@ export function casesDeLOsc(p: Projet, tranche: number, n: 1 | 2 | 3): readonly 
   ];
 }
 /** Son niveau : zéro s'il est éteint ; le monter l'allume, du même geste. */
-function niveau(p: Projet, tranche: number, n: 1 | 2 | 3): Montre {
+export function niveauDeLOsc(p: Projet, tranche: number, n: 1 | 2 | 3): Montre {
   const adresse: Adresse = { tranche, rang: 0, id: `melange.osc${n}` };
   const actif: Adresse = { tranche, rang: 0, id: `osc${n}.actif` };
   const allume = valeurDe(p, actif) === 1;

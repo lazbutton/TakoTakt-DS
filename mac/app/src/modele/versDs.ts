@@ -5,7 +5,7 @@
 // Une DS a cinq places, chacune avec sa façon de lire un pas : les accords, une basse, un arpège, une mélodie, et une
 // batterie à trois fûts. Un seul bras par place, une seule de ses variations. Un bras imprimé, ou une boucle, y devient un son
 // du Lab que rejoue la mélodie, ou la basse quand il suit les accords : elles seules jouent une note à la fois.
-import { deNorme, FUTS, NOMBRES, reglage, reglageNomme, versNorme, type IdReglage } from '../gen/registre';
+import { deNorme, FUTS, NOMBRES, reglage, reglageNomme, REGLAGES, versNorme, type IdReglage } from '../gen/registre';
 import { estUneBoucle } from './boucle';
 import { ecrireFichierSon, sonDeLaPiste } from './sons';
 import { longueurDuFut } from './futs/longueur';
@@ -73,10 +73,12 @@ export type SortDsDUnBras = 'tel_quel' | 'proche' | 'sans_plugin' | 'sans_effets
  * decalage : ses pas tombent sur la grille ; roulement : les coups répétés d'une note, ou le quatrième d'un fût ;
  * duree : une note tenue plus d'une mesure ; division, longueur : ses pas ne tombent pas juste sur ceux de la DS ;
  * swing : le sien ; energie, relance : Energy et les fills ; octaves : la quatrième ; transposition : le reste d'une octave ;
- * egrenage : un accord égrené plus lentement que ne sait la DS ; superposes : deux tranches d'une boucle au même pas. */
+ * egrenage : un accord égrené plus lentement que ne sait la DS ; superposes : deux tranches d'une boucle au même pas ;
+ * coupe : ce qu'on a coupé, bouclé ou retourné d'un fichier (S712), que la DS joue entier. */
 export const PERTES_D_UN_BRAS = [
   'plugin', 'effets', 'reverbe', 'largeur', 'variations', 'futs', 'verrous', 'glisse', 'decalage', 'roulement', 'duree',
   'division', 'longueur', 'swing', 'energie', 'relance', 'octaves', 'transposition', 'egrenage', 'superposes',
+  'coupe',
 ] as const; // prettier-ignore
 export type PerteDUnBras = (typeof PERTES_D_UN_BRAS)[number];
 /** Ce que devient un bras du morceau. */
@@ -403,6 +405,7 @@ function brasDs(p: Projet, b: BrasVersDs, place: number, noms: ReadonlyMap<numbe
   if (deLaDs(p, b.tranche) && vaut(piste.reglages, 'piste.cote') === 0) return { ...commun, ...motif, console: 1 };
   // Son son sans ce que le moteur ne saurait pas lire seul, ses plugins et son sample, ni les effets qui dorment.
   const { sample, ...son } = piste.son;
+  if (sample !== undefined && SAMPLE_COUPE.some((r) => valeurParmi(son.reglages, r) !== r.defaut)) pertes.add('coupe');
   const nu: Piste = {
     ...piste,
     son,
@@ -422,6 +425,8 @@ function brasDs(p: Projet, b: BrasVersDs, place: number, noms: ReadonlyMap<numbe
     ...(sample === undefined ? manquait(p, texteDe(piste.ds.sample)) : { sample: { nom: noms.get(b.tranche) ?? sample.nom, boucle: sample.boucle, envers: sample.envers } }), // prettier-ignore
   };
 }
+/** Ce qu'on fait d'un fichier qui joue à la place du premier oscillateur : la DS n'en sait rien. */
+const SAMPLE_COUPE = REGLAGES.filter((r) => r.module === 'sample' && r.retire !== true);
 /** La fiche d'un son qu'on ne garde pas ; « note » : là où son niveau se mesure, d'après ce que joue sa place. */
 const FICHE = { nom: 'DS', famille: 'nappes', caracteres: [], description: '', auteur: '', note: 60, ds: '', pousseDe: '' } as const; // prettier-ignore
 const NOTES_DE_MESURE = [60, 36, 60, 72];

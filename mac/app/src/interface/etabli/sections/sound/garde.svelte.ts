@@ -196,8 +196,8 @@ export class LeSonDAvant {
     if (tour === this.tour && atelier.piste === tranche) this.entendre(tranche);
   }
 
-  /** Fait entendre le son de cette piste, si la lecture ne le fait pas déjà. */
-  entendre(tranche: number, note?: number): void {
+  /** Fait entendre le son de cette piste, si la lecture ne le fait pas déjà ; « ms » : ce que dure la note. */
+  entendre(tranche: number, note?: number, ms = NOTE): void {
     this.taire();
     if (atelier.joue) return;
     if (atelier.estUnKit(tranche)) {
@@ -211,7 +211,7 @@ export class LeSonDAvant {
       sonotheque.dejaLu(p.pistes[tranche]?.son.origine ?? '')?.note ??
       NOTES_DE_LA_SORTE[sorteDe(p, tranche) ?? 'accords'];
     atelier.jeu.jouer(tranche, n, 100);
-    this.note = { tranche, n, fin: setTimeout(() => this.taire(), NOTE) };
+    this.note = { tranche, n, fin: setTimeout(() => this.taire(), ms) };
   }
   taire(): void {
     if (this.note === null) return;
