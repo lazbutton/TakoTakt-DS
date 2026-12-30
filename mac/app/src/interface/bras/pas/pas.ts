@@ -18,7 +18,7 @@ import { bras } from '../etat.svelte';
 import { sEntend } from '../gestes';
 import type { Contexte, DessinDuHaut, Page } from '../page';
 import { DOIGT } from '../place';
-import { sansCadre } from '../sound/epure';
+import { dessinDUnPas, sansCadre } from '../sound/epure';
 import { montre } from '../sound/etat.svelte';
 import { cadre, BLANC, CLAIR, couleurDuBras, FAIBLE, forme, grain, lib, MOT, nombre, rond, sous, trait } from '../traits'; // prettier-ignore
 import { surLaDalle } from './doigt';
@@ -199,7 +199,7 @@ function leMotif(tranche: number): DessinDuHaut | null {
     }
     default: {
       const page = surLaMesure(pageDUnPas(tranche, j, -1));
-      return { ...page, sien: sansCadre(page.ecran) };
+      return { ...page, sien: dessinDUnPas(page.ecran) };
     }
   }
 }

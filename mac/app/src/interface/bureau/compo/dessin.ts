@@ -7,8 +7,9 @@ import { leRuban } from '../../bras/boucle/cases';
 import { jouee, luA } from '../../bras/pas/jouee';
 import { dessinDesTours } from '../../bras/pas/tours';
 import { TULIPES, type Coup } from '../../bras/pas/tulipes';
+import { enTranches } from '../../bras/pas/vue';
 import { enHaut } from '../../bras/sound/haut';
-import { sansCadre } from '../../bras/sound/epure';
+import { dessinDUnPas, sansCadre } from '../../bras/sound/epure';
 import { Partition } from '../../ecrans/pas/partition';
 import { avecLaPiste, enMesure, enPhrase } from '../../ecrans/pas/phrase';
 import { atelier } from '../../etat/atelier.svelte';
@@ -91,8 +92,8 @@ export function leDessin(): DessinDuHaut | null {
   return {
     ...page,
     cle: `${page.cle} ${variation}`,
-    sien: sansCadre(page.ecran),
-    etat: (q, d) => page.etat(mesure(q), d),
+    sien: dessinDUnPas(page.ecran),
+    etat: (q, d) => enTranches(mesure(q), page, d),
     pas: (_, d) => tete(d.pas) ?? AILLEURS,
   };
 }

@@ -177,7 +177,7 @@ L'étape 1 ne touche pas au format des morceaux. L'étape 2 le change une seule 
 - *CHOP* : dans FILES, en bas de SAMPLES et de LOOPS. Le bras devient MELODY et ses quatre variations sont remplacées. Un break d'essai rejoué par le moteur ressemble au fichier à 0,999, à une trame près d'un tour à l'autre. Une découpe est un `.son` ordinaire, sans rien de neuf au format ni au moteur (`bras/fichiers/decoupe.ts`).
 - *Rien ne s'étire* : plus vite que le fichier, une tranche coupe la précédente ; plus lent, il y a des trous. L'étirement serait une fiche à part.
 - *Le Mac* a SLICE, CUT, WAY et LEVEL dans SOUND ; SPLIT, JOIN, EVEN, HITS et SHUFFLE ne sont que sur l'iPhone, comme prendre un fichier par CHOP ou KEYS. Leur loi est sans écran.
-- *Le dessin en haut de STEPS* nomme encore une tranche par sa note (« E2 » pour la 5) ; les lignes de la grille, elles, disent 1 à 16.
+- *Le dessin en haut de STEPS* dit la tranche, 1 à 16, comme les lignes de la grille (`enTranches`, `bras/pas/vue.ts`). Celui de CHANCE et de ROLL garde la note, en tout petit.
 - *KEYS* : huit notes rendues par le moteur, chacune à moins de 0,06 demi-ton, 0,65 dB d'écart au plus. Une fois pris, on n'ajoute pas un fichier à l'instrument : on le refait. SOUND montre l'onde de la zone du milieu.
 - *Pas vérifié* : l'écoute, de vrais breaks et de vrais pianos (les fichiers d'essai sont calculés), les gestes sous de vrais doigts, la vitesse d'un glissé sur l'iPhone (13 ms par recoupe pour douze secondes, sur le Mac).
 

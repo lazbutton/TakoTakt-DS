@@ -92,6 +92,8 @@ export function epure(nom: string): Ecran {
       let ici = -1;
       for (const m of [...motsDe(T)]) {
         if (m.s === '' || dansLeCartouche(m)) continue;
+        // Les oiseaux écrivent leur note d'abord, en grand et sans la nommer.
+        if (nom === 'oiseaux' && m.h === 17) ici = 1;
         const i = m.h === 5 ? moletteDe(noms, m.s) : -1;
         if (i >= 0) ici = i;
         const s = i >= 0 ? siens[i] || m.s : ici >= 0 ? (ecrits[ici] ?? m.s) : m.s;
@@ -100,6 +102,16 @@ export function epure(nom: string): Ecran {
         if (i < 0) ici = -1;
       }
     },
+  };
+}
+const OISEAUX = epure('oiseaux');
+/** Le dessin d'un pas, sans ses cadres ; ce qu'il écrirait autrement (« ecrits ») : le rang d'une tranche, pas sa note. */
+export function dessinDUnPas(nom: string): Ecran {
+  const e = sansCadre(nom);
+  if (nom !== 'oiseaux') return e;
+  return {
+    FICHE: e.FICHE,
+    dessiner: (T, etat, t) => (etat['ecrits'] === undefined ? e : OISEAUX).dessiner(T, etat, t),
   };
 }
 /** L'écart entre deux grandes lettres d'un nom, et de quoi le dire : le type de « fin » ne le connaît pas. */

@@ -22,7 +22,7 @@ import { bras } from '../etat.svelte';
 import type { Contexte, DessinDuHaut } from '../page';
 import { dessinerUneCase, LARGEUR } from '../sound/case';
 import { CHOIX_PAR_TRAVERSEE, PAR_TRAVERSEE } from '../sound/course';
-import { sansCadre } from '../sound/epure';
+import { dessinDUnPas, sansCadre } from '../sound/epure';
 import { montre as leProjet, sound } from '../sound/etat.svelte';
 import { enHaut } from '../sound/haut';
 import { dessinDe, montrer, type Dessin, type Montre, type Plus } from '../sound/montre';
@@ -40,7 +40,7 @@ const [COURSE, CRAN] = [90, 14];
 /** Le dessin d'un réglage du pas, sur la mesure qu'on montre. « molette » : celle des quatre qui s'allume. */
 const duPas = (tranche: number, molette: number, ecran: 'oiseaux' | 'nid'): Dessin => {
   const page = surLaMesure(pageDUnPas(tranche, ici.pas, molette, ecran));
-  return { page, dessin: sansCadre(page.ecran) };
+  return { page, dessin: dessinDUnPas(page.ecran) };
 };
 const deLaFrappe = (tranche: number, molette: number): Dessin => {
   const page = surLaMesure(pageDUneFrappe(tranche, ici.fut * NOMBRES.pas + ici.pas, molette));

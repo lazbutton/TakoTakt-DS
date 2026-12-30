@@ -22,7 +22,7 @@ import { dessinDuPanneau, doigtDuPanneau, panneau } from '../pas/panneau';
 import { seTait } from '../pas/tours';
 import { surLaMesure, tete } from '../pas/vue';
 import { choisie } from '../sound/decoupe.svelte';
-import { sansCadre } from '../sound/epure';
+import { dessinDUnPas } from '../sound/epure';
 import { montre } from '../sound/etat.svelte';
 import { arc, BLANC, CLAIR, coupe, couleurDuBras, ETEINT, FAIBLE, FOND, grain, lib, MOT, trait } from '../traits'; // prettier-ignore
 import { fenetre } from './fenetre.svelte';
@@ -200,7 +200,7 @@ function leMotif(): DessinDuHaut {
   const page = atelier.kit
     ? pageDUneFrappe(tranche, futs.choisi * NOMBRES.pas + ici.pas, -1)
     : pageDUnPas(tranche, ici.pas, -1);
-  return { ...surLaMesure(page), sien: sansCadre(page.ecran) };
+  return { ...surLaMesure(page), sien: dessinDUnPas(page.ecran) };
 }
 /** Un doigt sur ce dessin suit les pas : celui qu'il touche est choisi. */
 const leDoigtDuMotif = (): Actes => ({

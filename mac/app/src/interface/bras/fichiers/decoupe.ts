@@ -97,6 +97,11 @@ export function lireDecoupe(s: SampleDePiste | undefined): Decoupe | null {
   if (d === undefined) lues.set(s, (d = recoller(deBase64(s.octets))));
   return d;
 }
+/** Le rang d'une tranche, de 1 à 16, à la place de sa note ; null : ce n'est pas la note d'une tranche. */
+export function rangDeLaNote(s: SampleDePiste | undefined, note: number): number | null {
+  const n = lireDecoupe(s)?.coupes.length ?? 0;
+  return note >= PREMIERE && note < PREMIERE + n ? note - PREMIERE + 1 : null;
+}
 export function recoller(octets: Uint8Array): Decoupe | null {
   const lu = lireSonLab(octets);
   const l = lu?.zones ?? [];
