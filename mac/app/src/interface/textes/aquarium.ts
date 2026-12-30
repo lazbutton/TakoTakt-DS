@@ -3,7 +3,7 @@
 export const AQUARIUM = {
   onglet: 'iPad',
   titre: 'iPad screen',
-  dit: 'An octopus holds your song, one arm per track. Turn a knob, and its drawing takes the stage.',
+  dit: 'Your song on an iPad, over Wi-Fi: what you write, what you turn, who plays and what comes next.',
   allumer: 'Turn on',
   eteindre: 'Turn off',
   etat: {
@@ -24,4 +24,31 @@ export const AQUARIUM = {
   code: (a: string) => `Code for ${a}`,
   autoriser: 'Click Allow if macOS asks whether the app may accept incoming connections.',
   toucher: 'Tap the iPad for the next view. It never changes your song.',
+  organiser: {
+    titre: 'What it shows',
+    ecrans: { compo: 'Compose', live: 'Live' },
+    dit: 'Two screens. The iPad switches by itself when you go from Compose to Live.',
+    consigne: 'Click a place on the iPad, then what goes there. Or drag.',
+    remettre: 'Reset',
+    image: 'The iPad, live',
+    place: (k: number, quoi: string) => `Place ${k + 1}: ${quoi}`,
+    forme: 'Layout',
+    formes: {
+      haut: 'One big on top, two small',
+      bas: 'Two small, one big below',
+      un: 'One big',
+      six: 'Six small',
+    },
+    contenu: 'What goes there',
+    contenus: {
+      suit: ['Follow me', 'What you touch, as you touch it'],
+      notes: ['Notes', 'The pattern you are writing'],
+      son: ['Sound', 'The eight knobs, and the last one you turned'],
+      accords: ['Chords', 'This chord, and the next one'],
+      joue: ['Tracks', 'Who plays, note by note'],
+      chemin: ['Song', 'Where you are, what comes next'],
+      effets: ['Live effects', 'Filter, echo, reverb, distortion'],
+      paysage: ['Scenery', 'A drawing that moves with the song'],
+    },
+  },
 } as const;

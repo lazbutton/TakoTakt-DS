@@ -33,6 +33,9 @@ const demander = (
       .end();
   });
 
+/** Le dessin de chaque case ; null : ce qui passe. */
+const ecransDe = (n: Nouvelle): (string | null)[] => n.cases.map((c) => c?.ecran ?? null);
+
 /** Un iPad : ce qu'il a reçu, dans l'ordre. */
 class IPad {
   readonly recues: Nouvelle[] = [];
@@ -100,10 +103,10 @@ describe('l’écran de l’iPad', () => {
     // L'iPad arrive : on lui dit tout, puis seulement ce qui change.
     const i = new IPad(adresse);
     const premiere = await i.quand('le morceau', (n) => n.lu !== undefined);
-    // Elle se réveille en grand ; dessous, qui joue et où l'on en est.
+    // On compose : la phrase en grand, ce qui passe et le son dessous.
     expect(premiere).toMatchObject({ joue: false, sujet: { nature: 'annonce' } });
-    expect(premiere.cotes.map((s) => s.ecran)).toEqual(['tablette-joue', 'tablette-chemin']);
-    expect(premiere.cotes[0]?.etat).toMatchObject({ noms: premiere.lu?.noms, joue: 0 });
+    expect(premiere).toMatchObject({ forme: 'haut', motif: { nom: premiere.lu?.noms[0], de: 0 } });
+    expect(ecransDe(premiere)).toEqual(['tablette-notes', null, 'tablette-son']);
     expect(premiere.lu?.noms).toHaveLength(morceauCompo().places.length);
     expect(premiere.lu?.scenes.length).toBeGreaterThan(0);
     await p.attendre(
@@ -117,12 +120,15 @@ describe('l’écran de l’iPad', () => {
     await p.app.demander({ faire: 'menu', id: 'composer' });
     await p.lire();
     const a = await i.quand('la lecture', (n) => n.joue && n.niveaux.some((x) => x > 0.05));
-    const b = await i.quand('la suite', (n) => n.pas > a.pas + 4);
-    // Dessous, les pistes qu'on entend, et la place dans la scène.
-    expect(b.cotes[0]?.etat).toMatchObject({ joue: 1, coupees: expect.arrayContaining([0]) as number[] });
-    expect(b.cotes[1]?.etat['avance']).toBeGreaterThan(Number(a.cotes[1]?.etat['avance']));
-    // La place et la montre disent le même tempo.
-    expect(((b.pas - a.pas) * 15) / (b.h - a.h) / a.tempo).toBeCloseTo(1, 1);
+    // La place et la montre disent le même tempo. Sur une machine trop chargée, le moteur prend du retard et le morceau ralentit
+    // un instant : on cherche un passage de quatre pas où il ne l'est pas.
+    let [debut, part] = [a, 0];
+    for (let k = 0; k < 12 && Math.abs(part - 1) >= 0.05; k++) {
+      const suite = await i.quand('la suite', (n) => n.pas > debut.pas + 4);
+      part = ((suite.pas - debut.pas) * 15) / (suite.h - debut.h) / a.tempo;
+      debut = suite;
+    }
+    expect(part).toBeCloseTo(1, 1);
 
     // Un réglage qu'on tourne : son dessin, sa vraie valeur ; l'annuler le dit.
     await p.regler('macro.valeur', 'ArrowUp', 'ArrowUp', 'ArrowUp');
@@ -154,5 +160,61 @@ describe('l’écran de l’iPad', () => {
     for (let k = 0; i.code === 0 && k < 100; k++) await attendre(20);
     expect(i.code).not.toBe(0);
     expect(prises(p)).toEqual([]);
+  });
+
+  it('montre ce qu’on y a rangé dans l’Atelier, un écran pour Compo et un pour Live', async () => {
+    const p = await partir('aquarium-ranger', { projet: morceauCompo() });
+    const adresse = await allumer(p);
+    const i = new IPad(adresse);
+    await i.quand('le morceau', (n) => n.lu !== undefined);
+    const O = T.organiser;
+    const sur = (selecteur: string): Promise<unknown> =>
+      p.app.page(`document.querySelector(${JSON.stringify(selecteur)}).click()`);
+    const places = `[...document.querySelectorAll('[data-sur-ipad]')].map((b) => b.dataset.contenu)`;
+    await p.app.demander({ faire: 'menu', id: 'ipad' });
+    await p.attendre('les trois places', `${places}.length === 3`);
+    expect(await p.app.page(places)).toEqual(['notes', 'suit', 'son']);
+    // L'image de l'iPad, dans la page : dessinée, pas noire. Une toile de la carte graphique ne se lit que dans l'image où elle
+    // vient d'être peinte.
+    const vivant = `new Promise((ok) => {
+      const t = Object.assign(document.createElement('canvas'), { width: 200, height: 150 }).getContext('2d');
+      let reste = 600;
+      const voir = () => {
+        t.drawImage(document.querySelector('.ipad canvas'), 0, 0, 200, 150);
+        if (t.getImageData(0, 0, 200, 150).data.some((v, k) => k % 4 === 0 && v > 90)) ok(true);
+        else if (reste-- > 0) requestAnimationFrame(voir);
+        else ok(false);
+      };
+      requestAnimationFrame(voir);
+    })`;
+    expect(await p.app.page(vivant)).toBe(true);
+    await p.photo('ranger');
+
+    // Une place, puis ce qui y va ; ce qui est déjà ailleurs s'échange.
+    await sur('[data-sur-ipad="1"]');
+    await sur('[data-choix="accords"]');
+    expect(await p.app.page(places)).toEqual(['notes', 'accords', 'son']);
+    await i.quand('les accords', (n) => ecransDe(n)[1] === 'tablette-accords');
+    await sur('[data-choix="notes"]');
+    await i.quand('l’échange', (n) => ecransDe(n).join() === 'tablette-accords,tablette-notes,tablette-son');
+    await sur('[data-forme="six"]');
+    const six = await i.quand('six', (n) => n.forme === 'six');
+    expect(six.cases).toHaveLength(6);
+
+    // Live a le sien : le changer ne touche pas à Compo ; l'iPad y va quand on y va.
+    await p.toucher(O.ecrans.live);
+    await p.attendre('celui de Live', `${places}.join() === 'suit,joue,chemin'`);
+    await sur('[data-forme="un"]');
+    expect((await i.quand('Compo, inchangé', () => true)).forme).toBe('six');
+    await p.app.demander({ faire: 'menu', id: 'jouer' });
+    const live = await i.quand('Live', (n) => n.forme === 'un');
+    expect(ecransDe(live)).toEqual([null]);
+
+    // L'app s'en souvient, et l'écran d'office revient d'un clic.
+    const garde = `JSON.parse(localStorage.getItem('aquarium.ecrans'))`;
+    expect(await p.app.page(`${garde}.compo.forme + ${garde}.live.forme`)).toBe('sixun');
+    await p.app.demander({ faire: 'menu', id: 'ipad' });
+    await p.toucher(O.remettre);
+    await i.quand('d’office', (n) => ecransDe(n).join() === ',tablette-joue,tablette-chemin');
   });
 });

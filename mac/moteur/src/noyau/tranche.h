@@ -78,6 +78,10 @@ public:
     // Ses fils : un nouveau plan (nul : plus aucun). Rend celui d'avant, à libérer hors du fil du son.
     const PlanGrille* brancher(const PlanGrille* plan) noexcept [[clang::nonblocking]];
     ReglagesFil& fil(int place) noexcept [[clang::nonblocking]] { return fils_[place]; }
+    // L'app retire un fil en deux ordres : sa quantité à zéro, où il glisse, puis lui. « ramener » : le premier est arrivé ;
+    // « descend » : le fil y va encore, et le plan sans lui rendrait le réglage d'un coup.
+    void ramener_un_fil(const Contexte& ctx) noexcept [[clang::nonblocking]] { ramene_a_ = ctx.trame; }
+    bool un_fil_descend(const Contexte& ctx) const noexcept [[clang::nonblocking]] { return static_cast<double>(ctx.trame - ramene_a_) < DESCENTE_S * ctx.frequence && !au_repos(); }
     // Le dessin d'un LFO (nul : il n'en a plus). Rend celui d'avant, à libérer hors du fil du son.
     const Dessin* dessiner(int lfo, const Dessin* dessin) noexcept [[clang::nonblocking]];
     // Le sample d'un fût (nul : il n'en a plus), que la piste soit un kit ou le devienne. Une frappe qui sonne finit sur
@@ -184,6 +188,8 @@ private:
     int nb_partis_ = 0;
     const voix::osc::SonDePisteTenu* son_ = nullptr;
     ReglagesFil fils_[FILS];
+    static constexpr double DESCENTE_S = 0.03;  // dix fois GLISSE_S (mener.cpp) : il n'en reste rien
+    std::uint64_t ramene_a_ = std::uint64_t{1} << 63;       // la trame où un fil a été ramené à zéro ; jamais : loin de toutes
     modulation::Menes menes_;               // les réglages de la piste menés par la grille
     bool menee_[PlanGrille::CIBLES_MAX] = {};       // cette cible du plan est bien là : son effet est dans son emplacement
     bool grille_neuve_ = false;             // le plan, ou un effet qu'il vise, a changé depuis le dernier lot

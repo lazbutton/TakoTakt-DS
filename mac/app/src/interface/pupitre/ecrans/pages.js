@@ -20,7 +20,7 @@ export const MOMENTS = ['yoyo', 'bocal', 'chat', 'lance-yeux', 'pigeon', 'boutei
 /** La pieuvre partout (`PLAN-3.md`), par familles. */
 export const PIEUVRE = {
   bras: ['bras-pistes', 'bras-mixage', 'bras-relance'],
-  tablette: ['tablette-joue', 'tablette-chemin'],
+  tablette: ['tablette-joue', 'tablette-chemin', 'tablette-notes', 'tablette-son', 'tablette-accords'],
   joue: ['joue-piano', 'joue-contrebasse', 'joue-harpe', 'joue-trompette', 'joue-violon', 'joue-micro', 'joue-batterie', 'joue-platine'],
   vues: ['vue-danse', 'vue-platines', 'vue-fleur', 'vue-geante', 'vue-surf', 'vue-corde', 'vue-nage', 'vue-funambule', 'vue-chef', 'vue-espace', 'vue-fanfare', 'vue-tunnel'],
   cartons: ['carton-intro', 'carton-verse', 'carton-build', 'carton-compte', 'carton-drop', 'carton-break', 'carton-rise', 'carton-peak', 'carton-outro'],

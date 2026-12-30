@@ -47,7 +47,8 @@ public:
     // Le meneur et le moteur ont chacun leur file d'ordres. Un ordre donné au moteur, puis un au meneur
     // (un projet, puis « lire ») : le second ne doit pas se faire sans le premier. Le meneur note donc les
     // ordres venus jusqu'ici avant que le moteur ne lise les siens, et ne fait que ceux-là. Il ne les
-    // fait pas du tout tant qu'un projet attend de prendre la place : ils sont pour lui.
+    // fait pas du tout tant qu'un projet attend de prendre la place (ils sont pour lui), ni tant qu'un ordre du moteur
+    // attend son tour (Atelier::servir).
     virtual void voir_les_ordres() noexcept [[clang::nonblocking]] {}
     virtual void faire_les_ordres() noexcept [[clang::nonblocking]] {}
     // Les cibles que le séquenceur laisse jouer, une par bit (cible_de_piste). Une scène peut rétablir une piste coupée :
@@ -268,7 +269,9 @@ private:
     void replanifier(std::uint8_t tranche);
     static void liberer(const Dechet& d);
     void jeter(const Dechet& d) noexcept [[clang::nonblocking]];
-    void servir() noexcept [[clang::nonblocking]];
+    // « ca_tourne » : des trames passent d'un appel à l'autre, un ordre peut donc attendre le tour suivant. Faux : il en
+    // reste un qui attend, et ceux du meneur attendent après lui.
+    bool servir(bool ca_tourne) noexcept [[clang::nonblocking]];
     void changer_de_projet() noexcept [[clang::nonblocking]];
     void a_la_ds(std::uint32_t quand, const Evenement& e) noexcept [[clang::nonblocking]];
     void aligner(Montage& m) noexcept [[clang::nonblocking]];

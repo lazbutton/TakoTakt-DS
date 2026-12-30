@@ -22,7 +22,7 @@
 
 Les bornes sont en part de la course du réglage. Pour l'écrire dans son unité (S22) : `de_norme(réglage, borne / 100)` ; pour une hauteur (un réglage à `etendue_mod`), `min − étendue + borne / 100 × (max − min + 2 × étendue)`, soit −4 900 à 4 900 cents pour `osc1.fin`.
 
-**Rien ne saute** : les réglages d'un fil ne passent pas par la table, donc c'est ici qu'ils glissent (3 ms). Un fil posé pendant une note monte de zéro. Quand une voix Mono reprend une autre note, la vélocité et le hasard y vont en 5 ms. Un fil **retiré** pendant qu'une note sonne, lui, rend le réglage d'un coup : l'écran peut d'abord ramener sa quantité à zéro.
+**Rien ne saute** : les réglages d'un fil ne passent pas par la table, donc c'est ici qu'ils glissent (3 ms). Un fil posé pendant une note monte de zéro. Quand une voix Mono reprend une autre note, la vélocité et le hasard y vont en 5 ms. Un fil **retiré** pendant qu'une note sonne, lui, rend le réglage d'un coup : l'écran ramène d'abord sa quantité à zéro, puis l'ôte. Les deux ordres peuvent arriver ensemble sur une machine chargée : le fil du son laisse alors 30 ms au premier avant de prendre le second (`Atelier::servir`), et les ordres d'après attendent avec lui.
 
 ## Les fils vers la piste : ce qui manque
 

@@ -13,7 +13,7 @@
 // (../etat/aquarium.svelte.ts) ont chacun le leur, et lui demandent à chaque image ce qui passe.
 import { untrack } from 'svelte';
 
-import { MODULES, reglage } from '../../gen/registre';
+import { MODULES, NOMBRES, reglage } from '../../gen/registre';
 import {
   auMorceau,
   aUnKit,
@@ -27,18 +27,22 @@ import {
 } from '../../modele';
 import type { MessageDeLInterface, MessageDuMoteur } from '../../pont/api';
 import { atelier } from '../etat/atelier.svelte';
+import { futs } from '../etat/futs.svelte';
 import { live, type Effet } from '../etat/live.svelte';
 import { magasin } from '../etat/magasin.svelte';
 import { SILENCE } from '../etat/niveaux.svelte';
 import { nomDuSon } from '../etat/vues';
 import { court } from './ecrans/lettres.js';
 import { CARTONS, PIEUVRE, VUES } from './ecrans/pages.js';
+import type { Contenu } from '../../aquarium/disposition';
 import type { Nature, Sujet } from './dessin';
 import { ECRANS } from './ecrans/tous.js';
 import { Suivi, SUIT } from './suivi';
 import {
   jouerALaMain,
+  lireLeMotif,
   mesureDe,
+  motifDe,
   nombreDePistes,
   nomsDesScenes,
   quiJouent,
@@ -48,6 +52,8 @@ import {
   type Instant,
 } from './morceau';
 import {
+  leSon,
+  lHarmonie,
   nomDuFut,
   ouOnEnEst,
   pageDe,
@@ -68,6 +74,7 @@ import {
   quiJoue,
   type Direct,
   type Page,
+  type Touche,
 } from './pages';
 
 /** En secondes. Un dessin qu'on a touché reste ; sa molette s'éteint avant lui, et la pieuvre qui s'y cache sort alors. */
@@ -80,6 +87,11 @@ const VEILLE = 24;
 /** Ses yeux disent qu'on lance ou qu'on arrête : le temps de les voir, pas plus. */
 const LANCE = 1.25;
 const STOPPE = 1.45;
+/** On va vite : ce qui arrive moins de ce temps après un autre geste s'annonce deux fois plus court. */
+const PRESSE = 1.2;
+/** Le réglage qu'on a touché reste écrit sur l'écran du son ; le pas qu'on a posé garde la page sous les yeux. */
+const ECRIT = 3;
+const POSE = 2.5;
 /** Le temps d'un passage d'un dessin à l'autre, à peu près. */
 const PASSAGE = 0.25;
 /** Une vue, en pas : seize mesures. */
@@ -258,6 +270,10 @@ export class Regie {
   private vu: { p: Projet; o: Operation | null; r: Operation | null } | null = null;
 
   private tempo = TEMPO;
+  /** Le dernier geste ; le dernier réglage touché ; le dernier pas posé, ou réglé. */
+  private gesteA = -PRESSE;
+  private regle: (Touche & { vu: number }) | null = null;
+  private pose: { tranche: number; pas: number; fut: number; vu: number } | null = null;
 
   constructor() {
     const [siennes, autres] = [melanger(PIEUVRE.vues), melanger(VUES)];
@@ -356,6 +372,8 @@ export class Regie {
     enMesure = false,
     nature: Nature = 'annonce',
   ): void {
+    const vite = nature === 'annonce' && this.n - this.gesteA < PRESSE;
+    this.gesteA = this.n;
     this.touche = this.allumage = null;
     this.bougeA = this.n;
     this.annonce = {
@@ -364,7 +382,7 @@ export class Regie {
       etat,
       nature,
       debut: this.n,
-      duree,
+      duree: vite ? duree / 2 : duree,
       // Au temps près : elle commence sur celui qui joue.
       ...(enMesure ? { auPas: Math.floor(this.pas / 4) * 4 } : {}),
     };
@@ -373,7 +391,7 @@ export class Regie {
     if (page === null || page.ecran in this.erreurs) return;
     this.annonce = null;
     this.allumage = null;
-    this.bougeA = this.n;
+    this.bougeA = this.gesteA = this.n;
     this.touche = { page, vu: this.n };
   }
 
@@ -385,6 +403,7 @@ export class Regie {
     if (r !== null && r === vu.o) return this.annoncer('yoyo', { sens: -1, quoi: motDe(r, p) }, 1.2);
     if (o !== null && o === vu.r) return this.annoncer('annonce-refait', { quoi: motDe(o, p) }, 1.4);
     if (o === null) return this.voirUnAutreMorceau(p);
+    this.noter(o, vu.p, p);
     const dernier = envois.at(-1);
     if (o.op === 'regler' && dernier !== undefined && envois.length <= 4) {
       const coupe = this.voirUneCoupure(p, o);
@@ -392,6 +411,21 @@ export class Regie {
       return;
     }
     this.voirLOperation(o, vu.p, p);
+  }
+  /** Ce que l'écran du son et celui de la phrase en retiennent. */
+  private noter(o: Operation, avant: Projet, p: Projet): void {
+    // D'un kit, une frappe se range par fût, puis par pas.
+    const poser = (tranche: number, rang: number): void => {
+      this.pose = { tranche, pas: rang % NOMBRES.pas, fut: Math.floor(rang / NOMBRES.pas), vu: this.n };
+    };
+    if (o.op === 'ensemble') for (const x of o.operations) this.noter(x, avant, p);
+    else if (o.op === 'verrouiller') poser(o.tranche, o.pas);
+    else if (o.op === 'regler' && /^(pas|frappe)\./.test(o.adresse.id)) poser(o.adresse.tranche, o.adresse.rang);
+    else if (o.op === 'regler') this.regle = { adresse: o.adresse, valeur: valeurDe(p, o.adresse), vu: this.n };
+    else if (o.op === 'poser_pas') {
+      const rang = premierPasChange(avant, p, o.tranche);
+      if (rang !== null) poser(o.tranche, rang);
+    }
   }
   private voirUnAutreMorceau(p: Projet): void {
     const nom = court(atelier.titre);
@@ -565,17 +599,51 @@ export class Regie {
     this.nature = s.nature;
     return s;
   }
-  /** Sous ce qui passe, sur l'iPad, toujours les deux mêmes : qui joue, et où l'on en est. */
-  aCote(): Sujet[] {
-    const { direct: d } = this;
-    if (d === null) return [];
+  /** Ce que montre une case de l'iPad ; null : ce qui passe, qui suit nos gestes. */
+  contenu(c: Contenu): Sujet | null {
+    const { direct: d, n } = this;
+    if (d === null || c === 'suit') return null;
+    const p = atelier.entendu;
     const joue = this.instant?.joue === true;
+    const { piste } = atelier;
     const poser = (ecran: string, etat: Readonly<Record<string, unknown>>): Sujet =>
-      this.simple('vue', ecran, secondes(this.pas), this.allure, etat);
-    return [
-      poser('tablette-joue', quiJoue(atelier.entendu, d, atelier.piste, joue)),
-      poser('tablette-chemin', ouOnEnEst(live.moment, joue)),
-    ];
+      this.simple('vue', ecran, secondes(this.pas), this.allure, etat, piste);
+    switch (c) {
+      case 'joue':
+        return poser('tablette-joue', quiJoue(p, d, piste, joue));
+      case 'chemin':
+        return poser('tablette-chemin', ouOnEnEst(live.moment, joue));
+      case 'son': {
+        const regle = this.regle !== null && n < this.regle.vu + ECRIT ? this.regle : null;
+        return poser('tablette-son', leSon(p, piste, futs.choisi, regle));
+      }
+      case 'accords':
+        return poser('tablette-accords', lHarmonie(p, Math.max(this.pas, 0), joue));
+      case 'notes': {
+        const pose = this.pose?.tranche === piste ? this.pose : null;
+        const neuve = pose !== null && n < pose.vu + POSE;
+        const m = motifDe(p, piste, joue ? this.pas : null, neuve || !joue ? (pose?.pas ?? null) : null);
+        if (m !== null) lireLeMotif(m);
+        const ligne = m?.kit === true && neuve ? m.lignes.indexOf(nomDuFut(pose.fut)) : -1;
+        const etat = {
+          ligne,
+          pose: neuve ? pose.pas - (m?.de ?? 0) : -1,
+          age: neuve ? n - pose.vu : 99,
+          joue: joue ? 1 : 0,
+        };
+        return poser('tablette-notes', etat);
+      }
+      case 'effets': {
+        const page = pageDuLive('filtre');
+        const { v, ...reste } = page.etat(p, d);
+        const tenu =
+          this.touche?.page.ecran === page.ecran && n < this.touche.vu + MAIN ? this.touche.page.molette : -1;
+        const s = poser(page.ecran, { ...reste, v });
+        return { ...s, etat: { ...s.etat, actif: tenu } };
+      }
+      case 'paysage':
+        return { ...this.sujetDeLaVue(p), cle: `paysage ${this.vues[this.vue] ?? ''}` };
+    }
   }
   /** Ce dessin a échoué : il ne passe plus ; le morceau, lui, continue. */
   refuser(ecran: string, raison: string): void {

@@ -27,6 +27,9 @@ export const NOTES = {
   ARP: [66, 69, 73, 78, 73, 69, 66, 73].map((n, i) => ({ p: i * 2, n, l: 1, f: i % 2 ? 0.6 : 0.9 })),
   MELODY: [{ p: 0, n: 78, l: 3, f: 0.9 }, { p: 4, n: 76, l: 2, f: 0.7 }, { p: 7, n: 73, l: 3, f: 0.8 }, { p: 12, n: 69, l: 4, f: 1 }],
 };
+/** Le motif de la piste choisie, tel que la tablette le montre : `pas` sa longueur, `d` ce que dure un pas (en doubles croches), `de` et `vus` ce qu'on en
+ *  voit ; `bas`, `haut` son étendue ; `notes` : [le pas depuis `de`, la hauteur, la durée en pas, la force]. Un kit : `lignes`, ses fûts, et la hauteur est une ligne. */
+export const MOTIF = { nom: 'BASS', kit: false, pas: 16, d: 1, de: 0, vus: 16, bas: 40, haut: 49, lignes: [], notes: NOTES.BASS.map((q) => [q.p, q.n, q.l, q.f]) };
 /** Les accords, un par mesure. */
 export const ACCORDS = [{ nom: 'F#m7', fond: 'F#', sorte: 'm7', notes: [66, 69, 73, 76] }, { nom: 'Dmaj7', fond: 'D', sorte: 'maj7', notes: [62, 66, 69, 73] }, { nom: 'A', fond: 'A', sorte: 'maj', notes: [57, 61, 64] }, { nom: 'E', fond: 'E', sorte: 'maj', notes: [64, 68, 71] }];
 const TOUCHES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];

@@ -135,6 +135,7 @@ describe('le pont', () => {
   it('ne donne à la page que ses fonctions, et la page ne sort pas', async () => {
     const app = ouvrir('cloture');
     expect(await app.page(`Object.keys(window.atelier).sort()`)).toEqual([
+      'aquarium',
       'document',
       'ds',
       'fichiers',

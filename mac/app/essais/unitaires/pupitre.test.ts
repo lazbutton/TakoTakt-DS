@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { adresseValide, MODULES, NOMBRES, reglage, REGLAGES, TRANCHES } from '../../src/gen/registre';
+import { cadrer, D_OFFICE, FORMES, lireDisposition, placesDe, poser } from '../../src/aquarium/disposition';
 import { ECRANS, type Ecran, type Etat } from '../../src/interface/pupitre/ecrans/tous.js';
 import { CARTONS, EFFETS, PIEUVRE, VUES } from '../../src/interface/pupitre/ecrans/pages.js';
 import { Fine } from '../../src/interface/pupitre/ecrans/toile-hd.js';
@@ -14,6 +15,8 @@ import {
   jouerALaMain,
   lire,
   lireLe,
+  lireLeMotif,
+  motifDe,
   niveau,
   nombreDePistes,
   nomsDesScenes,
@@ -31,6 +34,8 @@ import {
 } from '../../src/interface/pupitre/morceau';
 import {
   dansLaCourse,
+  leSon,
+  lHarmonie,
   ouOnEnEst,
   pageDe,
   pageDUneFrappe,
@@ -477,8 +482,22 @@ describe('les vues et les annonces, sur n’importe quel morceau', () => {
           { ...quiJoue(p, direct({ entendues: i.entendues }), h.entier(12), joue) },
           secondes(ici),
         ),
+        ...dessine('tablette-accords', lHarmonie(p, ici, joue), secondes(ici)),
         ...dessine('tablette-chemin', ouOnEnEst({ ...m, suivante, quoi }, joue), secondes(ici)),
       );
+      for (const { tranche } of lesPistes(p)) {
+        const pas = h.entier(64);
+        const m = motifDe(p, tranche, joue ? ici : null, h.chance(0.5) ? pas : null);
+        if (m !== null) lireLeMotif(m);
+        const pose = { pose: h.chance(0.5) ? pas - (m?.de ?? 0) : -1, age: h.part() * 2, joue: joue ? 1 : 0 };
+        const id = (['macro.valeur', 'env_ampli.attaque', 'filtre1.coupure', 'fut_huit.declin'] as const)[h.entier(4)];
+        const touche =
+          id === undefined ? null : { adresse: { tranche, rang: h.entier(8), id }, valeur: h.part() * 100 };
+        fautes.push(
+          ...dessine('tablette-notes', pose, secondes(ici), tranche),
+          ...dessine('tablette-son', leSon(p, tranche, h.entier(8), touche), secondes(ici), tranche),
+        );
+      }
       const t = h.part() * 2.4;
       const simple = { v: [0, 0, 0, 0], nom: 'UN NOM LONG', piste: 'MELODY', quoi: 'TRACKS', reste: 3, place: 0.4 };
       for (const f of [...PIEUVRE.cartons, ...CARTONS, ...PIEUVRE.annonces, ...PIEUVRE.veilles, ...PIEUVRE.allumages])
@@ -506,6 +525,63 @@ describe('sous le grand dessin de l’iPad', () => {
     expect(ouOnEnEst({ ...moment, quoi: 'morceau' }, true)).toMatchObject({ ici: 2, avance: 0.3, reste: 6, suit: 3 });
     expect(ouOnEnEst({ ...moment, quoi: 'boucle', suivante: null }, true)).toMatchObject({ suit: -1, sinon: 'LOOP' });
     expect(ouOnEnEst({ ...moment, quoi: 'morceau', suivante: null }, true)).toMatchObject({ suit: -1, sinon: 'END' });
+  });
+
+  it('la phrase : ses vraies notes, à la page où l’on est, le même objet tant que rien ne change', () => {
+    const tranche = lesPistes(COMPO)[1]?.tranche ?? -1;
+    let p = faire(COMPO, { op: 'regler', adresse: { tranche, rang: 0, id: 'motif.longueur' }, valeur: 64 });
+    p = faire(p, {
+      op: 'poser_pas',
+      tranche,
+      rang: 40,
+      pas: [{ reglages: { 'pas.actif': 1, 'pas.velocite': 127, 'pas.duree': 2 }, verrous: {} }],
+    });
+    // À l'arrêt, la page du pas qu'on touche ; en lecture, celle qu'on entend.
+    const m = motifDe(p, tranche, null, 40);
+    expect(m).toMatchObject({ kit: false, pas: 64, vus: 32, de: 32 });
+    expect(m?.notes.find(([k]) => k === 8)).toMatchObject([8, expect.any(Number), 2, 1]);
+    expect(motifDe(p, tranche, null, 41)).toBe(m);
+    expect(motifDe(p, tranche, 3, null)?.de).toBe(0);
+    expect(motifDe(p, tranche, 64 + 35, null)?.de).toBe(32);
+    // Une batterie : une ligne par fût qu'elle frappe, et elles ne bougent pas d'une page à l'autre.
+    const kit = motifDe(COMPO, 4, 0, null);
+    expect(kit?.kit).toBe(true);
+    expect(kit?.lignes.length).toBeGreaterThan(0);
+    for (const [, n] of kit?.notes ?? []) expect(kit?.lignes[n]).toBeDefined();
+    expect(motifDe(p, 7, 0, null)).toBeNull();
+  });
+
+  it('le son : ses huit molettes, et le dernier réglage touché avec sa vraie valeur', () => {
+    const tranche = lesPistes(COMPO)[1]?.tranche ?? -1;
+    const macro = { tranche, rang: 2, id: 'macro.valeur' } as const;
+    const p = faire(COMPO, { op: 'regler', adresse: macro, valeur: 73 });
+    expect(leSon(p, tranche, 0, { adresse: macro, valeur: 73 })).toMatchObject({ tenue: 2, combien: '73' });
+    const attaque = { tranche, rang: 0, id: 'env_ampli.attaque' } as const;
+    const autre = leSon(p, tranche, 0, { adresse: attaque, valeur: 120 });
+    expect(autre).toMatchObject({ tenue: -1, quoi: 'ATTACK' });
+    expect(String(autre['combien'])).toBe('120 ms');
+    // Un pas n'est pas un réglage du son ; une autre piste non plus.
+    const rien = { quoi: '', combien: '', tenue: -1 };
+    const ailleurs = [
+      { ...attaque, id: 'pas.note' as const },
+      { ...attaque, tranche: 0 },
+    ];
+    for (const adresse of ailleurs) expect(leSon(p, tranche, 0, { adresse, valeur: 1 })).toMatchObject(rien);
+    // Un kit : le fût choisi, sauf quand c'est le kit entier qu'on tourne ; un son garde ses propres noms.
+    expect(String(leSon(p, 4, 0, null)['nom'])).toMatch(/^KICK/);
+    const kit = leSon(p, 4, 0, { adresse: { tranche: 4, rang: 5, id: 'macro.valeur' }, valeur: 40 });
+    expect(kit).toMatchObject({ tenue: 5, quoi: p.pistes[4]?.son.macros[5]?.nom.toUpperCase() });
+  });
+
+  it('l’harmonie : l’accord qui joue, compté en temps', () => {
+    const p = [4, 8, 4, 4].reduce(
+      (q, valeur, rang) => faire(q, { op: 'regler', adresse: auMorceau('accord.duree', rang), valeur }),
+      faire(projetNeuf(''), { op: 'regler', adresse: auMorceau('morceau.nb_accords'), valeur: 4 }),
+    );
+    expect(lHarmonie(p, 0, true)).toMatchObject({ ici: 0, avance: 0 });
+    // Vingt temps en tout : au neuvième, la moitié du deuxième ; et la suite recommence.
+    for (const tour of [0, 80]) expect(lHarmonie(p, 32 + tour, true)).toMatchObject({ ici: 1, avance: 0.5 });
+    expect(lHarmonie(p, 79.9, true)).toMatchObject({ ici: 3 });
   });
 
   it('deux pistes du même nom jouent chacune leurs notes', () => {
@@ -591,5 +667,34 @@ describe('la régie', () => {
     expect(regler({ tranche: 3, rang: 2, id: 'pas.actif' })).toBe('STEP');
     expect(motDe({ op: 'ensemble', nom: '', operations: [{ op: 'retirer_scene', rang: 1 }] }, p)).toBe('SCENE');
     expect(motDe({ op: 'dupliquer_piste', tranche: 1 }, p)).toBe('TRACK');
+  });
+});
+
+describe('ranger l’écran de l’iPad', () => {
+  const d = D_OFFICE.compo;
+  it('rien ne se montre deux fois : ce qui est déjà ailleurs s’échange', () => {
+    expect(poser(d, 1, 'son').cases.slice(0, 3)).toEqual(['notes', 'son', 'suit']);
+    expect(poser(d, 1, 'paysage').cases.slice(0, 3)).toEqual(['notes', 'paysage', 'son']);
+    expect(poser(d, 0, 'notes')).toBe(d);
+  });
+  it('relit ce qui a été gardé, et rend celui d’office pour ce qui n’en est pas', () => {
+    const autre = poser({ ...d, forme: 'six' }, 0, 'joue');
+    expect(lireDisposition(JSON.parse(JSON.stringify(autre)), d)).toEqual(autre);
+    for (const v of [null, 3, {}, { forme: 'rond', cases: [] }, { forme: 'un' }]) expect(lireDisposition(v, d)).toBe(d);
+    expect(lireDisposition({ forme: 'un', cases: ['joue', 'chat'] }, d).cases).toEqual(['joue', ...d.cases.slice(1)]);
+  });
+  it('les cases remplissent un écran de quatre sur trois, sans se chevaucher ni en sortir', () => {
+    for (const f of FORMES) {
+      const { gauche, haut, large } = cadrer(f, 2048, 1536);
+      const l = placesDe(f).map(([x, y, w]) => [gauche + x * large, haut + y * large, w * large] as const);
+      for (const [x, y, w] of l) {
+        expect(Math.min(x, y)).toBeGreaterThanOrEqual(0);
+        expect(x + w).toBeLessThanOrEqual(2048);
+        expect(y + w / 2).toBeLessThanOrEqual(1536);
+      }
+      for (const [i, [x, y, w]] of l.entries())
+        for (const [u, v, z] of l.slice(i + 1))
+          expect(x + w <= u + 1 || u + z <= x + 1 || y + w / 2 <= v || v + z / 2 <= y, f).toBe(true);
+    }
   });
 });
