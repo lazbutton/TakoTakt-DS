@@ -2,7 +2,7 @@
 
 L'app TakoTakt (iPhone et Mac) face à la Digitakt II, d'après la comparaison du 30 décembre 2026 (session « A FAIRTE ENSUITE »). Quatorze fiches en onze sessions, trois versions à installer, **150 € de Claude au plus**.
 
-**Rien n'est commencé.** Aucune session ne part sans ton mot.
+**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. Aucune session ne part sans ton mot.
 
 ## Ce que tu as demandé
 
@@ -47,7 +47,7 @@ Les prix sont ceux de l'API, hors taxes, au cours du 30 décembre 2026 (1 € = 
 
 | Session | Fiches | Modèle | Plafond | Cumul | Réel |
 |---|---|---|---|---|---|
-| 1 | S720 | Opus 5.6, `high` | 5 € | 5 € | |
+| 1 | S720 | Opus 5.6, `high` | 5 € | 5 € | 2,10 € |
 | 2 | S721 | Opus 5.6, `xhigh` | 14 € | 19 € | |
 | 3 | S722, S723 | Sonnet 5.6, `high` | 10 € | 29 € | |
 | 4 | S724 | Sonnet 5.6, `high` | 8 € | 37 € | |
@@ -108,6 +108,7 @@ L'étape 1 ne touche pas au format des morceaux. L'étape 2 le change une seule 
 - Fini quand : la démo rend les mêmes octets qu'avant ; un de tes morceaux acid s'ouvre et se rend avec sa gamme et son filtre.
 
 ### Session 2 · S721 · Conditions par pas et métronome, le moteur (M)
+- De S720 : un réglage de plus change les tirages des essais au hasard ; s'il en tombe un (`sortes.test.ts`, `kits-de-plus.test.ts`), lire d'abord ce que le tirage a fait. `morceaux_deplacer` d'`atelier-essais` échoue déjà avant la réunion (un fichier renommé d'une capitale).
 - `pas.condition` et `frappe.condition`, à la fin de leurs modules. Toujours (au repos) ; First, Not first, Last ; Fill, No fill ; 1:2 à 2:2, 1:3 à 3:3, 1:4 à 4:4, 1:8 à 8:8. Se combine avec la chance.
 - **Ce qu'on compte** : les tours de la boucle depuis le départ de la scène, avec la longueur de la piste, ou celle du fût s'il a la sienne. Les pas se comptent toujours depuis le début du morceau : le hasard d'aujourd'hui ne bouge pas.
 - **Last** : dans le morceau, le dernier tour de la scène. Lancée à la main, la suivante ne se sait qu'une fois demandée : c'est alors le tour qui reste avant qu'elle parte.

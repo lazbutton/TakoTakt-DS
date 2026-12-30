@@ -182,7 +182,10 @@ function sansVerrousMuets(p: Projet, tranche: number): Projet {
   const entendu = (cible: string): boolean => {
     const { id, rang } = lireCible(cible);
     const r = reglageNomme(id);
-    return r?.portee !== 'effet' || (piste.effets[rang] ?? null) !== null;
+    if (r?.portee !== 'effet') return true;
+    const sorte = piste.effets[rang]?.sorte;
+    // Un phaser visé là où il y a une réverbe n'est pas là non plus.
+    return sorte !== undefined && (id.startsWith('emplacement.') || id.startsWith(`${sorte}.`));
   };
   const net = (x: Pas): Pas => ({ ...x, verrous: Object.fromEntries(Object.entries(x.verrous).filter(([c]) => entendu(c))) }); // prettier-ignore
   const futs = piste.futs.map((f) => ({ ...f, frappes: f.frappes.map(net) }));

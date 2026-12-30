@@ -32,7 +32,7 @@ Ce qui n'est pas encore dans `main` et change quelque chose de commun. Une sessi
 
 | Chantier | Où | Ce qu'il change de commun | À savoir |
 |---|---|---|---|
-| **L'Atelier sur iPhone** | branche `claude/atelier-iphone-pilote-641ef2`, `mac/PLAN-IPHONE.md` | le moteur de l'Atelier aussi en bibliothèque (`mac/moteur/src/embarque/`), un pont sans Electron (`mac/app/src/pont-coque/`), `mac/iphone/` | le Raspberry Pi et le plugin pourront partir de cette bibliothèque |
+| **L'Atelier sur iPhone** | branche locale `claude/nifty-rubin-89659b`, `mac/PLAN-PAS-ET-PRISES.md` : elle réunit depuis le 30 décembre 2026 (S720) la version de l'iPhone (S712), `claude/moteur-mental` (S700), `claude/iphone-mac` et `claude/dossier-commun-iphone` | le moteur de l'Atelier aussi en bibliothèque (`mac/moteur/src/embarque/`), un pont sans Electron (`mac/app/src/pont-coque/`), `mac/iphone/` ; la gamme « Phryg. dom. » (`morceau.mode` 7), que la DS n'a pas : elle la reçoit en mineur harmonique (`mac/contrats/VERS-DS.md`) | le Raspberry Pi et le plugin pourront partir de cette bibliothèque |
 | **L'écran de l'iPad, rangé depuis l'Atelier** | worktree `laughing-lovelace-9bf7b1` | trois dessins de plus ; `mac/moteur/src/noyau/atelier.*` et `mac/app/essais/app/coque.test.ts`, que les fiches S402 et S404 touchent aussi | à fusionner avant elles ; répare les essais de la CI |
 | **Le visualiseur de la box** | branche locale `claude/sharp-pike-b7e575` (`dfad891e`, 21 décembre 2026) | `box/` | installé sur le téléphone, jamais fusionné : le reprendre avant d'installer la box, sinon il s'efface |
 
