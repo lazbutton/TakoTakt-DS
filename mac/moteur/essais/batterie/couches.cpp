@@ -65,6 +65,7 @@ ESSAI(batterie_couches_refont_la_ds) {
     for (int fut = 0; fut < 3; fut++)
         for (int m = 0; m < batterie::modeles_ds(fut); m++) {
             Ecarts pire;
+            double neuf = 0;            // l'écart de niveau aux réglages d'un projet neuf
             const bool tek = m >= 4, recette = m >= batterie::premiere_recette(fut);
             if (!tek) comparer_hauteurs(p, fut, m, batterie::reglages_ds_neufs(fut), pire);
             // Le réglage d'un projet neuf, puis des bouts de course, à deux vélocités.
@@ -72,6 +73,7 @@ ESSAI(batterie_couches_refont_la_ds) {
             for (const auto& s : essais)
                 for (int velocite : {100, 40}) {
                     const Ecarts e = comparer(p, fut, m, s, velocite);
+                    if (&s == essais) neuf = std::max(neuf, std::fabs(e.niveau));
                     if (std::fabs(e.duree) > std::fabs(pire.duree)) pire.duree = e.duree;
                     if (std::fabs(e.niveau) > std::fabs(pire.niveau)) pire.niveau = e.niveau;
                     if (std::fabs(e.crete) > std::fabs(pire.crete)) pire.crete = e.crete;
@@ -80,6 +82,8 @@ ESSAI(batterie_couches_refont_la_ds) {
             // Une recette (la fabrique de la DS) : son niveau ; sa durée, aux réglages d'un projet neuf, à moins du double.
             VERIFIER(pire.cents < 5);
             if (!recette) VERIFIER(std::fabs(pire.duree) < (tek ? 33 : 5));
-            VERIFIER(std::fabs(pire.niveau) < (recette ? 2.0 : 0.5));
+            // (à fond de course, le Timbre d'une recette peut demander plus de bruit que n'en a une couche)
+            VERIFIER(neuf < (recette ? 1.5 : 0.5));
+            VERIFIER(std::fabs(pire.niveau) < (recette ? 4.5 : 0.5));
         }
 }

@@ -1,4 +1,4 @@
-// TakoTakt Atelier : les 128 sons d'un fût (voir futs.h). La loi des places est celle de la maquette
+// TakoTakt Atelier : les sons d'un fût (voir futs.h). La loi des places est celle de la maquette
 // (outils/maquettes_batterie/sons.js).
 #include "outils/futs.h"
 
@@ -37,10 +37,11 @@ constexpr int FUTS = 8;
 constexpr double FREQUENCE = 48000, SECONDES = 6;
 constexpr std::array<const char*, FUTS> NOMS = {"Kick", "Snare", "Hat", "Open", "Clap", "Tom", "Perc", "Ride"};
 // Dans l'ordre où l'app les montre.
-// Les huit premiers d'abord : ce sont les rangées d'un contrôleur à huit pads. Puis ceux d'outils/kits_usine.py, dans son ordre.
-constexpr std::array<const char*, 34> KITS = {
+// Les huit premiers d'abord : ce sont les rangées d'un contrôleur à huit pads. Puis les treize que l'utilisateur a gardés des
+// vingt-six faits avec les sons de batterie de la DS.
+constexpr std::array<const char*, 21> KITS = {
     "beton", "forge", "neon", "orage", "crypte", "cabane", "velours", "poussiere",
-    "909", "808", "707", "606", "salon", "puce", "trappe", "boule", "friche", "tunnel", "acidule", "usine", "transe", "terreur", "teuf", "marteau", "stade", "amen", "kingston", "sous_sol", "repete", "havane", "savane", "vinyle", "broyeur", "verglas"};
+    "909", "707", "trappe", "boule", "transe", "terreur", "amen", "kingston", "sous_sol", "repete", "vinyle", "broyeur", "verglas"};
 
 bool lire_texte(const fs::path& chemin, std::string& t) {
     std::ifstream f(chemin, std::ios::binary);

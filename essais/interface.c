@@ -207,15 +207,16 @@ static bool present(int genre, int id)
 }
 
 // La vue des sons d'un fût : la première page de ses modèles ; celle de la carte vient après.
-#define MODELES_PAGE ((NB_PREREGLAGES + 7) / 8 - NB_MODELES_FUT / 8)
+#define PAGES_FUT(f) ((batterie_rang(f, nb_modeles_fut(f)) + 7) / 8)
+#define MODELES_PAGE ((NB_PREREGLAGES + 7) / 8 - PAGES_FUT(ui_essai_fut()))
 
 // Le fût choisi, sur sa page Son, prend ce modèle, touché dans la vue de ses sons.
 static void choisir_modele(int m)
 {
     toucher(W_BOUTON, B_SONS);
-    for (int n = 0; n < 40 && ui_essai_sons() != MODELES_PAGE + m / 8; n++)
+    for (int n = 0; n < 40 && ui_essai_sons() != MODELES_PAGE + batterie_rang(ui_essai_fut(), m) / 8; n++)
         toucher(W_BOUTON, B_PRE_SUIV);
-    toucher(W_PREREGLAGE, m % 8);
+    toucher(W_PREREGLAGE, batterie_rang(ui_essai_fut(), m) % 8);
     toucher(W_BOUTON, B_SONS);
 }
 
@@ -1290,16 +1291,16 @@ static void essai_batterie(void)
     // Le dernier son de la caisse, puis › : on revient au premier ; ‹ : au dernier.
     const int dernier = nb_modeles_fut(FUT_CAISSE) - 1;
     choisir_modele(dernier);
-    VERIFIER(P.batterie.modele[FUT_CAISSE] == dernier && !strcmp(NOMS_MODELES[FUT_CAISSE][dernier], "Claves"),
+    VERIFIER(P.batterie.modele[FUT_CAISSE] == dernier && !strcmp(NOMS_MODELES[FUT_CAISSE][dernier], "Goutte"),
              "le dernier son de la caisse : %d", P.batterie.modele[FUT_CAISSE]);
     verifier_ecrans();
-    capture("batterie-claves");
+    capture("batterie-dernier");
     toucher(W_BOUTON, B_PRE_SUIV);
     VERIFIER(P.batterie.modele[FUT_CAISSE] == 0, "› du dernier son : %d", P.batterie.modele[FUT_CAISSE]);
     toucher(W_BOUTON, B_PRE_PREC);
     VERIFIER(P.batterie.modele[FUT_CAISSE] == dernier, "‹ du premier son : %d", P.batterie.modele[FUT_CAISSE]);
     // L tenu : la famille d'à côté, à son premier son.
-    for (int f = 0, m = 0; f < 6; f++)
+    for (int f = 0, m = 0; f < 7; f++)
     {
         const int d = batterie_famille_voisine(FUT_CAISSE, f ? m : dernier, 1);
         int x, y;
@@ -1326,24 +1327,28 @@ static void essai_batterie(void)
     touche(KEY_B);
     VERIFIER(ui_essai_sons() < 0 && present(W_BOUTON, B_FUT_SAMPLE), "B ne referme pas la vue des sons du fût");
 
-    titre("Batterie, page Son : chaque fût a trente-deux sons, en quatre pages, puis la carte");
+    titre("Batterie, page Son : tous les sons au choix de chaque fût, page après page, puis la carte");
     for (int f = 0; f < NB_FUTS; f++)
     {
         if (ui_essai_fut() != f)
             toucher(W_FUT, f);
         toucher(W_BOUTON, B_SONS);
-        for (int page = 0; page < 4; page++)
+        for (int page = 0; page < PAGES_FUT(f); page++)
         {
             VERIFIER(ui_essai_sons() == MODELES_PAGE + page, "fût %d : page %d au lieu de %d", f, ui_essai_sons(), MODELES_PAGE + page);
             for (int i = 0; i < 8; i++)
             {
+                const int m = batterie_au_rang(f, page * 8 + i);
+                VERIFIER(m >= 0 || !present(W_PREREGLAGE, i), "fût %d : une case de trop après le dernier son", f);
+                if (m < 0)
+                    break;
                 attendre(40);
                 toucher(W_PREREGLAGE, i);
                 int n = 0;
                 synthe_son_batterie(f, &n);
                 // (les plus courts ont fini avant que le stylet se lève)
-                VERIFIER(P.batterie.modele[f] == page * 8 + i && n > 0 && (synthe_frappe_en_cours(f) || n < FREQ_ECH / 16), "fût %d, son %d : %d, entendu %d", f,
-                         page * 8 + i, P.batterie.modele[f], synthe_frappe_en_cours(f));
+                VERIFIER(P.batterie.modele[f] == m && n > 0 && (synthe_frappe_en_cours(f) || n < FREQ_ECH / 16), "fût %d, son %d : %d, entendu %d", f,
+                         m, P.batterie.modele[f], synthe_frappe_en_cours(f));
             }
             verifier_ecrans();
             char nom[40];
@@ -1351,7 +1356,7 @@ static void essai_batterie(void)
             capture(nom);
             toucher(W_BOUTON, B_PRE_SUIV);
         }
-        VERIFIER(ui_essai_sons() == MODELES_PAGE + 4, "fût %d : après ses sons, la carte (page %d)", f, ui_essai_sons());
+        VERIFIER(ui_essai_sons() == MODELES_PAGE + PAGES_FUT(f), "fût %d : après ses sons, la carte (page %d)", f, ui_essai_sons());
         touche(KEY_B);
         choisir_modele(0);
     }

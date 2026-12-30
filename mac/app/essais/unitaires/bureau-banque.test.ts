@@ -11,7 +11,7 @@ const famille = (f: string): Rayon => ({ quoi: 'famille', famille: f });
 
 describe('les sons', () => {
   it('sont tous là, une ligne chacun, la version poussée avec la sienne', () => {
-    expect(TOUS.length + TOUS.filter((e) => e.pousse !== null).length).toBe(307);
+    expect(TOUS.length + TOUS.filter((e) => e.pousse !== null).length).toBe(294);
     const vus = [...new Set(SONS.map((e) => e.son.famille))].flatMap((f) => chercher(SONS, famille(f), ''));
     expect(vus).toHaveLength(SONS.length);
     expect(chercher(SONS, { quoi: 'miens' }, '')).toEqual([]);

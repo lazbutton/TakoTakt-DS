@@ -102,7 +102,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     expect(await texte(`${FEUILLE} header`)).toContain(T.aLaPlace('Lead chant'));
     expect(await attribut(rayon('tous'), 'aria-pressed')).toBe('true');
     expect((await tuiles())[0]).toMatch(/^solos\//);
-    expect(await texte(`${rayon('tous')} .compte`)).toBe('307');
+    expect(await texte(`${rayon('tous')} .compte`)).toBe('294');
     expect(await texte(`${rayon('solos')} .compte`)).toBe('44');
     expect(await texte(`${rayon('nappes')} .compte`)).toBe('48');
     expect(await lire(`${q(rayon('kits'))}.disabled`)).toBe(true);
@@ -113,7 +113,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     await g.photographier(join(DOSSIER, 'ouverture.png'));
   });
 
-  it('les 307 sons s’y trouvent : les instruments ici, leur version poussée dans leur fiche, les kits à la batterie', async () => {
+  it('les 294 sons s’y trouvent : les instruments ici, leur version poussée dans leur fiche, les kits à la batterie', async () => {
     await ouvrir();
     await cliquer(rayon('tous'));
     const instruments = await tuiles();
@@ -130,7 +130,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     );
     await ouvrir(BATTERIE_T);
     const kits = await tuiles();
-    expect(instruments.length + doubles + kits.length).toBe(307);
+    expect(instruments.length + doubles + kits.length).toBe(294);
   });
 
   it('les flèches écoutent, la recherche garde le focus, un clic aussi', async () => {
@@ -230,7 +230,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     expect(await attribut(rayon('tous'), 'aria-pressed')).toBe('true');
     expect(await lire(`${q(rayon('nappes'))}.disabled`)).toBe(true);
     const liste = await tuiles();
-    expect(liste.length).toBe(8);
+    expect(liste.length).toBe(21);
     expect(liste.every((id) => id.startsWith('kits/'))).toBe(true);
     await cliquer(rayon('tous'));
     expect(await tuiles()).toEqual(liste);
@@ -385,7 +385,7 @@ describe('avec le vrai moteur, le morceau des maquettes', () => {
     await g.app.page(`${q(BOUTON_DE_LA_FEUILLE)}.click()`);
     await g.attendre('la feuille', `${q(FEUILLE)} !== null`);
     await g.attendre('le compte de Mes sons', `${q(`${rayon('miens')} .compte`)}.innerText === '1'`);
-    expect(await g.app.page(`${q(`${rayon('tous')} .compte`)}.innerText`)).toBe('282');
+    expect(await g.app.page(`${q(`${rayon('tous')} .compte`)}.innerText`)).toBe('295');
     await g.app.page(`${q(rayon('miens'))}.click()`);
     await g.attendre('mon son', `${q(tuile('miens/mon_sifflet'))} !== null`);
     await g.app.page(`${q(tuile('miens/mon_sifflet'))}.click()`);

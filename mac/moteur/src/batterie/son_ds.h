@@ -1,4 +1,4 @@
-// TakoTakt Atelier : les sons de batterie de la DS, tels quels, trente-deux par fût.
+// TakoTakt Atelier : les sons de batterie de la DS, tels quels : soixante et un kicks, cinquante et une caisses, cinquante-cinq charleys.
 //
 // Les seize premiers : c'est le calcul de source/coeur/batterie.arm.c, repris ligne à ligne, en entiers : le même son,
 // échantillon pour échantillon (essais/batterie/tels_quels.cpp compare les deux). Pourquoi pas l'appel
@@ -9,7 +9,7 @@
 //     essai), et la console la récrit quand elle se remet à neuf, dans un autre fil.
 // Un de ces seize sons corrigé là-bas se reporte ici : l'essai le réclame.
 //
-// Les quatre-vingts autres sont des recettes de la fabrique (source/coeur/fabrique.h), que ce fichier compile telle quelle :
+// Les autres sont des recettes de la fabrique (source/coeur/fabrique.h), que ce fichier compile telle quelle :
 // elle se coupe déjà en morceaux et ne lit que les tables qu'on lui donne. Une recette de plus là-bas est ici sans rien faire.
 #pragma once
 
@@ -20,8 +20,8 @@
 namespace atelier::batterie {
 
 inline constexpr int FAMILLES = 3;          // kick, caisse, charley : les fûts de la DS
-inline constexpr int MODELES_DS = 32;        // NB_MODELES_FUT de la DS, le même pour les trois
-constexpr int modeles_ds(int) noexcept [[clang::nonblocking]] { return MODELES_DS; }
+inline constexpr int MODELES_DS = 61;        // NB_MODELES_FUT de la DS : le plus grand des trois nombres
+constexpr int modeles_ds(int famille) noexcept [[clang::nonblocking]] { return famille == 0 ? 61 : famille == 1 ? 51 : 55; }
 // Les premiers de chaque fût, qui ont leur calcul à eux ; après, les recettes.
 constexpr int premiere_recette(int famille) noexcept [[clang::nonblocking]] { return famille == 0 ? 6 : 5; }
 // Leur place dans fut.modele : les quatre premiers y sont les premiers, puis viennent les quatre modèles de l'Atelier. Le

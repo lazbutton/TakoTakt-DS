@@ -3512,18 +3512,6 @@
       "forme": [68, 87, 87, 90, 97, 97, 88, 95, 100, 91, 85, 95, 95, 82, 89, 98, 90, 86, 94, 96, 68, 21, 19, 13, 13, 11, 10, 6, 6, 6, 5, 3, 4, 4, 3, 1, 2, 2, 1, 1, 1, 1, 1, 1]
     },
     {
-      "id": "kits/606",
-      "nom": "606",
-      "famille": "kits",
-      "caracteres": ["metal", "brillant"],
-      "description": "thin, silver",
-      "auteur": "TakoTakt",
-      "note": 60,
-      "empreinte": "4f0dadaf380f1039",
-      "mesures": {"attaque": 0, "duree": 76, "brillance": 4876, "largeur": 6.3, "intensite": -23.56, "crete": -0.5},
-      "forme": [83, 6, 1, 0, 16, 16, 0, 32, 8, 22, 22, 0, 0, 0, 11, 15, 0, 0, 0, 97, 97, 7, 1, 0, 16, 16, 0, 32, 8, 22, 22, 0, 0, 0, 10, 18, 13, 9, 5, 86, 86, 15, 7, 4]
-    },
-    {
       "id": "kits/707",
       "nom": "707",
       "famille": "kits",
@@ -3531,21 +3519,9 @@
       "description": "digital, crisp",
       "auteur": "TakoTakt",
       "note": 60,
-      "empreinte": "450c94d17515d980",
+      "empreinte": "f589f7000be9ff4d",
       "mesures": {"attaque": 0, "duree": 120, "brillance": 3402, "largeur": 4.6, "intensite": -23, "crete": -2.7},
       "forme": [86, 22, 4, 1, 11, 11, 0, 15, 2, 14, 14, 0, 0, 0, 7, 11, 0, 0, 0, 100, 100, 23, 4, 1, 11, 11, 0, 15, 2, 14, 14, 0, 0, 0, 1, 21, 17, 13, 11, 87, 87, 26, 9, 5]
-    },
-    {
-      "id": "kits/808",
-      "nom": "808",
-      "famille": "kits",
-      "caracteres": ["sombre", "doux"],
-      "description": "deep, round",
-      "auteur": "TakoTakt",
-      "note": 60,
-      "empreinte": "67ccad343bc39d0b",
-      "mesures": {"attaque": 0, "duree": 180, "brillance": 2614, "largeur": 1.7, "intensite": -23, "crete": -5.5},
-      "forme": [97, 58, 35, 22, 15, 15, 5, 31, 15, 16, 16, 1, 0, 0, 8, 12, 0, 0, 0, 99, 99, 58, 35, 22, 14, 14, 5, 31, 15, 15, 15, 1, 1, 0, 7, 12, 9, 6, 4, 99, 99, 60, 37, 23]
     },
     {
       "id": "kits/909",
@@ -3555,21 +3531,9 @@
       "description": "house, techno",
       "auteur": "TakoTakt",
       "note": 60,
-      "empreinte": "753ec83f37830972",
+      "empreinte": "e187b55de0b72cbd",
       "mesures": {"attaque": 0, "duree": 140, "brillance": 3586, "largeur": 4, "intensite": -23, "crete": -5.3},
       "forme": [74, 48, 32, 16, 12, 13, 2, 9, 1, 15, 19, 2, 0, 0, 6, 14, 1, 0, 0, 88, 100, 52, 32, 16, 12, 13, 2, 9, 1, 15, 19, 2, 0, 0, 8, 19, 17, 14, 10, 76, 76, 49, 33, 17]
-    },
-    {
-      "id": "kits/acidule",
-      "nom": "Acidulé",
-      "famille": "kits",
-      "caracteres": ["brillant", "sale"],
-      "description": "squelchy, sharp",
-      "auteur": "TakoTakt",
-      "note": 60,
-      "empreinte": "bcfa1f57cf44ae40",
-      "mesures": {"attaque": 0, "duree": 168, "brillance": 2904, "largeur": 10.6, "intensite": -23, "crete": -2.6},
-      "forme": [64, 28, 10, 3, 10, 10, 0, 26, 12, 14, 14, 1, 0, 0, 7, 9, 0, 0, 0, 87, 100, 37, 13, 4, 10, 10, 0, 26, 12, 14, 14, 1, 0, 0, 1, 18, 15, 12, 9, 66, 66, 29, 11, 4]
     },
     {
       "id": "kits/amen",
@@ -3579,7 +3543,7 @@
       "description": "chopped, dusty",
       "auteur": "TakoTakt",
       "note": 60,
-      "empreinte": "4e334d2c8ee132fe",
+      "empreinte": "3410431be70d17e3",
       "mesures": {"attaque": 0, "duree": 108, "brillance": 4151, "largeur": 5.4, "intensite": -23, "crete": -1.1},
       "forme": [61, 13, 3, 1, 8, 8, 0, 22, 8, 11, 11, 0, 0, 0, 5, 7, 0, 0, 0, 93, 93, 16, 4, 1, 8, 8, 0, 22, 8, 10, 10, 0, 0, 0, 4, 17, 12, 6, 3, 66, 66, 18, 6, 2]
     },
@@ -3603,7 +3567,7 @@
       "description": "club, warm",
       "auteur": "TakoTakt",
       "note": 60,
-      "empreinte": "a1e866629409228d",
+      "empreinte": "33e4b24258553418",
       "mesures": {"attaque": 0, "duree": 152, "brillance": 1091, "largeur": 3.3, "intensite": -23, "crete": -6.2},
       "forme": [76, 69, 60, 49, 30, 16, 9, 18, 9, 11, 11, 0, 0, 0, 4, 8, 0, 0, 0, 100, 100, 69, 60, 49, 30, 16, 9, 18, 9, 9, 9, 0, 0, 0, 1, 23, 18, 15, 12, 73, 78, 69, 60, 49]
     },
@@ -3615,7 +3579,7 @@
       "description": "crushed, broken",
       "auteur": "TakoTakt",
       "note": 60,
-      "empreinte": "1ffaf6c5c18645ae",
+      "empreinte": "ea40864d6d60bf46",
       "mesures": {"attaque": 0, "duree": 156, "brillance": 997, "largeur": 6.3, "intensite": -23, "crete": -5.1},
       "forme": [74, 59, 33, 15, 7, 7, 0, 25, 14, 9, 9, 1, 0, 0, 4, 7, 0, 0, 0, 70, 78, 59, 33, 15, 7, 7, 0, 25, 14, 9, 9, 1, 0, 0, 1, 13, 10, 6, 3, 73, 77, 62, 35, 17]
     },
@@ -3656,30 +3620,6 @@
       "forme": [65, 65, 44, 27, 17, 17, 4, 42, 16, 21, 21, 1, 1, 1, 10, 13, 0, 0, 0, 94, 94, 66, 45, 27, 16, 16, 4, 42, 16, 18, 18, 1, 1, 1, 6, 15, 10, 7, 4, 73, 73, 66, 47, 28]
     },
     {
-      "id": "kits/friche",
-      "nom": "Friche",
-      "famille": "kits",
-      "caracteres": ["sombre", "large"],
-      "description": "raw, wide",
-      "auteur": "TakoTakt",
-      "note": 60,
-      "empreinte": "8b64d29e39398f11",
-      "mesures": {"attaque": 0, "duree": 268, "brillance": 3110, "largeur": 7.6, "intensite": -23, "crete": -4.3},
-      "forme": [69, 57, 38, 21, 12, 15, 2, 20, 5, 15, 20, 3, 1, 1, 6, 15, 1, 1, 0, 92, 92, 58, 39, 20, 12, 15, 3, 20, 5, 15, 20, 3, 1, 1, 10, 26, 23, 18, 14, 70, 71, 58, 40, 21]
-    },
-    {
-      "id": "kits/havane",
-      "nom": "Havane",
-      "famille": "kits",
-      "caracteres": ["bois", "doux"],
-      "description": "latin, sunny",
-      "auteur": "TakoTakt",
-      "note": 60,
-      "empreinte": "06dcf622c1f676cc",
-      "mesures": {"attaque": 0, "duree": 108, "brillance": 5771, "largeur": 6.8, "intensite": -23, "crete": -2.2},
-      "forme": [89, 17, 4, 1, 8, 18, 1, 20, 10, 10, 25, 1, 0, 0, 2, 16, 1, 0, 0, 96, 96, 18, 4, 1, 8, 18, 1, 20, 10, 9, 24, 1, 0, 0, 0, 15, 15, 2, 1, 89, 89, 19, 8, 11]
-    },
-    {
       "id": "kits/kingston",
       "nom": "Kingston",
       "famille": "kits",
@@ -3687,21 +3627,9 @@
       "description": "dub, deep",
       "auteur": "TakoTakt",
       "note": 60,
-      "empreinte": "d0544cbe72851c7f",
+      "empreinte": "fcd0107e90b5e621",
       "mesures": {"attaque": 0, "duree": 252, "brillance": 1667, "largeur": 1.8, "intensite": -23, "crete": -6},
       "forme": [72, 72, 65, 58, 46, 39, 27, 25, 20, 10, 18, 3, 2, 1, 1, 11, 1, 1, 0, 74, 80, 72, 68, 58, 46, 39, 27, 25, 20, 10, 17, 3, 2, 1, 1, 19, 11, 4, 2, 61, 72, 72, 65, 58]
-    },
-    {
-      "id": "kits/marteau",
-      "nom": "Marteau",
-      "famille": "kits",
-      "caracteres": ["sale"],
-      "description": "relentless, sharp",
-      "auteur": "TakoTakt",
-      "note": 60,
-      "empreinte": "ef860bd62adae269",
-      "mesures": {"attaque": 0, "duree": 272, "brillance": 865, "largeur": 5.6, "intensite": -23, "crete": -10.8},
-      "forme": [72, 68, 66, 64, 58, 40, 14, 17, 3, 20, 20, 0, 0, 0, 8, 10, 0, 0, 0, 86, 86, 71, 66, 64, 58, 40, 14, 16, 3, 16, 16, 0, 0, 0, 19, 44, 39, 29, 22, 71, 75, 69, 66, 64]
     },
     {
       "id": "kits/neon",
@@ -3740,18 +3668,6 @@
       "forme": [92, 18, 5, 2, 10, 13, 1, 20, 9, 10, 20, 2, 0, 0, 2, 14, 1, 0, 0, 97, 97, 21, 5, 2, 11, 13, 1, 20, 9, 8, 19, 2, 0, 0, 5, 12, 6, 2, 1, 93, 93, 19, 7, 5]
     },
     {
-      "id": "kits/puce",
-      "nom": "Puce",
-      "famille": "kits",
-      "caracteres": ["brillant", "sale"],
-      "description": "chip, bright",
-      "auteur": "TakoTakt",
-      "note": 60,
-      "empreinte": "e4be6495721498d7",
-      "mesures": {"attaque": 0, "duree": 132, "brillance": 1449, "largeur": 4.7, "intensite": -23, "crete": -6.2},
-      "forme": [76, 37, 11, 3, 4, 4, 0, 18, 10, 6, 6, 0, 0, 0, 3, 4, 0, 0, 0, 92, 92, 37, 11, 3, 4, 4, 0, 18, 10, 5, 5, 0, 0, 0, 6, 14, 12, 9, 6, 76, 76, 37, 11, 3]
-    },
-    {
       "id": "kits/repete",
       "nom": "Répète",
       "famille": "kits",
@@ -3759,33 +3675,9 @@
       "description": "live, loud",
       "auteur": "TakoTakt",
       "note": 60,
-      "empreinte": "617e7e35db0f9433",
+      "empreinte": "b9c890c16413eed8",
       "mesures": {"attaque": 0, "duree": 208, "brillance": 2426, "largeur": 6.6, "intensite": -23, "crete": -3},
       "forme": [79, 32, 9, 2, 7, 7, 0, 24, 16, 10, 10, 3, 1, 1, 4, 6, 0, 0, 0, 100, 100, 39, 11, 3, 6, 6, 0, 24, 16, 9, 9, 3, 1, 1, 4, 17, 12, 8, 5, 80, 80, 36, 16, 12]
-    },
-    {
-      "id": "kits/salon",
-      "nom": "Salon",
-      "famille": "kits",
-      "caracteres": ["doux", "bois"],
-      "description": "parlour, polite",
-      "auteur": "TakoTakt",
-      "note": 60,
-      "empreinte": "9d4df30aeed23eaa",
-      "mesures": {"attaque": 0, "duree": 100, "brillance": 4273, "largeur": 2.7, "intensite": -23, "crete": -0.9},
-      "forme": [86, 22, 8, 3, 20, 20, 1, 19, 3, 27, 27, 1, 1, 0, 11, 21, 1, 0, 0, 98, 98, 22, 8, 3, 20, 20, 1, 19, 3, 27, 27, 2, 1, 0, 8, 22, 9, 6, 4, 87, 87, 24, 11, 13]
-    },
-    {
-      "id": "kits/savane",
-      "nom": "Savane",
-      "famille": "kits",
-      "caracteres": ["bois", "sombre"],
-      "description": "hands, earth",
-      "auteur": "TakoTakt",
-      "note": 60,
-      "empreinte": "be6b947ebddc5575",
-      "mesures": {"attaque": 0, "duree": 256, "brillance": 1303, "largeur": 1.6, "intensite": -23, "crete": -7.8},
-      "forme": [77, 76, 59, 44, 31, 26, 18, 24, 10, 5, 13, 13, 1, 1, 0, 9, 9, 0, 0, 99, 99, 77, 64, 44, 30, 27, 18, 24, 10, 5, 13, 13, 1, 1, 5, 14, 7, 4, 3, 77, 78, 79, 60, 45]
     },
     {
       "id": "kits/sous_sol",
@@ -3795,21 +3687,9 @@
       "description": "jazz, brushed",
       "auteur": "TakoTakt",
       "note": 60,
-      "empreinte": "cdc53a98106aab4e",
+      "empreinte": "3ac79ce627035181",
       "mesures": {"attaque": 0, "duree": 172, "brillance": 5134, "largeur": 6.6, "intensite": -23, "crete": -5.1},
       "forme": [94, 29, 11, 5, 9, 21, 2, 16, 2, 11, 31, 2, 1, 0, 2, 19, 1, 0, 0, 95, 95, 44, 17, 6, 9, 21, 2, 16, 2, 10, 29, 2, 1, 0, 6, 27, 21, 15, 10, 96, 96, 35, 19, 14]
-    },
-    {
-      "id": "kits/stade",
-      "nom": "Stade",
-      "famille": "kits",
-      "caracteres": ["large", "brillant"],
-      "description": "huge, gated",
-      "auteur": "TakoTakt",
-      "note": 60,
-      "empreinte": "1371a68db93e4a7a",
-      "mesures": {"attaque": 0, "duree": 420, "brillance": 1204, "largeur": 9.1, "intensite": -23, "crete": -6.8},
-      "forme": [44, 41, 40, 39, 36, 35, 31, 25, 19, 20, 14, 5, 3, 1, 3, 5, 0, 0, 0, 99, 100, 65, 52, 43, 37, 36, 32, 25, 19, 19, 13, 6, 3, 2, 3, 14, 10, 7, 4, 42, 46, 43, 42, 40]
     },
     {
       "id": "kits/terreur",
@@ -3819,21 +3699,9 @@
       "description": "gabber, brutal",
       "auteur": "TakoTakt",
       "note": 60,
-      "empreinte": "c6433945c3ab2b83",
+      "empreinte": "c9378269c692cd02",
       "mesures": {"attaque": 0, "duree": 324, "brillance": 1612, "largeur": 7.1, "intensite": -23, "crete": -7.4},
       "forme": [51, 44, 43, 42, 42, 40, 32, 34, 13, 20, 25, 3, 1, 0, 9, 18, 2, 0, 0, 82, 99, 67, 55, 46, 43, 41, 32, 35, 13, 20, 25, 3, 1, 0, 9, 22, 20, 16, 12, 53, 53, 47, 45, 43]
-    },
-    {
-      "id": "kits/teuf",
-      "nom": "Teuf",
-      "famille": "kits",
-      "caracteres": ["sale", "brillant"],
-      "description": "free party, tribal",
-      "auteur": "TakoTakt",
-      "note": 60,
-      "empreinte": "0a3aab891e83a8a4",
-      "mesures": {"attaque": 0, "duree": 196, "brillance": 1450, "largeur": 9, "intensite": -23, "crete": -5.2},
-      "forme": [64, 52, 32, 14, 8, 8, 1, 26, 15, 11, 11, 1, 0, 0, 5, 8, 0, 0, 0, 64, 70, 53, 32, 14, 7, 7, 1, 26, 15, 9, 10, 1, 0, 0, 1, 11, 9, 7, 6, 60, 65, 52, 32, 14]
     },
     {
       "id": "kits/transe",
@@ -3843,7 +3711,7 @@
       "description": "psychedelic, tight",
       "auteur": "TakoTakt",
       "note": 60,
-      "empreinte": "12ba21fdf8a48161",
+      "empreinte": "f667889cad730b9c",
       "mesures": {"attaque": 0, "duree": 156, "brillance": 1637, "largeur": 8.1, "intensite": -23, "crete": -3.8},
       "forme": [86, 62, 31, 9, 9, 9, 1, 35, 20, 12, 12, 1, 1, 0, 6, 8, 0, 0, 0, 88, 99, 62, 31, 9, 9, 9, 1, 35, 20, 11, 11, 1, 1, 0, 9, 23, 18, 11, 6, 80, 87, 62, 31, 9]
     },
@@ -3855,33 +3723,9 @@
       "description": "heavy, rattling",
       "auteur": "TakoTakt",
       "note": 60,
-      "empreinte": "f95ab3a6d4327caf",
+      "empreinte": "1a9bcfd5413374c3",
       "mesures": {"attaque": 0, "duree": 176, "brillance": 1376, "largeur": 2.2, "intensite": -23, "crete": -7.6},
       "forme": [69, 69, 69, 66, 59, 50, 45, 46, 24, 20, 20, 7, 4, 2, 9, 10, 0, 0, 0, 82, 92, 69, 69, 66, 59, 50, 45, 45, 24, 18, 18, 7, 4, 2, 10, 27, 24, 19, 14, 79, 79, 70, 70, 66]
-    },
-    {
-      "id": "kits/tunnel",
-      "nom": "Tunnel",
-      "famille": "kits",
-      "caracteres": ["sombre", "large"],
-      "description": "dark, rolling",
-      "auteur": "TakoTakt",
-      "note": 60,
-      "empreinte": "b99ffdb53e42f26e",
-      "mesures": {"attaque": 0, "duree": 360, "brillance": 1712, "largeur": 10.9, "intensite": -22.89, "crete": -8.7},
-      "forme": [94, 65, 34, 18, 13, 13, 4, 26, 15, 16, 16, 2, 1, 1, 7, 9, 1, 1, 1, 97, 97, 68, 41, 15, 13, 12, 4, 26, 16, 11, 11, 2, 1, 1, 14, 34, 31, 24, 20, 91, 100, 71, 38, 24]
-    },
-    {
-      "id": "kits/usine",
-      "nom": "Usine",
-      "famille": "kits",
-      "caracteres": ["metal", "sale"],
-      "description": "iron, pounding",
-      "auteur": "TakoTakt",
-      "note": 60,
-      "empreinte": "13577ca6c1e91d51",
-      "mesures": {"attaque": 0, "duree": 256, "brillance": 2199, "largeur": 16.1, "intensite": -23, "crete": -5.4},
-      "forme": [75, 56, 23, 9, 15, 17, 3, 18, 5, 18, 24, 4, 1, 1, 8, 17, 2, 1, 1, 91, 99, 73, 25, 10, 15, 17, 4, 19, 5, 18, 23, 4, 1, 1, 2, 15, 12, 8, 5, 73, 75, 56, 24, 9]
     },
     {
       "id": "kits/velours",
@@ -3903,7 +3747,7 @@
       "description": "glassy, tiny",
       "auteur": "TakoTakt",
       "note": 60,
-      "empreinte": "87a2c957d1754cbc",
+      "empreinte": "54318eefb59ad481",
       "mesures": {"attaque": 0, "duree": 240, "brillance": 5155, "largeur": 17.6, "intensite": -23, "crete": -6.6},
       "forme": [82, 3, 1, 1, 12, 12, 1, 17, 3, 16, 18, 2, 1, 0, 8, 13, 1, 1, 1, 85, 85, 3, 2, 1, 12, 12, 1, 17, 3, 16, 18, 2, 1, 1, 10, 26, 18, 12, 8, 86, 86, 15, 8, 5]
     },
@@ -3915,7 +3759,7 @@
       "description": "crackling, slow",
       "auteur": "TakoTakt",
       "note": 60,
-      "empreinte": "6cbfb26b79b42e6a",
+      "empreinte": "d0dde0fc0365238a",
       "mesures": {"attaque": 0, "duree": 128, "brillance": 2423, "largeur": 3.7, "intensite": -23, "crete": -0.7},
       "forme": [71, 20, 7, 3, 3, 3, 1, 41, 11, 4, 5, 1, 0, 0, 2, 3, 1, 0, 0, 93, 93, 24, 8, 3, 3, 3, 1, 41, 10, 4, 5, 1, 0, 0, 1, 25, 15, 6, 3, 75, 75, 26, 13, 8]
     }

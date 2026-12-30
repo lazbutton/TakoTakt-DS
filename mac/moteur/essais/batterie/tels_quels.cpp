@@ -57,7 +57,7 @@ ESSAI(batterie_ds_echantillon_pour_echantillon) {
                 compares++;
                 if (a != b) faux++;
             }
-    VERIFIER(compares == 3 * NB_MODELES_FUT * 40 && faux == 0);
+    VERIFIER(compares == (nb_modeles_fut(0) + nb_modeles_fut(1) + nb_modeles_fut(2)) * 40 && faux == 0);
 }
 
 ESSAI(batterie_ds_rejoue_le_son_du_coeur) {

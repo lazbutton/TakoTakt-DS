@@ -305,7 +305,7 @@ ESSAI(s34_le_compte_y_est) {
     VERIFIER(compte["percussions"] == 10);
     VERIFIER(compte["bruitages"] == 6);
     VERIFIER(compte["textures"] == 16);
-    VERIFIER(compte["kits"] == 34);        // les huit de S34, puis ceux d'outils/kits_usine.py
+    VERIFIER(compte["kits"] == 21);        // les huit de S34, puis les treize faits avec les sons de batterie de la DS
     for (const SonLu& s : tous()) {
         if (!s.son.kit()) continue;
         VERIFIER_TEXTE(s.son.famille, "kits");

@@ -49,7 +49,7 @@ override BUILDDIR := build/$(NAME)/objets
 include $(BLOCKSDS)/sys/default_makefiles/rom_arm9/Makefile
 
 # Comme à la racine : le make de macOS prendrait la règle %.c pour les .arm.c, et les compilerait en Thumb.
-$(BUILDDIR)/%.arm.c.o: CFLAGS += -marm -mlong-calls
+$(BUILDDIR)/%.arm.c.o: CFLAGS += -marm -mlong-calls -mfp16-format=ieee
 # (les sinus, les arcs, les racines : la moitié du temps en Thumb est dans leurs multiplications)
 $(BUILDDIR)/source/trait/calcul.c.o: CFLAGS += -marm
 $(ROM): $(GAME_ICON)

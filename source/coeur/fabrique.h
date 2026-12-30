@@ -27,7 +27,7 @@
 #define FAB_FREQ 32768                  // FREQ_ECH
 #define FAB_UN (1 << 30)
 
-enum { FAB_SINUS, FAB_TRIANGLE, FAB_CARRE };
+enum { FAB_SINUS, FAB_TRIANGLE, FAB_CARRE, FAB_SCIE, FAB_FINE };         // fine : un carré étroit, nasillard
 // Le bruit : blanc ; les six carrés de la TR-808 ; un hasard tenu (le bruit d'une console) ; des grains rares
 enum { FAB_MUET, FAB_BLANC, FAB_METAL, FAB_TENU, FAB_RARE };
 enum { FAB_SANS_CLIC, FAB_CLIC_BRUIT, FAB_CLIC_SINUS };
@@ -37,63 +37,74 @@ enum { FAB_PROPRE, FAB_TANH, FAB_NET, FAB_PLI };
 enum
 {
     FAB_T_CHUTE, FAB_T_CLIC, FAB_T_POUSSE, FAB_T_BRUIT, FAB_T_CORPS, FAB_T_PARTIELS, FAB_T_FM, FAB_T_TRAINE, FAB_T_ATTAQUE,
-    FAB_T_ECART,
+    FAB_T_ECART, FAB_T_GLISSE, FAB_T_BALAI, FAB_T_HACHE, FAB_T_ECHO,
     FAB_T_BRILLANCE,                    // les filtres : t_bas et t_haut sont des octaves
 };
 
 #define FAB_PARTIELS 3                  // en plus du corps
 
+// Une recette tient en demi-flottants (onze bits, un pour deux mille) : la moitié de la place, qui compte dans la mémoire de la DS.
+// (GCC, sur ARM : -mfp16-format=ieee.)
+typedef __fp16 fab_nombre_t;
+
 typedef struct
 {
-    float rapport, niveau, declin;      // au corps : sa hauteur, son niveau, la part de sa durée
+    fab_nombre_t rapport, niveau, declin;      // au corps : sa hauteur, son niveau, la part de sa durée
 } fab_partiel_t;
 
 typedef struct
 {
     uint8_t onde;
-    float hz, octaves, niveau;          // à l'Accord de départ ; niveau 1 : plein ; hz 0 : pas de corps
-    float declin, tenu;                 // −60 dB à cette part de la durée du son (0 : 1) ; plein jusqu'à cette part
-    float chute, chute_ms;              // hz × (1 + chute × e^(−t / chute_ms))
-    float clac_hz, clac_ms;             // un second bout de chute, en hertz, très bref
-    float fm, fm_rapport, fm_ms;        // en radians ; la hauteur de ce qui le plie, au corps ; sa constante de temps
+    fab_nombre_t hz, octaves, niveau;          // à l'Accord de départ ; niveau 1 : plein ; hz 0 : pas de corps
+    fab_nombre_t declin, tenu;                 // −60 dB à cette part de la durée du son (0 : 1) ; plein jusqu'à cette part
+    fab_nombre_t chute, chute_ms;              // hz × (1 + chute × e^(−t / chute_ms))
+    fab_nombre_t clac_hz, clac_ms;             // un second bout de chute, en hertz, très bref
+    fab_nombre_t fm, fm_rapport, fm_ms;        // en radians ; la hauteur de ce qui le plie, au corps ; sa constante de temps
     fab_partiel_t partiels[FAB_PARTIELS];
 } fab_corps_t;
 
 typedef struct
 {
     uint8_t sorte;
-    float niveau, octaves;
-    float haut, bande, q, bas;          // Hz ; 0 : pas ce filtre-là. haut : deux pôles
-    float declin, tenu, attaque_ms;
-    float grain;                        // métal : × ses hauteurs ; tenu : Hz ; rare : par seconde
+    fab_nombre_t niveau, octaves;
+    fab_nombre_t haut, bande, q, bas;          // Hz ; 0 : pas ce filtre-là. haut : deux pôles
+    fab_nombre_t declin, tenu, attaque_ms;
+    fab_nombre_t grain;                        // métal : × ses hauteurs ; tenu : Hz ; rare : par seconde
     uint8_t eclats;                     // des départs espacés (un clap), puis une traîne
-    float ecart_ms, eclat_ms, traine;
+    fab_nombre_t ecart_ms, eclat_ms, traine;
+    fab_nombre_t glisse, glisse_ms;            // haut et bande × (1 + glisse × e^(−t / glisse_ms))
 } fab_bruit_t;
 
 typedef struct
 {
     uint8_t sorte;
-    float niveau, hz, ms;               // du bruit au-dessus de hz, ou un sinus à hz ; constante de temps
+    fab_nombre_t niveau, hz, ms;               // du bruit au-dessus de hz, ou un sinus à hz ; constante de temps
 } fab_clic_t;
 
 typedef struct
 {
     uint8_t satur;
-    float pousse, biais;                // ce qui entre dans la saturation, 1 : plein ; le décalage (harmoniques paires)
+    fab_nombre_t pousse, biais;                // ce qui entre dans la saturation, 1 : plein ; le décalage (harmoniques paires)
     uint8_t bits, tient;                // moins de bits, moins d'échantillons (0 : tous)
-    float coupe;                        // Hz : deux pôles, sur tout
-    float porte;                        // la dernière part du son, coupée en ligne droite (0 : il s'éteint)
+    fab_nombre_t coupe;                        // Hz : deux pôles, sur tout
+    fab_nombre_t porte;                        // la dernière part du son, coupée en ligne droite (0 : il s'éteint)
+    fab_nombre_t balai, balai_chute, balai_ms, balai_q;    // un passe-bas qui résonne et se ferme : Hz × (1 + chute × e^(−t / ms)) ; 0 : non
+    uint8_t balai_bande;                // sa bande au lieu de son grave
+    fab_nombre_t hache_hz, hache;              // le volume qui bat : combien de fois par seconde, jusqu'où (1 : jusqu'au silence)
+    fab_nombre_t echo_ms, echo, echo_coupe;    // il se répète, chaque fois × echo, plus sourd (Hz, 0 : non) ; quelques ms : un tube, un ressort
+    uint8_t envers;                     // joué à l'envers
 } fab_couleur_t;
 
 typedef struct
 {
-    float duree;                        // × la loi du fût
+    fab_nombre_t duree;                        // × la loi du fût
     fab_corps_t corps;
     fab_bruit_t bruit;
     fab_clic_t clic;
     fab_couleur_t couleur;
+    uint8_t graine;                     // le hasard de son bruit : celui avec lequel il a été choisi à l'oreille, où que soit son rang
     uint8_t timbre;
-    float t_bas, t_haut;
+    fab_nombre_t t_bas, t_haut;
 } fab_recette_t;
 
 // Les réglages d'un projet neuf (batterie_vide) : là, une recette sonne telle qu'elle est écrite.
@@ -211,7 +222,7 @@ typedef struct
     int tenu, bouge, fin;               // plein jusque-là ; sa hauteur change jusque-là ; éteint
 } fab_voix_t;
 
-enum { FAB_CORPS, FAB_BRUIT = FAB_CORPS + 1 + FAB_PARTIELS, FAB_CLIC, FAB_COULEUR, FAB_FINI };
+enum { FAB_CORPS, FAB_BRUIT = FAB_CORPS + 1 + FAB_PARTIELS, FAB_CLIC, FAB_COULEUR, FAB_ECHO, FAB_FONDU, FAB_ENVERS, FAB_FINI };
 
 typedef struct
 {
@@ -234,6 +245,9 @@ typedef struct
     uint32_t b_reste;
     int32_t b_niveau, b_env, b_dec, traine, e_eclat, d_eclat, rampe, d_rampe;
     int b_tenu, b_attaque, b_fin, ecart, eclats, prochain, dernier;
+    uint32_t g_haut, g_bande;           // où ses filtres arrivent (une phase par trame) ; le reste du chemin, qui s'éteint
+    int32_t g_sup_haut, g_sup_bande, g_env, g_dec;
+    float g_q;
     // Le clic
     uint8_t clic;
     int32_t c_env, c_dec, c_haut, c_hp, c_x;
@@ -246,6 +260,15 @@ typedef struct
     int32_t a_continu, c1, cx;          // une onde décalée sature d'un côté : ce qu'elle y gagne de continu s'ôte (12 Hz)
     int porte;
     int32_t d_porte;
+    uint32_t v_inc;                     // le filtre qui balaie
+    int32_t v_sup, v_env, v_dec, v_f, v_q, v_entree, v_grave, v_bande;
+    bool v_sort_bande;
+    uint32_t t_ph, t_inc;               // le volume qui bat
+    int32_t t_fond;
+    // L'écho, puis l'envers
+    int e_ecart, e_fin;
+    int32_t e_retour, e_coupe, e_lp, e_pente, e_entree;
+    bool envers;
 } fabrique_t;
 
 static inline int32_t fab_lire_sinus(const int16_t *t, uint32_t ph)
@@ -289,6 +312,9 @@ static void fab_filtres(fabrique_t *f, const fab_bruit_t *b, double k)
     const double haut = b->haut * k, bas = b->bas * k, bande = b->bande * k < max ? b->bande * k : max;
     f->ah = b->haut > 0 ? fab_pole_haut(haut) : 0;
     f->bl = b->bas > 0 && bas < max ? fab_pole_bas(bas) : 0;
+    f->g_haut = b->haut > 0 ? fab_increment(haut) : 0;
+    f->g_bande = b->bande > 0 ? fab_increment(bande) : 0;
+    f->g_q = b->q;
     if (b->bande > 0)
     {
         const double w = 2.0 * M_PI * bande / FAB_FREQ, al = sin(w) / (2.0 * (double)b->q), a0 = 1.0 + al;
@@ -296,6 +322,33 @@ static void fab_filtres(fabrique_t *f, const fab_bruit_t *b, double k)
         f->a1 = (int32_t)(-2.0 * cos(w) / a0 * (1 << 28));
         f->a2 = (int32_t)((1.0 - al) / a0 * (1 << 28));
     }
+}
+
+// Où en est une fréquence qui glisse, en phase par trame ; jamais plus haut que « max ».
+static inline uint32_t fab_glissee(uint32_t inc, int32_t sup, int32_t env, uint32_t max)
+{
+    const uint32_t p = inc + (uint32_t)fab_mul30(sup, env);
+    return p > max ? max : p;
+}
+
+// Les filtres du bruit à cet instant, refaits tous les FAB_BLOC trames : le sinus vient de la table, il reste deux divisions.
+static void fab_glisser(fabrique_t *f)
+{
+    if (f->g_haut)
+    {
+        const uint32_t p = fab_glissee(f->g_haut, f->g_sup_haut, f->g_env, 0x70000000u);
+        f->ah = (int32_t)(32768.0f / (1.0f + (float)p * (6.2831853f / 4294967296.0f)));
+    }
+    if (f->g_bande)
+    {
+        const uint32_t p = fab_glissee(f->g_bande, f->g_sup_bande, f->g_env, 0x74000000u);
+        const float sw = (float)fab_lire_sinus(f->sinus, p) / 32767.0f, cw = (float)fab_lire_sinus(f->sinus, p + 0x40000000u) / 32767.0f;
+        const float al = sw / (2.0f * f->g_q), k = 268435456.0f / (1.0f + al);
+        f->b0 = (int32_t)(al * k);
+        f->a1 = (int32_t)(-2.0f * cw * k);
+        f->a2 = (int32_t)((1.0f - al) * k);
+    }
+    f->g_env = fab_mul30(f->g_env, f->g_dec);
 }
 
 // Les six carrés de la TR-808, en hertz
@@ -331,7 +384,7 @@ static void fab_commencer(fabrique_t *f, int fut, const fab_recette_t *r, int ac
         f->inc_fm = fab_increment(hz * (double)c->fm_rapport);
         f->d_fm = fab_constante((double)c->fm_ms / 1000.0);
         // Au bout de quatorze constantes de temps, il ne reste qu'un millionième d'une chute : la hauteur ne bouge plus.
-        double ms = chute > 0 ? (double)c->chute_ms : 0.0;
+        double ms = chute > 0 || chute < 0 ? (double)c->chute_ms : 0.0;     // (négative : il monte)
         if (c->clac_hz > 0 && (double)c->clac_ms > ms)
             ms = (double)c->clac_ms;
         if (fm > 0 && (double)c->fm_ms > ms)
@@ -346,7 +399,8 @@ static void fab_commencer(fabrique_t *f, int fut, const fab_recette_t *r, int ac
             if (rapport <= 0 || niveau <= 0)
                 continue;
             v->inc = fab_increment(hz * rapport);
-            v->sup = (int32_t)(fab_increment(hz) * chute * rapport);
+            const double sup = fab_increment(hz) * chute * rapport;             // (jamais plus haut que la moitié de FAB_FREQ)
+            v->sup = (int32_t)(sup < 2.1e9 ? sup : 2.1e9);
             v->clac = (int32_t)fab_increment((double)c->clac_hz);
             v->env = (int32_t)(FAB_UN / 4 * (niveau < 7.9 ? niveau : 7.9));
             v->tenu = fab_trames(s * (double)c->tenu * part, n);
@@ -364,6 +418,15 @@ static void fab_commencer(fabrique_t *f, int fut, const fab_recette_t *r, int ac
         f->sorte = b->sorte;
         f->hasard = graine;
         fab_filtres(f, b, k * brille);
+        if (b->glisse > 0)
+        {
+            const double g = (double)b->glisse * mene[FAB_T_GLISSE];
+            const double h = (double)f->g_haut * g, z = (double)f->g_bande * g;
+            f->g_sup_haut = (int32_t)(h < 1.8e9 ? h : 1.8e9);
+            f->g_sup_bande = (int32_t)(z < 1.8e9 ? z : 1.8e9);
+            f->g_env = FAB_UN;
+            f->g_dec = (int32_t)(exp(-FAB_BLOC * 1000.0 / ((double)b->glisse_ms * FAB_FREQ)) * FAB_UN);
+        }
         for (int i = 0; b->sorte == FAB_METAL && i < 6; i++)
         {
             f->incs[i] = fab_increment(FAB_CARRES[i] * (double)b->grain * k);
@@ -418,7 +481,38 @@ static void fab_commencer(fabrique_t *f, int fut, const fab_recette_t *r, int ac
     f->coupe = q->coupe > 0 && (double)q->coupe * brille < 0.46 * FAB_FREQ ? fab_pole_bas((double)q->coupe * brille) : 0;
     f->porte = q->porte > 0 ? n - (int)(n * (double)q->porte) : n;
     f->d_porte = f->porte < n ? FAB_UN / (n - f->porte) : 0;
-    f->colore = f->satur || f->bits || f->tient || f->coupe || f->porte < n;
+    if (q->balai > 0)
+    {
+        const double hz = (double)q->balai * brille * pow(2.0, o * (double)c->octaves), z = hz * (double)q->balai_chute * mene[FAB_T_BALAI];
+        f->v_inc = fab_increment(hz);
+        f->v_sup = (int32_t)(fab_increment(z < 12000 ? z : 12000));
+        f->v_env = FAB_UN;
+        f->v_dec = (int32_t)(exp(-FAB_BLOC * 1000.0 / ((double)q->balai_ms * FAB_FREQ)) * FAB_UN);
+        f->v_q = (int32_t)(32768.0 / (double)q->balai_q);
+        f->v_entree = q->balai_q > 1.6f ? (int32_t)(32768.0 * 1.6 / (double)q->balai_q) : 32768;    // plus il résonne, moins il entre
+        f->v_sort_bande = q->balai_bande != 0;
+    }
+    if (q->hache > 0)
+    {
+        const double p = (double)q->hache * mene[FAB_T_HACHE];
+        f->t_inc = fab_increment((double)q->hache_hz);
+        f->t_fond = (int32_t)(16384.0 * (p < 1 ? p : 1));
+    }
+    f->colore = f->satur || f->bits || f->tient || f->coupe || f->porte < n || f->v_inc || f->t_fond;
+    if (q->echo > 0)
+    {
+        const double g = (double)q->echo * mene[FAB_T_ECHO];
+        // Sous douze millisecondes, ce n'est plus un écho : un tube, que l'Accord accorde, et qui enfle (il entre moins fort).
+        const bool tube = q->echo_ms < 12;
+        const double k = tube ? pow(2.0, -o * (double)(c->hz > 0 ? c->octaves : b->octaves)) : 1.0;
+        f->e_ecart = fab_max(8, (int)((double)q->echo_ms * k * FAB_FREQ / 1000.0));
+        f->e_entree = tube ? (int32_t)(32768.0 * (1.15 - 0.95 * (g < 0.96 ? g : 0.96) < 1 ? 1.15 - 0.95 * (g < 0.96 ? g : 0.96) : 1)) : 32768;
+        f->e_fin = n / 5;
+        f->e_pente = FAB_UN / f->e_fin;
+        f->e_retour = (int32_t)(32768.0 * (g < 0.96 ? g : 0.96));
+        f->e_coupe = q->echo_coupe > 0 ? fab_pole_bas((double)q->echo_coupe) : 32768;
+    }
+    f->envers = q->envers != 0;
     for (int i = 0; i < n; i++)
         dest[i] = 0;
 }
@@ -432,6 +526,10 @@ static inline int32_t fab_onde(const int16_t *sinus, int onde, uint32_t p)
         const int32_t w = (int32_t)(p + 0x40000000u);           // part de zéro et monte, comme le sinus
         return ((w < 0 ? ~w : w) >> 15) - 32768;
     }
+    if (onde == FAB_SCIE)
+        return ((int32_t)p >> 17) + ((int32_t)p >> 19);
+    if (onde == FAB_FINE)
+        return p < 0x30000000u ? 26000 : -6000;                 // (autant au-dessus de zéro qu'au-dessous)
     return (int32_t)p < 0 ? -20000 : 20000;
 }
 
@@ -585,7 +683,9 @@ static bool fab_bruit(fabrique_t *f, int de, int a)
     a = fab_min(a, f->b_fin);
     for (int i = de; i < a;)
     {
-        const int nb = fab_min(FAB_BLOC, a - i);
+        const int nb = fab_min(FAB_BLOC - (i & (FAB_BLOC - 1)), a - i);         // les mêmes blocs, d'où qu'on reprenne
+        if (f->g_env && !(i & (FAB_BLOC - 1)))
+            fab_glisser(f);
         fab_source(f, x, nb);
         if (f->ah)
         {
@@ -718,7 +818,7 @@ static void fab_couleur(fabrique_t *f, int de, int a)
     int32_t x[FAB_BLOC];
     for (int i = de; i < a;)
     {
-        const int nb = fab_min(FAB_BLOC, a - i);
+        const int nb = fab_min(FAB_BLOC - (i & (FAB_BLOC - 1)), a - i);
         int16_t *const d = f->dest + i;
         const int32_t pousse = f->pousse, biais = f->biais;
         // Plein, une trame vaut 8 192 ; en Q12, 4 096.
@@ -758,6 +858,26 @@ static void fab_couleur(fabrique_t *f, int de, int a)
             f->c1 = c1;
             f->cx = cx;
         }
+        if (f->v_inc)
+        {
+            if (!(i & (FAB_BLOC - 1)))
+            {
+                // (au-dessus de 5 200 Hz, ce filtre-là ne tient plus)
+                f->v_f = 2 * fab_lire_sinus(f->sinus, fab_glissee(f->v_inc, f->v_sup, f->v_env, 0x28A00000u) >> 1);
+                f->v_env = fab_mul30(f->v_env, f->v_dec);
+            }
+            const int32_t vf = f->v_f, vq = f->v_q, ve = f->v_entree;
+            const bool sort_bande = f->v_sort_bande;
+            int32_t grave = f->v_grave, bande = f->v_bande;     // ×16 : l'arrondi ne s'entend pas
+            for (int k = 0; k < nb; k++)
+            {
+                grave += fab_mul15(bande, vf);
+                bande += fab_mul15(fab_mul15(x[k] * 16, ve) - grave - fab_mul15(bande, vq), vf);
+                x[k] = (sort_bande ? bande : grave) >> 4;
+            }
+            f->v_grave = grave;
+            f->v_bande = bande;
+        }
         if (f->tient)
             for (int k = 0; k < nb; k++)
             {
@@ -788,6 +908,17 @@ static void fab_couleur(fabrique_t *f, int de, int a)
             f->l1 = l1;
             f->l2 = l2;
         }
+        if (f->t_fond)
+        {
+            const int16_t *const t = f->sinus;
+            uint32_t ph = f->t_ph;
+            for (int k = 0; k < nb; k++)
+            {
+                x[k] = fab_mul15(x[k], 32768 - fab_mul15(32767 - fab_lire_sinus(t, ph + 0x40000000u), f->t_fond));
+                ph += f->t_inc;
+            }
+            f->t_ph = ph;
+        }
         for (int k = fab_max(0, f->porte - i); k < nb; k++)
             x[k] = fab_mul30(x[k], (f->n - (i + k)) * f->d_porte);
         for (int k = 0; k < nb; k++)
@@ -796,13 +927,53 @@ static void fab_couleur(fabrique_t *f, int de, int a)
     }
 }
 
+// L'écho lit le son déjà écrit : aucune mémoire de plus. Il ne s'éteint pas de lui-même à temps : son dernier cinquième s'en va
+// en ligne droite (une fois l'écho fini : il relit ce qu'il a écrit).
+static void fab_echo(fabrique_t *f, int de, int a)
+{
+    int16_t *const d = f->dest;
+    const int ecart = f->e_ecart;
+    const int32_t retour = f->e_retour, coupe = f->e_coupe;
+    int32_t lp = f->e_lp;
+    const int32_t entree = f->e_entree;
+    if (entree < 32768)
+        for (int i = de; i < fab_min(a, ecart); i++)
+            d[i] = (int16_t)fab_mul15(d[i], entree);
+    for (int i = fab_max(de, ecart); i < a; i++)
+    {
+        lp += fab_mul15(d[i - ecart] - lp, coupe);
+        d[i] = fab_ajouter(fab_mul15(d[i], entree), fab_mul15(lp, retour));
+    }
+    f->e_lp = lp;
+
+}
+
+static void fab_fondu(fabrique_t *f, int de, int a)
+{
+    for (int i = fab_max(de, f->n - f->e_fin); i < a; i++)
+        f->dest[i] = (int16_t)fab_mul30(f->dest[i], (f->n - i) * f->e_pente);
+}
+
+static bool fab_envers(fabrique_t *f, int de, int a)
+{
+    a = fab_min(a, f->n / 2);
+    for (int i = de; i < a; i++)
+    {
+        const int16_t v = f->dest[i];
+        f->dest[i] = f->dest[f->n - 1 - i];
+        f->dest[f->n - 1 - i] = v;
+    }
+    return a >= f->n / 2;
+}
+
 // Avance de tant de trames au plus, toutes couches confondues ; vrai quand le son est prêt (à mettre au niveau : chacun a le sien).
 static bool fab_avancer(fabrique_t *f, int trames)
 {
     while (trames > 0 && f->etape < FAB_FINI)
     {
         const bool la = f->etape < FAB_BRUIT ? f->voix[f->etape].env != 0
-                        : f->etape == FAB_BRUIT ? f->sorte != FAB_MUET : f->etape == FAB_CLIC ? f->clic != FAB_SANS_CLIC : f->colore;
+                        : f->etape == FAB_BRUIT ? f->sorte != FAB_MUET : f->etape == FAB_CLIC ? f->clic != FAB_SANS_CLIC
+                        : f->etape == FAB_COULEUR ? f->colore : f->etape < FAB_ENVERS ? f->e_ecart > 0 : f->envers;
         bool fini = !la;
         if (la)
         {
@@ -813,8 +984,14 @@ static bool fab_avancer(fabrique_t *f, int trames)
                 fini = fab_bruit(f, f->i, f->i + k);
             else if (f->etape == FAB_CLIC)
                 fini = fab_clic(f, f->i, f->i + k);
-            else
+            else if (f->etape == FAB_COULEUR)
                 fab_couleur(f, f->i, f->i + k);
+            else if (f->etape == FAB_ECHO)
+                fab_echo(f, f->i, f->i + k);
+            else if (f->etape == FAB_FONDU)
+                fab_fondu(f, f->i, f->i + k);
+            else
+                fini = fab_envers(f, f->i, f->i + k);
             f->i += k;
             trames -= k;
             fini = fini || f->i >= f->n;

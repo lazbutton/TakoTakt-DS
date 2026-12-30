@@ -160,7 +160,8 @@ namespace {
 
 // Une recette de la fabrique (les sons de la DS après les premiers), en couches : son corps et son plus fort partiel, son bruit,
 // son clic, sa saturation. Ce qu'aucune couche ne sait faire n'y est pas : les autres partiels, moins de bits, plus de quatre
-// éclats, une onde repliée (une diode la remplace), un son coupé net.
+// éclats, une onde repliée (une diode la remplace), un son coupé net, un corps qui monte, un volume qui bat. Le reste s'en approche :
+// un écho par des éclats, un filtre qui se ferme par sa place moyenne, un bruit à l'envers par une longue attaque.
 void couches_d_une_recette(Liste& l, int famille, const fab_recette_t& r, const ReglagesDs& son, double s) {
     const double t = fab_timbre(famille, &r, son.timbre), o = (son.accord - FAB_NEUTRE_ACCORD[famille]) / 64.0;
     const auto mene = [&](int quoi) { return r.timbre == quoi ? t : 1.0; };
@@ -175,11 +176,11 @@ void couches_d_une_recette(Liste& l, int famille, const fab_recette_t& r, const 
         const fab_partiel_t* fort = nullptr;
         for (const fab_partiel_t& p : c.partiels)
             if (p.niveau > 0 && (fort == nullptr || p.niveau > fort->niveau)) fort = &p;
-        l.poser(id::fut_corps_onde, c.onde);
+        l.poser(id::fut_corps_onde, std::min<int>(c.onde, FAB_CARRE));
         // Un corps ne monte qu'à 2 000 Hz : plus haut, c'est son second son, seul, qui le porte.
         const bool haut = hz > 2000;
         l.poser(id::fut_corps_accord, haut ? hz / 5 : hz);
-        l.poser(id::fut_corps_chute, demi_tons(1 + d(c.chute) * mene(FAB_T_CHUTE)));
+        l.poser(id::fut_corps_chute, std::max(0.0, demi_tons(std::max(0.05, 1 + d(c.chute) * mene(FAB_T_CHUTE)))));
         l.poser(id::fut_corps_vitesse, c.chute > 0 ? ms(d(c.chute_ms) / 1000) : ms(0.02));
         l.poser(id::fut_corps_declin, ms(s * part * (1 + 0.5 * d(c.tenu))));
         l.poser(id::fut_corps_courbe, std::min(100.0, 170 * d(c.tenu)));
@@ -201,7 +202,7 @@ void couches_d_une_recette(Liste& l, int famille, const fab_recette_t& r, const 
         l.poser(id::fut_corps_actif, 0);
     const fab_bruit_t& b = r.bruit;
     if (b.sorte != FAB_MUET) {
-        const double k = std::exp2(o * d(b.octaves)) * brille;
+        const double k = std::exp2(o * d(b.octaves)) * brille * (1 + 0.4 * d(b.glisse) * mene(FAB_T_GLISSE));
         double gain = 1;
         if (b.sorte == FAB_METAL) {
             l.poser(id::fut_bruit_sorte, METAL);
@@ -225,6 +226,16 @@ void couches_d_une_recette(Liste& l, int famille, const fab_recette_t& r, const 
         const double part = b.declin > 0 ? std::min(1.6, d(b.declin)) : 1.0;
         l.poser(id::fut_bruit_declin, ms(s * part * (1 + 0.5 * d(b.tenu))));
         l.poser(id::fut_bruit_attaque, ms(std::min(d(b.attaque_ms) * mene(FAB_T_ATTAQUE) / 1000, s / 4)));
+        if (r.couleur.envers != 0) {
+            // (le déclin court dès la première trame : plus bref, il éteindrait le bruit avant qu'il soit monté)
+            l.poser(id::fut_bruit_attaque, std::min(1000.0, ms(0.5 * s)));
+            l.poser(id::fut_bruit_declin, ms(1.2 * s));
+        }
+        if (b.eclats < 2 && r.couleur.echo > 0 && r.couleur.echo_ms >= 12) {
+            l.poser(id::fut_bruit_eclats, 4);
+            l.poser(id::fut_bruit_ecart, std::min(50.0, ms(d(r.couleur.echo_ms) / 1000)));
+            l.poser(id::fut_bruit_traine, std::min(100.0, 100 * d(r.couleur.echo) * mene(FAB_T_ECHO)));
+        }
         if (b.eclats > 1) {
             l.poser(id::fut_bruit_eclats, std::min<int>(b.eclats, 4));
             // Plus d'éclats que n'en a la couche : ils durent autant, plus écartés.
@@ -250,7 +261,9 @@ void couches_d_une_recette(Liste& l, int famille, const fab_recette_t& r, const 
         l.poser(id::fut_couleur_genre, q.satur == FAB_TANH ? TAPE : (q.satur == FAB_NET ? DURE : DIODE));
         l.poser(id::fut_couleur_saturation, std::min(100.0, saturation_de(std::max(1.0, d(q.pousse) * mene(FAB_T_POUSSE)))));
     }
-    if (q.coupe > 0) l.poser(id::fut_couleur_aigus, std::max(-18.0, -10 * std::log10(1 + std::pow(12000 / (d(q.coupe) * brille), 2))));
+    double coupe = q.coupe > 0 ? d(q.coupe) : 0;
+    if (q.balai > 0) coupe = std::min(coupe > 0 ? coupe : 20000.0, d(q.balai) * (1 + 0.4 * d(q.balai_chute) * mene(FAB_T_BALAI)));
+    if (coupe > 0) l.poser(id::fut_couleur_aigus, std::max(-18.0, -10 * std::log10(1 + std::pow(12000 / (coupe * brille), 2))));
 }
 
 Valeurs couches_calculees(int fut, int modele, const ReglagesDs& son) {

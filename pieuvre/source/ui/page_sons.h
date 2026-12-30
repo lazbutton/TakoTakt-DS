@@ -385,14 +385,14 @@ static void haut_sons(void)
         else if (batterie_choisie())
         {
             // Un modèle du fût : ses familles ont leurs figures à elles.
-            static const uint8_t FIGURE[] = { 5, 2, 1, 6, 4, 7 };
+            static const uint8_t FIGURE[] = { 5, 2, 1, 6, 4, 7, 0, 8 };
             const int de = batterie_famille_voisine(U.fut, k, 0), a = batterie_famille_voisine(U.fut, k, 1);
             int rang = 0;
             for (int m = 0; m != de && rang < (int)sizeof(FIGURE) - 1; m = batterie_famille_voisine(U.fut, m, 1))
                 rang++;
             E.v[0] = FIGURE[rang];
-            E.v[1] = (int16_t)(k - de);
-            E.v[2] = (int16_t)((a > de ? a : nb_modeles_fut(U.fut)) - de);
+            E.v[1] = (int16_t)(batterie_rang(U.fut, k) - batterie_rang(U.fut, de));
+            E.v[2] = (int16_t)(batterie_rang(U.fut, a > de ? a : nb_modeles_fut(U.fut)) - batterie_rang(U.fut, de));
             E.dits[0] = dire(batterie_famille(U.fut, k));
         }
         else

@@ -185,7 +185,7 @@ describe('SOUND, debout', () => {
     await b.toucher('page 3');
     await photographier(b, 'sons-fut');
     expect(await b.hors()).toEqual([]);
-    // La page 3 de ses modèles : Electro, Factory… ; le premier nom, en haut à gauche, est le vingt-cinquième.
+    // La page 3 de ses modèles : Hangar, Minimal… ; le premier nom, en haut à gauche, est le vingt-cinquième.
     const l = await b.ou('les noms');
     await b.doigts('touchStart', [[l.x + 12, l.y + l.h / 8]]);
     await b.doigts('touchEnd', []);

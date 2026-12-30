@@ -5,8 +5,9 @@
 // que le rendu rejoue tel quel à chaque frappe (une multiplication et deux
 // additions par trame). Le calcul est en entiers, en ARM.
 //
-// Chaque fût a trente-deux sons au choix (son « modèle », nb_modeles_fut de
-// commun.h), rangés par familles, que règlent tous Accord, Déclin et Timbre.
+// Chaque fût a cinquante à soixante sons au choix (son « modèle »,
+// nb_modeles_fut de commun.h), rangés par familles, que règlent tous Accord,
+// Déclin et Timbre.
 // Les premiers, chacun son calcul (batterie.arm.c) :
 //
 //   Kick     Rond    une sinusoïde qui tombe (Timbre : de combien) vers l'Accord
@@ -49,6 +50,13 @@ extern const char *const NOMS_MODELES[NB_FUTS][NB_MODELES_FUT];
 // ou d'après la sienne (sens −1 ou 1), en faisant le tour.
 const char *batterie_famille(int fut, int modele);
 int batterie_famille_voisine(int fut, int modele, int sens);
+// Ce son est-il au choix ? Un son retiré de la liste garde son rang, et se joue dans les projets qui l'ont.
+bool batterie_propose(int fut, int modele);
+// Parmi ceux qui sont au choix : celui d'avant ou d'après (sens −1 ou 1), en faisant le tour ; le rang d'un son, et le son d'un rang
+// (−1 : aucun).
+int batterie_voisin(int fut, int modele, int sens);
+int batterie_rang(int fut, int modele);
+int batterie_au_rang(int fut, int rang);
 
 // Calcule le son d'un fût dans « dest » (BATTERIE_MAX trames) ; rend sa
 // longueur. « attente », si elle est donnée, est appelée toutes les 1024

@@ -305,8 +305,8 @@ describe('dans la galerie, devant un faux moteur', () => {
       await surLeFut(f);
       expect(await lire(`${q('.sculpter .frappe .tete .gauche span')}.textContent`)).toBe(T.titres[f]);
       const noms = NOMS_MODELES[FUTS[f]?.[0] ?? ''] ?? [];
-      // Quatre de l'Atelier, et les trente-deux de la DS.
-      expect(noms).toHaveLength(36);
+      // Quatre de l'Atelier, et tous ceux de la DS.
+      expect(noms.length).toBeGreaterThan(50);
       for (let m = 0; m < noms.length; m++) {
         await choisirLeModele(f, m);
         expect((await reglagesDuFut(f))['fut.modele'] ?? 0, `${f} ${m}`).toBe(m);

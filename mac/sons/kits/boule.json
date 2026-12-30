@@ -90,7 +90,7 @@
         "fut.ds_accord": 50,
         "fut.ds_declin": 70,
         "fut.ds_volume": 110,
-        "fut.modele": 20,
+        "fut.modele": 26,
         "fut_bruit.actif": 0,
         "fut_claque.coupe_bas": 779.06,
         "fut_claque.duree": 8.2993,
@@ -113,7 +113,7 @@
         "fut.couches": 1,
         "fut.ds_timbre": 80,
         "fut.ds_volume": 95,
-        "fut.modele": 29,
+        "fut.modele": 38,
         "fut_bruit.coupure": 1997.6,
         "fut_bruit.declin": 95.848,
         "fut_bruit.hasard": 60,
@@ -137,7 +137,7 @@
         "fut.ds_timbre": 40,
         "fut.ds_volume": 80,
         "fut.groupe": 1,
-        "fut.modele": 16,
+        "fut.modele": 24,
         "fut_bruit.coupure": 6381.5,
         "fut_bruit.declin": 64.699,
         "fut_bruit.hasard": 60,
@@ -161,7 +161,7 @@
         "fut.ds_timbre": 40,
         "fut.ds_volume": 80,
         "fut.groupe": 1,
-        "fut.modele": 20,
+        "fut.modele": 36,
         "fut_bruit.accord": 10.816,
         "fut_bruit.attaque": 4.0048,
         "fut_bruit.coupure": 4039.1,
@@ -179,7 +179,7 @@
     {
       "reglages": {
         "fut.couches": 1,
-        "fut.modele": 26,
+        "fut.modele": 36,
         "fut_bruit.coupure": 1448.2,
         "fut_bruit.declin": 239.62,
         "fut_bruit.ecart": 8.5103,
@@ -221,7 +221,7 @@
     {
       "reglages": {
         "fut.couches": 1,
-        "fut.modele": 32,
+        "fut.modele": 45,
         "fut_bruit.coupure": 1098.7,
         "fut_bruit.declin": 11.023,
         "fut_bruit.hasard": 60,

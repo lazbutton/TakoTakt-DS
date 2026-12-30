@@ -3,7 +3,7 @@
 // dessins de tous les modèles du moteur.
 import { describe, expect, it } from 'vitest';
 
-import { FUTS, MODULES, NOMBRES, NOMS_MODELES, reglage, type IdReglage } from '../../src/gen/registre';
+import { FUTS, MODULES, NOMS_MODELES, reglage, type IdReglage } from '../../src/gen/registre';
 import {
   axe,
   dessinBruit,
@@ -239,8 +239,8 @@ describe('les dessins', () => {
         expect(forme.duree).toBeGreaterThan(0);
         vus++;
       }
-    // Quatre de l'Atelier par fût, et les trente-deux de la DS.
-    expect(vus).toBe(NOMBRES.futs * 36);
+    // Quatre de l'Atelier par fût, et ceux de la DS : 61 au kick et au tom, 51 à la caisse, au clap et à la percussion, 55 aux charleys.
+    expect(vus).toBe(2 * 65 + 3 * 55 + 3 * 59);
   });
 
   it('l’axe du temps contient tout le son', () => {

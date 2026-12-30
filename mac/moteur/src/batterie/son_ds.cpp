@@ -82,8 +82,8 @@ std::int32_t q15(double x) noexcept { return static_cast<std::int32_t>(32768.0 *
 
 static_assert(FAB_FREQ == FREQ_CALCUL_DS && FAB_FUTS == FAMILLES);
 // (FAB_PREMIER, que le C ne sait pas dire constant : l'essai batterie_ds_echantillon_pour_echantillon le compare.)
-static_assert(premiere_recette(KICK) + std::size(FAB_KICKS) == MODELES_DS && premiere_recette(CAISSE) + std::size(FAB_CAISSES) == MODELES_DS &&
-              premiere_recette(CHARLEY) + std::size(FAB_CHARLEYS) == MODELES_DS);
+static_assert(premiere_recette(KICK) + std::size(FAB_KICKS) == modeles_ds(KICK) && premiere_recette(CAISSE) + std::size(FAB_CAISSES) == modeles_ds(CAISSE) &&
+              premiere_recette(CHARLEY) + std::size(FAB_CHARLEYS) == modeles_ds(CHARLEY) && modeles_ds(KICK) == MODELES_DS);
 
 }  // namespace
 
@@ -137,7 +137,7 @@ void CalculDs::commencer(const SonDs& son, std::int16_t* ou) noexcept [[clang::n
     recette_ = recette != nullptr;
     if (recette_) {
         // (la même graine que la console : batterie_calculer)
-        const std::uint32_t graine = 0x9E3779B9u ^ static_cast<std::uint32_t>(son.modele * 0x01000193 + son.famille * 0x00A4D3C7);
+        const std::uint32_t graine = 0x9E3779B9u ^ static_cast<std::uint32_t>(recette->graine * 0x01000193 + son.famille * 0x00A4D3C7);
         static_assert(sizeof(fabrique_t) <= sizeof(fabrique_) && alignof(fabrique_t) <= 8);
         fab_commencer(new (fabrique_.data()) fabrique_t, son.famille, recette, a, t, n_, graine, SINUS.data(), TANH.data(), ou);
         return;

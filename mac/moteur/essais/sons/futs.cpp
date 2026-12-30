@@ -21,8 +21,8 @@ ESSAI(futs_les_sons_sont_ceux_du_moteur) {
     std::string pourquoi;
     VERIFIER(mesurer_les_futs(dossier, 2, sons, pourquoi));
     VERIFIER_TEXTE(pourquoi, "");
-    // Trente-six modèles et trente-quatre kits par fût.
-    VERIFIER(sons.size() == 8 * (36 + 34));
+    // Vingt et un kits par fût, et ses modèles : le kick et le tom, puis la caisse, le clap et la percussion, puis les charleys.
+    VERIFIER(sons.size() == 8 * 21 + 2 * 65 + 3 * 55 + 3 * 59);
     std::ifstream f(dossier + "/futs.json", std::ios::binary);
     const std::string texte{std::istreambuf_iterator<char>(f), {}};
     Json ecrit, neuf;

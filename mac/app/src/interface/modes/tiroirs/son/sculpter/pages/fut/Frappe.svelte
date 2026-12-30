@@ -1,5 +1,5 @@
 <script lang="ts">
-  // La frappe du fût en grand (grille/SculpterFut) : son titre, ses bascules, ses modèles (trente-six : une liste, que
+  // La frappe du fût en grand (grille/SculpterFut) : son titre, ses bascules, ses modèles (une soixantaine : une liste, que
   // son nom ouvre), puis le dessin du son
   // avec ses deux poignées, la chute de la note et sa vitesse. Tout se lit dans le projet : changer de fût ne refait
   // rien d'autre.

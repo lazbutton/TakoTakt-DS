@@ -102,7 +102,7 @@ Mesuré sur les kicks de Béton et de Forge, à 170 BPM : sa crête est à 5 dB 
 
 `CalculDs` refait le calcul du cœur au lieu de l'appeler : celui-ci calcule un son d'un trait (jusqu'à 26 214 trames) et lit la table de sinus que la console remplit. Un son dont un réglage change se recalcule dans le fil du son, 2 048 trames par lot (une dizaine de microsecondes) ; une frappe qui n'attend pas le fait finir tout de suite (0,2 ms au plus). **Un son de la DS corrigé dans `source/coeur/batterie.arm.c` se reporte dans `son_ds.cpp`** : l'essai `batterie_ds_echantillon_pour_echantillon` le réclame.
 
-**Ils sont trente-deux par fût** depuis le 29 décembre 2026. Les premiers (six pour le Kick et le Tom, cinq ailleurs, « Tek » et « Zap » compris) ont leur calcul dans `son_ds.cpp` ; les autres sont des recettes de la fabrique de la DS (`source/coeur/fabrique.h`, `fabrique_recettes.h`), que `son_ds.cpp` compile telle quelle : une recette corrigée là-bas l'est ici sans rien faire. Dans `fut.modele`, un rang déjà écrit dans un morceau ne change pas de sens : 0 à 3 sont les quatre premiers de la DS, 4 à 7 ceux de l'Atelier, à partir de 8 ceux de la DS venus après. `est_de_la_ds(modele)` et `modele_de(son)` (`son_ds.h`) disent lequel est à qui, et `modele/futs/ds.ts` la même chose dans l'app : ne jamais comparer à 4. Tous sont ceux de la console, échantillon pour échantillon (3 840 sons tirés au hasard) ; rejoués à la fréquence de la carte, ils s'en tiennent à −119 dB passé les trois premières millisecondes.
+**Ils sont soixante et un au kick, cinquante et un à la caisse, cinquante-cinq au charley** depuis le 30 décembre 2026 (`modeles_ds`), choisis à l'oreille. Les premiers (six pour le Kick et le Tom, cinq ailleurs, « Tek » et « Zap » compris) ont leur calcul dans `son_ds.cpp` ; les autres sont des recettes de la fabrique de la DS (`source/coeur/fabrique.h`, `fabrique_recettes.h`), que `son_ds.cpp` compile telle quelle : une recette corrigée là-bas l'est ici sans rien faire. Dans `fut.modele`, un rang déjà écrit dans un morceau ne change pas de sens : 0 à 3 sont les quatre premiers de la DS, 4 à 7 ceux de l'Atelier, à partir de 8 ceux de la DS venus après. `est_de_la_ds(modele)` et `modele_de(son)` (`son_ds.h`) disent lequel est à qui, et `modele/futs/ds.ts` la même chose dans l'app : ne jamais comparer à 4. Tous sont ceux de la console, échantillon pour échantillon (3 840 sons tirés au hasard) ; rejoués à la fréquence de la carte, ils s'en tiennent à −119 dB passé les trois premières millisecondes.
 
 Le gain est celui de la console, arrondis compris, son volume général à 100 et celui du kit à 100.
 
@@ -120,7 +120,7 @@ Un réglage de couche qui n'y est pas revient à sa valeur par défaut, sauf `pa
 
 ## Mesuré (`essais/batterie/`, à 48 kHz)
 
-- **Tel quel** : le son du cœur, échantillon pour échantillon (480 sons, toutes tailles de morceaux). Dans le moteur, il ne s'écarte de ce son passé par `ds/reechantillonneur.h` que de −116 à −173 dB, passé les trois premières millisecondes ; avant, le filtre n'a pas le même passé.
+- **Tel quel** : le son du cœur, échantillon pour échantillon (tous les sons, quarante réglages chacun, toutes tailles de morceaux). Dans le moteur, il ne s'écarte de ce son passé par `ds/reechantillonneur.h` que de −116 à −173 dB, passé les trois premières millisecondes ; avant, le filtre n'a pas le même passé.
 - **En couches**, au pire de cinq réglages et deux vélocités :
 
 | | Hauteur (cents) | Durée (%) | Niveau (dB) | Crête (dB) |

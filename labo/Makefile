@@ -71,7 +71,7 @@ include $(BLOCKSDS)/sys/default_makefiles/rom_arm9/Makefile
 # Le make de macOS (3.81) prend la première règle qui convient (%.c) et non
 # %.arm.c : les fichiers .arm.c seraient compilés en Thumb. On force le mode
 # ARM (le dernier -marm l'emporte sur le -mthumb des options communes).
-$(BUILDDIR)/%.arm.c.o: CFLAGS += -marm -mlong-calls
+$(BUILDDIR)/%.arm.c.o: CFLAGS += -marm -mlong-calls -mfp16-format=ieee
 
 # La ROM ne dépend d'elle-même que du programme : une icône ou un ARM7 changé
 # seul ne la referait pas.

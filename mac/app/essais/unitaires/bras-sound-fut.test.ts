@@ -14,12 +14,13 @@ const beton = (): Projet => {
 const TOUS_LES_FUTS = FUTS.map((_, f) => f);
 
 describe('le son d’un seul fût', () => {
-  it('trente-six modèles par fût, sans deux noms pareils, puis les kits', () => {
+  it('tous les modèles de chaque fût, sans deux noms pareils, puis les kits', () => {
     for (const f of TOUS_LES_FUTS) {
       const [modeles, kits] = [sonsDuRayon(f, 0), sonsDuRayon(f, 1)];
       expect(modeles.map(nomDansLaListe)).toEqual(NOMS_MODELES[FUTS[f]?.[0] ?? '']);
-      expect(modeles).toHaveLength(36);
-      expect(kits.length).toBeGreaterThanOrEqual(34);
+      expect(new Set(modeles.map(nomDansLaListe)).size).toBe(modeles.length);
+      expect(modeles.length).toBeGreaterThan(50);
+      expect(kits.length).toBeGreaterThanOrEqual(21);
       expect(new Set(kits.map(nomDansLaListe)).size).toBe(kits.length);
     }
   });

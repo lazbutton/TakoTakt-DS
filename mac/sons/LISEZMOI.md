@@ -8,7 +8,7 @@ Un JSON par son, rangé par famille : `<famille>/<nom>.json`. Son format : `mac/
 - **Leur version poussée**, à côté : `<nom>_pousse.json` (`"pousse_de": "nappes/choeur"`).
 - **Les sons neufs**, sans `ds` ni `pousse_de` : nappes, claviers et cloches (S32), basses, solos et voix (S33), percussions, bruitages, textures et kits (S34). Ce que S33 et S34 ont appris est plus bas.
 - **`index.json`** : la fiche, les mesures et la forme de chaque son. C'est ce que lit l'app pour la liste et la carte.
-- **`futs.json`** : les 560 sons d'un fût seul (S304), soixante-dix par fût, ceux des trente-quatre kits et de ses modèles : leurs réglages, leurs mesures, leur place sur la carte. Fabriqué par `--mesurer-futs`.
+- **`futs.json`** : les 640 sons d'un fût seul (S304), près de quatre-vingts par fût, ceux des vingt et un kits et de ses modèles : leurs réglages, leurs mesures, leur place sur la carte. Fabriqué par `--mesurer-futs`.
 
 **Aucun des sons de la DS ni de leurs versions poussées ne s'écrit à la main.** Les règles sont dans `mac/moteur/src/outils/fabriquer_sons.cpp`.
 
@@ -19,7 +19,7 @@ make -C mac moteur
 mac/build/moteur/atelier-moteur --sons mac/sons                    # refait les sons de la DS, les poussés, l'index
 mac/build/moteur/atelier-moteur --sons mac/sons Reese Kick         # seulement ceux-là (pour régler une règle), puis l'index
 mac/build/moteur/atelier-moteur --mesurer-sons mac/sons            # l'index seul, sans toucher à un son
-mac/build/moteur/atelier-moteur --mesurer-futs mac/sons            # les 560 sons d’un fût et leur carte (futs.json)
+mac/build/moteur/atelier-moteur --mesurer-futs mac/sons            # les 640 sons d’un fût et leur carte (futs.json)
 mac/build/moteur/atelier-moteur --niveler-sons mac/sons/voix/x.json   # ramène un son écrit à la main à −23 LUFS
 mac/build/moteur/atelier-moteur --recabler-sons mac/sons/voix/x.json   # donne à un son écrit à la main les huit molettes de tous
 mac/build/moteur/atelier-moteur --ecouter-sons mac/sons mac/build/ecoute/sons    # les WAV, seuls
@@ -44,7 +44,7 @@ Un son qui a une Largeur dans sa chaîne se nivelle à sa sortie ; sinon, au vol
 
 ## Les huit molettes (S212)
 
-**Les mêmes sur les 307 sons, dans le même ordre** : Cutoff, Reso, Drive, Noise, Vibrato, Decay, Width, Space ; sur un kit : Tune, Tone, Drive, Noise, Snap, Decay, Width, Space. Ce que mène chacune, en tableau : `mac/app/src/modele/LISEZMOI.md`, « La règle ». Au repos, le son ne dépend pas d'elles (sous −120 dB) : un son recâblé sonne comme avant.
+**Les mêmes sur les 294 sons, dans le même ordre** : Cutoff, Reso, Drive, Noise, Vibrato, Decay, Width, Space ; sur un kit : Tune, Tone, Drive, Noise, Snap, Decay, Width, Space. Ce que mène chacune, en tableau : `mac/app/src/modele/LISEZMOI.md`, « La règle ». Au repos, le son ne dépend pas d'elles (sous −120 dB) : un son recâblé sonne comme avant.
 
 - **Les sons de la DS et leurs versions poussées** : la règle les pose (`poser_les_huit`, `mac/moteur/src/outils/huit.cpp`), `--sons` les refait.
 - **Les sons écrits à la main** : `--recabler-sons`. Une macro qui faisait déjà le rôle d'une molette, dans le même sens, garde son fil et sa course ; l'écho d'un son qui avait sa macro à lui rejoint sa pièce, dans Space ; le reste suit la règle. Un son qui a déjà les huit ne bouge pas.
@@ -120,7 +120,7 @@ Ce qu'il a fallu apprendre, et qui sert à un autre son :
 
 ## Les sons neufs de S34
 
-Écrits à la main, puis nivelés par `--niveler-sons` : 10 percussions, 6 bruitages, 16 textures, 8 kits. (Les vingt-six kits d'après, faits avec les sons de batterie de la fabrique de la DS, sont écrits par `outils/kits_usine.py` : les y changer, le relancer, puis `--niveler-sons` et `--recabler-sons` sur chacun, `--mesurer-sons` et `--mesurer-futs`.) Aucun n'a été écouté : chacun part d'une intention (sa description) et se juge à la mesure.
+Écrits à la main, puis nivelés par `--niveler-sons` : 10 percussions, 6 bruitages, 16 textures, 8 kits. (Treize kits de plus depuis le 30 décembre 2026, choisis à l'oreille par l'utilisateur parmi vingt-six : ils sont partis des sons de batterie de la fabrique de la DS, mis en couches. Certains viennent d'un son que la DS n'a plus : `fut.modele` y nomme son plus proche voisin, ce sont les couches qui sonnent. Ils se changent à la main, puis `--niveler-sons` et `--recabler-sons` sur le fichier, `--mesurer-sons` et `--mesurer-futs`.) Aucun n'a été écouté : chacun part d'une intention (sa description) et se juge à la mesure.
 
 ### Percussions
 

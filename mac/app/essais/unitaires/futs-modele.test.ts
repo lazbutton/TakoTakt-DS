@@ -61,9 +61,9 @@ const beton = (): Projet => faire(projetNeuf(''), prendreUnKit(projetNeuf(''), B
 /** Combien de modèles a ce fût : huit, et ceux que la DS a gagnés. */
 const modelesDe = (f: number): number => NOMS_MODELES[FUTS[f]?.[0] ?? '']?.length ?? 0;
 
-describe('les 560 sons', () => {
+describe('les 640 sons', () => {
   it('sont ceux des kits et des modèles', () => {
-    expect(SONS_DES_FUTS).toHaveLength(560);
+    expect(SONS_DES_FUTS).toHaveLength(640);
     const lus = KITS.map(kit);
     for (const s of SONS_DES_FUTS) {
       const pareils =
@@ -97,7 +97,7 @@ describe('la carte', () => {
 
   it('ne fait sauter aucun réglage continu d’un bout à l’autre', { timeout: 60_000 }, () => {
     const continus = REGLAGES.filter((r) => r.portee === 'fut' && r.genre === 'continu');
-    // Soixante-dix sons par fût : la carte est serrée, les pentes sont raides. Un vrai saut, lui, ne rétrécit pas avec le pas.
+    // Près de quatre-vingts sons par fût : la carte est serrée, les pentes sont raides. Un vrai saut, lui, ne rétrécit pas avec le pas.
     const N = 12_000;
     for (let f = 0; f < 8; f++) {
       let pire = { saut: 0, ou: '' };

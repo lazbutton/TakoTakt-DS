@@ -27,7 +27,7 @@ struct ReglagesDs {
 ReglagesDs reglages_ds_neufs(int fut);
 
 // Les couches (corps, claque, bruit, couleur) qui refont ce son : même hauteur, même durée, même niveau. « modele » : son
-// rang parmi ceux de la DS (0 à 31). Du Tek, du Zap et des recettes, elles n'ont que l'allure : leur grain, leurs bits et leur
+// rang parmi ceux de la DS (son_ds.h). Du Tek, du Zap et des recettes, elles n'ont que l'allure : leur grain, leurs bits et leur
 // coupure nette n'y sont pas.
 // Rend tous les réglages des couches qui ne sont pas à leur valeur par défaut ; les autres sont à y remettre.
 // Ni fut.modele, ni fut.couches (à mettre à 1 pour l'entendre), ni les envois.

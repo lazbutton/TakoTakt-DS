@@ -344,3 +344,14 @@ clean:
 	rm -rf essais carte interface liste interface_32 liste_32 iphone trois_ds sample sample_32 trois_ds_*.o trois-ds-essai demo.wav batterie.wav tekno*.wav tekno*.sds prereglages captures carte-essai iphone-essai iphone-chef *.dSYM
 
 .PHONY: tout court clean
+
+# La réserve : des sons que la ROM n'a pas, à choisir (« ./reserve voir », « ./reserve ecrire <dossier> » : pour la page de choix).
+# Le numéro d'un fût en deuxième (« ./reserve essayer 0 ») : les trois à la fois.
+reserve: reserve.c fabrique.c $(wildcard fabrique_reserve_*.h) $(SRC_COEUR) $(wildcard $(COEUR)/*.h)
+	cc $(OPTIONS) -O2 -o $@ reserve.c $(SRC_COEUR) -lm
+
+efface_reserve:
+	rm -f reserve
+
+clean: efface_reserve
+.PHONY: efface_reserve

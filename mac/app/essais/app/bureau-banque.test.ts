@@ -172,7 +172,7 @@ describe('un kit', () => {
     const b = await ouvrir('banque-kit', KIT);
     const tout = await pistes(b);
     const kits = (await noms(b)).filter((n) => n.startsWith('kit '));
-    // Trente-quatre kits d'usine : ceux qui tiennent dans la fenêtre, les autres en faisant défiler.
+    // Vingt et un kits d'usine : ceux qui tiennent dans la fenêtre, les autres en faisant défiler.
     expect(kits.length).toBeGreaterThanOrEqual(8);
     await b.cliquer(kits[2] ?? '');
     await attendreLEssai(b);

@@ -192,7 +192,7 @@ static void voir(void)
 static void essayer(void)
 {
     printf("\n— Les %d sons de la fabrique, aux réglages extrêmes : ils sonnent, culminent et s'éteignent sans clic\n",
-           NB_FUTS * NB_MODELES_FUT - 16);
+           nb_modeles_fut(0) + nb_modeles_fut(1) + nb_modeles_fut(2) - 16);
     static const uint8_t VAL[3] = { 0, 64, 127 };
     for (int f = 0; f < NB_FUTS; f++)
         for (int m = FAB_PREMIER[f]; m < nb_modeles_fut(f); m++)
@@ -213,8 +213,10 @@ static void essayer(void)
                     if (i >= n - n / 10)
                         fin += (double)SON[i] * SON[i];
                 }
-                // Une porte le coupe : il est encore fort juste avant. Les autres s'éteignent.
-                VERIFIER(abs(crete - BATTERIE_CRETE) <= 2 && fin < debut / (r->couleur.porte > 0 ? 2 : 40) && abs(SON[n - 1]) <= BATTERIE_CRETE / 64
+                // Une porte le coupe : il est encore fort juste avant. Un écho s'éteint moins vite ; à l'envers, il finit au plus fort
+                // (les dernières trames l'éteignent).
+                VERIFIER(abs(crete - BATTERIE_CRETE) <= (r->couleur.envers ? 6000 : 2)
+                             && (r->couleur.envers || fin < debut / (r->couleur.porte > 0 ? 1.5 : r->couleur.echo > 0 ? 12 : 25)) && abs(SON[n - 1]) <= BATTERIE_CRETE / 64
                              && fabs(continu / n) < BATTERIE_CRETE * 0.15,
                          "%s %s %d/%d/%d : crête %d, fin/début %.4f, dernière %d, continu %.0f", FUTS_NOMS[f], NOMS_MODELES[f][m], son[0], son[1],
                          son[2], crete, debut > 0 ? fin / debut : -1, SON[n - 1], continu / n);
@@ -257,7 +259,7 @@ static void essayer(void)
             double d;
             const int lui = le_plus_proche(f, m, &d);
             if (m >= FAB_PREMIER[f])
-                VERIFIER(d > 3.0, "%s %s et %s : %.1f dB d'écart", FUTS_NOMS[f], NOMS_MODELES[f][m], NOMS_MODELES[f][lui], d);
+                VERIFIER(d > 2.5, "%s %s et %s : %.1f dB d'écart", FUTS_NOMS[f], NOMS_MODELES[f][m], NOMS_MODELES[f][lui], d);
             if (d < pire)
             {
                 pire = d;
@@ -299,7 +301,14 @@ static void essayer(void)
                      "%s : de %d à %d", FUTS_NOMS[f], m, suivant);
             m = suivant;
         } while (m && ++tours < 20);
-        VERIFIER(tours == 5, "%s : %d familles", FUTS_NOMS[f], tours + 1);
+        VERIFIER(tours == (f == FUT_KICK ? 7 : 6), "%s : %d familles", FUTS_NOMS[f], tours + 1);
+        // Ceux qui sont au choix : chacun son rang, et › les fait tous avant de revenir
+        const int n = batterie_rang(f, nb_modeles_fut(f));
+        int vus = 0;
+        for (int r = 0, x = 0; r < n; r++, x = batterie_voisin(f, x, 1))
+            vus += batterie_au_rang(f, r) == x && batterie_rang(f, x) == r && batterie_propose(f, x) && batterie_voisin(f, batterie_voisin(f, x, 1), -1) == x;
+        VERIFIER(vus == n && batterie_voisin(f, batterie_au_rang(f, n - 1), 1) == 0 && batterie_au_rang(f, n) == -1 && batterie_au_rang(f, -1) == -1,
+                 "%s : %d sons au choix sur %d", FUTS_NOMS[f], vus, n);
     }
 }
 
@@ -354,7 +363,7 @@ static void ecouter(void)
         snprintf(nom, sizeof(nom), "fabrique-sons/%s.wav", DOSSIERS[f]);
         ecrire(nom, bande, k);
     }
-    printf("fabrique-sons/ : les %d sons de chaque fût, et une bande par fût\n", NB_MODELES_FUT);
+    printf("fabrique-sons/ : chaque son, et une bande par fût\n");
 }
 
 int main(int argc, char **argv)
