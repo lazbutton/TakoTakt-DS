@@ -1,6 +1,6 @@
 # TakoTakt Atelier : consignes pour les sessions Claude
 
-L'app Mac de TakoTakt DS : elle ouvre les projets de la DS et pousse leurs sons plus loin. Un moteur en C++ sur Core Audio, une interface en TypeScript et Svelte dans Electron, deux processus. Le pourquoi : `mac/TECHNOS.md`. Le plan et la fiche de chaque session : `mac/PLAN.md` ; pour la nouvelle interface (S60 et après), `mac/PLAN-INTERFACE.md` ; pour la batterie (S300 et après), `mac/PLAN-BATTERIE.md` ; pour la nouvelle fenêtre du Mac (S600 et après), `mac/PLAN-MAC.md` ; pour l'iPhone et l'iPad (S400 et après), `mac/PLAN-IPHONE.md`. Ces règles s'ajoutent à celles du `CLAUDE.md` de la racine.
+L'app Mac de TakoTakt DS : elle ouvre les projets de la DS et pousse leurs sons plus loin. Un moteur en C++ sur Core Audio, une interface en TypeScript et Svelte dans Electron, deux processus. Le pourquoi : `mac/TECHNOS.md`. Le plan et la fiche de chaque session : `mac/PLAN.md` ; pour la nouvelle interface (S60 et après), `mac/PLAN-INTERFACE.md` ; pour la batterie (S300 et après), `mac/PLAN-BATTERIE.md` ; pour la nouvelle fenêtre du Mac (S600 et après), `mac/PLAN-MAC.md` ; pour l'iPhone et l'iPad (S400 et après), `mac/PLAN-IPHONE.md` ; pour les conditions par pas, un morceau plus grand et les prises (S720 et après), `mac/PLAN-PAS-ET-PRISES.md`. Ces règles s'ajoutent à celles du `CLAUDE.md` de la racine.
 
 ## Ta fiche
 
