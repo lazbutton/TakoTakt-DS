@@ -180,7 +180,9 @@ describe('la copie de la batterie', () => {
     let p = faire(projetPlein(), { op: 'retirer_piste', tranche: 2 });
     for (let i = 0; i < 400; i++) {
       const o = operationAuHasard(h, p);
-      if (!o.op.endsWith('_piste')) p = faire(p, o);
+      // D'un autre type, la batterie quitterait sa tranche.
+      const sEnVa = o.op === 'changer_sorte' && o.tranche === BATTERIE;
+      if (!o.op.endsWith('_piste') && !sEnVa) p = faire(p, o);
     }
     p = faire(p, regler(a(BATTERIE, 0, 'suiveur.source'), 5));
     // Le hasard n'en laisse pas toujours un : un réglage de plus au registre change son tirage.

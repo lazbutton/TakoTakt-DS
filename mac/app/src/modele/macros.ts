@@ -9,6 +9,7 @@
 // La même règle fait les sons d'usine : poser_les_huit, dans moteur/src/outils/huit.cpp. Une ligne changée ici se reporte
 // là ; un essai compare les deux sur les 57 sons de la DS.
 import { reglage, reglageNomme, versNorme, type IdReglage } from '../gen/registre';
+import { ouvertureDe, type Ouverture } from './filtres';
 import { lesHuit } from './huit';
 import { appliquer, ErreurOperation, placeDeFil, type Operation } from './operations';
 import { aUnKit, connueDeLaDs, lesPistes, sorteDe, viseSurLaPiste } from './pistes';
@@ -146,7 +147,7 @@ function regarder(p: Projet, tranche: number, piste: Piste): Vu {
   };
 }
 
-const [CARRE, SINUS, BRUIT, FORMANT, METAL] = [1, 3, 4, 6, 2];
+const [CARRE, SINUS, BRUIT, METAL] = [1, 3, 4, 2];
 /** Les passe-bas : Bas 12, Bas 24, DS bas. */
 const PASSE_BAS: readonly number[] = [0, 1, 7];
 /** Les passe-haut : Haut, DS haut. */
@@ -225,8 +226,10 @@ function aDeuxCotes(v: Vu, jusque: number): boolean {
 // Les huit places. Pour chacune, le premier chemin qui convient (null : il ne convient pas).
 type Chemin = (v: Vu) => Molette | null;
 
-/** Le filtre qui a une coupure (le Formant n'en a pas) ; null : aucun ne joue. */
-const quiCoupe = (v: Vu): Filtre | null => FILTRES.find((f) => v.vit(f) && v.de(`${f}.type`) !== FORMANT) ?? null;
+/** Ce qui ouvre ce filtre : sa coupure, ou la voyelle d'un Formant, la bouche d'un AOU. */
+const ouverture = (v: Vu, f: Filtre): Ouverture => ouvertureDe(v.de(`${f}.type`));
+/** Le filtre qui a une coupure ; null : aucun ne joue. */
+const quiCoupe = (v: Vu): Filtre | null => FILTRES.find((f) => v.vit(f) && ouverture(v, f) === 'coupure') ?? null;
 const unFiltre = (v: Vu): Filtre | null => quiCoupe(v) ?? FILTRES.find((f) => v.vit(f)) ?? null;
 const grandOuvert = (v: Vu, f: Filtre): boolean =>
   PASSE_BAS.includes(v.de(`${f}.type`)) && v.de(`${f}.coupure`) >= GRAND_OUVERT;
@@ -236,10 +239,10 @@ const coupure: Chemin = (v) => {
   if (f === null) return null;
   return grandOuvert(v, f) ? molette(A_FOND, [[`${f}.coupure`, 60]]) : molette(AU_MILIEU, [[`${f}.coupure`, 50]]);
 };
-/** Un Formant seul : sa voyelle est sa coupure. */
+/** Un Formant ou un AOU seul : sa voyelle est sa coupure. */
 const voyelle: Chemin = (v) => {
   const f = unFiltre(v);
-  return f && molette(AU_MILIEU, [[`${f}.voyelle`, 60]]);
+  return f && molette(AU_MILIEU, [[`${f}.${ouverture(v, f)}`, 60]]);
 };
 /** Aucun filtre : le premier s'allume, muet, et la molette le fait entendre en le fermant. */
 const unFiltreDePlus: Chemin = () =>
@@ -743,7 +746,7 @@ export function ciblesUsuelles(p: Projet, tranche: number): readonly string[] {
   if (piste === undefined) return [];
   const v = regarder(p, tranche, piste);
   const duFiltre = (['filtre1', 'filtre2'] as const).flatMap((f) =>
-    v.vit(f) ? [v.de(`${f}.type`) === FORMANT ? `${f}.voyelle` : `${f}.coupure`, `${f}.reso`, `${f}.env`] : [],
+    v.vit(f) ? [`${f}.${ouverture(v, f)}`, `${f}.reso`, `${f}.env`] : [],
   );
   const effets = piste.effets.flatMap((e, rang) => {
     const id = agit(e) && Object.hasOwn(DOSES, e.sorte) ? DOSES[e.sorte] : undefined;

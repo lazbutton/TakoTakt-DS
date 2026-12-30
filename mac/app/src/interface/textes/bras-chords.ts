@@ -7,7 +7,7 @@ export const CHORDS = {
   tonique: 'Key',
   gamme: 'Scale',
   /** Les gammes, au rang de « morceau.mode ». */
-  gammes: ['MAJOR', 'MINOR', 'DORIAN', 'PHRYG', 'LYDIAN', 'MIXO', 'HARMIN'],
+  gammes: ['MAJOR', 'MINOR', 'DORIAN', 'PHRYG', 'LYDIAN', 'MIXO', 'HARMIN', 'PHRDOM'],
   gauche: 'MOVE LEFT',
   droite: 'MOVE RIGHT',
   oter: 'REMOVE',

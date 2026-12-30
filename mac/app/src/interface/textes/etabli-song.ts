@@ -67,5 +67,5 @@ export const ETABLI_SONG = {
     perdu: 'Folder is gone',
   },
   /** Les modes, en trois lettres, sur une pochette. */
-  modes: ['MAJ', 'MIN', 'DOR', 'PHR', 'LYD', 'MIX', 'HAR'],
+  modes: ['MAJ', 'MIN', 'DOR', 'PHR', 'LYD', 'MIX', 'HAR', 'DOM'],
 } as const;

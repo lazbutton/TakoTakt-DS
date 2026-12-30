@@ -5,6 +5,7 @@ import {
   courbe,
   enDb,
   formant,
+  formantDeLaBouche,
   frequenceDe,
   reponse,
   reponseDe,
@@ -18,6 +19,7 @@ const filtre = (f: Partial<Filtre> = {}): Filtre => ({
   coupure: 1000,
   reso: 0,
   voyelle: 0,
+  bouche: 0,
   melange: 100,
   ...f,
 });
@@ -48,6 +50,19 @@ describe('les types', () => {
     expect(formant(100, 0).hz).toBeCloseTo(300, 6);
     expect(frequenceDe(filtre({ type: TYPE.formant, voyelle: 25, coupure: 9000 }))).toBeCloseTo(400, 6);
     expect(frequenceDe(filtre({ coupure: 9000 }))).toBe(9000);
+  });
+
+  it('AOU ouvre la bouche : OU, O, A, sans jamais passer par É ni I', () => {
+    expect([0, 50, 100].map((b) => Math.round(formantDeLaBouche(b, 1).hz))).toEqual([760, 820, 1250]);
+    const pas = Array.from({ length: 101 }, (_, b) => b);
+    for (const i of [0, 1, 2]) {
+      const hz = pas.map((b) => formantDeLaBouche(b, i).hz);
+      expect(hz).toEqual([...hz].sort((a, b) => a - b));
+    }
+    expect(frequenceDe(filtre({ type: TYPE.aou, bouche: 100, voyelle: 50, coupure: 9000 }))).toBeCloseTo(730, 6);
+    expect(db({ type: TYPE.aou, bouche: 100, reso: 60 }, 1250)).toBeGreaterThan(
+      db({ type: TYPE.aou, bouche: 0, reso: 60 }, 1250) + 6,
+    );
   });
 });
 

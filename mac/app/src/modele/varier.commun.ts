@@ -1,6 +1,7 @@
 // Ce que Varier et Croiser ont en commun : poser une valeur comme le fichier d'un son l'attend, et savoir ce qui
 // s'entend dans un son (un module éteint, ou à zéro, garde des réglages qui ne disent rien de lui).
 import { borner, deNorme, reglage, reglageNomme, versNorme, type IdReglage, type Reglage } from '../gen/registre';
+import { ouvertureDe, OUVERTURES } from './filtres';
 import { estDeLaDs } from './futs/ds';
 import { valeurParmi, type Effet, type Fil, type Json, type Reglages } from './projet';
 import type { FichierSon } from './sons';
@@ -98,7 +99,7 @@ export function sansEffet(v: Reglages, r: Reglage): boolean {
       if (r.court === 'quantite') return de('torsion') === 0;
       return (r.court === 'ecart' || r.court === 'stereo') && de('unisson') === 1;
     case 'filtre':
-      return r.court === 'voyelle' ? de('type') !== 6 : r.court === 'coupure' && de('type') === 6;
+      return OUVERTURES.some((o) => o === r.court) && r.court !== ouvertureDe(de('type'));
     case 'melange':
       if (r.court === 'fm') return de('mode') !== 2;
       if (r.court === 'bruit_sorte') return de('bruit') === 0 && !OSCILLATEURS.some(enBruit);
@@ -107,7 +108,7 @@ export function sansEffet(v: Reglages, r: Reglage): boolean {
       if (r.court === 'bruit_frequence') return de('bruit') === 0 || de('bruit_sorte') !== 2;
       return r.court === 'sub_onde' && de('sub') === 0;
     case 'lfo':
-      if (r.court === 'vitesse') return de('synchro') !== 0;
+      if (r.court === 'vitesse' || r.court === 'rapide') return de('synchro') !== 0;
       if (r.court === 'division') return de('synchro') === 0;
       return (r.court === 'montee' || r.court === 'lissage') && de(r.court) === 0;
     default:

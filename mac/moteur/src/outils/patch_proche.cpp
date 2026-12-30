@@ -63,7 +63,7 @@ constexpr std::uint8_t SOURCES_LFO[4] = {src::lfo1, src::lfo2, src::lfo3, src::l
 constexpr std::uint8_t ENVS[3] = {reg::code_module::env_ampli, reg::code_module::env_filtre, reg::code_module::env_mod};
 
 enum : int { SCIE, CARRE, TRIANGLE, SINUS, BRUIT, TABLE };              // osc.onde
-enum { LP_12, LP_24, HAUT, BANDE, CREUX, PEIGNE, FORMANT, DS_BAS, DS_BANDE, DS_HAUT };      // filtre.type
+enum { LP_12, LP_24, HAUT, BANDE, CREUX, PEIGNE, FORMANT, DS_BAS, DS_BANDE, DS_HAUT, AOU };     // filtre.type
 constexpr int TORSION_LARGEUR = 5;                                      // osc.torsion
 constexpr double RIEN = 1e-9;                                           // une molette au repos, aux arrondis près
 constexpr double FORCE_MOYENNE = 100.0 / 127;                           // la vélocité d'un pas neuf
@@ -174,7 +174,7 @@ int sorte_du_filtre(int type) {
     switch (type) {
         case LP_24: return 3;
         case HAUT: case DS_HAUT: return 2;
-        case BANDE: case FORMANT: case DS_BANDE: return 1;
+        case BANDE: case FORMANT: case AOU: case DS_BANDE: return 1;
         case CREUX: return 4;
         default: return 0;
     }
@@ -241,7 +241,9 @@ void du_mouvement(const Vue& v, int l, double* t) {
     const int forme = v.choix(de(m, id::lfo1_forme));
     t[LFO_FORME] = forme == HASARD && v[de(m, id::lfo1_lissage)] > 0 ? DERIVE : forme == ESCALIER ? HASARD : forme == DESSINE ? SINUS_LFO : forme;
     const bool cale = v[de(m, id::lfo1_synchro)] >= 0.5;
-    const double hertz = cale ? 2 / TEMPS[std::clamp(v.choix(de(m, id::lfo1_division)), 0, 15)] : v[de(m, id::lfo1_vitesse)];      // à 120
+    // Un LFO rapide dépasse la console : elle tourne au plus vite, à 20 Hz.
+    const double fois = v[de(m, id::lfo1_rapide)] >= 0.5 ? 16 : 1;
+    const double hertz = cale ? 2 / TEMPS[std::clamp(v.choix(de(m, id::lfo1_division)), 0, 15)] : std::min(20.0, v[de(m, id::lfo1_vitesse)] * fois);      // à 120
     t[LFO_VITESSE] = std::log2(hertz / 0.05) / std::log2(400.0);
     t[LFO_CALE] = cale ? 1 : 0;
     t[LFO_DEPART] = v.choix(de(m, id::lfo1_depart)) != 0 ? 1 : 0;
@@ -300,7 +302,7 @@ Traits traits(const Vue& v, bool sample) {
     const auto actif = [&](std::uint8_t f) { return v[de(f, id::filtre1_actif)] >= 0.5; };
     const auto ordinaire = [&](std::uint8_t f) {
         const int type = v.choix(de(f, id::filtre1_type));
-        return actif(f) && type != PEIGNE && type != FORMANT;
+        return actif(f) && type != PEIGNE && type != FORMANT && type != AOU;
     };
     constexpr std::uint8_t F1 = reg::code_module::filtre1, F2 = reg::code_module::filtre2;
     const std::uint8_t f = !ordinaire(F1) && ordinaire(F2) ? F2 : F1;

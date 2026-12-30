@@ -64,6 +64,7 @@ export function filtreDe(n: 1 | 2): Filtre {
     coupure: lire(id('coupure')),
     reso: lire(id('reso')),
     voyelle: lire(id('voyelle')),
+    bouche: lire(id('bouche')),
     melange: lire(id('melange')),
   };
 }

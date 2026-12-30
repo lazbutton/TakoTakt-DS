@@ -70,6 +70,7 @@ export const SOURCE = {
       'DS low-pass',
       'DS band-pass',
       'DS high-pass',
+      'a mouth: a, o, u',
     ],
     coupe: 'off',
     eteint: (n: number) => `Filter ${n} is off`,

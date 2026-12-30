@@ -101,6 +101,7 @@ export const BORNES_DU_SON: Regles = {
   'filtre.velocite': { ecart: 0.3, haut: 80 },
   'filtre.saturation': { ecart: 0.35, haut: 60 },
   'filtre.voyelle': { ecart: 0.5 },
+  'filtre.bouche': { ecart: 0.5 },
   'filtre2.melange': { ecart: 0.3, haut: 80 },
   'filtre.type': { chance: 0.25, voisins: { 0: [7, 1], 1: [0, 7], 2: [9], 3: [8], 7: [0], 8: [3], 9: [2] } },
   // L'enveloppe de l'ampli garde au son son caractère : percuté, il le reste (bornesDAttaque) ; tenu aussi.

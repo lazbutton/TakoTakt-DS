@@ -6,6 +6,7 @@ import { GRILLE, reglage } from '../../src/gen/registre';
 import {
   aimanter,
   ajouterPoint,
+  allureDe,
   chemin,
   colonnesDe,
   courberFil,
@@ -138,18 +139,27 @@ describe('un LFO', () => {
     expect(ordreDesFormes(n + 2)).toHaveLength(n + 2);
   });
 
-  const t: TempsLfo = { synchro: true, division: 3, vitesse: 2, depart: 2, phase: 0, tempo: 120 };
+  const t: TempsLfo = { synchro: true, division: 3, vitesse: 2, rapide: false, depart: 2, phase: 0, tempo: 120 };
 
   it('une division par rang du registre ; une mesure à 120 dure deux secondes', () => {
     expect(CYCLES).toHaveLength(reglage('lfo1.division').choix.length);
     expect(periodeMs(t)).toBe(2000);
     expect(periodeMs({ ...t, synchro: false, vitesse: 4 })).toBe(250);
+    // Rapide, seize fois plus ; calé, il n'y change rien.
+    expect(periodeMs({ ...t, synchro: false, vitesse: 4, rapide: true })).toBe(250 / 16);
+    expect(periodeMs({ ...t, rapide: true })).toBe(2000);
+    expect([t, { ...t, synchro: false }, { ...t, synchro: false, rapide: true }].map(allureDe)).toEqual([
+      'calee',
+      'libre',
+      'rapide',
+    ]);
   });
 
   it('sa place pendant la lecture : le pas du morceau ; rien quand il part d’une note', () => {
     expect(placeLecture(t, 33.4)).toBeCloseTo(1.4 / 16);
     expect(placeLecture({ ...t, phase: 90 }, 32)).toBeCloseTo(0.25);
     expect(placeLecture({ ...t, depart: 1 }, 32)).toBeNull();
+    expect(placeLecture({ ...t, depart: 3 }, 32)).toBeNull();
     expect(placeLecture({ ...t, synchro: false, depart: 0 }, 32)).toBeNull();
     // Libre en Hz mais reparti à la mesure : un quart de seconde fait un demi-cycle à 2 Hz.
     expect(placeLecture({ ...t, synchro: false }, 18)).toBeCloseTo(0.5);

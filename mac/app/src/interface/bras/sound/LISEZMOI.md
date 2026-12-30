@@ -30,6 +30,8 @@ L'iPhone debout règle un son par ses dessins : un doigt posé sur l'iris tourne
 - **La chaîne se touche** : choisir, retoucher ouvre la liste, tenir éteint, tirer emmène.
 - **Un lien ne s'ôte pas ici** : DEPTH ou AMOUNT à zéro le fait taire, sans claquement. TO passe d'un but à l'autre et rend la quantité si l'on revient.
 - **La chaîne** : huit places sur une rangée, chacune large comme un bras, l'effet en quatre lettres. Les noms viennent de `textes/bras-sound.ts`, dans l'ordre de la liste. Un plugin posé sur le Mac se montre et ne se touche pas.
+- **Un filtre qui parle** (Formant, AOU) n'a pas de coupure : la seconde case de FILTER est alors VOWEL ou MOUTH, et l'iris s'ouvre comme une bouche. Changer de type garde ce qui menait l'ouverture : un LFO ou une molette passe de la coupure à la bouche, et en revient (`garderLesFils`). Un pas qui verrouille la coupure, lui, ne suit pas : des hertz ne disent pas une bouche.
+- **SYNC a trois places** : Off, On, Fast (`lfo.rapide` : seize fois la vitesse, assez pour s'entendre). RATE dit toujours les hertz qu'on entend. START › Once : une seule passe par note.
 - **Un réglage de plus au registre** (portée « son ») doit être montré, ou entrer dans `LAISSES` avec sa raison : l'essai le réclame.
 
 Essais : `essais/unitaires/bras-sound.test.ts` (les lois), `essais/app/bras-sound.test.ts` (devant le vrai moteur ; ses photos dans `mac/build/bras-photos/`).

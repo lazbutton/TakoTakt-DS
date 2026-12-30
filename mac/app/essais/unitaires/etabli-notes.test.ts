@@ -54,7 +54,7 @@ describe('les lignes', () => {
       let p = regler(MORCEAU, MELODIE, 'motif.longueur', 1 + des.entier(64));
       p = regler(p, MELODIE, 'motif.division', des.entier(5));
       p = regler(p, 255, 'morceau.tonique', des.entier(12));
-      p = regler(p, 255, 'morceau.mode', des.entier(7));
+      p = regler(p, 255, 'morceau.mode', des.entier(8));
       const [de, combien] = [des.entier(90), 1 + des.entier(38)];
       const pas = Array.from({ length: 64 }, () => ({
         reglages: { 'pas.actif': des.entier(2), 'pas.note': de + des.entier(combien), 'pas.duree': 1 + des.entier(9) },

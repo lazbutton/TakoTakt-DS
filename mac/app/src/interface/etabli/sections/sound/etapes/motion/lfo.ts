@@ -2,7 +2,15 @@
 // il en est d'après le moteur. Sans écran ; essayé dans essais/unitaires/etabli-motion.test.ts.
 import { ecrire, reglage, type IdReglage } from '../../../../../../gen/registre';
 import { auMorceau, dessinDe, valeurDe, type Operation, type Projet } from '../../../../../../modele';
-import { CYCLES, FORME, ordreDesFormes, periodeMs, type TempsLfo } from '../../../../../ecrans/modulation/lois';
+import {
+  CYCLES,
+  FORME,
+  hertzLibres,
+  ordreDesFormes,
+  periodeMs,
+  type Allure,
+  type TempsLfo,
+} from '../../../../../ecrans/modulation/lois';
 import { plusLoin, type Lfo } from './liens';
 
 const lire = (p: Projet, tranche: number, id: IdReglage): number => valeurDe(p, { tranche, rang: 0, id });
@@ -25,6 +33,7 @@ export function tempsDe(p: Projet, tranche: number, lfo: Lfo): TempsLfo {
     synchro: lire(p, tranche, `${lfo}.synchro`) === 1,
     division: lire(p, tranche, `${lfo}.division`),
     vitesse: lire(p, tranche, `${lfo}.vitesse`),
+    rapide: lire(p, tranche, `${lfo}.rapide`) === 1,
     depart: lire(p, tranche, `${lfo}.depart`),
     phase: lire(p, tranche, `${lfo}.phase`),
     tempo: valeurDe(p, auMorceau('morceau.tempo')),
@@ -37,7 +46,7 @@ export const rangDeLaVitesse = (t: TempsLfo): number =>
   t.synchro && t.division < DIVISIONS ? t.division : procheDe((periodeMs(t) * t.tempo) / 60_000);
 /** Comment elle se lit quand le bateau n'a pas le mot : « 5.2 » (libre, en hertz), « 1/8 T » ; undefined : il l'a. */
 export function motDeLaVitesse(t: TempsLfo): { readonly hertz: string } | { readonly division: string } | undefined {
-  if (!t.synchro) return { hertz: ecrire(reglage('lfo1.vitesse'), t.vitesse).texte };
+  if (!t.synchro) return { hertz: ecrire(reglage('lfo1.vitesse'), hertzLibres(t)).texte };
   return t.division < DIVISIONS ? undefined : { division: reglage('lfo1.division').choix[t.division] ?? '' };
 }
 
@@ -47,17 +56,26 @@ export function changerDeDivision(p: Projet, tranche: number, lfo: Lfo, crans: n
   const vers = Math.min(Math.max(rangDeLaVitesse(t) + crans, 0), DIVISIONS - 1);
   return vers === t.division ? null : regler(tranche, `${lfo}.division`, vers);
 }
-/** RATE touchée : libre, elle se cale sur la division la plus proche ; calée, elle se libère à la même vitesse. */
-export function caler(p: Projet, tranche: number, lfo: Lfo): readonly Operation[] {
-  const t = tempsDe(p, tranche, lfo);
+/** Ce qui le mène à cette allure, d'où qu'il parte : calé, sur la division la plus proche ; libéré, à la même vitesse ;
+ * rapide, seize fois ce qu'il faisait. « depuis » : le projet d'où l'on part, quand le geste en a déjà fait un autre. */
+export function allerA(p: Projet, tranche: number, lfo: Lfo, allure: Allure, depuis = p): readonly Operation[] {
+  const t = tempsDe(depuis, tranche, lfo);
   const { min, max } = reglage('lfo1.vitesse');
-  return [
-    t.synchro
-      ? regler(tranche, `${lfo}.vitesse`, Math.min(Math.max(hertz(t), min), max))
-      : regler(tranche, `${lfo}.division`, rangDeLaVitesse(t)),
-    regler(tranche, `${lfo}.synchro`, t.synchro ? 0 : 1),
-  ];
+  const calee = allure === 'calee';
+  const vers = {
+    vitesse: t.synchro && !calee ? Math.min(Math.max(hertz(t), min), max) : t.vitesse,
+    division: calee && !t.synchro ? rangDeLaVitesse({ ...t, rapide: false }) : t.division,
+    synchro: calee ? 1 : 0,
+    rapide: allure === 'rapide' ? 1 : 0,
+  } as const;
+  return (['vitesse', 'division', 'synchro', 'rapide'] as const).flatMap((nom) => {
+    const id = `${lfo}.${nom}` as const;
+    return lire(p, tranche, id) === vers[nom] ? [] : [regler(tranche, id, vers[nom])];
+  });
 }
+/** RATE touchée : libre, elle se cale ; calée, elle se libère. */
+export const caler = (p: Projet, tranche: number, lfo: Lfo): readonly Operation[] =>
+  allerA(p, tranche, lfo, tempsDe(p, tranche, lfo).synchro ? 'libre' : 'calee');
 
 // --- Sa forme ---------------------------------------------------------------------------------------
 

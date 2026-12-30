@@ -73,27 +73,27 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 
 ## Le son
 
-| L'ancienne                                                      | La nouvelle                                               |
-| --------------------------------------------------------------- | --------------------------------------------------------- |
-| les huit molettes                                               | COMPO, à droite ; SOUND, KIT et HIT                       |
-| choisir un son, chercher, par famille, les siens                | la banque ; ‹ et › autour du nom                          |
-| Vary, Keep, tel quel ou poussé                                  | la banque : VARY, KEEP IN YOUR SOUNDS, ORIGINAL et PUSHED |
-| la carte des sons, croiser                                      | la banque : le ciel, BLEND avec le son d'avant            |
-| trois oscillateurs, leurs tables, leur niveau                   | SOUND, OSC 1 à 3                                          |
-| la phase, la largeur de l'unisson                               | **ajouté** : OSC 1 à 3, WIDTH et PHASE                    |
-| le sub, le bruit, la FM, le jeu, la glisse                      | SOUND, OSC, BODY                                          |
-| l'onde et l'octave du sub, le grain du bruit                    | **ajouté** : BODY                                         |
-| deux filtres                                                    | SOUND, FILTER 1 et 2                                      |
-| la part d'un filtre, sa voyelle, l'un après l'autre ou de front | **ajouté** : FILTER, MIX, VOWEL ; ROUTING sur le second   |
-| trois enveloppes                                                | SOUND, ENV                                                |
-| la courbe de l'attaque ; la tenue et la boucle de la troisième  | **ajouté** : ENV                                          |
-| quatre LFO, leur but, leur dose                                 | SOUND, LFO ; MOVED BY                                     |
-| la phase d'un LFO                                               | manque, faute de place : START dit déjà d'où il part      |
-| l'enveloppe, le kick, la force d'une note mènent un réglage     | SOUND, MOVED BY                                           |
-| les vingt-cinq effets, tous leurs réglages                      | SOUND, +                                                  |
-| ranger, éteindre, changer, ôter un effet                        | SOUND                                                     |
-| un plugin, son synthé, sa fenêtre                               | SOUND, PLUG-INS, USE A PLUG-IN SYNTH                      |
-| comparer avec le son d'avant                                    | SOUND, HOLD TO COMPARE                                    |
+| L'ancienne                                                      | La nouvelle                                                                    |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| les huit molettes                                               | COMPO, à droite ; SOUND, KIT et HIT                                            |
+| choisir un son, chercher, par famille, les siens                | la banque ; ‹ et › autour du nom                                               |
+| Vary, Keep, tel quel ou poussé                                  | la banque : VARY, KEEP IN YOUR SOUNDS, ORIGINAL et PUSHED                      |
+| la carte des sons, croiser                                      | la banque : le ciel, BLEND avec le son d'avant                                 |
+| trois oscillateurs, leurs tables, leur niveau                   | SOUND, OSC 1 à 3                                                               |
+| la phase, la largeur de l'unisson                               | **ajouté** : OSC 1 à 3, WIDTH et PHASE                                         |
+| le sub, le bruit, la FM, le jeu, la glisse                      | SOUND, OSC, BODY                                                               |
+| l'onde et l'octave du sub, le grain du bruit                    | **ajouté** : BODY                                                              |
+| deux filtres                                                    | SOUND, FILTER 1 et 2                                                           |
+| la part d'un filtre, sa voyelle, l'un après l'autre ou de front | **ajouté** : FILTER, MIX, VOWEL (à la place de CUTOFF) ; ROUTING sur le second |
+| trois enveloppes                                                | SOUND, ENV                                                                     |
+| la courbe de l'attaque ; la tenue et la boucle de la troisième  | **ajouté** : ENV                                                               |
+| quatre LFO, leur but, leur dose                                 | SOUND, LFO ; MOVED BY                                                          |
+| la phase d'un LFO                                               | manque, faute de place : START dit déjà d'où il part                           |
+| l'enveloppe, le kick, la force d'une note mènent un réglage     | SOUND, MOVED BY                                                                |
+| les vingt-cinq effets, tous leurs réglages                      | SOUND, +                                                                       |
+| ranger, éteindre, changer, ôter un effet                        | SOUND                                                                          |
+| un plugin, son synthé, sa fenêtre                               | SOUND, PLUG-INS, USE A PLUG-IN SYNTH                                           |
+| comparer avec le son d'avant                                    | SOUND, HOLD TO COMPARE                                                         |
 
 ## Un kit
 

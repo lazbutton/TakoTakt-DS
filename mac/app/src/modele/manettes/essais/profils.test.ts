@@ -187,12 +187,17 @@ describe('L’écran du MiniLab', () => {
 });
 
 describe('La gamme', () => {
-  it('ses sept modes sont ceux de la DS', () => {
+  it('ses sept premiers modes sont ceux de la DS ; le huitième, le phrygien dominant, a les notes de son mineur harmonique', () => {
     const c = readFileSync(join(MAC, '..', 'source', 'coeur', 'accords.c'), 'utf8');
     const bloc = /GAMMES\[NB_MODES\]\[7\] =\s*\{([\s\S]*?)\n\};/.exec(c)?.[1] ?? '';
-    expect([...bloc.matchAll(/\{([^}]*)\}/g)].map((m) => (m[1] ?? '').split(',').map(Number))).toEqual(GAMMES);
+    expect([...bloc.matchAll(/\{([^}]*)\}/g)].map((m) => (m[1] ?? '').split(',').map(Number))).toEqual(
+      GAMMES.slice(0, 7),
+    );
+    const depuisLaQuarte = (GAMMES[6] ?? []).map((d) => (d + 5) % 12);
+    expect(GAMMES).toHaveLength(8);
+    expect([...depuisLaQuarte].sort((a, b) => a - b)).toEqual(GAMMES[7]);
   });
-  it('un pad ne sort jamais de la gamme ni des 128 notes, dans les sept modes et les douze toniques', () => {
+  it('un pad ne sort jamais de la gamme ni des 128 notes, dans les huit modes et les douze toniques', () => {
     for (const gamme of GAMMES) {
       for (let tonique = 0; tonique < 12; tonique++) {
         for (let octave = -1; octave <= 1; octave++) {

@@ -10,6 +10,7 @@
 import { reglage, versNorme, deNorme, borner, type IdReglage, type Reglage } from '../gen/registre';
 import { onde } from '../interface/ecrans/son/ondes';
 import { dessinDe, lireCible, valeurParmi, type Fil, type IdLfo, type Reglages } from './projet';
+import { ouvertureDe } from './filtres';
 import type { FichierSon } from './sons';
 import { agit, FILTRES, lire, OSCILLATEURS, poser, telQuel, type Pose } from './varier.commun';
 
@@ -72,11 +73,14 @@ const hasard = (n: number): number => 2 * (((n + 1) * 0.6180339887) % 1) - 1;
 /** Un LFO ; « depuis » : l'heure où la note commence. */
 function lfo(s: FichierSon, id: IdLfo, depuis: number): Fonction {
   const v = s.son.reglages;
-  const l = (court: 'forme' | 'vitesse' | 'synchro' | 'division' | 'depart' | 'phase' | 'montee'): number =>
+  const l = (court: 'forme' | 'vitesse' | 'synchro' | 'division' | 'depart' | 'phase' | 'montee' | 'rapide'): number =>
     lire(v, `${id}.${court}`);
-  const hz = l('synchro') !== 0 ? TEMPO / 60 / (CYCLES[l('division')] ?? 4) : l('vitesse');
+  const hz =
+    l('synchro') !== 0 ? TEMPO / 60 / (CYCLES[l('division')] ?? 4) : l('vitesse') * (l('rapide') !== 0 ? 16 : 1);
   const [forme, phase, montee] = [l('forme'), l('phase') / 360, l('montee') / 1000];
-  const depart = l('depart') === 1 ? 0 : depuis;
+  // À la note, ou une seule fois : il part d'elle.
+  const uneFois = l('depart') === 3;
+  const depart = l('depart') === 1 || uneFois ? 0 : depuis;
   const dessin = dessinDe(s.son, id);
   const lu = (p: number): number => {
     const i = dessin.findLastIndex((x) => x[0] <= p);
@@ -108,7 +112,8 @@ function lfo(s: FichierSon, id: IdLfo, depuis: number): Fonction {
         return Math.sin(2 * Math.PI * p);
     }
   };
-  return (t) => valeur((depart + t) * hz + phase) * (montee > 0 ? Math.min(1, t / montee) : 1);
+  const tours = (t: number): number => (uneFois ? Math.min((depart + t) * hz, 1 - 1e-9) : (depart + t) * hz);
+  return (t) => valeur(tours(t) + phase) * (montee > 0 ? Math.min(1, t / montee) : 1);
 }
 
 interface NoteJouee {
@@ -264,28 +269,18 @@ const ACCORDES = 8;
 
 // ---- Les filtres : deux intégrateurs trapézoïdaux, comme ceux du moteur et de la console.
 
-const VOYELLES: readonly (readonly [readonly number[], readonly number[]])[] = [
-  [
-    [730, 1250, 2550],
-    [0, -5, -12],
-  ],
-  [
-    [400, 2050, 2700],
-    [0, -12, -14],
-  ],
-  [
-    [280, 2250, 3000],
-    [0, -16, -14],
-  ],
-  [
-    [420, 820, 2500],
-    [0, -9, -20],
-  ],
-  [
-    [300, 760, 2300],
-    [0, -14, -24],
-  ],
-];
+/** Les trois formants d'une voyelle : leurs fréquences, leurs niveaux. */
+type Voyelle = readonly [hz: readonly number[], db: readonly number[]];
+const A: Voyelle = [[730, 1250, 2550], [0, -5, -12]]; // prettier-ignore
+const E: Voyelle = [[400, 2050, 2700], [0, -12, -14]]; // prettier-ignore
+const I: Voyelle = [[280, 2250, 3000], [0, -16, -14]]; // prettier-ignore
+const O: Voyelle = [[420, 820, 2500], [0, -9, -20]]; // prettier-ignore
+const OU: Voyelle = [[300, 760, 2300], [0, -14, -24]]; // prettier-ignore
+/** Le chemin d'un Formant ; celui d'un AOU, une bouche qui s'ouvre. */
+const [VOYELLES, BOUCHES] = [[A, E, I, O, OU], [OU, O, A]]; // prettier-ignore
+const [FORMANT, AOU] = [6, 10];
+/** Les types de la DS, 7 à 9 : un AOU, 10, n'en est pas. */
+const estDs = (type: number): boolean => type >= 7 && type <= 9;
 
 /** Un étage : sa mémoire, ses coefficients, ce qu'il prend du haut, de la bande et du bas. */
 class Etage {
@@ -365,7 +360,7 @@ class Filtre {
     this.souffler = souffler;
   }
   /**
-   * f : la coupure une fois déplacée (le formant : de combien elle l'est). r, s : résonance et saturation, de 0 à 1.
+   * f : la coupure une fois déplacée (un filtre qui parle : de combien elle l'est). r, s : résonance et saturation, de 0 à 1.
    * bruit : le niveau du bruit qui entre. Dans le moteur il monte jusqu'à 96 kHz, et une saturation qui commence le
    * prend en entier (elle s'en garde au-dessus de 36 kHz dès 5 %) : il s'y écrase bien plus qu'il ne s'entend. Zéro s'il
    * y en a peu : c'est alors l'onde qui décide de ce que fait la courbe. Celui de la DS n'a rien au-dessus de 16 kHz.
@@ -375,7 +370,7 @@ class Filtre {
     this.souffle = this.bruite && !bruitDeLaDs ? bruit * Math.sqrt(0.9 + 1.6 * (1 - Math.min(1, s / 0.05)) ** 2) : 0;
     const { a, b, c } = this;
     const { type } = this;
-    if (type >= 7) {
+    if (estDs(type)) {
       const k = 2 - (2 - 5243 / 65536) * r;
       a.regler(f, k, type === 9 ? 1 : 0, type === 8 ? 1 : 0, type === 7 ? 1 : 0);
       this.pousse = s > 0 ? 1 + 15 * s : 0;
@@ -402,11 +397,12 @@ class Filtre {
       this.retour = Math.min(0.5 + 0.54 * r, 0.99);
       this.retard = entre(Math.round(FE / f), 1, 4095);
       this.rendu *= Math.sqrt(1 - Math.min(this.retour, 0.9) ** 2);
-    } else if (type === 6) {
+    } else if (type === FORMANT || type === AOU) {
       const finesse = 2.5 * 12 ** r;
-      const place = (entre(voyelle, 0, 100) * 4) / 100;
-      const i = Math.min(Math.floor(place), 3);
-      const [de, vers] = [VOYELLES[i], VOYELLES[i + 1]];
+      const chemin = type === AOU ? BOUCHES : VOYELLES;
+      const place = (entre(voyelle, 0, 100) * (chemin.length - 1)) / 100;
+      const i = Math.min(Math.floor(place), chemin.length - 2);
+      const [de, vers] = [chemin[i], chemin[i + 1]];
       if (de === undefined || vers === undefined) return;
       [a, b, c].forEach((e, n) => {
         const hz = at(de[0], n) * (at(vers[0], n) / at(de[0], n)) ** (place - i);
@@ -426,7 +422,7 @@ class Filtre {
   }
   passer(x: number): number {
     const { a, b, c } = this;
-    if (this.type >= 7) {
+    if (estDs(this.type)) {
       if (this.pousse === 0) return a.passer(x);
       const u = this.souffle > 0 ? this.souffle * this.souffler() : 0;
       const z = this.pousse * (x + u);
@@ -601,7 +597,7 @@ function jouer(s: FichierSon, n: NoteJouee): Jouee {
   // leur gain vient après le premier filtre, s'il les filtre une à une (un type DS, en série).
   const nbVoix = lire(v, 'melange.unisson') === 1 ? lire(v, 'osc1.unisson') : 1;
   const ensemble = nbVoix > 1 ? unisson(nbVoix, lire(v, 'osc1.stereo') / 100) : null;
-  const parVoix = lire(v, 'filtre1.actif') !== 0 && lire(v, 'filtre1.type') >= 7 && lire(v, 'filtres.routage') === 0;
+  const parVoix = lire(v, 'filtre1.actif') !== 0 && estDs(lire(v, 'filtre1.type')) && lire(v, 'filtres.routage') === 0;
   const avant = ensemble !== null && !parVoix ? ensemble.gain : 1;
   const apres = ensemble !== null && parVoix ? ensemble.gain : 1;
 
@@ -633,8 +629,8 @@ function jouer(s: FichierSon, n: NoteJouee): Jouee {
   const souffler = bruiteur(0x1b56c4e9 ^ note);
   const filtres = FILTRES.filter((f) => lire(v, `${f}.actif`) !== 0).map((f) => ({
     f: new Filtre(lire(v, `${f}.type`), souffler),
-    formant: lire(v, `${f}.type`) === 6,
-    ds: lire(v, `${f}.type`) >= 7,
+    formant: ouvertureDe(lire(v, `${f}.type`)) !== 'coupure',
+    ds: estDs(lire(v, `${f}.type`)),
     haut: lire(v, `${f}.type`) === 2 || lire(v, `${f}.type`) === 9,
     coupure: lit(`${f}.coupure`),
     reso: lit(`${f}.reso`),
@@ -642,7 +638,8 @@ function jouer(s: FichierSon, n: NoteJouee): Jouee {
     suivi: lit(`${f}.suivi`),
     velocite: lit(`${f}.velocite`),
     saturation: lit(`${f}.saturation`),
-    voyelle: lit(`${f}.voyelle`),
+    // Ce que dit un filtre qui parle ; les autres ne la lisent pas.
+    voyelle: lit(`${f}.${lire(v, `${f}.type`) === AOU ? 'bouche' : 'voyelle'}`),
     melange: lit(`${f}.melange`),
     part: 1,
     gain: 1,

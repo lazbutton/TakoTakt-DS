@@ -1,5 +1,6 @@
-// TakoTakt Atelier : les quatre LFO d'une voix. Huit formes (dont le dessin à la main), en Hz ou calé sur
-// le tempo, un départ (libre, à la note, à la mesure), une montée, une phase, un lissage.
+// TakoTakt Atelier : les quatre LFO d'une voix. Huit formes (dont le dessin à la main), en Hz (seize fois plus
+// vite s'il le faut : il s'entend) ou calé sur le tempo, un départ (libre, à la note, à la mesure, une seule fois par
+// note), une montée, une phase, un lissage.
 //
 // Chaque voix a les siens, mais un LFO « libre » est le même pour toutes : sa phase se calcule de
 // l'heure du moteur (ou de la place dans le morceau), pas de l'instant où la voix est née. Calé pendant
@@ -17,12 +18,16 @@ namespace atelier::voix {
 namespace {
 
 enum Forme { TRIANGLE, CARRE, SCIE, HASARD, SINUS, DESCENTE, ESCALIER, DESSIN };
-enum Depart { LIBRE, NOTE, MESURE };
+enum Depart { LIBRE, NOTE, MESURE, UNE_FOIS };
+// Ceux que chaque note fait repartir.
+constexpr bool a_la_note(int depart) noexcept { return depart == NOTE || depart == UNE_FOIS; }
 
 constexpr double NOIRES_PAR_MESURE = 4;
 constexpr int MARCHES = 8;                  // celles de l'escalier
 constexpr std::int64_t AUCUNE = INT64_MIN;
 constexpr double RATTRAPAGE_S = 0.005;      // un saut qui n'est pas de sa forme se rattrape en 5 ms
+constexpr double RAPIDE = 16;               // ce que « Fast » multiplie : de 0,8 à 320 Hz
+constexpr double FIN = 1 - 1e-9;            // où s'arrête celui qui ne passe qu'une fois : au bout de son cycle, pas au suivant
 
 // Un cycle de chaque division, en noires (lfo.division) : droites, triolets, pointées.
 constexpr double CYCLES[] = {32, 16, 8, 4, 2, 1, 0.5, 0.25, 0.125, 4.0 / 3, 2.0 / 3, 1.0 / 3, 1.0 / 6, 1.5, 0.75, 0.375};
@@ -41,6 +46,7 @@ public:
         p_montee_ = port(reg::id::lfo1_montee);
         p_phase_ = port(reg::id::lfo1_phase);
         p_lissage_ = port(reg::id::lfo1_lissage);
+        p_rapide_ = port(reg::id::lfo1_rapide);
     }
 
     void preparer(const Contexte& ctx) override {
@@ -70,13 +76,19 @@ public:
         attendue_ = c.trame + static_cast<std::uint64_t>(n);
         // La première trame où sa valeur saute sans que sa forme l'ait voulu (n : aucune).
         int casse = n;
-        if (!neuve_ && (reprise_ || forme != forme_vue_ || dessin != dessin_vu_)) casse = 0;
+        const bool arrete = depart != depart_vu_ && (depart == UNE_FOIS || depart_vu_ == UNE_FOIS);
+        if (!neuve_ && (reprise_ || forme != forme_vue_ || dessin != dessin_vu_ || arrete)) casse = 0;
         forme_vue_ = forme;
+        depart_vu_ = depart;
         dessin_vu_ = dessin;
 
         double x[LOT_MAX];              // où il en est, en cycles, tours entiers compris
         std::int64_t mesure[LOT_MAX];   // la mesure qui l'a fait repartir (0 : aucune)
         placer(lot, depart, passees, x, mesure, casse);
+        if (depart == UNE_FOIS) {
+            for (int i = 0; i < n; i++) x[i] = std::min(x[i], FIN);
+            phase_ = std::min(phase_, 1.0);
+        }
         const double* phase = lot.r[p_phase_];
         for (int i = 0; i < n; i++) x[i] += phase[i] * (1.0 / 360);
         ici_ = x[n - 1] - std::floor(x[n - 1]);
@@ -95,7 +107,7 @@ private:
     void placer(const Lot& lot, int depart, double passees, double* x, std::int64_t* mesure, int& casse) noexcept [[clang::nonblocking]] {
         const Contexte& c = *lot.ctx;
         const int n = lot.n;
-        const bool repart = neuve_ || (reprise_ && depart == NOTE);
+        const bool repart = neuve_ || (reprise_ && a_la_note(depart));
         const double noires = c.tempo * inv_frequence_ * (1.0 / 60);        // par trame
         const double trame = static_cast<double>(c.trame);
         std::fill_n(mesure, n, std::int64_t{0});
@@ -103,7 +115,7 @@ private:
         if (lot.r[p_synchro_][0] >= 0.5) {
             const double cycle = CYCLES[std::clamp(static_cast<int>(lot.r[p_division_][0]), 0, static_cast<int>(std::size(CYCLES)) - 1)];
             const double pas = noires / cycle;
-            if (c.lecture && depart != NOTE) {
+            if (c.lecture && !a_la_note(depart)) {
                 // Calé : sa place est celle du morceau, relue à chaque lot.
                 const bool a_la_mesure = depart == MESURE && cycle <= NOIRES_PAR_MESURE;
                 double avant = phase_ + passees * pas;
@@ -124,7 +136,7 @@ private:
                 return;
             }
             // À l'arrêt, une horloge au même tempo ; à la note, il compte ses trames depuis elle.
-            if (repart) phase_ = depart == NOTE ? 0 : trame * pas;
+            if (repart) phase_ = a_la_note(depart) ? 0 : trame * pas;
             else phase_ += passees * pas;
             for (int i = 0; i < n; i++) x[i] = phase_ + i * pas;
             phase_ += n * pas;
@@ -132,12 +144,13 @@ private:
         }
 
         const double* vitesse = lot.r[p_vitesse_];
+        const double fois = lot.r[p_rapide_][0] >= 0.5 ? RAPIDE : 1;
         const bool a_la_mesure = depart == MESURE && c.lecture;
         if (repart) {
-            phase_ = depart == NOTE ? 0 : trame * inv_frequence_ * vitesse[0];
+            phase_ = a_la_note(depart) ? 0 : trame * inv_frequence_ * (vitesse[0] * fois);
             mesure_ = AUCUNE;
         } else {
-            phase_ += passees * inv_frequence_ * vitesse[0];
+            phase_ += passees * inv_frequence_ * (vitesse[0] * fois);
         }
         for (int i = 0; i < n; i++) {
             if (a_la_mesure) {
@@ -145,13 +158,13 @@ private:
                 if (static_cast<std::int64_t>(m) != mesure_) {
                     // Une autre mesure : il repart, d'autant de cycles qu'il en a faits depuis son début.
                     mesure_ = static_cast<std::int64_t>(m);
-                    phase_ = std::max(0.0, (ici - m * NOIRES_PAR_MESURE) * 60 / c.tempo * vitesse[i]);
+                    phase_ = std::max(0.0, (ici - m * NOIRES_PAR_MESURE) * 60 / c.tempo * (vitesse[i] * fois));
                     if (!neuve_ && casse == n) casse = i;
                 }
                 mesure[i] = mesure_;
             }
             x[i] = phase_;
-            phase_ += vitesse[i] * inv_frequence_;
+            phase_ += vitesse[i] * fois * inv_frequence_;
         }
     }
 
@@ -198,7 +211,7 @@ private:
     }
 
     void tirer(const Lot& lot, int depart, double tour, std::int64_t mesure) noexcept [[clang::nonblocking]] {
-        const std::uint64_t base = depart == NOTE ? graine_note_ : graine_de(lot.ctx->graine, 0x1F0u + static_cast<std::uint64_t>(lot.tranche));
+        const std::uint64_t base = a_la_note(depart) ? graine_note_ : graine_de(lot.ctx->graine, 0x1F0u + static_cast<std::uint64_t>(lot.tranche));
         tire_ = Hasard(graine_de(base, static_cast<std::uint64_t>(static_cast<std::int64_t>(tour)) * 4 + static_cast<std::uint64_t>(rang_),
                                  static_cast<std::uint64_t>(mesure))).signe();
         tour_ = tour;
@@ -274,7 +287,7 @@ private:
     }
 
     int rang_;
-    int p_forme_, p_vitesse_, p_synchro_, p_division_, p_depart_, p_montee_, p_phase_, p_lissage_;
+    int p_forme_, p_vitesse_, p_synchro_, p_division_, p_depart_, p_montee_, p_phase_, p_lissage_, p_rapide_;
     double inv_frequence_ = 1.0 / 48000;
     int rattrapage_ = 240;
     bool neuve_ = true, reprise_ = false;
@@ -282,7 +295,7 @@ private:
     std::uint64_t attendue_ = 0;            // la trame du lot qui devrait suivre
     double phase_ = 0;                      // en cycles, tours entiers compris
     std::int64_t mesure_ = AUCUNE;               // celle où il est reparti (départ à la mesure, en Hz)
-    int forme_vue_ = SINUS;
+    int forme_vue_ = SINUS, depart_vu_ = LIBRE;
     const Dessin* dessin_vu_ = nullptr;     // comparé seulement, jamais lu : il a pu être libéré
     int segment_ = -1;
     double tire_ = 0, tour_ = 0;            // le hasard : la valeur du cycle, et lequel

@@ -49,7 +49,7 @@ const q = (nom: string): number => QUALITES.indexOf(nom);
 const gamme = (tonique: number, mode: number): Gamme => ({ tonique, mode, demiTons: GAMMES[mode] ?? [] });
 const B_MAJEUR = gamme(11, 0);
 
-// L'harmonie des sept modes, écrite à la main, au rang de morceau.mode. Chaque accord : ses demi-tons depuis la
+// L'harmonie des huit modes, écrite à la main, au rang de morceau.mode. Chaque accord : ses demi-tons depuis la
 // tonique, sa qualité, son degré (compté sur la gamme majeure, en minuscules si sa tierce est mineure).
 type Ligne = readonly [demiTons: number, qualite: string, degre: string];
 const TRIADES: readonly (readonly Ligne[])[] = [
@@ -67,8 +67,11 @@ const TRIADES: readonly (readonly Ligne[])[] = [
   [[0, 'maj', 'I'], [2, 'm', 'ii'], [4, 'dim', 'iii'], [5, 'maj', 'IV'], [7, 'm', 'v'], [9, 'm', 'vi'], [10, 'maj', 'bVII']],
   // prettier-ignore
   [[0, 'm', 'i'], [2, 'dim', 'ii'], [3, 'aug', 'bIII'], [5, 'm', 'iv'], [7, 'maj', 'V'], [8, 'maj', 'bVI'], [11, 'dim', 'vii']],
+  // prettier-ignore
+  [[0, 'maj', 'I'], [1, 'maj', 'bII'], [4, 'dim', 'iii'], [5, 'm', 'iv'], [7, 'dim', 'v'], [8, 'aug', 'bVI'], [10, 'm', 'bvii']],
 ];
-/** Les septièmes. Le mineur harmonique n'a pas celle de son troisième degré au registre : l'accord augmenté reste. */
+/** Les septièmes. Le mineur harmonique n'a pas celle de son troisième degré au registre : l'accord augmenté reste. Le
+ * phrygien dominant est le même, lu depuis son cinquième degré : c'est son sixième. */
 const SEPTIEMES = [
   ['maj7', 'm7', 'm7', 'maj7', '7', 'm7', 'm7b5'],
   ['m7', 'm7b5', 'maj7', 'm7', 'm7', 'maj7', '7'],
@@ -77,6 +80,7 @@ const SEPTIEMES = [
   ['maj7', '7', 'm7', 'm7b5', 'maj7', 'm7', 'm7'],
   ['7', 'm7', 'm7b5', 'maj7', 'm7', 'm7', 'maj7'],
   ['mMaj7', 'm7b5', 'aug', 'm7', '7', 'maj7', 'dim7'],
+  ['7', 'maj7', 'dim7', 'mMaj7', 'm7b5', 'aug', 'm7'],
 ];
 /** Les neuvièmes, là où elles sont dans la gamme ; ailleurs, la septième. */
 const NEUVIEMES = [
@@ -87,6 +91,7 @@ const NEUVIEMES = [
   ['maj9', '9', 'm9', 'm7b5', 'maj9', 'm9', 'm7'],
   ['9', 'm9', 'm7b5', 'maj9', 'm9', 'm7', 'maj9'],
   ['mMaj7', 'm7b5', 'aug', 'm9', '7', 'maj7', 'dim7'],
+  ['7', 'maj7', 'dim7', 'mMaj7', 'm7b5', 'aug', 'm9'],
 ];
 const enNom = (fondamentale: number, qualite: string): string =>
   `${NOMS[fondamentale % 12] ?? ''}${qualite === 'maj' ? '' : qualite}`;
@@ -110,7 +115,7 @@ describe('les accords de la tonalité', () => {
   });
 
   it('ce qui est proposé reste dans la gamme, quoi qu’on demande ; rien d’emprunté n’y est déjà', () => {
-    for (let mode = 0; mode < 7; mode++) {
+    for (let mode = 0; mode < GAMMES.length; mode++) {
       for (let tonique = 0; tonique < 12; tonique++) {
         const g = gamme(tonique, mode);
         for (const notes of CHOIX_DE_NOTES) {
@@ -151,7 +156,7 @@ describe('les accords de la tonalité', () => {
   });
 
   it('le mode parallèle : le mineur d’un mode majeur, le majeur d’un mineur ; un accord des deux ne s’emprunte pas', () => {
-    expect([0, 1, 2, 3, 4, 5, 6].map((m) => parallele(gamme(0, m)).mode)).toEqual([1, 0, 0, 0, 1, 1, 0]);
+    expect(GAMMES.map((_, m) => parallele(gamme(0, m)).mode)).toEqual([1, 0, 0, 0, 1, 1, 0, 1]);
     // En D dorien, Em7 est déjà là : D majeur ne le prête pas.
     expect(empruntes(gamme(2, 2), SEPTIEME).map((a) => a.nom)).toEqual([
       'Dmaj7',
@@ -167,7 +172,7 @@ describe('les accords de la tonalité', () => {
     const depart = morceau();
     const regler = (id: 'morceau.tonique' | 'morceau.mode', valeur: number) =>
       ({ op: 'regler', adresse: { tranche: 255, rang: 0, id }, valeur }) as const;
-    for (let mode = 0; mode < 7; mode++) {
+    for (let mode = 0; mode < GAMMES.length; mode++) {
       for (let tonique = 0; tonique < 12; tonique++) {
         const g = gamme(tonique, mode);
         const enPlace = appliquer(

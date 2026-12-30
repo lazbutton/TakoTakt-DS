@@ -2,6 +2,8 @@
 // leur LISEZMOI, en TypeScript. Les types de la DS sont dessinés par le filtre d'état qu'ils imitent (la
 // console calcule à 32 728,5 Hz : sa réponse diffère tout en haut). Essayé dans essais/unitaires/son-filtre.test.ts.
 
+import { ouvertureDe } from '../../../modele';
+
 /** Les choix de « filtre.type », dans l'ordre du registre. */
 export const TYPE = {
   bas12: 0,
@@ -14,6 +16,7 @@ export const TYPE = {
   dsBas: 7,
   dsBande: 8,
   dsHaut: 9,
+  aou: 10,
 } as const;
 
 export interface Filtre {
@@ -24,6 +27,7 @@ export interface Filtre {
   /** De 0 à 100 %. */
   reso: number;
   voyelle: number;
+  bouche: number;
   /** La part du son filtré, de 0 à 100 %. */
   melange: number;
 }
@@ -60,24 +64,34 @@ function etat(sorte: 'bas' | 'haut' | 'bande' | 'coupe', f: number, fc: number, 
   return par(plus(s2, c(1)), bas);
 }
 
-const VOYELLES: readonly { hz: readonly number[]; db: readonly number[] }[] = [
-  { hz: [730, 1250, 2550], db: [0, -5, -12] },
-  { hz: [400, 2050, 2700], db: [0, -12, -14] },
-  { hz: [280, 2250, 3000], db: [0, -16, -14] },
-  { hz: [420, 820, 2500], db: [0, -9, -20] },
-  { hz: [300, 760, 2300], db: [0, -14, -24] },
-];
+interface Voyelle {
+  readonly hz: readonly number[];
+  readonly db: readonly number[];
+}
+const A: Voyelle = { hz: [730, 1250, 2550], db: [0, -5, -12] };
+const E: Voyelle = { hz: [400, 2050, 2700], db: [0, -12, -14] };
+const I: Voyelle = { hz: [280, 2250, 3000], db: [0, -16, -14] };
+const O: Voyelle = { hz: [420, 820, 2500], db: [0, -9, -20] };
+const OU: Voyelle = { hz: [300, 760, 2300], db: [0, -14, -24] };
 
-/** Le formant « i » (0 à 2) à cette place de la voyelle (0 à 100 %) : sa fréquence et son niveau signé. */
-export function formant(voyelle: number, i: number): { hz: number; niveau: number } {
-  const place = (Math.min(Math.max(voyelle, 0), 100) * (VOYELLES.length - 1)) / 100;
-  const v = Math.min(Math.floor(place), VOYELLES.length - 2);
+/** Le formant « i » (0 à 2) à cette place, de 0 à 100 %, d'une voyelle à l'autre : sa fréquence et son niveau signé. */
+function formantEntre(chemin: readonly Voyelle[], pour100: number, i: number): { hz: number; niveau: number } {
+  const place = (Math.min(Math.max(pour100, 0), 100) * (chemin.length - 1)) / 100;
+  const v = Math.min(Math.floor(place), chemin.length - 2);
   const t = place - v;
-  const [a, b] = [VOYELLES[v], VOYELLES[v + 1]];
+  const [a, b] = [chemin[v], chemin[v + 1]];
   const [fa, fb] = [a?.hz[i] ?? 1000, b?.hz[i] ?? 1000];
   const db = (a?.db[i] ?? 0) + ((b?.db[i] ?? 0) - (a?.db[i] ?? 0)) * t;
   return { hz: fa * (fb / fa) ** t, niveau: (i % 2 === 0 ? 1 : -1) * 10 ** (db / 20) };
 }
+/** La voyelle d'un Formant, de A à OU par É et I. */
+export const formant = (voyelle: number, i: number): { hz: number; niveau: number } =>
+  formantEntre([A, E, I, O, OU], voyelle, i);
+/** La bouche d'un AOU, de OU (fermée) à A (ouverte) par O. */
+export const formantDeLaBouche = (bouche: number, i: number): { hz: number; niveau: number } =>
+  formantEntre([OU, O, A], bouche, i);
+const leFormant = (x: Filtre, i: number): { hz: number; niveau: number } =>
+  x.type === TYPE.aou ? formantDeLaBouche(x.bouche, i) : formant(x.voyelle, i);
 
 /** La réponse d'un filtre à la fréquence f, sans son mélange. */
 function reponseSeule(x: Filtre, f: number): C {
@@ -102,12 +116,13 @@ function reponseSeule(x: Filtre, f: number): C {
       const g = Math.sqrt(1 - Math.min(retour, 0.9) ** 2);
       return par(c(g), [1 - retour * Math.cos(a), -retour * Math.sin(a)]);
     }
-    case TYPE.formant: {
+    case TYPE.formant:
+    case TYPE.aou: {
       const finesse = 2.5 * 12 ** r;
       const gain = Math.sqrt(finesse / 2.5);
       let somme = c(0);
       for (let i = 0; i < 3; i++) {
-        const q = formant(x.voyelle, i);
+        const q = leFormant(x, i);
         somme = plus(somme, echelle(etat('bande', f, q.hz, 1 / finesse), q.niveau * gain));
       }
       return somme;
@@ -157,4 +172,4 @@ export function courbe(
 }
 
 /** La fréquence où se tient la pastille d'un filtre : sa coupure, ou le premier formant de sa voyelle. */
-export const frequenceDe = (x: Filtre): number => (x.type === TYPE.formant ? formant(x.voyelle, 0).hz : x.coupure);
+export const frequenceDe = (x: Filtre): number => (ouvertureDe(x.type) === 'coupure' ? x.coupure : leFormant(x, 0).hz);

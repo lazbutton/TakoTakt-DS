@@ -10,9 +10,11 @@
 namespace atelier::voix::filtres {
 
 // Les choix de filtre1.type, dans l'ordre du registre (on n'ajoute qu'à la fin).
-enum Type : int { BAS12, BAS24, HAUT, BANDE, COUPE, PEIGNE, FORMANT, DS_BAS, DS_BANDE, DS_HAUT, NB_TYPES };
+enum Type : int { BAS12, BAS24, HAUT, BANDE, COUPE, PEIGNE, FORMANT, DS_BAS, DS_BANDE, DS_HAUT, AOU, NB_TYPES };
 
 constexpr bool est_ds(int type) noexcept { return type >= DS_BAS && type <= DS_HAUT; }
+// Ceux dont une voyelle tient lieu de coupure.
+constexpr bool a_formants(int type) noexcept { return type == FORMANT || type == AOU; }
 
 // ---- La coupure. Ce qui la déplace se compte en demi-tons, pour tous les types, comme sur la DS :
 //   - l'enveloppe du filtre : filtreN.env demi-tons quand elle vaut 1 ;
@@ -101,15 +103,25 @@ inline double formant_gain(double finesse) noexcept [[clang::nonblocking]] { ret
 struct Formant {
     double hz, niveau;
 };
-inline Formant formant(double voyelle_pct, int i) noexcept [[clang::nonblocking]] {
-    const double place = std::clamp(voyelle_pct, 0.0, 100.0) * (VOYELLES - 1) / 100.0;
-    const int v = std::min(static_cast<int>(place), VOYELLES - 2);
-    const double t = place - v;
-    const Voyelle& a = TABLE_VOYELLES[v];
-    const Voyelle& b = TABLE_VOYELLES[v + 1];
+inline Formant entre_voyelles(const Voyelle& a, const Voyelle& b, double t, int i) noexcept [[clang::nonblocking]] {
     const double hz = a.hz[i] * std::pow(b.hz[i] / a.hz[i], t);
     const double db = a.db[i] + (b.db[i] - a.db[i]) * t;
     return {hz, (i % 2 == 0 ? 1.0 : -1.0) * std::pow(10.0, db / 20)};
+}
+inline Formant formant(double voyelle_pct, int i) noexcept [[clang::nonblocking]] {
+    const double place = std::clamp(voyelle_pct, 0.0, 100.0) * (VOYELLES - 1) / 100.0;
+    const int v = std::min(static_cast<int>(place), VOYELLES - 2);
+    return entre_voyelles(TABLE_VOYELLES[v], TABLE_VOYELLES[v + 1], place - v, i);
+}
+// AOU : les mêmes voyelles, sur le seul chemin d'une bouche qui s'ouvre : OU, O, A (filtreN.bouche, 50 % par pas). Fermée
+// à 0 : une enveloppe l'ouvre, comme une coupure, et dit « aou » en retombant. Le Formant va de A à OU par É et I, dont le
+// deuxième formant remonte à 2 250 Hz : le balayer dit « aéiou ».
+inline constexpr int BOUCHE[] = {4, 3, 0};          // leurs rangs dans la table
+inline constexpr int BOUCHES = 3;
+inline Formant formant_de_la_bouche(double bouche_pct, int i) noexcept [[clang::nonblocking]] {
+    const double place = std::clamp(bouche_pct, 0.0, 100.0) * (BOUCHES - 1) / 100.0;
+    const int v = std::min(static_cast<int>(place), BOUCHES - 2);
+    return entre_voyelles(TABLE_VOYELLES[BOUCHE[v]], TABLE_VOYELLES[BOUCHE[v + 1]], place - v, i);
 }
 
 // ---- La saturation (s : filtreN.saturation / 100), pour tous les types sauf ceux de la DS.

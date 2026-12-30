@@ -7,7 +7,7 @@ import { nouveauGeste } from '../../composants/gestes';
 import { futs } from '../../etat/futs.svelte';
 import { SOUND as T } from '../../textes/bureau-sound';
 import { ecriture } from '../compo/etat.svelte';
-import { courseDUnFut, ditEn, enPart, hauteurDe, peindre, sien, valeurEn, type Peint } from './peindre';
+import { courseDUnFut, courseDUnLfo, ditEn, enPart, hauteurDe, peindre, sien, valeurEn, type Peint } from './peindre';
 import { tete } from '../compo/grille';
 import { nomDuFut } from '../compo/kit';
 import { auPas, futDe, idsDe, type Note, type Vue } from '../compo/loi';
@@ -28,7 +28,9 @@ export function quoiPeindre(v: Vue): Peint {
     const { id, rang } = m.adresse;
     const cible = ecrireCible(id, rang);
     if (viseSurLaPiste(p, v.tranche, cible, 'verrou') !== null) {
-      const course = courseDUnFut(id, p.pistes[v.tranche]?.futs[rang]?.reglages ?? VIDE);
+      const course =
+        courseDUnFut(id, p.pistes[v.tranche]?.futs[rang]?.reglages ?? VIDE) ??
+        courseDUnLfo(id, p.pistes[v.tranche]?.son.reglages ?? VIDE);
       if (course !== undefined) return { nom: m.nom.toUpperCase(), id, choix: null, cible, base: m.place, course };
       const x = montrer(p, m.adresse, { dessin: m.dessin });
       return { nom: m.nom.toUpperCase(), id, choix: x.choix, cible, base: enPart(x.place, x.choix) };

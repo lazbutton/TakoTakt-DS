@@ -44,6 +44,8 @@ export const SOUND = {
   quantite: 'Amount',
   vitesse: 'Rate',
   profondeur: 'Depth',
+  /** SYNC, sa troisième place : un LFO libre, seize fois plus vite. */
+  rapide: 'Fast',
   /** D'où part, et où va, ce que montre la marionnette quand ce n'est pas un fil. */
   sources: { env: 'Filt env', suivi: 'Note', velocite: 'Velocity', fm: 'Osc 2' },
   /** L'enveloppe du filtre, sous celle du volume. */

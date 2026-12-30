@@ -172,7 +172,7 @@ describe('ce que joue la scène, et ce que baissent les effets', () => {
 describe('où en sont les sources', () => {
   const son = projetNeuf('').pistes[0]?.son;
   const m = { phases: [0.25, null, null, 0.5], valeurs: [1, 0, 0, -0.5], suiveur: 0.4 };
-  const calee = { synchro: true, division: 3, vitesse: 1, depart: 0, phase: 0, tempo: 120 };
+  const calee = { synchro: true, division: 3, vitesse: 1, rapide: false, depart: 0, phase: 0, tempo: 120 };
 
   it('le moteur dit les LFO et le suiveur, le projet les macros ; le reste ne se sait pas', () => {
     const ou = { modulations: m, son };

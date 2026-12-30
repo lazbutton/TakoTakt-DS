@@ -8,6 +8,8 @@ export const MOUVEMENT = {
     /** « LFO 1 ». */
     nom: (n: number) => `LFO ${n}`,
     autre: 'The third LFO shown',
+    /** Sync : libre, calé sur le tempo, ou libre et seize fois plus vite. */
+    allures: ['Off', 'On', 'Fast'],
     note: {
       libre: 'free',
       tempo: 'tempo',

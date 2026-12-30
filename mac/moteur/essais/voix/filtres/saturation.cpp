@@ -43,6 +43,7 @@ const Cas CAS[] = {
     {"Bas 24 résonant", f::BAS24, 3000, 80, true},  {"Haut ouvert", f::HAUT, 200, 0, true},        {"Haut résonant", f::HAUT, 5000, 70, false},
     {"Bande", f::BANDE, 4000, 30, false},           {"Coupe", f::COUPE, 2000, 30, false},           {"Peigne", f::PEIGNE, 1500, 50, true},
     {"Formant", f::FORMANT, 1000, 50, false},       {"DS bas", f::DS_BAS, 14000, 0, true},         {"DS haut", f::DS_HAUT, 200, 50, true},
+    {"AOU", f::AOU, 1000, 50, false},
 };
 
 struct Etranger {

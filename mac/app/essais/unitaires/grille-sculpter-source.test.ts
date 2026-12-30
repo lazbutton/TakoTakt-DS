@@ -25,10 +25,11 @@ import { SOURCE } from '../../src/interface/textes/sculpter-source';
 
 const NUMEROS: readonly NumeroOsc[] = [1, 2, 3];
 const BOOLS = [false, true];
+const OUVERTURES = ['coupure', 'voyelle', 'bouche'] as const;
 const facesPartout = (): { devant: readonly IdReglage[]; derriere: readonly IdReglage[] }[] => [
   ...NUMEROS.flatMap((n) => BOOLS.flatMap((table) => BOOLS.map((tordu) => facesOsc(n, { table, tordu })))),
   ...BOOLS.map(facesMelange),
-  ...BOOLS.flatMap((formant) => [facesFiltre(1, formant), facesFiltre(2, formant)]),
+  ...OUVERTURES.flatMap((ouverture) => [facesFiltre(1, ouverture), facesFiltre(2, ouverture)]),
   facesEnveloppe('env_ampli'),
   facesEnveloppe('env_filtre'),
 ];
@@ -78,8 +79,9 @@ describe('les faces', () => {
     // En FM, l'indice prend la place de la glisse, qui passe derrière.
     expect(court(facesMelange(true).devant)).toBe('osc1 osc2 osc3 sub bruit mode fm jeu');
     expect(facesMelange(true).derriere).toContain('melange.glisse');
-    expect(court(facesFiltre(1, false).devant)).toBe('type coupure reso env suivi velocite saturation routage');
-    expect(court(facesFiltre(2, true).devant)).toBe('type voyelle reso env suivi velocite melange saturation');
+    expect(court(facesFiltre(1, 'coupure').devant)).toBe('type coupure reso env suivi velocite saturation routage');
+    expect(court(facesFiltre(2, 'voyelle').devant)).toBe('type voyelle reso env suivi velocite melange saturation');
+    expect(court(facesFiltre(2, 'bouche').devant)).toBe('type bouche reso env suivi velocite melange saturation');
   });
 });
 
@@ -150,7 +152,7 @@ describe('les dessins', () => {
 
   it('les barres derrière un filtre : la mesure quand ça sonne, sinon les raies de la note après les filtres', () => {
     const son = { amplitude: Float64Array.from([1, 0.5]), phase: new Float64Array(2) };
-    const f = { actif: true, type: 0, coupure: 200, reso: 0, voyelle: 0, melange: 100 };
+    const f = { actif: true, type: 0, coupure: 200, reso: 0, voyelle: 0, bouche: 0, melange: 100 };
     const muet = { ...f, actif: false };
     const calcule = barresDuSon(null, son, [f, muet], false, 1000);
     const ouvert = barresDuSon(null, son, [muet, muet], false, 1000);

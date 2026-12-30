@@ -107,7 +107,9 @@ export interface TempsLfo {
   /** Le rang de la division. */
   division: number;
   vitesse: number;
-  /** 0 : libre ; 1 : à la note ; 2 : à la mesure. */
+  /** « Fast » : la vitesse compte seize fois. Sans effet, calé. */
+  rapide: boolean;
+  /** 0 : libre ; 1 : à la note ; 2 : à la mesure ; 3 : à la note, une seule fois. */
   depart: number;
   /** En degrés. */
   phase: number;
@@ -116,8 +118,19 @@ export interface TempsLfo {
 
 const cycleDe = (t: TempsLfo): number => CYCLES[borne(Math.round(t.division), 0, CYCLES.length - 1)] ?? 4;
 
+/** Ce que « Fast » multiplie (voix/lfo/lfo.cpp). */
+export const RAPIDE = 16;
+/** Ses tours par seconde, libre. */
+export const hertzLibres = (t: Pick<TempsLfo, 'vitesse' | 'rapide'>): number => t.vitesse * (t.rapide ? RAPIDE : 1);
+
+/** Les trois places de SYNC : libre, calé sur le tempo, ou libre et seize fois plus vite. */
+export const ALLURES = ['libre', 'calee', 'rapide'] as const;
+export type Allure = (typeof ALLURES)[number];
+export const allureDe = (t: Pick<TempsLfo, 'synchro' | 'rapide'>): Allure =>
+  t.synchro ? 'calee' : t.rapide ? 'rapide' : 'libre';
+
 export function periodeMs(t: TempsLfo): number {
-  return t.synchro ? (cycleDe(t) * 60_000) / t.tempo : 1000 / t.vitesse;
+  return t.synchro ? (cycleDe(t) * 60_000) / t.tempo : 1000 / hertzLibres(t);
 }
 
 /** Où en est le LFO dans son cycle pendant la lecture (0 à 1) ; null : on ne le sait pas (libre en Hz, ou parti
@@ -125,7 +138,7 @@ export function periodeMs(t: TempsLfo): number {
 export function placeLecture(t: TempsLfo, pas: number): number | null {
   const noires = pas / 4;
   let tours: number;
-  if (t.depart === 1) return null;
+  if (t.depart === 1 || t.depart === 3) return null;
   if (t.synchro) {
     const cycle = cycleDe(t);
     tours = (t.depart === 2 && cycle <= 4 ? noires - 4 * Math.floor(noires / 4 + 1e-12) : noires) / cycle;

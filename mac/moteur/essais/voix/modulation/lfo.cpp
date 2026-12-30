@@ -1,5 +1,7 @@
 // TakoTakt Atelier : les LFO. Leurs formes, leur place (dix minutes calées sur le morceau sans dériver : la
 // promesse de S12), leurs départs, la montée, le lissage, le dessin à la main.
+#include <math.h>
+
 #include <numbers>
 
 #include "voix/modulation/outils_modulation.h"
@@ -158,6 +160,127 @@ ESSAI(modulation_les_departs_d_un_lfo) {
     const double ici = l.rendre(1).back();
     l.depart_noires = 9;
     VERIFIER(plus_grand_pas(l.rendre(0.1), ici) < 0.012);
+}
+
+ESSAI(modulation_un_lfo_qui_ne_passe_qu_une_fois) {
+    // Un tour de 24 000 trames (2 Hz, ou une noire à 120), pendant que le morceau joue ailleurs dans sa mesure : il part de la
+    // note, trace le même tour que le départ « Note », puis tient son bout.
+    const double bouts[7] = {0, -1, 1, 0, 0, -1, 1};       // Tri., Carré, Scie, Hasard (sa valeur), Sinus, Descente, Escalier
+    for (int synchro : {0, 1})
+        for (int forme = 0; forme < 7; forme++) {
+            SourceSeule une(reg::source::lfo1), note(reg::source::lfo1);
+            for (SourceSeule* s : {&une, &note}) {
+                s->ctx.tempo = 120;
+                s->ctx.lecture = true;
+                s->depart_noires = 2.3;
+                s->regler("lfo1.forme", forme);
+                s->regler("lfo1.synchro", synchro);
+                s->regler("lfo1.division", 5);
+                s->regler("lfo1.vitesse", 2);
+                s->regler("lfo1.depart", s == &une ? 3 : 1);
+                s->attaquer();
+            }
+            const Signal a = une.trames(72000), b = note.trames(23990);
+            VERIFIER(nul_db(b, Signal(a.begin(), a.begin() + 23990)) == SILENCE_DB);
+            const double bout = forme == 3 ? a[0] : bouts[forme];
+            for (std::size_t i = 24010; i < a.size(); i += 97) VERIFIER_PROCHE(a[i], bout, 1e-7);
+            // Une note liée ne le relance pas ; reprise (Mono), il repart, sans saut.
+            une.attaquer(false, true);
+            VERIFIER_PROCHE(une.trames(100).back(), bout, 1e-7);
+            une.attaquer(true);
+            const Signal r = une.trames(24500);
+            VERIFIER(plus_grand_pas(Signal(r.begin(), r.begin() + 400), bout) < 0.02);
+            if (forme != 3) VERIFIER(nul_db(Signal(b.begin() + 400, b.end()), Signal(r.begin() + 400, r.begin() + 23990)) < -200);
+        }
+    // La phase décale tout le tour : le sinus part d'en haut, y revient, et y reste.
+    SourceSeule p(reg::source::lfo1);
+    p.regler("lfo1.depart", 3);
+    p.regler("lfo1.vitesse", 4);
+    p.regler("lfo1.phase", 90);
+    p.attaquer();
+    const Signal q = p.rendre(0.5);
+    VERIFIER_PROCHE(q[0], 1, 1e-6);
+    VERIFIER_PROCHE(q[6000], -1, 1e-6);
+    VERIFIER_PROCHE(q.back(), 1, 1e-6);
+    // Dessiné : le bout du dessin, et non son début.
+    Dessin d;
+    d.nombre = 2;
+    d.points[0] = {0, 0, 0};
+    d.points[1] = {1, 1, 0};
+    SourceSeule m(reg::source::lfo1);
+    m.dessins[0] = &d;
+    m.regler("lfo1.forme", 7);
+    m.regler("lfo1.depart", 3);
+    m.regler("lfo1.vitesse", 20);
+    m.attaquer();
+    VERIFIER_PROCHE(m.rendre(0.2).back(), 1, 1e-6);
+    // Choisi, ou quitté, la note tenue : sans saut.
+    for (int vers : {0, 1, 2}) {
+        SourceSeule c(reg::source::lfo1);
+        c.regler("lfo1.forme", 2);
+        c.regler("lfo1.vitesse", 3);
+        c.regler("lfo1.depart", vers);
+        c.attaquer();
+        double avant = c.rendre(1.1).back();
+        for (int depart : {3, vers}) {
+            c.regler("lfo1.depart", depart);
+            const Signal s = c.rendre(0.01);
+            VERIFIER(plus_grand_pas(s, avant) < 0.02);
+            avant = s.back();
+        }
+    }
+}
+
+ESSAI(modulation_un_lfo_rapide_s_entend) {
+    // « Fast » : seize fois la vitesse. 2,8125 Hz font 45 Hz, et 20 en font 320.
+    for (double hz : {2.8125, 20.0}) {
+        SourceSeule s(reg::source::lfo1);
+        s.regler("lfo1.rapide", 1);
+        s.regler("lfo1.depart", 1);
+        s.regler("lfo1.vitesse", hz);
+        s.attaquer();
+        const Signal v = s.rendre(2);
+        double pire = 0;
+        for (std::size_t i = 0; i < v.size(); i++) pire = std::max(pire, std::fabs(v[i] - sinus_de(16 * hz * static_cast<double>(i) / 48000)));
+        VERIFIER(pire < 1e-7);
+    }
+    // Calé sur le tempo, il n'y change rien. Libre, il reste le même pour toutes les voix.
+    for (int synchro : {0, 1}) {
+        SourceSeule a(reg::source::lfo1), b(reg::source::lfo1);
+        for (SourceSeule* s : {&a, &b}) {
+            s->regler("lfo1.synchro", synchro);
+            s->regler("lfo1.division", 6);
+            s->regler("lfo1.vitesse", 3.7);
+            s->regler("lfo1.rapide", synchro == 0 || s == &b ? 1 : 0);
+        }
+        a.attaquer();
+        const Signal va = a.rendre(1);
+        b.ctx.trame = 17776;
+        b.attaquer();
+        const Signal suite(va.begin() + 17776, va.end());
+        VERIFIER(nul_db(suite, b.trames(suite.size())) < -110);
+    }
+    // Sur la hauteur d'un sinus de 440 Hz, à 45 Hz : une FM. Ses deux premières raies de côté ont le niveau que dit Bessel, et
+    // il n'y a rien entre les raies : la hauteur se mène à chaque trame, sans marche.
+    Etabli e;
+    voix_nue(e, 0);
+    e.regler(0, "lfo1.rapide", 1);
+    e.regler(0, "lfo1.vitesse", 2.8125);
+    e.fil(0, 0, reg::source::lfo1, "osc1.fin", 1);
+    e.moteur().regler(0, 0, reg::id::fil_sens, 1);
+    e.rendre(0);
+    e.note(0, 69, 127);
+    const Son son = e.rendre(6);
+    const Signal tenu(son.g.begin() + 24000, son.g.end());
+    const double porteuse = raie_db(tenu, 48000, 440);
+    const double indice = 440 * std::log(2.0) * 48.0 / 1200 / 45;        // 1 % de 4 800 centièmes : 48, soit 12,2 Hz de part et d'autre
+    const double attendu = en_db(::j1(indice) / ::j0(indice));
+    std::printf("    45 Hz sur la hauteur de A4 : les raies à 395 et 485 Hz à %.2f et %.2f dB (attendu %.2f)\n", raie_db(tenu, 48000, 395) - porteuse,
+                raie_db(tenu, 48000, 485) - porteuse, attendu);
+    VERIFIER_PROCHE(raie_db(tenu, 48000, 395) - porteuse, attendu, 0.2);
+    VERIFIER_PROCHE(raie_db(tenu, 48000, 485) - porteuse, attendu, 0.2);
+    const Spectre sp = spectre(tenu, 48000);
+    for (int k = -3; k < 60; k++) VERIFIER(sp.pic(440 + 45 * k + 12, 440 + 45 * k + 33) - porteuse < -100);
 }
 
 ESSAI(modulation_la_montee_et_le_lissage_d_un_lfo) {

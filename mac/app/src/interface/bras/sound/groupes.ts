@@ -105,7 +105,7 @@ export const LAISSES: readonly (readonly [motif: RegExp, pourquoi: string])[] = 
   [/^ampli\.volume$/, 'le volume de la piste est dans TRACKS'],
   [/^ampli\.pano$/, 'le pano de la piste est au mixage'],
   [/^ampli\.longueur$/, 'c’est DECAY, dans MAIN'],
-  [/^filtre\d\.(voyelle|melange)$/, 'aucun dessin ne les montre ; un son d’usine les garde'],
+  [/^filtre\d\.melange$/, 'aucun dessin ne le montre ; un son d’usine le garde'],
   [/^filtres\.routage$/, 'l’un après l’autre, ou de front : aucun dessin ne le montre'],
   [/^env_\w+\.(delai|palier|boucle|courbe|courbe_attaque)$/, 'quatre temps par enveloppe, ceux des montagnes russes'],
   [/^lfo\d\.phase$/, 'START dit déjà d’où il part'],

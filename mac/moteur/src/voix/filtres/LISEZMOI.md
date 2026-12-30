@@ -20,14 +20,15 @@ Chaque filtre (`filtre1.*`, `filtre2.*`) :
 | Réglage | Ce qu'il fait |
 |---|---|
 | `actif` | éteint, le filtre laisse passer le son reçu. Allumé ou éteint en jouant, il entre ou sort en 5 ms |
-| `type` | Bas 12, Bas 24, Haut, Bande, Coupe, Peigne, Formant, DS bas, DS bande, DS haut (0 à 9) |
-| `coupure` | en Hz. Le Formant ne la lit pas (sa voyelle la remplace) |
+| `type` | Bas 12, Bas 24, Haut, Bande, Coupe, Peigne, Formant, DS bas, DS bande, DS haut (0 à 9), AOU (10) |
+| `coupure` | en Hz. Le Formant et l'AOU ne la lisent pas (leur voyelle la remplace) |
 | `reso` | la résonance, selon le type (plus bas) |
 | `env` | en demi-tons : de combien l'enveloppe du filtre (`env_filtre`, de 0 à 1) déplace la coupure |
 | `suivi` | en % de l'écart de la note à C3 (60). À 100 % la coupure suit le clavier |
 | `velocite` | à 100 %, de −23,4 à +23,4 demi-tons autour de la vélocité 64 (la loi de la DS) |
 | `saturation` | la saturation dans la boucle (plus bas) |
 | `voyelle` | pour le Formant : A, É, I, O, OU, de 0 à 100 %, 25 % par voyelle |
+| `bouche` | pour l'AOU : fermée à 0 (OU), O à 50 %, ouverte à 100 (A) |
 | `melange` | en série : la part du son filtré contre le son reçu. En parallèle : le niveau du filtre dans la somme |
 
 `filtres.routage` : en série (le filtre 2 reçoit ce que rend le filtre 1) ou en parallèle (les deux reçoivent le même son, leurs sorties s'ajoutent ; les deux éteints, le son passe).
@@ -44,13 +45,14 @@ Ce qui déplace la coupure s'ajoute en demi-tons, pour tous les types, Formant c
 | Coupe | (s² + 1) / (s² + k s + 1) | k de √2 (un creux large) à 0,02 (une fente). Il ne s'entretient pas |
 | Bas 24 | (1 + K) / ((1 + s)⁴ + K) : un filtre en échelle, le grave tenu à 1 | K = 4 ρ⁴, ρ = résonance / 96,6 % ; au-delà il s'entretient, à sa coupure |
 | Peigne | g / (1 − r × e^(−2πj f / coupure)) : une ligne à retard rebouclée | r de 0,5 à 1,04 ; il s'entretient à partir de 92,6 %. g tient le niveau d'un bruit jusqu'à r = 0,9 |
-| Formant | trois passe-bande de crête 1 en parallèle, signes alternés | leur finesse, de 2,5 à 30 ; le niveau monte comme sa racine |
+| Formant, AOU | trois passe-bande de crête 1 en parallèle, signes alternés | leur finesse, de 2,5 à 30 ; le niveau monte comme sa racine |
 | DS bas, bande, haut | le filtre de la console, à 32 728,5 Hz | k de 2 à 0,08, comme `P_RESO` |
 
 - **Le filtre d'état** (Bas 12, Haut, Bande, Coupe, et les deux moitiés du Bas 24) n'a pas de retard dans sa boucle (ZDF). Deux retouches par trame l'amènent à 0,003 dB du filtre analogique jusqu'à 18 kHz (`accord.h`) : ses pôles sont posés où tombent ceux de l'analogique (z = exp(s T)), et sa sortie mélange « haut », « bande » et « bas » pour passer par la réponse de l'analogique en bas, à la coupure et tout en haut. Sans cela, à 384 kHz, un passe-bas tombe 0,13 dB trop bas à 18 kHz, un Bas 24 le double.
 - **Le Bas 24** : les quatre pôles de l'échelle font deux filtres d'état à la suite. La paire A résonne et porte la saturation ; la paire B, amortie, suit.
 - **Le Peigne** : son retard vaut une période de la coupure (23,4 Hz au plus bas : la ligne a 16 384 cases). Dans sa boucle, un amortissement léger (0,5 % par tour à 20 kHz) et un passe-haut qui en retire le continu (à 0,05 % de la coupure). Son retard ne saute pas : un demi-échantillon par échantillon au plus (85 ms pour toute sa course), sans quoi la ligne claque.
 - **Le Formant** : les voyelles sont dans `lois.h` (`TABLE_VOYELLES`, des moyennes arrondies d'une voix d'homme). Entre deux voyelles, les fréquences glissent en octaves et les niveaux en dB.
+- **L'AOU** (S700) : le même calcul que le Formant, les mêmes voyelles, sur un autre chemin. Balayer le Formant de A à OU le fait passer par É et I, dont le deuxième formant remonte à 2 250 Hz : il dit « aéiou ». L'AOU n'a que OU, O et A : ses trois formants ne font que monter quand la bouche s'ouvre (le deuxième de 760 à 820, puis à 1 250 Hz). Elle est fermée à 0 pour qu'une enveloppe l'ouvre comme une coupure : en retombant en 170 à 250 ms, elle dit « aou ». `formant_de_la_bouche` de `lois.h` ; `a_formants(type)` pour « une voyelle lui tient lieu de coupure ».
 - **Les types DS** : sur la console, le filtre est un filtre d'état calculé à 32 728,5 Hz, et sa réponse est étirée par cette fréquence-là (un passe-bas y a un zéro à 16 364 Hz) : c'est sa couleur. On garde ses équations telles quelles, et ses deux mémoires deviennent des lignes à retard d'une trame de la DS (11,7 échantillons à 384 kHz). Sa coupure est bornée comme sur la console (8,2 Hz à 14 746 Hz) et se compte à 32 768 Hz, la fréquence de sa table.
 
 ## La saturation

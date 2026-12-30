@@ -4,9 +4,10 @@
   // chemin de ses effets et de ses fils, que le kit n'a pas dans son fil. Hors « Expert » (S213), c'est la seule page
   // d'un instrument : les effets y sont, dans une rangée de plus.
   import { ecrire, FUTS, NOMBRES, reglage } from '../../../../../../../gen/registre';
+  import { ouvertureDe } from '../../../../../../../modele';
   import { Bouton, nouveauGeste } from '../../../../../../composants/grille';
   import { donnerLaCouleur } from '../../../../../../ecrans/batterie/fut';
-  import { courbe, enDb, frequenceDe, module_, reponse, reponseDe, TYPE } from '../../../../../../ecrans/son/filtre';
+  import { courbe, enDb, frequenceDe, module_, reponse, reponseDe } from '../../../../../../ecrans/son/filtre';
   import { enParallele, filtresDe, frequenceNote, noteTenue, oscDe } from '../../../../../../ecrans/son/piste';
   import { sampleMontre } from '../../../../../../ecrans/son/sample';
   import { atelier } from '../../../../../../etat/atelier.svelte';
@@ -123,8 +124,8 @@
     ([1, 2] as const).flatMap((n): PointDeFiltre[] => {
       const x = filtres[n - 1];
       if (!x?.actif) return [];
-      const voyelle = x.type === TYPE.formant;
-      const deCote = voyelle ? (`filtre${n}.voyelle` as const) : (`filtre${n}.coupure` as const);
+      const ouverture = ouvertureDe(x.type);
+      const deCote = `filtre${n}.${ouverture}` as const;
       const reso = `filtre${n}.reso` as const;
       const hz = frequenceDe(x);
       return [
@@ -132,7 +133,7 @@
           numero: n,
           hz,
           db: enDb(parallele ? reponseDe(x, hz) : reponse(filtres, false, hz)),
-          nom: voyelle ? SCULPTER.dessins.pointVoyelle(n) : SCULPTER.dessins.pointCoupure(n),
+          nom: ouverture === 'coupure' ? SCULPTER.dessins.pointCoupure(n) : SCULPTER.dessins.pointVoyelle(n),
           plein: n === 1,
           horizontal: { id: deCote, valeur: lire(deCote), changer: (v, g) => regler(deCote, v, g) },
           vertical: { id: reso, valeur: x.reso, changer: (v, g) => regler(reso, v, g) },
@@ -142,10 +143,9 @@
   );
   const filtre = $derived.by((): ReglageDeRangee[] => {
     const non = filtres[0].actif ? undefined : T.filtre.eteint(1);
-    const formant = filtres[0].type === TYPE.formant;
     return [
       { id: 'filtre1.type', pourquoi: non },
-      { id: formant ? 'filtre1.voyelle' : 'filtre1.coupure', pourquoi: non },
+      { id: `filtre1.${ouvertureDe(filtres[0].type)}`, pourquoi: non },
       { id: 'filtre1.reso', pourquoi: non },
       { id: 'filtre1.env', nom: T.filtre.env, pourquoi: non },
       { id: 'filtre1.suivi', pourquoi: non },

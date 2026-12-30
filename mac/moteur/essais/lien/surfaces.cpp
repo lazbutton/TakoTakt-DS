@@ -308,12 +308,12 @@ ESSAI(surfaces_debranche_en_plein_envoi) {
     VERIFIER(r.midi->envois.size() == 110 && ports.size() == 2);
 }
 
-// Les sept modes, contre une table écrite ici : la note rendue est dans la gamme, aucune n'est plus près, et à
-// égalité c'est la plus basse.
-ESSAI(surfaces_les_sept_modes) {
-    const std::array<const char*, 7> modes = {"101011010101", "101101011010", "101101010110", "110101011010", "101010110101", "101011010110", "101101011001"};
+// Les huit modes, contre une table écrite ici : la note rendue est dans la gamme, aucune n'est plus près, et à
+// égalité c'est la plus basse. Le dernier, le phrygien dominant, n'est pas à la console.
+ESSAI(surfaces_les_huit_modes) {
+    const std::array<const char*, 8> modes = {"101011010101", "101101011010", "101101010110", "110101011010", "101010110101", "101011010110", "101101011001", "110011011010"};
     for (std::uint8_t tonique = 0; tonique < 12; tonique++)
-        for (std::uint8_t mode = 0; mode < 7; mode++) {
+        for (std::uint8_t mode = 0; mode < 8; mode++) {
             const auto dedans = [&](int n) { return n >= 0 && n <= 127 && modes[mode][static_cast<std::size_t>((n - tonique + 12) % 12)] == '1'; };
             int avant = 0;
             for (int n = 0; n < 128; n++) {

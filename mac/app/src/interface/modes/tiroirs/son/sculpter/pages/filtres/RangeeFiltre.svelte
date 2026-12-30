@@ -2,15 +2,9 @@
   // La rangée d'un filtre : sa réponse sur le spectre du son, avec son point à attraper, puis ses réglages. Le voyant et
   // « Non » dans la liste des types le coupent.
   import { reglage, type IdReglage } from '../../../../../../../gen/registre';
+  import { ouvertureDe } from '../../../../../../../modele';
   import { nouveauGeste } from '../../../../../../composants/grille';
-  import {
-    courbe,
-    enDb,
-    frequenceDe,
-    reponseDe,
-    TYPE,
-    type Filtre as UnFiltre,
-  } from '../../../../../../ecrans/son/filtre';
+  import { courbe, enDb, frequenceDe, reponseDe, type Filtre as UnFiltre } from '../../../../../../ecrans/son/filtre';
   import { filtresDe, enParallele, frequenceNote, noteTenue, oscDe } from '../../../../../../ecrans/son/piste';
   import { atelier } from '../../../../../../etat/atelier.svelte';
   import { Garde, parmi } from '../../../../../../etat/garder';
@@ -32,8 +26,8 @@
 
   const filtres = $derived(filtresDe());
   const x = $derived(filtres[n - 1] as UnFiltre);
-  const formant = $derived(x.type === TYPE.formant);
-  const faces = $derived(facesFiltre(n, formant));
+  const ouverture = $derived(ouvertureDe(x.type));
+  const faces = $derived(facesFiltre(n, ouverture));
   const garde = $derived(new Garde(`sculpter.filtres.face.filtre${n}`, 0, parmi(2)));
   const seconde = $derived(garde.v === 1 && faces.derriere.length > 0);
 
@@ -56,7 +50,7 @@
   );
   const points = $derived.by((): PointDeFiltre[] => {
     if (!x.actif) return [];
-    const deCote = formant ? (`filtre${n}.voyelle` as const) : (`filtre${n}.coupure` as const);
+    const deCote = `filtre${n}.${ouverture}` as const;
     const reso = `filtre${n}.reso` as const;
     const hz = frequenceDe(x);
     return [
@@ -64,7 +58,7 @@
         numero: n,
         hz,
         db: enDb(reponseDe(x, hz)),
-        nom: formant ? SCULPTER.dessins.pointVoyelle(n) : SCULPTER.dessins.pointCoupure(n),
+        nom: ouverture === 'coupure' ? SCULPTER.dessins.pointCoupure(n) : SCULPTER.dessins.pointVoyelle(n),
         plein: true,
         horizontal: { id: deCote, valeur: lire(deCote), changer: (v, g) => regler(deCote, v, g) },
         vertical: { id: reso, valeur: x.reso, changer: (v, g) => regler(reso, v, g) },

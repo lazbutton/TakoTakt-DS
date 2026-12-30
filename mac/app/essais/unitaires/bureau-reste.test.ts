@@ -3,7 +3,7 @@
 // une page, ou ici avec sa raison.
 import { expect, it } from 'vitest';
 
-import { REGLAGES } from '../../src/gen/registre';
+import { reglage, REGLAGES } from '../../src/gen/registre';
 import { EFFETS } from '../../src/interface/bras/sound/chaine';
 import { duBras, duRetour, DU_GENERAL } from '../../src/interface/bureau/mix/reglages';
 import { lAccordChoisi } from '../../src/interface/bureau/panneaux/accord/accord';
@@ -26,6 +26,7 @@ const AILLEURS: readonly (readonly [RegExp, string])[] = [
   [/^piste\.(sorte|imprime)$/, 'TYPE, PRINT'],
   [/^(tranche|fut_jeu)\.(muet|solo)$/, 'la colonne, MIX, LIVE ; un fût, le bouton droit'],
   [/^osc\d\.actif$|^filtre\d\.actif$/, 'son niveau, son type : éteint tout en bas'],
+  [/^lfo\d\.rapide$/, 'SYNC : son troisième choix, « Fast »'],
   [/^ampli\.(volume|pano|longueur)$/, 'le volume et la place du bras, DECAY'],
   [/^melange\.(unisson|glisse_loi)$|^fut\.(modele|couches|ds_\w+)$/, 'ce que pose l’import de la DS, ou un kit'],
   [/^fut_couleur\.volume$/, 'LEVEL d’un fût en couches'],
@@ -54,7 +55,14 @@ it('chaque réglage est à l’écran, ou RESTE.md dit qu’il manque', () => {
   const regler = (tranche: number, rang: number, id: IdReglage, valeur: number): void =>
     op({ op: 'regler', adresse: { tranche, rang, id }, valeur });
   for (const t of p.places) regler(t, 0, 'piste.cote', 1);
-  // Ce qui ne se montre qu'à la place d'autre chose : une table d'ondes, un LFO calé.
+  // Ce qui ne se montre qu'à la place d'autre chose : une table d'ondes, un LFO calé, la voyelle ou la bouche d'un filtre.
+  for (const [tranche, un, deux] of [
+    [3, 'Formant', 'AOU'],
+    [1, 'AOU', 'Formant'],
+  ] as const) {
+    regler(tranche, 0, 'filtre1.type', reglage('filtre1.type').choix.indexOf(un));
+    regler(tranche, 0, 'filtre2.type', reglage('filtre2.type').choix.indexOf(deux));
+  }
   for (const n of [1, 2, 3] as const) regler(3, 0, `osc${n}.onde`, 5);
   for (const n of [1, 2, 3, 4] as const) {
     regler(3, 0, `lfo${n}.synchro`, 1);
