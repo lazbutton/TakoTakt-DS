@@ -256,6 +256,8 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
     } else if (const auto* tenue = std::get_if<msg::PartieTenue>(&m)) {
         if (tenue->laquelle <= 2) au_sequenceur(sequence::Commande::Quoi::tenir, tenue->laquelle);
         else serveur_.envoyer(msg::Ignore{1, 0, 0, code});
+    } else if (const auto* me = std::get_if<msg::Metronome>(&m)) {
+        conducteur_.envoyer({.quoi = sequence::Commande::Quoi::metronome, .pas = me->decompte, .rang = me->clic, .valeur = std::isfinite(me->force) ? me->force : 0});
     } else if (const auto* sd = std::get_if<msg::SceneDeplacer>(&m)) {
         if (chantier_) {
             if (chantier_->morceau->deplacer_scene(sd->de, sd->vers)) regler(reg::tranche::morceau, {{0, reg::id::morceau_nb_scenes, static_cast<double>(sd->nombre)}});
@@ -661,6 +663,7 @@ void Moteur::finir_projet() {
     for (std::size_t i = 0; i < LES_PISTES.size(); i++) place.variations[i].joue = static_cast<std::int8_t>(c.morceau->variation_de(LES_PISTES[i], 0));
     // Une page qui redit son projet a pu oublier ce qu'elle en savait : ce qu'on dira sera neuf.
     if (variations_dites_ != variations_de({})) variations_dites_ = {};
+    if (tours_dits_ != tours_de({})) tours_dits_ = {};
     rang_ = conducteur_.charger(std::move(c.morceau));
     atelier_.projet_fin();
     // Au début, à l'arrêt : c'est ce que le séquenceur dira aussi, au tour qui vient.
@@ -852,6 +855,16 @@ msg::Cases Moteur::cases_de(const sequence::Place& p) {
     return m;
 }
 
+// D'où se comptent les tours des pas à condition, et le décompte.
+msg::Tours Moteur::tours_de(const sequence::Place& p) {
+    const auto mesure = [](std::int64_t m) { return static_cast<std::uint16_t>(std::clamp<std::int64_t>(m, 0, 65535)); };
+    msg::Tours m{mesure(p.depuis), p.jusqua == sequence::Place::FIN_INCONNUE ? std::uint16_t{65535} : mesure(p.jusqua), {}, 0};
+    for (const std::uint8_t t : LES_PISTES) m.fills.push_back(p.fills >> t & 1);
+    // Le temps compté jusqu'au bout : 4 pendant toute la première noire.
+    m.decompte = octet(std::min(static_cast<int>(std::ceil(p.decompte / sequence::IMPULSIONS_NOIRE - 1e-6)), 4));
+    return m;
+}
+
 // Et la case qui attend chacune : ce qu'une variation ne sait pas dire, que la piste se taira.
 void Moteur::dire_les_variations(const sequence::Place& p) {
     if (msg::Variations m = variations_de(p); m != variations_dites_) {
@@ -861,6 +874,10 @@ void Moteur::dire_les_variations(const sequence::Place& p) {
     if (msg::Cases m = cases_de(p); m != cases_dites_) {
         serveur_.envoyer(m);
         cases_dites_ = std::move(m);
+    }
+    if (msg::Tours m = tours_de(p); m != tours_dits_) {
+        serveur_.envoyer(m);
+        tours_dits_ = std::move(m);
     }
 }
 

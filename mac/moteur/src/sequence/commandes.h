@@ -38,6 +38,7 @@ struct Commande {
         variation,      // tranche ; rang : 0 à 3, au-delà : ce que dit sa scène
         une_case,       // tranche ; rang : 0 à 3, une lettre ; 4 : rien ; au-delà : ce que dit sa scène
         imprimer,       // tranche ; rang : la variation ; valeur : 1, elle a sa boucle ; 0 : plus
+        metronome,      // rang : 1, il bat pendant la lecture ; pas : 1, il compte une mesure avant ; valeur : sa force
     };
     Quoi quoi = Quoi::arreter;
     std::uint8_t tranche = 0;

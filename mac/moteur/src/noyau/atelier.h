@@ -29,6 +29,7 @@
 #include "impression/lecteur.h"
 #include "live/live.h"
 #include "mixage/fondu.h"
+#include "noyau/clics.h"
 #include "noyau/equipe.h"
 #include "noyau/evenement.h"
 #include "noyau/grille.h"
@@ -381,6 +382,7 @@ private:
     std::array<std::array<double, 2>, reg::geste::NOMBRE> axes_{};
     std::array<std::uint8_t, reg::geste::NOMBRE> epargnees_{};      // les pistes que chacun ne prend pas ; 0 : il prend tout
     std::unique_ptr<live::Filet> filet_;
+    Clics clics_;           // muets sans l'étage du live : l'export n'en a pas
 
     // Pour l'écran.
     std::atomic<int> sondes_voulues_{-1};

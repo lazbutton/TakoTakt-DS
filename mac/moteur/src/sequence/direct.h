@@ -98,10 +98,10 @@ private:
         Recu recu;
         std::int64_t impulsion = -1;    // un départ : l'impulsion du morceau où il tombe
     };
-    // Où en était le morceau au début d'un tour.
+    // Où en était le morceau au début d'un tour. Pendant le décompte, « pas » est avant le départ.
     struct Passe {
         std::uint64_t trame = ~std::uint64_t{0};
-        double pas = 0, par_trame = 0;
+        double pas = 0, par_trame = 0, depart = 0;
         bool lecture = false;
     };
 

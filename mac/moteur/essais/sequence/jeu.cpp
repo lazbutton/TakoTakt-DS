@@ -50,6 +50,7 @@ std::string dire(const std::vector<Evt>& v, std::int64_t depuis = 0, bool scenes
                 break;
             case Fait::Arret: std::snprintf(c, sizeof c, "%lld .", t); break;
             case Fait::Imprime: std::snprintf(c, sizeof c, "%lld #%d@%g", t, e.rang, e.valeur); break;
+            case Fait::Clic: std::snprintf(c, sizeof c, "%lld t%d", t, e.rang); break;
         }
         s += (s.empty() ? "" : ", ") + std::string(c);
     }

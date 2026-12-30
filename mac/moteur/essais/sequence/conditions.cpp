@@ -1,7 +1,8 @@
 // TakoTakt Atelier : les conditions d'un pas (S721). Un morceau dont des pas n'ont pas lieu à chaque tour joue ce que joue le
 // même, ses tours écrits à la main l'un derrière l'autre : événement par événement, chances, décalages et verrous compris.
 #include <algorithm>
-#include <tuple>
+#include <memory>
+#include <vector>
 
 #include "essai.h"
 #include "sequence/outils_sequence.h"
@@ -35,8 +36,10 @@ ESSAI(sequence_conditions_quarante_morceaux_comme_ecrits_a_la_main) {
         Suite s(graine);
         Atelier a, main;
         for (Atelier* x : {&a, &main}) {
-            regler(*x->morceau, MORCEAU, 0, id::morceau_nb_scenes, 2);
-            for (int c = 0; c < 2; c++) regler(*x->morceau, MORCEAU, c, id::scene_cycle, 4);
+            // La troisième scène commence à peine. Sans elle, un pas en avance d'après la fin, que rien ne joue, ne serait pas au
+            // même tour des deux côtés, et l'instant où se décident les derniers pas en dépend.
+            regler(*x->morceau, MORCEAU, 0, id::morceau_nb_scenes, 3);
+            for (int c = 0; c < 3; c++) regler(*x->morceau, MORCEAU, c, id::scene_cycle, 4);
         }
         const double tempo = s.entre(60, 240), swing = s.entre(50, 75);
         for (Atelier* x : {&a, &main}) {
@@ -81,11 +84,6 @@ ESSAI(sequence_conditions_quarante_morceaux_comme_ecrits_a_la_main) {
             x->jusqua(static_cast<std::int64_t>(8 * 4 * 60 / tempo * 48000) + 4800, 256);
         }
         VERIFIER(a.evts.size() == main.evts.size());
-        // Au même échantillon, l'ordre ne compte pas ici : trois événements du dernier morceau y sortent autrement rangés.
-        for (Atelier* x : {&a, &main})
-            std::sort(x->evts.begin(), x->evts.end(), [](const Evt& p, const Evt& q) {
-                return std::tuple(p.t, p.e.sorte, p.e.tranche, p.e.rang, p.e.note, p.e.valeur) < std::tuple(q.t, q.e.sorte, q.e.tranche, q.e.rang, q.e.note, q.e.valeur);
-            });
         for (std::size_t i = 0; i < std::min(a.evts.size(), main.evts.size()); i++) {
             const Evt &x = a.evts[i], &y = main.evts[i];
             VERIFIER(x.t == y.t && x.e.sorte == y.e.sorte && x.e.tranche == y.e.tranche && x.e.note == y.e.note && x.e.rang == y.e.rang && x.e.valeur == y.e.valeur);
@@ -93,4 +91,91 @@ ESSAI(sequence_conditions_quarante_morceaux_comme_ecrits_a_la_main) {
         evenements += a.evts.size();
     }
     VERIFIER(evenements > 5000 && tus > 1000);
+}
+
+// ---- Les fills, et une scène lancée à la main.
+
+namespace {
+
+// Les pas de la frappe « rang » du kit, comptés en doubles croches depuis le départ, à 120 (6 000 échantillons).
+std::vector<int> pas_de_la_frappe(const Atelier& a, int rang) {
+    std::vector<int> v;
+    for (const Evt& x : a.evts)
+        if (x.e.sorte == Fait::Frappe && x.e.tranche == KIT && x.e.rang == rang) v.push_back(static_cast<int>((x.t + 1500) / 6000));
+    return v;
+}
+void frappe(seq::Morceau& m, int fut, int pas, int condition, double ms = 0) {
+    regler(m, KIT, fut * seq::PAS + pas, id::frappe_actif, 1);
+    regler(m, KIT, fut * seq::PAS + pas, id::frappe_condition, condition);
+    regler(m, KIT, fut * seq::PAS + pas, id::frappe_decalage, ms);
+}
+constexpr int DERNIER = 3, FILL = 4, HORS_FILL = 5;
+
+}  // namespace
+
+ESSAI(sequence_conditions_fill_et_no_fill) {
+    const auto partie = [](bool seul, bool ecrit) {
+        auto a = std::make_unique<Atelier>();
+        if (seul) regler(*a->morceau, KIT, 0, id::motif_relance, 1);       // toutes les quatre mesures
+        if (ecrit) frappe(*a->morceau, 0, 12, FILL);
+        frappe(*a->morceau, 1, 12, HORS_FILL);
+        // La basse suit le fill de la batterie.
+        regler(*a->morceau, BASSE, 12, id::pas_actif, 1);
+        regler(*a->morceau, BASSE, 12, id::pas_condition, FILL);
+        a->charger();
+        a->s->lire(0);
+        return a;
+    };
+    const auto basses = [](const Atelier& a) { return std::count_if(a.evts.begin(), a.evts.end(), [](const Evt& x) { return x.e.sorte == Fait::NoteJouee && x.e.tranche == BASSE; }); };
+    // Celui qui vient seul, à la quatrième mesure : ce qui est écrit, et rien des fills tout faits.
+    auto a = partie(true, true);
+    a->jusqua(8 * 96000, 64);
+    VERIFIER((pas_de_la_frappe(*a, 0) == std::vector<int>{60, 124} && pas_de_la_frappe(*a, 1) == std::vector<int>{12, 28, 44, 76, 92, 108}));
+    VERIFIER(basses(*a) == 2);
+    // Sans pas « Fill », le tout fait joue : bien plus de frappes.
+    a = partie(true, false);
+    a->jusqua(4 * 96000, 64);
+    VERIFIER(pas_de_la_frappe(*a, 0).size() + pas_de_la_frappe(*a, 1).size() > 8);
+    // Celui qu'on tient, dans la deuxième mesure seulement.
+    a = partie(false, true);
+    a->jusqua(96000, 64);
+    a->s->doser(reg::geste::relance, 0.25);
+    a->jusqua(2 * 96000 - 640, 64);
+    VERIFIER(a->s->place().fills != 0);
+    a->s->doser(reg::geste::relance, 0);
+    a->jusqua(4 * 96000, 64);
+    VERIFIER((pas_de_la_frappe(*a, 0) == std::vector<int>{28} && pas_de_la_frappe(*a, 1) == std::vector<int>{12, 44, 60}) && basses(*a) == 1);
+    VERIFIER(a->s->place().fills == 0);
+}
+
+ESSAI(sequence_conditions_last_et_un_pas_retenu) {
+    // Dans la boucle, « Last » se tait tant qu'aucune scène n'attend ; lancée à la main, c'est le tour d'avant son départ.
+    Atelier a;
+    regler(*a.morceau, MORCEAU, 0, id::morceau_nb_scenes, 2);
+    frappe(*a.morceau, 0, 4, DERNIER);
+    frappe(*a.morceau, 1, 0, 1, 100);       // First, retenu de 100 ms après le premier temps
+    a.charger();
+    a.s->lire(0);
+    a.jusqua(2 * 96000 + 3000, 64);
+    VERIFIER(pas_de_la_frappe(a, 0).empty() && a.s->place().jusqua == seq::Place::FIN_INCONNUE);
+    a.s->lancer_scene(1);
+    a.rendre(64);
+    VERIFIER(a.s->place().depuis == 0 && a.s->place().jusqua == 3);
+    a.jusqua(5 * 96000, 64);
+    VERIFIER((pas_de_la_frappe(a, 0) == std::vector<int>{36}));
+    // La nouvelle scène recompte : son premier pas, retenu, joue une fois au départ et une fois à son arrivée.
+    std::vector<std::int64_t> t;
+    for (const Evt& x : a.evts)
+        if (x.e.sorte == Fait::Frappe && x.e.rang == 1) t.push_back(x.t);
+    VERIFIER((t == std::vector<std::int64_t>{4800, 3 * 96000 + 4800}) && a.s->place().depuis == 3);
+    // Le dernier pas de la scène d'avant, retenu jusqu'après le changement, est encore à elle : son dernier tour.
+    Atelier b;
+    regler(*b.morceau, MORCEAU, 0, id::morceau_nb_scenes, 2);
+    for (int c = 0; c < 2; c++) regler(*b.morceau, MORCEAU, c, id::scene_cycle, 2);
+    frappe(*b.morceau, 0, 15, DERNIER, 125);        // 6 000 échantillons : pile sur la barre d'après
+    frappe(*b.morceau, 1, 15, 1, 125);
+    b.charger();
+    b.s->lire_deroule(0, 0);
+    b.jusqua(4 * 96000 - 64, 64);
+    VERIFIER((pas_de_la_frappe(b, 0) == std::vector<int>{32} && pas_de_la_frappe(b, 1) == std::vector<int>{16, 48}));
 }

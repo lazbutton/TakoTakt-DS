@@ -234,6 +234,38 @@ ESSAI(direct_la_place_d_une_note_est_celle_qu_on_entend) {
 }
 SEQUENCE_AU_BANC(direct_la_place_d_une_note_est_celle_qu_on_entend)
 
+ESSAI(direct_pendant_le_decompte) {
+    Scene s;
+    s.regler(255, 0, reg::id::morceau_envoi_horloge, 1);
+    s.c.direct().envoyer(true);
+    s.jusqu_a(DEBUT + 0.1);
+    s.partis.clear();
+    s.c.envoyer({.quoi = seq::Commande::Quoi::metronome, .pas = 1, .rang = 0, .valeur = 1});
+    s.lire(2);
+    // Une mesure à 120 : le premier temps s'entend deux secondes plus tard. Une double croche dure 0,125 s.
+    const double premier = s.heure(static_cast<double>(s.trame) + s.retard) + 2;
+    s.note(premier - 1, 60, 100);          // elle ne fait que s'échauffer
+    s.note(premier - 0.1, 61, 100);        // moins d'un pas avant : elle est du départ
+    s.note(premier + 0.25, 62, 100);
+    s.jusqu_a(premier + 1);
+    VERIFIER(s.dites.size() == 3 && !s.dites.at(0).lecture && s.dites.at(0).pas == 32);
+    VERIFIER(s.dites.at(1).lecture && s.dites.at(1).pas == 32);
+    VERIFIER(s.dites.at(2).lecture);
+    VERIFIER_PROCHE(s.dites.at(2).pas, 34, 0.001);
+    // L'autre machine ne part qu'au premier temps.
+    VERIFIER(s.partis.size() > 40 && s.partis.at(0).octets[0] == 0xF2 && s.partis.at(1).octets[0] == 0xFB && s.partis.at(2).octets[0] == 0xF8);
+    VERIFIER_PROCHE(static_cast<double>(s.partis.at(1).heure) * s.par_top, premier, 0.0001);
+    // Arrêté pendant qu'il compte : rien n'est parti.
+    s.arreter();
+    s.jusqu_a(premier + 1.1);
+    s.partis.clear();
+    s.lire();
+    s.jusqu_a(premier + 2);
+    s.arreter();
+    s.jusqu_a(premier + 4);
+    VERIFIER(s.partis.empty());
+}
+
 // ---- L'horloge reçue.
 
 namespace {

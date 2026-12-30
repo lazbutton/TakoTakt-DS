@@ -11,6 +11,8 @@
 #include <limits>
 #include <utility>
 
+#include "noyau/bloc.h"
+
 // Entre chevrons : celui de la DS (source/coeur), et non celui de ce dossier.
 extern "C" {
 #include <sequenceur.h>
@@ -29,6 +31,8 @@ constexpr int OCTAVE_DS = 3;        // l'octave 0 de l'Atelier (C3 = 60)
 constexpr double RIEN = 1e-9;       // le bruit d'un calcul en 64 bits, en impulsions
 constexpr int CROCHE_IMPRIMEE = 6;  // à chaque double croche, une piste imprimée apprend où en est le morceau
 constexpr std::uint16_t IMPRIMEE_MUETTE = 255;
+constexpr int TEMPS_COMPTES = 4;        // le décompte : une mesure
+constexpr double CRETE_FAIBLE = 0.7;     // un clic qui n'est pas un premier temps
 
 static_assert(NB_CHOIX_BASSE == 6 && BASSE_QUINTE_GRAVE == 5);      // pas.degre : R, 3, 5, 7, 8, 5b
 
@@ -1014,8 +1018,8 @@ void Sequenceur::rouler_un_fut(int tranche, int fut, int pas, double velocite) n
     r.velocite = std::clamp(velocite, 1.0, 127.0);
     if (rouleaux_depart_ != departs_) r.dernier = -1;       // la lecture vient de repartir
     if (!neuf && !lit_) return;
+    if (neuf && (!lit_ || reste_a_compter_ > 0) && nb_coups_ < static_cast<int>(coups_.size())) coups_[z(nb_coups_++)] = r;
     if (!lit_) {
-        if (nb_coups_ < static_cast<int>(coups_.size())) coups_[z(nb_coups_++)] = r;
         roulent_[z(voie)] = true;
         return;
     }
@@ -1071,13 +1075,19 @@ bool Sequenceur::frapper_a_l_arret(FileEvenements& f) noexcept [[clang::nonblock
         e.tranche = static_cast<std::uint8_t>(piste_de(r.voie));
         e.rang = static_cast<std::uint16_t>(fut_de(r.voie));
         e.valeur = r.velocite;
-        if (!lit_ && !live_.tait(r.voie) && !dire(f, e)) return false;
+        if ((!lit_ || reste_a_compter_ > 0) && !live_.tait(r.voie) && !dire(f, e)) return false;
         retirer(coups_, nb_coups_, 0);
     }
     return true;
 }
 
 void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::nonblocking]] {
+    if (lit_ && reste_a_compter_ > 0) {
+        const std::uint32_t avant = compter(n, f), dits = f.nombre;
+        if (avant < n) avancer(n - avant, f);
+        for (std::uint32_t i = dits; i < f.nombre; i++) f.place[i].quand += avant;
+        return;
+    }
     curseur_ = std::max(curseur_, debut_);
     fraction_ = impulsion_ = 0;
     bool bon = !taire_ || tout_taire(f);
@@ -1108,10 +1118,14 @@ void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::n
     else if (imprimees) croche_ = static_cast<std::int64_t>(std::ceil(place_a(static_cast<double>(debut_)) / CROCHE_IMPRIMEE - RIEN));
     if (imprimees && croche_ > 0 && instant(static_cast<double>((croche_ - 1) * CROCHE_IMPRIMEE), 0).ech >= debut_) croche_--;
     croche_depart_ = departs_;
+    // Les noires que le métronome bat dans ce bloc : toutes celles qui y tombent, la première sur son bord comprise.
+    const auto noire_a = [this](std::int64_t k) noexcept [[clang::nonblocking]] { return instant(static_cast<double>(k * IMPULSIONS_NOIRE), 0).ech; };
+    auto noire = static_cast<std::int64_t>(std::floor(place_a(static_cast<double>(debut_)) / IMPULSIONS_NOIRE));
+    while (clic_ && noire_a(noire) < debut_) noire++;
     const std::int64_t fin = debut_ + n;
     while (bon && lit_) {
         // Ce qui vient en premier ; au même échantillon, le plus petit genre, puis l'ordre où c'est venu.
-        enum Genre { TENUE, ACTIF, MESURE, VERROUS, NOTE, DECISION, ROULE, FUT_ROULE, IMPRIMEES };
+        enum Genre { TENUE, ACTIF, MESURE, VERROUS, NOTE, DECISION, ROULE, FUT_ROULE, IMPRIMEES, CLIC };
         std::int64_t ech = ech_mesure_;
         Genre genre = MESURE;
         int qui = 0;
@@ -1136,6 +1150,7 @@ void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::n
         for (int i = 0; i < nb_rouleaux_; i++)
             if (m_->vit(rouleaux_[z(i)].voie)) comparer(instant_du_rouleau(rouleaux_[z(i)]).ech, FUT_ROULE, i, static_cast<std::uint32_t>(i));
         if (imprimees) comparer(croche_ < 0 ? debut_ : instant(static_cast<double>(croche_ * CROCHE_IMPRIMEE), 0).ech, IMPRIMEES, 0, 0);
+        if (clic_) comparer(noire_a(noire), CLIC, 0, 0);
         if (ech >= fin) break;
         curseur_ = std::max(curseur_, ech);
         switch (genre) {
@@ -1147,7 +1162,8 @@ void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::n
             case DECISION: break;
             case ROULE: dater(instant_du_roulement()); break;
             case FUT_ROULE: dater(instant_du_rouleau(rouleaux_[z(qui)])); break;
-            case IMPRIMEES: fraction_ = impulsion_ = 0; break;
+            case IMPRIMEES:
+            case CLIC: fraction_ = impulsion_ = 0; break;
         }
         switch (genre) {
             case TENUE: bon = finir_tenue(f, qui); break;
@@ -1159,10 +1175,55 @@ void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::n
             case ROULE: bon = rouler(f); break;
             case FUT_ROULE: bon = rouler(f, rouleaux_[z(qui)]); break;
             case IMPRIMEES: bon = dire_les_imprimees(f); break;
+            case CLIC: bon = cliquer(f, noire++ % (IMPULSIONS_MESURE / IMPULSIONS_NOIRE) == 0); break;
         }
     }
     if (!bon) retenus_++;
     debut_ = lit_ ? fin : curseur_;     // le morceau a fini dans ce bloc : la place reste à sa fin
+}
+
+// --- Le métronome (S721) --------------------------------------------------------------------------
+
+void Sequenceur::metronome(bool clic, bool decompte, double force) noexcept [[clang::nonblocking]] {
+    clic_ = clic;
+    decompte_ = decompte;
+    force_ = std::clamp(force, 0.0, 1.0);
+}
+
+// File pleine, un clic se perd plutôt que de retenir ce qui joue.
+bool Sequenceur::cliquer(FileEvenements& f, bool premier) noexcept [[clang::nonblocking]] {
+    Evenement e;
+    e.sorte = Sorte::Clic;
+    e.tranche = reg::tranche::morceau;
+    e.rang = premier ? 0 : 1;
+    e.valeur = premier ? force_ : force_ * CRETE_FAIBLE;
+    dire(f, e);
+    return true;
+}
+
+// Ce que ce bloc compte du décompte. L'arrêt et la scène d'avant le départ se disent tout de suite, un doigt posé frappe
+// comme à l'arrêt.
+std::uint32_t Sequenceur::compter(std::uint32_t n, FileEvenements& f) noexcept [[clang::nonblocking]] {
+    curseur_ = debut_;
+    fraction_ = impulsion_ = 0;
+    bool bon = !taire_ || tout_taire(f);
+    if (bon && dire_scene_) bon = dire_la_scene(f);
+    if (bon && nb_coups_ > 0) bon = frapper_a_l_arret(f);
+    if (!bon) retenus_++;
+    const auto reste = static_cast<std::int64_t>(std::llround(reste_a_compter_ * par_impulsion_));
+    for (; clics_a_compter_ > 0; clics_a_compter_--) {
+        const std::int64_t quand = reste + static_cast<std::int64_t>(std::ceil(-clics_a_compter_ * IMPULSIONS_NOIRE * par_impulsion_ - 1e-6));
+        if (quand >= static_cast<std::int64_t>(n)) break;
+        curseur_ = debut_ + std::max<std::int64_t>(quand, 0);
+        cliquer(f, clics_a_compter_ == TEMPS_COMPTES);
+    }
+    curseur_ = debut_;
+    if (reste <= static_cast<std::int64_t>(n)) {
+        reste_a_compter_ = 0;
+        return static_cast<std::uint32_t>(std::max<std::int64_t>(reste, 0));
+    }
+    reste_a_compter_ -= n / par_impulsion_;
+    return n;
 }
 
 // File pleine, elles se redisent toutes : s'y retrouver deux fois à la même place ne change rien.
@@ -1294,6 +1355,15 @@ bool Sequenceur::deverrouiller(std::uint8_t tranche, std::uint16_t pas, std::uin
 }
 
 void Sequenceur::lire(int mesure) noexcept [[clang::nonblocking]] {
+    const bool compte = decompte_ && !lit_ && dehors_ <= 0;
+    partir(mesure);
+    if (!compte || !lit_) return;
+    // Le premier clic attend moins d'un tour, pour que le départ tombe au bord d'un tour, comme sans décompte : le même son.
+    reste_a_compter_ = std::ceil(IMPULSIONS_MESURE * par_impulsion_ / TOUR - RIEN) * TOUR / par_impulsion_;
+    clics_a_compter_ = TEMPS_COMPTES;
+}
+
+void Sequenceur::partir(int mesure) noexcept [[clang::nonblocking]] {
     if (m_ == nullptr) return;
     arreter();
     mesure_ = std::max(mesure, 0);
@@ -1337,7 +1407,7 @@ void Sequenceur::lire_deroule(int scene, int mesure) noexcept [[clang::nonblocki
 void Sequenceur::reprendre(double place_) noexcept [[clang::nonblocking]] {
     if (m_ == nullptr) return;
     const double ici = std::max(place_, 0.0);
-    lire(static_cast<int>(std::floor(ici / IMPULSIONS_MESURE + RIEN)));
+    partir(static_cast<int>(std::floor(ici / IMPULSIONS_MESURE + RIEN)));
     if (ici <= ancre_place_ + RIEN) return;
     ancre_place_ = ici;
     mesure_++;
@@ -1377,6 +1447,7 @@ void Sequenceur::cesser(bool fini) noexcept [[clang::nonblocking]] {
     oublier_les_demandes();
     nb_attente_ = 0;
     lit_ = false;
+    reste_a_compter_ = 0;
     taire_ = true;
     dire_scene_ = deroule_;     // celle que retrouve la boucle ; mais pas celle d'un départ que personne n'a entendu
     if (!deroule_) return;
@@ -1484,6 +1555,14 @@ Place Sequenceur::place() const noexcept [[clang::nonblocking]] {
     double debut = 0;
     r.lecture = lit_;
     r.pas = ici / (IMPULSIONS_NOIRE / 4);
+    r.decompte = reste_a_compter_;
+    if (lit_) {
+        const Bornes la = scene_autour(ici);
+        r.depuis = la.debut;
+        r.jusqua = la.fin;
+        for (const std::uint8_t t : LES_PISTES)
+            if (un_fill(t, static_cast<std::int64_t>(ici))) r.fills = static_cast<std::uint16_t>(r.fills | bit(t));
+    }
     r.accord = accord_a(ici, debut);
     r.scene = scene_;
     r.scene_suivante = scene_attend_;

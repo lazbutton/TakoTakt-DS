@@ -83,7 +83,7 @@ private:
     // Au fil du son.
     std::uint64_t vues_ = 0;
     int tours_ = 0;
-    bool lisait_ = false;
+    int lisait_ = 0;        // 1 : le décompte ; 2 : la lecture
     std::uint16_t jouaient_ = 0;
 };
 

@@ -40,7 +40,8 @@ void Direct::oublier() noexcept {
 
 void Direct::avancer(Sequenceur& seq, std::uint64_t trame, FileEvenements& file) noexcept [[clang::nonblocking]] {
     const Place debut = seq.place();
-    passes_[trame / TOUR % PASSES] = {trame, debut.pas, 1 / (seq.par_impulsion() * IMPULSIONS_PAS), debut.lecture};
+    passes_[trame / TOUR % PASSES] = {trame, debut.pas - debut.decompte / IMPULSIONS_PAS, 1 / (seq.par_impulsion() * IMPULSIONS_PAS),
+                                    debut.avance() ? 0 : debut.pas, debut.lecture};
 
     // Un pad frappé à la main sur un fût coupé se tait, comme ses pas : son kit, lui, ne sait pas qu'il
     // l'est. L'événement garde sa place dans la file, et ne va à personne.
@@ -124,7 +125,7 @@ void Direct::prendre(Sequenceur& seq, std::uint64_t trame) noexcept [[clang::non
 
     // L'horloge s'est tue : on ne sait plus où elle en est.
     const bool bat = externe && suiveur_.recues() > 0 && ancre_.seconde_a(static_cast<double>(trame)) - suiveur_.derniere() < Suiveur::TROU_S;
-    if (!bat || !seq.place().lecture) {
+    if (!bat || !seq.place().avance()) {
         if (suit_ && !bat && externe) {
             reprise_ = std::max<std::int64_t>(suiveur_.recues() + decalage_, 0);
             seq.arreter();
@@ -202,8 +203,8 @@ void Direct::dire(const Recu& r, bool midi, std::uint64_t trame) noexcept [[clan
     n.pas = ou.pas;
     if (ou.lecture) {
         const double pas = ou.pas + (t - static_cast<double>(ou.trame)) * ou.par_trame;
-        n.lecture = pas > -1;
-        n.pas = std::max(pas, 0.0);
+        n.lecture = pas > ou.depart - 1;
+        n.pas = std::max(pas, ou.depart);
     }
     dites_.pousser(n);
 }
@@ -235,7 +236,7 @@ void Direct::suivre(Sequenceur& seq, std::uint64_t trame) noexcept [[clang::nonb
     if (std::fabs(suiveur_.tempo() - tempo_dit_) > 0.03) tempo_dit_ = suiveur_.tempo();
     const Place p = seq.place();
     double presse = 0;
-    if (p.lecture) {
+    if (p.avance()) {
         const double ici = p.pas * IMPULSIONS_PAS;
         const double brute = suiveur_.place_a(ancre_.seconde_a(static_cast<double>(trame) + retard_));
         // On jouait déjà quand elle est arrivée : la place la plus proche est la bonne.
@@ -261,7 +262,7 @@ void Direct::emettre(const Sequenceur& seq, std::uint64_t trame) noexcept [[clan
     const auto heure_de = [&](double place) noexcept [[clang::nonblocking]] {
         return ancre_.seconde_a(fin + (place - ici) * seq.par_impulsion() + retard_);
     };
-    if (seq.departs() != departs_ && p.lecture) {
+    if (seq.departs() != departs_ && p.avance()) {
         departs_ = seq.departs();
         prochaine_ = static_cast<std::int64_t>(std::llround(ici - TOUR / seq.par_impulsion()));
         const double s = heure_de(static_cast<double>(prochaine_));
@@ -269,7 +270,7 @@ void Direct::emettre(const Sequenceur& seq, std::uint64_t trame) noexcept [[clan
         if (prochaine_ > 0) emettre(s, 0xF2, static_cast<int>(static_cast<double>(prochaine_) / IMPULSIONS_PAS));
         emettre(s, prochaine_ > 0 ? 0xFB : 0xFA);
     }
-    if (!p.lecture) {
+    if (!p.avance()) {
         if (prochaine_ >= 0) emettre(ancre_.seconde_a(static_cast<double>(trame) + retard_), 0xFC);
         prochaine_ = -1;
         return;

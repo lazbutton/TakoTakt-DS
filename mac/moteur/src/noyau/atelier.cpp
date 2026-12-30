@@ -38,6 +38,7 @@ Atelier::Atelier(const OptionsAtelier& options)
         live_->preparer(ctx_);
         filet_ = std::make_unique<live::Filet>();
         filet_->preparer(ctx_.frequence);
+        clics_.preparer(ctx_.frequence);
     }
     pas_fondu_ = 1.0 / (FONDU_PROJET_S * ctx_.frequence);
     equipe_ = std::make_unique<Equipe>(options.fils);
@@ -104,6 +105,7 @@ void Atelier::vider() {
     if (live_) live_->preparer(ctx_);
     if (vises_) vises_->preparer(ctx_);
     if (filet_) filet_->preparer(f);
+    if (live_) clics_.preparer(f);
     ecoutes_ = Ecoutes();
     nb_entree_ = nb_sortie_ = 0;
     decale_ = false;
@@ -561,6 +563,7 @@ void Atelier::changer_de_projet() noexcept [[clang::nonblocking]] {
 // Ce que le projet d'avant avait encore à jouer n'est pas pour celui-ci.
 void Atelier::oublier_les_differes() noexcept [[clang::nonblocking]] {
     premier_differe_ = nb_differes_;
+    clics_.oublier();
     for (int i = 0; i < TOURS_MAX; i++) moments_[static_cast<std::size_t>(i)] = {montage_->tempo, 0, false, 0, 0};
 }
 
@@ -701,7 +704,11 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
         if (d.trame + decale >= ctx_.trame + TOUR) break;
         Evenement e = d.evenement;
         e.quand = static_cast<std::uint32_t>(std::max(d.trame + decale, ctx_.trame) - ctx_.trame);
-        if (e.sorte == Sorte::Arret && e.tranche == PourLaDS::TOUT)
+        // Le métronome sort avec la noire qu'on entend : ce qu'il lui reste à attendre, c'est le retard des pistes, des retours
+        // et du général. (Celui du bloc qui ne tombe pas sur un tour, la sortie le prend déjà.)
+        if (e.sorte == Sorte::Clic)
+            clics_.annoncer(ctx_.trame + e.quand + static_cast<std::uint64_t>(alignement_.total() - alignement_.tours * TOUR - (decale_ ? TOUR : 0)), e.rang == 0, e.valeur);
+        else if (e.sorte == Sorte::Arret && e.tranche == PourLaDS::TOUT)
             for (const int t : LES_PISTES) m.tranches[t]->recevoir(e);
         // Une note que le séquenceur a décidée, ou un clavier jouée, avant que sa piste devienne un kit : elle y ferait
         // sonner le fût qui porte ce numéro. (Une frappe pour un instrument, il l'ignore de lui-même.)
@@ -816,6 +823,7 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
         sortie_g[i] = g[i] * fondu_;
         sortie_d[i] = d[i] * fondu_;
     }
+    clics_.tour(ctx_.trame, sortie_g, sortie_d);
 
     // Ce que les pistes écouteront les unes des autres au tour suivant.
     for (const int t : LES_PISTES)

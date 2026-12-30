@@ -45,14 +45,15 @@ void Conducteur::a_l_arret() {
 void Conducteur::tour(Contexte& ctx, FileEvenements& file) noexcept [[clang::nonblocking]] {
     const Place debut = seq_.place();
     ctx.tempo = debut.tempo;
-    ctx.lecture = debut.lecture;
+    ctx.lecture = debut.avance();      // pendant le décompte, pas encore
     ctx.noires = debut.pas / 4;
     direct_.avancer(seq_, ctx.trame, file);
+    const int etat = debut.lecture + debut.avance();
     // Un départ, un arrêt et une coupure se disent tout de suite. Personne ne lit : la place se perd plutôt que
     // d'attendre.
-    if (++tours_ < TOURS_PAR_PLACE && debut.lecture == lisait_ && seq_.jouent() == jouaient_) return;
+    if (++tours_ < TOURS_PAR_PLACE && etat == lisait_ && seq_.jouent() == jouaient_) return;
     tours_ = 0;
-    lisait_ = debut.lecture;
+    lisait_ = etat;
     jouaient_ = seq_.jouent();
     places_.pousser({ctx.trame + TOUR, commandes_.charges(), seq_.place(), jouaient_, vues_});
 }

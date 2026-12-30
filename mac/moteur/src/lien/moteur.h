@@ -165,6 +165,7 @@ private:
     static msg::Variations variations_de(const sequence::Place& p);
     // La case qui attend chacune.
     static msg::Cases cases_de(const sequence::Place& p);
+    static msg::Tours tours_de(const sequence::Place& p);
     void dire_mixage(const Releve& dernier);
     void dire_spectres(std::uint64_t entendue, bool console);
     void dire_le_spectre_des_effets(std::uint64_t entendue);
@@ -304,6 +305,7 @@ private:
     // Telles que l'app les sait : tant que rien n'est dit, la première, et aucune n'attend.
     msg::Variations variations_dites_ = variations_de({});
     msg::Cases cases_dites_ = cases_de({});
+    msg::Tours tours_dits_ = tours_de({});
     msg::BaissesSuite baisses_suite_{PISTE_DE_PLUS, std::vector<msg::Courbe>(DE_PLUS, {std::vector<float>(EMPLACEMENTS)})};
     bool niveaux_suite_muets_ = true, spectres_suite_muets_ = true;
     Heure envoi_{}, charge_{}, derniere_vie_{};

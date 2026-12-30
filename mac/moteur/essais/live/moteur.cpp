@@ -208,8 +208,9 @@ ESSAI(live_ne_s_exporte_pas_et_le_16_bits) {
         p.noter(m);
     });
     app.envoyer(msg::ProjetFin{});
-    // Tout est tenu pendant l'export : le fichier est celui du projet.
+    // Tout est tenu pendant l'export, et le métronome bat : le fichier est celui du projet.
     for (std::uint8_t g = 0; g < reg::geste::NOMBRE; g++) app.envoyer(msg::LiveDose{g, 1});
+    app.envoyer(msg::Metronome{1, 1, 1});
     app.envoyer(msg::Transport{1, 0});
     msg::ExportFini f;
     const auto comparer = [&](std::uint8_t format, outils::FormatWav wav) {

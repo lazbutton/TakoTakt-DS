@@ -62,6 +62,7 @@ struct CaseDite {
 struct Place {
     bool lecture = false;
     double pas = 0;             // en doubles croches depuis le début du morceau ; à l'arrêt, là où elle s'est arrêtée
+    double decompte = 0;        // en impulsions, avant le départ : la lecture est demandée, et attend sur son premier pas
     int accord = 0;
     int scene = 0;
     int scene_suivante = -1;    // −1 : aucune n'attend
@@ -70,6 +71,13 @@ struct Place {
     Deroule deroule;
     std::array<VariationDite, PISTES> variations{};     // dans l'ordre de LES_PISTES
     std::array<CaseDite, PISTES> cases{};
+    // D'où se comptent les tours des pas à condition (S721) : la mesure où est partie la scène, celle où elle finira
+    // (FIN_INCONNUE), et les pistes où joue un fill, un bit par tranche.
+    static constexpr std::int64_t FIN_INCONNUE = -1;
+    std::int64_t depuis = 0, jusqua = FIN_INCONNUE;
+    std::uint16_t fills = 0;
+    // Le morceau avance.
+    bool avance() const noexcept [[clang::nonblocking]] { return lecture && decompte <= 0; }
 };
 
 class Sequenceur {
@@ -101,7 +109,8 @@ public:
     bool deverrouiller(std::uint8_t tranche, std::uint16_t pas, std::uint16_t rang,
                        std::uint16_t id) noexcept [[clang::nonblocking]];
 
-    // Lit depuis le premier temps de cette mesure ; déjà en lecture, repart de là.
+    // Lit depuis le premier temps de cette mesure ; déjà en lecture, repart de là. À l'arrêt, le décompte passe d'abord, s'il
+    // est demandé (metronome) ; de même pour lire_deroule.
     void lire(int mesure) noexcept [[clang::nonblocking]];
     void arreter() noexcept [[clang::nonblocking]] { cesser(false); }
     // Le déroulé : lit le morceau depuis cette mesure de cette scène. Chaque scène part seule à la fin de la
@@ -116,6 +125,9 @@ public:
     double fin() const noexcept [[clang::nonblocking]];
     // Lit depuis cette place, en impulsions, où qu'elle tombe dans une mesure (une horloge reçue qui reprend).
     void reprendre(double place_) noexcept [[clang::nonblocking]];
+    // Le métronome (S721) : un Clic à chaque noire de la lecture, et une mesure comptée avant un départ. « force » : la crête
+    // d'un premier temps ; les autres, sept dixièmes. Il n'est à aucun morceau, et vaut jusqu'à ce qu'on le redise.
+    void metronome(bool clic, bool decompte, double force) noexcept [[clang::nonblocking]];
     // Une horloge du dehors donne la durée d'une impulsion, en échantillons, et le tempo à dire. 0 : le tempo du
     // morceau. La place ne saute jamais.
     void mener(double par_impulsion, double tempo) noexcept [[clang::nonblocking]];
@@ -307,7 +319,7 @@ private:
     struct Bornes {
         std::int64_t debut = 0, fin = 0;
     };
-    static constexpr std::int64_t FIN_INCONNUE = -1;
+    static constexpr std::int64_t FIN_INCONNUE = Place::FIN_INCONNUE;
     Bornes scene_autour(double place_) const noexcept [[clang::nonblocking]];
     bool un_fill(int tranche, std::int64_t place_) const noexcept [[clang::nonblocking]];
     bool condition_tenue(int voie, std::int64_t k, std::uint8_t condition) const noexcept [[clang::nonblocking]];
@@ -342,6 +354,12 @@ private:
 
     // Les pistes imprimées : où en est le morceau, à cette double croche, et ce que chacune y joue.
     bool dire_les_imprimees(FileEvenements& f) noexcept [[clang::nonblocking]];
+
+    // Un départ, sans décompte.
+    void partir(int mesure) noexcept [[clang::nonblocking]];
+    // Le métronome bat ; et le décompte, qui rend combien d'échantillons il a pris au bloc.
+    bool cliquer(FileEvenements& f, bool premier) noexcept [[clang::nonblocking]];
+    std::uint32_t compter(std::uint32_t n, FileEvenements& f) noexcept [[clang::nonblocking]];
 
     // Un fût qui roule : son prochain coup, compté en pas du roulement depuis le début du morceau, et la place du dernier.
     struct Rouleau {
@@ -438,6 +456,11 @@ private:
     // La prochaine double croche à dire aux pistes imprimées, et le départ de la lecture pour lequel elle vaut.
     std::int64_t croche_ = 0;
     std::uint32_t croche_depart_ = 0;
+    // Le métronome. Ce qui reste du décompte, en impulsions, et les clics qu'il a encore à dire. Tant qu'il dure,
+    // debut_ ne bouge pas : le morceau attend au premier échantillon de sa lecture.
+    bool clic_ = false, decompte_ = false;
+    double force_ = 0, reste_a_compter_ = 0;
+    int clics_a_compter_ = 0;
     // Les kits (un bit par tranche) dont l'énergie ou un fill peut changer ce qui est écrit ; aucun : rien d'ici ne se lit.
     std::uint16_t changes_ = 0;
     std::uint16_t a_compter_ = TOUTES;          // ceux dont le motif a changé depuis que leurs rangs sont comptés

@@ -313,7 +313,8 @@ void ConsoleDS::jouer(const Evenement& e, int decalage) {
         case Sorte::Scene: coupures(static_cast<std::uint32_t>(std::max(e.valeur, 0.0))); break;
         case Sorte::Reglage:
         case Sorte::ReglageRendu:
-        case Sorte::Imprime: break;
+        case Sorte::Imprime:
+        case Sorte::Clic: break;
     }
 }
 
