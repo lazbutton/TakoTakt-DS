@@ -6,6 +6,8 @@
 //   poser                les pas qui rejouent le son dans l'ordre, chaque tranche à l'instant de son coup
 //   glisser, ajouter, oter, melanger      ce qu'un doigt en fait, et ce que deviennent les pas
 //
+// Un long son est serré (modele/serre.ts) : le recouper ne touche pas à son AAC, et « x » reste vide le temps qu'il se déplie.
+//
 // Deux tranches voisines se croisent sur une milliseconde, et leurs deux parts s'ajoutent au bit près : jouées à la suite, elles
 // redonnent le son ; seule, aucune ne claque ; recoupées cent fois, rien ne s'use. Le bout d'une découpe se dit par la dernière
 // note de sa dernière zone : la sienne, et non 127 comme dans tout autre son.
@@ -14,15 +16,19 @@ import {
   deBase64,
   ecrireSonLab,
   FREQUENCE_VRAIE,
+  estSerre,
   lireSonLab,
   PAS_VIDE,
+  recouperSerre,
   valeurParmi,
   versBase64,
   type Pas,
   type SampleDePiste,
+  type ZoneDuLab,
 } from '../../../modele';
 import type { Sons } from '../../ecrans/batterie/sample';
 import type { Motif } from '../../ecrans/pas/motifs';
+import { fluxDeplie, sonDuSample } from '../../etat/serre.svelte';
 import { coups } from './onde';
 
 export const TRANCHES_MAX = 16;
@@ -64,11 +70,14 @@ const doux = (u: number): number => u * u * (3 - 2 * u);
 /** Ce que prend la tranche qui entre, à la trame i du croisement ; celle qui sort garde le reste. */
 const entree = (v: number, i: number): number => Math.round(v * doux((i + 1) / (CROISE + 1)));
 
+/** Ce que dure une tranche dans le fichier, son croisement compris. */
+const longueurDe = (d: Decoupe, z: number): number =>
+  finDe(d, z) - (d.coupes[z] ?? 0) + (z < d.coupes.length - 1 ? CROISE : 0);
 export function ecrireDecoupe(d: Decoupe, nom: string): Uint8Array {
   const { canaux: n, x } = d;
   const zones = d.coupes.map((de, z) => {
     const fin = finDe(d, z);
-    const tete = fin - de + (z < d.coupes.length - 1 ? CROISE : 0);
+    const tete = longueurDe(d, z);
     const octets = new Uint8Array(2 * n * tete);
     const v = new DataView(octets.buffer);
     for (let i = 0; i < tete; i++)
@@ -84,8 +93,10 @@ export function ecrireDecoupe(d: Decoupe, nom: string): Uint8Array {
 }
 
 const lues = new WeakMap<SampleDePiste, Decoupe | null>();
+const VIDE = new Int16Array();
 /** Le même sample, recoupé : le relire tout de suite ne coûte rien. */
 export function recouper(s: SampleDePiste, d: Decoupe): SampleDePiste {
+  if (estSerre(s.octets)) return recouperSerre(s, PREMIERE, d.coupes.map((_, z) => longueurDe(d, z))); // prettier-ignore
   const neuf: SampleDePiste = { ...s, octets: versBase64(ecrireDecoupe(d, s.nom)) };
   lues.set(neuf, d);
   return neuf;
@@ -94,8 +105,29 @@ export function recouper(s: SampleDePiste, d: Decoupe): SampleDePiste {
 export function lireDecoupe(s: SampleDePiste | undefined): Decoupe | null {
   if (s === undefined) return null;
   let d = lues.get(s);
-  if (d === undefined) lues.set(s, (d = recoller(deBase64(s.octets))));
+  if (d === undefined) lues.set(s, (d = estSerre(s.octets) ? coupee(s) : recoller(deBase64(s.octets))));
+  if (d === null || d.x !== VIDE) return d;
+  const lu = sonDuSample(s);
+  const x = lu === null ? null : fluxDeplie(lu);
+  if (x !== null) lues.set(s, (d = { ...d, x }));
   return d;
+}
+/** Une découpe serrée, sans son onde. */
+function coupee(s: SampleDePiste): Decoupe | null {
+  const lu = sonDuSample(s);
+  const l = lu?.flux?.croise === CROISE ? tranchesDe(lu.zones) : null;
+  return lu === null || l === null ? null : { canaux: lu.canaux, ...l, x: VIDE };
+}
+/** Où commence chaque tranche, et la fin ; null : ces zones ne sont pas celles d'une découpe. */
+function tranchesDe(l: readonly ZoneDuLab[]): Pick<Decoupe, 'trames' | 'coupes'> | null {
+  if (!l.every((z, i) => z.derniere === PREMIERE + i && z.racine === z.derniere && z.boucle === 0)) return null;
+  const coupes: number[] = [];
+  let trames = 0;
+  for (const [i, z] of l.entries()) {
+    coupes.push(trames);
+    trames += z.tete - (i < l.length - 1 ? CROISE : 0);
+  }
+  return { trames, coupes };
 }
 /** Le rang d'une tranche, de 1 à 16, à la place de sa note ; null : ce n'est pas la note d'une tranche. */
 export function rangDeLaNote(s: SampleDePiste | undefined, note: number): number | null {
@@ -105,14 +137,10 @@ export function rangDeLaNote(s: SampleDePiste | undefined, note: number): number
 export function recoller(octets: Uint8Array): Decoupe | null {
   const lu = lireSonLab(octets);
   const l = lu?.zones ?? [];
-  if (lu === null || !l.every((z, i) => z.derniere === PREMIERE + i && z.racine === z.derniere && z.boucle === 0)) return null; // prettier-ignore
+  const t = tranchesDe(l);
+  if (lu === null || t === null) return null;
   const n = lu.canaux;
-  const coupes: number[] = [];
-  let trames = 0;
-  for (const [i, z] of l.entries()) {
-    coupes.push(trames);
-    trames += z.tete - (i < l.length - 1 ? CROISE : 0);
-  }
+  const { coupes, trames } = t;
   const x = new Int16Array(trames * n);
   for (const [i, z] of l.entries()) {
     const v = new DataView(z.octets.buffer, z.octets.byteOffset, z.octets.byteLength);

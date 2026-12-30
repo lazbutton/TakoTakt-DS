@@ -5,7 +5,7 @@
 // Il y pose, et rien d'autre :
 //   imprime.atelier   la basse au plugin des contrats (v8_imprime), une boucle d'une mesure
 //   change.atelier    la même, une note de moins : un appareil sans son plugin joue ses voix
-//   plein.atelier     huit bras, dont sept au plugin et imprimés sur quatre variations, au plus près des 6 Mo
+//   plein.atelier     huit bras, dont sept au plugin et imprimés sur quatre variations, près de 6 Mo (l’ancienne limite)
 //   *.trames          les mêmes, tels que l'app d'un téléphone (sans aucun plugin) les dit au moteur
 //   abime.trames      imprime, sa boucle abîmée au milieu ; pas-une-boucle.trames : des octets qui n'en sont pas
 //   demo.trames       la démo, ses pistes du côté de l'Atelier
@@ -91,7 +91,7 @@ try {
   const demo = m.importerProjet(JSON.parse(readFileSync(join(VECTEURS, 'import', 'demo.json'), 'utf8')), new Uint8Array(readFileSync(join(VECTEURS, 'import', 'demo.sds'))));
   writeFileSync(join(ou, 'demo.trames'), trames(demo));
 
-  // Huit bras. Le tempo fait la longueur des boucles (deux accords de quatre temps) : celle qui remplit les 6 Mo. Des bras
+  // Huit bras. Le tempo fait la longueur des boucles (deux accords de quatre temps) : celle qui remplit 6 Mo. Des bras
   // clairsemés, que l'AAC serre deux fois plus qu'un bras plein : deux fois plus de secondes, donc de mémoire, dans le même poids.
   let p = m.lireProjet(readFileSync(join(VECTEURS, 'projets', 'v2_huit.atelier'), 'utf8'));
   p = faire(p, auMorceau('morceau.nb_accords', 2), auMorceau('accord.duree', 4, 0), auMorceau('accord.duree', 4, 1), auMorceau('morceau.tempo', Number(process.env.TEMPO ?? 47)));

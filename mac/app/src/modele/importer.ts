@@ -212,7 +212,7 @@ interface SampleJoue {
   readonly ici: Reglages | null;
 }
 
-/** Le sample d'un fût : sa première zone, jouée une fois à sa fréquence, comme sur la DS ; quatre secondes au plus ici. */
+/** Le sample d'un fût : sa première zone, jouée une fois à sa fréquence, comme sur la DS ; une minute au plus ici. */
 function sampleDuFut(nom: string, son: SonLab): Json {
   const zone = son.zones[0]?.octets ?? new Uint8Array();
   const trames = Math.min(zone.length / (2 * son.canaux), SAMPLE_SECONDES_MAX * son.frequence);

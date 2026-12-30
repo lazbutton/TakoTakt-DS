@@ -133,6 +133,10 @@ export interface SonDuFut {
 export const SORTES_DE_SON_DE_FUT = ['kit', 'modele', 'mele', 'mien', 'sample'] as const;
 export type SorteDeSonDeFut = (typeof SORTES_DE_SON_DE_FUT)[number];
 
+export interface SampleSerre {
+  readonly trames: number;
+  readonly tete: number;
+}
 /** Le sample d'un fût (contrats/PROJET.md, « Un sample »). Ses octets voyagent avec le morceau ; le fût le joue quand
  * « fut_echantillon.actif » vaut 1. */
 export interface Echantillon {
@@ -140,8 +144,10 @@ export interface Echantillon {
   /** En Hz. */
   readonly frequence: number;
   readonly canaux: 1 | 2;
-  /** Des entiers de 16 bits, petit-boutistes, les canaux entrelacés, en base 64. */
+  /** Des entiers de 16 bits, petit-boutistes, les canaux entrelacés, en base 64 ; serré, des trames AAC (ADTS). */
   readonly octets: string;
+  /** Un long sample (S731) : combien de trames il dure, et combien le décodeur en rend de trop au début. */
+  readonly serre?: SampleSerre;
   readonly autres?: Reglages;
 }
 
@@ -300,12 +306,16 @@ export const SYNTHE: number = NOMBRES.emplacements;
 export const MODULES_DES_EFFETS: readonly Module[] = MODULES.filter((m) => m.famille !== null || m.module === PLUGIN);
 /** Ce que le moteur prend au plus d'un état (messages.json, « plugin_etat ») : 3 Mo, en octets. */
 export const ETAT_MAX = 3 * 1024 * 1024;
-/** Un sample : quatre secondes au plus, de 8 à 192 kHz (messages.json, « fut_echantillon »). */
-export const SAMPLE_SECONDES_MAX = 4;
+/** Un sample : une minute au plus, de 8 à 192 kHz (messages.json, « fut_echantillon »). */
+export const SAMPLE_SECONDES_MAX = 60;
+/** Au-delà de tant de secondes, un sample se range en AAC (serre.ts) ; plus court, il reste au bit près. */
+export const SERRE_AU_DELA = 4;
 export const SAMPLE_FREQUENCES = { min: 8000, max: 192_000 } as const;
-/** Ce que pèsent au plus, ensemble et en base 64, les états des plugins, les samples et les bras imprimés d'un morceau : un fichier de plus de 8 Mo ne se rouvrirait
- * pas (TAILLE_MAX, lire.ts), et le reste d'un projet plein tient dans un. */
-export const ETATS_MAX = 6 * 1024 * 1024;
+/** Ce que pèsent au plus, ensemble et en base 64, les états des plugins, les samples et les bras imprimés d'un morceau. Un morceau
+ * plein s'enregistre ainsi en deux dixièmes de seconde (S731), et tient dans TAILLE_MAX (lire.ts) avec tout le reste. */
+export const ETATS_MAX = 16 * 1024 * 1024;
+/** Ce qu'ils pesaient au plus avant la version 9 du format : plus lourd, un morceau ne s'ouvrait pas. */
+export const ETATS_MAX_DE_LA_HUITIEME = 6 * 1024 * 1024;
 export const LFOS = ['lfo1', 'lfo2', 'lfo3', 'lfo4'] as const;
 export type IdLfo = (typeof LFOS)[number];
 
@@ -581,7 +591,7 @@ export const aDesSynthes = (p: Projet): boolean =>
   p.pistes.some((x) => x.synthe !== undefined) || lesGardes(p).some((g) => g.synthe !== undefined);
 
 /** Ce que les pistes ont laissé dans d'autres types : rien n'en joue, mais le fichier le porte. */
-const lesGardes = (p: Projet): readonly GardeDeSorte[] =>
+export const lesGardes = (p: Projet): readonly GardeDeSorte[] =>
   p.pistes.flatMap(({ gardes }) => SORTES.flatMap((s) => gardes?.[s] ?? []));
 
 /** Les places d'un plugin, et le réglage de chacune (de 0 à 7). */
@@ -713,10 +723,15 @@ export function versBase64(o: Uint8Array): string {
   return btoa(s);
 }
 
-/** Lève une erreur si le texte n'est pas en base 64. */
 /** Combien d'octets fait ce texte, sans le décoder. */
 export const octetsEnBase64 = (texte: string): number =>
   (texte.length / 4) * 3 - (texte.endsWith('==') ? 2 : texte.endsWith('=') ? 1 : 0);
+/** Ce que dure un sample, serré ou non. */
+export const tramesDuSample = (e: Pick<Echantillon, 'octets' | 'canaux' | 'serre'>): number =>
+  e.serre?.trames ?? Math.floor(octetsEnBase64(e.octets) / (2 * e.canaux));
+export const dureeEnSecondes = (e: Pick<Echantillon, 'octets' | 'canaux' | 'serre' | 'frequence'>): number =>
+  tramesDuSample(e) / e.frequence;
+/** Lève une erreur si le texte n'est pas en base 64. */
 export function deBase64(texte: string): Uint8Array {
   return Uint8Array.from(atob(texte), (c) => c.charCodeAt(0));
 }

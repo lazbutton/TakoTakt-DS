@@ -1,6 +1,6 @@
 // Poser des fichiers de son sur les fûts d'un kit (S322) : lâchés sur une ligne, ou choisis par « Load a sample… ». Le
 // premier va au fût visé, les suivants aux lignes d'après, dans l'ordre ; une seule annulation. Le fichier se lit et se
-// taille dans ecrans/batterie/sample.ts, et rien n'en reste que ses quatre secondes et son nom.
+// taille dans ecrans/batterie/sample.ts, et rien n'en reste que sa première minute et son nom.
 //
 // Un fût qui prend un sample garde son niveau, son pano, ses envois, sa note, sa boucle ; ses huit molettes reviennent au
 // repos, et ni claque ni bruit ne s'y ajoutent.
@@ -20,6 +20,7 @@ import {
 import { decoder, nomDuSample, SampleRefuse, tailler, type Decodeur } from '../../../ecrans/batterie/sample';
 import { atelier } from '../../../etat/atelier.svelte';
 import { futs } from '../../../etat/futs.svelte';
+import { serrerLeFut } from '../../../etat/serre.svelte';
 import { FUTS_SAMPLE as T } from '../../../textes/futs-sample';
 
 /** Un fichier à poser : son nom, et de quoi le lire. */
@@ -80,7 +81,7 @@ export class Samples {
         const nom = nomDuSample(fichier.nom) || 'Sample';
         try {
           const { son, coupe } = tailler(await decoder(await fichier.lire(), this.decodeur));
-          poses.push({ fut: fut + i, echantillon: { nom, ...son } });
+          poses.push({ fut: fut + i, echantillon: await serrerLeFut({ nom, ...son }) });
           if (coupe) mots.push({ texte: T.coupe(nom), erreur: false });
         } catch (e) {
           const raison = e instanceof SampleRefuse ? e.raison : 'pas_du_son';

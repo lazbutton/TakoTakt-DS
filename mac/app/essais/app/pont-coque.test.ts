@@ -510,9 +510,9 @@ describe('les morceaux dans une coque (S411)', () => {
   });
 
   it('un morceau de plusieurs méga-octets passe le fil : mesuré', async () => {
-    // Cinq fûts qui portent chacun quatre secondes de sample en stéréo : ce que pèse un morceau plein de samples.
+    // Cinq fûts qui portent chacun douze secondes en stéréo, que rien n'a serrées : un morceau plein, à un mégaoctet près (S731).
     const au = tirage(12345);
-    const bruit = Buffer.alloc(4 * 48_000 * 2 * 2);
+    const bruit = Buffer.alloc(12 * 48_000 * 2 * 2);
     for (let i = 0; i < bruit.length; i++) bruit[i] = Math.floor(au() * 256);
     const demo: Projet = laDemoReprise();
     const operations: Operation[] = (demo.pistes[BATTERIE]?.futs ?? []).slice(0, 5).map((f, i) => ({
@@ -540,12 +540,13 @@ describe('les morceaux dans une coque (S411)', () => {
     })()`);
     expect(mesure.octets).toBe(texte.length);
     expect(texteDe(c, 'Lourd.atelier')).toBe(texte);
-    expect(lot).toBeGreaterThan(3_000_000);
+    expect(lot).toBeGreaterThan(9_000_000);
+    expect(mesure.ecrire).toBeLessThan(2000);
     await lire(c);
     await c.attendre('la lecture qui avance', 'window.ici.pas_morceau > 4');
     const lignes = [
       '',
-      `Un morceau de ${(texte.length / 1e6).toFixed(1)} Mo (cinq samples de quatre secondes), sur le Mac, coque d'essai :`,
+      `Un morceau de ${(texte.length / 1e6).toFixed(1)} Mo (cinq samples de douze secondes, non serrés), sur le Mac, coque d'essai :`,
       `  redonné au moteur en un lot de ${(lot / 1e6).toFixed(1)} Mo, soit ${((lot * 4) / 3 / 1e6).toFixed(1)} Mo de texte en un message`,
       `  lu du dossier en ${mesure.lire.toFixed(0)} ms, récrit en ${mesure.ecrire.toFixed(0)} ms (le fil et le base64 compris)`,
       '',

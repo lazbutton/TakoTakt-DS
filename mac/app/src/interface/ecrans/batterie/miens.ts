@@ -18,7 +18,7 @@ export const CLE_DES_FUTS = 'mes-futs';
 export interface FutGarde extends SonDeFut {
   readonly id: string;
   /** Son sample, s'il en joue un : il se range avec lui. Le stockage de l'app en tient cinq millions de signes en tout,
-   * soit cinq samples de quatre secondes en stéréo ; plein, « Keep » le dit et rien ne change. */
+   * soit cinq samples de quatre secondes en stéréo, ou une minute et demie serrée ; plein, « Keep » le dit et rien ne change. */
   readonly echantillon?: Echantillon;
 }
 

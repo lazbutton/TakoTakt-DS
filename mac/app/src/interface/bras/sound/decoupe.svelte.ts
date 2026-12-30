@@ -101,7 +101,8 @@ export function leGeste(p: Projet, tranche: number, g: Geste): { readonly o: Ope
     case 'parts':
       return faire(refait(aParts(d.trames, prochainesParts(d))), 0);
     case 'coups':
-      return faire(refait(auxCoups(d, n, c.tempo)), 0);
+      // Un long son qui se déplie encore n'a pas de coups à montrer.
+      return d.x.length === 0 ? null : faire(refait(auxCoups(d, n, c.tempo)), 0);
     case 'melanger':
       return faire({ d, pas: melanger(d, pas, c, PAS_PAR_VARIATION * jouee(tranche)) }, i);
   }

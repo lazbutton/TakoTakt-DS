@@ -196,7 +196,11 @@ function ecartEffets(m: Messages, v: Valeur[], a: Bus, b: Bus, tranche: number, 
 /** Le sample d'un fût ; sans octets, il n'en a plus. Son nom ne s'entend pas : seul, il ne se redit pas. */
 function direLeSample(m: Messages, tranche: number, fut: number, a?: Echantillon, b?: Echantillon): void {
   if (a === b || (a?.octets === b?.octets && a?.frequence === b?.frequence && a?.canaux === b?.canaux)) return;
-  const { nom = '', frequence = 48_000, canaux = 1, octets = '' } = b ?? {};
+  const { nom = '', frequence = 48_000, canaux = 1, octets = '', serre } = b ?? {};
+  if (serre !== undefined) {
+    m.push({ type: 'fut_echantillon_serre', tranche, fut, nom, frequence, canaux, ...serre, octets: deBase64(octets) });
+    return;
+  }
   m.push({ type: 'fut_echantillon', tranche, fut, nom, frequence, canaux, octets: deBase64(octets) });
 }
 

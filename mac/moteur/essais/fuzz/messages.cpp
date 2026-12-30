@@ -199,6 +199,8 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
             // Un sample, presque toujours lisible : quelques trames, une fréquence et des canaux parfois impossibles.
             msg::FutEchantillon m{piste_de(l), l.rang8(8), "x", l.u8() % 8 != 0 ? 8000 + 4 * static_cast<std::uint32_t>(l.u16()) : l.u16(), static_cast<std::uint8_t>(1 + l.u8() % 2), {}};
             for (int n = l.entre(0, 64); n > 0 && !l.fini(); n--) m.octets.octets.insert(m.octets.octets.end(), 4, l.u8());
+            // Rangé en AAC, une fois sur quatre : ces octets n'en sont jamais, et ce qu'il dit durer est n'importe quoi.
+            if (l.u8() % 4 == 0) return msg::FutEchantillonSerre{m.tranche, m.fut, m.nom, m.frequence, m.canaux, static_cast<std::uint32_t>(l.u16()) * l.u8(), l.u16(), m.octets};
             return m;
         }
         case 11: {

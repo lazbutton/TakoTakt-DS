@@ -18,7 +18,7 @@
 namespace atelier::batterie {
 
 struct Echantillon {
-    static constexpr double SECONDES_MAX = 4, FREQUENCE_MIN = 8000, FREQUENCE_MAX = 192000;
+    static constexpr double SECONDES_MAX = 60, FREQUENCE_MIN = 8000, FREQUENCE_MAX = 192000;
     static constexpr int MARGE = 72;                    // le silence de chaque côté : ce que lit le filtre au plus large
     static constexpr int OCTAVES = 5;
     struct Octave {
@@ -33,7 +33,7 @@ struct Echantillon {
 // Tant d'octets, à cette fréquence et sur tant de canaux, font-ils un sample qu'on sait lire ?
 bool echantillon_lisible(std::size_t taille, double frequence, int canaux);
 // Des entiers de 16 bits, petit-boutistes, les canaux entrelacés. Nul : ce n'est pas un sample qu'on sait lire (aucune
-// trame, une fréquence ou un nombre de canaux impossible, plus de quatre secondes).
+// trame, une fréquence ou un nombre de canaux impossible, plus d'une minute).
 std::shared_ptr<const Echantillon> echantillon_de(const std::uint8_t* octets, std::size_t taille, double frequence, int canaux);
 
 // Ce que tient le fil du son : on le libère ailleurs, et le sample avec lui si plus personne d'autre ne le garde.

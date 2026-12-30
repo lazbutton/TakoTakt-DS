@@ -123,14 +123,13 @@ describe('le sample d’un fût', () => {
   });
 
   it('ce qui ferait un fichier qui ne se rouvre pas est refusé avant d’entrer', () => {
-    // Un quart de seconde de moins que le plus long, en stéréo : un mégaoctet chacun, en base 64.
-    const lourd = sample('long', 4, 2);
+    // Dix secondes en stéréo que le moteur n'a pas serrées : deux mégaoctets et demi chacune, en base 64.
+    const lourd = sample('long', 10, 2);
     const cinq = avec(NEUF, [0, lourd], [1, lourd], [2, lourd], [3, lourd], [4, lourd]);
     expect(poidsDesSamples(cinq)).toBeLessThan(ETATS_MAX);
-    expect(() => appliquer(cinq, poser(cinq, 5, sample('de trop', 4, 2)))).not.toThrow();
-    const six = avec(cinq, [5, sample('six', 4, 2)]);
+    const six = avec(cinq, [5, sample('six', 10, 2)]);
     expect(ecrireProjet(six).length).toBeLessThan(TAILLE_MAX);
-    expect(() => appliquer(six, poser(six, 6, sample('de trop', 1, 2)))).toThrow(SamplesTropLourds);
+    expect(() => appliquer(six, poser(six, 6, sample('de trop', 10, 2)))).toThrow(SamplesTropLourds);
     // Ce qui allège passe toujours.
     expect(() => appliquer(six, poser(six, 5, CLAC))).not.toThrow();
   });
@@ -143,7 +142,7 @@ describe('le sample d’un fût', () => {
       if (fut !== undefined) fut.echantillon = { ...CLAC, ...e };
       return JSON.stringify(o);
     };
-    const trop = { octets: versBase64(new Uint8Array(2 * 4 * 48_000 + 2)) };
+    const trop = { octets: versBase64(new Uint8Array(2 * 60 * 48_000 + 2)) };
     for (const e of [{ octets: '???' }, { octets: '' }, { octets: 'AAAA' }, { canaux: 3 }, { frequence: 100 }, trop])
       expect(() => lireProjet(abimer(e)), JSON.stringify(e).slice(0, 40)).toThrow(ErreurProjet);
     expect(() => lireProjet(abimer({}))).not.toThrow();
@@ -173,12 +172,12 @@ describe('« Keep » garde ce qu’on entend', () => {
     apres.forEach((x, i) => expect(Math.abs(x - (avant[i] ?? 0) * gain(i))).toBeLessThanOrEqual(0.5001));
   });
 
-  it('descendu au-delà de quatre secondes, il est coupé là, et ses bords suivent', () => {
+  it('descendu au-delà d’une minute, il est coupé là, et ses bords suivent', () => {
     const { reglages, echantillon } = futAGarder(
       { ...r, 'fut_huit.accord': -12, 'fut_echantillon.fin': 40 },
-      sample('long', 4),
+      sample('long', 60),
     );
-    expect([echantillon?.frequence, tete(echantillon, Infinity).length]).toEqual([24_000, 96_000]);
+    expect([echantillon?.frequence, tete(echantillon, Infinity).length]).toEqual([24_000, 1_440_000]);
     expect(reglages['fut_echantillon.fin']).toBeCloseTo(80, 9);
   });
 });

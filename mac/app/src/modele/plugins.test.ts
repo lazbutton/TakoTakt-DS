@@ -272,7 +272,7 @@ describe('le poids', { timeout: 60_000 }, () => {
   });
 
   it('dupliquer une piste ne le dépasse pas non plus', () => {
-    const p = avec(poser(0, 0, pose(GAIN, lourd)));
+    const p = avec(...[0, 1, 2].map((e) => poser(0, e, pose(GAIN, lourd))));
     expect(() => appliquer(p, { op: 'dupliquer_piste', tranche: 0 })).toThrow(EtatsTropLourds);
   });
 });

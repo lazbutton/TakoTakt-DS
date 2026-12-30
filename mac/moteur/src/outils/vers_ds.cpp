@@ -27,6 +27,8 @@
 #include "ds/relire.h"
 #include "impression/aac.h"
 #include "impression/boucle.h"
+#include "impression/serre.h"
+#include "lien/projet.h"
 #include "outils/carte.h"
 #include "outils/importer_son.h"
 #include "outils/json.h"
@@ -143,7 +145,11 @@ struct Fut {
         const Json& e = x["echantillon"];
         if (e.genre != Json::Genre::objet) return;
         const std::vector<std::uint8_t> o = de_base64(e["octets"].s);
-        echantillon = batterie::echantillon_de(o.data(), o.size(), nombre(e, "frequence", 48000), entier(e, "canaux", 1));
+        const Json& s = e["serre"];
+        const auto [f, canaux] = std::pair(nombre(e, "frequence", 48000), entier(e, "canaux", 1));
+        if (s.genre != Json::Genre::objet) echantillon = batterie::echantillon_de(o.data(), o.size(), f, canaux);
+        else echantillon = lien::echantillon_du(msg::FutEchantillonSerre{0, 0, "", static_cast<std::uint32_t>(f), static_cast<std::uint8_t>(canaux), static_cast<std::uint32_t>(entier(s, "trames", 0)),
+                                                                   static_cast<std::uint32_t>(entier(s, "tete", 0)), {o}});
     }
     double operator[](std::uint16_t quoi) const {
         for (const batterie::Valeur& y : reglages)
@@ -724,7 +730,8 @@ private:
         if (nom[0] == 0 || std::any_of(sons_.begin(), sons_.end(), [&](const FichierSonDs& s) { return strcasecmp(s.nom.c_str(), nom) == 0; })) return;
         const Json& octets = j_["sons"][nom];
         if (octets.genre != Json::Genre::texte) return;
-        sons_.push_back({nom, de_base64(octets.s)});
+        std::vector<std::uint8_t> o = de_base64(octets.s);
+        sons_.push_back({nom, impression::est_serre(o) ? impression::deplier_son(o) : std::move(o)});
         poids_ += poids_du_son_du_lab(sons_.back().octets);
     }
     int ajouter(const Json& d, const char* role, AEcrire&& s) {

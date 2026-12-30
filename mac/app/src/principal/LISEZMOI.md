@@ -71,7 +71,7 @@ Un dossier « TakoTakt » dans iCloud Drive, que tous les appareils voient (`~/L
 Un double-clic dans le Finder, un fichier glissé sur l'icône : macOS le dit par « open-file », parfois avant que l'app ne soit prête. L'écoute se pose donc avant `whenReady`, et le chemin attend dans `recus.ts`.
 
 - **N'importe quel programme peut en envoyer un** (`open -a`). La page n'en nomme aucun : l'app dit « un fichier attend » (`fichiers:attend`), la page le prend et n'en sait que la sorte (`prendreRecu`), demande s'il faut enregistrer le projet ouvert, puis le fait lire (`lireRecu`). Ces deux canaux n'ont pas d'argument. Rien n'est lu avant.
-- **Refusés** : ce qui n'est ni `.atelier` ni `.sds` ; ce qui n'est pas un fichier ordinaire ; plus de 8 Mo (`TAILLE_MAX` de `modele/`) ou de 1 Mo pour un `.sds` ; un contenu qui ne commence pas comme sa sorte (`{`, « SYDS »). Un lien vaut ce qu'il désigne.
+- **Refusés** : ce qui n'est ni `.atelier` ni `.sds` ; ce qui n'est pas un fichier ordinaire ; plus de 18 Mo (`TAILLE_MAX` de `modele/`) ou de 1 Mo pour un `.sds` ; un contenu qui ne commence pas comme sa sorte (`{`, « SYDS »). Un lien vaut ce qu'il désigne.
 - Un `.atelier` accepté passe par `lireProjet`, comme un récent. Un `.sds` devient une liste d'un seul fichier, que `ds.importer` sait lire ; ses voisins ne sont pas regardés. Ni l'un ni l'autre ne permet d'écrire sur une carte.
 - **Un seul attend** : le dernier venu remplace le précédent, et une autre sorte ne chasse pas un bon fichier. Pris puis laissé (« Annuler »), il est oublié. Une boîte de dialogue ouverte : la page ne reçoit rien, et l'app la prévient quand elle se ferme.
 - Une app réduite dans le Dock se rouvre.

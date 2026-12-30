@@ -149,7 +149,7 @@ atelier.plugins.charger(tranche, rang, octets); // un .vstpreset : ses places le
 Un bras joué par un plugin se rend en boucles, rangées au morceau (`contrats/PROJET.md`, « Un bras imprimé ») : là où le plugin manque, elles jouent à sa place. Les écrans passent par `atelier.impressions` (`impressions.svelte.ts`) :
 
 ```ts
-atelier.impressions.avant(tranche); // { pourquoi, poids, place } : ce qui l'empêche, son poids à peu près, ce qui reste (octets, sur 6 Mo)
+atelier.impressions.avant(tranche); // { pourquoi, poids, place } : ce qui l'empêche, son poids à peu près, ce qui reste (octets, sur 16 Mo)
 const fin = await atelier.impressions.imprimer(tranche); // { ok: true, poids } ou { ok: false, raison, detail } ; s'annule d'un coup
 atelier.impressions.enCours; // { tranche, part } ou null
 atelier.impressions.arreter(); // imprimer rend { ok: false, raison: 'arret' }
@@ -165,6 +165,18 @@ atelier.impressions.joue(tranche); // les entend-on en ce moment ?
 - **La musique continue** pendant l'impression, qui se fait dans un autre processus. Un seul rendu à la fois, export compris.
 - **Le passage est seul** : un plugin que le moteur dit absent, refusé ou écarté fait passer aux boucles tous les bras imprimés qui le voulaient. Absent puis trouvé, il revient de lui-même ; écarté après un plantage, seulement quand on cherche de nouveau (`plugins.chercher(true)`). Sur un téléphone, il n'y a jamais de plugin.
 - **Qui dit le projet au moteur** passe par l'historique, qui sait ce que joue la machine (`jouerSur`). Un appel direct de `compilerEcart` prend `atelier.impressions.machine`.
+
+## Un long sample (S731)
+
+`serre.svelte.ts` demande au moteur de ranger un sample en AAC, ou de le déplier pour l'écran ; la loi est dans `modele/serre.ts`.
+
+```ts
+await serrerLeFut(echantillon); // le même s'il est court, ou sans moteur : plus lourd, il joue pareil
+await serrerLeSon(fichierSon, CROISE); // CROISE : une découpe ; rien : des zones à part
+echantillonsDuFut(e); // Int16Array, ou null tant qu'il se déplie ; le dessin qui le lit se refait
+```
+
+Ne jamais lire `octets` d'un sample comme du son : passer par là, ou par `tramesDuSample` et `dureeEnSecondes` (`modele/`). Quatre samples dépliés restent en mémoire (`GARDES`).
 
 ## Le métronome (S723)
 

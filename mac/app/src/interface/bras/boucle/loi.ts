@@ -6,6 +6,7 @@
 // pendant son temps, même décalé (REC, la grille du Mac) ; déplacée, elle l'emmène entier.
 import { NOMBRES, reglage, TRANCHE_MORCEAU } from '../../../gen/registre';
 import {
+  dureeEnSecondes,
   appliquer,
   estUneBoucle,
   PAS_PAR_VARIATION,
@@ -39,8 +40,7 @@ export interface Ou {
 }
 
 const tempoDe = (p: Projet): number => valeurDe(p, { tranche: 255, rang: 0, id: 'morceau.tempo' });
-const dureeDe = (e: Echantillon | undefined): number =>
-  e === undefined ? 0 : (e.octets.length * 3) / 4 / 2 / e.canaux / e.frequence;
+const dureeDe = (e: Echantillon | undefined): number => (e === undefined ? 0 : dureeEnSecondes(e));
 /** L'écart de deux cases : une noire pour une boucle de deux mesures, une croche pour une seule, une blanche pour quatre (un
  * fichier). Le morceau ne le dit pas, et sa longueur peut avoir changé : c'est la durée d'une tranche qui le dit. */
 export function ecartDe(p: Projet, tranche: number): 2 | 4 | 8 {

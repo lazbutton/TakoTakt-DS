@@ -178,7 +178,7 @@ describe('est-ce possible ?', () => {
   });
 
   it('pas quand le morceau pèserait trop ; ce qu’elle remplace ne compte plus', () => {
-    const grosse = boucle(2, 24_048 * 5);
+    const grosse = boucle(2, 24_048 * 9);
     const poids = grosse.tranches.reduce((n, x) => n + x.length, 0);
     expect(poids * 2).toBeGreaterThan(ETATS_MAX);
     const p = faire(projetNeuf(''), attraper(projetNeuf(''), grosse));

@@ -74,6 +74,9 @@ export class FauxMoteur {
         if (m.octets.length === 0) this.lus.delete(`${m.tranche}/${m.fut}`);
         else this.lus.set(`${m.tranche}/${m.fut}`, `${m.frequence} ${m.canaux} ${versBase64(m.octets)}`);
         break;
+      case 'fut_echantillon_serre':
+        this.lus.set(`${m.tranche}/${m.fut}`, `${m.frequence} ${m.canaux} ${m.trames} ${m.tete} ${versBase64(m.octets)}`); // prettier-ignore
+        break;
       case 'piste_imprimee': {
         const { octets, impulsions, trames, tete, gain } = m;
         const x = { impulsions, trames, tete, gain };

@@ -8,6 +8,7 @@
 
 #include "ds/console.h"
 #include "ds/sons_coeur.h"
+#include "impression/serre.h"
 #include "voix/oscillateurs/sample.h"
 
 namespace atelier::ds {
@@ -27,6 +28,10 @@ SonDuLab::SonDuLab() : c_(std::make_unique<Coeur>()) {}
 SonDuLab::~SonDuLab() = default;
 
 std::shared_ptr<const SonDuLab> SonDuLab::lire(std::span<const std::uint8_t> octets) {
+    if (impression::est_serre(octets)) {
+        const std::vector<std::uint8_t> entier = impression::deplier_son(octets);
+        return entier.empty() ? nullptr : lire(entier);
+    }
     if (octets.size() > FSON_OCTETS_MAX) return nullptr;
     fson_lecteur_t l;
     if (fson_ouvrir(&l, lire_octets, &octets, static_cast<std::uint32_t>(octets.size())) != FSON_OK || l.entete.forme != FSON_SAMPLE) return nullptr;

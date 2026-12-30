@@ -469,7 +469,14 @@ function futAuMoteur(piste: Piste, f: number, sansSample = false): { readonly [c
   return {
     reglages,
     ...(!sansSample && e !== undefined && vaut(fut.reglages, 'fut_echantillon.actif') !== 0
-      ? { echantillon: { frequence: e.frequence, canaux: e.canaux, octets: e.octets } }
+      ? {
+          echantillon: {
+            frequence: e.frequence,
+            canaux: e.canaux,
+            octets: e.octets,
+            ...(e.serre && { serre: { ...e.serre } }),
+          },
+        }
       : {}),
   };
 }

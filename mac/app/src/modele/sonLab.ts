@@ -2,12 +2,18 @@
 // source/coeur/fichier_son.h : un en-tête de 64 octets, puis des morceaux (une étiquette, une taille, un contenu), chacun
 // avec ses CRC. C'est le moteur qui le relit pour de bon ; ici, on regarde comment il se joue, et on en ôte ce qu'un morceau
 // n'emploie pas : la recette du Lab et la prise brute.
+import { deBase64 } from './projet';
+
 const MARQUE = 'TSON';
 const ENTETE = 64;
 const FORME_SAMPLE = 1;
+/** Le sien, serré (serre.ts) : l'octet que la DS lit d'abord, et refuse. */
+const FORME_SERREE = 17;
+const FORME = 36;
+const FLUX = 'AAC ';
 const ZONES_MAX = 16;
 /** Ce que gardent la console et les voix : le patch, le sample et ses zones, le nuage, le tempo, la table, le type. */
-const GARDES = ['PATC', 'SAMP', 'GRAI', 'TEMP', 'TABL', 'TYPE'];
+const GARDES = ['PATC', 'SAMP', 'GRAI', 'TEMP', 'TABL', 'TYPE', FLUX];
 const ZONES = Array.from({ length: ZONES_MAX }, (_, z) => `ZON${'123456789ABCDEFG'[z] ?? ''}`);
 
 export interface ZoneDuLab {
@@ -18,7 +24,15 @@ export interface ZoneDuLab {
   /** En trames : la tête se joue une fois, la boucle ensuite, sans fin ; 0 : le son finit. */
   readonly tete: number;
   readonly boucle: number;
-  /** Des entiers de 16 bits, petit-boutistes, les canaux entrelacés. */
+  /** Des entiers de 16 bits, petit-boutistes, les canaux entrelacés ; vide, s'il est serré. */
+  readonly octets: Uint8Array;
+}
+/** Toutes ses zones en AAC, à la suite (serre.ts). */
+export interface Flux {
+  /** Une découpe : ce que partagent deux tranches, en trames ; 0 : chaque zone est à part. */
+  readonly croise: number;
+  readonly tete: number;
+  readonly trames: number;
   readonly octets: Uint8Array;
 }
 export interface SonLab {
@@ -29,6 +43,8 @@ export interface SonLab {
   readonly zones: readonly ZoneDuLab[];
   /** Ses premières trames sont une table d'ondes. */
   readonly table: boolean;
+  /** Un long sample ; absent : ses échantillons sont dans ses zones. */
+  readonly flux?: Flux & { readonly cle: string };
 }
 
 interface Morceau {
@@ -65,15 +81,18 @@ function morceaux(o: Uint8Array): Morceau[] | null {
 export function lireSonLab(o: Uint8Array): SonLab | null {
   const l = morceaux(o);
   const samp = l?.find((m) => m.etiquette === 'SAMP')?.contenu;
-  if (l === null || samp === undefined || o[36] !== FORME_SAMPLE || samp.length < 4) return null;
+  const serre = o[FORME] === FORME_SERREE;
+  if (l === null || samp === undefined || (o[FORME] !== FORME_SAMPLE && !serre) || samp.length < 4) return null;
   const s = vue(samp);
   const [frequence, canaux, nombre] = [s.getUint16(0, true), s.getUint8(2), s.getUint8(3)];
   if ((canaux !== 1 && canaux !== 2) || nombre < 1 || nombre > ZONES_MAX || samp.length < 4 + 12 * nombre) return null;
+  const aac = l.find((m) => m.etiquette === FLUX);
+  if (serre && (aac === undefined || aac.contenu.length < 12)) return null;
   const zones: ZoneDuLab[] = [];
   for (let z = 0; z < nombre; z++) {
-    const octets = l.find((m) => m.etiquette === ZONES[z])?.contenu;
+    const octets = serre ? new Uint8Array() : l.find((m) => m.etiquette === ZONES[z])?.contenu;
     const [tete, boucle] = [s.getUint32(4 + 12 * z + 4, true), s.getUint32(4 + 12 * z + 8, true)];
-    if (octets === undefined || octets.length !== (tete + boucle) * canaux * 2) return null;
+    if (octets === undefined || (!serre && octets.length !== (tete + boucle) * canaux * 2)) return null;
     const racine = s.getUint8(4 + 12 * z) + s.getInt8(5 + 12 * z) / 100;
     zones.push({ racine, derniere: s.getUint8(6 + 12 * z), tete, boucle, octets });
   }
@@ -85,8 +104,17 @@ export function lireSonLab(o: Uint8Array): SonLab | null {
     canaux,
     zones,
     table: l.some((m) => m.etiquette === 'TABL'),
+    ...(serre && aac !== undefined ? { flux: lireFlux(aac) } : {}),
   };
 }
+/** « cle » : son CRC et sa taille, qui le nomment sans le relire. */
+function lireFlux({ contenu, entier }: Morceau): NonNullable<SonLab['flux']> {
+  const [croise, tete, trames] = [0, 4, 8].map((i) => vue(contenu).getUint32(i, true)) as [number, number, number];
+  const cle = `${vue(entier).getUint32(entier.length - 4, true)} ${entier.length}`;
+  return { croise, tete, trames, octets: contenu.subarray(12), cle };
+}
+/** Ce .son, en base 64, est-il serré ? Son en-tête suffit à le dire. */
+export const estSerre = (base64: string): boolean => deBase64(base64.slice(0, 88))[FORME] === FORME_SERREE;
 
 const CRC = Uint32Array.from({ length: 256 }, (_, n) => {
   let c = n;
@@ -105,16 +133,7 @@ export function allegerSonLab(o: Uint8Array): Uint8Array {
   if (l === undefined) return o;
   const taille = l.reduce((n, m) => n + m.entier.length, ENTETE);
   if (taille === o.length) return o;
-  const r = new Uint8Array(taille);
-  r.set(o.subarray(0, ENTETE));
-  let la = ENTETE;
-  for (const m of l) {
-    r.set(m.entier, la);
-    la += m.entier.length;
-  }
-  vue(r).setUint32(8, taille, true);
-  vue(r).setUint32(60, crc32(r.subarray(0, 60)), true);
-  return r;
+  return assembler(o.subarray(0, ENTETE), l.map((m) => m.entier)); // prettier-ignore
 }
 
 /** Les deux fréquences que lit la DS, telles qu'un fichier les nomme ; en vrai, le bus de la console divisé par 1024 ou 2048. */
@@ -163,13 +182,11 @@ function unMorceau(etiquette: string, contenu: Uint8Array): Uint8Array {
   v.setUint32(12 + plein, crc32(o.subarray(12, 12 + plein)), true);
   return o;
 }
-/** Un fichier .son fait ici, à la fréquence haute : un son à soi devient ce que joue une piste (projet.ts, SampleDePiste), et
- * la DS le lirait aussi. Le même format que fson_ecrire (source/coeur/fichier_son.c). */
-export function ecrireSonLab({ nom, canaux, zones }: SonAEcrire): Uint8Array {
-  if (zones.length < 1 || zones.length > ZONES_MAX) throw new RangeError(`${zones.length} zones`);
+/** La table des zones (« SAMP »). */
+function laTable(frequence: number, canaux: 1 | 2, zones: readonly Omit<ZoneDuLab, 'octets'>[]): Uint8Array {
   const samp = new Uint8Array(4 + 12 * zones.length);
   const s = vue(samp);
-  s.setUint16(0, FREQUENCES_DU_LAB.haute, true);
+  s.setUint16(0, frequence, true);
   s.setUint8(2, canaux);
   s.setUint8(3, zones.length);
   for (const [z, { racine, derniere, tete, boucle }] of zones.entries()) {
@@ -180,29 +197,66 @@ export function ecrireSonLab({ nom, canaux, zones }: SonAEcrire): Uint8Array {
     s.setUint32(8 + 12 * z, tete, true);
     s.setUint32(12 + 12 * z, boucle, true);
   }
-  const l = [
-    unMorceau('PATC', Uint8Array.from(PATCH_NEUTRE)),
-    unMorceau('SAMP', samp),
-    ...zones.map((z, i) => unMorceau(ZONES[i] ?? '', z.octets)),
-  ];
+  return samp;
+}
+/** Des morceaux à la suite, sous un en-tête dont la taille et le CRC se remettent. */
+function assembler(entete: Uint8Array, l: readonly Uint8Array[]): Uint8Array {
   const o = new Uint8Array(l.reduce((n, m) => n + m.length, ENTETE));
-  const v = vue(o);
-  for (let i = 0; i < 4; i++) o[i] = MARQUE.charCodeAt(i);
-  v.setUint16(4, 3, true);
-  v.setUint32(8, o.length, true);
-  o.set(nomEnOctets(nom), 12);
-  o[36] = FORME_SAMPLE;
-  o[37] = zones.length;
-  o[38] = canaux;
-  v.setUint16(40, FREQUENCES_DU_LAB.haute, true);
-  v.setUint32(44, zones.reduce((n, z) => n + z.octets.length, 0), true); // prettier-ignore
-  v.setUint32(60, crc32(o.subarray(0, 60)), true);
+  o.set(entete);
   let la = ENTETE;
   for (const m of l) {
     o.set(m, la);
     la += m.length;
   }
+  vue(o).setUint32(8, o.length, true);
+  vue(o).setUint32(60, crc32(o.subarray(0, 60)), true);
   return o;
+}
+/** Le même son, ses zones dans ce flux ; « zones » : coupé autrement. */
+export function ecrireFlux(
+  son: Uint8Array,
+  { croise, tete, trames, octets }: Flux,
+  zones?: readonly Omit<ZoneDuLab, 'octets'>[],
+): Uint8Array {
+  const lu = lireSonLab(son);
+  if (lu === null) throw new RangeError('not a Lab sound');
+  const aac = new Uint8Array(12 + octets.length);
+  for (const [i, n] of [croise, tete, trames].entries()) vue(aac).setUint32(4 * i, n, true);
+  aac.set(octets, 12);
+  const garde = (morceaux(son) ?? []).filter((m) => m.etiquette !== FLUX && !ZONES.includes(m.etiquette));
+  const entete = son.slice(0, ENTETE);
+  entete[FORME] = FORME_SERREE;
+  if (zones !== undefined) entete[37] = zones.length;
+  return assembler(entete, [
+    ...garde.map((m) =>
+      m.etiquette === 'SAMP' && zones !== undefined
+        ? unMorceau('SAMP', laTable(lu.frequence, lu.canaux, zones))
+        : m.entier,
+    ),
+    unMorceau(FLUX, aac),
+  ]);
+}
+
+/** Un fichier .son fait ici, à la fréquence haute : un son à soi devient ce que joue une piste (projet.ts, SampleDePiste), et
+ * la DS le lirait aussi. Le même format que fson_ecrire (source/coeur/fichier_son.c). */
+export function ecrireSonLab({ nom, canaux, zones }: SonAEcrire): Uint8Array {
+  if (zones.length < 1 || zones.length > ZONES_MAX) throw new RangeError(`${zones.length} zones`);
+  const l = [
+    unMorceau('PATC', Uint8Array.from(PATCH_NEUTRE)),
+    unMorceau('SAMP', laTable(FREQUENCES_DU_LAB.haute, canaux, zones)),
+    ...zones.map((z, i) => unMorceau(ZONES[i] ?? '', z.octets)),
+  ];
+  const o = new Uint8Array(ENTETE);
+  const v = vue(o);
+  for (let i = 0; i < 4; i++) o[i] = MARQUE.charCodeAt(i);
+  v.setUint16(4, 3, true);
+  o.set(nomEnOctets(nom), 12);
+  o[FORME] = FORME_SAMPLE;
+  o[37] = zones.length;
+  o[38] = canaux;
+  v.setUint16(40, FREQUENCES_DU_LAB.haute, true);
+  v.setUint32(44, zones.reduce((n, z) => n + z.octets.length, 0), true); // prettier-ignore
+  return assembler(o, l);
 }
 
 /** Tous les sons du Lab que nomme un import (contrats/IMPORT.md), chacun une fois : ceux des pistes, les seconds de leurs

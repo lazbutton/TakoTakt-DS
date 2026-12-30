@@ -23,6 +23,7 @@
 #include <poll.h>
 #include <unistd.h>
 
+#include "impression/serre.h"
 #include "noyau/boutons.h"
 #include "outils/rendre.h"
 #include "plugins/cocoa.h"
@@ -386,6 +387,10 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
                              .valeur = static_cast<double>(fr->velocite)});
     } else if (const auto* ech = std::get_if<msg::FutEchantillon>(&m)) {
         echantillonner(*ech);
+    } else if (const auto* es = std::get_if<msg::FutEchantillonSerre>(&m)) {
+        echantillonner(*es);
+    } else if (std::holds_alternative<msg::SampleSerrer>(m) || std::holds_alternative<msg::SampleDeplier>(m)) {
+        ranger_un_sample(m);
     } else if (const auto* im = std::get_if<msg::PisteImprimee>(&m)) {
         // Décodée ici : huit secondes en prennent six millièmes.
         auto boucle = boucle_du(*im);
@@ -423,7 +428,8 @@ void Moteur::prendre_un_son(const msg::SonLab& m) {
 }
 
 // Le sample d'un fût. Il se prépare ici, ses copies filtrées comprises : quelques dizaines de millisecondes au plus.
-void Moteur::echantillonner(const msg::FutEchantillon& m) {
+template <typename Sample>
+void Moteur::echantillonner(const Sample& m) {
     if (!est_piste(m.tranche) || m.fut >= FUTS) {
         serveur_.envoyer(msg::Erreur{msg::erreur::adresse, "un sample hors d'un kit"});
         return;
@@ -440,6 +446,34 @@ void Moteur::echantillonner(const msg::FutEchantillon& m) {
     if (son) ou[{m.tranche, m.fut}] = son;
     else ou.erase({m.tranche, m.fut});
     suite(atelier_.echantillon(m.tranche, m.fut, std::move(son)), 1, m.tranche, m.fut, 0);
+}
+
+void Moteur::ranger_un_sample(const msg::Message& m) {
+    ranges_.push_back(std::async(std::launch::async, [m]() -> msg::Message {
+        if (const auto* s = std::get_if<msg::SampleSerrer>(&m)) {
+            impression::Serre r = impression::serrer(s->octets.octets, s->frequence, s->canaux);
+            return msg::SampleSerre{s->jeton, r.trames, r.tete, {std::move(r.octets)}};
+        }
+        const auto& d = std::get<msg::SampleDeplier>(m);
+        msg::SampleDeplie r{d.jeton, {}};
+        for (const std::int16_t x : impression::deplier(d.octets.octets, d.canaux, d.trames, d.tete)) {
+            r.octets.octets.push_back(static_cast<std::uint8_t>(x));
+            r.octets.octets.push_back(static_cast<std::uint8_t>(static_cast<std::uint16_t>(x) >> 8));
+        }
+        return r;
+    }));
+}
+
+int Moteur::donner_les_ranges(int delai) {
+    constexpr int REGARDER = 8;         // en millisecondes
+    // Un à la fois : le précédent est parti en entier (ATTENTE_MAX, serveur.cpp).
+    while (!ranges_.empty() && serveur_.libre() && ranges_.front().wait_for(milliseconds(0)) == std::future_status::ready) {
+        const msg::Message m = ranges_.front().get();
+        ranges_.erase(ranges_.begin());
+        if (const auto* s = std::get_if<msg::SampleSerre>(&m)) serveur_.envoyer(*s);
+        else serveur_.envoyer(std::get<msg::SampleDeplie>(m));
+    }
+    return ranges_.empty() ? delai : (delai < 0 ? REGARDER : std::min(delai, REGARDER));
 }
 
 // Un pad, dans le kit de cette piste. Une piste qui n'en est pas un n'en fait rien, et la carte ne s'ouvre pas pour elle.
@@ -950,7 +984,7 @@ void Moteur::dire_sorties() {
 
 int Moteur::ronde() {
     dire_les_ondes();
-    return donner_la_boucle(suivre_les_plugins(ronde_du_son()));
+    return donner_les_ranges(donner_la_boucle(suivre_les_plugins(ronde_du_son())));
 }
 
 // Les ondes des fûts qui sont prêtes. Rien n'en presse : leur fil réveille la prise.

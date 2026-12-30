@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { coder } from '../../src/gen/protocole';
-import { compiler, ecrireSonLab, estUneBoucle, lireSonLab, type Projet } from '../../src/modele';
+import { compiler, ecrireSonLab, estUneBoucle, lireProjet, lireSonLab, type Projet } from '../../src/modele';
 import { wav } from '../unitaires/futs-sons';
 import { ETAT, hasard, IPHONES, ouvrirLesBras, toutFermerLesCoques, type Bilan, type BrasOuverts } from './bras';
 import { morceau } from './bras-hasard';
@@ -317,6 +317,101 @@ describe('FILES', () => {
     expect(lu?.zones.map((z) => Math.round(z.racine))).toEqual(notes.map(([, n]) => n));
     await b.toucher('défaire');
     expect(await morceau(b)).toBe(neuf);
+    expect(plaintes(b)).toEqual([]);
+  });
+
+  it('LONG (S731) : une minute sur un bras, vingt secondes sur un fût, une longue découpe ; serrés, rouverts, ils jouent pareil', async () => {
+    const nappe = (hz: number) => (t: number): number => (0.3 + 0.2 * Math.sin(2 * Math.PI * 0.4 * t)) * (Math.sin(2 * Math.PI * hz * t) + 0.4 * Math.sin(4.02 * Math.PI * hz * t)); // prettier-ignore
+    const coups = son(8, (t) => 0.8 * Math.sin(2 * Math.PI * (300 + 90 * (Math.floor(2 * t) % 5)) * (t % 0.5)) * Math.exp(-(t % 0.5) * 30)); // prettier-ignore
+    const fichiers = {
+      'Samples/Mer.wav': wav([son(62, nappe(220)), son(62, nappe(221))], F),
+      'Samples/Vent.wav': wav([son(20, nappe(330))], F),
+      'Loops/Marche 120.wav': wav([coups], F),
+    };
+    const depart = projetNu(regle(255, 'morceau.tempo', 120), regle(BASSE, 'pas.actif', 1), regle(BASSE, 'pas.duree', 16)); // prettier-ignore
+    const b = await ouvrirLesBras('fichiers-long', IPHONES.pro, { projet: depart, fichiers });
+    await ouvrir(b, 2);
+    const debut = Date.now();
+    await prendre(b, 0);
+    await b.attendre(
+      'la minute est prise',
+      `${A}.projet.pistes[${BASSE}].son.nom === 'Mer' && !${ETAT}.fichiers.occupe`,
+    );
+    const pris = Date.now() - debut;
+    await photo(b, 'long-pris');
+    await b.toucher('fini');
+    await photo(b, 'long-sound');
+    // Le fût choisi.
+    await b.toucher('bras 5');
+    await b.toucher('groupe fut');
+    await b.toucher('la liste des sons');
+    await b.toucher('rayon 3');
+    await b.toucher('rayon sample');
+    await prendre(b, 1);
+    await b.attendre('le fût', `${A}.projet.pistes[${BATTERIE}].futs[0].echantillon?.nom === 'Vent'`);
+    await b.toucher('fini');
+    await photo(b, 'long-fut');
+    // CHOP, sur un bras de plus.
+    await b.toucher('un bras de plus');
+    await b.toucher('FILES');
+    await b.toucher('rayon boucle');
+    await b.toucher('façon decoupe');
+    await prendre(b, 0);
+    await b.attendre(
+      'la découpe',
+      `${A}.projet.pistes[${A}.piste]?.son.nom === 'Marche 120' && !${ETAT}.fichiers.occupe`,
+    );
+    await b.page(`${A}.arreter()`);
+    await b.toucher('fini');
+    const t = await b.page<number>(`${A}.piste`);
+    const flux = async (): Promise<unknown> => {
+      const { son: s } = (await projetDe(b)).pistes[t] ?? {};
+      return lireSonLab(Uint8Array.from(Buffer.from(s?.sample?.octets ?? '', 'base64')))?.flux;
+    };
+    const aac = await flux();
+    await b.toucher('tranche 3');
+    await b.toucher('réglage coupe');
+    const q = await b.ou('dessin');
+    const g = Date.now();
+    await b.doigts('touchStart', [[q.mx, q.my]]);
+    for (let i = 1; i <= 8; i++) await b.doigts('touchMove', [[q.mx + 4 * i, q.my]]);
+    await b.doigts('touchEnd', []);
+    const glisse = (Date.now() - g) / 8;
+    await photo(b, 'long-chop');
+    expect(await flux()).toEqual(aac);
+    // Enregistré, rouvert : le même morceau, en version 9, et rien n'y est resté en clair.
+    await b.page(`${A}.enregistrer()`);
+    const p = await projetDe(b);
+    const nom = await b.page<string>(`${A}.fichier.chemin ?? ${A}.fichier`);
+    const texte = readFileSync(join(b.fichiers, nom), 'utf8');
+    expect(JSON.parse(texte)).toMatchObject({ version: 9 });
+    const relu = lireProjet(texte);
+    expect(p.pistes[BATTERIE]?.futs[0]?.echantillon?.serre?.trames).toBeGreaterThan(19 * F);
+    const lu = lireSonLab(Uint8Array.from(Buffer.from(p.pistes[BASSE]?.son.sample?.octets ?? '', 'base64')));
+    expect([lu?.flux !== undefined, Math.round((lu?.zones[0]?.tete ?? 0) / 32_728)]).toEqual([true, 60]);
+    console.log(`une minute prise en ${pris} ms, une coupe qu'on glisse : ${glisse.toFixed(0)} ms par pas ; ${(texte.length / 1e6).toFixed(2)} Mo`); // prettier-ignore
+    expect(texte.length).toBeLessThan(4.5e6);
+    const [x, y] = [
+      await rendre(
+        { ...p, pistes: p.pistes.map((v) => (v as Projet['pistes'][number] | null) ?? undefined) } as Projet,
+        join(b.dossier, 'long.wav'),
+        4,
+      ),
+      await rendre(relu, join(b.dossier, 'relu.wav'), 4),
+    ];
+    expect(crete(x)).toBeGreaterThan(0.01);
+    expect(y).toEqual(x);
+    // Le morceau rouvert, plus rien n'est déplié d'avance : le ruban se dessine quand même.
+    const c = await ouvrirLesBras('fichiers-long-rouvert', IPHONES.pro, { projet: relu });
+    await c.toucher('onglet sound');
+    await c.toucher('bras 2');
+    await c.toucher('groupe osc');
+    await c.toucher('réglage sample.fin@0');
+    await attendre(800);
+    await photo(c, 'long-rouvert');
+    expect(c.journal()).not.toMatch(/ down /);
+    expect(plaintes(c)).toEqual([]);
+    expect(b.journal()).not.toMatch(/ down /);
     expect(plaintes(b)).toEqual([]);
   });
 

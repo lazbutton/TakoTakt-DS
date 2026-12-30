@@ -1,7 +1,7 @@
 // Les sons de la sonothèque : leur fichier (mac/contrats/SON.md), leur index. En charger un : chargerSon (operations.ts).
 // Rien ici ne lit de fichier ni ne rend de son : les mesures viennent de l'index, que le moteur refait.
 import { NOMBRES, type IdReglage } from '../gen/registre';
-import { ecrireEchantillon, ecrireEffet, ecrireSon, enTexte } from './ecrire';
+import { ecrireEchantillon, ecrireEffet, ecrireSon, enTexte, estLong } from './ecrire';
 import {
   ErreurProjet,
   lireEchantillon,
@@ -27,9 +27,12 @@ import {
   type Son,
   type Sorte,
 } from './projet';
+import { estSerre } from './sonLab';
 
 export const FORMAT_SON = 'takotakt-son';
-export const VERSION_SON = 1;
+export const VERSION_SON = 2;
+/** Celle d'un son sans long sample : l'app d'avant la 2 le lit encore. */
+const VERSION_SANS_LONG_SAMPLE = 1;
 export const FORMAT_INDEX = 'takotakt-sons';
 
 /** Dans leur ordre. On n'ajoute qu'à la fin, ici et dans mac/moteur/src/outils/son.h. */
@@ -165,7 +168,7 @@ function lireFiche(o: Objet, ou: string): FicheSon {
 }
 
 /** Par version de départ : ce qui fait d'un fichier de cette version un fichier de la suivante. */
-export const MIGRATIONS_SON: ReadonlyMap<number, Migration> = new Map();
+export const MIGRATIONS_SON: ReadonlyMap<number, Migration> = new Map([[VERSION_SANS_LONG_SAMPLE, (f: Objet) => f]]);
 
 /** Amène un fichier de son à la version voulue, une version après l'autre. */
 export function migrerSon(fichier: Objet, vers = VERSION_SON, migrations = MIGRATIONS_SON): Objet {
@@ -242,6 +245,11 @@ function coupee(l: readonly Json[]): Json {
   return l.slice(0, n);
 }
 
+/** Porte-t-il un long sample (S731) ? */
+const enPorteUnLong = (s: FichierSon): boolean =>
+  (s.son.sample !== undefined && estSerre(s.son.sample.octets)) ||
+  (s.echantillons ?? []).some((e) => e !== null && estLong(e));
+
 /** Le fichier d'un son : toujours les mêmes octets pour le même son, ceux qu'écrit aussi le moteur. */
 export function ecrireFichierSon(s: FichierSon): string {
   const paires: readonly (readonly [string, Json])[] = [
@@ -272,7 +280,7 @@ export function ecrireFichierSon(s: FichierSon): string {
   const pleines = paires.filter(([, v]) => v !== '' && !(typeof v === 'object' && v && Object.keys(v).length === 0));
   return enTexte({
     format: FORMAT_SON,
-    version: VERSION_SON,
+    version: enPorteUnLong(s) ? VERSION_SON : VERSION_SANS_LONG_SAMPLE,
     ...Object.fromEntries(pleines),
     ...(triees(s.autres ?? VIDE) as Objet),
   });

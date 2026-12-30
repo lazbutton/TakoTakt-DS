@@ -19,8 +19,8 @@ const lire = (r: Reglages, id: IdReglage): number => valeurParmi(r, reglage(id))
 
 /** Ce que « Keep » range d'un fût : ce qu'on en entend, ses huit molettes au repos. Celles d'un sample entrent dans ses
  * octets : Tune change sa fréquence, que le moteur lit plus ou moins vite ; Decay l'éteint, de la loi du moteur
- * (LectureEchantillon::lire, batterie/echantillon.cpp). Descendu au point de durer plus de quatre secondes, il est coupé
- * là, et ses bords suivent. */
+ * (LectureEchantillon::lire, batterie/echantillon.cpp). Descendu au point de durer plus d'une minute, il est coupé là, et ses
+ * bords suivent. Un long sample (serré) garde les siennes : le récrire l'userait. */
 export function futAGarder(
   r: Reglages,
   e?: Echantillon,
@@ -29,6 +29,8 @@ export function futAGarder(
   if (e === undefined || !joueUnSample(r)) return { reglages };
   const [accord, declin] = [lire(r, 'fut_huit.accord'), lire(r, 'fut_huit.declin')];
   if (accord === 0 && declin >= 1) return { reglages, echantillon: e };
+  if (e.serre !== undefined)
+    return { reglages: { ...reglages, 'fut_huit.accord': accord, 'fut_huit.declin': declin }, echantillon: e };
 
   const { min, max } = SAMPLE_FREQUENCES;
   const frequence = Math.round(Math.min(Math.max(e.frequence * 2 ** (accord / 12), min), max));

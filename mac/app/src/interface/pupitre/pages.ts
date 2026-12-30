@@ -28,6 +28,7 @@ import {
 import { montrePar, type RangDesHuit } from '../../modele/futs/huit';
 import type { Effet as EffetDuLive, Moment } from '../etat/live.svelte';
 import { notesDe } from '../etat/accords';
+import { echantillonsDuFut } from '../etat/serre.svelte';
 import { nomDuSon } from '../etat/vues';
 import { gammeDe } from '../ecrans/morceau/gamme';
 import { MESURE, Partition } from '../ecrans/pas/partition';
@@ -313,15 +314,15 @@ function formeDe(e: Echantillon | undefined): readonly number[] | undefined {
   if (e === undefined) return undefined;
   const faite = formes.get(e);
   if (faite !== undefined) return faite;
-  const lu = atob(e.octets);
-  const n = Math.floor(lu.length / 2);
+  const lu = echantillonsDuFut(e);
+  if (lu === null) return Array.from({ length: CRETES }, () => 0.03);
+  const n = lu.length;
   const forme = Array.from({ length: CRETES }, (_, i) => {
     let haut = 0;
     const [de, a] = [Math.floor((i * n) / CRETES), Math.floor(((i + 1) * n) / CRETES)];
     // Un échantillon sur quelques-uns suffit à dire la crête.
     for (let k = de; k < a; k += Math.max(1, Math.floor((a - de) / 200))) {
-      const x = lu.charCodeAt(2 * k) | (lu.charCodeAt(2 * k + 1) << 8);
-      haut = Math.max(haut, Math.abs(x >= 0x8000 ? x - 0x10000 : x) / 0x8000);
+      haut = Math.max(haut, Math.abs(lu[k] ?? 0) / 0x8000);
     }
     return haut;
   });

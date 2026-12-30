@@ -1,14 +1,8 @@
 // Un sample sur son ruban : l'onde du fichier que joue un bras ou un fût, entre les deux paires de ciseaux, et ce qui y tourne.
 // Le dessin est celui du Pupitre (ciseaux) ; dessous, un trait dit la boucle, sa flèche où elle revient. Sous un doigt qui
-// vise, une demi-seconde seulement, autour de la coupe : douze secondes sur une dalle ne laissent voir aucune attaque.
-import {
-  deBase64,
-  FREQUENCE_VRAIE,
-  lireSonLab,
-  type Echantillon,
-  type Projet,
-  type SampleDePiste,
-} from '../../../modele';
+// vise, une demi-seconde seulement, autour de la coupe : une minute sur une dalle ne laisse voir aucune attaque.
+import { dureeEnSecondes, FREQUENCE_VRAIE, type Echantillon, type Projet, type SampleDePiste } from '../../../modele';
+import { echantillonsDuFut, sonDuSample, zoneDuMilieu } from '../../etat/serre.svelte';
 import type { Fine } from '../../pupitre/ecrans/toile-hd.js';
 import type { Ecran } from '../../pupitre/ecrans/tous.js';
 import type { Decoupe } from '../fichiers/decoupe';
@@ -29,10 +23,9 @@ export interface Matiere {
   /** Ses crêtes entre ces deux places, de 0 à 1. */
   readonly forme: (de: number, a: number) => readonly number[];
 }
-function deplier(octets: Uint8Array, canaux: number, frequence: number): Pick<Matiere, 'secondes' | 'forme'> {
-  const n = Math.floor(octets.byteLength / 2 / canaux);
-  const v = new DataView(octets.buffer, octets.byteOffset, octets.byteLength);
-  const lire = (i: number): number => Math.abs(v.getInt16(2 * i * canaux, true)) / 32_768;
+function deplier(x: Int16Array, canaux: number, frequence: number): Pick<Matiere, 'secondes' | 'forme'> {
+  const n = Math.floor(x.length / canaux);
+  const lire = (i: number): number => Math.abs(x[i * canaux] ?? 0) / 32_768;
   const cretes = (de: number, a: number): readonly number[] =>
     Array.from({ length: RUBAN.cretes }, (_, i) => {
       const au = (k: number): number => Math.floor((de + ((a - de) * k) / RUBAN.cretes) * n);
@@ -63,16 +56,20 @@ function deplier(octets: Uint8Array, canaux: number, frequence: number): Pick<Ma
   };
 }
 const depliees = new WeakMap<object, Matiere>();
-/** Le sample d'un instrument ; d'un son du Lab à plusieurs zones, celle du milieu. */
+const plate = (secondes: number): Matiere => ({ secondes, racine: null, tourne: false, forme: () => PLAT });
+/** Le sample d'un instrument ; d'un son du Lab à plusieurs zones, celle du milieu. Un long sample qui se déplie est plat. */
 export function matiereDuSample(s: SampleDePiste): Matiere {
   let m = depliees.get(s);
   if (m === undefined) {
-    const lu = lireSonLab(deBase64(s.octets));
-    const zone = lu?.zones[Math.floor(lu.zones.length / 2)];
-    m =
-      lu === null || zone === undefined
-        ? { secondes: 1, racine: null, tourne: false, forme: () => PLAT }
-        : { ...deplier(zone.octets, lu.canaux, lu.frequence), racine: zone.racine, tourne: zone.boucle > 0 };
+    const lu = sonDuSample(s);
+    const la = lu === null ? null : zoneDuMilieu(lu);
+    if (lu === null || la === null) m = plate(1);
+    else {
+      const { zone, x } = la;
+      const dite = { racine: zone.racine, tourne: zone.boucle > 0 };
+      if (x === null) return { ...plate((zone.tete + zone.boucle) / lu.frequence), ...dite };
+      m = { ...deplier(x, lu.canaux, lu.frequence), ...dite };
+    }
     depliees.set(s, m);
   }
   return m;
@@ -80,18 +77,20 @@ export function matiereDuSample(s: SampleDePiste): Matiere {
 export function matiereDuFut(e: Echantillon): Matiere {
   let m = depliees.get(e);
   if (m === undefined) {
-    m = { ...deplier(deBase64(e.octets), e.canaux, e.frequence), racine: null, tourne: false };
+    const x = echantillonsDuFut(e);
+    if (x === null) return plate(dureeEnSecondes(e));
+    m = { ...deplier(x, e.canaux, e.frequence), racine: null, tourne: false };
     depliees.set(e, m);
   }
   return m;
 }
 
 /** Un son découpé, en entier : ses coupes peuvent bouger, son onde reste. */
-export function matiereDeLaDecoupe({ x, canaux }: Decoupe): Matiere {
+export function matiereDeLaDecoupe({ x, canaux, trames }: Decoupe): Matiere {
+  if (x.length === 0) return plate(trames / FREQUENCE_VRAIE);
   let m = depliees.get(x);
   if (m === undefined) {
-    const octets = new Uint8Array(x.buffer, x.byteOffset, x.byteLength);
-    m = { ...deplier(octets, canaux, FREQUENCE_VRAIE), racine: null, tourne: false };
+    m = { ...deplier(x, canaux, FREQUENCE_VRAIE), racine: null, tourne: false };
     depliees.set(x, m);
   }
   return m;

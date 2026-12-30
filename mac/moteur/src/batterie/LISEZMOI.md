@@ -88,7 +88,7 @@ Le message `fut_echantillon` porte ses octets, un sample par fût. `echantillon_
 - **`niveau`** va au carré ; à 100 %, le sample sort 3,1 dB sous le fichier, comme un corps à fond. **`gain`** (S511), de 0 à 24 dB, s'y ajoute : une boucle attrapée vient d'un mélange qui dépassait la pleine échelle, et le fader d'une piste ne monte que de 6 dB. À 0, le son est celui d'avant, au bit près.
 - **Tune** le lit plus vite ou moins vite. **Decay**, sous ×1, l'éteint plus tôt (60 dB à la fin, puis d'autant plus vite) ; au-dessus, elle ne peut rien : il n'a pas de queue à lui rendre. **Noise** et **Snap** ajoutent leur couche, **Width** n'écarte que ce bruit.
 
-Mesuré (`atelier-essais futs_sample`, `--banc futs_sample`, à 48 kHz) : à sa hauteur, il ressort à −130 dB de l'original sous 18 kHz ; monté de deux octaves, sa plus forte raie étrangère est à −179 dB, de sept demi-tons à −127, descendu d'une octave à −176. Huit samples stéréo de quatre secondes coûtent 5,7 % d'un cœur, montés 6,2 ; huit fûts en couches, 7,4 au même moment. En préparer un : 25 ms, hors du fil du son.
+Mesuré (`atelier-essais futs_sample`, `--banc futs_sample`, à 48 kHz) : à sa hauteur, il ressort à −130 dB de l'original sous 18 kHz ; monté de deux octaves, sa plus forte raie étrangère est à −179 dB, de sept demi-tons à −127, descendu d'une octave à −176. Huit samples stéréo de quatre secondes coûtent 5,7 % d'un cœur, montés 6,2 ; huit fûts en couches, 7,4 au même moment. En préparer un : 25 ms, hors du fil du son ; une minute (S731), 0,36 s.
 
 ## Rumble (S302)
 

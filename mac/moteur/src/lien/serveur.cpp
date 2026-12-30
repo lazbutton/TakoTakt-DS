@@ -26,8 +26,9 @@ namespace atelier::lien {
 
 namespace {
 
-// Une app qui ne lit plus rien : au-delà, la prise se ferme.
-constexpr std::size_t ATTENTE_MAX = 4 << 20;
+// Une app qui ne lit plus rien : au-delà, la prise se ferme. Une minute de sample dépliée pour l'écran (sample_deplie) en fait
+// jusqu'à douze à elle seule, et Moteur::donner_les_ranges n'en met jamais deux.
+constexpr std::size_t ATTENTE_MAX = 20 << 20;
 // Un bonjour tient en quelques dizaines d'octets : avant lui, rien de plus n'est gardé.
 constexpr std::size_t AVANT_BONJOUR_MAX = 1024;
 // L'app partie, ce qu'on laisse à un plugin qui retient le fil principal pour le rendre.
@@ -243,6 +244,7 @@ void Serveur::prendre(int c) {
     avant_bonjour_ = 0;
     decoupeur_ = msg::Decoupeur{};
     attente_.clear();
+    parti_ = 0;
     retenus_.clear();
 }
 
@@ -313,19 +315,22 @@ void Serveur::faire(const msg::Message& m, std::uint16_t code) {
 }
 
 void Serveur::ecrire() {
-    std::size_t i = 0;
-    while (app_ >= 0 && i < attente_.size()) {
-        ssize_t n = write(app_, attente_.data() + i, attente_.size() - i);
+    while (app_ >= 0 && parti_ < attente_.size()) {
+        ssize_t n = write(app_, attente_.data() + parti_, attente_.size() - parti_);
         if (n < 0 && errno == EINTR) continue;
         if (n < 0 && errno == EAGAIN) break;        // l'app lira le reste plus tard
         if (n <= 0) {
             lacher();
             return;
         }
-        i += static_cast<std::size_t>(n);
+        parti_ += static_cast<std::size_t>(n);
     }
-    attente_.erase(attente_.begin(), attente_.begin() + static_cast<std::ptrdiff_t>(i));
-    if (attente_.size() > ATTENTE_MAX) lacher();
+    // Pas à chaque morceau : la prise les prend par quelques kilo-octets, et le reste peut en peser des millions.
+    if (parti_ > attente_.size() / 2) {
+        attente_.erase(attente_.begin(), attente_.begin() + static_cast<std::ptrdiff_t>(parti_));
+        parti_ = 0;
+    }
+    if (attente_.size() - parti_ > ATTENTE_MAX) lacher();
 }
 
 void Serveur::lacher() {
@@ -333,6 +338,7 @@ void Serveur::lacher() {
     app_ = -1;
     saluee_ = false;
     attente_.clear();
+    parti_ = 0;
     if (donnee_) finie_ = true;
 }
 

@@ -117,7 +117,7 @@ function sansSilence(s: Sons): Sons {
   return trancher(s, Math.max(de - Math.round(0.001 * s.frequence), 0), a);
 }
 
-/** Le même poids qu'un seul sample de douze secondes en stéréo : plus longs que cela à eux tous, ils passent en mono. */
+/** Le même poids qu'un seul sample d'une minute en stéréo : plus longs que cela à eux tous, ils passent en mono. */
 export function sonDesTouches(
   fichiers: readonly { readonly nom: string; readonly sons: Sons }[],
   nom: string,

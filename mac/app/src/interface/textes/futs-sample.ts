@@ -24,8 +24,8 @@ export const FUTS_SAMPLE = {
   // Ce qui ne va pas, et ce qu'on a ôté.
   pasDuSon: (nom: string): string => `“${nom}” is not a sound Atelier can read. Try a WAV, AIFF, MP3, M4A or FLAC.`,
   vide: (nom: string): string => `“${nom}” is silent.`,
-  tropGros: (nom: string): string => `“${nom}” is too big. A sample is four seconds at most.`,
-  coupe: (nom: string): string => `“${nom}” was cut after four seconds.`,
+  tropGros: (nom: string): string => `“${nom}” is too big. A sample is one minute at most.`,
+  coupe: (nom: string): string => `“${nom}” was cut after one minute.`,
   deTrop: (n: number): string => (n === 1 ? 'One file had no drum left.' : `${n} files had no drum left.`),
   lourd: 'This song holds too many samples. Shorten or remove one first.',
 } as const;

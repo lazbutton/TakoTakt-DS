@@ -2,9 +2,9 @@
 // l'AAC et le FLAC (OfflineAudioContext, qui n'ouvre pas la carte son) ; l'AIFF, qu'il ne connaît pas, se lit ici.
 //
 // Il est décodé à sa propre fréquence, 48 000 Hz au plus, lue dans son en-tête : un son de 44 100 Hz n'est pas passé à 48 000 pour rien, et un
-// WAV de 16 bits ressort au bit près. Puis on le taille : le silence du début s'ôte, quatre secondes au plus, deux voies au
+// WAV de 16 bits ressort au bit près. Puis on le taille : le silence du début s'ôte, une minute au plus, deux voies au
 // plus, une seule si elles disent la même chose, 16 bits.
-import { SAMPLE_FREQUENCES, SAMPLE_SECONDES_MAX, versBase64, type Echantillon } from '../../../modele';
+import { dureeEnSecondes, SAMPLE_FREQUENCES, SAMPLE_SECONDES_MAX, versBase64, type Echantillon } from '../../../modele';
 import { SON_OCTETS_MAX } from '../../../pont/api';
 
 /** Un son décodé : chaque voie, de −1 à 1. */
@@ -33,7 +33,7 @@ const DEBUT = 0.004;
 const FIN = 0.00025;
 const AVANT_S = 0.001;
 const APRES_S = 0.005;
-/** Coupé au bout de ses quatre secondes, il s'éteint en dix millisecondes. */
+/** Coupé au bout de sa minute, il s'éteint en dix millisecondes. */
 const FONDU_S = 0.01;
 
 const mot = (o: Uint8Array, i: number, n = 4): string => String.fromCharCode(...o.subarray(i, i + n));
@@ -193,7 +193,7 @@ export async function decoder(octets: Uint8Array<ArrayBuffer>, decodeur: Decodeu
   }
 }
 
-/** Ce qu'il en reste, et s'il a fallu le couper : un fût en garde quatre secondes, un instrument davantage. */
+/** Ce qu'il en reste, et s'il a fallu le couper : une minute au plus, pour un fût comme pour un instrument. */
 export function tailler(
   sons: Sons,
   secondes = SAMPLE_SECONDES_MAX,
@@ -240,6 +240,5 @@ export const nomDuSample = (fichier: string): string =>
 
 /** Combien de temps il dure, en ms. */
 export function dureeDuSample(e: Echantillon): number {
-  const octets = (e.octets.length / 4) * 3 - (e.octets.endsWith('==') ? 2 : e.octets.endsWith('=') ? 1 : 0);
-  return (1000 * octets) / (2 * e.canaux * e.frequence);
+  return 1000 * dureeEnSecondes(e);
 }

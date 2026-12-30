@@ -2,7 +2,7 @@
 
 L'app TakoTakt (iPhone et Mac) face à la Digitakt II, d'après la comparaison du 30 décembre 2026 (session « A FAIRTE ENSUITE »). Quatorze fiches en onze sessions, trois versions à installer, **150 € de Claude au plus**.
 
-**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien. **Session 3 faite** : la case WHEN, REC au pas ou libre, CLICK et COUNT IN, sur l'iPhone et le Mac ; rien n'est installé. **Session 4 faite** : garder le son d'un pas, le point de retour et SPREAD sur l'iPhone, les coupes d'un sample de fût sur le Mac ; rien n'est installé. **Session 5 faite** : un break coupé à ses coups (CHOP) et plusieurs samples sur le clavier (KEYS), pris sur l'iPhone, joués par les deux ; **installation 1 faite** le 30 décembre 2026 à 22 h 46, sur l'iPhone et le Mac. **Session 6 faite** : le moteur et le format 9 ont 128 pas, 16 scènes, un son et un tempo par scène ; aucun écran ne les montre encore, rien n'est installé. Aucune session ne part sans ton mot.
+**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien. **Session 3 faite** : la case WHEN, REC au pas ou libre, CLICK et COUNT IN, sur l'iPhone et le Mac ; rien n'est installé. **Session 4 faite** : garder le son d'un pas, le point de retour et SPREAD sur l'iPhone, les coupes d'un sample de fût sur le Mac ; rien n'est installé. **Session 5 faite** : un break coupé à ses coups (CHOP) et plusieurs samples sur le clavier (KEYS), pris sur l'iPhone, joués par les deux ; **installation 1 faite** le 30 décembre 2026 à 22 h 46, sur l'iPhone et le Mac. **Session 6 faite** : le moteur et le format 9 ont 128 pas, 16 scènes, un son et un tempo par scène ; aucun écran ne les montre encore, rien n'est installé. Aucune session ne part sans ton mot. **Session 7 faite** : un sample ou un fût dure jusqu'à une minute, rangé en AAC au-delà de quatre secondes, et un morceau en porte 16 Mo ; rien n'est installé.
 
 ## Ce que tu as demandé
 
@@ -53,7 +53,7 @@ Les prix sont ceux de l'API, hors taxes, au cours du 30 décembre 2026 (1 € = 
 | 4 | S724 | Sonnet 5.6, `high` | 8 € | 37 € | 3,3 € |
 | 5 | S725, S750 | Opus 5.6, `high` | 13 € | **50 €** · installation 1 | 9,5 € |
 | 6 | S730 | Opus 5.6, `xhigh` | 19 € | 69 € | 17 € |
-| 7 | S731 | Opus 5.6, `high` | 8 € | 77 € | |
+| 7 | S731 | Opus 5.6, `high` | 8 € | 77 € | 8,3 € |
 | 8 | S732, S733 | Sonnet 5.6, `high` | 13 € | **90 €** · installation 2 | |
 | 9 | S751 | Opus 5.6, `xhigh` | 15 € | 105 € | |
 | 10 | S752 | Sonnet 5.6, `high` | 8 € | 113 € | |
@@ -211,6 +211,17 @@ L'étape 1 ne touche pas au format des morceaux. L'étape 2 le change une seule 
 - **Ouvrir** : `moteur/src/impression/aac.*`, `boucle.*` ; `voix/oscillateurs/sample.*` ; `modele/projet.ts` (`ETATS_MAX`, `SAMPLE_SECONDES_MAX`), `lire.ts` (`TAILLE_MAX`) ; `bras/fichiers/loi.ts` (`SECONDES`).
 - **Essayer** : `osc_sample`, `impression`, `lire`, `bras-fichiers`, `pont-coque-lourd`.
 - Fini quand : un morceau plein s'enregistre en moins de deux secondes sur l'iPhone, sinon la limite descend.
+
+**Ce que laisse la session 7** :
+- *Mesuré d'abord* : un morceau de 17,6 Mo s'enregistre en 0,2 s dans un vrai WebKit avec le `Dossier.swift` de l'app, sur le Mac (0,7 s dans la coque d'essai, 15,4 Mo). La limite de 16 Mo reste donc.
+- *Rien n'a bougé* pour un morceau d'avant : les seize projets des essais rendent le même fichier, à l'octet, par le moteur d'avant et par celui-ci, et gardent leur version. Un sample de quatre secondes ou moins reste au bit près.
+- *Le poids* : une minute en stéréo fait 2,1 Mo sur un bras (32,7 kHz) et 2,6 sur un fût à 48 kHz ; un morceau en tient six ou sept. **Le débit n'est pas toujours 256** : le codeur du système refuse plus de 192 kbit/s à 32 kHz, la fréquence d'un bras, et un sample mono en prend 128, autant par voie.
+- *Pour S732 et S733* : rien à dessiner de plus. Un écran qui lit l'onde d'un sample passe par `etat/serre.svelte.ts` (`echantillonsDuFut`, `zoneDuMilieu`), jamais par `octets` : un long sample est plat un instant, le temps que le moteur le déplie, puis se redessine. Les huit fûts, les tranches de CHOP et leurs gestes n'ont pas changé.
+- *Pour S740* : ce que rend un bras rééchantillonné se pose par `serrerLeFut` ou `serrerLeSon` avant l'opération, comme FILES (`faconner`, puis `preparer`) ; ne pas compter ses quatre secondes. Le micro, de même.
+- *`LUE_PAR_L_IPHONE` reste à 8* : à monter à 9 avec l'installation 2, comme prévu.
+- *Un défaut trouvé en route* : le moteur lâchait l'app dès que plus de 4 Mo attendaient de partir ; déplier une minute le faisait redémarrer. Sa file en tient 20, une réponse à la fois.
+- *Limites* : prendre une minute en stéréo demande 2,9 s sur le Mac, la page occupée une bonne seconde. Un fût d'une minute se prépare en 0,4 s, pendant lesquelles le moteur n'écoute pas l'app (le son, lui, continue). Une boucle (LOOP, CATCH) ne se serre pas. L'étagère des fûts gardés (Keep) ne tient que cinq millions de signes en tout.
+- *À mesurer sur l'iPhone, à l'installation 2* : enregistrer un morceau plein en passant derrière (iOS laisse cinq secondes) ; le rouvrir ; prendre une minute ; la mémoire de six fûts d'une minute ; et l'écoute : l'AAC d'un long sample, sa boucle, ses coupes. Rien n'a été écouté.
 
 ### Session 8 · S732 · Les écrans de l'iPhone (M)
 - Huit lettres dans STEPS, seize scènes dans SCENES, sans cible sous 44 points.

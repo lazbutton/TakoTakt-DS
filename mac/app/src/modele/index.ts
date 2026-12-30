@@ -17,6 +17,7 @@ export * from './continu';
 export * from './importer';
 export * from './versDs';
 export * from './sonLab';
+export * from './serre';
 export * from './sons';
 export * from './varier';
 export * from './croiser';

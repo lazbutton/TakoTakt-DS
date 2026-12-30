@@ -96,7 +96,7 @@ export interface FichierLu {
    * écrit depuis (S650). */
   marque?: string;
 }
-/** Ce que pèse au plus un fichier de son qu'on pose sur un fût : trois minutes de WAV, dont on garde quatre secondes. */
+/** Ce que pèse au plus un fichier de son qu'on pose sur un fût : trois minutes de WAV, dont on garde une minute. */
 export const SON_OCTETS_MAX = 32 * 1024 * 1024;
 /** Un fichier de son : ses octets et son nom, sans dossier. La page n'apprend jamais où il est. */
 export interface SonLu {

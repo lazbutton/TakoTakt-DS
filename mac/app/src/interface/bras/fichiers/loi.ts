@@ -1,7 +1,7 @@
 // D'un fichier de son à ce que joue un bras, sans écran :
 //
 //   sonDuFichier      un instrument : le fichier à la place de son premier oscillateur, à la hauteur qu'on y entend
-//   futDuFichier      un fût : quatre secondes au plus (futs, « Un sample »)
+//   futDuFichier      un fût : une minute au plus (futs, « Un sample »)
 //   boucleDuFichier   un bras de type LOOP : coupée en huit, au tempo du morceau
 //   chopDuFichier     un instrument dont chaque touche joue une tranche du fichier, et les pas qui le rejouent (decoupe.ts)
 //   sonDuLab          un son fait au Lab, tel que le moteur l'a relu (contrats/IMPORT.md, « Un son du Lab »)
@@ -26,8 +26,8 @@ import type { Motif } from '../../ecrans/pas/motifs';
 import { auxCoups, ecrireDecoupe, enEntiers, poser, PREMIERE, type Decoupe } from './decoupe';
 import { crete, doser, enDb, etirer, force, hauteur, refaire, trancher } from './onde';
 
-/** Ce qu'un instrument garde d'un fichier, en secondes : deux mégaoctets du morceau au plus, en stéréo. */
-export const SECONDES = 12;
+/** Ce qu'un instrument garde d'un fichier, en secondes : serré, deux mégaoctets du morceau en stéréo (etat/serre.svelte.ts). */
+export const SECONDES = SAMPLE_SECONDES_MAX;
 /** La crête où l'on ramène un fichier, et de combien on monte au plus un son enregistré très bas, en dB. */
 const [HAUT, MONTE] = [-0.5, 24];
 /** Où s'entend une note seule, et une boucle entière, à côté des sons de l'app (−23 LUFS chacun), en dB. */

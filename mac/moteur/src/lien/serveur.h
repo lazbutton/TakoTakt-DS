@@ -120,6 +120,7 @@ private:
     bool finie_ = false;
     msg::Decoupeur decoupeur_;
     std::vector<std::uint8_t> attente_;     // ce que l'app n'a pas encore pris
+    std::size_t parti_ = 0;                 // ce qu'elle en a déjà, au début
     bool entretemps_ = false, occupe_ = false;
     std::deque<std::pair<msg::Message, std::uint16_t>> retenus_;    // ce qui attend que la pile se vide, dans l'ordre
     std::optional<Heure> partie_;           // l'app s'en va, et la pile n'est pas vide

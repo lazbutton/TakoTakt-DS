@@ -108,7 +108,7 @@ export function impulsionsDuBras(p: Projet, tranche: number, conditions = true):
 export const secondesDuBras = (p: Projet, tranche: number): number =>
   (impulsionsDuBras(p, tranche) * 60) / (NOIRE * valeurDe(p, auMorceau('morceau.tempo')));
 
-/** Ce que pèsera son impression, à peu près, dans les 6 Mo du morceau : à montrer avant d'imprimer. */
+/** Ce que pèsera son impression, à peu près, dans les 16 Mo du morceau : à montrer avant d'imprimer. */
 export const poidsPrevu = (p: Projet, tranche: number): number =>
   Math.round(secondesDuBras(p, tranche) * variationsDuBras(p, tranche).length * OCTETS_PAR_SECONDE.ordinaire);
 /** Ce que pèse celle-ci, vraiment. */

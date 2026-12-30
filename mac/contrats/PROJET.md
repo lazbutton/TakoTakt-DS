@@ -131,7 +131,7 @@ Une piste devient une basse, un arpège, un kit, et garde ses pas (S512, `app/sr
 - **Une garde a la forme d'une piste**, réduite à ce qui est à ce type : `adresse` (la tranche où elle était), `reglages` (`piste.cote`), `motif` (`motif.sens`, `motif.suit`), `son`, `effets`, `tranche` (ses envois), `ds`, et `futs` pour un kit. Les clés sont `accords`, `basse`, `arpege`, `melodie`, `batterie` ; une autre se garde telle quelle.
 - **`pas`** : ceux de l'instrument, pendant que la piste est un kit. **`vides`** : ses variations (0 à 3) qui ne jouaient rien quand l'autre type y jouait. **`verrous`** : ceux que ses pas ont perdus avec un effet, à leur place, `pas.actif` disant s'ils jouaient. **`c3`** : les pas d'une mélodie qui jouaient C3, que rien d'autre n'écrit.
 - **Le moteur n'en reçoit rien**, et la version ne change pas : une piste qui n'a jamais changé de type, ou qui en est revenue sans rien y faire, s'écrit au même octet. Une app d'avant garde `gardes` comme une clé qu'elle ne connaît pas.
-- Ses samples et ses plugins comptent dans les 6 Mo du morceau (`ETATS_MAX`).
+- Ses samples et ses plugins comptent dans les 16 Mo du morceau (`ETATS_MAX`).
 
 ## Un plugin
 
@@ -200,7 +200,7 @@ Une piste d'instrument peut porter ce qu'elle joue, déjà rendu (PRINT, S642), 
 - **`cle` dit si elle est à jour.** Le même bras a la même empreinte sur tous les appareils : son nom, sa teinte, sa place et son mixage n'y comptent pas. Différente, le bras a changé depuis, et l'app le dit.
 - **`ecrit` dit si on l'entend encore.** Elle porte le motif, les pas, le swing, et les accords si le bras les suit ; ni son son, ni ses effets, ni le tempo (les boucles suivent celui du morceau). Différente, l'appareil sans plugin joue les voix du bras : on entend ce qu'on écrit. L'impression reste au fichier, et rejoue si les notes reviennent. Absente ou vide : elle joue.
 - **Changée de type**, la piste laisse son impression dans ses `gardes`, sous la même clé, et la retrouve en revenant. Elle y pèse toujours.
-- **Le poids** des bras imprimés compte dans les 6 Mo des samples et des plugins (`ETATS_MAX`) : 42 Ko par seconde d'ordinaire, 53 au pire (vingt bras, mesurés le 29 décembre 2026). Trop lourde, elle est refusée avant d'entrer (`ImpressionTropLourde`), et celle d'avant reste.
+- **Le poids** des bras imprimés compte dans les 16 Mo des samples et des plugins (`ETATS_MAX`) : 42 Ko par seconde d'ordinaire, 53 au pire (vingt bras, mesurés le 29 décembre 2026). Trop lourde, elle est refusée avant d'entrer (`ImpressionTropLourde`), et celle d'avant reste.
 - **Ni la batterie ni un kit n'en ont** : `imprime` y fait refuser le fichier. Une boucle abîmée fait refuser le fichier, comme un sample.
 - **`piste.imprime`** (au registre) est posé par l'app dans ce qu'elle dit au moteur. Écrit dans un fichier, il ne fait rien.
 - **La version est 8**, pour les seuls morceaux qui en portent un.
@@ -216,11 +216,26 @@ Un fût, dans tout kit, peut porter un sample (S305), à côté de ses `reglages
                              "octets": "AAD/fw…" } }, … ]  // 16 bits, petit-boutistes, canaux entrelacés, en base 64
 ```
 
-- **Ses octets voyagent avec le morceau**, jamais un chemin. Quatre secondes au plus, un ou deux canaux, de 8 à 192 kHz : ce qui n'y est pas fait refuser le fichier, avec l'endroit et la raison.
+- **Ses octets voyagent avec le morceau**, jamais un chemin. Une minute au plus (S731 ; quatre secondes jusqu'à la version 8), un ou deux canaux, de 8 à 192 kHz : ce qui n'y est pas fait refuser le fichier, avec l'endroit et la raison.
 - **`fut_echantillon.gain`** (S511), de 0 à 24 dB, par-dessus son niveau : ce qu'il faut à une boucle attrapée pour retrouver le sien. Un morceau qui n'en dit rien sonne comme avant.
 - **C'est `fut_echantillon.actif` qui le fait jouer** ; sans lui, il reste au morceau et se tait. L'app l'ôte quand le fût prend un autre son.
-- **Son poids** : les samples et les états des plugins d'un morceau partagent 6 Mo en base 64 (`ETATS_MAX`) : au-delà de 8 Mo, un fichier ne se rouvre pas. Quatre secondes en stéréo à 48 kHz en font un. Ce qui dépasserait est refusé avant d'entrer (`SamplesTropLourds`) ; ce qui allège passe toujours.
+- **Son poids** : les samples et les états des plugins d'un morceau partagent 16 Mo en base 64 (`ETATS_MAX`, S731 ; 6 jusqu'à la version 8) : au-delà de 18 Mo, un fichier ne se rouvre pas. Quatre secondes en stéréo à 48 kHz en font un, une minute serrée 2,6. Ce qui dépasserait est refusé avant d'entrer (`SamplesTropLourds`) ; ce qui allège passe toujours.
 - **Un kit gardé** (`SON.md`) en porte de la même façon, dans ses `futs`.
+
+### Un long sample
+
+Au-delà de quatre secondes (`SERRE_AU_DELA`), l'app range un sample en AAC (S731), par le codeur du système ; un sample plus court reste au bit près.
+
+```
+"echantillon": { "nom": "pluie", "frequence": 48000, "canaux": 2,
+                 "serre": { "trames": 960000, "tete": 2112 },  // ce qu'il dure, et ce que le décodeur rend de trop au début
+                 "octets": "//FMgA…" }                         // des trames ADTS, AAC-LC, toujours à deux voies
+```
+
+- **Le débit** : 256 kbit/s à deux canaux, 128 à un seul (les deux voies sont alors pareilles) ; le plus haut que le système accepte en dessous, pour une fréquence basse (192 à 32 kHz).
+- **Un fichier `.son`** (« Un son du Lab ») se serre de même, dans son propre format : l'octet de sa forme (36) vaut 17 et non 1, et un morceau `AAC ` remplace ses morceaux `ZON…` : le croisement, la tête, les trames (trois entiers de 32 bits, petit-boutistes), puis les trames ADTS. Sa table (`SAMP`) ne change pas. Croisement 0 : les zones se suivent, chacune suivie de 2 048 trames, sa boucle qui tourne encore ou du silence ; c'est ce qui la fait tourner sans couture. Sinon, c'est une découpe (CHOP) : un seul son, dont deux tranches voisines partagent autant de trames ; déplacer une coupe ne change que la table. La DS refuse un tel fichier : le moteur le déplie avant de le lui donner. Le code fait foi : `moteur/src/impression/serre.h`, `app/src/modele/serre.ts`.
+- **Un son qui a une table d'ondes** ne se serre pas, ni ce qui vient d'un `.sds` (`origine.sons`).
+- **La version est 9** dès qu'un sample est serré ou dure plus de quatre secondes, et dès que les samples, les plugins et les bras imprimés pèsent plus de 6 Mo.
 
 ### Une boucle attrapée
 
@@ -241,9 +256,9 @@ Depuis la version 8 de ses projets, une piste ou un fût de la DS peut jouer un 
 - **Tout le reste du son vaut** : la hauteur, l'unisson et le niveau de l'oscillateur 1 sont ceux du sample ; l'onde, la phase, la torsion et la table ne font rien, le mode est « Mix ». Un sample stéréo sort en stéréo, l'unisson aussi.
 - **Ce qu'on en garde** (S712) : les réglages `sample.*` du son (`reglages/sample.json`) : où il commence et finit, s'il tourne et d'où, son croisement, son sens, s'il suit les touches. Au repos, il se lit tel que son fichier le dit ; la DS, elle, le joue toujours ainsi.
 - **Ce que la voix ne sait pas** : lire par grains, ou en table d'ondes. La piste n'a alors pas de `sample` et reste à la console (`piste.cote` 0), qui le joue comme la DS.
-- **Un fût** porte le sien comme tout sample (« Un sample ») : sa première zone, quatre secondes au plus.
+- **Un fût** porte le sien comme tout sample (« Un sample ») : sa première zone, une minute au plus.
 - **Celui qui manque** (le `.sds` sans la carte) : la piste joue ses oscillateurs, comme sur une DS sans le fichier. `ds.sample` garde le nom qu'elle demandait (`ds.samples` pour les trois fûts), et l'app le dit à l'import.
-- **Leur poids** compte dans les 6 Mo des samples et des plugins (`ETATS_MAX`). Une prise de quatre zones en pèse un peu moins d'un.
+- **Leur poids** compte dans les 16 Mo des samples et des plugins (`ETATS_MAX`). Une prise de quatre zones en pèse un peu moins d'un.
 
 ## Les huit pistes du moteur
 
@@ -313,7 +328,7 @@ Un projet de la DS dont on a changé les pistes : la console ne joue que celles 
 
 - **7** (S641) : une piste d'instrument peut être jouée par un synthé en plugin (`synthe`, « Un synthé en plugin »). Rien d'autre ne change, et la même règle vaut.
 - **8** (S642) : une piste d'instrument peut porter son impression (`imprime`, « Un bras imprimé »). Rien d'autre ne change, et la même règle vaut.
-- **9** (S730) : cent vingt-huit pas (E à H), seize scènes, un tempo et des sons par scène. Rien à traduire : aucune adresse n'a bougé. Un projet n'y passe que s'il s'en sert, dans ce que gardent ses pistes compris (`depasseLaHuitieme`, `ecrire.ts`) ; sinon il garde sa version d'avant, à l'octet près. **Aucune app installée ne la lit avant l'installation 2** (`PLAN-PAS-ET-PRISES.md`) : jusque-là, S731 peut y ajouter ses longs samples sans une version 10. `LUE_PAR_L_IPHONE` (`ecrire.ts`) reste à 8 jusqu'à elle.
+- **9** (S730) : cent vingt-huit pas (E à H), seize scènes, un tempo et des sons par scène. Rien à traduire : aucune adresse n'a bougé. Un projet n'y passe que s'il s'en sert, dans ce que gardent ses pistes compris (`depasseLaHuitieme`, `ecrire.ts`) ; sinon il garde sa version d'avant, à l'octet près. **Aucune app installée ne la lit avant l'installation 2** (`PLAN-PAS-ET-PRISES.md`) : S731 y a ajouté les longs samples (« Un long sample ») et la limite de 16 Mo. `LUE_PAR_L_IPHONE` (`ecrire.ts`) reste à 8 jusqu'à elle.
 
 ## Une version de plus
 

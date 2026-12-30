@@ -16,6 +16,6 @@ Quatre dossiers voisins, `../kit/`, `../hit/`, `../sample/`, `../feel/`, une pag
 - **SPACE est un envoi** : il ne change pas l'onde du fût (`ondes.de` se calcule sans les retours), il s'entend au retour Réverbe.
 - Un verre se touche sur 39 points de large et 88 de haut sur l'iPhone ; le même fût se prend sur la bande, à 85.
 - PATTERN est la grille de COMPOSE (`../../../compose/notes/Grille.svelte`), à la taille d'un écran ; CLEAR la vide.
-- **SAMPLE** : charger est celui de la fenêtre du Mac (`modes/zones/futs/samples.svelte.ts` : le sélecteur du système, quatre secondes au plus, plusieurs fichiers vont aux fûts d'après). START et END s'arrêtent l'un devant l'autre et comptent en centièmes entiers. Un fût sans sample montre un ruban vide, qui ne se règle pas. Ce qui ne s'est pas posé se dit sous LOAD (« Not a sound », « No room left »), tant qu'on reste sur ce fût. Pas de micro.
+- **SAMPLE** : charger est celui de la fenêtre du Mac (`modes/zones/futs/samples.svelte.ts` : le sélecteur du système, une minute au plus, plusieurs fichiers vont aux fûts d'après). START et END s'arrêtent l'un devant l'autre et comptent en centièmes entiers. Un fût sans sample montre un ruban vide, qui ne se règle pas. Ce qui ne s'est pas posé se dit sous LOAD (« Not a sound », « No room left »), tant qu'on reste sur ce fût. Pas de micro.
 
 Essais : `essais/unitaires/etabli-kit.test.ts`, `essais/app/etabli-kit.test.ts`, `essais/app/etabli-sample.test.ts`.

@@ -1,5 +1,5 @@
 // Le sample du fût choisi (S426) : ses quatre molettes, et le charger. Charger est celui de la fenêtre du Mac
-// (modes/zones/futs/samples.svelte.ts) : le sélecteur du système, quatre secondes au plus, une annulation.
+// (modes/zones/futs/samples.svelte.ts) : le sélecteur du système, une minute au plus, une annulation.
 import { reglage, type IdReglage } from '../../../../../../gen/registre';
 import { joueUnSample, type Echantillon } from '../../../../../../modele';
 import { atelier } from '../../../../../etat/atelier.svelte';

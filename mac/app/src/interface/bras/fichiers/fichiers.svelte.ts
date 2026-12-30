@@ -29,6 +29,7 @@ import {
   type Echantillon,
   type FichierSon,
   type Operation,
+  SAMPLE_SECONDES_MAX,
   type Projet,
   type Sorte,
 } from '../../../modele';
@@ -40,6 +41,7 @@ import { briques } from '../../etabli/briques.svelte';
 import { avant } from '../../etabli/sections/sound/garde.svelte';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
+import { serrerLeFut, serrerLeSon } from '../../etat/serre.svelte';
 import { prendreUnSample } from '../../modes/zones/futs/samples.svelte';
 import { FICHIERS as T } from '../../textes/bras-fichiers';
 import { capture, laFaireJouer } from '../boucle/capture.svelte';
@@ -49,7 +51,7 @@ import { bras } from '../etat.svelte';
 import { volumes } from '../live/volumes.svelte';
 import { choisie, laDecoupe, partout } from '../sound/decoupe.svelte';
 import { sound } from '../sound/etat.svelte';
-import { PREMIERE } from './decoupe';
+import { CROISE, PREMIERE } from './decoupe';
 import { FICHIERS_MAX, laSerie, leReste, sonDesTouches } from './touches';
 import {
   boucleDuFichier,
@@ -65,6 +67,7 @@ import {
   sonDuFichier,
   sonDuLab,
   tempsDe,
+  type Chop,
   type Lecture,
 } from './loi';
 
@@ -94,6 +97,12 @@ interface Matiere extends Lu {
   readonly sons: Sons | null;
   readonly octets: Uint8Array<ArrayBuffer>;
   readonly lab: { readonly son: FichierSon; readonly echantillon: Echantillon | null } | null;
+}
+/** Ce qu'on a tiré d'un fichier pour ce bras-là, déjà serré s'il est long ; vide : une boucle, qui se fait en la posant. */
+interface Fait {
+  readonly chop?: Chop;
+  readonly fut?: { readonly echantillon: Echantillon; readonly coupe: boolean };
+  readonly instrument?: { readonly son: FichierSon; readonly coupe: boolean };
 }
 /** Une opération prête, et la piste où l'entendre et où aller ensuite. « note » : null, un fût ou une boucle. */
 interface Pret {
@@ -332,10 +341,46 @@ class Fichiers {
     return m;
   }
 
-  /** Ce que ferait ce fichier au morceau tel qu'il est ; lève un Refus. « neuf » : un bras de plus. */
-  private preparer(x: SonAMoi, m: Matiere, t: number, neuf: boolean, facon = this.facon): Pret {
+  /** Le dernier façonné : ce qu'on vient d'entendre se prend sans le refaire. */
+  private dernier: { readonly cle: string; readonly fait: Promise<Fait> } | null = null;
+  /** Tire de ce fichier ce qu'en fera ce bras ; lève un Refus. */
+  private faconner(x: SonAMoi, m: Matiere, t: number, neuf: boolean, facon: Facon): Promise<Fait> {
     const p = atelier.projet;
-    if (facon === 'decoupe') return this.decouper(x, m, t, neuf);
+    const kit = !neuf && aUnePiste(p, t) && aUnKit(p, t) && !estUneBoucle(p, t);
+    const pour = facon === 'decoupe' ? tempoDe(p) : x.sorte === 'boucle' ? 'boucle' : kit ? 'fut' : sorteQuiPrend(p, t, neuf); // prettier-ignore
+    const cle = `${cleDe(x)} ${facon} ${pour}`;
+    if (this.dernier?.cle !== cle) {
+      const fait = this.tirer(x, m, pour);
+      this.dernier = { cle, fait };
+      fait.catch(() => (this.dernier = null));
+    }
+    return this.dernier.fait;
+  }
+  private async tirer(x: SonAMoi, m: Matiere, pour: number | 'boucle' | 'fut' | Sorte): Promise<Fait> {
+    if (pour === 'boucle') return {};
+    if (typeof pour === 'number') {
+      if (m.sons === null) throw new Refus('pas_du_son');
+      const chop = chopDuFichier(m.sons, x.nom, pour, ceQuIlDit(x.nom, m.octets));
+      return { chop: { ...chop, son: await serrerLeSon(chop.son, CROISE) } };
+    }
+    if (pour === 'fut') {
+      if (m.lab !== null) {
+        if (m.lab.echantillon === null) throw new Refus('sans_sample');
+        return { fut: { echantillon: await serrerLeFut({ ...m.lab.echantillon, nom: x.nom }), coupe: false } };
+      }
+      if (m.sons === null) throw new Refus('pas_du_son');
+      const { echantillon, coupe } = futDuFichier(m.sons, x.nom);
+      return { fut: { echantillon: await serrerLeFut(echantillon), coupe } };
+    }
+    const lu = m.lab !== null ? { son: m.lab.son, coupe: false } : m.sons === null ? null : sonDuFichier(m.sons, x.nom, pour); // prettier-ignore
+    if (lu === null) throw new Refus('pas_du_son');
+    return { instrument: { son: await serrerLeSon(lu.son), coupe: lu.coupe } };
+  }
+
+  /** Ce que ferait ce fichier au morceau tel qu'il est ; lève un Refus. « neuf » : un bras de plus. */
+  private preparer(x: SonAMoi, m: Matiere, fait: Fait, t: number, neuf: boolean): Pret {
+    const p = atelier.projet;
+    if (fait.chop !== undefined) return this.decouper(x, fait.chop, t, neuf);
     const id = origineDe(x.chemin);
     const kit = !neuf && aUnePiste(p, t) && aUnKit(p, t);
     const enBoucle = kit && estUneBoucle(p, t);
@@ -352,16 +397,13 @@ class Fichiers {
     }
     if (kit && !enBoucle) {
       const fut = futs.choisi;
-      if (m.lab !== null) {
-        if (m.lab.echantillon === null) throw new Refus('sans_sample');
-        return { ...rien, operation: prendreUnSample(p, t, fut, { ...m.lab.echantillon, nom: x.nom }), vers: t, fut };
-      }
-      if (m.sons === null) throw new Refus('pas_du_son');
-      const { echantillon, coupe } = futDuFichier(m.sons, x.nom);
-      return { ...rien, operation: prendreUnSample(p, t, fut, echantillon), vers: t, fut, coupe: coupe ? 4 : null };
+      if (fait.fut === undefined) throw new Refus('fichier');
+      const { echantillon, coupe } = fait.fut;
+      return { ...rien, operation: prendreUnSample(p, t, fut, echantillon), vers: t, fut, coupe: coupe ? SAMPLE_SECONDES_MAX : null }; // prettier-ignore
     }
-    const lu = m.lab !== null ? { son: m.lab.son, coupe: false } : m.sons === null ? null : sonDuFichier(m.sons, x.nom, sorteQuiPrend(p, t, neuf)); // prettier-ignore
-    if (lu === null) throw new Refus('pas_du_son');
+    // Le bras a changé de type le temps de lire le fichier.
+    const lu = fait.instrument;
+    if (lu === undefined) throw new Refus('fichier');
     const { son } = lu;
     const suite = { ...rien, note: son.note, coupe: lu.coupe ? SECONDES : null };
     if (neuf || !aUnePiste(p, t)) {
@@ -382,11 +424,8 @@ class Fichiers {
 
   /** CHOP : le bras devient une mélodie dont chaque touche joue une tranche, et ses pas rejouent le fichier. Un vrai kit garde
    * sa place : c'est alors un bras de plus. */
-  private decouper(x: SonAMoi, m: Matiere, t: number, neuf: boolean): Pret {
-    if (m.sons === null) throw new Refus('pas_du_son');
+  private decouper(x: SonAMoi, { son, pas }: Chop, t: number, neuf: boolean): Pret {
     const p = atelier.projet;
-    const tempo = tempoDe(p);
-    const { son, pas } = chopDuFichier(m.sons, x.nom, tempo, ceQuIlDit(x.nom, m.octets));
     const id = origineDe(x.chemin, { temps: pas.length / 4, depart: 0 });
     const { arriver, vers, ici } = this.enMelodie(p, t, neuf, id, son);
     const q = appliquer(p, arriver).projet;
@@ -488,10 +527,12 @@ class Fichiers {
     try {
       const m = await this.matiere(x);
       if (!encore()) return;
+      const fait = await this.faconner(x, m, d.tranche, d.neuf, this.facon);
+      if (!encore()) return;
       let pret: Pret | null = null;
       await atelier.enSourdine(d.tranche, () => {
         if (!encore()) return;
-        pret = this.preparer(x, m, d.tranche, d.neuf);
+        pret = this.preparer(x, m, fait, d.tranche, d.neuf);
         atelier.essayer(pret.operation);
       });
       if (encore() && pret !== null && atelier.essai !== null) this.jouer(pret);
@@ -504,7 +545,8 @@ class Fichiers {
     this.montre = x;
     return this.poser(tranche, neuf, async () => {
       const m = await this.matiere(x);
-      return () => this.preparer(x, m, tranche, neuf, facon);
+      const fait = await this.faconner(x, m, tranche, neuf, facon);
+      return () => this.preparer(x, m, fait, tranche, neuf);
     });
   }
   /** TAKE : ceux qu'on a pris, un seul instrument. */
@@ -520,7 +562,8 @@ class Fichiers {
         if (sons === null) throw new Refus('pas_du_son');
         lus.push({ nom: x.nom, sons });
       }
-      const { son, coupe } = sonDesTouches(lus, leReste(premier.nom) || premier.nom);
+      const { son: entier, coupe } = sonDesTouches(lus, leReste(premier.nom) || premier.nom);
+      const son = await serrerLeSon(entier);
       const id = origineDe(premier.chemin);
       return () => {
         const p = atelier.projet;

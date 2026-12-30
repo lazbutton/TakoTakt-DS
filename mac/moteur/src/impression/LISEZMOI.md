@@ -4,6 +4,7 @@ Un bras joué par un plugin s'imprime : ce qu'il joue, effets compris, devient u
 
 - `aac.*` : l'AAC du système (AudioToolbox, sur le Mac et l'iPhone), dans des trames ADTS que tout programme sait lire. 256 kbit/s, le choix de l'utilisateur (29 décembre 2026) : huit secondes pèsent 334 Ko en base 64 (421 au pire), contre 2 048 sans compression.
 - `boucle.*` : ce que porte le message `piste_imprimee`, décodé et raccordé, hors du fil du son.
+- `serre.*` : un long sample rangé en AAC et déplié (S731), pour un fût comme pour un `.son` ; le format est en tête de `serre.h`. Une minute en stéréo : rangée en 0,2 à 0,3 s, dépliée en 25 ms, prête pour un fût en 0,36 s (`--banc impression_serre`, M4). La couture d'une boucle ne casse pas plus que le reste (−53 à −65 dB).
 - `lecteur.*` : il la joue, dans le fil du son. Une par piste, dans sa tranche (`noyau/tranche.*`).
 - `imprimer.*` : le rendu hors ligne, `atelier-moteur --imprimer`. Pas dans la bibliothèque de l'iPhone, qui n'imprime pas.
 

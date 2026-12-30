@@ -47,6 +47,8 @@ Un fichier par son : `mac/sons/<famille>/<nom>.json` pour les sons d'usine, le m
 
 ## Une version de plus
 
+**La version 2** (S731) n'est écrite que par un son qui porte un long sample (`PROJET.md`, « Un long sample ») ; les autres restent à la 1, à l'octet près, et rien n'est à traduire de l'une à l'autre. Aucun son d'usine n'en porte.
+
 Un réglage, un effet, une clé de plus, un caractère ou une famille ne changent pas la version. Une clé qui change de sens ou de place, si :
 
 1. Monter `VERSION_SON` (`sons.ts`, et `son.h`) et mettre dans `MIGRATIONS_SON`, sous le numéro de l'ancienne, ce qui fait d'un fichier de l'ancienne un fichier de la nouvelle. Un son d'avant se relit donc toujours, et s'enregistre dans la nouvelle.

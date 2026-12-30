@@ -268,7 +268,7 @@ describe('KEYS', () => {
   });
   it('un nom d’octave au-dessus, et tout se partage : les courts laissent leur place aux longs', () => {
     expect(partager([1, 10, 10], 12)).toEqual([1, 5.5, 5.5]);
-    expect(partager([20], 24)).toEqual([12]);
+    expect(partager([70], 120)).toEqual([60]);
     expect(partager([1, 2], 12)).toEqual([1, 2]);
   });
   it('huit notes de force inégale : chacune sa zone, à mi-chemin, au même niveau', () => {
@@ -285,9 +285,9 @@ describe('KEYS', () => {
     });
     expect(Math.max(...(niveaux ?? [])) - Math.min(...(niveaux ?? []))).toBeLessThan(0.2);
     // Seize longs fichiers : pas plus lourd qu'un seul.
-    const gros = sonDesTouches(Array.from({ length: 16 }, (_, i) => ({ nom: `x ${i}`, sons: seule(40 + 3 * i, 4) })), 'x'); // prettier-ignore
-    expect(gros.coupe).toBe(2);
-    expect(gros.son.son.sample?.octets.length).toBeLessThan(2.2e6);
+    const gros = sonDesTouches(Array.from({ length: 16 }, (_, i) => ({ nom: `x ${i}`, sons: seule(40 + 3 * i, 8) })), 'x'); // prettier-ignore
+    expect(gros.coupe).toBe(8);
+    expect(gros.son.son.sample?.octets.length).toBeLessThan(10.6e6);
   });
 });
 

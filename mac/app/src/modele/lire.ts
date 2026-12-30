@@ -23,7 +23,9 @@ import {
   VIDE,
   type BoutonTenu,
   type Bus,
+  octetsEnBase64,
   type Echantillon,
+  type SampleSerre,
   type Effet,
   type Fil,
   type Fut,
@@ -61,7 +63,7 @@ export const VERSION_DES_IMPRESSIONS = 8;
 export const VERSION_DES_HUIT_LETTRES = 9;
 /** Bien plus qu'un projet plein, qui tient dans un mégaoctet, états des plugins et samples à part (ETATS_MAX, projet.ts) ; au-delà, ce n'en est pas un. Plus haut, un fichier fait
  * exprès prendrait des gigaoctets à la page, et le projet ouvert partirait avec elle. */
-export const TAILLE_MAX = 8 * 1024 * 1024;
+export const TAILLE_MAX = 18 * 1024 * 1024;
 const PROFONDEUR_MAX = 64;
 
 /** illisible : pas du JSON ; format : pas un projet ; version : d'une app plus récente ; contenu : abîmé ;
@@ -391,12 +393,29 @@ function lireSonDuFut(v: Json | undefined): SonDuFut | null {
 }
 
 /** Ce qui empêche le moteur de lire ce sample, ou null : le même jugement que echantillon_lisible (batterie/echantillon.cpp). */
-export function fauteDuSample(e: Pick<Echantillon, 'frequence' | 'canaux'>, octets: number): string | null {
+export function fauteDuSample(
+  e: Pick<Echantillon, 'frequence' | 'canaux' | 'serre'>,
+  octets: number,
+  secondes = SAMPLE_SECONDES_MAX,
+): string | null {
   if (!(e.frequence >= SAMPLE_FREQUENCES.min && e.frequence <= SAMPLE_FREQUENCES.max))
     return 'its rate is out of bounds';
   const parTrame = 2 * e.canaux;
-  if (octets === 0 || octets % parTrame !== 0) return 'its data is cut short';
-  return octets / parTrame > SAMPLE_SECONDES_MAX * e.frequence + 0.5 ? 'it is longer than four seconds' : null;
+  if (octets === 0 || (e.serre === undefined && octets % parTrame !== 0)) return 'its data is cut short';
+  const trames = e.serre?.trames ?? octets / parTrame;
+  return trames > secondes * e.frequence + 0.5 ? 'it is longer than one minute' : null;
+}
+
+/** Ce que le décodeur rend de trop au début, au plus : le moteur n'en croit pas davantage. */
+const TETE_MAX = 65_536;
+function lireSerre(v: Json | undefined, ou: string): SampleSerre | null {
+  if (v === undefined) return null;
+  const { trames, tete } = objet(v, ou);
+  const entier = (n: Json | undefined, min: number, max: number): n is number =>
+    typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max;
+  if (!entier(trames, 1, 0xffff_ffff) || !entier(tete, 0, TETE_MAX))
+    return refuser(ou, 'the sample kept here is damaged');
+  return { trames, tete };
 }
 
 /** Le sample d'un fût, dans un projet ou dans un kit. */
@@ -409,10 +428,11 @@ export function lireEchantillon(v: Json | undefined, ou: string): Echantillon | 
   if (canaux !== 1 && canaux !== 2) return refuser(`${ou}.canaux`, 'a sample is mono or stereo');
   const octets = texte(o.octets, `${ou}.octets`);
   if (!estBase64(octets)) return refuser(`${ou}.octets`, 'the sample kept here is damaged');
-  const e = { nom: texte(o.nom, `${ou}.nom`), frequence, canaux, octets } as const;
-  const faute = fauteDuSample(e, deBase64(octets).length);
+  const serre = lireSerre(o.serre, `${ou}.serre`);
+  const e = { nom: texte(o.nom, `${ou}.nom`), frequence, canaux, octets, ...(serre && { serre }) } as const;
+  const faute = fauteDuSample(e, octetsEnBase64(octets));
   if (faute !== null) return refuser(`${ou}.octets`, `the sample kept here can’t be played: ${faute}`);
-  return { ...e, ...autres(o, ['nom', 'frequence', 'canaux', 'octets']) };
+  return { ...e, ...autres(o, ['nom', 'frequence', 'canaux', 'serre', 'octets']) };
 }
 
 function lireFut(v: Json, ou: string): Fut {

@@ -53,7 +53,7 @@ export type FinDImpression =
 export interface AvantDImprimer {
   /** Ce qui l'en empêche ; null : rien. */
   readonly pourquoi: PasImprime | null;
-  /** À peu près, dans les 6 Mo du morceau, et ce qu'il y reste. En octets de son fichier. */
+  /** À peu près, dans les 16 Mo du morceau, et ce qu'il y reste. En octets de son fichier. */
   readonly poids: number;
   readonly place: number;
 }

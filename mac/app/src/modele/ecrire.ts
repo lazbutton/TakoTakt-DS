@@ -7,10 +7,16 @@ import {
   aDesSynthes,
   BATTERIE,
   estDeLOrigine,
+  ETATS_MAX_DE_LA_HUITIEME,
+  lesGardes as toutesLesGardes,
   lesPlugins,
   lesSamples,
+  octetsEnBase64,
   PAS_PAR_MOITIE,
+  poidsDesEtats,
   poidsDesImpressions,
+  poidsDesSamples,
+  SERRE_AU_DELA,
   SORTES,
   TRANCHES_DE_PISTE,
   valeurParmi,
@@ -39,6 +45,7 @@ import type {
   SonDuFut,
 } from './projet';
 import {
+  fauteDuSample,
   FORMAT,
   VERSION_DES_HUIT_LETTRES,
   VERSION_DES_IMPRESSIONS,
@@ -50,6 +57,7 @@ import {
   VERSION_SANS_KIT_DE_PLUS,
 } from './lire';
 import { aUnKit, lesPistes } from './pistes';
+import { estSerre } from './sonLab';
 import { variationDeScene } from './variations';
 
 type Paires = readonly (readonly [cle: string, valeur: Json | undefined])[];
@@ -186,6 +194,7 @@ export const ecrireEchantillon = (e: Echantillon): Json =>
       ['nom', e.nom],
       ['frequence', e.frequence],
       ['canaux', e.canaux],
+      ['serre', e.serre && { trames: e.serre.trames, tete: e.serre.tete }],
       ['octets', e.octets],
     ],
     e.autres,
@@ -266,8 +275,18 @@ function piste(p: Piste, adresse: number, origine: Origine | null): Json {
   );
 }
 
+/** Ce sample, une version d'avant le refuserait : il est serré, ou il dure plus qu'elle ne sait. */
+export const estLong = (e: Echantillon): boolean => e.serre !== undefined || fauteDuSample(e, octetsEnBase64(e.octets), SERRE_AU_DELA) !== null; // prettier-ignore
+const aUnLongSample = (p: Projet): boolean =>
+  [...p.pistes.flatMap((x) => [x]), ...toutesLesGardes(p)].some(
+    ({ son, futs }) =>
+      (son.sample !== undefined && estSerre(son.sample.octets)) ||
+      futs.some((f) => f.echantillon !== undefined && estLong(f.echantillon)),
+  );
+
 /** Ce morceau se sert-il de ce que la version 8 ne dit pas (S730) ? Un pas après le soixante-quatrième, une boucle plus longue,
- * une lettre de E à H, une neuvième scène, un tempo ou un son à une scène. Ce qu'une piste garde d'un autre type compte aussi. */
+ * une lettre de E à H, une neuvième scène, un tempo ou un son à une scène ; un long sample, ou plus de six mégaoctets (S731). Ce
+ * qu'une piste garde d'un autre type compte aussi. */
 function depasseLaHuitieme(p: Projet): boolean {
   const plein = (l: readonly Pas[]): boolean => l.slice(PAS_PAR_MOITIE).some((x) => !estVide(ecrirePas(x)));
   const auDela = (v: Reglages, id: IdReglage, max: number): boolean => valeurParmi(v, reglage(id)) > max;
@@ -281,6 +300,8 @@ function depasseLaHuitieme(p: Projet): boolean {
     motif(g) || plein(g.verrous) || g.vides.some((v) => v > 3) || g.c3.some((k) => k >= PAS_PAR_MOITIE);
   const lettres = TRANCHES_DE_PISTE.map(variationDeScene).filter((id) => id !== null);
   return (
+    aUnLongSample(p) ||
+    poidsDesEtats(p) + poidsDesSamples(p) + poidsDesImpressions(p) > ETATS_MAX_DE_LA_HUITIEME ||
     p.morceau.scenes.slice(8).some((s) => !estVide(scene(s))) ||
     auDela(p.morceau.reglages, 'morceau.nb_scenes', 8) ||
     p.morceau.scenes.some(

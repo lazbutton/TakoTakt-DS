@@ -7,6 +7,7 @@
 #include <variant>
 
 #include "ds/relire.h"
+#include "impression/serre.h"
 #include "noyau/boutons.h"
 #include "registre_gen.h"
 #include "sequence/depuis_ds.h"
@@ -17,6 +18,11 @@ namespace {
 
 // Un message de réglages compte ses valeurs sur 16 bits ; on reste loin du bout.
 constexpr std::size_t VALEURS_PAR_TRAME = 4096;
+
+bool lisible(const msg::FutEchantillonSerre& m) {
+    return m.trames <= impression::TRAMES_SERREES_MAX && !m.octets.octets.empty() &&
+           batterie::echantillon_lisible(static_cast<std::size_t>(m.trames) * 2 * m.canaux, m.frequence, m.canaux);
+}
 
 bool existe(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id) {
     const reg::Reglage* r = reg::trouver(id);
@@ -156,6 +162,13 @@ void ProjetDit::noter(const msg::Message& m) {
         if (!est_piste(ech->tranche) || ech->fut >= FUTS) return;
         if (ech->octets.octets.empty()) echantillons_.erase({ech->tranche, ech->fut});
         else if (batterie::echantillon_lisible(ech->octets.octets.size(), ech->frequence, ech->canaux)) echantillons_[{ech->tranche, ech->fut}] = *ech;
+        else return;
+        serres_.erase({ech->tranche, ech->fut});
+    } else if (const auto* es = std::get_if<msg::FutEchantillonSerre>(&m)) {
+        // (Un flux abîmé que ses bornes ne disent pas se refuse à l'export comme ici.)
+        if (!est_piste(es->tranche) || es->fut >= FUTS || !lisible(*es)) return;
+        serres_[{es->tranche, es->fut}] = *es;
+        echantillons_.erase({es->tranche, es->fut});
     } else if (const auto* im = std::get_if<msg::PisteImprimee>(&m)) {
         if (!est_instrument(im->tranche) || im->variation >= impression::VARIATIONS) return;
         if (im->octets.octets.empty()) imprimees_.erase({im->tranche, im->variation});
@@ -206,6 +219,7 @@ std::vector<std::uint8_t> ProjetDit::en_trames(std::optional<std::uint32_t> joue
         if (synthes_[t]) msg::coder(msg::PisteSynthe{t, 1}, o);
     for (const auto& [ou, f] : fils_) msg::coder(f, o);
     for (const auto& [ou, e] : echantillons_) msg::coder(e, o);
+    for (const auto& [ou, e] : serres_) msg::coder(e, o);
     for (const auto& [tranche, s] : sons_des_pistes_) msg::coder(s, o);
     for (const auto& [ou, b] : imprimees_) msg::coder(b, o);
 
@@ -319,6 +333,18 @@ std::shared_ptr<const batterie::Echantillon> echantillon_du(const msg::FutEchant
     return batterie::echantillon_de(m.octets.octets.data(), m.octets.octets.size(), m.frequence, m.canaux);
 }
 
+std::shared_ptr<const batterie::Echantillon> echantillon_du(const msg::FutEchantillonSerre& m) {
+    if (!lisible(m)) return nullptr;
+    const std::vector<std::int16_t> x = impression::deplier(m.octets.octets, m.canaux, m.trames, m.tete);
+    std::vector<std::uint8_t> o(2 * x.size());
+    for (std::size_t i = 0; i < x.size(); i++) {
+        const auto v = static_cast<std::uint16_t>(x[i]);
+        o[2 * i] = static_cast<std::uint8_t>(v);
+        o[2 * i + 1] = static_cast<std::uint8_t>(v >> 8);
+    }
+    return batterie::echantillon_de(o.data(), o.size(), m.frequence, m.canaux);
+}
+
 std::shared_ptr<const impression::Boucle> boucle_du(const msg::PisteImprimee& m) {
     return impression::boucle_de(m.octets.octets, m.impulsions, m.trames, m.tete, m.gain);
 }
@@ -363,6 +389,8 @@ bool relire(std::span<const std::uint8_t> trames, Atelier& atelier, ProjetLu& lu
             atelier.dessiner(s->tranche, s->lfo, points.data(), static_cast<int>(points.size()));
         } else if (const auto* ech = std::get_if<msg::FutEchantillon>(&m)) {
             atelier.echantillon(ech->tranche, ech->fut, echantillon_du(*ech));
+        } else if (const auto* es = std::get_if<msg::FutEchantillonSerre>(&m)) {
+            atelier.echantillon(es->tranche, es->fut, echantillon_du(*es));
         } else if (const auto* im = std::get_if<msg::PisteImprimee>(&m)) {
             auto boucle = boucle_du(*im);
             lu.morceau->imprimer(im->tranche, im->variation, boucle != nullptr);

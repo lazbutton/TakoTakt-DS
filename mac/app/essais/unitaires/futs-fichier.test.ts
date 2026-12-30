@@ -101,11 +101,11 @@ describe('ce qu’on en garde', () => {
     const { son: tel } = tailler({ frequence: F, voies: [Float32Array.from(brut, (x) => x / 32_768)] });
     expect(entiers(tel.octets)).toEqual(brut);
   });
-  it('quatre secondes au plus, éteintes en douceur, et on le sait', () => {
-    const { son, coupe } = tailler({ frequence: F, voies: [voie(note(5))] });
+  it('une minute au plus, éteinte en douceur, et on le sait', () => {
+    const { son, coupe } = tailler({ frequence: F, voies: [voie(note(61))] });
     const l = entiers(son.octets);
-    expect([coupe, l.length, l.at(-1)]).toEqual([true, 4 * F, 0]);
-    expect(tailler({ frequence: F, voies: [voie(note(4))] }).coupe).toBe(false);
+    expect([coupe, l.length, l.at(-1)]).toEqual([true, 60 * F, 0]);
+    expect(tailler({ frequence: F, voies: [voie(note(5))] }).coupe).toBe(false);
   });
   it('deux voies pareilles n’en font qu’une ; au-delà de la pleine échelle, il redescend', () => {
     const l = voie(note(0.1));

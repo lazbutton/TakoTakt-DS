@@ -353,9 +353,10 @@ describe('un instrument', () => {
     expect(sonDuFichier(cloche, 'Cloche', 'melodie').son.note).toBe(69);
   });
   it('trop long, il se coupe et le dit', () => {
-    const { son: f, coupe } = sonDuFichier(son(16_000, 20, sinus(110)), 'Long');
+    const { son: f, coupe } = sonDuFichier(son(8_000, 64, sinus(110)), 'Long');
     expect(coupe).toBe(true);
-    expect((f.son.sample?.octets.length ?? 0) / 1e6).toBeLessThan(1.1);
+    // Une minute en mono ; le moteur la serre ensuite (serre.test.ts).
+    expect((f.son.sample?.octets.length ?? 0) / 1e6).toBeLessThan(5.3);
   });
 });
 

@@ -17,7 +17,7 @@ const MORCEAU = 1024;
 const FENETRE = 32;
 /** Le projet, deux samples par piste, un par fût. */
 const FICHIERS_MAX = 12;
-/** Un morceau de l'Atelier porte 6 Mo de samples : au-delà de ceci, rien de plus ne se demande. */
+/** Un morceau de l'Atelier porte 16 Mo de samples : au-delà de ceci, rien de plus ne se demande. */
 const TOTAL_MAX = 64 * 1024 * 1024;
 /** Rien n'est venu depuis (ms) : ce qui manque se redemande. */
 const ATTENTE = 150;

@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <deque>
 #include <functional>
+#include <future>
 #include <map>
 #include <memory>
 #include <optional>
@@ -118,7 +119,11 @@ private:
 
     // Les samples des fûts, par tranche et par fût : ce que joue le moteur, et ce que lit l'onde d'un fût.
     using Echantillons = std::map<std::pair<std::uint8_t, std::uint8_t>, std::shared_ptr<const batterie::Echantillon>>;
-    void echantillonner(const msg::FutEchantillon& m);
+    template <typename Sample>
+    void echantillonner(const Sample& m);
+    // Ranger un long sample, ou le déplier pour l'écran (S731) : dans un fil à part, une minute de son prend quelques dixièmes de seconde.
+    void ranger_un_sample(const msg::Message& m);
+    int donner_les_ranges(int delai);
     void prendre_un_son(const msg::SonLab& m);
 
     // Un projet entier, entre projet_debut et projet_fin : son morceau, le .sds qu'il porte, et les
@@ -290,6 +295,7 @@ private:
     // Ce que les deux voies ont de commun, sur un tiers de seconde : leurs énergies, leur produit.
     double commun_ = 0, energies_[2] = {0, 0};
     msg::Largeur largeur_{1};
+    std::vector<std::future<msg::Message>> ranges_;     // les samples qu'on range ou qu'on déplie, dans l'ordre des demandes
     std::optional<Boucle> boucle_;              // attrapée, et qui part à l'app un morceau à la fois
     int sondes_ = -1;                           // la tranche que l'app regarde
     bool spectres_ = false, onde_dite_ = false;
