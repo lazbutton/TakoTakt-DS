@@ -23,6 +23,22 @@ export const PAS = {
     ordre: 'Order',
     etendue: 'Range',
     vitesse: 'Rate',
+    condition: 'When',
+  },
+  /** « pas.condition » en court, dans sa case, au rang de ses choix ; ceux d'après, « 3:4 », s'écrivent tels quels. */
+  conditions: ['ALWAYS', 'FIRST', 'NOT 1ST', 'LAST', 'FILL', 'NO FILL'],
+  /** Le dessin du haut quand la case est choisie : ce que le choix veut dire, puis le tour qui passe. */
+  tours: {
+    seul: [
+      'EVERY TURN',
+      'THE FIRST TURN ONLY',
+      'EVERY TURN BUT THE FIRST',
+      'THE LAST TURN ONLY',
+      'IN A FILL ONLY',
+      'OUTSIDE FILLS ONLY',
+    ],
+    sur: (le: number, sur: number): string => `TURN ${le} OF EVERY ${sur}`,
+    ici: (tour: number, joue: boolean): string => `NOW TURN ${tour}: ${joue ? 'PLAYS' : 'WAITS'}`,
   },
   /** Le degré d'une basse dans son accord, au rang de « pas.degre » : dans sa case, puis sur le pas. */
   degres: ['ROOT', '3RD', '5TH', '7TH', 'OCT', 'LOW 5'],

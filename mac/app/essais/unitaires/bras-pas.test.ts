@@ -84,12 +84,12 @@ describe('la phrase d’une boucle', () => {
 
 describe('le panneau', () => {
   const p = laDemoReprise();
-  it('quatre réglages du pas ; dessous, ceux du type de la piste', () => {
+  it('cinq réglages du pas ; dessous, ceux du type de la piste', () => {
     const noms = (t: number): string[] => casesDuPanneau(p, t, 2).map((c) => c.nom);
-    expect(noms(ACCORDS)).toEqual(['Vel', 'Length', 'Chance', 'Roll', 'Strum', 'Octave', 'Nudge']);
-    expect(noms(BASSE)).toEqual(['Vel', 'Length', 'Chance', 'Roll', 'Note', 'Octave', 'Nudge', 'Glide']);
-    expect(noms(ARPEGE)).toEqual(['Vel', 'Length', 'Chance', 'Roll', 'Order', 'Range', 'Rate', 'Octave']);
-    expect(casesDuPanneau(p, BASSE, 1)).toHaveLength(4);
+    expect(noms(ACCORDS)).toEqual(['Vel', 'Length', 'Chance', 'When', 'Roll', 'Strum', 'Octave', 'Nudge']);
+    expect(noms(BASSE)).toEqual(['Vel', 'Length', 'Chance', 'When', 'Roll', 'Note', 'Octave', 'Nudge', 'Glide']);
+    expect(noms(ARPEGE)).toEqual(['Vel', 'Length', 'Chance', 'When', 'Roll', 'Order', 'Range', 'Rate', 'Octave']);
+    expect(casesDuPanneau(p, BASSE, 1)).toHaveLength(5);
   });
   it('chaque case écrit bien son réglage, et rend la valeur exacte', () => {
     for (const t of [ACCORDS, BASSE, ARPEGE]) {

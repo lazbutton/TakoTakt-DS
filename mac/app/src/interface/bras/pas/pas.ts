@@ -3,8 +3,8 @@
 //   toucher      un pas vide se pose, et se choisit ; un pas écrit se choisit ; le pas choisi s'ôte
 //   tenir        tant qu'on le tient, le dessin du haut règle le son de ce pas seul (verrous.ts)
 //
-// Le trait d'un pas dit sa force et sa durée ; en tirets, il ne joue pas toujours, ou n'est que proposé ; de petits points,
-// il roule ; un rond, il a un réglage à lui.
+// Le trait d'un pas dit sa force et sa durée ; en tirets, il ne joue pas toujours (sa chance, sa condition), ou n'est que
+// proposé ; éteint pendant la lecture, ce n'est pas son tour ; de petits points, il roule ; un rond, il a un réglage à lui.
 import { vibration } from '../../etabli/bande/vibration.svelte';
 import { reglage, type IdReglage } from '../../../gen/registre';
 import { PAS_PAR_VARIATION, PAS_VIDE, pasEcrit, sorteDe, valeurParmi, type Pas } from '../../../modele';
@@ -27,6 +27,7 @@ import { ici } from './ici.svelte';
 import { ligne, LIGNE } from './ligne';
 import { dessinDuPanneau, doigtDuPanneau, panneau } from './panneau';
 import { TULIPES, type Coup } from './tulipes';
+import { seTait } from './tours';
 import { dessinTenu, suiteTenue } from './verrous';
 import { laMesure, surLaMesure, tete } from './vue';
 
@@ -91,10 +92,21 @@ function lesSeize(X: Contexte, y: number, hp: number): void {
       const l = Math.min(v(q, 'pas.duree'), PAR_RANGEE - (j % PAR_RANGEE));
       tenu = j + l - 1;
       const propose = ecrits !== undefined && ecrits[k] !== q;
-      const tirets = propose || v(q, 'pas.chance') < 100 ? [2.4, 2.4] : null;
-      trait(E, [[x + 6, bas], [x + 25 + (l - 1) * COLONNE, bas]], 6 + (9 * v(q, 'pas.velocite')) / 127, { gras: 1.5, teinte, tirets }); // prettier-ignore
+      const condition = v(q, 'pas.condition');
+      const tirets = propose || v(q, 'pas.chance') < 100 || condition !== 0 ? [2.4, 2.4] : null;
+      const tu = X.joue && seTait(condition, tranche, k, X.pasEntier);
+      const [n, sienne] = tu ? [FAIBLE, null] : [6 + (9 * v(q, 'pas.velocite')) / 127, teinte];
+      trait(
+        E,
+        [
+          [x + 6, bas],
+          [x + 25 + (l - 1) * COLONNE, bas],
+        ],
+        n,
+        { gras: 1.5, teinte: sienne, tirets },
+      );
       const fois = v(q, 'pas.roulement');
-      if (fois > 1) for (let z = 0; z < fois; z++) grain(E, x + 8 + z * 4, bas + 4, CLAIR, 0.8, teinte);
+      if (fois > 1) for (let z = 0; z < fois; z++) grain(E, x + 8 + z * 4, bas + 4, CLAIR, 0.8, sienne);
     } else if (j > tenu) sous(E, x + 7, x + 24, bas);
     if (Object.keys(q.verrous).length > 0) rond(E, x + 25, m - 7.5, 1.8, BLANC);
     if (j === passe) grain(E, x + 15.5, m - 12.5, BLANC, 1.3);

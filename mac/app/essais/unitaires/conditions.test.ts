@@ -3,11 +3,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import type { IdReglage } from '../../src/gen/registre';
+import { reglage, type IdReglage } from '../../src/gen/registre';
 import { appliquer, lireProjet, type Operation, type Projet } from '../../src/modele';
-import { CONDITIONS, joueDAbord, toursDe } from '../../src/modele/conditions';
+import { CONDITIONS, joueAuPassage, joueDAbord, passageDans, toursDe } from '../../src/modele/conditions';
 import { jeuDuKit } from '../../src/modele/futs/jeu';
 import { impulsionsDuBras, pourquoiPasImprimer, projetAImprimer } from '../../src/modele/imprimer';
 import { versDs } from '../../src/modele/versDs';
@@ -27,7 +27,7 @@ const basse = (p: Projet, condition: number): Projet =>
   faire(p, [BASSE, 0, 'pas.actif', 1], [BASSE, 0, 'pas.condition', condition]);
 
 it('les choix du registre se relisent', () => {
-  expect(CONDITIONS).toEqual({ toujours: 0, premier: 1, fill: 4, horsFill: 5 });
+  expect(CONDITIONS).toEqual({ toujours: 0, premier: 1, pasPremier: 2, dernier: 3, fill: 4, horsFill: 5 });
   expect([0, LE_3_DE_4, LE_1_DE_3, LE_8_DE_8].map(toursDe)).toEqual([1, 4, 3, 8]);
   expect(Array.from({ length: 23 }, (_, c) => c).filter(joueDAbord)).toEqual([0, 1, 5, 6, 8, 11, 15]);
 });
@@ -75,4 +75,29 @@ it('dans un kit, une frappe « Fill » remplace les fills tout faits, et « No f
   expect(futs[0]?.[12]).toBeNull();
   expect(futs[1]?.[8]?.genre).toBe('ecrit');
   expect(jeuDuKit(ecrit, KIT).futs[0]?.[12]?.genre).toBe('ecrit');
+});
+
+describe('le tour d’un pas, comme le moteur le compte', () => {
+  const c = (mot: string): number => reglage('pas.condition').choix?.indexOf(mot) ?? -1;
+  // Une boucle de seize pas, dans une scène de quatre mesures partie à la mesure 2.
+  const boucle = { debut: 32, fin: 96, longueur: 16, fill: false };
+  const joue = (mot: string, ici: number, rang = 0, fill = false): boolean =>
+    joueAuPassage(c(mot), passageDans({ ...boucle, ici, fill }, rang));
+
+  it('les tours se comptent depuis le départ de la scène, les pas depuis le début du morceau', () => {
+    expect([32, 48, 64, 80].map((ici) => joue('First', ici))).toEqual([true, false, false, false]);
+    expect([32, 48, 64, 80].map((ici) => joue('Not first', ici))).toEqual([false, true, true, true]);
+    expect([32, 48, 64, 80].map((ici) => joue('Last', ici))).toEqual([false, false, false, true]);
+    expect([32, 48, 64, 80].map((ici) => joue('1:2', ici))).toEqual([true, false, true, false]);
+    expect([32, 48, 64, 80].map((ici) => joue('3:4', ici))).toEqual([false, false, true, false]);
+    // Partie au milieu d'un tour : le pas d'avant le départ et le premier d'après sont tous deux du premier tour.
+    expect(passageDans({ ...boucle, debut: 40, ici: 41 }, 12).tour).toBe(0);
+    expect(passageDans({ ...boucle, debut: 40, ici: 49 }, 4).tour).toBe(0);
+    expect(passageDans({ ...boucle, debut: 40, ici: 49 }, 12).tour).toBe(1);
+  });
+  it('sans fin connue, « Last » attend ; « Fill » suit le fill', () => {
+    expect(joueAuPassage(c('Last'), passageDans({ ...boucle, fin: null, ici: 80 }, 0))).toBe(false);
+    expect([joue('Fill', 32), joue('Fill', 32, 0, true), joue('No fill', 32), joue('No fill', 32, 0, true)]).toEqual([false, true, true, false]); // prettier-ignore
+    expect(joue('Always', 80)).toBe(true);
+  });
 });

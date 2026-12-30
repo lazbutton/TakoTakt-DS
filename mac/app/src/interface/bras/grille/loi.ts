@@ -49,6 +49,7 @@ export interface Posee extends Case {
   readonly velocite: number;
   readonly chance: number;
   readonly roulement: number;
+  readonly condition: number;
   readonly verrou: boolean;
   /** Celle qu'on entend ; −1 pour un coup. */
   readonly note: number;
@@ -56,8 +57,8 @@ export interface Posee extends Case {
 
 const lire = (p: Pas, id: IdReglage): number => valeurParmi(p.reglages, reglage(id));
 const IDS = {
-  pas: ['pas.actif', 'pas.velocite', 'pas.chance', 'pas.roulement'],
-  frappe: ['frappe.actif', 'frappe.velocite', 'frappe.chance', 'frappe.roulement'],
+  pas: ['pas.actif', 'pas.velocite', 'pas.chance', 'pas.roulement', 'pas.condition'],
+  frappe: ['frappe.actif', 'frappe.velocite', 'frappe.chance', 'frappe.roulement', 'frappe.condition'],
 } as const;
 const idsDe = (v: Vue): (typeof IDS)['pas' | 'frappe'] => (v.kit ? IDS.frappe : IDS.pas);
 const joue = (v: Vue, p: Pas | undefined): boolean => p !== undefined && lire(p, idsDe(v)[0]) !== 0;
@@ -91,7 +92,7 @@ export const estLaTonique = (v: Vue, l: number): boolean => !v.kit && (((v.haut 
 
 /** Ce qui joue dans la variation ; les lignes d'une mélodie peuvent être hors de la vue. */
 export function posees(v: Vue): readonly Posee[] {
-  const [, velocite, chance, roulement] = idsDe(v);
+  const [, velocite, chance, roulement, condition] = idsDe(v);
   const l: Posee[] = [];
   for (let f = 0; f < (v.kit ? v.lignes : 1); f++)
     for (let c = 0; c < COLONNES; c++) {
@@ -107,6 +108,7 @@ export function posees(v: Vue): readonly Posee[] {
         velocite: lire(p, velocite),
         chance: lire(p, chance),
         roulement: lire(p, roulement),
+        condition: lire(p, condition),
         verrou: Object.keys(p.verrous).length > 0,
         note,
       });

@@ -7,6 +7,8 @@ import { parChoix } from '../../etabli/brique';
 import type { Ecran } from '../../pupitre/ecrans/tous.js';
 import { pageDe, type Page } from '../../pupitre/pages';
 import { CHOIX_COURTS, NOMS_COURTS, SOUND } from '../../textes/bras-sound';
+import type { Contexte } from '../page';
+import type { Teinte } from '../toile';
 import type { Course } from './course';
 
 /** Un dessin, et ce qu'il porte du réglage. « page.molette » : celle des quatre qui s'allume ; −1 : il montre le sujet,
@@ -34,6 +36,8 @@ export interface Montre extends Course {
   readonly dit: string;
   /** Il ne ferait rien : il se montre éteint. */
   readonly vain: boolean;
+  /** Sa jauge, quand celle d'une case ne dit pas ce qu'il faut : de « a » à « b », à la hauteur « y ». */
+  readonly jauge?: (X: Contexte, a: number, b: number, y: number, encre: number, teinte: Teinte | null) => void;
   readonly dessin: Dessin;
   /** Le même de près, tant qu'un doigt le vise sur sa case. */
   readonly enGrand?: Dessin;

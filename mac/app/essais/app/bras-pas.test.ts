@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { Projet } from '../../src/modele';
+import { reglage } from '../../src/gen/registre';
 import { ETAT, hasard, IPHONES, ouvrirLesBras, toutFermerLesCoques, type Bilan, type BrasOuverts } from './bras';
 import { laDemoReprise, projetFait, projetNu, regle } from './parcours';
 
@@ -156,6 +157,37 @@ describe('les seize pas', () => {
 });
 
 describe('les variations', () => {
+  it('quand joue un pas : la case WHEN le pose, le change, l’ôte et le défait ; le tour s’y lit', async () => {
+    const b = await ouvrirLaBasse('steps-quand');
+    const neuf = await projet(b);
+    const condition = async (): Promise<number> => (await lePas(b, 4)).reglages['pas.condition'] ?? 0;
+    await b.toucher('pas 5');
+    // La choisir, puis le choix suivant : First.
+    await b.toucher('réglage pas.condition');
+    await b.toucher('réglage pas.condition');
+    expect(await condition()).toBe(1);
+    await photo(b, 'quand-arret');
+    // Glissée, elle avance ; ramenée au bout, plus de condition.
+    await b.glisser('réglage pas.condition', 50);
+    expect(await condition()).toBeGreaterThan(1);
+    await b.glisser('réglage pas.condition', -200);
+    expect(await condition()).toBe(0);
+    for (let i = 0; i < 3; i++) await b.toucher('défaire');
+    expect(await projet(b)).toBe(neuf);
+    // Au premier tour il joue ; au deuxième, plus : le moteur dit d'où compter, et l'écran s'en sert.
+    // La case est restée choisie : un toucher donne le choix suivant.
+    await b.toucher('réglage pas.condition');
+    expect(await condition()).toBe(1);
+    await b.toucher('lecture');
+    await b.attendre('le premier tour', `${ETAT}.battement.direct.pas > 5`);
+    await photo(b, 'quand-tour-1');
+    await b.attendre('le deuxième', `${ETAT}.battement.direct.pas > 21`);
+    await photo(b, 'quand-tour-2');
+    expect(await b.page(`${ETAT}.magasin.tours?.depuis ?? 0`)).toBe(0);
+    await b.toucher('lecture');
+    expect(plaintes(b)).toEqual([]);
+  });
+
   it('en jouant, une lettre part à la mesure annoncée ; à l’arrêt, la piste part d’elle', async () => {
     const b = await ouvrirLaBasse('steps-lettres');
     // À l'arrêt.
@@ -246,6 +278,7 @@ describe('à l’œil', () => {
       const projetDesPhotos = projetFait(laDemoReprise(), [
         regle(0, 'pas.chance', 60, 5),
         regle(0, 'pas.duree', 3, 8),
+        regle(0, 'pas.condition', reglage('pas.condition').choix?.indexOf('3:4') ?? 0, 6),
         regle(BASSE, 'pas.roulement', 3, 6),
         regle(BASSE, 'pas.degre', 2, 12),
         { op: 'verrouiller', tranche: BASSE, pas: 3, cible: COUPURE, valeur: 900 },

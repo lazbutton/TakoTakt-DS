@@ -2,7 +2,7 @@
 // du doigt (loi.ts, peindre.ts). Le nom d'une ligne se touche pour l'entendre ; ceux d'une mélodie se glissent, et la grille
 // défile ; celui d'un fût le choisit. Dessous, la ligne A B C D et les réglages du pas, les mêmes que sous les pas.
 import { reglage } from '../../../gen/registre';
-import { PAS_PAR_VARIATION, valeurParmi, VARIATIONS_PAR_PISTE } from '../../../modele';
+import { PAS_PAR_VARIATION, pasEcrit, valeurParmi, VARIATIONS_PAR_PISTE } from '../../../modele';
 import { nomDeNote } from '../../composants/touches';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
@@ -18,6 +18,7 @@ import { ici } from '../pas/ici.svelte';
 import { jouee } from '../pas/jouee';
 import { ligne, LIGNE } from '../pas/ligne';
 import { dessinDuPanneau, doigtDuPanneau, panneau } from '../pas/panneau';
+import { seTait } from '../pas/tours';
 import { surLaMesure, tete } from '../pas/vue';
 import { sansCadre } from '../sound/epure';
 import { montre } from '../sound/etat.svelte';
@@ -104,7 +105,10 @@ function dessinerLaGrille(X: Contexte, v: Vue, y: number, H: number): void {
       grain(E, NOMS + (c + 0.5) * COLONNE, m, n, 0.7);
     }
   }
-  for (const x of toutes) dessinerUne(X, v, x, y, r, H, x.c < lues ? teinte : null, neuve(x));
+  // Ce dont ce n'est pas le tour s'éteint, le temps de ce passage.
+  const tue = (x: Posee): boolean =>
+    X.joue && seTait(x.condition, tranche, pasEcrit(variation, x.c), X.pasEntier, kit ? x.l : undefined);
+  for (const x of toutes) dessinerUne(X, v, x, y, r, H, x.c < lues && !tue(x) ? teinte : null, neuve(x));
 
   X.cible(0, y, NOMS, H, { nom: 'noms de la grille', ...doigtDesNoms(y, r) });
   X.cible(NOMS, y, 256 - NOMS, H, {
@@ -115,7 +119,8 @@ function dessinerLaGrille(X: Contexte, v: Vue, y: number, H: number): void {
 }
 const lesPasEcrits = (v: Vue): Vue['pas'] => voir(atelier.projet, v.tranche, v.variation, v.haut)?.pas ?? [];
 
-/** Une note, longue de ce qu'elle dure ; un coup, large de sa force. En tirets : elle est proposée, ou ne joue pas toujours. */
+/** Une note, longue de ce qu'elle dure ; un coup, large de sa force. En tirets : elle est proposée, ou ne joue pas toujours
+ * (sa chance, sa condition) ; éteinte : ce n'est pas son tour. */
 function dessinerUne(
   X: Contexte,
   v: Vue,
@@ -129,7 +134,7 @@ function dessinerUne(
   const { E } = X;
   const cx = NOMS + (x.c + 0.5) * COLONNE;
   const n = teinte === null ? FAIBLE : 7 + (8 * x.velocite) / 127;
-  const tirets = neuve || x.chance < 100;
+  const tirets = neuve || x.chance < 100 || x.condition !== 0;
   if (v.kit) {
     const m = y + (x.l + 0.5) * r;
     const R = 2 + (x.velocite / 127) * Math.min(3.4, r / 2 - 2.2);

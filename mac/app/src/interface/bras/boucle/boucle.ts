@@ -17,6 +17,7 @@ import { ligne, LIGNE } from '../pas/ligne';
 import { ici } from '../pas/ici.svelte';
 import { luA } from '../pas/jouee';
 import { dessinDuPanneau, doigtDuPanneau, panneau } from '../pas/panneau';
+import { seTait } from '../pas/tours';
 import { enHaut } from '../sound/haut';
 import { LARGEUR } from '../sound/case';
 import { BLANC, cadre, CLAIR, couleurDuBras, FAIBLE, forme, grain, lib, MOT, mot, nombre, sous, trait } from '../traits'; // prettier-ignore
@@ -80,8 +81,11 @@ function lesHuit(X: Contexte, y: number, h: number): void {
       onde(X, formes[tete.fut] ?? [], x + 4, L - 8, m + (ton === 0 ? 6 : 3), Math.max(H * 0.2, 6), CLAIR, null);
       if (ton !== 0) lib(E, cx, bas - 9, ton > 0 ? `+${ton}` : String(ton), { a: 'c', z: 1.05, n: MOT });
       const force = valeurParmi(tete.pas.reglages, reglage('frappe.velocite'));
-      const sure = valeurParmi(tete.pas.reglages, reglage('frappe.chance')) >= 100;
-      trait(E, [[x + 6, bas], [x + L - 6, bas]], 6 + (9 * force) / 127, { gras: 1.5, teinte, tirets: sure ? null : [2.4, 2.4] }); // prettier-ignore
+      const condition = valeurParmi(tete.pas.reglages, reglage('frappe.condition'));
+      const sure = valeurParmi(tete.pas.reglages, reglage('frappe.chance')) >= 100 && condition === 0;
+      const tu = X.joue && seTait(condition, tranche, ou.debut + j * ou.ecart + tete.a, X.pasEntier, tete.fut);
+      const [n, sienne] = tu ? [FAIBLE, null] : [6 + (9 * force) / 127, teinte];
+      trait(E, [[x + 6, bas], [x + L - 6, bas]], n, { gras: 1.5, teinte: sienne, tirets: sure ? null : [2.4, 2.4] }); // prettier-ignore
       // Autre chose y est frappé, ou elle roule.
       const fois = Math.max(valeurParmi(tete.pas.reglages, reglage('frappe.roulement')), c.length);
       if (fois > 1) for (let z = 0; z < Math.min(fois, 5); z++) grain(E, x + 8 + z * 4, bas + 3.4, CLAIR, 0.8, teinte);

@@ -1,7 +1,7 @@
 // Les réglages du pas choisi, sur une rangée ; sur deux, ceux que sa piste a pour elle dessous. Le même panneau sous les pas
 // et sous la grille :
 //
-//   panneau(X, y, h, 1)      VEL, LENGTH (NUDGE pour un kit), CHANCE, ROLL
+//   panneau(X, y, h, 1)      VEL, LENGTH (NUDGE pour un kit), CHANCE, WHEN, ROLL
 //   panneau(X, y, h, 2)      et STRUM, OCTAVE… d'après le type de la piste
 //   dessinDuPanneau()        le dessin du réglage qu'on y a choisi ; null : aucun, à la page de montrer le sien
 //   doigtDuPanneau()         le doigt sur ce dessin
@@ -13,6 +13,7 @@ import { estUneBoucle, sorteDe, valeurDe, type Projet } from '../../../modele';
 import { nomDeNote } from '../../composants/touches';
 import { Partition } from '../../ecrans/pas/partition';
 import { atelier } from '../../etat/atelier.svelte';
+import type { Conditionne } from '../../../modele/conditions';
 import { pageDUneFrappe, pageDUnPas } from '../../pupitre/pages';
 import { PAS as T } from '../../textes/bras-pas';
 import { casesDeLaBoucle, leRuban } from '../boucle/cases';
@@ -29,6 +30,7 @@ import { couleurDuBras } from '../traits';
 import { surLaDalle } from './doigt';
 import { ici } from './ici.svelte';
 import { avancer, mener, type Meneur } from './mener';
+import { dessinDesTours, jaugeDesTours, motDeLaCondition } from './tours';
 import { surLaMesure } from './vue';
 
 const MARGE = 4;
@@ -59,6 +61,15 @@ function duPasChoisi(p: Projet, tranche: number): readonly Montre[] {
   const v = (id: IdReglage): number => valeurDe(p, { tranche, rang, id });
   const vain = v(kit ? 'frappe.actif' : 'pas.actif') === 0;
   const c = T.cases;
+  const quand = (id: Conditionne): Montre => {
+    const condition = v(id);
+    const fut = kit ? ici.fut : undefined;
+    const dessin = dessinDesTours({ tranche, rang, id }, ici.ecrit, fut);
+    return {
+      ...la(p, tranche, rang, id, { nom: c.condition, vain, dessin, dit: motDeLaCondition(condition) }),
+      jauge: jaugeDesTours(condition, tranche, ici.ecrit, fut),
+    };
+  };
   if (kit) {
     const une = (id: IdReglage, nom: string, molette: number, dit?: string): Montre =>
       la(p, tranche, rang, id, {
@@ -72,6 +83,7 @@ function duPasChoisi(p: Projet, tranche: number): readonly Montre[] {
       une('frappe.velocite', c.velocite, 2),
       une('frappe.decalage', c.decalage, -1),
       une('frappe.chance', c.chance, -1),
+      quand('frappe.condition'),
       une('frappe.roulement', c.roulement, 3, T.fois(v('frappe.roulement'))),
     ];
   }
@@ -86,6 +98,7 @@ function duPasChoisi(p: Projet, tranche: number): readonly Montre[] {
     un('pas.velocite', c.velocite, 3, 'oiseaux'),
     un('pas.duree', c.duree, 2, 'oiseaux'),
     un('pas.chance', c.chance, 0, 'nid'),
+    quand('pas.condition'),
     un('pas.roulement', c.roulement, 1, 'nid', T.fois(v('pas.roulement'))),
   ];
 }
@@ -147,16 +160,18 @@ const meneur: Meneur = {
 
 export function panneau(X: Contexte, y: number, h: number, rangees: 1 | 2): void {
   const ph = h / rangees;
-  const cases = casesDuPanneau(leProjet(), atelier.piste, rangees);
-  dessinerLesCases(X, y, ph, cases.slice(0, 4), meneur);
-  if (rangees === 2) dessinerLesCases(X, y + ph, ph, cases.slice(4), meneur);
+  const p = leProjet();
+  dessinerLesCases(X, y, ph, duPasChoisi(p, atelier.piste), meneur);
+  if (rangees === 2) dessinerLesCases(X, y + ph, ph, deLaPiste(p, atelier.piste), meneur);
 }
 /** Une rangée de cases que règle ce meneur : celles du pas, celles d'une boucle entière. */
 export function dessinerLesCases(X: Contexte, y: number, h: number, cases: readonly Montre[], par: Meneur): void {
   const teinte = couleurDuBras(bras.place);
+  // Cinq sur la rangée d'un pas : elles se serrent.
+  const l = Math.min(LARGEUR, (4 * LARGEUR) / cases.length);
   for (const [i, m] of cases.entries())
     // La case de SOUND, avec nos gestes : un pas n'est dans aucun de ses groupes.
-    dessinerUneCase(X, MARGE + i * LARGEUR, y, h, m, sound.lieu, teinte, actesDe(m, par));
+    dessinerUneCase(X, MARGE + i * l, y, h, m, sound.lieu, teinte, actesDe(m, par), l);
 }
 function actesDe(m: Montre, par: Meneur): Actes {
   const parUnite = m.choix === null ? 1 / COURSE / PAR_TRAVERSEE : 1 / CRAN / CHOIX_PAR_TRAVERSEE;
