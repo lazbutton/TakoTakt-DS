@@ -9,6 +9,7 @@ import { pageDUnAccord } from '../../../pupitre/pages';
 import { BRAS } from '../../../textes/bras-socle';
 import { CHORDS as T } from '../../../textes/bras-chords';
 import { actesDe, casesDesAccords, meneur } from '../../chords/cases';
+import { laDecoupe } from '../../sound/decoupe.svelte';
 import { dire } from '../../chords/dire';
 import { chords } from '../../chords/etat.svelte';
 import {
@@ -68,7 +69,7 @@ const PARTS = [0.2, 0.225, 0.155, 0.235, 0.185];
 const PAR_TEMPS = 14;
 
 export const page: Page = {
-  besoins: () => ({ page: 200, bande: 58, rail: false }),
+  besoins: () => ({ page: 200, bande: laDecoupe(atelier.projet, atelier.piste) === null ? 58 : 60, rail: false }),
   dessiner(X, y, h) {
     const teinte = couleurDuBras(bras.place);
     const doigt = DOIGT / X.E.s;

@@ -6,13 +6,26 @@
 //                             traverse
 //   un kit                    le trait reste sur le fût d'où il part
 //
+// Un son découpé (CHOP) : une ligne par tranche, la première en haut ; une note posée va jusqu'à la suivante.
+//
 // Une mélodie a une note par pas : en poser une là où il y en a une autre la mène à cette hauteur, avec ce qu'elle portait.
 import { reglage, type IdReglage } from '../../../gen/registre';
-import { aUnKit, PAS_PAR_VARIATION, PAS_VIDE, valeurParmi, type Pas, type Piste, type Projet } from '../../../modele';
+import {
+  aUnKit,
+  PAS_PAR_VARIATION,
+  PAS_VIDE,
+  sampleDeLaPiste,
+  valeurDe,
+  valeurParmi,
+  type Pas,
+  type Piste,
+  type Projet,
+} from '../../../modele';
 import { NOMBRES } from '../../../gen/registre';
 import { FORCES } from '../../ecrans/morceau/force';
 import { echelon, gammeDe, noteDeLEchelon, type Gamme } from '../../ecrans/morceau/gamme';
 import { avec, type Motif } from '../../ecrans/pas/motifs';
+import { lireDecoupe, PREMIERE, tenir, trancheDuPas, type Cadre, type Decoupe } from '../fichiers/decoupe';
 import { traverser } from '../../modes/zones/grille/lois/gestes';
 
 /** Les seize pas d'une variation. */
@@ -33,6 +46,8 @@ export interface Vue {
   readonly plus: number;
   /** Tous les pas de la piste à la suite ; pour un kit, soixante-quatre par fût. */
   readonly pas: Motif;
+  /** Le son découpé que joue la piste. « haut » est alors le rang de la première tranche qu'on voit. */
+  readonly decoupe: { readonly d: Decoupe; readonly cadre: Cadre } | null;
 }
 export interface Case {
   /** La ligne, du haut ; sur un kit, le fût. Une fraction sur une mélodie : la note est hors de la gamme. */
@@ -70,15 +85,21 @@ export function voir(p: Projet, tranche: number, variation: number, haut: number
   const piste = p.pistes[tranche];
   if (piste === undefined) return null;
   const kit = aUnKit(p, tranche);
+  const d = lireDecoupe(sampleDeLaPiste(p, tranche));
+  const cadre = {
+    tempo: valeurDe(p, { tranche: 255, rang: 0, id: 'morceau.tempo' }),
+    n: valeurParmi(piste.motif, reglage('motif.longueur')),
+  };
   return {
     tranche,
     kit,
     variation,
-    lignes: kit ? NOMBRES.futs : LIGNES,
+    lignes: kit ? NOMBRES.futs : Math.min(d?.coupes.length ?? LIGNES, LIGNES),
     haut,
     gamme: gammeDe(p),
     plus: plusDe(piste),
     pas: kit ? piste.futs.flatMap((f) => f.frappes) : piste.pas,
+    decoupe: d === null ? null : { d, cadre },
   };
 }
 /** Le rang de ce pas dans la piste : celui d'une adresse. */
@@ -87,8 +108,21 @@ export const rangDe = (v: Vue, { l, c }: Case): number =>
 
 /** La note d'une ligne ; −1 sur un kit. */
 export const noteDeLaLigne = (v: Vue, l: number): number =>
-  v.kit ? -1 : Math.min(Math.max(noteDeLEchelon(v.gamme, v.haut - l), 0), 127);
-export const estLaTonique = (v: Vue, l: number): boolean => !v.kit && (((v.haut - l) % 7) + 7) % 7 === 0;
+  v.kit
+    ? -1
+    : v.decoupe !== null
+      ? PREMIERE + Math.min(v.haut + l, v.decoupe.d.coupes.length - 1)
+      : Math.min(Math.max(noteDeLEchelon(v.gamme, v.haut - l), 0), 127);
+/** Le rang de la première tranche qu'on voit : celle d'avant, si l'on y voit tout ce qui joue ; sinon la première. */
+export const cadrerLesTranches = (combien: number, notes: readonly number[], haut: number | null): number => {
+  const [bas, cime] = [Math.min(...notes, Infinity) - PREMIERE, Math.max(...notes, -Infinity) - PREMIERE];
+  const h = haut !== null && haut >= 0 && haut <= bas && haut + LIGNES > cime ? haut : 0;
+  return bornerLesTranches(combien, h);
+};
+export const bornerLesTranches = (combien: number, haut: number): number =>
+  Math.min(Math.max(Math.round(haut), 0), Math.max(combien - LIGNES, 0));
+export const estLaTonique = (v: Vue, l: number): boolean =>
+  !v.kit && v.decoupe === null && (((v.haut - l) % 7) + 7) % 7 === 0;
 
 /** Ce qui joue dans la variation ; les lignes d'une mélodie peuvent être hors de la vue. */
 export function posees(v: Vue): readonly Posee[] {
@@ -101,7 +135,11 @@ export function posees(v: Vue): readonly Posee[] {
       if (p === undefined || !joue(v, p)) continue;
       const note = v.kit ? -1 : Math.min(Math.max(lire(p, 'pas.note') + v.plus, 0), 127);
       l.push({
-        l: v.kit ? f : v.haut - echelon(v.gamme, note),
+        l: v.kit
+          ? f
+          : v.decoupe !== null
+            ? trancheDuPas(p, v.decoupe.d.coupes.length) - v.haut
+            : v.haut - echelon(v.gamme, note),
         c,
         rang,
         duree: v.kit ? 1 : Math.max(lire(p, 'pas.duree'), 1),
@@ -120,7 +158,9 @@ export function posees(v: Vue): readonly Posee[] {
 export function sous(v: Vue, l: number, c: number): Posee | null {
   const col = Math.floor(c);
   const surLaLigne = (x: Posee): boolean => (v.kit ? x.l === Math.floor(l) : Math.abs(x.l + 0.5 - l) <= 0.5);
-  return posees(v).findLast((x) => surLaLigne(x) && col >= x.c && col < x.c + x.duree) ?? null;
+  // Une tranche tient jusqu'à la suivante : sur sa queue, on la rejoue.
+  const queue = (x: Posee): number => (v.decoupe === null ? x.duree : 1);
+  return posees(v).findLast((x) => surLaLigne(x) && col >= x.c && col < x.c + queue(x)) ?? null;
 }
 
 // --- Quelles lignes d'une mélodie on voit ---------------------------------------------------------------
@@ -177,12 +217,16 @@ function poser(v: Vue, pas: Motif, ou: Case): Motif {
   });
 }
 
+/** Chaque tranche posée, déplacée ou ôtée change jusqu'où tient sa voisine. */
+const tenues = (v: Vue, pas: Motif): Motif =>
+  v.decoupe === null || pas === v.pas ? pas : tenir(v.decoupe.d, pas, v.decoupe.cadre, { d: v.decoupe.d, pas: v.pas });
+
 /** Le doigt tombe en ce point, en fractions de case. */
 export function commencer(v: Vue, l: number, c: number): Trait {
   const ici = dansLaVue(v, l, c);
   const la = sous(v, l, c);
-  if (la === null) return { efface: false, ici, pas: poser(v, v.pas, ici) };
-  return { efface: true, ici, pas: vider(v, v.pas, la.rang) };
+  if (la === null) return { efface: false, ici, pas: tenues(v, poser(v, v.pas, ici)) };
+  return { efface: true, ici, pas: tenues(v, vider(v, v.pas, la.rang)) };
 }
 /** Il est maintenant là : tout ce qu'il a traversé depuis fait la même chose, aucune case n'est sautée. */
 export function suivre(v: Vue, t: Trait, l: number, c: number): Trait {
@@ -198,5 +242,5 @@ export function suivre(v: Vue, t: Trait, l: number, c: number): Trait {
       pas = vider(v, pas, rangDe(v, x));
     }
   }
-  return { ...t, ici: la, pas };
+  return { ...t, ici: la, pas: pas === t.pas ? pas : tenues(v, pas) };
 }

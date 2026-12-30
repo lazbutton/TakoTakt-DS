@@ -4,6 +4,11 @@ export const FICHIERS = {
   ouvrir: 'FILES',
   rayons: { sample: 'SAMPLES', boucle: 'LOOPS', lab: 'LAB' },
   importer: 'IMPORT',
+  /** On allume l'un, puis on touche un nom : le fichier se découpe à ses coups ; ou plusieurs font un seul instrument. */
+  decouper: 'CHOP',
+  touches: 'KEYS',
+  prendre: (n: number): string => (n === 0 ? 'PICK FILES' : `TAKE ${n}`),
+  tranches: (n: number): string => (n === 1 ? '1 SLICE' : `${n} SLICES`),
   lab: 'OPEN LAB',
   fini: 'DONE',
   /** Un rayon où il n'y a rien. */

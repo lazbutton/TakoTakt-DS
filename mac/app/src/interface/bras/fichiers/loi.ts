@@ -3,6 +3,7 @@
 //   sonDuFichier      un instrument : le fichier à la place de son premier oscillateur, à la hauteur qu'on y entend
 //   futDuFichier      un fût : quatre secondes au plus (futs, « Un sample »)
 //   boucleDuFichier   un bras de type LOOP : coupée en huit, au tempo du morceau
+//   chopDuFichier     un instrument dont chaque touche joue une tranche du fichier, et les pas qui le rejouent (decoupe.ts)
 //   sonDuLab          un son fait au Lab, tel que le moteur l'a relu (contrats/IMPORT.md, « Un son du Lab »)
 import { NOMBRES } from '../../../gen/registre';
 import {
@@ -21,6 +22,8 @@ import {
   type Sorte,
 } from '../../../modele';
 import { SampleRefuse, tailler, type Sons } from '../../ecrans/batterie/sample';
+import type { Motif } from '../../ecrans/pas/motifs';
+import { auxCoups, ecrireDecoupe, enEntiers, poser, PREMIERE, type Decoupe } from './decoupe';
 import { crete, doser, enDb, etirer, force, hauteur, refaire, trancher } from './onde';
 
 /** Ce qu'un instrument garde d'un fichier, en secondes : deux mégaoctets du morceau au plus, en stéréo. */
@@ -28,13 +31,14 @@ export const SECONDES = 12;
 /** La crête où l'on ramène un fichier, et de combien on monte au plus un son enregistré très bas, en dB. */
 const [HAUT, MONTE] = [-0.5, 24];
 /** Où s'entend une note seule, et une boucle entière, à côté des sons de l'app (−23 LUFS chacun), en dB. */
-const [UNE_NOTE, UNE_BOUCLE] = [-23.5, -21];
+export const UNE_NOTE = -23.5;
+const UNE_BOUCLE = -21;
 /** Là où joue chaque type de bras. */
 const REGISTRES: Readonly<Record<Sorte, number>> = { accords: 60, basse: 36, arpege: 60, melodie: 72, batterie: 60 };
 const DO3 = 60;
 
 /** Un instrument tout neuf qui porte ce son. */
-const fiche = (nom: string, note: number, reglages: Reglages, octets: Uint8Array): FichierSon => ({
+export const fiche = (nom: string, note: number, reglages: Reglages, octets: Uint8Array): FichierSon => ({
   nom,
   famille: 'textures',
   caracteres: [],
@@ -51,7 +55,7 @@ const fiche = (nom: string, note: number, reglages: Reglages, octets: Uint8Array
 
 /** Il se laisse finir quand on lâche la touche : un coup de charley, un stab. En ms. */
 const relacher = (ms: number): number => Math.round(Math.min(Math.max(ms / 2, 80), 1500));
-const aLaCrete = (s: Sons): Sons => doser(s, Math.min(HAUT - enDb(crete(s)), MONTE));
+export const aLaCrete = (s: Sons): Sons => doser(s, Math.min(HAUT - enDb(crete(s)), MONTE));
 
 /** « sorte » : le bras qui le prend. Sa note est la bonne, à l'octave de ce bras : une cloche sur une basse reste une cloche, au
  * lieu de descendre de trois octaves. Un son sans hauteur s'y entend tel quel, au milieu. */
@@ -86,7 +90,46 @@ export function sonDuFichier(
     ),
   };
 }
-const enPourCent = (db: number): number => Math.round(1000 * 10 ** (Math.min(db, 0) / 20)) / 10;
+export const enPourCent = (db: number): number => Math.round(1000 * 10 ** (Math.min(db, 0) / 20)) / 10;
+
+export interface Chop {
+  readonly son: FichierSon;
+  readonly d: Decoupe;
+  /** Les pas qui le rejouent dans l'ordre, sur toute sa durée. */
+  readonly pas: Motif;
+}
+/** Une, deux ou quatre mesures du fichier, à sa vitesse à lui, coupées à ses coups. Les pas, eux, suivent le tempo du morceau :
+ * au même tempo, on retrouve le fichier ; plus vite, chaque tranche coupe la précédente. */
+export function chopDuFichier(sons: Sons, nom: string, tempo: number, dit: Dit): Chop {
+  const duree = (sons.voies[0]?.length ?? 0) / sons.frequence;
+  if (duree < 0.05) throw new SampleRefuse('vide');
+  const m = mesuresDe(duree, tempo, dit);
+  let [n, { secondes }] = [m.fois > 1 ? 16 / m.fois : 16 * m.mesures, m];
+  while (secondes > SECONDES && n > 1) [n, secondes] = [n / 2, secondes / 2];
+  const garde = trancher(sons, 0, Math.round(Math.min(secondes, SECONDES) * sons.frequence));
+  if (crete(garde) < 0.0003) throw new SampleRefuse('vide');
+  const pret = aLaCrete(refaire(garde, FREQUENCE_VRAIE));
+  const entier = enEntiers(pret);
+  const d = { ...entier, coupes: auxCoups(entier, n, tempo) };
+  return {
+    d,
+    pas: poser(d, n, tempo),
+    son: fiche(
+      nom,
+      PREMIERE,
+      {
+        'env_ampli.attaque': 0,
+        // Lâchée, une tranche va à son bout ; la suivante la coupe.
+        'env_ampli.relache': 1500,
+        'melange.jeu': 1,
+        'sample.suivi': 0,
+        'ampli.volume': enPourCent(UNE_BOUCLE - force(pret)),
+        'ampli.velocite': 50,
+      },
+      ecrireDecoupe(d, nom),
+    ),
+  };
+}
 
 export function futDuFichier(sons: Sons, nom: string): { readonly echantillon: Echantillon; readonly coupe: boolean } {
   const { son, coupe } = tailler(sons);

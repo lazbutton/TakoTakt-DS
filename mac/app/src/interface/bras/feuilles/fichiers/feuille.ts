@@ -31,6 +31,7 @@ const [MARGE, LARGE, RANGEE] = [4, 248, 30];
 const [COLONNES, LIGNES] = [2, PAR_PAGE / 2];
 const RAYONS = ['sample', 'boucle', 'lab'] as const;
 const RUBAN = rubanDUnFichier();
+const FACONS = { decoupe: T.decouper, touches: T.touches } as const;
 const PLAT = Array.from({ length: 56 }, () => 0.03);
 
 export const feuille: Page = {
@@ -42,7 +43,7 @@ export const feuille: Page = {
     const [hf, hb] = [Math.max(h * 0.135, doigt), Math.max(h * 0.145, doigt)];
     lesRayons(X, y, hf, teinte);
     lesNoms(X, y + hf, h - hf - hb, teinte);
-    leBas(X, y + h - hb, hb);
+    leBas(X, y + h - hb, hb, teinte);
   },
   dessin() {
     const la = fichiers.enHaut;
@@ -114,19 +115,27 @@ function lesNoms(X: Contexte, y: number, h: number, teinte: Teinte): void {
 }
 
 /** DONE, ce qui en ramène d'autres, et les pages. */
-function leBas(X: Contexte, y: number, h: number): void {
+function leBas(X: Contexte, y: number, h: number, teinte: Teinte): void {
   const { E } = X;
   const m = y + h / 2 - 5;
   const { combien, page, occupe, rayon } = fichiers;
-  const pages = combien > 1 ? 92 : 0;
-  const fini = 60;
-  const milieu = LARGE - pages - fini;
+  const pages = combien > 1 ? 80 : 0;
+  // CHOP est à côté de ce qu'on importe : il dit ce qu'on fera du nom qu'on touche.
+  const facons = rayon === 'lab' ? [] : (['decoupe'] as const);
+  const fini = (LARGE - pages) / (2 + facons.length);
+  const milieu = LARGE - pages - fini * (1 + facons.length);
+  for (const [i, f] of facons.entries()) {
+    const x = MARGE + (1 + i) * fini;
+    choix(E, x + fini / 2, m, FACONS[f], fichiers.facon === f, { teinte });
+    X.cible(x, y, fini, h, { nom: `façon ${f}`, faire: () => fichiers.vouloir(f) });
+  }
   mot(E, MARGE + fini / 2, m, T.fini, { n: CLAIR, a: 'c' });
   X.cible(MARGE, y, fini, h, { nom: 'fini', faire: () => bras.fermer() });
   const lab = rayon === 'lab';
-  mot(E, MARGE + fini + milieu / 2, m, lab ? T.lab : T.importer, { n: occupe ? ETEINT : BLANC, a: 'c' });
+  const x0 = MARGE + LARGE - pages - milieu;
+  mot(E, x0 + milieu / 2, m, lab ? T.lab : T.importer, { n: occupe ? ETEINT : BLANC, a: 'c' });
   if (!occupe)
-    X.cible(MARGE + fini, y, milieu, h, {
+    X.cible(x0, y, milieu, h, {
       nom: lab ? 'ouvrir le Lab' : 'importer',
       faire: () => void (lab ? fichiers.ouvrirLeLab() : fichiers.importer()),
     });

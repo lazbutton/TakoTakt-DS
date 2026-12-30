@@ -43,6 +43,10 @@ export interface Montre extends Course {
   readonly enGrand?: Dessin;
   /** Le chemin d'un doigt sur sa case pour toute la course, en unités ; rien : celui de toutes. */
   readonly course?: number;
+  /** L'écrire refait tout un sample : mener.ts ne le fait qu'aussi vite qu'il le peut. */
+  readonly lourd?: true;
+  /** D'une découpe : la tranche dont il règle la coupe. */
+  readonly rang?: number;
   /** Le projet de la photo : ce que « depart » rend. */
   readonly projet: Projet;
   /** Le mener là ; null : il y est déjà. « depart » : la photo prise quand le doigt s'est posé ; y revenir rend la valeur

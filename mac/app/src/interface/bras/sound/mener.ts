@@ -8,6 +8,8 @@ import { glisser, placeDe, saisir, suivante, type Prise } from './course';
 import { casesDe, surUnRuban, type Lieu } from './groupes';
 import { sousLeDoigt } from '../sousledoigt.svelte';
 import type { Montre } from './montre';
+import { choisie } from './decoupe.svelte';
+import { freiner } from './frein';
 import { saNote } from './sample';
 
 interface Mene {
@@ -25,9 +27,18 @@ let menes: readonly Mene[] = [];
 const laCase = (lieu: Lieu, id: string): Montre | null =>
   casesDe(atelier.projet, lieu).find((c) => c?.id === id) ?? null;
 function ecrire(lieu: Lieu, id: string, place: number, depart: Montre, numero?: number): void {
+  if (depart.lourd === true) freiner(() => ecrireLa(lieu, id, place, depart, numero));
+  else ecrireLa(lieu, id, place, depart, numero);
+}
+function ecrireLa(lieu: Lieu, id: string, place: number, depart: Montre, numero?: number): void {
+  const la = choisie.ici(lieu.tranche);
   const o = laCase(lieu, id)?.ecrire(place, depart) ?? null;
   sousLeDoigt.ecrire(o, numero);
-  if (o === null) return;
+  if (o === null) {
+    // Choisir une tranche n'écrit rien, et la fait entendre.
+    if (choisie.ici(lieu.tranche) !== la) redireLeSample(lieu.tranche);
+    return;
+  }
   // À l'arrêt, le fût qu'on règle se frappe ; en lecture, la boucle le joue.
   if (lieu.groupe === 'fut') redire();
   else if (surUnRuban(atelier.projet, lieu)) redireLeSample(lieu.tranche);
@@ -37,7 +48,7 @@ function ecrire(lieu: Lieu, id: string, place: number, depart: Montre, numero?: 
 const [REDIRE, DUREE] = [320, 1800];
 let dite = -Infinity;
 let bientot: ReturnType<typeof setTimeout> | undefined;
-function redireLeSample(tranche: number): void {
+export function redireLeSample(tranche: number): void {
   clearTimeout(bientot);
   if (atelier.joue) return;
   bientot = setTimeout(

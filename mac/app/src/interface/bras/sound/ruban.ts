@@ -1,9 +1,17 @@
 // Un sample sur son ruban : l'onde du fichier que joue un bras ou un fût, entre les deux paires de ciseaux, et ce qui y tourne.
 // Le dessin est celui du Pupitre (ciseaux) ; dessous, un trait dit la boucle, sa flèche où elle revient. Sous un doigt qui
 // vise, une demi-seconde seulement, autour de la coupe : douze secondes sur une dalle ne laissent voir aucune attaque.
-import { deBase64, lireSonLab, type Echantillon, type Projet, type SampleDePiste } from '../../../modele';
+import {
+  deBase64,
+  FREQUENCE_VRAIE,
+  lireSonLab,
+  type Echantillon,
+  type Projet,
+  type SampleDePiste,
+} from '../../../modele';
 import type { Fine } from '../../pupitre/ecrans/toile-hd.js';
 import type { Ecran } from '../../pupitre/ecrans/tous.js';
+import type { Decoupe } from '../fichiers/decoupe';
 import { epure } from './epure';
 import type { Dessin } from './montre';
 
@@ -78,6 +86,17 @@ export function matiereDuFut(e: Echantillon): Matiere {
   return m;
 }
 
+/** Un son découpé, en entier : ses coupes peuvent bouger, son onde reste. */
+export function matiereDeLaDecoupe({ x, canaux }: Decoupe): Matiere {
+  let m = depliees.get(x);
+  if (m === undefined) {
+    const octets = new Uint8Array(x.buffer, x.byteOffset, x.byteLength);
+    m = { ...deplier(octets, canaux, FREQUENCE_VRAIE), racine: null, tourne: false };
+    depliees.set(x, m);
+  }
+  return m;
+}
+
 /** Ce qu'on garde d'un sample, tel que le ruban le montre : des centièmes. */
 export interface Coupes {
   readonly debut: number;
@@ -89,6 +108,8 @@ export interface Coupes {
   readonly retour: number | null;
   /** Il va d'un bout à l'autre et revient. */
   readonly rebond: boolean;
+  /** Les autres coupes d'une découpe. */
+  readonly autres?: readonly number[];
 }
 
 const CISEAUX = epure('ciseaux');
@@ -100,6 +121,9 @@ const LE_RUBAN: Ecran = {
   FICHE: CISEAUX.FICHE,
   dessiner(T, etat, t) {
     CISEAUX.dessiner(T, etat, t);
+    const l = (part: number): number => RUBAN.x0 + (RUBAN.x1 - RUBAN.x0) * part;
+    for (const part of (etat['autres'] as readonly number[] | undefined) ?? [])
+      if (part >= 0 && part <= 1) T.trait([[l(part), RUBAN.haut - 2], [l(part), RUBAN.bas + 2]], 6); // prettier-ignore
     const b = etat['tour'] as { readonly de: number; readonly a: number; readonly rebond: boolean } | null | undefined;
     if (b === null || b === undefined) return;
     const x = (part: number): number => RUBAN.x0 + (RUBAN.x1 - RUBAN.x0) * Math.min(Math.max(part, 0), 1);
@@ -157,6 +181,7 @@ export function leRubanDuSample(
           forme: m.forme(de, de + large),
           lecture: -1,
           ecrits: ecrits(p),
+          autres: (c.autres ?? []).map(part),
           tour: c.retour === null ? null : { de: part(c.retour), a: part(c.fin), rebond: c.rebond },
         };
       },

@@ -24,6 +24,7 @@ import {
   trancheEnSorte,
   tranchePour,
   valeurDe,
+  variationDeScene,
   type Boucle,
   type Echantillon,
   type FichierSon,
@@ -31,6 +32,7 @@ import {
   type Projet,
   type Sorte,
 } from '../../../modele';
+import { reglage, type IdReglage } from '../../../gen/registre';
 import type { SonAMoi, SorteDeSonAMoi } from '../../../pont/api';
 import { decoder, SampleRefuse, type Sons } from '../../ecrans/batterie/sample';
 import { operationCharger } from '../../ecrans/sonotheque/charger';
@@ -45,10 +47,13 @@ import { sortirDeLaBoucle } from '../boucle/loi';
 import { ICI } from '../ecran.svelte';
 import { bras } from '../etat.svelte';
 import { volumes } from '../live/volumes.svelte';
+import { choisie, laDecoupe, partout } from '../sound/decoupe.svelte';
 import { sound } from '../sound/etat.svelte';
+import { PREMIERE } from './decoupe';
 import {
   boucleDuFichier,
   ceQuIlDit,
+  chopDuFichier,
   futDuFichier,
   futDuLab,
   lireLeRelu,
@@ -97,7 +102,10 @@ interface Pret {
   readonly boucle: Boucle | null;
   readonly fut: number | null;
   readonly coupe: number | null;
+  /** Un son découpé : ses pas le jouent. */
+  readonly chop?: boolean;
 }
+export type Facon = 'entier' | 'decoupe' | 'touches';
 
 const tempoDe = (p: Projet): number => valeurDe(p, { tranche: 255, rang: 0, id: 'morceau.tempo' });
 const cleDe = (x: SonAMoi): string => `${x.chemin} ${x.modifie}`;
@@ -114,6 +122,8 @@ class Fichiers {
   private montre = $state.raw<SonAMoi | null>(null);
   /** Ouvert depuis « + » : la tranche choisie à ce moment-là ; en choisir une autre, et l'on n'ajoute plus rien. */
   private depuis = $state<number | null>(null);
+  /** Ce qu'on fait d'un fichier : le prendre tel quel ; CHOP, à ses coups ; KEYS, avec d'autres. */
+  private voulu = $state<Facon>('entier');
   private readonly matieres = new Map<string, Promise<Matiere>>();
 
   get rayon(): SorteDeSonAMoi {
@@ -122,6 +132,15 @@ class Fichiers {
   set rayon(r: SorteDeSonAMoi) {
     this.choisi = r;
     this.montre = null;
+  }
+  /** Un son du Lab a déjà ses notes et sa forme. */
+  get facon(): Facon {
+    if (this.choisi === 'lab' || (this.voulu === 'touches' && this.choisi !== 'sample')) return 'entier';
+    return this.voulu;
+  }
+  /** Allume CHOP ou KEYS ; déjà allumé, il s'éteint. */
+  vouloir(f: Facon): void {
+    this.voulu = this.voulu === f ? 'entier' : f;
   }
   readonly liste = $derived(this.tous.filter((x) => x.sorte === this.choisi));
   get combien(): number {
@@ -163,6 +182,7 @@ class Fichiers {
     this.depuis = neuf ? atelier.piste : null;
     this.montre = null;
     const t = atelier.piste;
+    this.voulu = !neuf && laDecoupe(atelier.projet, t) !== null ? 'decoupe' : 'entier';
     if (!neuf && atelier.projet.pistes[t] !== undefined) {
       const { origine } = atelier.projet.pistes[t].son;
       const sorte = this.tous.find((x) => x.chemin === lireOrigine(origine)?.chemin)?.sorte;
@@ -300,8 +320,9 @@ class Fichiers {
   }
 
   /** Ce que ferait ce fichier au morceau tel qu'il est ; lève un Refus. « neuf » : un bras de plus. */
-  private preparer(x: SonAMoi, m: Matiere, t: number, neuf: boolean): Pret {
+  private preparer(x: SonAMoi, m: Matiere, t: number, neuf: boolean, facon = this.facon): Pret {
     const p = atelier.projet;
+    if (facon === 'decoupe') return this.decouper(x, m, t, neuf);
     const id = origineDe(x.chemin);
     const kit = !neuf && aUnePiste(p, t) && aUnKit(p, t);
     const enBoucle = kit && estUneBoucle(p, t);
@@ -344,6 +365,50 @@ class Fichiers {
       return { ...suite, operation: { op: 'ensemble', nom: 'changer_sorte', operations }, vers };
     }
     return { ...suite, operation: operationCharger(p, t, id, son).operation, vers: t };
+  }
+
+  /** CHOP : le bras devient une mélodie dont chaque touche joue une tranche, et ses pas rejouent le fichier. Un vrai kit garde
+   * sa place : c'est alors un bras de plus. */
+  private decouper(x: SonAMoi, m: Matiere, t: number, neuf: boolean): Pret {
+    if (m.sons === null) throw new Refus('pas_du_son');
+    const p = atelier.projet;
+    const tempo = tempoDe(p);
+    const { son, pas } = chopDuFichier(m.sons, x.nom, tempo, ceQuIlDit(x.nom, m.octets));
+    const id = origineDe(x.chemin, { temps: pas.length / 4, depart: 0 });
+    const { arriver, vers, ici } = this.enMelodie(p, t, neuf, id, son);
+    const q = appliquer(p, arriver).projet;
+    const mener = (id_: IdReglage, valeur: number | null, tranche = vers, rang = 0): Operation => ({ op: 'regler', adresse: { tranche, rang, id: id_ }, valeur }); // prettier-ignore
+    const variation = variationDeScene(vers);
+    const operations = [
+      arriver,
+      { op: 'poser_pas', tranche: vers, rang: 0, pas: partout(pas) } as const,
+      // Ses pas tombent où tombent ses coups : ni swing, ni transposition, ni sens de lecture d'avant.
+      ...Object.keys(q.pistes[vers]?.motif ?? {}).map((r) => mener(r as IdReglage, null)),
+      mener('motif.sens', reglage('motif.sens').choix.indexOf('As played')),
+      mener('motif.suit', 0),
+      mener('motif.longueur', pas.length),
+      ...q.morceau.scenes.flatMap((s, rang) => (variation !== null && variation in s.reglages ? [mener(variation, null, 255, rang)] : [])), // prettier-ignore
+      ...laFaireJouer(vers, ici),
+    ];
+    const operation: Operation = { op: 'ensemble', nom: 'changer_sorte', operations };
+    return { operation, vers, note: PREMIERE, boucle: null, fut: null, coupe: null, chop: true };
+  }
+  /** Ce qui met ce son sur un bras MELODY : celui qu'on a choisi, qui le devient au besoin, ou un de plus. */
+  private enMelodie(p: Projet, t: number, neuf: boolean, id: string, son: FichierSon) {
+    const boucle = aUnePiste(p, t) && estUneBoucle(p, t);
+    if (neuf || !aUnePiste(p, t) || (aUnKit(p, t) && !boucle)) {
+      const vers = tranchePour(p, 'melodie');
+      if (vers === null) throw new Refus('pistes');
+      return { arriver: { op: 'ajouter_piste', sorte: 'melodie', son: { id, fichier: son } } as const, vers };
+    }
+    if (sorteDe(p, t) === 'melodie') return { arriver: operationCharger(p, t, id, son).operation, vers: t, ici: t };
+    const vers = trancheEnSorte(p, t, 'melodie');
+    if (vers === null) throw new Refus('pistes');
+    const devenir = { op: 'changer_sorte', tranche: t, sorte: 'melodie', son: { id, fichier: son } } as const;
+    const change = boucle ? sortirDeLaBoucle(p, t, devenir) : devenir;
+    // Le modèle a pu lui rendre un son d'avant : c'est celui-ci qu'on veut.
+    const operations = [change, operationCharger(appliquer(p, change).projet, vers, id, son).operation];
+    return { arriver: { op: 'ensemble', nom: 'changer_sorte', operations } as const, vers, ici: t };
   }
 
   // --- Le doigt ---------------------------------------------------------------------------------------------------------------
@@ -417,7 +482,7 @@ class Fichiers {
     }
   }
   /** Prend ce son : au bras où était le doigt, d'un seul « défaire ». */
-  async prendre(x: SonAMoi, tranche = atelier.piste, neuf = this.neuf): Promise<void> {
+  async prendre(x: SonAMoi, tranche = atelier.piste, neuf = this.neuf, facon = this.facon): Promise<void> {
     const moi = ++this.tour;
     this.montre = x;
     this.taire();
@@ -427,7 +492,7 @@ class Fichiers {
       let pret = null as Pret | null;
       const faire = (): void => {
         if (moi !== this.tour || (!neuf && !aUnePiste(atelier.projet, tranche))) return;
-        const voulu = this.preparer(x, m, tranche, neuf);
+        const voulu = this.preparer(x, m, tranche, neuf, facon);
         volumes.pendant(() => atelier.faire(voulu.operation));
         pret = voulu;
       };
@@ -435,11 +500,12 @@ class Fichiers {
       else await atelier.enSourdine(tranche, faire);
       if (pret === null) return;
       this.depuis = null;
-      if (pret.boucle !== null) atelier.lancerLaCase(pret.vers, null);
+      if (pret.boucle !== null || pret.chop === true) atelier.lancerLaCase(pret.vers, null);
       if (atelier.piste === tranche || neuf) {
         if (pret.vers !== atelier.piste) atelier.choisirPiste(pret.vers);
         // Derrière la feuille, SOUND montre déjà ce qu'on peut en faire.
         if (pret.boucle === null) sound.auSample();
+        choisie.prendre(pret.vers, 0);
         this.jouer(pret);
       }
       if (pret.coupe !== null) briques.passer('annonce-tampon', { quoi: T.coupe(pret.coupe) }, 1.4, ICI);
@@ -458,7 +524,8 @@ class Fichiers {
     const l = this.tous.filter((x) => x.sorte === (la?.sorte ?? 'boucle'));
     const rang = la === undefined ? (sens > 0 ? -1 : 0) : l.indexOf(la);
     const x = l[(rang + sens + l.length) % Math.max(l.length, 1)];
-    if (x !== undefined && x !== la) await this.prendre(x, atelier.piste, false);
+    const facon = laDecoupe(atelier.projet, atelier.piste) === null ? 'entier' : 'decoupe';
+    if (x !== undefined && x !== la) await this.prendre(x, atelier.piste, false, facon);
   }
   /** Le fichier d'où vient la boucle de ce bras, et comment on la lit ; null : on l'a attrapée, ou il n'est plus là. */
   async deLaBoucle(

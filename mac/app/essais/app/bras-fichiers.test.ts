@@ -181,6 +181,113 @@ describe('FILES', () => {
     expect(plaintes(b)).toEqual([]);
   });
 
+  it('CHOP : le break se coupe à ses coups et se rejoue ; ses tranches se jouent, se glissent, s’ajoutent, se mélangent', async () => {
+    const coups = [0, 2, 3, 4, 6.5, 8, 10, 11, 12, 14];
+    const brise = son(2, (t) =>
+      coups.reduce((x, c, k) => {
+        const v = t - c * 0.125;
+        return v < 0
+          ? x
+          : x + (0.45 + 0.05 * (k % 4)) * Math.sin(2 * Math.PI * (200 + 130 * ((k * 3) % 7)) * v) * Math.exp(-v * 40);
+      }, 0),
+    );
+    const fichiers = { ...SONS, 'Loops/Amen 120.wav': wav([brise, brise.map((x) => 0.7 * x)], F) };
+    const b = await ouvrirLesBras('fichiers-chop', IPHONES.petit, { projet: projetNu(regle(255, 'morceau.tempo', 120)), fichiers }); // prettier-ignore
+    const neuf = await morceau(b);
+    await ouvrir(b, 2);
+    await b.toucher('rayon boucle');
+    await b.toucher('façon decoupe');
+    await prendre(b, 0);
+    await b.attendre(
+      'il est découpé',
+      `${A}.projet.pistes[${A}.piste]?.son.nom === 'Amen 120' && ${ETAT}.fichiers?.occupe !== true`,
+    );
+    await b.image();
+    await photo(b, 'chop-files');
+    expect(await b.petites()).toEqual([]);
+    expect(await b.hors()).toEqual([]);
+    const t = await b.page<number>(`${A}.piste`);
+    const notes = async (): Promise<number[]> => b.page(`${A}.projet.pistes[${t}].pas.slice(0, 16).filter((p) => p.reglages['pas.actif']).map((p) => (p.reglages['pas.note'] ?? 60) - 48)`); // prettier-ignore
+    const octets = (): Promise<number> => b.page(`${A}.projet.pistes[${t}].son.sample.octets.length`);
+    expect(await notes()).toEqual(coups.map((_, i) => i));
+    expect(await b.valeur({ tranche: t, rang: 0, id: 'motif.longueur' })).toBe(16);
+    // Ce que le moteur en rend : une attaque à chaque coup, sur ses deux tours.
+    const x = await rendre(await projetDe(b), join(b.dossier, 'chop.wav'), 2);
+    const seuil = crete(x) * 0.3;
+    const attaques: number[] = [];
+    for (let i = 0; i < x.length / 2; i++)
+      if (Math.abs(x[2 * i] ?? 0) > seuil && i - (attaques.at(-1) ?? -1e9) > 4000) attaques.push(i);
+      else if (Math.abs(x[2 * i] ?? 0) > seuil && attaques.length > 0 && i - (attaques.at(-1) ?? 0) < 0) break;
+    const lesCoups = [...coups, ...coups.map((c) => c + 16)].map((c) => c * 6000);
+    for (const c of lesCoups) {
+      // Le premier dépassement dans la fenêtre du coup, contre celui du premier de tous.
+      const de = Math.round(c + (attaques[0] ?? 0));
+      let i = de - 700;
+      while (i < de + 700 && Math.abs(x[2 * i] ?? 0) < seuil * 0.8) i++;
+      expect([c, Math.abs(i - de) < 160]).toEqual([c, true]);
+    }
+    await b.toucher('fini');
+    await photo(b, 'chop-sound');
+    expect(await b.petites()).toEqual([]);
+    expect(await b.hors()).toEqual([]);
+    // Une touche par tranche ; la toucher la choisit.
+    await b.toucher('tranche 5');
+    await b.toucher('réglage coupe');
+    await photo(b, 'chop-coupe');
+    // Glisser sur le ruban, près d'une coupe : elle suit le doigt, d'un seul « défaire ».
+    const q = await b.ou('dessin');
+    const avant = await morceau(b);
+    const poids = await octets();
+    const la = (part: number): number => q.x + (q.l * (8 + 111 * part)) / 128;
+    const [y, c4] = [q.y + q.h / 2, 6.5 / 16];
+    await b.doigts('touchStart', [[la(c4), y]]);
+    for (let k = 1; k <= 8; k++) await b.doigts('touchMove', [[la(c4 - 0.005 * k), y]]);
+    await attendre(300);
+    await photo(b, 'chop-glisse');
+    await b.doigts('touchEnd', []);
+    await attendre(300);
+    const decale = await b.page<number>(`${A}.projet.pistes[${t}].pas.find((p) => p.reglages['pas.note'] === 52).reglages['pas.decalage']`); // prettier-ignore
+    expect(Math.abs(decale)).toBeGreaterThan(8);
+    expect(await octets()).toBe(poids);
+    await b.toucher('défaire');
+    expect(await morceau(b)).toBe(avant);
+    // SPLIT, JOIN, EVEN, HITS, SHUFFLE.
+    await b.toucher('tranche 1');
+    await b.toucher('geste ajouter');
+    expect(await notes()).toHaveLength(coups.length + 1);
+    await b.toucher('geste oter');
+    expect(await notes()).toEqual(coups.map((_, i) => i));
+    await b.toucher('geste parts');
+    expect(await notes()).toEqual(Array.from({ length: 16 }, (_, i) => i));
+    await photo(b, 'chop-parts');
+    await b.toucher('geste coups');
+    expect(await notes()).toEqual(coups.map((_, i) => i));
+    await b.toucher('geste melanger');
+    expect((await notes()).toSorted((m, n) => m - n)).toEqual(coups.map((_, i) => i));
+    expect(await notes()).not.toEqual(coups.map((_, i) => i));
+    await photo(b, 'chop-melange');
+    // STEPS : une ligne par tranche, la première en haut ; un doigt y pose et y ôte.
+    await b.toucher('onglet steps');
+    await photo(b, 'chop-steps');
+    expect(await b.petites()).toEqual([]);
+    const g = await b.ou('grille');
+    const pose = await notes();
+    await b.doigts('touchStart', [[g.x + (g.l * 1.5) / 16, g.y + g.h * 0.05]]);
+    await b.doigts('touchEnd', []);
+    expect((await notes()).length).toBe(pose.length + 1);
+    expect((await notes())[1]).toBe(0);
+    // En lecture, on le règle encore.
+    await b.toucher('onglet sound');
+    await b.page(`${A}.lire()`);
+    await attendre(300);
+    for (const x_ of ['geste parts', 'geste melanger', 'geste coups', 'geste ajouter']) await b.toucher(x_);
+    await photo(b, 'chop-joue');
+    await b.page(`${A}.arreter()`);
+    for (let k = 0; k < 14 && (await morceau(b)) !== neuf; k++) await b.toucher('défaire');
+    expect(await morceau(b)).toBe(neuf);
+    expect(plaintes(b)).toEqual([]);
+  });
+
   it('RESTE : un fût, un bras de plus, importer, et le Lab', async () => {
     const b = await ouvrirLesBras('fichiers-reste', IPHONES.pro, { fichiers: SONS });
     // Le fût choisi, et lui seul.

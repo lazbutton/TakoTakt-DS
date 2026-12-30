@@ -5,6 +5,7 @@ import { aUnKit, sampleDeLaPiste, type Projet } from '../../../modele';
 import { casesDeLEffet, dessinDeLaPlace } from './chaine';
 import { casesDeLaVoix, casesDeLEnveloppe, casesDeLOsc, casesDuFiltre, lesHuitCases, type Case } from './instrument';
 import { casesDuFut, casesDuKit } from './kit';
+import { laDecoupe } from './decoupe.svelte';
 import type { Dessin, Montre } from './montre';
 import { casesDuLfo } from './mouvement';
 import { casesDesCoupes, casesDuSample, futJoueUnSample, PAGES_DU_SAMPLE } from './sample';
@@ -108,6 +109,9 @@ export function dessinDuHaut(p: Projet, l: Lieu, choisi: string | null, dePres: 
 export const surUnRuban = (p: Projet, l: Lieu): boolean =>
   deSonFichier(p, l.tranche, l.fut) &&
   ((l.groupe === 'osc' && l.page < PAGES_DU_SAMPLE) || (l.groupe === 'fut' && l.page === 1));
+/** Montre-t-on les coupes d'un son découpé ? */
+export const surUneDecoupe = (p: Projet, l: Lieu): boolean =>
+  l.groupe === 'osc' && l.page < PAGES_DU_SAMPLE && laDecoupe(p, l.tranche) !== null;
 /** La coupe la plus proche de cette place du ruban, de 0 à 1 : START, END, FROM quand il tourne. */
 export function laCoupeA(cases: readonly Case[], part: number): Montre | null {
   let mieux: Montre | null = null;

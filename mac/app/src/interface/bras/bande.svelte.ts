@@ -21,9 +21,11 @@ import { BRAS } from '../textes/bras-socle';
 import { accordAu, aUneSeptieme, lesDegres } from './accords';
 import { lesTranches } from './boucle/tranches';
 import { bras } from './etat.svelte';
+import { PREMIERE } from './fichiers/decoupe';
 import { lesGestesTenus } from './live/bande';
 import type { Contexte } from './page';
 import { rec } from './rec/rec.svelte';
+import { choisie, laDecoupe } from './sound/decoupe.svelte';
 import {
   BLANC,
   CLAIR,
@@ -71,7 +73,11 @@ export function dessinerLaBande(X: Contexte, y: number, h: number): void {
   else if (atelier.estUnKit(tranche)) pads(X, y, h, tranche, teinte);
   // La page CHORDS a déjà les sept degrés : dessous, le piano.
   else if (sorte === 'accords' && bras.onglet !== 'chords') accords(X, y, h, tranche, teinte);
-  else piano(X, y, h, tranche, teinte);
+  else {
+    const d = laDecoupe(atelier.projet, tranche);
+    if (d === null) piano(X, y, h, tranche, teinte);
+    else desTranches(X, y, h, tranche, d.coupes.length, teinte);
+  }
 }
 type Teinte = ReturnType<typeof couleurDuBras>;
 
@@ -98,6 +104,28 @@ function pads(X: Contexte, y: number, h: number, tranche: number, teinte: Teinte
         rec.partir(tranche, f);
         atelier.jeu.frapper(tranche, f, force);
         return () => atelier.jeu.lever(f);
+      },
+    });
+  }
+}
+/** Un son découpé : une touche par tranche, deux rangées de huit ; toucher l'une la choisit dans SOUND. */
+function desTranches(X: Contexte, y: number, h: number, tranche: number, n: number, teinte: Teinte): void {
+  const { E } = X;
+  const [l, H] = [LARGE / 8, h / 2];
+  const ici = choisie.ici(tranche);
+  for (let i = 0; i < 16; i++) {
+    const [x, yy] = [MARGE + (i % 8) * l, y + Math.floor(i / 8) * H];
+    const on = atelier.jeu.notes.includes(PREMIERE + i);
+    const dite = i < n;
+    forme(E, x + 1.5, yy + 1.5, l - 3, H - 3, on ? BLANC : dite ? FOND : 2, { r: 3, teinte: on ? teinte : null });
+    if (!dite) continue;
+    lib(E, x + l / 2, yy + H / 2 - 4, String(i + 1), { n: on ? 0 : i === ici ? BLANC : MOT, a: 'c' });
+    if (i === ici && !on) sous(E, x + 9, x + l - 9, yy + H - 6, { n: BLANC, teinte });
+    X.cible(x, yy, l, H, {
+      nom: `tranche ${i + 1}`,
+      tenir(force) {
+        choisie.prendre(tranche, i);
+        return jouer(tranche, [PREMIERE + i], force);
       },
     });
   }

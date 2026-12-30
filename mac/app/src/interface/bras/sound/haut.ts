@@ -8,11 +8,13 @@ import { atelier } from '../../etat/atelier.svelte';
 import { lampionPres } from '../../etabli/pieces/chaine/loi';
 import { montre, sound } from './etat.svelte';
 import { PAR_TRAVERSEE } from './course';
-import { casesDe, dessinDuHaut, laCoupeA, mene, sousLeDessin, surUnRuban, type Lieu } from './groupes';
+import { casesDe, dessinDuHaut, laCoupeA, mene, sousLeDessin, surUneDecoupe, surUnRuban, type Lieu } from './groupes';
 import { loupe } from './loupe.svelte';
-import { mener } from './mener';
+import { mener, redireLeSample } from './mener';
 import type { Dessin, Montre } from './montre';
+import { choisie, laDecoupe } from './decoupe.svelte';
 import { RUBAN } from './ruban';
+import { COUPE } from './sample';
 
 export const enHaut = (d: Dessin): DessinDuHaut => ({
   ...d.page,
@@ -97,7 +99,47 @@ const doigtSurLeRuban = (): Actes => ({
   },
   lacher: () => void (prise = null),
 });
-export const doigtSurLeDessin = (): Actes => (surUnRuban(atelier.projet, sound.lieu) ? doigtSurLeRuban() : leDoigt());
+/** À combien d'une coupe un doigt la prend, en points de dalle ; et ce qu'il fait avant de l'emmener. */
+const [PRES, PART] = [7, 1.5];
+/** Sur une découpe : on touche une tranche, elle s'entend ; parti près d'une coupe, le doigt l'emmène ; d'ailleurs, il passe
+ * d'une tranche à l'autre. */
+let coupe: { readonly x: number; readonly i: number | null; prise: boolean } | null = null;
+const doigtSurLaDecoupe = (): Actes => ({
+  nom: 'dessin',
+  suivre(x, _, debut, numero) {
+    const { tranche } = sound.lieu;
+    const d = laDecoupe(atelier.projet, tranche);
+    if (d === null) return;
+    const large = RUBAN.x1 - RUBAN.x0;
+    const place = (trames: number): number => RUBAN.x0 + (large * trames) / d.trames;
+    const ici = Math.max(d.coupes.findLastIndex((c) => place(c) <= x), 0); // prettier-ignore
+    if (debut || coupe === null) {
+      const pres = d.coupes.map((c, i) => ({ i, e: Math.abs(place(c) - x) })).slice(1).toSorted((a, b) => a.e - b.e)[0]; // prettier-ignore
+      coupe = { x, i: pres !== undefined && pres.e <= PRES ? pres.i : null, prise: false };
+      if (sound.page > 0) sound.auSample();
+      choisie.prendre(tranche, ici);
+      return redireLeSample(tranche);
+    }
+    if (coupe.i === null) {
+      if (ici === choisie.ici(tranche)) return;
+      choisie.prendre(tranche, ici);
+      return redireLeSample(tranche);
+    }
+    if (!coupe.prise) {
+      if (Math.abs(x - coupe.x) < PART) return;
+      coupe.prise = true;
+      choisie.prendre(tranche, coupe.i);
+      bras.croix = COUPE;
+    }
+    mener(numero, sound.lieu, COUPE, (x - coupe.x) / large / PAR_TRAVERSEE);
+  },
+  lacher: () => void (coupe = null),
+});
+export function doigtSurLeDessin(): Actes {
+  const p = atelier.projet;
+  if (surUneDecoupe(p, sound.lieu)) return doigtSurLaDecoupe();
+  return surUnRuban(p, sound.lieu) ? doigtSurLeRuban() : leDoigt();
+}
 const leDoigt = (): Actes =>
   doigtPar(
     dansLeLieu(

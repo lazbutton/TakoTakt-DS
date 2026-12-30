@@ -15,6 +15,10 @@ export const SAMPLE = {
   unisson: 'Unison',
   ecart: 'Detune',
   uneFois: 'Once',
+  /** D'une découpe : la tranche qu'on règle, où elle commence, et ce qu'on fait des coupes. */
+  tranche: 'Slice',
+  coupe: 'Cut',
+  gestes: { ajouter: 'SPLIT', oter: 'JOIN', parts: 'EVEN', coups: 'HITS', melanger: 'SHUFFLE' },
   /** La boucle qu'un son a reçue au Lab. */
   sienne: 'Own',
 } as const;

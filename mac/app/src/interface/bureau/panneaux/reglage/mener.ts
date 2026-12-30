@@ -10,6 +10,7 @@ import {
   suivante,
   type Prise,
 } from '../../../bras/sound/course';
+import { freiner } from '../../../bras/sound/frein';
 import { atelier } from '../../../etat/atelier.svelte';
 import type { Operation } from '../../../../modele';
 import { bureau } from '../../etat.svelte';
@@ -57,8 +58,10 @@ export function tirer(g: Groupe, id: string, d: number, numero: number): void {
   const parUnite = depart.choix === null ? 1 / COURSE / PAR_TRAVERSEE : 1 / CRAN / CHOIX_PAR_TRAVERSEE;
   mene.prise = glisser(depart, mene.prise, (d - mene.fait) * parUnite);
   mene.fait = d;
-  const m = nomme(mene.g, atelier.projet, depart.id);
-  faire(mene.g, m?.ecrire(placeDe(depart, mene.prise), depart) ?? null, numero);
+  const place = placeDe(depart, mene.prise);
+  const ecrire = (): void => faire(g, nomme(g, atelier.projet, depart.id)?.ecrire(place, depart) ?? null, numero);
+  if (depart.lourd === true) freiner(ecrire);
+  else ecrire();
 }
 /** Un clic : le choisir ; déjà pris, un choix passe au suivant. */
 export function cliquer(g: Groupe, id: string, numero: number): void {

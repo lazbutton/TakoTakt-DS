@@ -14,12 +14,14 @@ import { bras } from '../etat.svelte';
 import { sEntend } from '../gestes';
 import type { Contexte, DessinDuHaut, Page } from '../page';
 import { NOMBRES } from '../../../gen/registre';
+import { PREMIERE } from '../fichiers/decoupe';
 import { ici } from '../pas/ici.svelte';
 import { jouee } from '../pas/jouee';
 import { ligne, LIGNE } from '../pas/ligne';
 import { dessinDuPanneau, doigtDuPanneau, panneau } from '../pas/panneau';
 import { seTait } from '../pas/tours';
 import { surLaMesure, tete } from '../pas/vue';
+import { choisie } from '../sound/decoupe.svelte';
 import { sansCadre } from '../sound/epure';
 import { montre } from '../sound/etat.svelte';
 import { arc, BLANC, CLAIR, coupe, couleurDuBras, ETEINT, FAIBLE, FOND, grain, lib, MOT, trait } from '../traits'; // prettier-ignore
@@ -43,7 +45,7 @@ function laVue(): Vue | null {
   if (nue === null || nue.kit) return nue;
   const proposee = enAttente.la ? (enAttente.ici?.operation ?? null) : null;
   const ou = `${atelier.fichier?.chemin ?? ''} ${variation}`;
-  const haut = fenetre.pour(ou, tranche, proposee, nue.gamme, () => posees(nue).map((x) => x.note));
+  const haut = fenetre.pour(ou, tranche, proposee, nue.gamme, () => posees(nue).map((x) => x.note), nue.decoupe?.d.coupes.length); // prettier-ignore
   return { ...nue, haut };
 }
 /** Combien de colonnes de cette variation la boucle lit ; toutes, si elle n'en joue pas. */
@@ -97,7 +99,11 @@ function dessinerLaGrille(X: Contexte, v: Vue, y: number, H: number): void {
     const m = y + (l + 0.5) * r;
     const ton = estLaTonique(v, l);
     const la = kit ? l === futs.choisi : choisie?.l === l;
-    const nom = kit ? coupe(FUTS[l] ?? '', NOMS - 5, 1.05) : nomDeNote(noteDeLaLigne(v, l));
+    const nom = kit
+      ? coupe(FUTS[l] ?? '', NOMS - 5, 1.05)
+      : v.decoupe !== null
+        ? String(noteDeLaLigne(v, l) - PREMIERE + 1)
+        : nomDeNote(noteDeLaLigne(v, l));
     lib(E, 4, m - 3.5, nom, { n: la ? BLANC : ton ? CLAIR : kit ? MOT : FAIBLE, z: kit ? 1.05 : 1.2 });
     for (let c = 0; c < COLONNES; c++) {
       if (pleines.has(`${l} ${c}`)) continue;
@@ -176,7 +182,12 @@ function doigtDesNoms(y: number, r: number): Pick<Actes, 'suivre'> {
       if (debut) {
         depart = { y: b, haut: v.haut };
         sonner(v, l);
-      } else if (depart !== null) fenetre.defiler(v.tranche, v.gamme, depart.haut + Math.round((b - depart.y) / r));
+        if (v.decoupe !== null) choisie.prendre(v.tranche, v.haut + l);
+      } else if (depart !== null) {
+        // Les tranches descendent en montant : la première est en haut.
+        const plus = Math.round((b - depart.y) / r) * (v.decoupe === null ? 1 : -1);
+        fenetre.defiler(v.tranche, v.gamme, depart.haut + plus, v.decoupe?.d.coupes.length);
+      }
     },
   };
 }

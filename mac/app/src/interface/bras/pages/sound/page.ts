@@ -11,6 +11,7 @@ import { court } from '../../../pupitre/ecrans/lettres.js';
 import { FUTS } from '../../../pupitre/lecture';
 import { pageDeQuiJoue } from '../../../pupitre/pages';
 import { BOUCLE as LOOP } from '../../../textes/bras-boucle';
+import { SAMPLE } from '../../../textes/bras-sample';
 import { dessinDeLaBoucle, doigtDeLaBoucle, laBoucleEntiere, leNomDeLaBoucle } from '../../boucle/entiere';
 import { bras } from '../../etat.svelte';
 import { estAMoi, fichiers } from '../../fichiers/fichiers.svelte';
@@ -21,9 +22,11 @@ import { LARGEUR } from '../../sound/case';
 import { placesDe } from '../../sound/chaine';
 import { montre, sound } from '../../sound/etat.svelte';
 import { laChaine, lEffet, rangeeDeCases, type UneChaine } from '../../sound/fx';
-import { casesDe, deSonFichier, groupesDe } from '../../sound/groupes';
+import { faireLeGeste, GESTES, laDecoupe, sePeut, type Geste } from '../../sound/decoupe.svelte';
+import { casesDe, deSonFichier, groupesDe, surUneDecoupe } from '../../sound/groupes';
 import { doigtSurLeDessin, enHaut, leDessin } from '../../sound/haut';
 import { voisinDuFut } from '../../sound/fut.svelte';
+import { redireLeSample } from '../../sound/mener';
 import { prendre, voisin } from '../../sound/prendre';
 import type { Teinte } from '../../toile';
 import {
@@ -46,7 +49,11 @@ const [MARGE, LARGE] = [4, 248];
 
 export const page: Page = {
   // Deux rangées de pads sous un kit : un doigt chacune, sur le plus petit téléphone aussi.
-  besoins: () => ({ page: 158, bande: sound.kit ? 60 : 58, rail: true }),
+  besoins: () => ({
+    page: 158,
+    bande: sound.kit || laDecoupe(atelier.projet, atelier.piste) !== null ? 60 : 58,
+    rail: true,
+  }),
   dessiner(X, y, h) {
     const doigt = DOIGT / X.E.s;
     const hl = Math.max(Math.min(34, h * 0.2), Math.min(doigt, h * 0.25));
@@ -77,7 +84,8 @@ export const page: Page = {
     } else {
       const cases = casesDe(montre(), lieu);
       rangeeDeCases(X, y2, reste / 2, cases.slice(0, 4), lieu, teinte);
-      rangeeDeCases(X, y2 + reste / 2, reste / 2, cases.slice(4), lieu, teinte);
+      if (sound.page === 0 && surUneDecoupe(montre(), lieu)) lesGestesDeLaDecoupe(X, y2 + reste / 2, reste / 2);
+      else rangeeDeCases(X, y2 + reste / 2, reste / 2, cases.slice(4), lieu, teinte);
     }
   },
   dessin() {
@@ -163,6 +171,23 @@ function lesGroupes(X: Contexte, y: number, h: number, teinte: Teinte, boucle: b
       grain(E, cx, bas, CLAIR, 0.9, teinte);
     X.cible(MARGE + k * l, y, l, h, { nom: `groupe ${g.id}`, faire: () => sound.aller(g) });
   }
+}
+
+/** Sous les quatre cases d'une découpe : ce qu'on fait de ses coupes. */
+function lesGestesDeLaDecoupe(X: Contexte, y: number, h: number): void {
+  const l = LARGE / GESTES.length;
+  const { tranche } = sound.lieu;
+  for (const [k, g] of GESTES.entries()) {
+    const nom = SAMPLE.gestes[g];
+    const oui = sePeut(montre(), tranche, g);
+    mot(X.E, MARGE + (k + 0.5) * l, y + h / 2 - 4, nom, { n: oui ? CLAIR : ETEINT, a: 'c', z: 1.5 });
+    if (oui) X.cible(MARGE + k * l, y, l, h, { nom: `geste ${g}`, faire: () => gesteDeDecoupe(g) });
+  }
+}
+function gesteDeDecoupe(g: Geste): void {
+  const { tranche } = sound.lieu;
+  faireLeGeste(tranche, g);
+  redireLeSample(tranche);
 }
 
 function lesHuitKits(X: Contexte, y: number, r: number, teinte: Teinte): void {
