@@ -19,6 +19,7 @@ import {
   SamplesTropLourds,
   estUnKit,
   Historique,
+  retourAu,
   lireProjet,
   messagesDesSons,
   nomDeLaPiste,
@@ -122,6 +123,11 @@ export interface Prise {
 export class Atelier {
   // Le projet
   projet = $state.raw<Projet>(neuf());
+  /** Le point de retour (S724) : le morceau tel qu'on l'a posé. Il est à l'app : rien ne l'écrit, un autre morceau
+   * l'oublie. */
+  point = $state.raw<Projet | null>(null);
+  /** Ce qui ramène le morceau à ce point ; null : pas de point, ou rien n'en a bougé. */
+  readonly retour = $derived.by(() => (this.point === null ? null : retourAu(this.point, this.projet)));
   /** Son fichier ; null : il n'en a pas encore. */
   fichier = $state.raw<{ chemin: string; nom: string; marque?: string } | null>(null);
   modifie = $state(false);
@@ -386,6 +392,13 @@ export class Atelier {
   basculer(tranche: number, id: IdReglage): void {
     const adresse = { tranche, rang: 0, id };
     this.regler(adresse, this.valeur(adresse) === 0 ? 1 : 0);
+  }
+  poserLePoint(): void {
+    this.point = this.projet;
+  }
+  /** Tout le morceau revient au point, d'une seule annulation, sans que la lecture s'arrête. */
+  revenirAuPoint(): void {
+    if (this.retour !== null) this.faire(this.retour);
   }
   annuler(): void {
     this.finirEssai();
@@ -732,6 +745,7 @@ export class Atelier {
     this.aLire = false;
     this.prise = null;
     this.aEcrire = false;
+    this.point = null;
     this.h = h;
     this.impressions.autreMorceau();
     this.fichier = fichier;

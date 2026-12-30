@@ -1,7 +1,8 @@
 // Ce qui entoure toute page : la ligne du haut (le morceau, le tempo, où l'on en est), la charnière sous le dessin
-// (défaire, refaire, REC, COMPO, LIVE), les huit bras, les onglets et la lecture. Aux places de la maquette.
+// (défaire, refaire, REC, le drapeau du point de retour, COMPO, LIVE), les huit bras, les onglets et la lecture. Aux places de la maquette.
 import { auMorceau, nomDeLaPiste } from '../../modele';
 import { atelier } from '../etat/atelier.svelte';
+import { briques } from '../etabli/briques.svelte';
 import { etabli } from '../etat/etabli.svelte';
 import { magasin } from '../etat/magasin.svelte';
 import { partieQuiTourne } from '../etabli/boucle.svelte';
@@ -10,9 +11,11 @@ import { court } from '../pupitre/ecrans/lettres.js';
 import { BRAS } from '../textes/bras-socle';
 import { SCENES } from '../textes/bras-scenes';
 import { bras, MODES, ONGLETS } from './etat.svelte';
+import { ICI } from './ecran.svelte';
 import { couper, sEntend } from './gestes';
 import { FEUILLE, morceau } from './morceau/etat.svelte';
 import type { Contexte } from './page';
+import type { Toile } from './toile';
 import { rec } from './rec/rec.svelte';
 import { fleche, lecture, picto, signe } from './signes';
 import {
@@ -66,6 +69,30 @@ export function defaire(sens: -1 | 1): void {
   else annulation.refaire();
 }
 
+/** Le point de retour (S724). Tenir le drapeau le pose ; le toucher y ramène le morceau, en jouant, d'une seule
+ * annulation. Sans point, un toucher le pose. */
+function poserLePoint(): void {
+  sousLeDoigt.finir();
+  atelier.poserLePoint();
+  dire(BRAS.pointPose);
+}
+function toucherLePoint(): void {
+  sousLeDoigt.finir();
+  if (atelier.point === null) return poserLePoint();
+  if (atelier.retour === null) return;
+  atelier.revenirAuPoint();
+  dire(BRAS.pointRendu);
+}
+const dire = (quoi: string): void => void briques.passer('bocal', { quoi, nom: '' }, 1.2, ICI);
+
+/** Éteint : pas de point. Clair : posé, le morceau n'en a pas bougé. Blanc : un toucher y ramène. */
+function drapeau(E: Toile, x: number, m: number): void {
+  const pose = atelier.point !== null;
+  const n = !pose ? FAIBLE : atelier.retour !== null ? BLANC : CLAIR;
+  trait(E, [[x - 4, m + 6], [x - 4, m - 6], [x + 6, m - 3], [x - 4, m]], n); // prettier-ignore
+  if (pose) for (const d of [-4.5, -3, -1.5]) trait(E, [[x - 4, m + d], [x + (d === -3 ? 4 : 1), m + d]], n); // prettier-ignore
+}
+
 export function charniere(X: Contexte, y: number, h: number): void {
   const { E } = X;
   const m = y + h / 2;
@@ -83,14 +110,16 @@ export function charniere(X: Contexte, y: number, h: number): void {
     rond(E, 82, m, 5, n, { teinte: rec.allume ? ROUGE : null });
     if (rec.ouverte) grain(E, 82, m, BLANC, 2.6, ROUGE);
     lib(E, 92, m - 4, BRAS.rec, { n });
-    X.cible(66, y, 54, h, { nom: 'REC', faire: () => rec.basculer() });
+    X.cible(66, y, 51, h, { nom: 'REC', faire: () => rec.basculer() });
   } else {
     // À la place de REC : rester sur la scène qui joue.
     const oui = partieQuiTourne.tourne;
     signe(E, 'boucle', 82, m, oui ? BLANC : MOT, null);
     lib(E, 94, m - 4, SCENES.boucle, { n: oui ? BLANC : MOT });
-    X.cible(66, y, 60, h, { nom: 'LOOP', faire: () => partieQuiTourne.basculer() });
+    X.cible(66, y, 51, h, { nom: 'LOOP', faire: () => partieQuiTourne.basculer() });
   }
+  drapeau(E, 132, m);
+  X.cible(117, y, 31, h, { nom: BRAS.point, faire: toucherLePoint, long: poserLePoint });
   for (const [mode, x] of [
     [MODES[0], 176],
     [MODES[1], 230],

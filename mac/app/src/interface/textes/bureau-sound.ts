@@ -32,6 +32,8 @@ export const SOUND = {
   oter: 'REMOVE',
   /** Le niveau et la place d'un fût dans son kit. */
   niveau: 'Level',
+  /** Le niveau du fichier qu'un fût joue : « Level » est celui du fût. */
+  gain: 'Gain',
   pano: 'Pan',
   /** Ce qu'une page a de plus que celle de l'iPhone. */
   largeur: 'Width',

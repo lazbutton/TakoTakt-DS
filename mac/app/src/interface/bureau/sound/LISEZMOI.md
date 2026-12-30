@@ -34,6 +34,7 @@ Ce qui fait bouger, et comparer (S621) :
 - **MOVE A SETTING** (`son.lier`) : on se promène dans la chaîne, et les réglages qu'on peut mener ont leur jauge en pointillé. Rien ne s'y règle pendant ce temps. Échap, CANCEL ou un réglage cliqué ramènent au LFO.
 - **Le point sur une jauge** suit les LFO et le kick. Ce que valent l'enveloppe et la force d'une note, le moteur ne le dit pas : pas de point.
 - **Le ruban** passe par `ecriture.ecrire` de COMPO : la phrase qu'on entend, et une idée qui attend se retouche. Un réglage qui ne va pas aux pas laisse la place à la force. Le bouton droit rend une note au son.
+- **Un fût qui joue un fichier** montre sous ses réglages START, END, WAY et GAIN, son niveau (`casesDesCoupes` de `../../bras/sound/sample.ts`, la loi de l'iPhone).
 - **Un fût de la DS joué tel quel** ignore ses molettes : le premier trait, le premier lien le passe en couches (`son.preparer`), du même « défaire ».
 - **Comparer** n'écrit rien : le son d'avant s'essaie, le bras baissé 30 ms avant (`atelier.enSourdine`). L'« avant » est le son tel qu'on l'a pris ou accepté ; il ne se garde pas avec le morceau. Un bras qui change de type (un kit, un instrument, une boucle) l'oublie, une annulation comprise (`garde.svelte.ts` de l'établi).
 - **Le spectre** se demande par `regards` (`effets: tranche`), le temps que SOUND est là. Avant le fader ; rien d'un bras du côté DS.

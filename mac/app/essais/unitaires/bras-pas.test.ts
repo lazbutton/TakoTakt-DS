@@ -1,19 +1,37 @@
 // Les lois de STEPS (S520), sans écran : une piste lue depuis une variation, la phrase d'une boucle, les réglages du
 // panneau, un verrou écrit et rendu.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { REGLAGES, reglage } from '../../src/gen/registre';
+import { coder } from '../../src/gen/protocole';
+import { REGLAGES, reglage, type IdReglage } from '../../src/gen/registre';
+import { operationCharger } from '../../src/interface/ecrans/sonotheque/charger';
 import { Partition } from '../../src/interface/ecrans/pas/partition';
 import { enMesure, enPhrase, pasLu } from '../../src/interface/ecrans/pas/phrase';
 import { aDesNotes, estEcrite } from '../../src/interface/bras/pas/ecrite';
 import { laPhrase } from '../../src/interface/bras/pas/ligne';
 import { casesDuPanneau } from '../../src/interface/bras/pas/panneau';
 import { enVerrous, entendu, leReglage, lePoser } from '../../src/interface/bras/pas/verrous';
-import { appliquer, importerProjet, pasEcrit, valeurDe, type Piste, type Projet } from '../../src/modele';
+import {
+  appliquer,
+  compiler,
+  etaler,
+  Historique,
+  importerProjet,
+  PAS_VIDE,
+  pasEcrit,
+  retourAu,
+  rythme,
+  sonDeLaPiste,
+  valeurDe,
+  type Operation,
+  type Pas,
+  type Piste,
+  type Projet,
+} from '../../src/modele';
 import { laDemoReprise, projetFait, regle } from '../app/parcours';
 
 const [ACCORDS, BASSE, ARPEGE, KIT] = [0, 1, 2, 4];
@@ -135,5 +153,110 @@ describe('un réglage qui n’est qu’à un pas', () => {
   it('un pas vide se pose, un pas écrit ne change pas', () => {
     expect(lePoser(p, BASSE, 60)).toHaveLength(1);
     expect(lePoser(p, BASSE, 0)).toEqual([]);
+  });
+});
+
+describe('SPREAD', () => {
+  const p = laDemoReprise();
+  const posees = (l: readonly Pas[]): number[] =>
+    l.flatMap((x, j) => ((x.reglages['pas.actif'] ?? x.reglages['frappe.actif'] ?? 0) !== 0 ? [j] : []));
+  it('les coups au mieux : 3 sur 8 donne le trois-trois-deux', () => {
+    expect(rythme(3, 8)).toEqual([true, false, false, true, false, false, true, false]);
+    expect(rythme(4, 16).flatMap((x, i) => (x ? [i] : []))).toEqual([0, 4, 8, 12]);
+  });
+  it('les notes gardent leur ordre et leurs réglages, et ne passent pas sur le coup d’après', () => {
+    const note = (j: number, n: number, duree: number): Operation[] => [
+      regle(BASSE, 'pas.actif', 1, j),
+      regle(BASSE, 'pas.note', n, j),
+      regle(BASSE, 'pas.duree', duree, j),
+    ];
+    const vide: Operation = { op: 'poser_pas', tranche: BASSE, rang: 0, pas: Array<Pas>(64).fill(PAS_VIDE) };
+    const q = projetFait(p, [
+      vide,
+      ...note(1, 40, 8),
+      ...note(2, 43, 1),
+      { op: 'verrouiller', tranche: BASSE, pas: 2, cible: 'filtre1.coupure', valeur: 500 },
+    ]);
+    const x = piste(projetFait(q, [etaler(q, BASSE, 0, 4, 16)]), BASSE).pas.slice(0, 16);
+    expect(posees(x)).toEqual([0, 4, 8, 12]);
+    expect(x.filter((_, j) => j % 4 === 0).map((c) => c.reglages['pas.note'])).toEqual([40, 43, 40, 43]);
+    expect(x.filter((_, j) => j % 4 === 0).map((c) => c.reglages['pas.duree'] ?? 1)).toEqual([4, 1, 4, 1]);
+    expect([x[4]?.verrous, x[0]?.verrous]).toEqual([{ 'filtre1.coupure': 500 }, {}]);
+  });
+  it('une mesure vide reçoit des coups ; un fût, les siens, sans toucher aux autres mesures', () => {
+    const q = projetFait(p, [etaler(p, KIT, 1, 3, 8, 2)]);
+    const fut = piste(q, KIT).futs[2]?.frappes ?? [];
+    expect(posees(fut.slice(16, 32))).toEqual([0, 3, 6, 8, 11, 14]);
+    expect(fut.slice(0, 16)).toEqual(piste(p, KIT).futs[2]?.frappes.slice(0, 16));
+    expect(piste(q, KIT).futs[3]).toEqual(piste(p, KIT).futs[3]);
+  });
+});
+
+describe('le point de retour', () => {
+  const p = laDemoReprise();
+  it('rien n’a bougé : rien à rendre ; le nom et l’écran restent', () => {
+    expect(retourAu(p, p)).toBeNull();
+    const q = { ...p, nom: 'autre', ecran: { piste: 1 } };
+    expect(retourAu(p, q)).toBeNull();
+  });
+  it('tout le morceau revient, d’une seule annulation', () => {
+    const h = new Historique(p);
+    h.faire(regle(BASSE, 'pas.actif', 1, 7));
+    h.faire(regle(ACCORDS, 'tranche.volume', -20));
+    h.faire({ op: 'retirer_piste', tranche: ARPEGE });
+    const loin = h.projet;
+    const o = retourAu(p, loin);
+    if (o === null) throw new Error('rien à rendre');
+    h.faire(o);
+    expect(h.projet).toEqual(p);
+    h.annuler();
+    expect(h.projet).toEqual(loin);
+  });
+});
+
+describe('le son d’un pas, gardé', () => {
+  const MAC = join(import.meta.dirname, '../../..');
+  const MOTEUR = join(MAC, 'build', 'moteur', 'atelier-moteur');
+  const DOSSIER = join(MAC, 'build', 'essais-app', `bras-pas-${process.pid}`);
+  function rendre(p: Projet): Buffer {
+    mkdirSync(DOSSIER, { recursive: true });
+    const ou = join(DOSSIER, 'x.wav');
+    const input = Buffer.concat(compiler(p).map((m) => coder(m)));
+    execFileSync(MOTEUR, ['--rendre', '-', ou, '--messages', '--mesures', '1'], { input, stdio: 'pipe' });
+    return readFileSync(ou);
+  }
+  /** Le plus grand écart entre deux rendus, en dB sous la pleine échelle (échantillons de 24 bits). */
+  function ecart(a: Buffer, b: Buffer): number {
+    let pire = 0;
+    for (let i = 128; i + 3 <= Math.min(a.length, b.length); i += 3)
+      pire = Math.max(pire, Math.abs(a.readIntLE(i, 3) - b.readIntLE(i, 3)));
+    return 20 * Math.log10(pire / 2 ** 23);
+  }
+  it('rejoué sans verrou, il rend le son du pas', { timeout: 60_000 }, () => {
+    // La basse seule, les seize pas pareils : d'un côté verrouillés, de l'autre le son gardé, chargé sur la piste.
+    const pas: Pas = { ...PAS_VIDE, reglages: { 'pas.actif': 1, 'pas.note': 36 } };
+    const seule = projetFait(laDemoReprise(), [
+      ...[ACCORDS, ARPEGE, 3, KIT].map((t) => regle(t, 'tranche.muet', 1)),
+      regle(BASSE, 'piste.cote', 1),
+      { op: 'poser_pas', tranche: BASSE, rang: 0, pas: Array<Pas>(64).fill(pas) },
+    ]);
+    const cibles: readonly (readonly [IdReglage, number])[] = [
+      ['filtre1.coupure', 500],
+      ['filtre1.reso', 60],
+    ];
+    const tenue = projetFait(
+      seule,
+      Array.from({ length: 16 }, (_, j) =>
+        cibles.map(([cible, valeur]): Operation => ({ op: 'verrouiller', tranche: BASSE, pas: j, cible, valeur })),
+      ).flat(),
+    );
+    const fiche = { nom: 'pas', famille: 'basses', caracteres: [], description: '', auteur: '', note: 36, ds: '', pousseDe: '' }; // prettier-ignore
+    const son = sonDeLaPiste(entendu(tenue, BASSE, 0), BASSE, fiche);
+    const rejoue = projetFait(seule, [operationCharger(seule, BASSE, 'miens/pas', son, true).operation]);
+    const [a, b, nu] = [rendre(tenue), rendre(rejoue), rendre(seule)];
+    rmSync(DOSSIER, { recursive: true, force: true });
+    expect(ecart(a, nu)).toBeGreaterThan(-30);
+    console.log(`le pas et le son gardé : ${ecart(a, b).toFixed(1)} dB d'écart au pire échantillon`);
+    expect(ecart(a, b)).toBeLessThan(-60);
   });
 });

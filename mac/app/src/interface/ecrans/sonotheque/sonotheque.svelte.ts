@@ -645,20 +645,30 @@ export class Sonotheque {
   /** Range dans « Mes sons » ce qu'on écoute, sinon le son de la piste. */
   garder(): void {
     const ecoute = this.ecoute;
-    const tranche = atelier.piste;
-    const base = ecoute?.son ?? this.sonDeLaPiste(atelier.projet, tranche);
+    const base = ecoute?.son ?? this.sonDeLaPiste(atelier.projet, atelier.piste);
+    this.ranger(base, ecoute?.invente ? ecoute.nom : base.nom);
+  }
+
+  /** Range dans « Mes sons » le son de cette piste telle que la montre « q » ; rend son nom, null : il n'y en a pas. */
+  garderDe(q: Projet, tranche: number): string | null {
+    const base = this.sonDeLaPiste(q, tranche);
+    return this.ranger(base, base.nom);
+  }
+
+  private ranger(base: FichierSon, voulu: string): string | null {
     // Deux sons ne portent jamais le même nom : ni l'un des miens, ni l'un de ceux de l'app, toutes familles.
     const pris = [...this.source.index, ...this.miens.map((m) => m.son)].map((son) => son.nom);
-    const nom = nomLibre(ecoute?.invente ? ecoute.nom : base.nom, pris);
+    const nom = nomLibre(voulu, pris);
     try {
       ajouter(this.rangement, { ...base, nom, auteur: T.auteur, ds: '', pousseDe: '' });
     } catch (e) {
       console.warn(String(e));
       atelier.annoncer(T.annonces.plein, true);
-      return;
+      return null;
     }
     this.relire();
     atelier.annoncer(T.annonces.garde(nom));
+    return nom;
   }
 
   effacer(id: string): void {

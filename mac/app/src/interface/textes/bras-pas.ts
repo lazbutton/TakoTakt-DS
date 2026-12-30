@@ -8,6 +8,13 @@ export const PAS = {
   garder: 'KEEP',
   revenir: 'BACK',
   pas: 'STEPS',
+  /** SPREAD (S724) : tant de coups sur tant de pas. */
+  etaler: 'SPREAD',
+  coups: 'HITS',
+  sur: 'OVER',
+  /** Garder le son d'un pas : ce que nomme le bouton KEEP, et ce qu'annonce le bocal. */
+  garderLeSon: 'keep step sound',
+  garde: 'KEPT',
   /** Ce qu'annonce la pieuvre quand on vide, quand on recopie : « BAR B ». */
   mesure: (lettre: string): string => `BAR ${lettre}`,
   cases: {

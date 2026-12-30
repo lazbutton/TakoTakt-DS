@@ -10,6 +10,8 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 | `sortes.ts`     | changer une piste de type : où elle va, ce que deviennent ses pas, ce qu'elle laisse et retrouve                        |
 | `variations.ts` | les quatre variations d'une piste : laquelle joue, quel pas elle lit                                                    |
 | `boucle.ts`     | une boucle attrapée : ce qu'en dit le moteur, la piste qu'on en fait, si elle tient                                     |
+| `etaler.ts`     | SPREAD : tant de coups sur tant de pas, en pas ordinaires                                                               |
+| `retour.ts`     | le point de retour : ce qui ramène le morceau à ce qu’il était, en une opération                                        |
 | `lire.ts`       | un fichier vers un projet : version, migrations, validation (`ErreurProjet`, rien d'autre)                              |
 | `ecrire.ts`     | un projet vers un fichier : toujours les mêmes octets pour le même projet                                               |
 | `operations.ts` | tout ce qui change un projet, et son inverse                                                                            |

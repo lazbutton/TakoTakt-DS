@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
-import type { Projet } from '../../src/modele';
+import { prendreUnFut, versBase64, type Projet } from '../../src/modele';
 import { DEUX_SINUS } from './bras-sinus';
 import { BUILD, enTrames, s } from './parcours';
 
@@ -183,6 +183,38 @@ describe('un kit', () => {
     await b.cliquer('étape kit');
     await b.tirer('réglage macro.valeur@5', -40, 0);
     expect(await pistes(b)).not.toBe(tout);
+    await b.cliquer('défaire');
+    expect(await pistes(b)).toBe(tout);
+    expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+  });
+});
+
+describe('un fût qui joue un fichier (S724)', () => {
+  it('START, END, WAY dans la petite fenêtre : ils se règlent à la souris, un « défaire » chacun', async () => {
+    const b = await ouvrirLeBureau('sound-coupes', TAILLES.petite);
+    await dansSound(b, KIT);
+    await b.cliquer('fût Snare');
+    const octets = new Uint8Array(44_100);
+    for (let i = 0; i < 22_050; i++) octets[2 * i + 1] = (Math.sin(i / 9) * 100 * (1 - i / 22_050)) & 255;
+    const op = prendreUnFut(await b.app.page<Projet>(`${A}.projet`), KIT, 1, {
+      nom: 'clac',
+      sorte: 'sample',
+      de: '',
+      reglages: { 'fut.couches': 1, 'fut_echantillon.actif': 1 },
+      echantillon: { nom: 'clac', frequence: 44_100, canaux: 1, octets: versBase64(octets) },
+    });
+    await b.app.page(`${A}.faire(${JSON.stringify(op)})`);
+    await b.image();
+    const tout = await pistes(b);
+    const v = (id: string): Promise<number> =>
+      b.app.page(`${A}.valeur({ tranche: ${KIT}, rang: 1, id: 'fut_echantillon.${id}' })`);
+    await b.tirer('réglage fut_echantillon.debut@1', 30, 0);
+    await photo(b, 'coupes');
+    expect(await v('debut')).toBeGreaterThan(0);
+    await b.cliquer('défaire');
+    expect(await pistes(b)).toBe(tout);
+    await b.tirer('réglage fut_echantillon.fin@1', -30, 0);
+    expect(await v('fin')).toBeLessThan(100);
     await b.cliquer('défaire');
     expect(await pistes(b)).toBe(tout);
     expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);

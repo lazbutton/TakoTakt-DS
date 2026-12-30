@@ -14,7 +14,7 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 | **Les effets de l'écho, de la réverbe et de ALL** : en ajouter un, ouvrir ses réglages. MIX ne sait qu'allumer, doser | je le ferais : SOUND saurait montrer leur chaîne                                      |
 | **Récupérer ce qu'on vient de jouer** sans avoir allumé REC (« Capture »)                                             | je le ferais : un mot à côté de REC, quand il y a quelque chose à reprendre           |
 | **Les couches d'un fût** : son corps, sa claque, son bruit, sa couleur (47 réglages, « All controls »)                | je le ferais : quatre pages de plus dans HIT. Les huit molettes, elles, y sont        |
-| **Le début, la fin et le sens d'un sample** posé sur un fût ; le choisir par une fenêtre au lieu de le glisser        | je le ferais, avec les couches                                                        |
+| **Choisir par une fenêtre** le sample d'un fût au lieu de le glisser                                                  | je le ferais, avec les couches                                                        |
 | **Dessiner la forme d'un LFO** (« Drawn »), point par point                                                           | je le ferais, plus tard : le grand dessin de l'étape LFO s'y prête                    |
 | **DS ORIGINAL** : la console joue un morceau repris de la DS                                                          | je le ferais : un mot dans la feuille des morceaux                                    |
 | **Ce que mène chacune des huit molettes** d'un son, et le changer                                                     | je le laisserais : la règle les câble bien, et on relie un réglage à un LFO d'un clic |

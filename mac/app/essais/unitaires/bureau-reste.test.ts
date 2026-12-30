@@ -14,7 +14,7 @@ import { etapesDe, groupeDe, pagesDe } from '../../src/interface/bureau/sound/et
 import { sonDuFichier } from '../../src/interface/bras/fichiers/loi';
 import { operationCharger } from '../../src/interface/ecrans/sonotheque/charger';
 import { neuf } from '../../src/interface/etabli/pieces/chaine/loi';
-import { appliquer, type Operation } from '../../src/modele';
+import { appliquer, prendreUnFut, versBase64, type Operation } from '../../src/modele';
 import type { IdReglage } from '../../src/gen/registre';
 import { laDemoReprise } from '../app/parcours';
 
@@ -48,7 +48,6 @@ const MANQUE: readonly RegExp[] = [
   /^tranche\.envois_avant$/,
   /^general\.limiteur$/,
   /^fut_(corps|claque|bruit|couleur)\./,
-  /^fut_echantillon\.(debut|fin|sens)$/,
 ];
 
 it('chaque réglage est à l’écran, ou RESTE.md dit qu’il manque', () => {
@@ -74,6 +73,10 @@ it('chaque réglage est à l’écran, ou RESTE.md dit qu’il manque', () => {
   const la = Float32Array.from({ length: 16_000 }, (_, i) => 0.5 * Math.sin((2 * Math.PI * 220 * i) / 32_000));
   const fichier = sonDuFichier({ frequence: 32_000, voies: [la] }, 'La', 'arpege').son;
   op(operationCharger(p, 2, 'fichiers/Samples/La.wav', fichier).operation);
+  // Et un fichier sur le premier fût du kit : son début, sa fin, son sens (S724).
+  const echantillon = { nom: 'clac', frequence: 44_100, canaux: 1, octets: versBase64(new Uint8Array(8820)) } as const;
+  const reglages = { 'fut.couches': 1, 'fut_echantillon.actif': 1 };
+  op(prendreUnFut(p, 4, 0, { nom: 'clac', sorte: 'sample', de: '', reglages, echantillon }));
   const vus = new Set<string>();
   const voir = (l: readonly Case[]): void => l.forEach((m) => m !== null && vus.add(m.adresse.id));
   for (const t of p.places) {

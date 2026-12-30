@@ -11,6 +11,8 @@ export * from './operations';
 export * from './compiler';
 export * from './imprimer';
 export * from './historique';
+export * from './etaler';
+export * from './retour';
 export * from './continu';
 export * from './importer';
 export * from './versDs';

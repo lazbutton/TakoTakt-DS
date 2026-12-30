@@ -16,6 +16,10 @@ export const BRAS = {
     view: 'VIEW',
   },
   ajouter: 'ADD A TRACK',
+  /** Le point de retour (S724) : le drapeau, puis ce que dit le bocal. */
+  point: 'return point',
+  pointPose: 'POINT SET',
+  pointRendu: 'BACK',
   /** Ce qui est plein quand une copie pèserait trop. */
   morceau: 'SONG',
   actes: { type: 'TYPE', seule: 'SOLO', copier: 'COPY', oter: 'REMOVE', fini: 'DONE', fermer: 'CLOSE' },

@@ -156,6 +156,80 @@ describe('les seize pas', () => {
   });
 });
 
+describe('garder et revenir', () => {
+  const actifs = (b: BrasOuverts, ou = `${A}.projet`): Promise<number[]> =>
+    b.page(`${ou}.pistes[${BASSE}].pas.slice(0, 16).flatMap((x, j) => x.reglages['pas.actif'] ? [j] : [])`);
+  it('SPREAD s’entend avant de s’écrire ; KEEP l’écrit d’un « défaire », BACK le rend', async () => {
+    const b = await ouvrirLaBasse('steps-spread');
+    const neuf = await projet(b);
+    await b.toucher('SPREAD');
+    await b.toucher('HITS');
+    expect(await projet(b)).toBe(neuf);
+    expect(await actifs(b, `${A}.essai`)).toEqual([0, 4, 7, 10, 13]);
+    await photo(b, 'spread-vrai');
+    await b.toucher('KEEP');
+    expect(await actifs(b)).toEqual([0, 4, 7, 10, 13]);
+    await b.toucher('défaire');
+    expect(await projet(b)).toBe(neuf);
+    await b.toucher('SPREAD');
+    await b.toucher('OVER');
+    await b.toucher('BACK');
+    expect(await projet(b)).toBe(neuf);
+    expect(await b.page(`${A}.essai`)).toBeNull();
+    expect(plaintes(b)).toEqual([]);
+  });
+
+  it('un pas tenu qui a son réglage : KEEP range son son dans « My sounds »', async () => {
+    const b = await ouvrirLaBasse('steps-garder');
+    await b.page(`${A}.faire({ op: 'verrouiller', tranche: ${BASSE}, pas: 8, cible: '${COUPURE}', valeur: 3000 })`);
+    await b.image();
+    const miens = (): Promise<string[]> =>
+      b.page(`JSON.parse(localStorage.getItem('mes-sons') ?? '[]').map((m) => m.fichier)`);
+    const avant = (await miens()).length;
+    expect((await b.cibles()).map((q) => q.nom)).not.toContain('keep step sound');
+    const p9 = await b.ou('pas 9');
+    await b.doigts('touchStart', [[p9.mx, p9.my, 1]]);
+    await new Promise((ok) => setTimeout(ok, 450));
+    await b.image();
+    await photo(b, 'garder-vrai');
+    const k = await b.ou('keep step sound');
+    await b.doigts('touchStart', [[p9.mx, p9.my, 1], [k.mx, k.my, 2]]); // prettier-ignore
+    await b.doigts('touchEnd', [[k.mx, k.my, 2]]);
+    await b.doigts('touchEnd', []);
+    await b.image();
+    const apres = await miens();
+    expect(apres).toHaveLength(avant + 1);
+    expect(apres.at(-1)).toMatch(/"filtre1\.coupure": ?3000/);
+    expect(await b.valeur({ tranche: BASSE, rang: 0, id: COUPURE })).toBe(25);
+    expect(plaintes(b)).toEqual([]);
+  });
+
+  it('le point de retour : posé, puis le morceau y revient en jouant, d’un seul « défaire »', async () => {
+    const b = await ouvrirLaBasse('steps-retour');
+    const neuf = await projet(b);
+    const passes = (): Promise<number> => b.page(`${ETAT}.battement.direct.pas`);
+    await b.toucher('lecture');
+    await b.toucher('return point');
+    await b.toucher('pas 3');
+    await b.toucher('réglage pas.roulement');
+    await b.toucher('réglage pas.roulement');
+    const change = await projet(b);
+    await b.page(`new Promise((ok) => setTimeout(ok, 1200))`);
+    await photo(b, 'retour-vrai');
+    const avant = await passes();
+    await b.toucher('return point');
+    expect(await projet(b)).toBe(neuf);
+    await b.page(`new Promise((ok) => setTimeout(ok, 600))`);
+    // Au tempo de 120, huit pas font une seconde : la lecture a continué d'avancer, sans repartir.
+    expect(await b.page(`${A}.joue`)).toBe(true);
+    expect(await passes()).toBeGreaterThan(avant + 3);
+    await b.toucher('défaire');
+    expect(await projet(b)).toBe(change);
+    await b.toucher('lecture');
+    expect(plaintes(b)).toEqual([]);
+  });
+});
+
 describe('les variations', () => {
   it('quand joue un pas : la case WHEN le pose, le change, l’ôte et le défait ; le tour s’y lit', async () => {
     const b = await ouvrirLaBasse('steps-quand');

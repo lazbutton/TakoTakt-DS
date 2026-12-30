@@ -2,7 +2,7 @@
 
 L'app TakoTakt (iPhone et Mac) face à la Digitakt II, d'après la comparaison du 30 décembre 2026 (session « A FAIRTE ENSUITE »). Quatorze fiches en onze sessions, trois versions à installer, **150 € de Claude au plus**.
 
-**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien. **Session 3 faite** : la case WHEN, REC au pas ou libre, CLICK et COUNT IN, sur l'iPhone et le Mac ; rien n'est installé. Aucune session ne part sans ton mot.
+**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien. **Session 3 faite** : la case WHEN, REC au pas ou libre, CLICK et COUNT IN, sur l'iPhone et le Mac ; rien n'est installé. **Session 4 faite** : garder le son d'un pas, le point de retour et SPREAD sur l'iPhone, les coupes d'un sample de fût sur le Mac ; rien n'est installé. Aucune session ne part sans ton mot.
 
 ## Ce que tu as demandé
 
@@ -50,7 +50,7 @@ Les prix sont ceux de l'API, hors taxes, au cours du 30 décembre 2026 (1 € = 
 | 1 | S720 | Opus 5.6, `high` | 5 € | 5 € | 2,10 € |
 | 2 | S721 | Opus 5.6, `xhigh` | 14 € | 19 € | 10,20 € (deux sessions) |
 | 3 | S722, S723 | Sonnet 5.6, `high` | 10 € | 29 € | 6,7 € |
-| 4 | S724 | Sonnet 5.6, `high` | 8 € | 37 € | |
+| 4 | S724 | Sonnet 5.6, `high` | 8 € | 37 € | 3,3 € |
 | 5 | S725, S750 | Opus 5.6, `high` | 13 € | **50 €** · installation 1 | |
 | 6 | S730 | Opus 5.6, `xhigh` | 19 € | 69 € | |
 | 7 | S731 | Opus 5.6, `high` | 8 € | 77 € | |
@@ -148,6 +148,14 @@ L'étape 1 ne touche pas au format des morceaux. L'étape 2 le change une seule 
 - **Ouvrir** : `bras/pas/verrous.ts` (`entendu` donne déjà le son avec les réglages d'un pas), `ligne.ts` ; `modele/sons.ts`, `historique.ts`, `operations.ts` ; `bras/sound/sample.ts` (les coupes d'un fût), `bureau/sound/etapes.ts`, `bureau/RESTE.md`.
 - **Essayer** : `bras-pas`, `sons`, `historique`, `bureau-sound`, `bureau-reste`.
 - Fini quand : le son gardé et le pas d'origine rendent le même son ; revenir ne fait pas sauter la lecture.
+
+**Ce que laisse la session 4** :
+- *Les trois premiers points sont sur l'iPhone seul* (la fiche n'ouvrait que ses fichiers) : le Mac n'a ni KEEP, ni point de retour, ni SPREAD. Leur loi est sans écran (`modele/etaler.ts`, `modele/retour.ts`, `sonotheque.garderDe`) : le Mac n'aurait que les boutons à faire.
+- *KEEP* prend la place de SPREAD quand le pas tenu ou choisi a ses réglages. Le son gardé et le pas d'origine rendent le même son au bit près devant le moteur, pour des réglages du son ; un verrou sur le volume ou le panoramique de la piste ne tient pas dans un fichier de son.
+- *Le point de retour* est un drapeau entre REC et COMPO : toucher le pose puis y ramène, tenir le repose. Il n'est pas écrit avec le morceau : fermer l'app ou ouvrir un autre morceau l'oublie.
+- *SPREAD* s'entend avant de s'écrire, comme IDEA.
+- *Pas vérifié* : l'écoute, et les gestes sous de vrais doigts sur l'iPhone (ils le sont sous les doigts de l'essai).
+- *Un défaut d'avant, vu en passant* : `essais/app/bureau-tour.test.ts` tombe, avec ou sans cette session, sur COMPO à 1180 × 760 (le cadre de `pas.degre` passe sur ROOT).
 
 ### Session 5 · S725 · CHOP (M)
 - Un fichier coupé à ses coups, seize tranches au plus, **chacune sur une touche** du bras. STEPS montre une ligne par tranche.

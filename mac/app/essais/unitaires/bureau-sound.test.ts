@@ -31,7 +31,8 @@ import { courbeDe, placeDuHertz } from '../../src/interface/bureau/sound/courbe'
 import { passerEnCouches } from '../../src/interface/ecrans/batterie/fut';
 import { deplacer, neuf } from '../../src/interface/etabli/pieces/chaine/loi';
 import type { Montre } from '../../src/interface/bureau/panneaux/reglage/groupe';
-import { appliquer, avecLesMacros, avecLesMacrosDOffice, ecrireCible, importerProjet, valeurDe, type Operation, type Projet } from '../../src/modele'; // prettier-ignore
+import { appliquer, avecLesMacros, avecLesMacrosDOffice, ecrireCible, importerProjet, valeurDe, versBase64, type Operation, type Projet } from '../../src/modele'; // prettier-ignore
+import { prendreUnFut } from '../../src/modele';
 import { DEMO, DEMO_SDS } from './demo';
 
 const DEPART = avecLesMacrosDOffice(importerProjet(DEMO, DEMO_SDS));
@@ -307,4 +308,40 @@ it('le spectre : cent hertz, mille et dix mille à leur place, dix octaves rang�
   const l = courbeDe(Array.from({ length: 64 }, (_, i) => -90 + i));
   expect(l.every(([u], i) => i === 0 || u > (l[i - 1]?.[0] ?? 0))).toBe(true);
   expect(l.every(([u, y]) => u >= 0 && u <= 1 && y >= 0 && y <= 1)).toBe(true);
+});
+
+describe('un fût qui joue un fichier (S724)', () => {
+  const echantillon = { nom: 'clac', frequence: 44_100, canaux: 1, octets: versBase64(new Uint8Array(8820)) } as const;
+  const p = faire(
+    DEPART,
+    prendreUnFut(DEPART, KIT, 2, {
+      nom: 'clac',
+      sorte: 'sample',
+      de: '',
+      reglages: { 'fut.couches': 1, 'fut_echantillon.actif': 1 },
+      echantillon,
+    }),
+  );
+  const ids = (q: Projet, fut: number): string[] =>
+    groupeDe({ tranche: KIT, etape: 'fut', page: 0, fut }, q)
+      .lire(q)
+      .flatMap((m) => (m === null ? [] : [m.adresse.id]));
+  const coupes = ['fut_echantillon.debut', 'fut_echantillon.fin', 'fut_echantillon.sens', 'fut_echantillon.niveau'];
+  it('son début, sa fin, son sens, son niveau sont sous les autres ; un fût sans fichier n’en a pas', () => {
+    expect(ids(p, 2).slice(12)).toEqual(coupes);
+    expect(ids(p, 1)).toHaveLength(12);
+  });
+  it('les deux coupes ne se croisent pas', () => {
+    const g = groupeDe({ tranche: KIT, etape: 'fut', page: 0, fut: 2 }, p);
+    const la = (q: Projet, id: string): Montre => {
+      const m = g.lire(q).find((c) => c?.adresse.id === id);
+      if (!m) throw new Error(id);
+      return m;
+    };
+    const coupee = faire(p, la(p, 'fut_echantillon.fin').ecrire(0.4));
+    const q = faire(coupee, la(coupee, 'fut_echantillon.debut').ecrire(0.9));
+    const v = (id: 'fut_echantillon.debut' | 'fut_echantillon.fin'): number =>
+      valeurDe(q, { tranche: KIT, rang: 2, id });
+    expect(v('fut_echantillon.debut')).toBeLessThan(v('fut_echantillon.fin'));
+  });
 });

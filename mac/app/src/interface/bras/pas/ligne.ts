@@ -1,4 +1,6 @@
-// La ligne sous les pas et sous la grille : A B C D, IDEA, la longueur, vider. La même pour les deux.
+// La ligne sous les pas et sous la grille : A B C D, IDEA, SPREAD, la longueur, vider. La même pour les deux. Quand le
+// pas qu'on tient, ou qu'on a choisi, a des réglages à lui (son rond), KEEP prend la place de SPREAD : le son de ce pas
+// entre dans « My sounds ».
 //
 // Une lettre est une mesure du motif. Sous elle, un trait : celle qu'on regarde ; plus fin, celles que joue la boucle (une
 // phrase de deux mesures en prend deux) ; en ambre et en tirets, celle qui part à la mesure. Un point : celle qu'on entend.
@@ -22,9 +24,13 @@ import { atelier } from '../../etat/atelier.svelte';
 import { live } from '../../etat/live.svelte';
 import { annoncer } from '../../etabli/annonces/annoncer';
 import { enAttente } from '../../etabli/sections/compose/attente.svelte';
+import { briques } from '../../etabli/briques.svelte';
+import { sonotheque } from '../../ecrans/sonotheque/sonotheque.svelte';
+import { court } from '../../pupitre/ecrans/lettres.js';
 import { BOUCLE as LOOP } from '../../textes/bras-boucle';
 import { PAS as T } from '../../textes/bras-pas';
 import { melangerLesTranches } from '../boucle/gestes';
+import { ICI } from '../ecran.svelte';
 import { bras } from '../etat.svelte';
 import { idee } from '../idee';
 import type { Contexte } from '../page';
@@ -41,18 +47,21 @@ import {
   lib,
   MOT,
   mot,
+  rond,
   sous,
   trait,
 } from '../traits';
 import type { Toile } from '../toile';
 import { estEcrite } from './ecrite';
+import { changer, enCours, ouvrir } from './etaler';
 import { ici } from './ici.svelte';
 import { attendue, jouee, luA } from './jouee';
+import { entendu, verrousDe } from './verrous';
 
 /** Sa hauteur, en unités : 44 points sur un petit iPhone aussi. */
 export const LIGNE = 30;
 const LETTRE = 30;
-const [IDEE, LONGUEUR, VIDER] = [124, 168, 222] as const;
+const [IDEE, ETALE, LONGUEUR, VIDER] = [124, 157, 192, 226] as const;
 
 const longueurDe = (p: Piste): number => valeurParmi(p.motif, reglage('motif.longueur'));
 /** Les variations que lit la boucle, dans l'ordre. */
@@ -123,6 +132,16 @@ export function allonger(tranche: number): void {
   atelier.faire({ op: 'ensemble', nom: 'longueur', operations });
 }
 
+/** Le pas dont on peut garder le son : celui qu'on tient, sinon le choisi, s'il a des réglages à lui. Null : aucun. */
+function pasAGarder(tranche: number): number | null {
+  const rang = atelier.kit ? ici.rang : (ici.tenu ?? ici.ecrit);
+  return Object.keys(verrousDe(atelier.projet, tranche, rang)).length > 0 ? rang : null;
+}
+function garderLeSon(tranche: number, rang: number): void {
+  const nom = sonotheque.garderDe(entendu(atelier.projet, tranche, rang), tranche);
+  if (nom !== null) briques.passer('bocal', { quoi: T.garde, nom: court(nom, 9) }, 1.6, ICI);
+}
+
 // --- Ce qu'elle montre ----------------------------------------------------------------------------------
 
 export function ligne(X: Contexte, y: number, h: number): void {
@@ -132,7 +151,10 @@ export function ligne(X: Contexte, y: number, h: number): void {
   if (piste === undefined) return;
   const m = y + h / 2 - 5;
   const teinte = couleurDuBras(bras.place);
-  if (enAttente.la) return laProposition(X, y, h, tranche);
+  if (enAttente.la) {
+    const e = enCours();
+    return e === null ? laProposition(X, y, h, tranche) : lEtalement(X, y, h, e);
+  }
 
   const attend = attendue(tranche);
   const phrase = laPhrase(piste, jouee(tranche));
@@ -157,23 +179,28 @@ export function ligne(X: Contexte, y: number, h: number): void {
 
   // Une boucle ne se propose pas : ses tranches se mélangent.
   const boucle = estUneBoucle(atelier.projet, tranche);
-  const peut = !boucle && idee.possible(tranche);
-  const [xi, li] = [IDEE + 22, largeurMot(T.idee, 1.5)];
   if (boucle) {
-    const z = Math.min(1.5, (LONGUEUR - IDEE - 3) / largeurMot(LOOP.melanger, 1));
-    lib(E, xi, m + 1, LOOP.melanger, { n: CLAIR, a: 'c', z });
-    X.cible(IDEE, y, LONGUEUR - IDEE, h, { nom: LOOP.melanger, faire: () => melangerLesTranches(tranche) });
-  } else lib(E, xi, m + 1, T.idee, { n: peut ? CLAIR : ETEINT, a: 'c' });
-  if (peut) {
-    trait(E, [[xi - li / 2, m + 13], [xi + li / 2, m + 13]], CLAIR, { tirets: [2, 2.4], gras: 0.8 }); // prettier-ignore
-    X.cible(IDEE, y, LONGUEUR - IDEE, h, { nom: T.idee, faire: () => idee.demander(tranche) });
+    const xi = (IDEE + ETALE) / 2;
+    lib(E, xi, m + 1, LOOP.melanger, { n: CLAIR, a: 'c', z: dans(LOOP.melanger, ETALE - IDEE) });
+    X.cible(IDEE, y, ETALE - IDEE, h, { nom: LOOP.melanger, faire: () => melangerLesTranches(tranche) });
+  } else demande(X, y, h, IDEE, ETALE - IDEE, T.idee, idee.possible(tranche) ? () => idee.demander(tranche) : null);
+  const rang = pasAGarder(tranche);
+  if (rang === null) demande(X, y, h, ETALE, LONGUEUR - ETALE, T.etaler, () => ouvrir(tranche));
+  else {
+    // Le rond d'un pas qui a ses réglages, puis KEEP.
+    const l = largeurMot(T.garder, 1.5);
+    const x = (ETALE + LONGUEUR - l - 7) / 2;
+    rond(E, x + 1.8, m + 4.8, 1.8, BLANC);
+    lib(E, x + 7, m + 1, T.garder, { n: BLANC });
+    X.cible(ETALE, y, LONGUEUR - ETALE, h, { nom: T.garderLeSon, faire: () => garderLeSon(tranche, rang) });
   }
 
   // La longueur de la boucle, en pas : un toucher la double, glisser la règle pas à pas.
   const n = longueurDe(piste);
   const adresse = { tranche, rang: 0, id: 'motif.longueur' } as const;
-  const wn = mot(E, LONGUEUR + 5, m, String(n), { n: CLAIR });
-  lib(E, LONGUEUR + 9 + wn, m + 4.5, T.pas, { n: MOT, z: 1.1 });
+  const xl = (LONGUEUR + VIDER) / 2;
+  mot(E, xl, m - 3, String(n), { n: CLAIR, a: 'c' });
+  lib(E, xl, m + 10, T.pas, { n: MOT, z: 1.1, a: 'c' });
   X.cible(LONGUEUR, y, VIDER - LONGUEUR, h, {
     nom: 'longueur',
     faire: () => allonger(tranche),
@@ -185,8 +212,29 @@ export function ligne(X: Contexte, y: number, h: number): void {
   });
 
   const plein = estEcrite(piste, ici.variation);
-  corbeille(E, VIDER + 17, m + 4, plein ? CLAIR : ETEINT);
+  corbeille(E, VIDER + 15, m + 4, plein ? CLAIR : ETEINT);
   if (plein) X.cible(VIDER, y, 256 - VIDER, h, { nom: 'vider', faire: () => vider(tranche) });
+}
+const dans = (s: string, l: number): number => Math.min(1.5, (l - 3) / largeurMot(s, 1));
+/** Un mot souligné de tirets : ce qu'il donne s'entend avant de s'écrire. Null : il est éteint. */
+function demande(
+  X: Contexte,
+  y: number,
+  h: number,
+  x: number,
+  l: number,
+  nom: string,
+  faire: (() => void) | null,
+): void {
+  const { E } = X;
+  const m = y + h / 2 - 5;
+  const z = dans(nom, l);
+  const w = largeurMot(nom, z);
+  const c = x + l / 2;
+  lib(E, c, m + 1, nom, { n: faire === null ? ETEINT : CLAIR, a: 'c', z });
+  if (faire === null) return;
+  trait(E, [[c - w / 2, m + 13], [c + w / 2, m + 13]], CLAIR, { tirets: [2, 2.4], gras: 0.8 }); // prettier-ignore
+  X.cible(x, y, l, h, { nom, faire });
 }
 const MARGE = 4;
 
@@ -202,6 +250,34 @@ function laProposition(X: Contexte, y: number, h: number, tranche: number): void
   for (const [nom, x, faire, peut] of mots) {
     choix(X.E, x, m, nom, false, { n: !peut ? ETEINT : nom === T.garder ? BLANC : CLAIR });
     if (peut) X.cible(x - 25, y, 50, h, { nom, faire });
+  }
+}
+
+/** SPREAD : HITS et OVER se touchent (un de plus) ou se glissent ; KEEP écrit, BACK rend. */
+function lEtalement(X: Contexte, y: number, h: number, e: NonNullable<ReturnType<typeof enCours>>): void {
+  const { E } = X;
+  const m = y + h / 2 - 5;
+  const nombres = [
+    ['coups', T.coups, 4, 1, e.sur],
+    ['sur', T.sur, 68, 2, PAS_PAR_VARIATION],
+  ] as const;
+  for (const [quoi, nom, x, bas, haut] of nombres) {
+    const v = e[quoi];
+    const w = lib(E, x + 6, m + 1.5, nom, { n: MOT });
+    mot(E, x + 11 + w, m, String(v), { n: BLANC });
+    X.cible(x, y, 62, h, {
+      nom,
+      faire: () => changer(quoi, v + 1),
+      valeur: () => v,
+      glisser: (d, v0) => changer(quoi, Math.min(Math.max(Math.round(v0 + d / 6), bas), haut)),
+    });
+  }
+  for (const [nom, x, faire] of [
+    [T.garder, 164, () => enAttente.garder()],
+    [T.revenir, 224, () => enAttente.revenir()],
+  ] as const) {
+    choix(E, x, m + 1, nom, false, { n: nom === T.garder ? BLANC : CLAIR });
+    X.cible(x - 30, y, 60, h, { nom, faire });
   }
 }
 

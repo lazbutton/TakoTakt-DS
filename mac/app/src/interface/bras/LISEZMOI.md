@@ -68,6 +68,7 @@ export const page: Page = {
 - **Un dessin qui n'est pas au Pupitre** (le boulier d'`etabli/ecrans/`) : `dessin: () => ({ ...pageDuBoulier(…), sien: { FICHE, dessiner } })`. Une annonce passe toujours devant lui.
 - **Un seul cadre** à l'écran (`cadre`) : ce que dit `bras.croix`. Elle se vide en changeant de bras, d'onglet ou de feuille.
 - **L'ambre** (`AMBRE`, `attend`) est à ce qui attend la mesure, et à rien d'autre.
+- **Le point de retour** (S724) : le drapeau de la charnière, entre REC et COMPO. Un toucher sans point le pose ; ensuite, il y ramène tout le morceau, en jouant, d'un seul « défaire » (`modele/retour.ts`) ; le tenir le repose. Blanc : le morceau en a bougé. Il n'est pas écrit dans le fichier, et un autre morceau l'oublie.
 - **Une annonce** passe sur le dessin du haut : `annoncer(…)` de l'établi, tel quel. Un toucher l'ôte.
 - **Les textes** : `../textes/bras-<fiche>.ts`, en anglais, en capitales.
 
