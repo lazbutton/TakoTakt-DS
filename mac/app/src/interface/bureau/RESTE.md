@@ -37,29 +37,28 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 | **Choisir la couleur d'un bras**                                                                                      | décidé : une teinte par place                                                         |
 | **La ligne d'aide**, la bascule Expert                                                                                | décidé : pas d'aide, une seule fenêtre pour tout                                      |
 | **Aller d'un bouton à l'autre au clavier** (⌃Tab), un lecteur d'écran                                                 | à demander : la nouvelle fenêtre est une image, rien n'y a de nom pour lui            |
-| **Quand joue un pas** (« When » : un tour sur quatre, le dernier, pendant un fill)                                    | S722 : le moteur le joue, ses écrans viennent, sous la grille de COMPO                |
 | **La pastille du son en peine** (un bloc raté, des fils mal rangés)                                                   | à voir avec les réglages, en cours                                                    |
 
 ## Écrire
 
-| L'ancienne                                       | La nouvelle                                              |
-| ------------------------------------------------ | -------------------------------------------------------- |
-| poser, ôter, peindre des pas, tirer une note     | COMPO, la grille                                         |
-| choisir plusieurs notes, ⌘A ⌘C ⌘X ⌘V ⌘D, flèches | COMPO : SELECT, ou les mêmes touches                     |
-| force, longueur, chance, répétitions, décalage   | COMPO, sous la grille                                    |
-| RAMP, les répétitions qui montent                | **ajouté** : sous la grille, dès qu'un pas roule         |
-| degré, glissé d'une basse                        | COMPO, sous la grille ; les lignes de la grille          |
-| la bande de la force, un réglage pas après pas   | SOUND, STEP BY STEP ; CLEAR rend tout                    |
-| 1, 2, 4 mesures, doubler                         | COMPO, BARS ; les quatre variations A à D sont nouvelles |
-| vider un motif                                   | COMPO, la corbeille                                      |
-| une idée                                         | COMPO, IDEA                                              |
-| vitesse, swing, Humanize, octave d'une piste     | COMPO, PATTERN                                           |
-| arpège : sens, étendue                           | COMPO, PATTERN                                           |
-| énergie d'un kit, fill tous les 4, 8, 16         | COMPO, sous la grille du kit                             |
-| rouler un fût, le frapper                        | la bande du bas ; ROLL sous la grille                    |
-| couper un fût                                    | **ajouté** : COMPO, le bouton droit sur son nom          |
-| le tour qu'un fût fait à lui                     | **ajouté** : SOUND, HIT, LOOPS                           |
-| REC                                              | la barre                                                 |
+| L'ancienne                                            | La nouvelle                                              |
+| ----------------------------------------------------- | -------------------------------------------------------- |
+| poser, ôter, peindre des pas, tirer une note          | COMPO, la grille                                         |
+| choisir plusieurs notes, ⌘A ⌘C ⌘X ⌘V ⌘D, flèches      | COMPO : SELECT, ou les mêmes touches                     |
+| force, longueur, chance, quand, répétitions, décalage | COMPO, sous la grille                                    |
+| RAMP, les répétitions qui montent                     | **ajouté** : sous la grille, dès qu'un pas roule         |
+| degré, glissé d'une basse                             | COMPO, sous la grille ; les lignes de la grille          |
+| la bande de la force, un réglage pas après pas        | SOUND, STEP BY STEP ; CLEAR rend tout                    |
+| 1, 2, 4 mesures, doubler                              | COMPO, BARS ; les quatre variations A à D sont nouvelles |
+| vider un motif                                        | COMPO, la corbeille                                      |
+| une idée                                              | COMPO, IDEA                                              |
+| vitesse, swing, Humanize, octave d'une piste          | COMPO, PATTERN                                           |
+| arpège : sens, étendue                                | COMPO, PATTERN                                           |
+| énergie d'un kit, fill tous les 4, 8, 16              | COMPO, sous la grille du kit                             |
+| rouler un fût, le frapper                             | la bande du bas ; ROLL sous la grille                    |
+| couper un fût                                         | **ajouté** : COMPO, le bouton droit sur son nom          |
+| le tour qu'un fût fait à lui                          | **ajouté** : SOUND, HIT, LOOPS                           |
+| REC                                                   | la barre                                                 |
 
 ## Accords
 

@@ -3,6 +3,7 @@
 import { nomDeNote } from '../../composants/touches';
 import { enPhrase } from '../../ecrans/pas/phrase';
 import { jouee, luA } from '../../bras/pas/jouee';
+import { seTait } from '../../bras/pas/tours';
 import { atelier } from '../../etat/atelier.svelte';
 import { GRILLE as T } from '../../textes/bureau-grille';
 import { bureau } from '../etat.svelte';
@@ -10,7 +11,7 @@ import type { Contexte } from '../page';
 import { BLANC, CLAIR, couleurDuBras, FAIBLE, grain, lib, MOT, mot, pave, semis, trait, type Teinte } from '../traits';
 import { entendreUneNote } from './entendre';
 import { ecriture } from './etat.svelte';
-import { DEGRES, estLaTonique, hauteurDeLaLigne, ligneDe, notes, type Note, type Vue } from './loi';
+import { DEGRES, ecrit, estLaTonique, futJoue, hauteurDeLaLigne, ligneDe, notes, pasDe, type Note, type Vue } from './loi'; // prettier-ignore
 import { commencer, lacher, oterSous, suivre, type Ici, type Surface } from './souris';
 
 /** Les noms des lignes, à gauche. */
@@ -103,7 +104,7 @@ export function grille(X: Contexte, l: number, h: number): void {
   for (const x of toutes) {
     const y = ligneDe(v, haut, x.hauteur);
     if (y < -0.5 || y > nb - 0.5) auBord(X, (x.k + 0.5) * w, y < 0 ? 1.5 : h - 1.5, y < 0 ? 1 : -1, teinte);
-    else uneNote(X, x, (y + 0.5) * r, w, r, x.k >= v.lus ? null : teinte, prises.has(x.c), neuve(x));
+    else uneNote(X, x, (y + 0.5) * r, w, r, x.k >= v.lus || tue(X, v, x) ? null : teinte, prises.has(x.c), neuve(x));
   }
   if (toutes.length === 0) invite(X, l, h);
   cadreDeChoix(X, w, r);
@@ -120,6 +121,10 @@ export function grille(X: Contexte, l: number, h: number): void {
     ...(v.sorte === 'note' ? { molette: (crans: number) => ecriture.defiler(v, nb, hautDe(v, nb) + crans) } : {}),
   });
 }
+
+/** Ce n'est pas son tour : la note s'éteint, le temps de ce passage. */
+export const tue = (X: Contexte, v: Vue, x: Note): boolean =>
+  X.joue && seTait(x.condition, v.tranche, pasDe(ecrit(v, x.c)), X.pasEntier, futJoue(v, x.c));
 
 /** Un pavé aussi long que sa note. En tirets : elle est proposée, ou ne joue pas toujours. */
 function uneNote(
@@ -139,7 +144,7 @@ function uneNote(
   trait(E, pave(a, m - e, long, 2 * e, rayon), n, {
     teinte: prise ? null : teinte,
     gras: prise ? 1.3 : 0.9,
-    tirets: neuve || x.chance < 100 ? [2.4, 2.4] : null,
+    tirets: neuve || x.chance < 100 || x.condition !== 0 ? [2.4, 2.4] : null,
   });
   if (prise) trait(E, [[a + rayon, m], [a + long - rayon, m]], BLANC, { teinte, gras: 1.4 }); // prettier-ignore
   for (let i = 1; i < x.roulement; i++) {

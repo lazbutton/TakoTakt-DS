@@ -1,8 +1,9 @@
-// Les réglages du pas, sous la grille : VEL, LENGTH, CHANCE, ROLL, NUDGE, et ce que son bras a en plus. Ils valent pour
+// Les réglages du pas, sous la grille : VEL, LENGTH, CHANCE, WHEN, ROLL, NUDGE, et ce que son bras a en plus. Ils valent pour
 // toutes les notes prises à la fois : un nombre avance chez chacune depuis sa valeur à elle, un choix devient le même
 // partout. Les cases sont celles de l'iPhone (../../bras/sound/case.ts).
 import { NOMBRES, reglage, versNorme, deNorme, type IdReglage } from '../../../gen/registre';
 import { sorteDe } from '../../../modele';
+import { jaugeDesTours, motDeLaCondition } from '../../bras/pas/tours';
 import { dessinerUneCase, LARGEUR } from '../../bras/sound/case';
 import { sound } from '../../bras/sound/etat.svelte';
 import { montrer, type Montre } from '../../bras/sound/montre';
@@ -22,7 +23,9 @@ import {
   allonger,
   changerDeTranche,
   auPas,
+  ecrit,
   futDe,
+  futJoue,
   idsDe,
   joue,
   pasDe,
@@ -85,6 +88,7 @@ function casesDe(v: Vue, roule: boolean, serre: boolean): readonly Case[] {
     nombre(ids.velocite, c.velocite),
     ...(v.sorte === 'tranche' ? [tranche] : v.sorte === 'kit' ? [] : [duree]),
     nombre(ids.chance, c.chance),
+    choix(ids.condition, c.condition, 0, reglage(ids.condition).choix?.length ?? 1, motDeLaCondition),
     choix(ids.roulement, c.roulement, 1, 4, (i) => PAS.fois(i + 1)),
     nombre(ids.decalage, c.decalage),
     ...(v.sorte === 'degre'
@@ -139,7 +143,9 @@ function laMontre(v: Vue, k: number, c: Case, vain: boolean): Montre {
   }); // prettier-ignore
   if (c.choix === undefined) return { ...m, id: c.id };
   const place = c.choix.de(v, k);
-  return { ...m, id: c.id, choix: c.choix.n, place, centre: 0, dit: c.choix.dit(place) };
+  const choisi = { ...m, id: c.id, choix: c.choix.n, place, centre: 0, dit: c.choix.dit(place) };
+  if (c.reglage !== idsDe(v.sorte).condition) return choisi;
+  return { ...choisi, jauge: jaugeDesTours(place, v.tranche, pasDe(ecrit(v, k)), futJoue(v, k)) };
 }
 
 function gestes(v: Vue, k: number, c: Case): Actes {

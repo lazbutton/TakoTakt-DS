@@ -20,7 +20,7 @@ import { laDemoReprise } from '../app/parcours';
 
 /** À l'écran, mais pas dans une page de réglages : la grille, une ligne, un bouton. */
 const AILLEURS: readonly (readonly [RegExp, string])[] = [
-  [/^(pas|frappe)\.(?!condition)/, 'COMPO : la grille, et sous elle'],
+  [/^(pas|frappe)\./, 'COMPO : la grille, et sous elle'],
   [/^motif\.(longueur|energie|relance|depart)$/, 'COMPO : BARS, ENERGY, FILL EVERY, A à D'],
   [/^scene\.(cycle|accords|basse|arpege|melodie|batterie|piste\d|variation_\w+)$/, 'LIVE'],
   [/^morceau\.(depart|nb_scenes|nb_accords)$/, 'LIVE, la suite des accords'],
@@ -49,7 +49,6 @@ const MANQUE: readonly RegExp[] = [
   /^general\.limiteur$/,
   /^fut_(corps|claque|bruit|couleur)\./,
   /^fut_echantillon\.(debut|fin|sens)$/,
-  /^(pas|frappe)\.condition$/, // S722
 ];
 
 it('chaque réglage est à l’écran, ou RESTE.md dit qu’il manque', () => {

@@ -5,7 +5,9 @@ import { reglage, type IdReglage } from '../../../gen/registre';
 import { PAS_PAR_VARIATION, PAS_VIDE, sorteDe, valeurParmi, type Projet } from '../../../modele';
 import { leRuban } from '../../bras/boucle/cases';
 import { jouee, luA } from '../../bras/pas/jouee';
+import { dessinDesTours } from '../../bras/pas/tours';
 import { TULIPES, type Coup } from '../../bras/pas/tulipes';
+import { enHaut } from '../../bras/sound/haut';
 import { sansCadre } from '../../bras/sound/epure';
 import { Partition } from '../../ecrans/pas/partition';
 import { avecLaPiste, enMesure, enPhrase } from '../../ecrans/pas/phrase';
@@ -15,7 +17,7 @@ import { quiJoueCeBras, type DessinDuHaut } from '../dessin';
 import { bureau } from '../etat.svelte';
 import { futs } from '../../etat/futs.svelte';
 import { ecriture } from './etat.svelte';
-import { auPas, caseDe } from './loi';
+import { auPas, caseDe, ecrit, futJoue, pasDe, rangDe } from './loi';
 
 /** À l'arrêt, et quand la lecture est ailleurs : la tête attend là, passé le dernier temps. */
 const AILLEURS = 14;
@@ -36,6 +38,10 @@ export function leDessin(): DessinDuHaut | null {
   const p = atelier.projet;
   const tranche = atelier.piste;
   if (ecriture.sorte === null) return quiJoueCeBras(tranche);
+  const { vue, case: c } = ecriture;
+  // La case WHEN a son dessin, le même que sur l'iPhone.
+  if (vue !== null && (bureau.croix === 'pas.condition' || bureau.croix === 'frappe.condition'))
+    return enHaut(dessinDesTours({ tranche, rang: rangDe(vue, c), id: bureau.croix }, pasDe(ecrit(vue, c)), futJoue(vue, c))); // prettier-ignore
   if (ecriture.sorte === 'tranche') return leRubanDuPas(tranche);
   if (ecriture.sorte === 'kit') return leDessinDuKit(tranche);
   const k = ecriture.pas;

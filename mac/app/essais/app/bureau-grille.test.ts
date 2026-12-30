@@ -86,6 +86,39 @@ describe('une mélodie, à la souris seule', () => {
     await b.sansReproche();
   });
 
+  it('quand joue une note : la case WHEN à la souris la pose, la change, l’ôte et la défait', async () => {
+    const b = await ouvrirLeBureau('bureau-quand', TAILLES.portable, { projet: leMorceau() });
+    await b.cliquer('ligne 4');
+    const nb = await lignes(b);
+    const condition = (): Promise<number> =>
+      b.app.page<number>(
+        `Math.max(0, ...${ICI}.atelier.projet.pistes[3].pas.map((x) => x.reglages['pas.condition'] ?? 0))`,
+      );
+    await b.cliquer('grille', { ou: dans(2, 5, 16, nb) });
+    const posee = await notes(b);
+    // Un clic la choisit, un autre donne le choix suivant : First.
+    await b.cliquer('réglage pas.condition');
+    await b.cliquer('réglage pas.condition');
+    expect(await condition()).toBe(1);
+    await b.tirer('réglage pas.condition', 0, -60);
+    expect(await condition()).toBeGreaterThan(1);
+    await b.tirer('réglage pas.condition', 0, 400);
+    expect(await condition()).toBe(0);
+    for (let i = 0; i < 3; i++) await b.cliquer('défaire');
+    expect(await condition()).toBe(0);
+    expect(await notes(b)).toBe(posee);
+    // La case est restée choisie : First, qui joue au premier tour et s'éteint au suivant.
+    await b.cliquer('réglage pas.condition');
+    expect(await condition()).toBe(1);
+    await b.cliquer('lecture');
+    await b.attendre('le premier tour', `${ICI}.battement.direct.pas > 5`);
+    await photo(b, 'grille-quand-tour-1');
+    await b.attendre('le deuxième', `${ICI}.battement.direct.pas > 21`);
+    await photo(b, 'grille-quand-tour-2');
+    await b.cliquer('lecture');
+    expect(await b.plaintes()).toEqual([]);
+  });
+
   it('SELECT prend plusieurs notes ; COPY, DOUBLE, une autre lettre, PASTE, vider ; et le clavier fait pareil', async () => {
     const b = await ouvrirLeBureau('bureau-prendre', TAILLES.portable, { projet: leMorceau() });
     await b.cliquer('ligne 4');

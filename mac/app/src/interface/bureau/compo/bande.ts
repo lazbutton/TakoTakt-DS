@@ -9,7 +9,7 @@ import { atelier } from '../../etat/atelier.svelte';
 import type { Contexte } from '../page';
 import { arc, BLANC, CLAIR, ETEINT, FAIBLE, grain, largeurNombre, lib, MOT, nombre, rond, trait } from '../traits';
 import { ecriture } from './etat.svelte';
-import { cadreDeChoix, invite, neuves, teinteDuBras, tete } from './grille';
+import { cadreDeChoix, invite, neuves, teinteDuBras, tete, tue } from './grille';
 import { notes, type Note } from './loi';
 import { commencer, lacher, oterSous, suivre, type Ici, type Surface } from './souris';
 
@@ -47,7 +47,7 @@ export function bande(X: Contexte, l: number, h: number): void {
     const c = Math.min(4, long / 2);
     const cime = sol - BAS - (course * x.velocite) / 127;
     const prise = prises.has(x.c);
-    const sienne = x.k >= v.lus ? null : teinte;
+    const sienne = x.k >= v.lus || tue(X, v, x) ? null : teinte;
     const n = prise ? BLANC : sienne === null ? FAIBLE : 8 + (7 * x.velocite) / 127;
     trait(
       E,
@@ -56,7 +56,7 @@ export function bande(X: Contexte, l: number, h: number): void {
       {
         teinte: prise ? null : sienne,
         gras: prise ? 1.3 : 0.9,
-        tirets: neuve(x) || x.chance < 100 ? [2.6, 2.6] : null,
+        tirets: neuve(x) || x.chance < 100 || x.condition !== 0 ? [2.6, 2.6] : null,
       },
     );
     dit(x, a, long, cime, sol, prise ? BLANC : CLAIR);

@@ -33,7 +33,7 @@ import {
 } from '../traits';
 import { entendreUnFut } from './entendre';
 import { ecriture } from './etat.svelte';
-import { cadreDeChoix, invite, neuves, teinteDuBras, tete } from './grille';
+import { cadreDeChoix, invite, neuves, teinteDuBras, tete, tue } from './grille';
 import { jeu } from './jeu.svelte';
 import { lue, notes, type Note, type Vue } from './loi';
 import { commencer, lacher, oterSous, suivre, type Ici, type Surface } from './souris';
@@ -146,7 +146,7 @@ export function grilleDuKit(X: Contexte, l: number, h: number): void {
   const entendus = Array.from({ length: nb }, (_, f) => sEntend(piste, f));
   for (const x of coups)
     unCoup(X, x, (x.k + 0.5) * w, (x.f + 0.5) * r, large, {
-      teinte: entendus[x.f] === true ? teinte : null,
+      teinte: entendus[x.f] === true && !(x.note !== undefined && tue(X, v, x.note)) ? teinte : null,
       prise: !x.redit && prises.has(x.c),
       neuve: x.note !== undefined && neuve(x.note),
     });
@@ -187,7 +187,7 @@ function unCoup(
   trait(E, arc(cx, cy, R), n, {
     teinte: t,
     gras: prise ? 1.3 : 1,
-    tirets: suppose || (x.note?.chance ?? 100) < 100 ? [1.6, 1.8] : null,
+    tirets: suppose || (x.note?.chance ?? 100) < 100 || (x.note?.condition ?? 0) !== 0 ? [1.6, 1.8] : null,
   });
   if (x.coups > 1 && large > 3.6)
     for (let i = 0; i < x.coups; i++) {

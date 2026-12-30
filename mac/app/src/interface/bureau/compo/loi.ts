@@ -76,13 +76,15 @@ export interface Note {
   readonly chance: number;
   readonly roulement: number;
   readonly verrou: boolean;
+  /** Quand elle joue (pas.condition, frappe.condition) ; 0 : à chaque tour. */
+  readonly condition: number;
   /** Celle qu'on entend (« note »), le degré (« degre »), la tranche, le fût ; 0 pour un accord. */
   readonly hauteur: number;
 }
 
 const IDS = {
-  pas: { actif: 'pas.actif', velocite: 'pas.velocite', chance: 'pas.chance', roulement: 'pas.roulement', decalage: 'pas.decalage' }, // prettier-ignore
-  frappe: { actif: 'frappe.actif', velocite: 'frappe.velocite', chance: 'frappe.chance', roulement: 'frappe.roulement', decalage: 'frappe.decalage' }, // prettier-ignore
+  pas: { actif: 'pas.actif', velocite: 'pas.velocite', chance: 'pas.chance', roulement: 'pas.roulement', decalage: 'pas.decalage', condition: 'pas.condition' }, // prettier-ignore
+  frappe: { actif: 'frappe.actif', velocite: 'frappe.velocite', chance: 'frappe.chance', roulement: 'frappe.roulement', decalage: 'frappe.decalage', condition: 'frappe.condition' }, // prettier-ignore
 } as const satisfies Record<string, Record<string, IdReglage>>;
 export const idsDe = (s: Sorte): (typeof IDS)['pas' | 'frappe'] =>
   s === 'tranche' || s === 'kit' ? IDS.frappe : IDS.pas;
@@ -135,6 +137,9 @@ export const lue = (v: Vue, fut: number, k: number): number => caseDe(fut, k % M
 
 export const ecrit = (v: Vue, c: number): number => caseDe(futDe(c), pasEcrit(v.depart, pasDe(c)));
 export const auPas = (v: Vue, c: number): Ecrit => v.motif[ecrit(v, c)] ?? RIEN;
+/** Le fût dont la boucle porte ce pas : celui d'un coup, la tranche d'une boucle ; rien pour un instrument. */
+export const futJoue = (v: Vue, c: number): number | undefined =>
+  v.sorte === 'kit' ? futDe(c) : v.sorte === 'tranche' ? auPas(v, c).fut : undefined;
 export const joue = (v: Vue, e: Ecrit): boolean => lire(e.p, idsDe(v.sorte).actif) !== 0;
 /** Le rang de ce pas pour une adresse. */
 export const rangDe = (v: Vue, c: number): number =>
@@ -164,6 +169,7 @@ export function notes(v: Vue): readonly Note[] {
         chance: lire(e.p, ids.chance),
         roulement: lire(e.p, ids.roulement),
         verrou: Object.keys(e.p.verrous).length > 0,
+        condition: lire(e.p, ids.condition),
         hauteur: v.sorte === 'kit' ? f : hauteurDe(v, e),
       });
     }
