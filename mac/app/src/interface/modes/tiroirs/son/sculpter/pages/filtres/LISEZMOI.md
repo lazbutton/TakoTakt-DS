@@ -2,13 +2,13 @@
 
 Les deux filtres et les deux enveloppes (S77), d'après `grille/SculpterFiltres`. Le fil du son y mène par « Filtres » et par « Ampli ».
 
-| Fichier                  | Quoi                                                                                       |
-| ------------------------ | ------------------------------------------------------------------------------------------ |
-| `Page.svelte`            | les quatre rangées ; demande le spectre au moteur                                          |
-| `RangeeFiltre.svelte`    | la réponse d'un filtre seul sur le spectre du son, son point (coupure ou voyelle, et réso) |
-| `RangeeEnveloppe.svelte` | l'enveloppe du volume ou du filtre, ses points ; son nom se glisse sur un réglage          |
-| `lois.ts`                | sans Svelte : les réglages de chaque face, ce que fait un type, les barres derrière        |
-| `vue.ts`                 | la vue `SculpterFiltres`, contre `grille/SculpterFiltres`                                  |
+| Fichier                  | Quoi                                                                                               |
+| ------------------------ | -------------------------------------------------------------------------------------------------- |
+| `Page.svelte`            | les quatre rangées ; demande le spectre au moteur                                                  |
+| `RangeeFiltre.svelte`    | la réponse d'un filtre seul sur le spectre du son, son point (coupure, voyelle ou bouche, et réso) |
+| `RangeeEnveloppe.svelte` | l'enveloppe du volume ou du filtre, ses points ; son nom se glisse sur un réglage                  |
+| `lois.ts`                | sans Svelte : les réglages de chaque face, ce que fait un type, les barres derrière                |
+| `vue.ts`                 | la vue `SculpterFiltres`, contre `grille/SculpterFiltres`                                          |
 
 La seconde face (« ⋯ n de plus ») est la `suite` de `Rangee.svelte`, gardée avec le projet (`sculpter.filtres.face.filtre1`…).
 

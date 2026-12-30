@@ -49,12 +49,13 @@ double theorie(int type, double hz, double coupure, double r, double voyelle = 0
             const Complexe continu = (1 - a) * (1.0 - z1) / (1.0 - (1 - a) * z1);
             return f::peigne_gain(retour) / std::abs(1.0 - retour * perte * continu * std::polar(1.0, -2 * std::numbers::pi * hz / coupure));
         }
-        case f::FORMANT: {
+        case f::FORMANT:
+        case f::AOU: {
             // Trois passe-bande de crête 1, chacun à son niveau : leur somme, avec leurs phases.
             const double finesse = f::formant_finesse(r), k = 1 / finesse;
             Complexe somme = 0;
             for (int i = 0; i < f::FORMANTS; i++) {
-                const f::Formant fo = f::formant(voyelle, i);
+                const f::Formant fo = type == f::AOU ? f::formant_de_la_bouche(voyelle, i) : f::formant(voyelle, i);
                 const Complexe si(0, hz / fo.hz);
                 somme += fo.niveau * k * si / (si * si + k * si + 1.0);
             }
@@ -77,7 +78,7 @@ Ecart mesurer(double frequence, int type, double coupure, double r, double voyel
     p.regler("filtre1.type", type);
     p.regler("filtre1.coupure", coupure);
     p.regler("filtre1.reso", 100 * r);
-    p.regler("filtre1.voyelle", voyelle);
+    p.regler(type == f::AOU ? "filtre1.bouche" : "filtre1.voyelle", voyelle);
     p.note(60);
     const double a = 0.05;
     const Signal sortie = p.passer(impulsion(a, n));
@@ -156,6 +157,31 @@ ESSAI(filtres_le_formant_suit_la_theorie) {
         }
 }
 
+ESSAI(filtres_aou_suit_la_theorie) {
+    for (double bouche : {0.0, 25.0, 50.0, 80.0, 100.0})
+        for (double r : {0.0, 0.62, 1.0}) {
+            const Ecart e = mesurer(48000, f::AOU, 1000, r, bouche, 1u << 19, -70);
+            VERIFIER(e.points > 30);
+            VERIFIER(e.reste < -100);
+            VERIFIER(std::fabs(e.pire) < 0.1);
+        }
+}
+
+ESSAI(filtres_aou_ouvre_la_bouche) {
+    // De OU à A en passant par O : ses formants ne font que monter. Le Formant y va par É et I, où le deuxième part à
+    // 2 250 Hz : c'est ce qui l'empêche de dire « aou ».
+    const f::Voyelle &a = f::TABLE_VOYELLES[0], &o = f::TABLE_VOYELLES[3], &ou = f::TABLE_VOYELLES[4];
+    for (int i = 0; i < f::FORMANTS; i++) {
+        VERIFIER(f::formant_de_la_bouche(0, i).hz == ou.hz[i]);
+        VERIFIER_PROCHE(f::formant_de_la_bouche(50, i).hz, o.hz[i], 1e-9);
+        VERIFIER_PROCHE(f::formant_de_la_bouche(100, i).hz, a.hz[i], 1e-9);
+        for (int bouche = 1; bouche <= 100; bouche++) VERIFIER(f::formant_de_la_bouche(bouche, i).hz >= f::formant_de_la_bouche(bouche - 1, i).hz);
+    }
+    double plus_haut = 0;
+    for (int voyelle = 0; voyelle <= 100; voyelle++) plus_haut = std::max(plus_haut, f::formant(voyelle, 1).hz);
+    VERIFIER_PROCHE(plus_haut, 2250, 1e-9);
+}
+
 ESSAI(filtres_la_reponse_mesuree_avec_des_sinus) {
     // La même mesure faite comme le banc la fait partout ailleurs : un sinus qui entre, son niveau à la
     // sortie une fois le régime établi. Un Bas 24 résonant à 2 kHz, un Haut à 500 Hz.
@@ -183,7 +209,7 @@ ESSAI(filtres_la_reponse_mesuree_avec_des_sinus) {
 ESSAI(filtres_sans_saturation_un_filtre_est_lineaire) {
     // Deux fois plus fort à l'entrée : deux fois plus fort à la sortie, au dernier chiffre près, tant que
     // le signal reste sous la pleine échelle. Et un sinus n'y gagne aucune harmonique.
-    for (int type : {f::BAS12, f::BAS24, f::HAUT, f::BANDE, f::COUPE, f::PEIGNE, f::FORMANT, f::DS_BAS}) {
+    for (int type : {f::BAS12, f::BAS24, f::HAUT, f::BANDE, f::COUPE, f::PEIGNE, f::FORMANT, f::DS_BAS, f::AOU}) {
         Paillasse p;
         p.regler("filtre1.type", type);
         p.regler("filtre1.coupure", 1500);

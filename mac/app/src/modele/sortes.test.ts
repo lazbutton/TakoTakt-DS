@@ -2,7 +2,7 @@
 // ce qu'on retrouve en revenant ; et le moteur, qui n'en apprend que les différences.
 import { describe, expect, it } from 'vitest';
 
-import { reglage, reglageNomme, TRANCHE_MORCEAU, type IdReglage } from '../gen/registre';
+import { borner, reglage, reglageNomme, TRANCHE_MORCEAU, type IdReglage } from '../gen/registre';
 import { geler, importe, lireVecteur, projetPlein } from './essais/exemples';
 import { FauxMoteur } from './essais/faux_moteur';
 import { Hasard, operationAuHasard } from './essais/hasard';
@@ -71,7 +71,8 @@ const actifs = (l: readonly Pas[]): number[] =>
 function dUneAbsente(p: Projet, o: Operation): boolean {
   if (o.op !== 'regler') return false;
   const { id } = o.adresse;
-  if (id === 'suiveur.source' || id === 'pompe.source') return !p.places.includes(trancheEcoutee(o.valeur ?? 5));
+  if (id === 'suiveur.source' || id === 'pompe.source')
+    return !p.places.includes(trancheEcoutee(borner(reglage(id), o.valeur ?? 5)));
   if (!p.places.includes(BATTERIE) && id.startsWith('scene.fut')) return true;
   return TRANCHES_DE_PISTE.some((t) => !p.places.includes(t) && [reglageDeScene(t), variationDeScene(t)].includes(id));
 }

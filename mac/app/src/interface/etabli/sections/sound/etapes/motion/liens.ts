@@ -4,10 +4,11 @@
 // modèle ; gestes.ts les fait. Essayé dans essais/unitaires/etabli-motion.test.ts.
 //
 // Les fils des huit molettes d'un son (macro1 à macro8) n'en sont pas : BODY les règle déjà. Un but que l'écran ne
-// propose pas (la FM, une voyelle, le réglage d'un effet) se lit, se dose et se retire ; il ne se choisit que sur le Mac.
+// propose pas (la FM, le réglage d'un effet) se lit, se dose et se retire ; il ne se choisit que sur le Mac.
 import { reglage, reglageNomme, SOURCES } from '../../../../../../gen/registre';
 import {
   lireCible,
+  ouvertureDe,
   valeurDe,
   valeurParmi,
   viseSurLaPiste,
@@ -48,13 +49,15 @@ const PAR_REGLAGE: Readonly<Partial<Record<string, NomDeBut>>> = {
 };
 const PAR_MODULE: Readonly<Record<string, Readonly<Partial<Record<string, NomDeBut>>>>> = {
   osc: { fin: 'hauteur', quantite: 'onde', position: 'onde', stereo: 'largeur' },
-  filtre: { coupure: 'coupure', reso: 'reso', saturation: 'mordant' },
+  filtre: { coupure: 'coupure', voyelle: 'coupure', bouche: 'coupure', reso: 'reso', saturation: 'mordant' },
 };
 /** Ce que vise cette cible, pour l'écran. */
 export function butDe(cible: string): But {
   const r = reglageNomme(lireCible(cible).id);
   const connu = r === undefined ? undefined : (PAR_REGLAGE[r.id] ?? PAR_MODULE[r.module]?.[r.court]);
-  return connu === undefined ? { cle: cible, nom: r?.nom ?? cible, dessin: AUTRE } : but(connu);
+  if (r === undefined || connu === undefined) return { cle: cible, nom: r?.nom ?? cible, dessin: AUTRE };
+  // Un filtre qui parle n'a pas de coupure : ce qui l'ouvre tire le même membre, sous son nom.
+  return /^(voyelle|bouche)$/.test(r.court) ? { ...but(connu), nom: r.nom } : but(connu);
 }
 
 const OSCILLATEURS = ['osc1', 'osc2', 'osc3'] as const;
@@ -69,8 +72,9 @@ export function ciblesDe(p: Projet, tranche: number, cle: NomDeBut): readonly st
   const cibles = ((): readonly string[] => {
     switch (cle) {
       case 'coupure':
+        return [`${filtre}.${ouvertureDe(v(`${filtre}.type`))}`];
       case 'reso':
-        return [`${filtre}.${cle}`];
+        return [`${filtre}.reso`];
       case 'mordant':
         return [`${filtre}.saturation`];
       case 'hauteur':

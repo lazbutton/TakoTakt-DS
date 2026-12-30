@@ -11,7 +11,7 @@
         {"n": 0, "id": "tempo", "nom": "Tempo", "genre": "continu", "unite": "BPM", "min": 40, "max": 240, "defaut": 120, "decimales": 1, "se_lisse": false, "ds": "tempo"},
         {"n": 1, "id": "swing", "nom": "Swing", "genre": "continu", "unite": "%", "min": 50, "max": 75, "defaut": 50, "ds": "swing"},
         {"n": 2, "id": "tonique", "nom": "Root", "genre": "choix", "choix": ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"], "defaut": 0, "ds": "tonique"},
-        {"n": 3, "id": "mode", "nom": "Mode", "genre": "choix", "choix": ["Major", "Minor", "Dorian", "Phrygian", "Lydian", "Mixolyd.", "Harm. min."], "defaut": 0, "ds": "mode"},
+        {"n": 3, "id": "mode", "nom": "Mode", "genre": "choix", "choix": ["Major", "Minor", "Dorian", "Phrygian", "Lydian", "Mixolyd.", "Harm. min.", "Phryg. dom."], "defaut": 0, "ds": "mode", "note": "Phryg. dom.: the notes of the harmonic minor a fourth higher, heard from its fifth degree. The DS has no such name: it gets that harmonic minor, the same notes."},
         {"n": 4, "id": "nb_accords", "nom": "Chords", "genre": "entier", "min": 1, "max": 16, "defaut": 4, "ds": "nb_accords"},
         {"n": 5, "id": "septiemes", "nom": "Sevenths", "genre": "bascule", "defaut": 0, "ds": "septiemes"},
         {"n": 6, "id": "horloge", "nom": "Clock", "genre": "choix", "choix": ["INT", "EXT"], "defaut": 0, "ds": "horloge"},

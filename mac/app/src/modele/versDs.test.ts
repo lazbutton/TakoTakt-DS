@@ -152,6 +152,18 @@ describe('les pas, à la mesure de la DS', () => {
     expect(pertes(faire(p, regler(4, 'fut_jeu.longueur', 7, 2)), 4)).toEqual(['longueur']);
   });
 
+  it('le phrygien dominant, qu’elle n’a pas, lui arrive en mineur harmonique d’une quarte plus haut : les mêmes notes', () => {
+    const { tranche } = auMorceau('morceau.tonique');
+    const enModeDe = (tonique: number, mode: number): readonly unknown[] => {
+      const p = faire(neuf, regler(tranche, 'morceau.tonique', tonique), regler(tranche, 'morceau.mode', mode));
+      const d = demande(p);
+      return [d.tonique, d.mode];
+    };
+    // B phrygien dominant est E mineur harmonique ; A, D. Les sept siennes ne bougent pas.
+    expect([enModeDe(11, 7), enModeDe(9, 7)]).toEqual([[4, 6], [2, 6]]); // prettier-ignore
+    for (let mode = 0; mode < 7; mode++) expect(enModeDe(3, mode)).toEqual([3, mode]);
+  });
+
   it('le morceau neuf n’a rien d’une base, et ses réglages sont ceux de la DS', () => {
     const d = demande(faire(neuf, regler(auMorceau('morceau.tempo').tranche, 'morceau.tempo', 132)));
     expect([d.base, d.tempo, d.nom, (d.accords as readonly Lu[])[0]]).toEqual([undefined, 132, 'Moon', { fond: 0, qualite: 0, renv: 0, voicing: 0, octave: 3, duree: 4 }]); // prettier-ignore

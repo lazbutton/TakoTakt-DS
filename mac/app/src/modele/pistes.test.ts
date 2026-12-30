@@ -2,7 +2,7 @@
 // que chacune de ces opérations envoie au moteur, et ce qui la défait. Le nombre de pistes vient du contrat.
 import { describe, expect, it } from 'vitest';
 
-import { reglage, TRANCHE_MORCEAU, TRANCHES, type IdReglage } from '../gen/registre';
+import { borner, reglage, TRANCHE_MORCEAU, TRANCHES, type IdReglage } from '../gen/registre';
 import { geler, importe, lireVecteur, projetPlein } from './essais/exemples';
 import { FauxMoteur, type Variante } from './essais/faux_moteur';
 import { Hasard, operationAuHasard, pisteAuHasard } from './essais/hasard';
@@ -65,12 +65,18 @@ function rempli(p: Projet): Projet {
     q = faire(q, { op: 'ajouter_piste', sorte });
   }
 }
-/** Une scène ne dit rien d'une piste qui n'est pas là : l'app ne l'écrit jamais, et retirer la piste l'effacerait. */
-const dUneAbsente = (p: Projet, o: Operation): boolean =>
-  o.op === 'regler' &&
-  TRANCHES_DE_PISTE.some(
-    (t) => !p.places.includes(t) && [reglageDeScene(t), variationDeScene(t)].includes(o.adresse.id),
-  );
+/** Ce qui parle d'une piste qui n'est pas là, une scène, un suiveur ou une Pompe qui l'écoute : la piste venue puis
+ * retirée l'effacerait. */
+function dUneAbsente(p: Projet, o: Operation): boolean {
+  const absente = (t: number): boolean => !p.places.includes(t);
+  const ecoute = (id: 'suiveur.source' | 'pompe.source', v: unknown): boolean =>
+    typeof v === 'number' && absente(trancheEcoutee(borner(reglage(id), v)));
+  if (o.op === 'poser_effet') return ecoute('pompe.source', o.effet?.reglages['pompe.source']);
+  if (o.op !== 'regler') return false;
+  const { id } = o.adresse;
+  if (id === 'suiveur.source' || id === 'pompe.source') return ecoute(id, o.valeur);
+  return TRANCHES_DE_PISTE.some((t) => absente(t) && [reglageDeScene(t), variationDeScene(t)].includes(id));
+}
 
 /** Un projet où il reste une place, et dont chaque piste a de tout : des sons, des effets, des fils, des pas. Leurs noms
  * et leurs teintes diffèrent encore. */

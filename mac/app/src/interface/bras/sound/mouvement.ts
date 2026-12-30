@@ -1,10 +1,10 @@
 // Ce qui bouge tout seul, tel que l'iPhone debout le montre : un LFO et ce qu'il emmène, l'enveloppe MOD et ce qu'elle
 // mène. Les lois sont celles de l'établi (etabli/sections/sound/etapes/motion/) : un lien réunit les fils d'une même
 // source vers un même but. Ici, un lien se dose et se dirige ; il ne s'ôte pas : à zéro, il se tait.
-import { reglageNomme, type IdReglage } from '../../../gen/registre';
+import { reglage, reglageNomme, type IdReglage } from '../../../gen/registre';
 import { dessinDe as traceDe, lireCible, type Fil, type Operation, type Projet } from '../../../modele';
-import { FORME, ordreDesFormes, quantiteDePose } from '../../ecrans/modulation/lois';
-import { caler, DIVISIONS, rangDeLaVitesse, tempsDe } from '../../etabli/sections/sound/etapes/motion/lfo';
+import { ALLURES, allureDe, FORME, hertzLibres, ordreDesFormes, quantiteDePose } from '../../ecrans/modulation/lois';
+import { allerA, DIVISIONS, rangDeLaVitesse, tempsDe } from '../../etabli/sections/sound/etapes/motion/lfo';
 import {
   BUTS,
   changerDeBut,
@@ -23,7 +23,17 @@ import {
 } from '../../etabli/sections/sound/etapes/motion/liens';
 import { pageDuLfo } from '../../etabli/sections/sound/etapes/motion/pages';
 import { SOUND as T } from '../../textes/bras-sound';
-import { ensemble, marionnette, montrer, regler, remettre, surLaMolette, type Dessin, type Montre } from './montre';
+import {
+  dire,
+  ensemble,
+  marionnette,
+  montrer,
+  regler,
+  remettre,
+  surLaMolette,
+  type Dessin,
+  type Montre,
+} from './montre';
 
 type Source = Lfo | 'env_mod';
 const lienDeLa = (p: Projet, tranche: number, source: Source): Lien | null => lienDe(liensDe(p, tranche), source);
@@ -193,10 +203,13 @@ function forme(p: Projet, tranche: number, lfo: Lfo, dessin: Dessin): Montre {
     },
   };
 }
-/** Calée sur le morceau, des divisions ; libre, des hertz. */
+/** Calée sur le morceau, des divisions ; libre, des hertz : ceux qu'on entend, seize fois plus quand il est rapide. */
 function vitesse(p: Projet, tranche: number, lfo: Lfo, dessin: Dessin): Montre {
   const t = tempsDe(p, tranche, lfo);
-  if (!t.synchro) return montrer(p, { tranche, rang: 0, id: `${lfo}.vitesse` }, { nom: T.vitesse, dessin });
+  if (!t.synchro) {
+    const m = montrer(p, { tranche, rang: 0, id: `${lfo}.vitesse` }, { nom: T.vitesse, dessin });
+    return t.rapide ? { ...m, dit: dire(reglage(`${lfo}.vitesse`), hertzLibres(t)) } : m;
+  }
   const adresse = { tranche, rang: 0, id: `${lfo}.division` } as const;
   const place = rangDeLaVitesse(t);
   return {
@@ -208,22 +221,25 @@ function vitesse(p: Projet, tranche: number, lfo: Lfo, dessin: Dessin): Montre {
       vers_ === depart?.place ? remettre(p, depart.projet, [adresse]) : vers_ === place ? null : regler(adresse, vers_),
   };
 }
-/** Se caler, ou se libérer à la même vitesse. */
+/** Libre, calé, ou libre et rapide. Se caler ou se libérer garde la vitesse ; « Fast » la fait seize fois plus vite. */
 function synchro(p: Projet, tranche: number, lfo: Lfo, dessin: Dessin): Montre {
   const m = montrer(p, { tranche, rang: 0, id: `${lfo}.synchro` }, { dessin });
-  const trois = (['synchro', 'division', 'vitesse'] as const).map((n) => ({
+  const ici = allureDe(tempsDe(p, tranche, lfo));
+  const quatre = (['synchro', 'division', 'vitesse', 'rapide'] as const).map((n) => ({
     tranche,
     rang: 0,
     id: `${lfo}.${n}` as const,
   }));
   return {
     ...m,
-    ecrire: (place, depart) =>
-      place === depart?.place
-        ? remettre(p, depart.projet, trois)
-        : place === m.place
-          ? null
-          : ensemble(caler(p, tranche, lfo)),
+    choix: ALLURES.length,
+    place: ALLURES.indexOf(ici),
+    dit: ici === 'rapide' ? T.rapide : m.dit,
+    ecrire(place, depart) {
+      if (place === depart?.place) return remettre(p, depart.projet, quatre);
+      const vers = ALLURES[place];
+      return vers === undefined ? null : ensemble(allerA(p, tranche, lfo, vers, depart?.projet));
+    },
   };
 }
 

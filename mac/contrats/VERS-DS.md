@@ -85,6 +85,7 @@ Un son du Lab se nomme d'après le morceau, son rôle et l'empreinte de ses octe
 
 - **Le morceau** dont le nom est pris en prend un libre, comme sur la DS : `moon_2`.
 - **Un son** déjà là sous le même nom, et que la DS jouerait pareil (`fson_empreinte`, `source/coeur/fichier_son.h`), sert tel quel. S'il joue autre chose, il reste ; celui qu'on porte prend un nom libre, et le morceau le nomme ainsi (`colis_renommer`). Libre : ni sur la carte, ni donné par le morceau à un autre son (`colis_nomme`), même à un son qu'on n'a pas ; sinon ses pistes joueraient l'un pour l'autre.
+- **Le phrygien dominant** (`morceau.mode` 7) n'est pas à la DS : elle reçoit le mineur harmonique d'une quarte plus haut, les mêmes sept notes (`tonaliteDs`, `modele/versDs.ts`). B phrygien dominant s'y lit E mineur harmonique, et en revient ainsi ; aucune note écrite ne bouge.
 - **Deux sons du même nom dans un morceau** (l'un vient de la DS, l'autre de la sonothèque) : l'app les sépare avant (`nomsDesSamples`, `modele/versDs.ts`), sans égard aux majuscules, qu'une carte ne distingue pas.
 
 Les sons d'abord, le morceau en dernier, chacun écrit à côté puis nommé d'un coup : la DS ne voit jamais un morceau sans ses sons.

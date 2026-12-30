@@ -20,6 +20,11 @@ for (const f of readdirSync(vers)) if (f.endsWith('.js')) rmSync(join(vers, f));
 
 /** Ce que l'app sait et que le Pupitre ne sait pas : par dessin, ce qu'on cherche et ce qu'on met à la place, partout. */
 const RETOUCHES = {
+  // Le phrygien dominant (S700) : le huitième choix de « morceau.mode ».
+  metronome: [
+    ["'HARM. MIN.'], app:", "'HARM. MIN.', 'PHRYG. DOM.'], app:"],
+    ['[0, 2, 3, 5, 7, 8, 11]];', '[0, 2, 3, 5, 7, 8, 11], [0, 1, 4, 5, 7, 8, 10]];'],
+  ],
   // Le départ d'une scène à 8 mesures (S630) : le quatrième choix de « morceau.depart ».
   roue: [
     ["choix: ['BAR', '4 BARS', 'END']", "choix: ['BAR', '4 BARS', 'END', '8 BARS']"],

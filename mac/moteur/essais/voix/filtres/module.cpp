@@ -244,6 +244,7 @@ ESSAI(filtres_tout_regler_n_importe_comment) {
             p.regler(nom + ".velocite", 100 * h.unite());
             p.regler(nom + ".saturation", h.unite() < 0.5 ? 0 : 100 * h.unite());
             p.regler(nom + ".voyelle", 100 * h.unite());
+            p.regler(nom + ".bouche", 100 * h.unite());
             p.regler(nom + ".melange", 100 * h.unite());
             p.regler(nom + ".actif", h.unite() < 0.85 ? 1 : 0);
         }

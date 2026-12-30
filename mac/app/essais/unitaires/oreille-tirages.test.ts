@@ -57,7 +57,7 @@ function morceauAuHasard(t: Tirage): Projet {
   return faire(
     projetNeuf('hasard'),
     auxAccords('morceau.tonique', t.entre(0, 11)),
-    auxAccords('morceau.mode', t.entre(0, 6)),
+    auxAccords('morceau.mode', t.entre(0, 7)),
     auxAccords('morceau.nb_accords', t.entre(1, 6)),
     auxAccords('morceau.septiemes', t.entre(0, 1)),
     ...[0, 1, 2, 3, 4, 5].flatMap((r) => [

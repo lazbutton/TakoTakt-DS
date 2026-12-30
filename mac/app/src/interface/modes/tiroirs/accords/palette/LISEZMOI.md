@@ -56,4 +56,4 @@ L'accord passe par la piste des accords du projet, comme si on le jouait au clav
 
 ## Ce que les essais vérifient
 
-`essais/unitaires/grille-accords.test.ts` : l'harmonie écrite à la main, sept modes et douze toniques, à trois, quatre et cinq notes ; la boucle dit les mêmes noms et degrés ; le clavier montre toutes les notes. `essais/app/grille-accords.test.ts` : chaque geste et son annulation, quatre tailles de fenêtre, et, avec le vrai moteur, le spectre de la piste, note par note.
+`essais/unitaires/grille-accords.test.ts` : l'harmonie écrite à la main, huit modes et douze toniques, à trois, quatre et cinq notes ; la boucle dit les mêmes noms et degrés ; le clavier montre toutes les notes. `essais/app/grille-accords.test.ts` : chaque geste et son annulation, quatre tailles de fenêtre, et, avec le vrai moteur, le spectre de la piste, note par note.

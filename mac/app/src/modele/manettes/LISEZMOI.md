@@ -13,7 +13,7 @@ Les rôles (huit places, Compo et Live) sont dans `compo/`, avec leur `LISEZMOI.
 | `apc.ts`     | l'APC : quel message est quel bouton, ses lumières                                               |
 | `minilab.ts` | le MiniLab : pareil, et son écran                                                                |
 | `prises.ts`  | un fader qui se reprend au passage, une molette qui ne fait rien sauter                          |
-| `gamme.ts`   | les sept gammes, la note d'un pad, ramener une note                                              |
+| `gamme.ts`   | les huit gammes, la note d'un pad, ramener une note                                              |
 | `palette.ts` | les 128 teintes de l'APC, la plus proche d'une autre                                             |
 | `teintes.ts` | les teintes de l'app que prennent les pads                                                       |
 | `essais/`    | les profils des deux appareils ; les rôles s'essaient dans `compo/essais/`                       |

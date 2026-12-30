@@ -63,6 +63,12 @@ export function dire(r: Reglage, v: number): string {
   if (r.genre === 'choix') return motDuChoix(r.choix[Math.round(v)] ?? '');
   const { texte, unite } = ecrire(r, v);
   if (texte.includes('∞')) return SOUND.eteint;
+  // Une voyelle se lit seule quand on y est ; entre deux, on lit les deux.
+  if (r.ecriture === 'etapes') {
+    const place = versNorme(r, v) * (r.choix.length - 1);
+    const la = Math.round(place);
+    return Math.abs(place - la) < 0.15 ? net(r.choix[la] ?? '') : net(texte);
+  }
   if (r.ecriture === 'pano') return texte === '0' ? 'C' : texte.replace(' ', '');
   // Des décibels se lisent à l'unité.
   if (unite === 'dB') return net(texte.replace(/\.0$/, ''));

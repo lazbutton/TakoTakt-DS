@@ -154,7 +154,7 @@ describe('aucune note cachée', () => {
         p = appliquer(p, { op: 'poser_pas', tranche: t, rang: 0, pas }).projet;
       }
       p = regler(p, 255, 'morceau.tonique', des.entier(12));
-      p = regler(p, 255, 'morceau.mode', des.entier(7));
+      p = regler(p, 255, 'morceau.mode', des.entier(8));
       for (const bas of [null, 7 + des.entier(50)]) {
         expect(uniques(vues(p, t, bas)), `tour ${tour}, piste ${t}`).toEqual(jouent(p, t));
       }
@@ -466,7 +466,7 @@ describe('les idées', () => {
   /** Des morceaux de toute sorte : tonalité, mode, progression, longueur des motifs. */
   function tirer(des: Des): Projet {
     let p = regler(MORCEAU, 255, 'morceau.tonique', des.entier(12));
-    p = regler(p, 255, 'morceau.mode', des.entier(7));
+    p = regler(p, 255, 'morceau.mode', des.entier(8));
     const n = 1 + des.entier(4);
     p = regler(p, 255, 'morceau.nb_accords', n);
     for (let i = 0; i < n; i++) {
@@ -554,7 +554,7 @@ describe('les idées', () => {
   });
 
   it('les gammes sont toutes couvertes, et un accord sans note commune ne la bloque pas', () => {
-    expect(GAMMES.length).toBe(7);
+    expect(GAMMES).toHaveLength(reglage('morceau.mode').choix.length);
     let p = regler(MORCEAU, 255, 'morceau.nb_accords', 1);
     p = regler(p, 255, 'accord.fondamentale', 0); // C5 dans B majeur : ni C ni G n'y sont
     p = regler(p, 255, 'accord.qualite', 20);

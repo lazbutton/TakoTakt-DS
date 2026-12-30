@@ -22,6 +22,7 @@ export * from './macros';
 export * from './huit';
 export * from './departs';
 export * from './futs';
+export { ouvertureDe, type Ouverture } from './filtres';
 export { intensitePrevue, monterDe } from './varier.niveau';
 // Sous son nom : « varier » et « lireLigne » y disent autre chose qu'ici.
 export * as oreille from './oreille';

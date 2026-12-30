@@ -129,15 +129,13 @@ function duCorps(p: Projet, tranche: number): readonly Case[] {
     ]),
   ];
 }
-/** Un filtre, sa part de son filtré, sa voyelle s'il en dit une ; sur le second, l'un après l'autre ou de front. */
+/** Un filtre, sa part de son filtré ; sur le second, l'un après l'autre ou de front. */
 function duFiltre(p: Projet, tranche: number, n: 1 | 2): readonly Case[] {
-  const voyelle = reglage(`filtre${n}.type`).choix[vaut(p, tranche, `filtre${n}.type`)] === 'Formant';
   const eteint = vaut(p, tranche, `filtre${n}.actif`) === 0;
   return [
     ...casesDuFiltre(p, tranche, n),
     ...enPlus(p, tranche, `filtre${n}.coupure`, [
       [`filtre${n}.melange`, undefined, eteint],
-      [`filtre${n}.voyelle`, undefined, eteint || !voyelle],
       ...(n === 2 ? ([['filtres.routage', undefined, eteint]] as const) : []),
     ]),
   ];

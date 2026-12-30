@@ -1,5 +1,5 @@
 // Les lois des accords, portées de la maquette : la tension d'un accord, celui qui irait mieux. Elle avait sept accords
-// d'un ton mineur ; ici, n'importe quel accord du registre, dans n'importe laquelle des sept gammes, vu de sa tonique.
+// d'un ton mineur ; ici, n'importe quel accord du registre, dans n'importe laquelle des huit gammes, vu de sa tonique.
 // En mineur, sur les siens, elles rendent ce qu'elle rend.
 import { INTERVALLES, mod, type Gamme } from './gamme';
 

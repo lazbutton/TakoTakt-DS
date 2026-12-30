@@ -54,9 +54,10 @@ Signal rendre(double frequence, int type, const Signal& entree, bool balaye) {
     if (!balaye) {
         p.regler("filtre1.coupure", 20000);
         p.regler("filtre1.voyelle", 100);
-    } else if (type == f::FORMANT) {
-        // Le formant n'a pas de coupure : c'est sa voyelle qu'on balaie, d'un bout à l'autre.
-        p.mener("filtre1.voyelle", [](double t) { return 100 * std::log(coupure_a(t) / 20) / std::log(1000.0); });
+        p.regler("filtre1.bouche", 100);
+    } else if (f::a_formants(type)) {
+        // Un formant n'a pas de coupure : c'est sa voyelle qu'on balaie, d'un bout à l'autre.
+        p.mener(type == f::AOU ? "filtre1.bouche" : "filtre1.voyelle", [](double t) { return 100 * std::log(coupure_a(t) / 20) / std::log(1000.0); });
     } else {
         p.mener("filtre1.coupure", coupure_a);
     }
@@ -85,8 +86,8 @@ Balayage mesurer(int type, const Signal& entree, double haute) {
     return b;
 }
 
-const int TYPES[] = {f::BAS12, f::BAS24, f::HAUT, f::BANDE, f::COUPE, f::PEIGNE, f::FORMANT, f::DS_BAS, f::DS_HAUT};
-const char* const NOMS[] = {"Bas 12", "Bas 24", "Haut", "Bande", "Coupe", "Peigne", "Formant", "DS bas", "DS bande", "DS haut"};
+const int TYPES[] = {f::BAS12, f::BAS24, f::HAUT, f::BANDE, f::COUPE, f::PEIGNE, f::FORMANT, f::DS_BAS, f::DS_HAUT, f::AOU};
+const char* const NOMS[] = {"Bas 12", "Bas 24", "Haut", "Bande", "Coupe", "Peigne", "Formant", "DS bas", "DS bande", "DS haut", "AOU"};
 
 Signal son_d_essai(double haute) {
     // Une scie grave et un sinus : de quoi entendre un clic dans le grave comme dans l'aigu.

@@ -1,5 +1,5 @@
 // TakoTakt Atelier : les filtres d'une voix. Deux filtres, en série ou en parallèle (filtres.routage),
-// chacun d'un type au choix : Bas 12, Bas 24, Haut, Bande, Coupe, Peigne, Formant, et les trois sorties
+// chacun d'un type au choix : Bas 12, Bas 24, Haut, Bande, Coupe, Peigne, Formant, AOU, et les trois sorties
 // du filtre de la DS. Le mode d'emploi, les lois et les mesures : LISEZMOI.md.
 //
 // Le calcul se fait en deux temps. Une fois par trame, et seulement si un réglage a bougé : les
@@ -71,6 +71,7 @@ public:
         p_velocite_ = ports::piste(un ? reg::id::filtre1_velocite : reg::id::filtre2_velocite);
         p_saturation_ = ports::piste(un ? reg::id::filtre1_saturation : reg::id::filtre2_saturation);
         p_voyelle_ = ports::piste(un ? reg::id::filtre1_voyelle : reg::id::filtre2_voyelle);
+        p_bouche_ = ports::piste(un ? reg::id::filtre1_bouche : reg::id::filtre2_bouche);
         p_melange_ = ports::piste(un ? reg::id::filtre1_melange : reg::id::filtre2_melange);
         const reg::Reglage* coupure = reg::trouver(un ? reg::id::filtre1_coupure : reg::id::filtre2_coupure);
         course_min_ = coupure->min;
@@ -160,7 +161,7 @@ public:
         const double* suivi = lot.r[p_suivi_];
         const double* velocite = lot.r[p_velocite_];
         const double* saturation = lot.r[p_saturation_];
-        const double* voyelle = lot.r[p_voyelle_];
+        const double* voyelle = lot.r[type_ == AOU ? p_bouche_ : p_voyelle_];
         const double* enveloppe = lot.bus[reg::source::env_filtre];
         const bool ds = est_ds(type_);
         const double fmax = ds ? DS_COUPURE_MAX : coupure_max(haute_);
@@ -179,7 +180,7 @@ public:
             Cle cle;
             cle.r = 0.01 * reso[i];
             cle.s = 0.01 * saturation[i];
-            if (type_ == FORMANT) {
+            if (a_formants(type_)) {
                 cle.f = decale_;
                 cle.v = voyelle[i];
             } else if (ds) {
@@ -342,11 +343,12 @@ private:
                 c[4] = peigne_continu(c[0]);
                 break;
             }
-            case FORMANT: {
+            case FORMANT:
+            case AOU: {
                 const double finesse = formant_finesse(cle.r);
                 const double gain = formant_gain(finesse) * rendu_ / finesse;
                 for (int i = 0; i < FORMANTS; i++) {
-                    const Formant f = formant(cle.v, i);
+                    const Formant f = type_ == AOU ? formant_de_la_bouche(cle.v, i) : formant(cle.v, i);
                     const double hz = std::clamp(f.hz * cle.f, 2 * COUPURE_MIN, coupure_max(haute_));
                     const Section s = accorder(Sortie::bande, std::numbers::pi * hz / haute_, 1 / finesse);
                     c[4 * i] = s.g;
@@ -483,7 +485,8 @@ private:
                 });
                 break;
             }
-            case FORMANT: {
+            case FORMANT:
+            case AOU: {
                 EtatVariable* e = formants_[cote];
                 double avant = v_[cote], queue = queue_[cote];
                 balayer<13>(cibles_, n, facteur, inv, [&](int j, const double* c) noexcept [[clang::nonblocking]] {
@@ -506,7 +509,7 @@ private:
         }
     }
 
-    int p_actif_, p_type_, p_coupure_, p_reso_, p_env_, p_suivi_, p_velocite_, p_saturation_, p_voyelle_, p_melange_;
+    int p_actif_, p_type_, p_coupure_, p_reso_, p_env_, p_suivi_, p_velocite_, p_saturation_, p_voyelle_, p_bouche_, p_melange_;
     double course_min_ = 20, course_max_ = 20000;      // la course de sa coupure dans le registre
     bool par_voix_ = false;                             // le filtre 1 : il garde de quoi filtrer des voix entières
     std::unique_ptr<EtatsVoix> voix_;

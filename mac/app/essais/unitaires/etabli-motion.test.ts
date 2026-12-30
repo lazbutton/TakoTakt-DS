@@ -39,7 +39,7 @@ import {
   Suite,
   tempsDe,
 } from '../../src/interface/etabli/sections/sound/etapes/motion/lfo';
-import { pageDuLfo, pageDuLien } from '../../src/interface/etabli/sections/sound/etapes/motion/pages';
+import { Mouvement, pageDuLfo, pageDuLien } from '../../src/interface/etabli/sections/sound/etapes/motion/pages';
 import { ECRANS } from '../../src/interface/pupitre/ecrans/tous.js';
 import type { Direct } from '../../src/interface/pupitre/pages';
 import { MOTION as T } from '../../src/interface/textes/etabli-motion';
@@ -208,6 +208,16 @@ describe('un LFO', () => {
     p = regle('lfo1.division', 10, p);
     expect(motDeLaVitesse(tempsDe(p, BASSE, 'lfo1'))).toEqual({ division: '1/4 T' });
     expect([5, 6]).toContain(rangDeLaVitesse(tempsDe(p, BASSE, 'lfo1')));
+  });
+
+  it('d’une seule passe, il s’arrête au bout de son tour ; sinon il file entre deux nouvelles du moteur', () => {
+    const suivi = (depart: number): readonly (number | null)[] => {
+      const p = faire(NU, { op: 'regler', adresse: { tranche: BASSE, rang: 0, id: 'lfo1.depart' }, valeur: depart });
+      const m = new Mouvement(() => ({ phases: [0.9999, null, null, null], valeurs: [1, 0, 0, 0], suiveur: 0 }));
+      return [0, 0.05, 0.1].map((n) => m.tours(p, BASSE, 0, n));
+    };
+    expect(suivi(3)).toEqual([0.9999, 0.9999, 0.9999]);
+    expect(suivi(1)[2]).toBeGreaterThan(1);
   });
 
   it('sa forme fait le tour des sept ; celle qu’on dessine à la main ne vient que si le son en a une', () => {

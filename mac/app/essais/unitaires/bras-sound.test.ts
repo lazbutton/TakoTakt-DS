@@ -307,6 +307,120 @@ describe('un fichier à soi (S712)', () => {
   });
 });
 
+const TYPES = reglage('filtre1.type').choix;
+const [LP24, FORMANT, AOU] = [TYPES.indexOf('LP 24'), TYPES.indexOf('Formant'), TYPES.indexOf('AOU')];
+/** Des réglages d'un filtre de la basse. */
+const regler = (n: 1 | 2, v: { readonly type?: number; readonly bouche?: number }): readonly Operation[] =>
+  Object.entries(v).map(([nom, valeur]) => ({
+    op: 'regler',
+    adresse: { tranche: BASSE, rang: 0, id: `filtre${n}.${nom}` as IdReglage },
+    valeur,
+  }));
+
+describe('un filtre qui parle', () => {
+  const l = lieu({ groupe: 'filtre' });
+  const vaut = (p: Projet, id: IdReglage): number => valeurDe(p, { tranche: BASSE, rang: 0, id });
+  const cibles = (p: Projet): readonly (string | undefined)[] => (p.pistes[BASSE]?.son.fils ?? []).map((f) => f?.cible);
+  const parle = (p: Projet, type: number): Projet => faire(p, trouver(p, l, 'filtre1.type').ecrire(type + 1));
+
+  it('AOU : MOUTH prend la place de CUTOFF, de OU à A, et l’iris s’ouvre avec elle', () => {
+    let p = parle(DEPART, AOU);
+    expect(casesDe(p, l).map((c) => c?.nom)[1]).toBe('Mouth');
+    expect(trouver(p, l, 'filtre1.type').dit).toBe('AOU');
+    for (const [place, dit] of [
+      [0, 'U'],
+      [0.25, 'U-O'],
+      [0.5, 'O'],
+      [1, 'A'],
+    ] as const) {
+      p = faire(p, trouver(p, l, 'filtre1.bouche').ecrire(place));
+      const m = trouver(p, l, 'filtre1.bouche');
+      expect([m.dit, m.dessin.ecrits?.(p)[0], m.dessin.page.etat(p, D).v[0]]).toEqual([dit, dit, 100 * place]);
+    }
+    expect(dessinDuHaut(p, l, null).page.ecran).toBe('iris');
+    expect(mene(p, l, null)?.adresse.id).toBe('filtre1.bouche');
+    // Le dessin dit le même mot que la case.
+    const mots = (q: Projet): unknown => dessinDuHaut(q, l, null).page.etat(q, D)['noms'];
+    expect([mots(p), mots(parle(p, FORMANT)), mots(parle(p, LP24))]).toEqual([['MOUTH'], ['VOWEL'], ['CUTOFF']]);
+  });
+  it('ce qui menait la coupure mène la bouche, et y revient avec le type', () => {
+    // Deux fils de plus, aux deux premières places libres : un LFO, une molette.
+    const libres = cibles(DEPART).flatMap((c, i) => (c === undefined ? [i] : []));
+    const avec = (['lfo2', 'macro1'] as const).reduce(
+      (q, source, i) =>
+        faire(q, {
+          op: 'poser_fil',
+          tranche: BASSE,
+          rang: la(libres[i]),
+          fil: { source, cible: 'filtre1.coupure', reglages: { 'fil.quantite': 30 } },
+        }),
+      DEPART,
+    );
+    const avant = parle(avec, LP24);
+    const menaient = cibles(avant).flatMap((c, i) => (c === 'filtre1.coupure' ? [i] : []));
+    expect(menaient.length).toBeGreaterThan(1);
+    const p = parle(avant, AOU);
+    for (const i of menaient) expect(cibles(p)[i]).toBe('filtre1.bouche');
+    expect(cibles(p)).not.toContain('filtre1.coupure');
+    expect(cibles(parle(p, LP24))).toEqual(cibles(avant));
+    // Le même geste passe par AOU et rend tout, au fil près.
+    const depart = trouver(avant, l, 'filtre1.type');
+    const passe = faire(avant, depart.ecrire(AOU + 1, depart));
+    expect(faire(passe, trouver(passe, l, 'filtre1.type').ecrire(depart.place, depart)).pistes[BASSE]?.son).toEqual(
+      avant.pistes[BASSE]?.son,
+    );
+  });
+  it('éteint, il garde son type et ce qui le mène', () => {
+    const p = parle(DEPART, AOU);
+    const eteint = faire(p, trouver(p, l, 'filtre1.type').ecrire(0));
+    expect([vaut(eteint, 'filtre1.actif'), vaut(eteint, 'filtre1.type')]).toEqual([0, AOU]);
+    expect(cibles(eteint)).toEqual(cibles(p));
+  });
+});
+
+describe('SYNC, RATE et START d’un LFO', () => {
+  const l = lieu({ groupe: 'lfo', page: 1 });
+  const vaut = (p: Projet, nom: string): number =>
+    valeurDe(p, { tranche: BASSE, rang: 0, id: `lfo2.${nom}` as IdReglage });
+  const sync = (p: Projet): Montre => trouver(p, l, 'lfo2.synchro');
+  const rate = (p: Projet): Montre => trouver(p, l, vaut(p, 'synchro') === 1 ? 'lfo2.division' : 'lfo2.vitesse');
+  const libre = faire(DEPART, {
+    op: 'ensemble',
+    nom: 'essai',
+    operations: [
+      { op: 'regler', adresse: { tranche: BASSE, rang: 0, id: 'lfo2.synchro' }, valeur: 0 },
+      { op: 'regler', adresse: { tranche: BASSE, rang: 0, id: 'lfo2.vitesse' }, valeur: 2.8125 },
+    ],
+  });
+
+  it('Fast : seize fois plus vite, RATE dit les hertz qu’on entend', () => {
+    const p = faire(libre, sync(libre).ecrire(2));
+    expect([sync(p).dit, sync(p).place, vaut(p, 'rapide'), vaut(p, 'vitesse')]).toEqual(['Fast', 2, 1, 2.8125]);
+    expect([rate(libre).dit, rate(p).dit]).toEqual(['2.8', '45']);
+    const fond = faire(p, rate(p).ecrire(1));
+    expect(rate(fond).dit).toBe('320');
+    expect(sync(faire(p, sync(p).ecrire(0))).dit).toBe('Off');
+  });
+  it('les trois places se suivent sans rien perdre, et un geste qui revient rend tout', () => {
+    const depart = sync(libre);
+    let p = libre;
+    for (const place of [1, 2, 1, 0]) p = faire(p, sync(p).ecrire(place, depart));
+    expect(p.pistes[BASSE]?.son).toEqual(libre.pistes[BASSE]?.son);
+    // Par le tempo : de la division la plus proche, et de là, seize fois plus vite.
+    const cale = faire(libre, sync(libre).ecrire(1));
+    expect([vaut(cale, 'synchro'), vaut(cale, 'rapide')]).toEqual([1, 0]);
+    const vite = faire(cale, sync(cale).ecrire(2));
+    expect([vaut(vite, 'synchro'), vaut(vite, 'rapide')]).toEqual([0, 1]);
+    expect(vaut(vite, 'vitesse')).toBeGreaterThan(1.9);
+    expect(vaut(vite, 'vitesse')).toBeLessThan(4.1);
+  });
+  it('START sait ne passer qu’une fois', () => {
+    const start = trouver(libre, l, 'lfo2.depart');
+    expect(start.choix).toBe(4);
+    expect(trouver(faire(libre, start.ecrire(3)), l, 'lfo2.depart').dit).toBe('Once');
+  });
+});
+
 describe('ce que SOUND montre', () => {
   it('tient sur huit cases, et ne redit jamais un nom dans un groupe', () => {
     for (const tranche of [BASSE, KIT])
@@ -338,13 +452,24 @@ describe('ce que SOUND montre', () => {
         valeur: DEPART.pistes[BASSE]?.son.reglages[`lfo${n}.synchro`] === 1 ? 0 : 1,
       })),
     });
+    // Un Formant montre sa voyelle, un AOU sa bouche, à la place de la coupure qu'ils ne lisent pas.
+    const parlent = faire(DEPART, {
+      op: 'ensemble',
+      nom: 'essai',
+      operations: ([1, 2] as const).flatMap((n) => regler(n, { type: FORMANT })),
+    });
+    const bouches = faire(DEPART, {
+      op: 'ensemble',
+      nom: 'essai',
+      operations: ([1, 2] as const).flatMap((n) => regler(n, { type: AOU })),
+    });
     const montres = new Set(
-      [DEPART, tables, cale, A_SOI].flatMap((p) =>
+      [DEPART, tables, cale, A_SOI, parlent, bouches].flatMap((p) =>
         lieuxDe(p, BASSE).flatMap((l) => casesDe(p, l).map((c) => c?.adresse.id ?? '')),
       ),
     );
-    // Ce qu'un autre réglage allume du même geste.
-    const ALLUMES = /^(osc|filtre)\d\.actif$/;
+    // Ce qu'un autre réglage allume du même geste ; « Fast » est la troisième place de SYNC.
+    const ALLUMES = /^(osc|filtre)\d\.actif$|^lfo\d\.rapide$/;
     for (const r of REGLAGES.filter((x) => x.portee === 'son' && !x.retire)) {
       const laisse = LAISSES.some(([motif]) => motif.test(r.id));
       expect(montres.has(r.id) || ALLUMES.test(r.id) || laisse, r.id).toBe(true);

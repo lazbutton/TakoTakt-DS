@@ -65,6 +65,7 @@ function ondeDuSon(s: FichierSon): number[] {
     coupure: lire(`filtre${n}.coupure`),
     reso: lire(`filtre${n}.reso`),
     voyelle: lire(`filtre${n}.voyelle`),
+    bouche: lire(`filtre${n}.bouche`),
     melange: lire(`filtre${n}.melange`),
   });
   const passe = filtrer(melanger(voix).somme, [filtre(1), filtre(2)], lire('filtres.routage') >= 0.5, s.note);

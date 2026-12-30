@@ -1,5 +1,6 @@
-// La gamme du morceau, pour les pads en vue Notes et pour ramener une note. Les intervalles sont ceux de GAMMES, dans
-// source/coeur/accords.c, dans l'ordre de morceau.mode (un essai compare).
+// La gamme du morceau, pour les pads en vue Notes et pour ramener une note. Les intervalles des sept premières sont ceux
+// de GAMMES, dans source/coeur/accords.c, dans l'ordre de morceau.mode (un essai compare) ; la huitième, le phrygien
+// dominant, n'est pas à la console.
 import { reglage } from '../../gen/registre';
 import { valeurParmi, type Projet } from '../projet';
 
@@ -11,6 +12,7 @@ export const GAMMES: readonly (readonly number[])[] = [
   [0, 2, 4, 6, 7, 9, 11],
   [0, 2, 4, 5, 7, 9, 10],
   [0, 2, 3, 5, 7, 8, 11],
+  [0, 1, 4, 5, 7, 8, 10],
 ];
 
 export interface Tonalite {

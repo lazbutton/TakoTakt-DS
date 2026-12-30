@@ -18,6 +18,8 @@ import {
   tempsDe,
 } from './lfo';
 
+/** START, sa dernière place : une seule passe par note. */
+const UNE_FOIS = 3;
 const lfoDe = (k: number): (typeof LFOS)[number] => LFOS[k] ?? 'lfo1';
 /** Le bateau n'a que huit buts ; un autre prend la place de CUTOFF le temps de s'écrire. */
 const BUTS_DU_BATEAU = ECRANS['bateau']?.FICHE.molettes[3]?.choix ?? [];
@@ -30,7 +32,11 @@ export class Mouvement {
 
   /** Où en est ce LFO, en tours ; null : il ne tourne pas. « n » : la montre, en secondes. */
   tours(p: Projet, tranche: number, k: number, n: number): number | null {
-    return this.#suites[k]?.avancer(this.dites()?.phases[k] ?? null, hertz(tempsDe(p, tranche, lfoDe(k))), n) ?? null;
+    const t = tempsDe(p, tranche, lfoDe(k));
+    const dite = this.dites()?.phases[k] ?? null;
+    const tours = this.#suites[k]?.avancer(dite, hertz(t), n) ?? null;
+    // Une seule passe : au bout de son tour il s'arrête, il ne file pas vers le suivant.
+    return t.depart === UNE_FOIS && dite !== null && dite > 0.99 ? dite : tours;
   }
   /** Ce que vaut cette source en ce moment, de −1 à 1 ; null : le moteur n'en dit rien. */
   valeur(source: string): number | null {

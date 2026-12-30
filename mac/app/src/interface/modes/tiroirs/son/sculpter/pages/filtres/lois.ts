@@ -3,6 +3,7 @@
 // recopiées de pages/essentiel/Page.svelte, qui les garde dans son composant. Essayé dans
 // essais/unitaires/grille-sculpter-source.test.ts.
 import type { IdReglage } from '../../../../../../../gen/registre';
+import type { Ouverture } from '../../../../../../../modele';
 import { module_, reponse, type Filtre } from '../../../../../../ecrans/son/filtre';
 import type { Spectre } from '../../../../../../ecrans/son/ondes';
 import { SOURCE } from '../../../../../../textes/sculpter-source';
@@ -11,9 +12,9 @@ import type { Faces } from '../source/lois';
 
 const de = (module: string, courts: readonly string[]): IdReglage[] => courts.map((c) => `${module}.${c}` as IdReglage);
 
-/** La voyelle prend la place de la coupure pour un Formant, qui ne la lit pas. */
-export function facesFiltre(n: 1 | 2, formant: boolean): Faces {
-  const communs = ['type', formant ? 'voyelle' : 'coupure', 'reso', 'env', 'suivi', 'velocite'];
+/** « ouverture » : la voyelle d'un Formant et la bouche d'un AOU prennent la place de la coupure, qu'ils ne lisent pas. */
+export function facesFiltre(n: 1 | 2, ouverture: Ouverture): Faces {
+  const communs = ['type', ouverture, 'reso', 'env', 'suivi', 'velocite'];
   const filtre = `filtre${n}`;
   if (n === 1) {
     return {

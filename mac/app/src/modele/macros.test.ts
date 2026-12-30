@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { reglage } from '../gen/registre';
 import { importe, projetPlein } from './essais/exemples';
 import { FauxMoteur } from './essais/faux_moteur';
 import { Hasard, operationAuHasard } from './essais/hasard';
@@ -129,6 +130,21 @@ describe('la règle', () => {
       let p = avecRetours;
       for (let i = 0; i < 40; i++) p = faire(p, operationAuHasard(h, p));
       for (const { tranche } of lesPistes(p)) verifier(p, tranche, `graine ${graine}, tranche ${tranche}`);
+    }
+  });
+
+  it('la première mène ce qui ouvre le filtre : sa coupure, la voyelle d’un Formant, la bouche d’un AOU', () => {
+    const [FORMANT, AOU] = ['Formant', 'AOU'].map((nom) => reglage('filtre1.type').choix.indexOf(nom));
+    for (const [type, vers] of [
+      [0, 'coupure'],
+      [FORMANT, 'voyelle'],
+      [AOU, 'bouche'],
+    ] as const) {
+      // prettier-ignore
+      const p = faire(projetNeuf(''), { op: 'regler', adresse: { tranche: 0, rang: 0, id: 'filtre1.type' }, valeur: type ?? 0 }); // prettier-ignore
+      const premiere = laRegle(p, 0)[0];
+      expect([premiere?.nom, premiere?.fils.map((f) => f.cible)]).toEqual(['Cutoff', [`filtre1.${vers}`]]);
+      expect(ciblesUsuelles(p, 0)[0]).toBe(`filtre1.${vers}`);
     }
   });
 

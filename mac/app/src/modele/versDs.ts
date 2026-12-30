@@ -296,6 +296,12 @@ function motifDs(
 const estObjet = (v: Json | undefined): v is Reglages => typeof v === 'object' && v !== null && !Array.isArray(v);
 const texteDe = (v: Json | undefined): string => (typeof v === 'string' ? v : '');
 /** La piste vient-elle de la DS, là où elle est ? Sa tranche y est alors sa place. */
+/** La DS n'a pas le phrygien dominant : elle reçoit le mineur harmonique d'une quarte plus haut. Ce sont les mêmes notes,
+ * et ce qui est écrit ne bouge pas. */
+const [MINEUR_HARMONIQUE, PHRYGIEN_DOMINANT, QUARTE] = [6, 7, 5];
+const tonaliteDs = (tonique: number, mode: number): { readonly tonique: number; readonly mode: number } =>
+  mode === PHRYGIEN_DOMINANT ? { tonique: (tonique + QUARTE) % 12, mode: MINEUR_HARMONIQUE } : { tonique, mode };
+
 const deLaDs = (p: Projet, tranche: number): boolean =>
   p.origine !== null && tranche < BATTERIE && Array.isArray(p.pistes[tranche]?.ds.patch);
 /** Le nom d'un son du Lab que ce morceau nommait et que l'import n'a pas trouvé : la carte de la DS l'a peut-être. */
@@ -644,8 +650,7 @@ export function versDs(p: Projet, choix: ChoixDs = choixDOffice(p)): VersDs {
     nom: p.nom,
     tempo: Math.round(tempo),
     swing: Math.round(vu('morceau.swing')),
-    tonique: vu('morceau.tonique'),
-    mode: vu('morceau.mode'),
+    ...tonaliteDs(vu('morceau.tonique'), vu('morceau.mode')),
     septiemes: vu('morceau.septiemes'),
     horloge: vu('morceau.horloge'),
     envoi_horloge: vu('morceau.envoi_horloge'),

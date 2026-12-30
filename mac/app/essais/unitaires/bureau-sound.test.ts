@@ -19,7 +19,14 @@ import {
 import { filDe, JOUER, onduler, placeDeSound } from '../../src/interface/bureau/sound/place';
 import { auPas, enUne, notes, versCela, voir, type Motif, type Vue } from '../../src/interface/bureau/compo/loi';
 import { cibleDe, delier, doserLeLien, enPlace, enQuantite, filVers, menes, placeMenee, quantiteDe, relier, sourcesDe } from '../../src/interface/bureau/sound/liens'; // prettier-ignore
-import { courseDUnFut, hauteurDe, peindre, sien, type Peint } from '../../src/interface/bureau/sound/peindre';
+import {
+  courseDUnFut,
+  courseDUnLfo,
+  hauteurDe,
+  peindre,
+  sien,
+  type Peint,
+} from '../../src/interface/bureau/sound/peindre';
 import { courbeDe, placeDuHertz } from '../../src/interface/bureau/sound/courbe';
 import { passerEnCouches } from '../../src/interface/ecrans/batterie/fut';
 import { deplacer, neuf } from '../../src/interface/etabli/pieces/chaine/loi';
@@ -275,6 +282,12 @@ describe('pas à pas', () => {
     }
     expect(courseDUnFut('filtre1.coupure', r)).toBe(undefined);
     expect(courseDUnFut('fut_huit.accord', r)?.dit(0.75)).toBe('+12');
+  });
+  it('RATE d’un LFO rapide s’y lit en hertz qu’on entend ; les autres vitesses, telles quelles', () => {
+    const rapide = courseDUnLfo('lfo2.vitesse', { 'lfo2.rapide': 1 });
+    expect([rapide?.dit(1), rapide?.dit(0), rapide?.valeur(1), rapide?.part(20)]).toEqual(['320', '0.8', 20, 1]);
+    expect(courseDUnLfo('lfo2.vitesse', { 'lfo1.rapide': 1 })).toBeUndefined();
+    expect(courseDUnLfo('filtre1.coupure', { 'lfo2.rapide': 1 })).toBeUndefined();
   });
 
   it('un fût a les siens, nommés à lui ; la force se peint aussi', () => {

@@ -25,7 +25,7 @@ namespace mod = reg::code_module;
 
 enum Onde { CARRE = 1, SINUS = 3, BRUIT = 4 };
 enum Mode { MIX = 0 };
-enum TypeFiltre { BAS_12 = 0, BAS_24 = 1, HAUT = 2, FORMANT = 6, DS_BAS = 7, DS_HAUT = 9 };
+enum TypeFiltre { BAS_12 = 0, BAS_24 = 1, HAUT = 2, FORMANT = 6, DS_BAS = 7, DS_HAUT = 9, AOU = 10 };
 
 // Au-dessus, ajouter à une dose ne s'entend plus assez : la molette la retire, ou prend un autre chemin.
 constexpr double DEJA_HAUT = 60;
@@ -47,10 +47,10 @@ constexpr Osc OSC[3] = {{id::osc1_actif, id::osc1_onde, id::osc1_fin, id::osc1_u
                         {id::osc2_actif, id::osc2_onde, id::osc2_fin, id::osc2_unisson, id::osc2_ecart, id::osc2_stereo, id::melange_osc2},
                         {id::osc3_actif, id::osc3_onde, id::osc3_fin, id::osc3_unisson, id::osc3_ecart, id::osc3_stereo, id::melange_osc3}};
 struct Filtre {
-    std::uint16_t actif, type, coupure, reso, saturation, voyelle, melange;
+    std::uint16_t actif, type, coupure, reso, saturation, voyelle, bouche, melange;
 };
-constexpr Filtre FILTRES[2] = {{id::filtre1_actif, id::filtre1_type, id::filtre1_coupure, id::filtre1_reso, id::filtre1_saturation, id::filtre1_voyelle, id::filtre1_melange},
-                               {id::filtre2_actif, id::filtre2_type, id::filtre2_coupure, id::filtre2_reso, id::filtre2_saturation, id::filtre2_voyelle, id::filtre2_melange}};
+constexpr Filtre FILTRES[2] = {{id::filtre1_actif, id::filtre1_type, id::filtre1_coupure, id::filtre1_reso, id::filtre1_saturation, id::filtre1_voyelle, id::filtre1_bouche, id::filtre1_melange},
+                               {id::filtre2_actif, id::filtre2_type, id::filtre2_coupure, id::filtre2_reso, id::filtre2_saturation, id::filtre2_voyelle, id::filtre2_bouche, id::filtre2_melange}};
 struct Lfo {
     std::uint8_t source;
     std::uint16_t vitesse;
@@ -85,10 +85,12 @@ struct Vu {
     bool vise(std::uint16_t i) const {
         return std::any_of(s.fils.begin(), s.fils.end(), [&](const FilSon& f) { return f.source != src::aucune && f.cible == i; });
     }
-    // Le filtre qui a une coupure (le Formant n'en a pas) ; −1 : aucun ne joue.
+    // Une voyelle lui tient lieu de coupure (Formant, AOU).
+    bool parle(int f) const { return est(FILTRES[f].type, FORMANT) || est(FILTRES[f].type, AOU); }
+    // Le filtre qui a une coupure ; −1 : aucun ne joue.
     int coupe() const {
         for (int f = 0; f < 2; f++)
-            if (filtre[f] && !est(FILTRES[f].type, FORMANT)) return f;
+            if (filtre[f] && !parle(f)) return f;
         return -1;
     }
     int un_filtre() const { return coupe() >= 0 ? coupe() : filtre[0] ? 0 : filtre[1] ? 1 : -1; }
@@ -237,11 +239,11 @@ bool la_coupure(const Vu& v, Son& s, std::size_t k) {
     else Pose(s, k, AU_MILIEU).vers(FILTRES[f].coupure, 50);
     return true;
 }
-// Un Formant seul : sa voyelle est sa coupure.
+// Un Formant ou un AOU seul : sa voyelle est sa coupure.
 bool la_voyelle(const Vu& v, Son& s, std::size_t k) {
     const int f = v.un_filtre();
     if (f < 0 || v.coupe() >= 0) return false;
-    Pose(s, k, AU_MILIEU).vers(FILTRES[f].voyelle, 60);
+    Pose(s, k, AU_MILIEU).vers(v.est(FILTRES[f].type, AOU) ? FILTRES[f].bouche : FILTRES[f].voyelle, 60);
     return true;
 }
 // Aucun filtre : le premier s'allume, muet, et la molette le fait entendre en le fermant.
@@ -1009,7 +1011,7 @@ bool fait_ce_role(const Vu& v, const Ancienne& a, const FilSon& f, const std::st
     if (!de_macro(f) || q <= 0) return false;
     if (role == "Cutoff") {
         for (int k = 0; k < 2; k++)
-            if (f.cible == FILTRES[k].coupure) return repos == AU_MILIEU && v.filtre[k] && !v.est(FILTRES[k].type, FORMANT);
+            if (f.cible == FILTRES[k].coupure) return repos == AU_MILIEU && v.filtre[k] && !v.parle(k);
         return false;
     }
     if (role == "Reso") return (f.cible == id::filtre1_reso && v.filtre[0]) || (f.cible == id::filtre2_reso && v.filtre[1]);

@@ -6,7 +6,14 @@
   import { LFOS, type IdLfo } from '../../../../../../../modele';
   import { Bouton, BoutonNu, Menu, nouveauGeste, Segments } from '../../../../../../composants/grille';
   import { dessiner, pointsDe } from '../../../../../../ecrans/modulation/fils';
-  import { FORME, semer, type TempsLfo } from '../../../../../../ecrans/modulation/lois';
+  import {
+    ALLURES,
+    allureDe,
+    FORME,
+    hertzLibres,
+    semer,
+    type TempsLfo,
+  } from '../../../../../../ecrans/modulation/lois';
   import { teteDuLfo } from '../../../../../../ecrans/modulation/sources';
   import { atelier } from '../../../../../../etat/atelier.svelte';
   import { magasin } from '../../../../../../etat/magasin.svelte';
@@ -45,6 +52,7 @@
     synchro,
     division: lire('division'),
     vitesse: lire('vitesse'),
+    rapide: lire('rapide') >= 0.5,
     depart: lire('depart'),
     phase: lire('phase'),
     tempo: magasin.position?.tempo || atelier.valeur({ tranche: 255, rang: 0, id: 'morceau.tempo' }),
@@ -102,10 +110,25 @@
     };
   });
 
+  /** Libre, calé, ou libre et seize fois plus vite. */
+  const reglageAllure = $derived.by((): UnReglage => ({
+    id: id('synchro'),
+    choix: T.lfo.allures,
+    valeur: ALLURES.indexOf(allureDe(temps)),
+    changer: (v, geste) => {
+      const vers = ALLURES[v];
+      const operations = [
+        { op: 'regler', adresse: { tranche, rang: 0, id: id('synchro') }, valeur: vers === 'calee' ? 1 : 0 },
+        { op: 'regler', adresse: { tranche, rang: 0, id: id('rapide') }, valeur: vers === 'rapide' ? 1 : 0 },
+      ] as const;
+      atelier.faire({ op: 'ensemble', nom: 'regler', operations }, geste);
+    },
+  }));
+
   const reglages = $derived<UnReglage[]>([
     { id: id('forme'), changer: choisirForme },
     synchro ? { id: id('division'), nom: reglage(id('vitesse')).nom } : { id: id('vitesse') },
-    { id: id('synchro') },
+    reglageAllure,
     { id: id('depart') },
     { id: id('montee') },
     { id: id('phase') },
@@ -116,7 +139,7 @@
 
 <Rangee
   {nom}
-  note={noteDuLfo(forme, synchro, lire('vitesse'))}
+  note={noteDuLfo(forme, synchro, hertzLibres(temps))}
   {reglages}
   large={172}
   tete={84}

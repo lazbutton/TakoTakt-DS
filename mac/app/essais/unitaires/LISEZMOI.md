@@ -7,7 +7,7 @@ La nouvelle interface (S60) : `grille-regles.test.ts` (ses teintes contre `K` de
 Ses fiches, sans écran :
 
 - `composer.test.ts` (S65) : la grille de chaque piste, aucune note cachée, chaque geste et son annulation, les idées.
-- `grille-accords.test.ts` (S66) : l'harmonie des sept modes sur les douze toniques contre des tables écrites à la main ; la boucle dit les mêmes degrés.
+- `grille-accords.test.ts` (S66) : l'harmonie des huit modes sur les douze toniques contre des tables écrites à la main ; la boucle dit les mêmes degrés.
 - `grille-sons.test.ts` (S67) : les comptes et les listes des sons, la marche des flèches, les formes.
 - `depart.test.ts` (S68) : les derniers morceaux, ce qui arrive de chaque piste de la DS.
 - `simple-depart.test.ts` (S210) : les quatre styles et « Empty » (un vrai son par piste, une mesure de batterie, les retours équipés), ce que l'app ouvre en se lançant, un style lu avant que le moteur soit là.

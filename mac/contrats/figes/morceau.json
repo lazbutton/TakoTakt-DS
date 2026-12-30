@@ -3,7 +3,7 @@
     "morceau.tempo": {"code": 256, "genre": "continu", "unite": "BPM", "choix": 0},
     "morceau.swing": {"code": 257, "genre": "continu", "unite": "%", "choix": 0},
     "morceau.tonique": {"code": 258, "genre": "choix", "unite": "", "choix": 12},
-    "morceau.mode": {"code": 259, "genre": "choix", "unite": "", "choix": 7},
+    "morceau.mode": {"code": 259, "genre": "choix", "unite": "", "choix": 8},
     "morceau.nb_accords": {"code": 260, "genre": "entier", "unite": "", "choix": 0},
     "morceau.septiemes": {"code": 261, "genre": "bascule", "unite": "", "choix": 0},
     "morceau.horloge": {"code": 262, "genre": "choix", "unite": "", "choix": 2},

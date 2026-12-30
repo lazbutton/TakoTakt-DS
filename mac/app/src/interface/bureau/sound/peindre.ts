@@ -1,8 +1,9 @@
 // STEP BY STEP, sans écran : ce qu'un pas a à lui d'un réglage, et ce que devient le motif quand on le peint.
 import { reglage, type IdReglage } from '../../../gen/registre';
-import { HUIT_DU_FUT, type Pas, type RangDesHuit, type Reglages } from '../../../modele';
+import { HUIT_DU_FUT, LFOS, valeurParmi, type Pas, type RangDesHuit, type Reglages } from '../../../modele';
 import { ecartPourLaPlace, placeDesHuit } from '../../../modele/futs/huit';
 import { dire, placeDuReglage, valeurALaPlace } from '../../bras/sound/montre';
+import { RAPIDE } from '../../ecrans/modulation/lois';
 import { ecrit, lire, mettre, type Motif, type Vue } from '../compo/loi';
 
 /** Ce qu'on peint : un réglage de la chaîne, par un verrou du pas, ou la force. */
@@ -57,6 +58,19 @@ export function courseDUnFut(id: IdReglage, r: Reglages): Course | undefined {
       const accord = Math.round((part - 0.5) * 48);
       return rang === 0 ? `${accord > 0 ? '+' : ''}${accord}` : String(Math.round(part * 100));
     },
+  };
+}
+
+/** La vitesse d'un LFO rapide : la course du registre, dite dans les hertz qu'on entend, comme RATE ; undefined : ce n'en
+ * est pas une. */
+export function courseDUnLfo(id: IdReglage, r: Reglages): Course | undefined {
+  const lfo = LFOS.find((l) => id === `${l}.vitesse`);
+  if (lfo === undefined || valeurParmi(r, reglage(`${lfo}.rapide`)) === 0) return undefined;
+  const vitesse = reglage(id);
+  return {
+    part: (v) => placeDuReglage(vitesse, v),
+    valeur: (part) => valeurALaPlace(vitesse, part),
+    dit: (part) => dire(vitesse, valeurALaPlace(vitesse, part) * RAPIDE),
   };
 }
 

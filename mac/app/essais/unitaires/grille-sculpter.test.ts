@@ -193,7 +193,7 @@ describe('le fil, quand rien ne sonne', () => {
   };
   it('un passe-bas y retire les aigus', () => {
     const s = harmoniques([{ ...osc, niveau: 1 }]);
-    const bas = { actif: true, type: 0, coupure: 300, reso: 0, voyelle: 0, melange: 100 };
+    const bas = { actif: true, type: 0, coupure: 300, reso: 0, voyelle: 0, bouche: 0, melange: 100 };
     const f = filtrer(s, [bas, { ...bas, actif: false }], false, 262);
     const rapport = (x: typeof s): number => (x.amplitude[9] ?? 0) / (x.amplitude[0] ?? 1);
     expect(rapport(f)).toBeLessThan(rapport(s) / 20);
