@@ -2,7 +2,7 @@
 
 L'app TakoTakt (iPhone et Mac) face à la Digitakt II, d'après la comparaison du 30 décembre 2026 (session « A FAIRTE ENSUITE »). Quatorze fiches en onze sessions, trois versions à installer, **150 € de Claude au plus**.
 
-**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien. **Session 3 faite** : la case WHEN, REC au pas ou libre, CLICK et COUNT IN, sur l'iPhone et le Mac ; rien n'est installé. **Session 4 faite** : garder le son d'un pas, le point de retour et SPREAD sur l'iPhone, les coupes d'un sample de fût sur le Mac ; rien n'est installé. **Session 5 faite** : un break coupé à ses coups (CHOP) et plusieurs samples sur le clavier (KEYS), pris sur l'iPhone, joués par les deux ; l'installation 1 attend ton mot. Aucune session ne part sans ton mot.
+**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien. **Session 3 faite** : la case WHEN, REC au pas ou libre, CLICK et COUNT IN, sur l'iPhone et le Mac ; rien n'est installé. **Session 4 faite** : garder le son d'un pas, le point de retour et SPREAD sur l'iPhone, les coupes d'un sample de fût sur le Mac ; rien n'est installé. **Session 5 faite** : un break coupé à ses coups (CHOP) et plusieurs samples sur le clavier (KEYS), pris sur l'iPhone, joués par les deux ; **installation 1 faite** le 30 décembre 2026 à 22 h 46, sur l'iPhone et le Mac. Aucune session ne part sans ton mot.
 
 ## Ce que tu as demandé
 
@@ -51,7 +51,7 @@ Les prix sont ceux de l'API, hors taxes, au cours du 30 décembre 2026 (1 € = 
 | 2 | S721 | Opus 5.6, `xhigh` | 14 € | 19 € | 10,20 € (deux sessions) |
 | 3 | S722, S723 | Sonnet 5.6, `high` | 10 € | 29 € | 6,7 € |
 | 4 | S724 | Sonnet 5.6, `high` | 8 € | 37 € | 3,3 € |
-| 5 | S725, S750 | Opus 5.6, `high` | 13 € | **50 €** · installation 1 | 8,00 € |
+| 5 | S725, S750 | Opus 5.6, `high` | 13 € | **50 €** · installation 1 | 9,5 € |
 | 6 | S730 | Opus 5.6, `xhigh` | 19 € | 69 € | |
 | 7 | S731 | Opus 5.6, `high` | 8 € | 77 € | |
 | 8 | S732, S733 | Sonnet 5.6, `high` | 13 € | **90 €** · installation 2 | |
