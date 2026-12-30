@@ -1,12 +1,14 @@
-# Plan : des pas qui vivent, un morceau plus grand, tes prises dedans
+# Plan : des pas qui vivent, un morceau plus grand, le Lab dans les bras
 
-L'app TakoTakt (iPhone et Mac) face à la Digitakt II, d'après la comparaison du 30 décembre 2026 (session « A FAIRTE ENSUITE »). Vingt fiches (S720 à S790), cinq étapes et une réunion de branches avant tout. Chaque étape se termine par une version à installer.
+L'app TakoTakt (iPhone et Mac) face à la Digitakt II, d'après la comparaison du 30 décembre 2026 (session « A FAIRTE ENSUITE »). Quatorze fiches en onze sessions, trois versions à installer, **150 € de Claude au plus**.
 
-**Rien n'est commencé.** Aucune étape ne part sans ton mot.
+**Rien n'est commencé.** Aucune session ne part sans ton mot.
 
 ## Ce que tu as demandé
 
-« Renseigne-toi profondément sur comment fonctionne la Digitakt 2 », « Où en est TakoTakt par rapport à tout ça ? », « Fais un tableau de ce qu'il faudrait et ce qu'il y a, je compte ajouter le Lab au projet », puis, le soir : « que tu me fasses un plan détaillé de ce qu'il y a à faire ».
+« Où en est TakoTakt par rapport à tout ça ? », « je compte ajouter le Lab au projet », « que tu me fasses un plan détaillé de ce qu'il y a à faire », puis, devant la première version : « je veux que ça tienne dans 150 € de dépenses Claude, pour l'instant je ne veux pas de 3 · Enregistrer et 5 · Tes machines, sinon je veux tout le reste ».
+
+L'enregistrement et les machines sont donc à la fin, sous « Plus tard » : rien de ce plan n'en dépend.
 
 ## Ce qui a changé depuis le tableau
 
@@ -36,91 +38,212 @@ Le reste du tableau tient.
 | Plus de pas, plus de scènes | 64 pas par piste, 8 scènes | 2 |
 | Un son différent selon la scène | Un seul son par piste, du début à la fin | 2 |
 | La place des samples | 6 Mo par morceau, 4 s par fût, 12 s par sample | 2 |
-| Enregistrer dans l'app | Le moteur n'a pas d'entrée son | 3 |
-| Plusieurs prises sur le clavier | Le moteur en lit seize ; l'app n'en écrit qu'une | 4 |
-| Nuages de grains, tables d'ondes | La voix ne les lit pas ; seul le côté DS du moteur les joue | 4 |
-| Notes MIDI vers tes machines | L'horloge part, les notes non | 5 |
+| Plusieurs samples sur le clavier | Le moteur en lit seize ; l'app n'en écrit qu'un | 1 |
+| Nuages de grains, tables d'ondes | La voix ne les lit pas ; seul le côté DS du moteur les joue | 3 |
+
+## Le budget
+
+Les prix sont ceux de l'API, hors taxes, au cours du 30 décembre 2026 (1 € = 1,0597 $).
+
+| Session | Fiches | Modèle | Plafond | Cumul | Réel |
+|---|---|---|---|---|---|
+| 1 | S720 | Opus 5.6, `high` | 5 € | 5 € | |
+| 2 | S721 | Opus 5.6, `xhigh` | 14 € | 19 € | |
+| 3 | S722, S723 | Sonnet 5.6, `high` | 10 € | 29 € | |
+| 4 | S724 | Sonnet 5.6, `high` | 8 € | 37 € | |
+| 5 | S725, S750 | Opus 5.6, `high` | 13 € | **50 €** · installation 1 | |
+| 6 | S730 | Opus 5.6, `xhigh` | 19 € | 69 € | |
+| 7 | S731 | Opus 5.6, `high` | 8 € | 77 € | |
+| 8 | S732, S733 | Sonnet 5.6, `high` | 13 € | **90 €** · installation 2 | |
+| 9 | S751 | Opus 5.6, `xhigh` | 15 € | 105 € | |
+| 10 | S752 | Sonnet 5.6, `high` | 8 € | 113 € | |
+| 11 | S790 | Sonnet 5.6, `high` | 8 € | **121 €** · installation 3 | |
+
+Reste 29 € pour ce qui déborde. Avec 20 % de TVA, 121 € en font 145.
+
+**D'où viennent ces plafonds.** De ce qu'ont coûté tes sessions de décembre, relu dans leurs journaux :
+
+| Session d'avant | Coût | Contexte moyen, en jetons |
+|---|---|---|
+| S420, S421, S422 : trois fiches d'écran, Opus | 14 $ | 510 000 |
+| S425, S426, S442 : trois fiches, Opus | 16 $ | 530 000 |
+| S413, S414 : deux fiches, Sonnet | 9 $ | 280 000 |
+| S450 : une fiche, Sonnet | 7 $ | 270 000 |
+| La file du moteur de l'iPhone debout (S510 à S513), Opus | 81 $ | 540 000 |
+| Le panneau de droite du Mac (S602 et suite), Opus | 90 $ | 590 000 |
+
+Ce qui coûte n'est pas ce que Claude écrit (13 à 20 % du prix), c'est ce qu'il **relit** à chaque pas. Les sessions à 81 et 90 $ sont restées ouvertes des heures : à chaque réveil après une pause, elles repayaient tout leur contexte. Rien que cela a coûté 24 $ à la première, 16 $ à la seconde.
+
+**Les règles qui tiennent le budget :**
+
+1. **Une session neuve par ligne du tableau**, qui committe et se ferme. Jamais de réveil après une heure de pause : recharger 500 000 jetons de contexte coûte 4 $ avant d'avoir rien fait.
+2. **Une seule session à la fois**, sans sous-agent. Rien ne s'attend, rien ne se refait.
+3. **Chaque fiche dit quels fichiers ouvrir** (« Ouvrir »). On ne parcourt pas le dépôt pour les trouver.
+4. **Le contexte reste sous 300 000 jetons.** Au-delà, la session committe ce qu'elle a et la suivante reprend de là.
+5. **Les essais** : ceux des fichiers touchés. La suite entière, une seule fois, en S790. Leur sortie va dans un fichier, on n'en lit que la fin.
+6. **Le coût réel se relève à la fin de chaque session** et s'écrit dans la dernière colonne. Une session qui passe une fois et demie son plafond s'arrête et te le dit.
+7. **Les 8 € de S790 sont mis de côté dès le début.** Aucune session ne part si elle peut mener le cumul au-dessus de 142 €.
+
+**Si l'argent manque, on coupe dans ce qui n'est pas encore fait, dans cet ordre** : S752 (8 €, OPEN LAB le fait déjà sur l'iPhone) ; les tables d'ondes de S751 (environ 5 €) ; le tempo par scène et SPREAD (environ 3 €). L'app reste entière à chaque installation : s'arrêter à 50 ou à 90 € laisse une version finie.
+
+**Le temps** : environ 8 h 45 du mien, une session après l'autre (S, 20 minutes ; M, 35 ; L, une heure ; S710 et S711 ensemble en ont pris 36). Sans ton écoute, ni les reprises.
 
 ## Les étapes
 
-| Étape | Fiches | Ce que tu installes | Mon temps |
-|---|---|---|---|
-| **0 · Une seule app** | S720 | Tout ce qui est éparpillé, au même endroit, iPhone et Mac | 20 min |
-| **1 · Des pas qui vivent** | S721 à S725 | Conditions, REC libre, métronome, garder un pas, CHOP | 3 h |
-| **2 · Un morceau plus grand** | S730 à S733 | 8 variations, 16 scènes, un son par scène, des samples d'une minute | 2 h 45 |
-| **3 · Enregistrer** | S740 à S743 | Micro, entrée ou ce qui joue, calé sur le morceau | 2 h 30 |
-| **4 · Le Lab dans les bras** | S750 à S752 | Plusieurs prises sur le clavier, grains, tables d'ondes, cordes, voix | 2 h 10 |
-| **5 · Tes machines** | S760, S761, S790 | Un bras joue une machine en MIDI, une machine entre dans les effets, la passe finale | 1 h 45 |
+| Étape | Sessions | Ce que tu installes | Budget | Mon temps |
+|---|---|---|---|---|
+| **1 · Des pas qui vivent** | 1 à 5 | Tes ajouts acid sur l'iPhone ; les conditions par pas ; REC libre et métronome ; garder un pas, revenir en arrière ; CHOP, plusieurs samples sur le clavier | 50 € | 3 h 50 |
+| **2 · Un morceau plus grand** | 6 à 8 | 8 variations, 16 scènes, un son et un tempo par scène, des samples d'une minute | 40 € | 2 h 45 |
+| **3 · Le Lab dans les bras** | 9 à 11 | Les nuages de grains, les tables d'ondes ; cordes, voix, nappes et bandes sur le Mac ; la passe finale | 31 € | 2 h 10 |
 
-Les temps sont les miens, une fiche après l'autre : S, 20 minutes ; M, 35 ; L, une heure. Repère : S710 et S711 ensemble ont pris 36 minutes. Ils ne comptent ni ton écoute, ni une visée manquée. **Douze heures et demie en tout.** À deux sessions (une au moteur, une aux écrans), moins, mais pas moitié moins : les écrans attendent souvent leur moteur, et les essais de l'app se gênent sur une même machine.
+L'étape 1 ne touche pas au format des morceaux. L'étape 2 le change une seule fois. Plusieurs samples sur le clavier (S750) passe de la dernière étape à la première : c'est le même code que CHOP.
 
-**Pourquoi cet ordre.** L'étape 1 ne touche pas au format des morceaux et sert tout de suite. L'étape 2 le change une seule fois, pour tout ce qui vient. L'étape 3 a besoin de la place que fait la 2. S760 (le MIDI) ne dépend de rien : elle peut passer devant si tu veux jouer ta TD-3 plus tôt.
+## Étape 1 · Des pas qui vivent
 
-## Les fiches
-
-### S720 · Une seule base : Opus 5.6, `high`, S
+### Session 1 · S720 · Une seule base (S)
 - Trois branches à prendre dans `claude/nifty-rubin-89659b` : `claude/moteur-mental` (4 commits : gamme « Phryg. dom. », filtre AOU, LFO rapide ou en une passe), `claude/iphone-mac` et `claude/dossier-commun-iphone` (1 chacune).
-- Essayé à blanc : deux fichiers en conflit avec la première, un essai et un mode d'emploi ; aucun avec les autres.
-- Fini quand : la démo rend les mêmes octets qu'avant ; tes morceaux acid s'ouvrent dans l'app iPhone ; la suite entière passe une fois.
+- Essayé à blanc : deux conflits avec la première, aucun avec les autres.
+- **Ouvrir** : `app/essais/unitaires/bras-sound.test.ts` et `app/src/interface/bras/sound/LISEZMOI.md`, les deux en conflit ; `contrats/figes/` si `generer.py` se plaint.
+- **Essayer** : `make -C mac contrats`, types, `bras-sound` (sans fenêtre et dans l'app), le rendu de `demo.sds`.
+- Fini quand : la démo rend les mêmes octets qu'avant ; un de tes morceaux acid s'ouvre et se rend avec sa gamme et son filtre.
 
-### S721 · Conditions par pas, le moteur : Opus 5.6, `xhigh`, M
+### Session 2 · S721 · Conditions par pas et métronome, le moteur (M)
 - `pas.condition` et `frappe.condition`, à la fin de leurs modules. Toujours (au repos) ; First, Not first, Last ; Fill, No fill ; 1:2 à 2:2, 1:3 à 3:3, 1:4 à 4:4, 1:8 à 8:8. Se combine avec la chance.
-- **Ce qu'on compte** : les tours de la boucle depuis le départ de la scène (`tour(k) − tour(k au départ)`), avec la longueur de la piste, ou celle du fût s'il a la sienne. Les pas, eux, se comptent toujours depuis le début du morceau : le hasard d'aujourd'hui ne bouge pas.
-- **Last** : dans le morceau, le dernier tour de la scène. En la lançant à la main, le moteur ne le sait qu'une fois la suivante demandée : le tour qui reste avant qu'elle parte.
+- **Ce qu'on compte** : les tours de la boucle depuis le départ de la scène, avec la longueur de la piste, ou celle du fût s'il a la sienne. Les pas se comptent toujours depuis le début du morceau : le hasard d'aujourd'hui ne bouge pas.
+- **Last** : dans le morceau, le dernier tour de la scène. Lancée à la main, la suivante ne se sait qu'une fois demandée : c'est alors le tour qui reste avant qu'elle parte.
 - **Fill** : dès qu'un kit a un pas « Fill », c'est lui que joue le fill, à la place des quatre tout faits.
-- Au passage, dans les mêmes modules : roulements de 4 à 8, décalage de ±50 à ±125 ms (`prevoir` compte avec 50 : à changer avec lui).
+- Au passage : roulements de 4 à 8 ; décalage de ±50 à ±125 ms (`prevoir` compte avec 50, à changer avec lui).
+- **Le métronome** : un clic daté à l'échantillon, après le général, avec une mesure de décompte. Ni l'export, ni CATCH ne l'entendent.
 - Un bras imprimé fige un tour : sa boucle s'allonge du cycle des conditions, et l'app refuse au-delà de seize mesures.
-- Fini quand : un morceau sans condition rend les mêmes octets ; quarante morceaux au hasard donnent les mêmes notes que leurs tours écrits à la main, l'un derrière l'autre ; RealtimeSanitizer.
+- **Ouvrir** : `contrats/reglages/pas.json`, `contrats/messages.json` ; `moteur/src/sequence/sequenceur.cpp` (`pas_sort`, `pas_agit`, `prevoir`, `voir_les_kits`), `morceau.*`, `futs.h`, `conducteur.*` ; `moteur/essais/sequence/hasard.cpp` et `variations.cpp`, dont l'essai prend la forme ; `app/src/modele/imprimer.ts`.
+- **Essayer** : `atelier-essais` sur `sequence`, puis sous RealtimeSanitizer.
+- Fini quand : un morceau sans condition rend les mêmes octets ; quarante morceaux au hasard donnent les mêmes notes que leurs tours écrits à la main, l'un derrière l'autre.
 
-### S722 · Conditions par pas, les écrans : Opus 5.6, `high`, M
-- Après : S721. iPhone : une case WHEN dans STEPS, à côté de CHANCE, pour les notes comme pour les frappes ; un signe discret sur le pas. Mac : sous la grille de COMPO.
+### Session 3 · S722 · Conditions par pas, les écrans (M)
+- iPhone : une case WHEN dans STEPS, à côté de CHANCE, pour les notes comme pour les frappes ; un signe discret sur le pas. Mac : sous la grille de COMPO.
 - L'écran montre le tour où l'on est, sinon « 3:4 » ne se comprend pas en écoutant.
-- Vers la DS, qui n'a pas de conditions : une perte de plus dans `versDs`, dite avant l'envoi.
-- Le début, la fin et le sens d'un sample posé sur un fût, sur le Mac (`bureau/RESTE.md`).
+- Vers la DS, qui n'a pas de conditions : une perte de plus, dite avant l'envoi.
+- **Ouvrir** : `bras/pas/panneau.ts`, `case.ts`, `pas.ts` ; `bras/grille/loi.ts`, `grille.ts` ; `bureau/compo/ligne.ts`, `loi.ts`, `dessin.ts` ; `modele/versDs.ts`, `textes/bras-pas.ts`, `textes/bureau-ds.ts`.
+- **Essayer** : `bras-pas`, `bras-grille`, `bureau-grille`, `versDs`.
 - Fini quand : poser, changer, ôter et défaire se font d'un doigt et à la souris, devant le vrai moteur.
 
-### S723 · REC libre et le métronome : Opus 5.6, `high`, M
-- Après : S721. REC : AT STEP (aujourd'hui) ou FREE, où la note garde son avance ou son retard.
-- Le métronome vient du moteur, daté à l'échantillon, après le général : ni l'export, ni CATCH, ni une prise ne l'entendent. Une mesure de décompte avant REC.
-- Fini quand : une prise FREE se rejoue à 3 ms de ce qui a été joué dans l'essai ; le retard du doigt sur l'iPhone, lui, reste à mesurer sur le tien.
+### Session 3 · S723 · REC libre et le bouton du métronome (M)
+- REC : AT STEP (aujourd'hui) ou FREE, où la note garde son avance ou son retard. CLICK et le décompte, dans la feuille du morceau.
+- **Ouvrir** : `bras/rec/lois.ts`, `rec.svelte.ts` ; `bureau/rec/prise.svelte.ts`, `rec.ts` ; `bras/feuilles/song/`.
+- **Essayer** : `bras-rec`, `bureau-rec`.
+- Fini quand : une prise FREE se rejoue à 3 ms de ce qui a été joué dans l'essai. Le retard du doigt, lui, se mesure sur ton iPhone.
 
-### S724 · Garder et revenir : Opus 5.6, `high`, M
+### Session 4 · S724 · Garder et revenir (M)
 - L'app seule, rien au moteur.
 - **Garder un pas comme son** : le son du bras avec les réglages de ce pas, dans tes sons. C'est l'astuce la plus appréciée des propriétaires de la Digitakt II.
 - **Le point de retour** : un geste le pose, un autre y ramène tout le morceau, en jouant, d'un seul « défaire ».
 - **SPREAD** : tant de coups étalés sur tant de pas (l'euclidien), dans la ligne des lettres. Il écrit des pas ordinaires.
+- **Le début, la fin et le sens d'un sample posé sur un fût, sur le Mac** : ce que S712 a fait pour l'iPhone.
+- **Ouvrir** : `bras/pas/verrous.ts` (`entendu` donne déjà le son avec les réglages d'un pas), `ligne.ts` ; `modele/sons.ts`, `historique.ts`, `operations.ts` ; `bras/sound/sample.ts` (les coupes d'un fût), `bureau/sound/etapes.ts`, `bureau/RESTE.md`.
+- **Essayer** : `bras-pas`, `sons`, `historique`, `bureau-sound`, `bureau-reste`.
 - Fini quand : le son gardé et le pas d'origine rendent le même son ; revenir ne fait pas sauter la lecture.
 
-### S725 · CHOP : Opus 5.6, `high`, M
+### Session 5 · S725 · CHOP (M)
 - Un fichier coupé à ses coups, seize tranches au plus, **chacune sur une touche** du bras. STEPS montre une ligne par tranche.
-- Rien de neuf au moteur : un `.son` porte déjà seize zones et la voix les lit. L'app sait trouver les coups et écrire le fichier.
+- Rien de neuf au moteur : un `.son` porte déjà seize zones et la voix les lit. L'app sait trouver les coups (`coups`) et écrire le fichier (`ecrireSonLab`).
 - Sur le ruban : glisser une coupe, en ajouter une, en ôter une ; EVEN pour des parts égales ; SHUFFLE pour rebattre les pas.
-- Seize et pas soixante-quatre : c'est ce que lisent le `.son`, le Lab et la DS. Un CHOP part donc sur ta DS tel quel.
+- Seize et pas soixante-quatre : c'est ce que lisent le `.son`, le Lab et la DS. Un CHOP peut donc partir sur ta DS.
+- **On le fait sur l'iPhone** : la feuille FILES n'est pas sur le Mac, qui l'ouvre, le joue et règle ses coupes dans SOUND. L'y mettre demanderait une fiche de plus (S743, plus bas, la contient).
+- **Ouvrir** : `bras/fichiers/onde.ts`, `loi.ts`, `fichiers.svelte.ts` ; `modele/sonLab.ts` ; `bras/sound/sample.ts`, `ruban.ts`, `groupes.ts` ; `bras/grille/loi.ts` (les lignes).
+- **Essayer** : `bras-fichiers`, `bras-grille`.
 - Fini quand : un break rejoué dans l'ordre redonne le break ; chaque tranche part à moins de 2 ms de son coup.
 
-### S730 · Le format 9 et le moteur : Opus 5.6, `xhigh`, L
+### Session 5 · S750 · Plusieurs samples sur le clavier (M)
+- Plusieurs fichiers pour un seul instrument, seize au plus, chacun posé à sa note : celle de son nom (« Piano C3 »), sinon celle qu'on y entend.
+- **Ouvrir** : les mêmes que S725.
+- Fini quand : un piano de huit notes joue chaque note juste, sans saut de volume d'une zone à l'autre.
+- **Puis l'installation 1**, iPhone et Mac.
+
+## Étape 2 · Un morceau plus grand
+
+### Session 6 · S730 · Le format 9 et le moteur (L)
 - **Pas** : 128 par piste, variations A à H. Les pas 65 à 128 d'un instrument suivent les siens ; ceux d'un fût vont après les 512 frappes d'aujourd'hui, dont aucune ne change d'adresse.
 - **Deux pièges relevés** : une boucle qui passe le pas 64 reprend aujourd'hui au premier (32 pas depuis D jouent D puis A), et doit continuer de le faire dans les morceaux d'avant ; `piste_case` dit déjà 4 pour « se taire », E à H y prennent 5 à 8.
 - **Scènes** : 16.
-- **Un son par scène** : une scène retient des réglages d'un bras, comme un pas le fait. L'ordre : le pas l'emporte sur la scène, la scène sur le bras. Tout ce qui se verrouille y va (filtre, enveloppes, dosage des effets, volume), pas le choix de l'instrument ni du sample.
+- **Un son par scène** : une scène retient des réglages d'un bras, comme un pas le fait. Le pas l'emporte sur la scène, la scène sur le bras. Tout ce qui se verrouille y va (filtre, enveloppes, dosage des effets, volume), pas le choix de l'instrument ni du sample.
 - **Un tempo par scène**, 0 : celui du morceau.
-- Un morceau qui ne s'en sert pas garde sa version et ses octets. Les codes de messages : les règles d'avant (cent fois la fiche) dépassent 65 535 ; ce plan prend 57 200 à 57 999.
-- Fini quand : tous les morceaux des essais rendent les mêmes octets ; un morceau de 16 scènes et 128 pas se joue, s'enregistre et se rouvre.
+- Les codes de messages : la règle d'avant (cent fois la fiche) dépasse 65 535 ; ce plan prend 57 200 à 57 999.
+- **Ouvrir** : `contrats/adresses.json`, `reglages/morceau.json`, `PROJET.md` (« Une version de plus ») ; `moteur/src/sequence/morceau.*`, `sequenceur.*` (`pas_ecrit`, `SILENCE`, les verrous) ; `app/src/modele/lire.ts`, `ecrire.ts`, `compiler.ts`, `variations.ts`, `operations.ts`. `NOMBRES.pas` se lit à 116 endroits de l'app : les relever d'abord.
+- **Essayer** : `sequence`, `contrats`, les essais de `modele/`, RealtimeSanitizer.
+- Fini quand : tous les morceaux des essais rendent les mêmes octets et gardent leur version ; un morceau de 16 scènes et 128 pas se joue, s'enregistre et se rouvre.
 
-### S731 · La place des samples : Opus 5.6, `high`, M
-- Après : S730. Un sample court reste tel quel. **Au-delà de quatre secondes, il se range en AAC à 256 kbit/s**, comme un bras imprimé : le code est là, sur le Mac et l'iPhone, et une boucle y tient sans couture.
+### Session 7 · S731 · La place des samples (M)
+- Un sample court reste tel quel. **Au-delà de quatre secondes, il se range en AAC à 256 kbit/s**, comme un bras imprimé : le code est là, sur le Mac et l'iPhone, et une boucle y tient sans couture.
 - La limite d'un morceau passe de 6 à 16 Mo : environ six minutes de son en stéréo, contre 25 à 36 secondes aujourd'hui. Un sample ou un fût peut durer une minute.
-- À mesurer d'abord sur l'iPhone : enregistrer un morceau de 16 Mo quand l'app passe derrière (iOS laisse cinq secondes ; sur le Mac, 5 Mo en prennent 0,17).
+- **D'abord mesurer** : enregistrer un morceau de 16 Mo quand l'app passe derrière (iOS laisse cinq secondes ; sur le Mac, 5 Mo en prennent 0,17).
+- **Ouvrir** : `moteur/src/impression/aac.*`, `boucle.*` ; `voix/oscillateurs/sample.*` ; `modele/projet.ts` (`ETATS_MAX`, `SAMPLE_SECONDES_MAX`), `lire.ts` (`TAILLE_MAX`) ; `bras/fichiers/loi.ts` (`SECONDES`).
+- **Essayer** : `osc_sample`, `impression`, `lire`, `bras-fichiers`, `pont-coque-lourd`.
 - Fini quand : un morceau plein s'enregistre en moins de deux secondes sur l'iPhone, sinon la limite descend.
 
-### S732 · Les écrans de l'iPhone : Opus 5.6, `high`, M
-- Après : S730. Huit lettres dans STEPS, seize scènes dans SCENES, sans cible sous 44 points.
+### Session 8 · S732 · Les écrans de l'iPhone (M)
+- Huit lettres dans STEPS, seize scènes dans SCENES, sans cible sous 44 points.
 - Dans la feuille d'une scène, SOUND : ce qu'on tourne alors n'est qu'à elle. Un rond le dit, comme pour un pas.
+- **Ouvrir** : `bras/pas/ligne.ts`, `ici.svelte.ts`, `jouee.ts` ; `bras/pages/scenes/page.ts`, `bras/scenes/*`, `bras/feuilles/scene/feuille.ts` ; `bras/sound/mener.ts`.
+- **Essayer** : `bras-pas`, `bras-scenes`, `bras-tailles`.
 - Fini quand : les gestes au hasard passent sur un petit et un grand iPhone.
 
-### S733 · Les écrans du Mac : Opus 5.6, `high`, M
-- Après : S732. Les mêmes, dans COMPO et LIVE. L'APC mini a huit rangées : il montre les scènes huit par huit.
+### Session 8 · S733 · Les écrans du Mac (M)
+- Les mêmes, dans COMPO et LIVE. L'APC mini a huit rangées : il montre les scènes huit par huit.
+- **Ouvrir** : `bureau/compo/ligne.ts`, `bureau/live/scenes.ts`, `colonnes.ts`, `loi.ts` ; `bureau/manettes/suivre.ts`.
+- **Essayer** : `bureau-grille`, `bureau-live`, `bureau-manettes`.
 - Fini quand : le même morceau passe de l'iPhone au Mac et en revient à l'octet près.
+- **Puis l'installation 2**, iPhone et Mac le même jour : un morceau au format 9 ne s'ouvre pas dans une app d'avant.
+
+## Étape 3 · Le Lab dans les bras
+
+### Session 9 · S751 · Grains et tables d'ondes (L)
+- La voix apprend à lire un nuage, avec les réglages du Lab, et une table d'ondes tirée d'un fichier. Le moteur de grains existe en C (`grain_nuage_t`) : on l'appelle, on ne le réécrit pas.
+- Un bras qui en joue un n'a plus à rester du côté de la DS : il prend les filtres, les LFO et les effets de l'app.
+- Dans SOUND, le groupe SAMPLE prend une page GRAIN : taille, densité, place, vitesse, gel, dispersion.
+- **Ouvrir** : `source/coeur/grain.h`, `grain.c` ; `voix/oscillateurs/sample.*`, `tables.*`, `oscillateurs.cpp` ; `modele/importer.ts` (`PAR_GRAINS`, `EN_TABLE`), `sonLab.ts` ; `bras/sound/sample.ts`.
+- **Essayer** : `osc`, `import`, `bras-sound`, RealtimeSanitizer.
+- Fini quand : le même nuage, joué par la DS et par l'app, se ressemble au spectre ; le banc sur ton iPhone reste sous 80 % (14 Pro, huit pistes pleines aujourd'hui : 61 %).
+
+### Session 10 · S752 · Cordes, voix, nappes, bandes (M)
+- Les calculs du Lab dans une bibliothèque pour le Mac aussi. Depuis un sample : MAKE, puis PLUCK, TALK, PAD ou TAPE ; le résultat est un sample comme un autre.
+- Sur l'iPhone, OPEN LAB le fait déjà : cette fiche sert surtout au Mac. C'est donc la première à sauter si l'argent manque.
+- **Ouvrir** : `mac/iphone/lab/Makefile` (la même bibliothèque, pour macOS), `labo/source/modele/cuire_*.c`, `labo/source/moteur/rendu_sample.c`, `labo/essais/rendu.c`.
+- **Essayer** : le rendu contre celui de `labo/essais`, `bras-fichiers`.
+- Fini quand : le même geste rend les mêmes octets que le Lab.
+
+### Session 11 · S790 · La passe (M)
+- La suite entière, une fois. Le banc sur ton iPhone. Les modes d'emploi, `mac/CLAUDE.md`, `PROJETS.md`, `contrats/PROJET.md`.
+- Fini quand : 0 échec, puis **l'installation 3**.
+
+Les chemins sans racine partent de `mac/app/src/interface/` (`bras/`, `bureau/`, `textes/`), de `mac/app/src/` (`modele/`) ou de `mac/moteur/src/` (`voix/`).
+
+## Comment on travaille
+
+- Tout part de `claude/nifty-rubin-89659b`, qui porte la version de ton iPhone. **Rien n'est poussé** : la branche contient le plan du Mac, pas publié.
+- Une session à la fois, deux fils au plus, une seule app à la fois.
+- Tout réglage neuf ne fait rien au repos : un morceau d'avant sonne pareil, à l'octet.
+- Une fiche ne dit jamais « ça sonne » : elle dit ce qu'elle a mesuré. L'écoute, c'est toi, à la fin de chaque étape.
+
+## Ce que je te propose de trancher
+
+1. **Une scène change les réglages d'un bras, pas son instrument.** Changer d'instrument demanderait deux synthés par piste. Pour un tout autre son, un autre bras que les scènes font entrer.
+2. **Les longs samples compressés**, à la qualité que tu as choisie pour les bras imprimés. Sans perte, il faudrait refaire la forme du fichier : une fiche de plus.
+3. **Un pas « Fill » remplace les fills tout faits** dans son kit.
+4. **Les calculs du Lab dans les écrans de l'app**, plutôt que ses écrans de DS. OPEN LAB reste sur l'iPhone.
+
+Sans un mot de toi là-dessus, je pars avec ces quatre choix.
+
+## Ce qui peut coincer
+
+- **Le budget est une estimation**, tirée de sessions semblables : une fiche peut coûter le double. C'est pour cela que chaque session a un plafond et que l'ordre des coupes est écrit d'avance. Ni les 29 € de réserve ni ces règles ne comptent ce que tu demandes en plus en route.
+- **Ton adhésion Apple** : ton compte annonçait le 27 qu'elle finit le 31 décembre 2026. Je n'ai pas vérifié depuis. Le profil de l'app court jusqu'au 16 décembre 2027, mais sans adhésion une nouvelle signature peut échouer.
+- **Le format 9** : un morceau qui s'en sert ne s'ouvre plus dans une app d'avant. iPhone et Mac s'installent le même jour.
+- **La DS** ne prend ni les conditions, ni les pas au-delà de 64, ni le son par scène. L'app le dit avant l'envoi.
+- **Le processeur de l'iPhone** : les grains s'ajoutent à 61 %. Le banc dit s'il faut baisser la qualité quand tout joue.
+
+## Plus tard, sur ton mot
+
+Mis de côté le 30 décembre 2026. Hors du budget. S740 demande la place que fait S731 ; S760 ne demande rien.
 
 ### S740 · L'entrée son : Opus 5.6, `xhigh`, L
 - Après : S731. iPhone : l'entrée de l'unité audio qui sort déjà le son (`sortie_ios.mm`), ouverte seulement pendant qu'on enregistre. Mac : l'entrée choisie, et l'autorisation du micro dans l'app signée.
@@ -142,20 +265,6 @@ Les temps sont les miens, une fiche après l'autre : S, 20 minutes ; M, 35 ; L, 
 - Après : S742. Le même, à la souris. FILES entier vient avec lui : le Mac n'a pas encore tes dossiers `Samples` et `Loops`.
 - Fini quand : une prise faite sur l'iPhone s'ouvre sur le Mac, et l'inverse.
 
-### S750 · Plusieurs prises sur le clavier : Opus 5.6, `high`, M
-- Plusieurs fichiers pour un seul instrument, seize au plus, chacun posé à sa note : celle de son nom (« Piano C3 »), sinon celle qu'on y entend.
-- Fini quand : un piano de huit notes joue chaque note juste, sans saut de volume d'une zone à l'autre.
-
-### S751 · Grains et tables d'ondes : Opus 5.6, `xhigh`, L
-- La voix apprend à lire un nuage, avec les réglages du Lab (`source/coeur/grain.h`), et une table d'ondes tirée d'un fichier.
-- Un bras qui en joue un n'a plus à rester du côté de la DS : il prend les filtres, les LFO et les effets de l'app.
-- Fini quand : le même nuage, joué par la DS et par l'app, se ressemble au spectre ; le banc sur ton iPhone reste sous 80 % (14 Pro, huit pistes pleines aujourd'hui : 61 %).
-
-### S752 · Cordes, voix, nappes, bandes : Opus 5.6, `high`, M
-- Les calculs du Lab dans une bibliothèque pour le Mac aussi. Depuis un sample : MAKE, puis PLUCK, TALK, PAD ou TAPE ; le résultat est un sample comme un autre.
-- Sur l'iPhone, OPEN LAB le fait déjà : cette fiche sert surtout au Mac.
-- Fini quand : le même geste rend les mêmes octets que le Lab.
-
 ### S760 · Un bras joue une machine : Opus 5.6, `high`, M
 - Un bras envoie ses notes : le port, le canal, et ses molettes en CC. Datées comme l'horloge, qui part déjà. iPhone (par un câble) et Mac.
 - Un pas qui glisse envoie deux notes liées, un accent une note forte : ce qu'attend une TD-3. À vérifier sur la tienne.
@@ -164,33 +273,6 @@ Les temps sont les miens, une fiche après l'autre : S, 20 minutes ; M, 35 ; L, 
 ### S761 · Une machine dans les effets : Opus 5.6, `high`, M
 - Après : S740. Un bras dont le son vient de l'entrée, avec ses effets, sa place dans le mixage et dans les scènes.
 - Fini quand : le retard de l'entrée à la sortie est mesuré et dit à l'écran.
-
-### S790 · La passe : Opus 5.6, `high`, M
-- La suite entière, une fois. Le banc sur ton iPhone. Les modes d'emploi, `mac/CLAUDE.md`, `PROJETS.md`, `contrats/PROJET.md`.
-- Fini quand : 0 échec, et les deux apps prêtes à installer.
-
-## Comment on travaille
-
-- Tout part de `claude/nifty-rubin-89659b`, qui porte la version de ton iPhone. **Rien n'est poussé** : la branche contient le plan du Mac, pas publié.
-- Une session, ou deux : le moteur d'un côté, les écrans de l'autre. Deux fils au plus, une seule app à la fois, seulement les essais de ce qu'on a touché, la suite entière en fin d'étape.
-- Tout réglage neuf ne fait rien au repos : un morceau d'avant sonne pareil, à l'octet.
-- Une fiche ne dit jamais « ça sonne » : elle dit ce qu'elle a mesuré. L'écoute, c'est toi, à la fin de chaque étape.
-
-## Ce que je te propose de trancher
-
-1. **Une scène change les réglages d'un bras, pas son instrument.** Changer d'instrument demanderait deux synthés par piste. Pour un tout autre son, un autre bras que les scènes font entrer.
-2. **Les longs samples compressés**, à la qualité que tu as choisie pour les bras imprimés. Sans perte, il faudrait refaire la forme du fichier : une fiche de plus.
-3. **Un pas « Fill » remplace les fills tout faits** dans son kit.
-4. **Les calculs du Lab dans les écrans de l'app**, plutôt que ses écrans de DS. OPEN LAB reste sur l'iPhone.
-
-Sans un mot de toi là-dessus, je pars avec ces quatre choix.
-
-## Ce qui peut coincer
-
-- **Ton adhésion Apple** : ton compte annonçait le 27 qu'elle finit le 31 décembre 2026. Je n'ai pas vérifié depuis. Le profil de l'app court jusqu'au 16 décembre 2027, mais sans adhésion une nouvelle signature peut échouer.
-- **Le format 9** : un morceau qui s'en sert ne s'ouvre plus dans une app d'avant. iPhone et Mac s'installent le même jour.
-- **La DS** ne prend ni les conditions, ni les pas au-delà de 64, ni le son par scène. L'app le dit avant l'envoi.
-- **Le processeur de l'iPhone** : les grains et l'entrée son s'ajoutent à 61 %. Le banc dit s'il faut baisser la qualité quand tout joue.
 
 ## Hors du plan
 
