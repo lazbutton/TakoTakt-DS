@@ -18,63 +18,120 @@
 #include "fabrique.h"           // tous les sons après les premiers
 #include "synthe_interne.h"     // T_SINUS
 
+#ifdef ARM9
+// Les seize premiers sons au plus court : 7 Ko de moins, et leur calcul n'est pas le plus long. La fabrique, incluse plus haut,
+// reste au plus vite (ses charleys y perdaient 40 ms).
+#pragma GCC optimize("Os")
+#endif
+
 #define UN_Q30 (1 << 30)
 
 const char *const NOMS_MODELES[NB_FUTS][NB_MODELES_FUT] =
 {
     {
         "Rond", "808", "Sec", "Dur", "Tek", "Zap",
-        "909", "707", "606", "78", "Numérique", "8 bits",
-        "Sub", "Trap", "Plongeon", "Boum",
-        "Club", "Hangar", "Minimal", "Rumble", "Électro", "Usine", "Psy",
-        "Gabber", "Frenchcore", "Hardstyle", "Tribe", "Broyé",
-        "Jazz", "Rock", "Feutre", "Carton",
+        "909", "707", "Numérique", "8 bits", "DMX", "SP-12", "Hexagone", "Jouet", "Salon",
+        "Sub", "Trap", "Plongeon", "Boum", "808 sale", "808 brève", "Sous-sol",
+        "Club", "Hangar", "Minimal", "Électro", "Psy", "House", "Berlin", "Dub techno", "Peak",
+        "Caoutchouc", "Moteur", "Deep", "Verre",
+        "Teuf", "Mental", "Acide", "Raggatek", "Pompe", "Boule", "Mur", "Acidcore", "Tribecore",
+        "Laser", "Free", "Ressort",
+        "Gabber", "Frenchcore", "Hardstyle", "Tribe", "Broyé", "Piep", "Millénium", "Hurlant",
+        "Jazz", "Rock", "Feutre",
+        "Envers", "Double", "Bulle",
     },
     {
         "Claire", "Clap", "Rim", "Grosse", "Tek",
-        "808", "909", "606", "78", "Numérique", "8 bits",
-        "Balai", "Rock", "Piccolo", "Rimshot", "Marche",
-        "Gated", "Trap", "Jungle", "Dub", "Crunch", "Pistolet",
-        "Clap 909", "Public", "Doigts", "Gifle",
-        "Tom grave", "Tom aigu", "Conga", "Bongo", "Temple", "Claves",
+        "808", "909", "606", "78", "8 bits", "Linn", "DMX", "SP-12", "707",
+        "Hexagone", "Jouet", "Cassette",
+        "Balai", "Rock", "Rimshot", "Marche", "Studio", "Funk", "Cercle", "Break",
+        "Trap", "Jungle", "Crunch", "House", "Teuf", "Mental", "DnB",
+        "Clap 909", "Doigts", "Gifle", "Clap 808", "Clap sec", "Clap sale", "Clap caisse",
+        "Tom grave", "Tom aigu", "Conga", "Bongo", "Claves", "Tom médium", "Tabla", "Bloc grave",
+        "Envers", "Fouet", "Radio", "Goutte",
     },
     {
         "808", "Bruit", "Shaker", "Ride", "Tek",
-        "909", "909 ouvert", "808 ouvert", "606", "78", "Numérique", "8 bits",
-        "Fermé", "Ouvert", "Pédale",
-        "Trap", "Disco", "Pointe", "Poussière", "Crunch", "Cristal",
-        "Cymbale", "Splash", "Chinoise", "Dôme",
-        "Tambourin", "Maracas", "Cabasa", "Guiro", "Cloche vache", "Triangle", "Agogo",
+        "909", "909 ouvert", "808 ouvert", "606", "78", "Numérique", "8 bits", "Linn", "Linn ouv.",
+        "707", "SP-12", "505", "Jouet", "Console", "Cassette",
+        "Fermé", "Pédale", "Serré", "Sombre", "Balai", "Baguette", "Au pied",
+        "Trap", "Pointe", "Poussière", "Cristal", "Techno", "House ouv.", "Teuf", "Mental", "Ciseaux",
+        "Laser", "Tube", "DnB", "Limaille", "Écrasé",
+        "Splash", "Crash sec", "Crash 909", "Cymb. envers",
+        "Tambourin", "Maracas", "Cabasa", "Œuf", "Gros shaker", "Baguettes",
+        "Étincelle", "Train", "Vent", "Briquet",
     },
 };
 
-// Les familles, chacune à partir de ce rang (0 après la dernière).
-#define FAMILLES_FUT_MAX 6
+// Les familles, chacune à partir de ce rang ; sans nom après la dernière.
+#define FAMILLES_FUT_MAX 8
 static const struct
 {
     uint8_t de;
     const char *nom;
 } FAMILLES_FUTS[NB_FUTS][FAMILLES_FUT_MAX] =
 {
-    { { 0, "Base" }, { 6, "Boîte" }, { 12, "Grave" }, { 16, "Techno" }, { 23, "Hard" }, { 28, "Acoustique" } },
-    { { 0, "Base" }, { 5, "Boîte" }, { 11, "Acoustique" }, { 16, "Électro" }, { 22, "Mains" }, { 26, "Percu." } },
-    { { 0, "Base" }, { 5, "Boîte" }, { 12, "Acoustique" }, { 15, "Électro" }, { 21, "Cymbales" }, { 25, "Percu." } },
+    { { 0, "Base" }, { 6, "Boîte" }, { 15, "Grave" }, { 22, "Techno" }, { 35, "Tek" }, { 47, "Hard" }, { 55, "Acoustique" }, { 58, "Bruitage" } },
+    { { 0, "Base" }, { 5, "Boîte" }, { 17, "Acoustique" }, { 25, "Électro" }, { 32, "Mains" }, { 39, "Percu." }, { 47, "Bruitage" } },
+    { { 0, "Base" }, { 5, "Boîte" }, { 20, "Acoustique" }, { 27, "Électro" }, { 41, "Cymbales" }, { 45, "Percu." }, { 51, "Bruitage" } },
 };
+
+static int nb_familles(int fut)
+{
+    int n = 1;
+    while (n < FAMILLES_FUT_MAX && FAMILLES_FUTS[fut][n].nom)
+        n++;
+    return n;
+}
+
+static int famille_du(int fut, int modele)
+{
+    int f = 0;
+    while (f + 1 < nb_familles(fut) && FAMILLES_FUTS[fut][f + 1].de <= modele)
+        f++;
+    return f;
+}
 
 const char *batterie_famille(int fut, int modele)
 {
-    int f = 0;
-    while (f + 1 < FAMILLES_FUT_MAX && FAMILLES_FUTS[fut][f + 1].de <= modele)
-        f++;
-    return FAMILLES_FUTS[fut][f].nom;
+    return FAMILLES_FUTS[fut][famille_du(fut, modele)].nom;
 }
 
 int batterie_famille_voisine(int fut, int modele, int sens)
 {
-    int f = 0;
-    while (f + 1 < FAMILLES_FUT_MAX && FAMILLES_FUTS[fut][f + 1].de <= modele)
-        f++;
-    return FAMILLES_FUTS[fut][(f + sens + FAMILLES_FUT_MAX) % FAMILLES_FUT_MAX].de;
+    const int n = nb_familles(fut);
+    return FAMILLES_FUTS[fut][(famille_du(fut, modele) + sens + n) % n].de;
+}
+
+// Le Ride du charley n'est plus au choix ; son rang et son calcul restent, pour les projets qui le jouent.
+bool batterie_propose(int fut, int modele)
+{
+    return !(fut == FUT_CHARLEY && modele == 3);
+}
+
+int batterie_voisin(int fut, int modele, int sens)
+{
+    const int n = nb_modeles_fut(fut);
+    do
+        modele = (modele + sens + n) % n;
+    while (!batterie_propose(fut, modele));
+    return modele;
+}
+
+int batterie_rang(int fut, int modele)
+{
+    int r = 0;
+    for (int m = 0; m < modele; m++)
+        r += batterie_propose(fut, m);
+    return r;
+}
+
+int batterie_au_rang(int fut, int rang)
+{
+    for (int m = 0; rang >= 0 && m < nb_modeles_fut(fut); m++)
+        if (batterie_propose(fut, m) && !rang--)
+            return m;
+    return -1;
 }
 
 // La durée des premiers sons, par rapport à celle que donne le Déclin (les
@@ -696,7 +753,7 @@ int batterie_calculer(int fut, int modele, const uint8_t son[NB_SONS_FUT], int16
         // (son état tient sur la pile : un seul calcul à la fois, synthe_batterie)
         fabrique_t f;
         tanh_preparer();
-        fab_commencer(&f, fut, recette, a, t, n, 0x9E3779B9u ^ (uint32_t)(modele * 0x01000193 + fut * 0x00A4D3C7), T_SINUS, T_TANH, dest);
+        fab_commencer(&f, fut, recette, a, t, n, 0x9E3779B9u ^ (uint32_t)(recette->graine * 0x01000193 + fut * 0x00A4D3C7), T_SINUS, T_TANH, dest);
         while (!fab_avancer(&f, 1024))
             if (attente)
                 attente();

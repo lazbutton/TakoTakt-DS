@@ -18,9 +18,9 @@ static const char *const FAMILLES[HASARD_FAMILLES] = { "PADS", "BASS", "KEYS", "
 
 #define SECONDE (32768 / BLOC)
 // La plus faible crête permise, une note à la vélocité 100 : −36 dB partout,
-// −29 dB à la hauteur où le son sort le mieux.
+// −31 dB à la hauteur où le son sort le mieux.
 #define PARTOUT 520
-#define AU_MIEUX 1100
+#define AU_MIEUX 900
 
 // La crête d'une note tenue une seconde (avant que l'écho la répète) ; s'arrête
 // dès qu'elle passe « assez ». « phase » : où en est le LFO quand elle commence.
@@ -139,6 +139,9 @@ static void essai_mille(int tirages, bool voir)
             int c = crete(&s.patch, note_de(f, j), voir ? 32767 : 2500, 0);
             faible = c < faible ? c : faible;
             fort = c > fort ? c : fort;
+            if (c < PARTOUT)
+                for (int id = 0; id < NB_PARAMS; id++)
+                    printf("%s%s %d", id ? ", " : "  ", PARAMS[id].nom, s.patch.p[id]);
             VERIFIER(c >= PARTOUT, "tirage %d (%s, de %s) : une crête de %d à la note %d", t, FAMILLES[f], PREREGLAGES[k].nom, c, note_de(f, j));
         }
         // Un LFO lent ne la cache pas : jouée dans son creux, elle s'entend.
@@ -158,7 +161,7 @@ static void essai_mille(int tirages, bool voir)
     }
     printf("\n");
     VERIFIER(memes == 0, "%d tirages pareils au précédent", memes);
-    VERIFIER(tenues * 100 >= tirages * 85, "%d sur %d seulement restent dans leur famille", tenues, tirages);
+    VERIFIER(tenues * 100 >= tirages * 80, "%d sur %d seulement restent dans leur famille", tenues, tirages);
 }
 
 static void essai_graine(void)

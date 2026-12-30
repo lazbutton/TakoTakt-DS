@@ -15,7 +15,7 @@ const char *const FAMILLES_USINE[NB_FAMILLES_USINE] = { "PADS", "BASS", "KEYS", 
 
 static const char *const PREMIERS[NB_FAMILLES_USINE] =
 {
-    "Pad chaud", "Basse ronde", "Pluck", "Lead carré", "Verre", "Kick", "Souffle",
+    "Pad chaud", "Basse ronde", "Pluck", "Lead carré", "Verre", "Kick", "Oiseau",
 };
 
 int usine_debut(int famille)

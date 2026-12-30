@@ -165,11 +165,11 @@ int rendu_lfo(const son_t *s);
 #define RENDU_BARRES 120
 const uint8_t *rendu_barres(void);
 
-// Le niveau des sons d'usine, que vise LEVEL Auto : la médiane des 65, mesurés
+// Le niveau des sons d'usine, que vise LEVEL Auto : la médiane des 159, mesurés
 // par labo/essais/rendu.c comme le rendu se mesure. L'efficace (sur 32 768) des
 // 100 ms les plus fortes d'une note tenue à la vélocité 100, en moyenne sur les
 // notes des quatre zones d'un sample neuf : G1, G2, G3, G4.
-#define RENDU_NIVEAU_USINE 2823
+#define RENDU_NIVEAU_USINE 2921
 
 #ifdef ESSAI_HOTE
 // Les essais : chaque bloc que calcule le Lab pour une zone, tel qu'il sort.

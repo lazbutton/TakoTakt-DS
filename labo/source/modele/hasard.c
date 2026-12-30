@@ -10,7 +10,7 @@
 // TakoTakt DS).
 static const char *const PREMIERS[HASARD_FAMILLES] =
 {
-    "Pad chaud", "Basse ronde", "Pluck", "Lead carré", "Verre", "Kick", "Souffle",
+    "Pad chaud", "Basse ronde", "Pluck", "Lead carré", "Verre", "Kick", "Oiseau",
 };
 
 #define FAMILLE_BASSE 1
@@ -95,14 +95,15 @@ static const struct
 };
 
 // Les planchers. Une enveloppe va de 1 ms (0) à 10 s (127), en progression géométrique.
-#define VOLUME_MIN 75
-#define VOLUME_BRUIT 110            // un filtre en ôte plus au bruit qu'à une note
+#define VOLUME_MIN 85
+#define VOLUME_BRUIT 110            // un filtre en ôte plus au bruit, et une bande à une note grave
 #define ATTAQUE_MAX 92              // 0,8 s : une note se fait entendre
 #define DECLIN_MIN 30               // avec une tenue faible : un dixième de seconde avec sa relâche
 #define TENUE_MIN 40
 #define OUVERT_MIN 45               // un passe-bas : 260 Hz, là où il se ferme le plus
 #define OUVERT_BASSE 36             // une basse, 160 Hz : elle se joue plus grave
 #define OUVERT_BRUIT 68             // du bruit, 1 kHz : un filtre fermé n'en laisse presque rien
+#define OUVERT_PLUS 9               // un passe-bas à 24 dB : près d'une demi-octave de plus (une bande : comme du bruit)
 #define LFO_LENT 60                 // sous 0,8 Hz : une note peut tomber dans son creux
 #define TREMOLO_LENT 30             // il y garde les trois quarts du niveau
 #define MELE 20                     // MIX : au-delà, les deux ondes comptent
@@ -126,6 +127,10 @@ static void tirer(patch_t *p, int famille, uint32_t *g)
     // L'enveloppe du filtre mène aussi la hauteur ou la FM : avec le timbre s'il
     // s'en sert.
     PRENDRE(p, timbre->p[P_ENV_MOD] != 64 ? timbre : filtre, ENV_FILTRE);
+    // (un son né avec la version 10 a une enveloppe de hauteur à lui : c'est elle, ici)
+    if (timbre->p[P_ENV_MOD] != 64)
+        for (int k = 0; k < 4; k++)
+            p->p[P_FA + k] = timbre->p[P_HA + k];
     PRENDRE(p, UN_DE_LA_FAMILLE, ENV_AMPLI);
     PRENDRE(p, UN_DE_LA_FAMILLE, LFO);
     PRENDRE(p, UN_DE_LA_FAMILLE, ESPACE);
@@ -151,7 +156,7 @@ static void tirer(patch_t *p, int famille, uint32_t *g)
     // Les planchers.
     uint8_t *q = p->p;
     bool bruit = q[P_FORME1] == FORME_BRUIT && q[P_FORME2] == FORME_BRUIT;
-    q[P_VOLUME] = (uint8_t)au_moins(q[P_VOLUME], bruit ? VOLUME_BRUIT : VOLUME_MIN);
+    q[P_VOLUME] = (uint8_t)au_moins(q[P_VOLUME], bruit || q[P_FILTRE] == FILTRE_BANDE ? VOLUME_BRUIT : VOLUME_MIN);
     q[P_AA] = (uint8_t)au_plus(q[P_AA], ATTAQUE_MAX);
     if (q[P_AS] < TENUE_MIN)
         q[P_AD] = (uint8_t)au_moins(q[P_AD], DECLIN_MIN);
@@ -167,7 +172,8 @@ static void tirer(patch_t *p, int famille, uint32_t *g)
     bool lent = q[P_LFO_VITESSE] < LFO_LENT;
     if (lent)
         q[P_TREMOLO] = (uint8_t)au_plus(q[P_TREMOLO], TREMOLO_LENT);
-    if (q[P_FILTRE] == FILTRE_BAS || (q[P_FILTRE] == FILTRE_BANDE && bruit))
+    // (un passe-bas à 24 dB et une bande étroite se ferment pareil)
+    if (q[P_FILTRE] != FILTRE_HAUT && q[P_FILTRE] != FILTRE_CREUX)
     {
         // Une enveloppe à l'envers le ferme, un LFO lent aussi : jusqu'où (en pas
         // de CUTOFF, dont un vaut 0,88 demi-ton ; un pas d'ENV en vaut 1,125, un
@@ -176,6 +182,10 @@ static void tirer(patch_t *p, int famille, uint32_t *g)
         if (lent)
             ferme += q[P_LFO_FILTRE] * 43 / 100;
         int min = bruit ? OUVERT_BRUIT : famille == FAMILLE_BASSE ? OUVERT_BASSE : OUVERT_MIN;
+        if (q[P_FILTRE] == FILTRE_BANDE)
+            min = OUVERT_BRUIT;
+        else if (q[P_FILTRE] != FILTRE_BAS)
+            min += OUVERT_PLUS;
         q[P_COUPURE] = (uint8_t)au_plus(au_moins(q[P_COUPURE], min + ferme), 127);
     }
     // Ce que le Lab ne montre pas suit ce qu'il montre (son_compagnon).
@@ -192,6 +202,10 @@ bool hasard_tirer(son_t *s, uint32_t *graine)
     son_init(&t);
     int famille = hasard_famille(&s->patch);
     t.patch = s->patch;             // ce qui se garde : le jeu, la glisse, le pano
+    // Ce que le tirage ne règle pas et qui ferait taire une note : le second LFO, le lo-fi, le bruit de l'attaque.
+    static const uint8_t ETEINTS[] = { P_LFO2_HAUTEUR, P_LFO2_FILTRE, P_LFO2_VOLUME, P_LFO2_TIMBRE, P_LOFI, P_BRUIT_ENV, P_LFO_TEMPO, P_LFO_DEPART };
+    for (unsigned k = 0; k < sizeof(ETEINTS); k++)
+        t.patch.p[ETEINTS[k]] = 0;
     for (int essai = 0; essai < 8; essai++)
     {
         tirer(&t.patch, famille, graine);

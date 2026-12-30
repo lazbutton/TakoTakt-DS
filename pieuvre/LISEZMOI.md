@@ -31,7 +31,7 @@ Un dessin bouge dix fois par seconde au plus, moins quand le processeur est char
 | **SETUP** | PLAY : le métronome, le coucou (l'horloge), le galet (l'écho), le casque, le nœud (la charge du processeur). TRACKS : la cheffe d'orchestre. MIDI : la ficelle jusqu'au Mac ; les réseaux, les coquillages. SONG : les disques. SCREEN : les crayons. GROUP : les canetons. Le clavier : la plume |
 | **LIVE** | PLAY, SCENES, MIX : la grande roue, une cabine par scène. HOLD : le ruban ; un nuage au doigt, le kaléidoscope |
 
-**Les sons d'un fût.** Trente-deux par fût. DRUMS › SOUND les donne comme ceux des autres pistes : ‹ et › sous KICK, SNARE et HAT, L tenu pour passer à la famille d'à côté ; le nom ouvre la liste, quatre pages puis la carte ; SMPL va droit à la carte. Leurs noms français, famille par famille, sont dans le [`LISEZMOI.md`](../LISEZMOI.md) de la racine (« Batterie ») ; à l'écran : BASIC, MACHINE, SUB, TECHNO, HARD, ACOUSTIC, ELECTRO, HANDS, CYMBALS, PERC.
+**Les sons d'un fût.** Soixante et un kicks, cinquante et une caisses, cinquante-quatre charleys. DRUMS › SOUND les donne comme ceux des autres pistes : ‹ et › sous KICK, SNARE et HAT, L tenu pour passer à la famille d'à côté ; le nom ouvre la liste, sept ou huit pages puis la carte ; SMPL va droit à la carte. Leurs noms français, famille par famille, sont dans le [`LISEZMOI.md`](../LISEZMOI.md) de la racine (« Batterie ») ; à l'écran : BASIC, MACHINE, SUB, TECHNO, HARD, ACOUSTIC, ELECTRO, HANDS, CYMBALS, PERC.
 
 ## Les mots
 

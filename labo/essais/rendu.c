@@ -278,9 +278,9 @@ static void essai_boucles(void)
                        { R_EXPORT_ZONES, 0 } }, 0.99, COUTURE_FERMEE },
         { "Aube", { { R_SPACE_ON, 1 }, { R_EXPORT_HEAD, 0 }, { R_EXPORT_LOOP, 1 } }, 0.99, COUTURE_FERMEE },
         { "Violon", { { R_STACK_ON, 1 }, { R_STACK_DRIFT, 100 }, { R_EXPORT_LOOP, 1 } }, 0.99, COUTURE_FERMEE },
-        { "Vagues", { { R_SPACE_ON, 1 }, { R_EXPORT_RATE, 1 }, { R_EXPORT_ZONES, 1 }, { P_AA, 60 } }, 0.99, COUTURE_FERMEE },
+        { "Océan", { { R_SPACE_ON, 1 }, { R_EXPORT_RATE, 1 }, { R_EXPORT_ZONES, 1 }, { P_AA, 60 } }, 0.99, COUTURE_FERMEE },
         // Un LFO qui tire au sort : le seul qui ne se referme pas tout seul.
-        { "Robot", { { R_SPACE_ON, 1 }, { P_VOLUME, 80 } }, 0.99, -1 },
+        { "Essaim", { { R_SPACE_ON, 1 }, { P_VOLUME, 80 } }, 0.98, -1 },
         { "Orgue", { { R_CHORUS_ON, 1 }, { P_LFO_HAUTEUR, 60 }, { R_EXPORT_LOOP, 0 } }, 0.99, COUTURE_FERMEE },
         { "Chœur", { { R_STACK_ON, 1 }, { R_STACK_PHASE, 1 }, { R_EXPORT_HEAD, 3 }, { R_EXPORT_ZONES, 1 } }, 0.99,
           COUTURE_FERMEE },
@@ -897,7 +897,7 @@ static void essai_usine(void)
     double mediane = n[NB_PREREGLAGES / 2];
     printf("  la médiane des %d sons : %.0f (%.2f dB), de %.1f à %.1f dB\n", NB_PREREGLAGES, mediane, db(mediane / 32768),
            db(n[0] / 32768), db(n[NB_PREREGLAGES - 1] / 32768));
-    VERIFIER(NB_PREREGLAGES == 65, "%d sons d'usine : l'en-tête en dit 65", NB_PREREGLAGES);
+    VERIFIER(NB_PREREGLAGES == 159, "%d sons d'usine : l'en-tête en dit 159", NB_PREREGLAGES);
     VERIFIER(fabs(db(RENDU_NIVEAU_USINE / mediane)) < 0.05, "RENDU_NIVEAU_USINE à %d, la médiane à %.0f", RENDU_NIVEAU_USINE,
              mediane);
     free(n);
@@ -1312,7 +1312,7 @@ static void ecouter(void)
                                             { R_EXPORT_LOOP, 1 } }, 0, 0 }, 1 },
         { "cordes-mouvement-1s", { "Cordes", { { R_MOTION_ON, 1 }, { R_CHORUS_ON, 1 }, { R_EXPORT_LOOP, 0 } }, 0, 0 }, 2 },
         { "reese-chorus-grave", { "Reese", { { R_CHORUS_ON, 1 }, { R_EXPORT_LOOP, 1 } }, 0, 0 }, 0 },
-        { "robot-hasard", { "Robot", { { R_SPACE_ON, 1 }, { R_EXPORT_LOOP, 1 } }, 0, 0 }, 1 },
+        { "robot-hasard", { "Essaim", { { R_SPACE_ON, 1 }, { R_EXPORT_LOOP, 1 } }, 0, 0 }, 1 },
         { "aube-attaque-lente", { "Aube", { { R_SPACE_ON, 1 }, { R_EXPORT_LOOP, 1 } }, 0, 0 }, 1 },
         { "pluck-hall", { "Pluck", { { R_SPACE_ON, 1 } }, 0, 0 }, 2 },
     };

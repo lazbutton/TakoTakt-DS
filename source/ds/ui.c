@@ -2622,22 +2622,22 @@ static bool vue_ouverte(void)
     return *vue_des_sons() && (!batterie_choisie() || futs_vue());
 }
 
+// Les places d'avant la carte : pour un fût, ses sons au choix (batterie.h).
+static int nb_usine(void)
+{
+    return batterie_choisie() ? batterie_rang(U.fut, nb_modeles_fut(U.fut)) : NB_PREREGLAGES;
+}
+
 // Sa première page : pour un fût, celle de ses sons à lui (ses modèles), qui
-// prennent la place des derniers préréglages (il y en a bien plus : essais.c
-// le vérifie) ; la carte garde les siennes.
-#define PAGES_MODELES ((NB_MODELES_FUT + SONS_PAGE - 1) / SONS_PAGE)
+// prennent la place des derniers préréglages (il y en a plus : essais.c le
+// vérifie) ; la carte garde les siennes.
 static int premiere_page_sons(void)
 {
-    return batterie_choisie() ? pages_usine() - PAGES_MODELES : 0;
+    return batterie_choisie() ? pages_usine() - (nb_usine() + SONS_PAGE - 1) / SONS_PAGE : 0;
 }
 
 // La place du son i de la page, −1 s'il n'y en a pas ; et la page d'une place.
 // (La batterie choisie, une place d'avant la carte est un modèle du fût.)
-static int nb_usine(void)
-{
-    return batterie_choisie() ? nb_modeles_fut(U.fut) : NB_PREREGLAGES;
-}
-
 static int place_dans_page(int page, int i)
 {
     const int u = pages_usine() * SONS_PAGE;
@@ -2645,12 +2645,14 @@ static int place_dans_page(int page, int i)
     if (k >= u)
         return k - u < nb_sons_lab() ? NB_PREREGLAGES + k - u : -1;
     k -= premiere_page_sons() * SONS_PAGE;
-    return k >= 0 && k < nb_usine() ? k : -1;
+    return batterie_choisie() ? batterie_au_rang(U.fut, k) : k < nb_usine() ? k : -1;
 }
 
 static int page_de_place(int k)
 {
-    return k < NB_PREREGLAGES ? premiere_page_sons() + k / SONS_PAGE : pages_usine() + (k - NB_PREREGLAGES) / SONS_PAGE;
+    if (k >= NB_PREREGLAGES)
+        return pages_usine() + (k - NB_PREREGLAGES) / SONS_PAGE;
+    return premiere_page_sons() + (batterie_choisie() ? batterie_rang(U.fut, k) : k) / SONS_PAGE;
 }
 
 // Le nom d'une place d'avant la carte.
@@ -2891,8 +2893,9 @@ static void lister_sons(void (*entre)(void))
 // du préréglage nommé ici. Une de plus après elles : la carte.
 static const char *const FAMILLES[][2] =
 {
-    { "Pad chaud", "Nappe" }, { "Basse ronde", "Basse" }, { "Pluck", "Clavier" }, { "Lead carré", "Solo" },
-    { "Verre", "Cloche" }, { "Kick", "Percu." }, { "Souffle", "Bruitage" },
+    { "Pad chaud", "Nappe" }, { "Basse ronde", "Basse" }, { "Pluck", "Clavier" }, { "Stab quinte", "Stab" },
+    { "Lead carré", "Solo" }, { "Chœur ah", "Voix" }, { "Verre", "Cloche" }, { "Kick", "Percu." },
+    { "Oiseau", "Bruitage" }, { "Bourdon", "Texture" },
 };
 #define FAMILLE_CARTE ((int)(sizeof(FAMILLES) / sizeof(FAMILLES[0])))
 #define NB_FAMILLES (FAMILLE_CARTE + 1)
@@ -8152,8 +8155,8 @@ static void appuyer(int id)
             // revient d'abord à son modèle.)
             if (batterie_choisie())
             {
-                const int f = U.fut, n = nb_modeles_fut(f), m = borner(P->batterie.modele[f], 0, n - 1);
-                choisir_son(futs_au_sample(f) ? m : keysHeld() & KEY_L ? batterie_famille_voisine(f, m, sens) : (m + sens + n) % n);
+                const int f = U.fut, m = borner(P->batterie.modele[f], 0, nb_modeles_fut(f) - 1);
+                choisir_son(futs_au_sample(f) ? m : keysHeld() & KEY_L ? batterie_famille_voisine(f, m, sens) : batterie_voisin(f, m, sens));
                 break;
             }
             int p = son_courant();

@@ -92,7 +92,7 @@ export const SONS = [
   ['GLASS PAD'], ['DRONE'], ['SUB', 'BASS'], ['REESE'], ['ACID'], ['FM BASS'], ['ROUND BASS'], ['PLUCK BASS'],
   ['PIANO', 'KEYS'], ['E. PIANO'], ['ORGAN'], ['CLAV'], ['FLUTE', 'LEAD'], ['SAW LEAD'], ['SQUARE LEAD'], ['WHISTLE'],
 ];
-export const NB_PAGES_SONS = 10;
+export const NB_PAGES_SONS = 21;
 /** Les sons faits dans le Lab, sur la carte : un sample (un point plein) ou des réglages (un rond). La dernière page de la vue. */
 export const CARTE = [['AURORA', 1, 'NOTE'], ['WIDE MIST', 0, ''], ['WHITE NIGHT', 1, 'LOOP'], ['SOFT GLASS', 0, ''], ['KICK 808 LAZ', 1, 'KIT'], ['LONG AH', 1, 'TALK'], ['DRONE', 1, 'CLOUD'], ['STRING', 0, 'PLUCK']];
 /** Des morceaux sur la carte. */

@@ -477,8 +477,8 @@ static void appuyer(int id)
             // revient d'abord à son modèle.)
             if (batterie_choisie())
             {
-                const int f = U.fut, n = nb_modeles_fut(f), m = borner(P->batterie.modele[f], 0, n - 1);
-                choisir_son(futs_au_sample(f) ? m : keysHeld() & KEY_L ? batterie_famille_voisine(f, m, sens) : (m + sens + n) % n);
+                const int f = U.fut, m = borner(P->batterie.modele[f], 0, nb_modeles_fut(f) - 1);
+                choisir_son(futs_au_sample(f) ? m : keysHeld() & KEY_L ? batterie_famille_voisine(f, m, sens) : batterie_voisin(f, m, sens));
                 break;
             }
             int p = son_courant();

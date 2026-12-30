@@ -17,8 +17,8 @@ static bool charge(const char *nom)
 
 static void familles(void)
 {
-    // Sept familles, les 65 sons : chaque préréglage dans une et une seule.
-    static const int NB[NB_FAMILLES_USINE] = { 11, 11, 12, 13, 6, 8, 4 };
+    // Sept familles, les 159 sons (KEYS a les accords courts, LEADS les voix, FX les textures) : chaque préréglage dans une et une seule.
+    static const int NB[NB_FAMILLES_USINE] = { 30, 30, 42, 28, 12, 8, 9 };
     int total = 0;
     for (int f = 0; f < NB_FAMILLES_USINE; f++)
     {
@@ -26,7 +26,7 @@ static void familles(void)
         VERIFIER(usine_debut(f) == total, "famille %s : commence à %d", FAMILLES_USINE[f], usine_debut(f));
         total += usine_nb(f);
     }
-    VERIFIER(total == NB_PREREGLAGES && NB_PREREGLAGES == 65, "%d sons dans les familles, %d préréglages", total, NB_PREREGLAGES);
+    VERIFIER(total == NB_PREREGLAGES && NB_PREREGLAGES == 159, "%d sons dans les familles, %d préréglages", total, NB_PREREGLAGES);
     for (int i = 0; i < NB_PREREGLAGES; i++)
     {
         int f = usine_famille(i);
@@ -62,10 +62,9 @@ static void au_stylet(void)
     banc_glisser(x, y, x, y - 70);
     VERIFIER(charge("Basse ronde"), "glisser a chargé %s", son()->nom);
     banc_capture("Main-glisse");
-    // PADS : 11 sons, 6 rangées ; au plus 2 de défilement : la première ligne
-    // est « Pad FM » (rang 4).
+    // PADS : 30 sons, 15 rangées ; trois de défilement : la première ligne est « Pad PWM » (rang 6).
     banc_toucher(CIBLE_LIGNE, 0);
-    VERIFIER(charge("Pad FM"), "après le glissement, la première ligne est %s", son()->nom);
+    VERIFIER(charge("Pad PWM"), "après le glissement, la première ligne est %s", son()->nom);
     // Tirer vers le bas remonte.
     banc_toucher(CIBLE_ONGLET, 0);
     kit_centre(CIBLE_LIGNE, 0, &x, &y);
@@ -97,15 +96,15 @@ static void a_la_croix(void)
     banc_touche(KEY_A);
     VERIFIER(usine_famille(prereglage_nomme(son()->nom)) == 0, "droite au bord : %s", son()->nom);
 
-    // Le bas d'une famille à nombre impair : le dernier son, et la liste a suivi.
+    // Le bas d'une famille : la dernière rangée, et la liste a suivi.
     banc_demarrer();
     banc_ouvrir("sound_library");
-    for (int i = 0; i < 8; i++)
+    for (int i = 0; i < 20; i++)
         banc_touche(KEY_DOWN);
     banc_touche(KEY_A);
-    VERIFIER(charge("Pad pulsé"), "le bas de PADS : %s", son()->nom);
-    VERIFIER(banc_presente(CIBLE_LIGNE, 0) && !banc_presente(CIBLE_LIGNE, 7), "la dernière rangée n'a qu'un son");
-    for (int i = 0; i < 8; i++)
+    VERIFIER(charge("Vieille bande"), "le bas de PADS : %s", son()->nom);
+    VERIFIER(banc_presente(CIBLE_LIGNE, 0) && banc_presente(CIBLE_LIGNE, 7), "les quatre dernières rangées sont là");
+    for (int i = 0; i < 20; i++)
         banc_touche(KEY_UP);
     banc_touche(KEY_A);
     VERIFIER(charge("Pad chaud"), "le haut de PADS : %s", son()->nom);

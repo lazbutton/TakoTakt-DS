@@ -142,7 +142,7 @@ int main(void)
     printf("],\n\"formes\": [");
     static int16_t dest[BATTERIE_MAX];
     int un = 1;
-    for (int f = 0; f < NB_FUTS; f++) for (int m = 0; m < NB_MODELES_FUT; m++)
+    for (int f = 0; f < NB_FUTS; f++) for (int m = 0; m < nb_modeles_fut(f); m++)
     {
         uint8_t reg[NB_SONS_FUT]; memcpy(reg, P.batterie.son[f], sizeof(reg));
         int n = batterie_calculer(f, m, reg, dest, NULL);

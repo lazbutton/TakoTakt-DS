@@ -4593,7 +4593,7 @@ static void essai_frappes(void)
                  && q.batterie.pas[FUT_CHARLEY][7].duree == FRAPPES_MAX, "frappes %d, %d, %d",
                  q.batterie.pas[FUT_KICK][3].duree, q.batterie.pas[FUT_CAISSE][5].duree,
                  q.batterie.pas[FUT_CHARLEY][7].duree);
-        VERIFIER(q.batterie.modele[FUT_KICK] == 5 && q.batterie.modele[FUT_CAISSE] == NB_MODELES_FUT - 1, "sons %d et %d",
+        VERIFIER(q.batterie.modele[FUT_KICK] == 5 && q.batterie.modele[FUT_CAISSE] == nb_modeles_fut(FUT_CAISSE) - 1, "sons %d et %d",
                  q.batterie.modele[FUT_KICK], q.batterie.modele[FUT_CAISSE]);
     }
 
@@ -4670,15 +4670,15 @@ static void attente_essai(void)
 
 static void essai_batterie(void)
 {
-    // (les quatre-vingts d'après, ceux de la fabrique : essais/fabrique.c)
+    // (les autres, ceux de la fabrique : essais/fabrique.c)
     static const int PREMIERS[NB_FUTS] = { 6, 5, 5 };
     titre("batterie : chacun des 16 premiers sons, aux réglages extrêmes, sonne, culmine et s'éteint sans clic");
     static const uint8_t VAL[3] = { 0, 64, 127 };
     int fautes = 0, sons = 0;
-    VERIFIER(nb_modeles_fut(FUT_KICK) == 32 && nb_modeles_fut(FUT_CAISSE) == 32 && nb_modeles_fut(FUT_CHARLEY) == 32
-             && nb_modeles_fut(FUT_KICK) <= NB_MODELES_FUT, "le nombre de sons des fûts");
+    VERIFIER(nb_modeles_fut(FUT_KICK) == NB_MODELES_FUT && nb_modeles_fut(FUT_CAISSE) <= NB_MODELES_FUT
+             && nb_modeles_fut(FUT_CHARLEY) <= NB_MODELES_FUT, "le nombre de sons des fûts");
     // (la vue des sons d'un fût les met aux pages des derniers préréglages)
-    VERIFIER(NB_PREREGLAGES >= NB_MODELES_FUT + 8, "%d préréglages, %d modèles", NB_PREREGLAGES, NB_MODELES_FUT);
+    VERIFIER(NB_PREREGLAGES >= NB_MODELES_FUT, "%d préréglages, %d modèles", NB_PREREGLAGES, NB_MODELES_FUT);
     for (int f = 0; f < NB_FUTS; f++)
         for (int m = 0; m < NB_MODELES_FUT; m++)
             VERIFIER((NOMS_MODELES[f][m] != NULL) == (m < nb_modeles_fut(f)), "le nom du son %d du fût %d", m, f);

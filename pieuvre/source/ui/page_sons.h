@@ -385,14 +385,14 @@ static void haut_sons(void)
         else if (batterie_choisie())
         {
             // Un modèle du fût : ses familles ont leurs figures à elles.
-            static const uint8_t FIGURE[] = { 5, 2, 1, 6, 4, 7 };
+            static const uint8_t FIGURE[] = { 5, 2, 1, 6, 4, 7, 0, 8 };
             const int de = batterie_famille_voisine(U.fut, k, 0), a = batterie_famille_voisine(U.fut, k, 1);
             int rang = 0;
             for (int m = 0; m != de && rang < (int)sizeof(FIGURE) - 1; m = batterie_famille_voisine(U.fut, m, 1))
                 rang++;
             E.v[0] = FIGURE[rang];
-            E.v[1] = (int16_t)(k - de);
-            E.v[2] = (int16_t)((a > de ? a : nb_modeles_fut(U.fut)) - de);
+            E.v[1] = (int16_t)(batterie_rang(U.fut, k) - batterie_rang(U.fut, de));
+            E.v[2] = (int16_t)(batterie_rang(U.fut, a > de ? a : nb_modeles_fut(U.fut)) - batterie_rang(U.fut, de));
             E.dits[0] = dire(batterie_famille(U.fut, k));
         }
         else
@@ -405,7 +405,12 @@ static void haut_sons(void)
                     a = debut_famille(g);
                     break;
                 }
-            E.v[0] = (int16_t)f;
+            // Dans l'ordre de FAMILLES (sons.h). Les accords courts partagent la clé des claviers, à leur nom.
+            static const uint8_t FIGURE[] = { 0, 1, 2, 2, 3, 8, 4, 5, 6, 7 };
+            _Static_assert(sizeof(FIGURE) == FAMILLE_CARTE, "une figure du ciel par famille");
+            E.v[0] = f < 0 ? 0 : FIGURE[f];
+            if (f == 3)
+                E.dits[0] = dire("Stabs");
             E.v[1] = (int16_t)(k - de);
             E.v[2] = (int16_t)(a - de);
         }
