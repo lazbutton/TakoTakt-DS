@@ -5,15 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { reglage } from '../../src/gen/registre';
 import { deNorme, montres, PAS_A_L_ECRAN, versNorme } from '../../src/interface/etendue';
 import { GrilleDePiste } from '../../src/interface/modes/zones/grille/lois/grille';
-import { appliquer, lireProjet, projetNeuf, type Operation } from '../../src/modele';
+import { lireProjet } from '../../src/modele';
 import { lireVecteur } from '../../src/modele/essais/exemples';
 
 const p = lireProjet(lireVecteur('projets/v9_seize.atelier'));
-const regler = (id: 'motif.longueur' | 'morceau.nb_scenes' | 'motif.octave', valeur: number): Operation => ({
-  op: 'regler',
-  adresse: { tranche: id === 'morceau.nb_scenes' ? 255 : 1, rang: 0, id },
-  valeur,
-});
 
 describe('ce que montrent les écrans d’avant', () => {
   it('soixante-quatre pas par rangée, la même liste d’une image à l’autre', () => {
