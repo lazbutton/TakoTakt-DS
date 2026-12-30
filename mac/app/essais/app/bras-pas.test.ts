@@ -315,6 +315,36 @@ describe('les variations', () => {
   });
 });
 
+describe('huit lettres', () => {
+  it('128 pas : retoucher la lettre qu’on regarde montre E à H, où l’on écrit comme ailleurs', async () => {
+    const b = await ouvrirLaBasse('steps-huit');
+    const neuf = await projet(b);
+    const variations = async (): Promise<string[]> =>
+      (await b.cibles()).flatMap((q) => (q.nom.startsWith('variation ') ? [q.nom.slice(10)] : []));
+    const pas = (k: number): Promise<number> => b.valeur({ tranche: BASSE, rang: k, id: 'pas.actif' });
+    expect(await variations()).toEqual(['A', 'B', 'C', 'D']);
+    await b.toucher('variation A');
+    expect(await variations()).toEqual(['E', 'F', 'G', 'H']);
+    // E ne se lit pas encore : la montrer n'a rien lancé. On y écrit : c'est le pas 65.
+    expect(await b.valeur({ tranche: BASSE, rang: 0, id: 'motif.depart' })).toBe(0);
+    await b.toucher('pas 2');
+    expect(await pas(65)).toBe(1);
+    await photo(b, 'lettres-e-h');
+    await b.toucher('défaire');
+    await b.toucher('variation E');
+    expect(await variations()).toEqual(['A', 'B', 'C', 'D']);
+    for (let i = 0; i < 3; i++) await b.toucher('longueur');
+    expect(await b.valeur({ tranche: BASSE, rang: 0, id: 'motif.longueur' })).toBe(128);
+    expect(await pas(64)).toBe(1);
+    expect(await pas(126)).toBe(1);
+    // Les touches noires du piano, en bas, sont étroites depuis toujours.
+    expect((await b.petites()).filter((x) => !x.startsWith('touche '))).toEqual([]);
+    for (let i = 0; i < 3; i++) await b.toucher('défaire');
+    expect(await projet(b)).toBe(neuf);
+    expect(plaintes(b)).toEqual([]);
+  });
+});
+
 describe('un morceau de la DS', () => {
   it('une mesure dont les notes sont au repos se compte vide : allonger y redit la phrase', async () => {
     // La mélodie de la démo garde quinze notes au repos par mesure ; on lui ôte le seul pas de la seconde.

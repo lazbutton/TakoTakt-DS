@@ -3,7 +3,7 @@
 //
 // Sans lecture il n'y a pas de tour : rien ne s'éteint. Le fill est celui qu'on entend maintenant, pour tous les pas.
 import { reglage, type IdReglage } from '../../../gen/registre';
-import { PAS_PAR_VARIATION, TRANCHES_DE_PISTE, valeurDe, type Adresse, type Projet } from '../../../modele';
+import { PAS_PAR_VARIATION, TRANCHES_DE_PISTE, valeurDe, type Adresse, type Projet, tourDe } from '../../../modele';
 import { CONDITIONS, cycleDe, joueAuPassage, passageDans, type Boucle, type Passage } from '../../../modele/conditions';
 import { longueurDuFut } from '../../../modele/futs/longueur';
 import { arc, finAuCentre, petitAuCentre } from '../../etabli/ecrans/outils.js';
@@ -18,7 +18,6 @@ import type { Dessin } from '../sound/montre';
 import type { Teinte } from '../toile';
 import { BLANC, ETEINT, grain, trait } from '../traits';
 import { jouee } from './jouee';
-import { PAS_A_L_ECRAN } from '../../etendue';
 
 /** Une double croche, en impulsions ; la fin d'une scène qu'on ne connaît pas (message « tours »). */
 const [DOUBLE, SANS_FIN] = [6, 65535];
@@ -40,11 +39,16 @@ function boucleDe(tranche: number, pas: number, fut?: number): Boucle | null {
   };
 }
 
-/** Ce pas écrit (0 à 63), au passage en cours ; null : à l'arrêt, ou sa boucle ne le lit pas. */
+/** Ce pas écrit (0 à 127), au passage en cours ; null : à l'arrêt, ou sa boucle ne le lit pas. */
 function passageDe(tranche: number, ecrit: number, pas: number, fut?: number): Passage | null {
   const b = boucleDe(tranche, pas, fut);
   if (b === null) return null;
-  const rang = (ecrit - jouee(tranche) * PAS_PAR_VARIATION + PAS_A_L_ECRAN) % PAS_A_L_ECRAN;
+  const piste = atelier.projet.pistes[tranche];
+  if (piste === undefined) return null;
+  const [tour, de] = [tourDe(piste, fut), jouee(tranche) * PAS_PAR_VARIATION];
+  const debut = de - (de % tour);
+  if (ecrit < debut || ecrit >= debut + tour) return null;
+  const rang = (ecrit - de + tour) % tour;
   return rang < b.longueur ? passageDans(b, rang) : null;
 }
 
@@ -123,7 +127,7 @@ const ECRAN: Ecran = {
   dessiner: (toile, etat) => dessiner(toile, etat as unknown as Etat),
 };
 
-/** Le dessin du haut quand la case WHEN est choisie. « ecrit » : le pas, parmi les 64 de la piste ou du fût. */
+/** Le dessin du haut quand la case WHEN est choisie. « ecrit » : le pas, parmi les 128 de la piste ou du fût. */
 export function dessinDesTours(adresse: Adresse & { readonly id: IdReglage }, ecrit: number, fut?: number): Dessin {
   const { tranche } = adresse;
   return {

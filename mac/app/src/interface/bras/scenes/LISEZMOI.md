@@ -21,6 +21,10 @@ La page est `../pages/scenes/page.ts` ; la feuille d'une scène, `../feuilles/sc
 - **La feuille** nomme la scène (le clavier du téléphone), la déplace (PLACE), règle BARS, ENERGY, et WHEN, qui vaut pour tout le morceau (`cases.ts`).
 - **LOOP**, à la place de REC (`etabli/boucle.svelte.ts`), reste sur la scène qui joue jusqu'à ce qu'on en lance une autre ou qu'on l'éteigne.
 - **En LIVE, lire lit le morceau**, scène après scène (`atelier.menerLeMorceau`, dans `Toile.svelte`). Une boucle qui jouait déjà en venant de COMPO continue : une scène lancée y part aussi, et y reste.
-- Une ligne fait 44 points de haut jusqu'à huit scènes sur un Pro ; sur un SE, le dessin rétrécit d'abord, puis les lignes (36 points à huit scènes). Jusqu’à six bras, une case fait 44 points de large ; à huit, 41 sur un Pro et 39 sur un SE : les noms des scènes se serrent alors en 44 unités. La feuille d'une scène a toutes ses cibles à 44 points.
+- **Seize scènes** (S732) : chaque ligne garde ses 44 points ; quand elles ne tiennent plus, on les feuillette par huit au plus (glisser une ligne vers le haut ou le bas, ou toucher « 9–16 » en haut à gauche, quand KEEP n'y est pas). La page suit la scène qui joue (`feuillet.svelte.ts`). Passé huit lignes, ce qu'on joue en bas se serre d'un cran. Un rond, après la durée, dit une scène qui retient du son.
+- **Les huit lettres** dans la feuille : quatre par bras, la moitié où il joue, et OFF ; « E–H » ou « A–D » montre l'autre moitié à tous (`ecrite.moitie`).
+- **Le tempo d'une scène** est une case de la feuille : SONG, celui du morceau ; jamais entre 0 et 40.
+- **Le son d'une scène** : SOUND, dans la feuille, ouvre `../feuilles/scene-son/`. Ce qu'on y tourne s'écrit par l'opération « retenir », jamais au bras, et se lit sur le morceau tel que la scène l'entend (`son.svelte.ts`) ; un rond le dit. Une scène ne tient que ce qui se verrouille : le reste est éteint. GIVE BACK rend au bras le réglage choisi, CLEAR tous ceux de ce bras. Tourner au bras, dans SOUND, un réglage que la scène qui joue retient ne s'entend pas.
+- Jusqu'à six bras, une case fait 44 points de large ; à huit, 41 sur un Pro et 39 sur un SE : les noms des scènes se serrent alors en 44 unités.
 
 Essai : `essais/app/bras-scenes.test.ts`, devant le vrai moteur ; ses photos vont dans `mac/build/bras-photos/scenes-…`.

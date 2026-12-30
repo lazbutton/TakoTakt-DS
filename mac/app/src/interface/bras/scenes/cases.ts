@@ -37,8 +37,29 @@ export function casesDeLaScene(p: Projet, k: number): readonly Montre[] {
       dit: String(valeurDe(p, auMorceau('scene.cycle', k))),
     },
     une('scene.energie', T.cases.energie, pageDesScenes(k, 3)),
+    tempo(p, k),
     { ...depart, id: 'morceau.depart', dit: T.departs[depart.place] ?? depart.dit },
   ];
+}
+
+/** Le tempo de la scène ; « SONG » : celui du morceau. Rien ne joue sous 40, et le doigt ne s'y arrête pas. */
+function tempo(p: Projet, k: number): Montre {
+  const m = montrer(p, auMorceau('scene.tempo', k), {
+    nom: T.cases.tempo,
+    dessin: { page: pageDeLOrdre(k, 3) },
+  });
+  return {
+    ...m,
+    id: 'scene.tempo',
+    // Un tempo se dit en entier.
+    dit: m.place === 0 ? m.dit : String(Math.round(valeurDe(p, auMorceau('scene.tempo', k)))),
+    ecrire(vers, depart) {
+      const o = m.ecrire(vers, depart);
+      if (o === null || o.op !== 'regler' || o.valeur === null) return o;
+      const v = o.valeur < 20 ? 0 : Math.max(Math.round(o.valeur), 40);
+      return v === valeurDe(p, o.adresse) ? null : { ...o, valeur: v };
+    },
+  };
 }
 
 export const meneur: Meneur = {

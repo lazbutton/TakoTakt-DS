@@ -371,11 +371,62 @@ describe('écrire', () => {
   });
 });
 
+describe('seize scènes', () => {
+  for (const nom of ['pro', 'petit'] as const)
+    it(`on les feuillette ; leur tempo, leur son à elles, leurs huit lettres, à ${IPHONES[nom].l} × ${IPHONES[nom].h}`, async () => {
+      const b = await ouvrir(`scenes-seize-${nom}`, planche(null, 16), IPHONES[nom], 3);
+      const neuf = await morceau(b);
+      const noms = async (): Promise<string[]> => (await b.cibles()).map((q) => q.nom);
+      expect(await noms()).toContain('scène 1');
+      expect(await b.petites()).toEqual(expect.not.arrayContaining(['scène 1', 'les autres scènes']));
+      await b.toucher('les autres scènes');
+      expect(await noms()).not.toContain('scène 1');
+      await b.glisser('case 9.1', 0, 80);
+      for (let i = 0; i < 4 && !(await noms()).includes('scène 1'); i++) await b.toucher('les autres scènes');
+      for (let i = 0; i < 4 && !(await noms()).includes('scène 10'); i++) await b.toucher('les autres scènes');
+      await b.tenir('scène 10');
+      const dit = (id: 'scene.variation_basse' | 'scene.tempo'): Promise<number> =>
+        b.valeur({ tranche: 255, rang: 9, id });
+      await b.toucher('E–H');
+      await b.toucher('dit 2.F');
+      expect(await dit('scene.variation_basse')).toBe(6);
+      await b.glisser('réglage scene.tempo', 90);
+      expect(await dit('scene.tempo')).toBeGreaterThanOrEqual(40);
+      await photo(b, `feuille-seize-${nom}`);
+      expect(await b.hors()).toEqual([]);
+
+      // Son son : ce qu'on tourne ici n'est qu'à elle.
+      const basse = await b.valeur({ tranche: BASSE, rang: 0, id: 'filtre1.coupure' });
+      const retenu = (): Promise<number | null> =>
+        b.page(`${ETAT}.atelier.projet.morceau.scenes[9].sons?.[${BASSE}]?.['filtre1.coupure'] ?? null`);
+      await b.toucher('SOUND');
+      await b.toucher('bras 2');
+      await b.toucher('groupe filtre');
+      await b.glisser('réglage filtre1.coupure@0', -60);
+      expect(await retenu()).not.toBeNull();
+      expect(await b.valeur({ tranche: BASSE, rang: 0, id: 'filtre1.coupure' })).toBe(basse);
+      await photo(b, `scene-son-${nom}`);
+      expect(await b.hors()).toEqual([]);
+      expect(await b.petites()).toEqual([]);
+      await b.toucher('GIVE BACK');
+      expect(await retenu()).toBeNull();
+      await b.toucher('défaire');
+      expect(await retenu()).not.toBeNull();
+      await b.toucher('DONE');
+      await b.toucher('DONE');
+      for (let i = 0; i < 4 && !(await noms()).includes('scène 10'); i++) await b.toucher('les autres scènes');
+      await photo(b, `page-seize-${nom}`);
+      for (let i = 0; i < 6 && (await noms()).includes('défaire'); i++) await b.toucher('défaire');
+      expect(await morceau(b)).toBe(neuf);
+      expect(plaintes(b)).toEqual([]);
+    });
+});
+
 describe('des gestes au hasard', () => {
   for (const [i, nom] of (['pro', 'petit'] as const).entries())
     it(`4 000 sur SCENES, en jouant, à ${IPHONES[nom].l} × ${IPHONES[nom].h}`, async () => {
       const { h, bas } = IPHONES[nom];
-      const b = await ouvrirLesBras(`scenes-hasard-${nom}`, IPHONES[nom], { finesse: 1, projet: planche(2) });
+      const b = await ouvrirLesBras(`scenes-hasard-${nom}`, IPHONES[nom], { finesse: 1, projet: planche(2, 16) });
       const r = await b.page<Bilan>(
         hasard(Number(process.env['BRAS_GRAINE'] ?? 11) + i, 4000, h - bas, 'scenes', true),
       );

@@ -17,11 +17,10 @@ const PHOTOS = join(import.meta.dirname, '..', '..', '..', 'build', 'bras-photos
 mkdirSync(PHOTOS, { recursive: true });
 
 /** Ce qui reste sous 44 points, et le moins qu'il ait le droit d'avoir, en points : les noires d'un piano d'une octave ;
- * SCENES au-delà de six bras, dont les cases se partagent la largeur, et ses lignes à huit scènes sur le plus petit. */
+ * SCENES au-delà de six bras, dont les cases se partagent la largeur (ses lignes, elles, en font 44 : S732). */
 const RESTENT: readonly (readonly [RegExp, number, number])[] = [
   [/^touche .*#/, 33, 44],
-  [/^(couper|case) [\d.]+$/, 38.5, 35],
-  [/^scène \d$/, 60, 35],
+  [/^(couper|case) [\d.]+$/, 38.5, 43.9],
 ];
 const permise = (q: Petite): boolean =>
   RESTENT.some(([nom, l, h]) => nom.test(q.nom) && q.l >= l && q.h >= h && (q.nom.startsWith('touche') || q.ou.startsWith('SCENES'))); // prettier-ignore

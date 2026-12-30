@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { reglage } from '../../src/gen/registre';
-import { dansLEcran, deNorme, montres, PAS_A_L_ECRAN, versNorme } from '../../src/interface/etendue';
+import { deNorme, montres, PAS_A_L_ECRAN, versNorme } from '../../src/interface/etendue';
 import { GrilleDePiste } from '../../src/interface/modes/zones/grille/lois/grille';
 import { appliquer, lireProjet, projetNeuf, type Operation } from '../../src/modele';
 import { lireVecteur } from '../../src/modele/essais/exemples';
@@ -30,17 +30,5 @@ describe('ce que montrent les écrans d’avant', () => {
     const [longueur, scenes, octave] = [reglage('motif.longueur'), reglage('morceau.nb_scenes'), reglage('motif.octave')]; // prettier-ignore
     expect([deNorme(longueur, 1), deNorme(scenes, 1), deNorme(octave, 1)]).toEqual([64, 8, octave.max]);
     expect(versNorme(longueur, 64)).toBe(1);
-  });
-
-  it('rien de réglé à l’écran ne les dépasse, même dans un ensemble', () => {
-    expect(dansLEcran(regler('motif.longueur', 96))).toEqual(regler('motif.longueur', 64));
-    const juste = regler('motif.longueur', 48);
-    expect(dansLEcran(juste)).toBe(juste);
-    const deux: Operation = { op: 'ensemble', nom: 'x', operations: [juste, regler('morceau.nb_scenes', 12)] };
-    expect(dansLEcran(deux)).toEqual({ ...deux, operations: [juste, regler('morceau.nb_scenes', 8)] });
-    const court: Operation = { op: 'ensemble', nom: 'x', operations: [juste] };
-    expect(dansLEcran(court)).toBe(court);
-    // Le modèle, lui, les prend.
-    expect(appliquer(projetNeuf(''), regler('motif.longueur', 96)).projet.pistes[1]?.motif['motif.longueur']).toBe(96);
   });
 });

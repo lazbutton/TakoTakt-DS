@@ -73,7 +73,6 @@ import { Plugins } from './plugins.svelte';
 import { Prises } from './prises.svelte';
 import { Regards } from './regards.svelte';
 import { futsQuiSEntendent, parLaScene, quiJouent, sEntendent } from './vues';
-import { dansLEcran } from '../etendue';
 
 /** Ce que montre la fenêtre sous la barre : une piste et ses onglets, ou une page à elle seule. */
 export type Page = 'piste' | 'mixage' | 'importer';
@@ -358,8 +357,7 @@ export class Atelier {
   /** Une opération sur le projet. « geste » : le numéro que donnent les composants, une annulation par numéro. Le
    * coupe-continu du général suit le côté des pistes (modele/continu.ts) ; un son qui arrive sans macros reçoit les
    * siennes, et une piste de la console passe à l'Atelier quand on tourne une macro (modele/macros.ts). */
-  faire(voulue: Operation, geste?: number): void {
-    const o = dansLEcran(voulue);
+  faire(o: Operation, geste?: number): void {
     this.finirEssai();
     this.prise?.avantDeFaire(o, geste);
     const avant = this.h.projet;

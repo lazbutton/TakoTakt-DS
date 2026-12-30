@@ -2,7 +2,7 @@
 // du doigt (loi.ts, peindre.ts). Le nom d'une ligne se touche pour l'entendre ; ceux d'une mélodie se glissent, et la grille
 // défile ; celui d'un fût le choisit. Dessous, la ligne A B C D et les réglages du pas, les mêmes que sous les pas.
 import { reglage } from '../../../gen/registre';
-import { PAS_PAR_VARIATION, pasEcrit, valeurParmi } from '../../../modele';
+import { PAS_PAR_VARIATION, pasEcrit, valeurParmi, rangDeFrappe } from '../../../modele';
 import { nomDeNote } from '../../composants/touches';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
@@ -16,7 +16,7 @@ import type { Contexte, DessinDuHaut, Page } from '../page';
 import { PREMIERE } from '../fichiers/decoupe';
 import { ici } from '../pas/ici.svelte';
 import { jouee } from '../pas/jouee';
-import { ligne, LIGNE } from '../pas/ligne';
+import { laPhrase, ligne, LIGNE } from '../pas/ligne';
 import { dessinDuPanneau, doigtDuPanneau, panneau } from '../pas/panneau';
 import { seTait } from '../pas/tours';
 import { surLaMesure, tete } from '../pas/vue';
@@ -27,7 +27,6 @@ import { arc, BLANC, CLAIR, coupe, couleurDuBras, ETEINT, FAIBLE, FOND, grain, l
 import { fenetre } from './fenetre.svelte';
 import { COLONNES, estLaTonique, noteDeLaLigne, posees, voir, type Posee, type Vue } from './loi';
 import { lever, peindre, sonner } from './peindre';
-import { LETTRES_A_L_ECRAN, PAS_A_L_ECRAN } from '../../etendue';
 
 /** Où commence la grille ; ses noms sont à gauche. Une colonne. */
 const NOMS = 30;
@@ -50,9 +49,11 @@ function laVue(): Vue | null {
 }
 /** Combien de colonnes de cette variation la boucle lit ; toutes, si elle n'en joue pas. */
 function colonnesLues(tranche: number, variation: number): number {
-  const motif = montre().pistes[tranche]?.motif ?? {};
-  const rang = (variation - jouee(tranche) + LETTRES_A_L_ECRAN) % LETTRES_A_L_ECRAN;
-  const reste = valeurParmi(motif, reglage('motif.longueur')) - rang * PAS_PAR_VARIATION;
+  const piste = montre().pistes[tranche];
+  if (piste === undefined) return COLONNES;
+  const rang = laPhrase(piste, jouee(tranche)).indexOf(variation);
+  if (rang < 0) return COLONNES;
+  const reste = valeurParmi(piste.motif, reglage('motif.longueur')) - rang * PAS_PAR_VARIATION;
   return reste <= 0 ? COLONNES : Math.min(reste, COLONNES);
 }
 
@@ -198,7 +199,7 @@ function doigtDesNoms(y: number, r: number): Pick<Actes, 'suivre'> {
 function leMotif(): DessinDuHaut {
   const tranche = atelier.piste;
   const page = atelier.kit
-    ? pageDUneFrappe(tranche, futs.choisi * PAS_A_L_ECRAN + ici.pas, -1)
+    ? pageDUneFrappe(tranche, rangDeFrappe(futs.choisi, ici.pas), -1)
     : pageDUnPas(tranche, ici.pas, -1);
   return { ...surLaMesure(page), sien: dessinDUnPas(page.ecran) };
 }

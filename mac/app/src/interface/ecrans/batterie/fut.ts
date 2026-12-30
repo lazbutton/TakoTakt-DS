@@ -14,8 +14,9 @@ import {
   type Piste,
   type Projet,
   type Reglages,
+  rangDeFrappe,
+  PAS_PAR_MOITIE,
 } from '../../../modele';
-import { PAS_A_L_ECRAN } from '../../etendue';
 
 /** Les trois couches d'un son refait : ce qui change le son de la DS pour de bon. */
 export const COUCHES = ['fut_corps', 'fut_claque', 'fut_bruit'] as const;
@@ -124,7 +125,7 @@ export function reglagesDuModele(f: number, modele: number, avant: Reglages): Re
 }
 
 /** La place d'une frappe dans la piste : fût × 64 + pas. */
-export const rangFrappe = (f: number, k: number): number => f * PAS_A_L_ECRAN + k;
+export const rangFrappe = rangDeFrappe;
 
 /** La frappe allumée ou éteinte ; sa vélocité, sa chance, ses verrous restent. */
 export function frappeAllumee(p: Pas, allumee: boolean): Pas {
@@ -149,5 +150,5 @@ const DIVISIONS = [4, 2, 4 / 3, 1, 0.5];
  * nombre entier de fois les parcourt toutes, un autre reste dans son premier tour. */
 export function colonneJouee(pasMorceau: number, division: number, longueur: number): number {
   const t = Math.floor(Math.max(pasMorceau, 0) / (DIVISIONS[division] ?? 1) + 1e-9);
-  return t % (PAS_A_L_ECRAN % longueur === 0 ? PAS_A_L_ECRAN : longueur);
+  return t % (PAS_PAR_MOITIE % longueur === 0 ? PAS_PAR_MOITIE : longueur);
 }

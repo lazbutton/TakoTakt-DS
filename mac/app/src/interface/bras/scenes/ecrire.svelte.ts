@@ -1,5 +1,6 @@
 // Ce que SCENES écrit au morceau : ce que dit une case, ce qu'on garde de ce qui joue, une scène de plus ou de moins, sa
 // longueur. Une annulation chacun. La feuille « scene » (feuilles/scene/) montre celle qu'on écrit.
+import { NOMBRES } from '../../../gen/registre';
 import {
   auMorceau,
   NOMME_VIDE,
@@ -18,13 +19,20 @@ import { SCENES as T } from '../../textes/bras-scenes';
 import { bras } from '../etat.svelte';
 import { jouee } from '../pas/jouee';
 import { ditDe, enCours, laScene, type Dit } from './jeu.svelte';
-import { SCENES_A_L_ECRAN } from '../../etendue';
 
 /** Le nombre de mesures qu'un toucher donne, après chacun de ceux-ci ; après un autre : huit. */
 const CYCLES: Readonly<Record<number, number>> = { 4: 8, 8: 16, 16: 32, 32: 4 };
 
 class Ecrite {
   private rang = $state(0);
+  private demandee = $state.raw<{ readonly scene: number; readonly h: number } | null>(null);
+  /** La moitié des lettres (0 : A à D) qu'on a demandée pour tous les bras ; null : chacun montre la sienne. */
+  get moitie(): number | null {
+    return this.demandee?.scene === this.scene ? this.demandee.h : null;
+  }
+  set moitie(h: number) {
+    this.demandee = { scene: this.scene, h };
+  }
   /** La scène que montre la feuille. */
   get scene(): number {
     return Math.min(this.rang, nombreDeScenes() - 1);
@@ -45,7 +53,7 @@ const ensemble = (nom: string, operations: readonly Operation[]): void => {
   if (operations.length > 0) atelier.faire({ op: 'ensemble', nom, operations: [...operations] });
 };
 
-/** Écrit ce que dit cette case : une lettre, de 0 à 3, ou que ce bras s'y tait. */
+/** Écrit ce que dit cette case : une lettre, de 0 à 7, ou que ce bras s'y tait. */
 export function ecrireLaCase(scene: number, tranche: number, quoi: Dit): void {
   const [joue, variation] = [caseDeScene(scene, tranche), variationDeScene(tranche)];
   if (joue === null || variation === null || ditDe(scene, tranche) === quoi) return;
@@ -78,7 +86,7 @@ export function garder(scene: number): void {
   if (peutGarder()) ensemble('garder', [...aGarder(scene), ...lesLettres(scene)]);
 }
 
-export const plein = (): boolean => nombreDeScenes() >= SCENES_A_L_ECRAN;
+export const plein = (): boolean => nombreDeScenes() >= NOMBRES.scenes;
 const laSienne = (rang: number): Nomme => atelier.projet.morceau.scenes[rang] ?? NOMME_VIDE;
 
 /** Une scène de plus, au bout : celle où l'on est, telle qu'on l'entend. */

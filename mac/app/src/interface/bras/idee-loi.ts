@@ -2,9 +2,8 @@
 // réponse double le motif, une idée neuve remet la piste à seize pas. Ici, une variation est une mesure parmi quatre, et une
 // idée n'en touche qu'une : on montre à l'oreille la piste comme si elle n'avait que ces seize pas, et on ne garde de ce
 // qu'elle propose que les pas qu'elle y écrit.
-import { appliquer, aUnKit, oreille, PAS_PAR_VARIATION, type Operation, type Projet } from '../../modele';
+import { appliquer, aUnKit, oreille, PAS_PAR_VARIATION, type Operation, type Projet, pasDuRang } from '../../modele';
 import { aDesNotes } from './pas/ecrite';
-import { PAS_A_L_ECRAN } from '../etendue';
 
 export interface Idee {
   readonly tranche: number;
@@ -12,8 +11,8 @@ export interface Idee {
   /** L'entendre : enAttente.entendre ; la prendre : enAttente.garder. */
   readonly operation: Operation;
 }
-const dedans = (rang: number, variation: number): boolean =>
-  Math.floor((rang % PAS_A_L_ECRAN) / PAS_PAR_VARIATION) === variation;
+const dedans = (rang: number, variation: number, kit: boolean): boolean =>
+  Math.floor((kit ? pasDuRang(rang) : rang) / PAS_PAR_VARIATION) === variation;
 
 /** La piste, qui n'aurait que cette variation. */
 function seule(p: Projet, tranche: number, variation: number): Projet {
@@ -39,11 +38,11 @@ function seule(p: Projet, tranche: number, variation: number): Projet {
   }).projet;
 }
 /** Ne garde que les pas de cette variation. */
-function garder(o: Operation, variation: number): readonly Operation[] {
-  if (o.op === 'ensemble') return o.operations.flatMap((x) => garder(x, variation));
+function garder(o: Operation, variation: number, kit: boolean): readonly Operation[] {
+  if (o.op === 'ensemble') return o.operations.flatMap((x) => garder(x, variation, kit));
   if (o.op !== 'poser_pas') return [];
   // Une suite de pas peut dépasser : on n'en prend que ce qui est à elle.
-  const siens = o.pas.flatMap((pas, i) => (dedans(o.rang + i, variation) ? [{ rang: o.rang + i, pas }] : []));
+  const siens = o.pas.flatMap((pas, i) => (dedans(o.rang + i, variation, kit) ? [{ rang: o.rang + i, pas }] : []));
   const [premier] = siens;
   return premier === undefined ? [] : [{ ...o, rang: premier.rang, pas: siens.map((x) => x.pas) }];
 }
@@ -63,7 +62,7 @@ export function uneIdee(p: Projet, tranche: number, variation: number, graine: n
     ? oreille.varier(vue, tranche, graine)
     : oreille.idee(vue, tranche, graine);
   if (x === null) return null;
-  const operations = garder(x.operation, variation);
+  const operations = garder(x.operation, variation, aUnKit(p, tranche));
   return operations.length === 0 ? null : { tranche, variation, operation: { op: 'ensemble', nom: 'pas', operations } };
 }
 

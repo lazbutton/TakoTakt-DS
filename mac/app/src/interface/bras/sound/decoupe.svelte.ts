@@ -9,6 +9,7 @@ import {
   valeurParmi,
   type Operation,
   type Projet,
+  PAS_PAR_MOITIE,
 } from '../../../modele';
 import { versCela, type Motif } from '../../ecrans/pas/motifs';
 import { atelier } from '../../etat/atelier.svelte';
@@ -32,7 +33,6 @@ import {
 import { lireOrigine } from '../fichiers/loi';
 import { jouee } from '../pas/jouee';
 import { ensemble } from './montre';
-import { PAS_A_L_ECRAN } from '../../etendue';
 
 /** Ce que joue ce bras, s'il est découpé. */
 export const laDecoupe = (p: Projet, tranche: number): Decoupe | null => lireDecoupe(sampleDeLaPiste(p, tranche));
@@ -70,7 +70,7 @@ export function enDecoupe(p: Projet, tranche: number, { d, pas }: Recoupe): Oper
 }
 /** Ces pas autant de fois qu'il en tient : chaque variation rejoue le son. */
 export const partout = (pas: Motif): Motif =>
-  Array.from({ length: PAS_A_L_ECRAN }, (_, k) => pas[k % pas.length] ?? PAS_VIDE);
+  Array.from({ length: PAS_PAR_MOITIE }, (_, k) => pas[k % pas.length] ?? PAS_VIDE);
 
 // --- Ses gestes -----------------------------------------------------------------------------------------------
 
@@ -84,7 +84,7 @@ export function leGeste(p: Projet, tranche: number, g: Geste): { readonly o: Ope
   const [i, c] = [choisie.de(tranche, d), leCadre(p, tranche)];
   // Sur combien de pas il se rejoue : son origine le dit, quoi qu'on ait fait de la longueur du motif.
   const temps = lireOrigine(p.pistes[tranche]?.son.origine ?? '')?.lecture?.temps;
-  const n = temps === undefined ? c.n : Math.min(Math.max(Math.round(4 * temps), 1), PAS_A_L_ECRAN);
+  const n = temps === undefined ? c.n : Math.min(Math.max(Math.round(4 * temps), 1), PAS_PAR_MOITIE);
   const refait = (coupes: readonly number[]): Recoupe => {
     const neuf = { ...d, coupes };
     return { d: neuf, pas: partout(poser(neuf, n, c.tempo)) };

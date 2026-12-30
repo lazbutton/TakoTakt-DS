@@ -9,7 +9,7 @@
 // Une case est celle de SOUND : elle se touche, se glisse, et le dessin du haut la règle. Le réglage choisi le reste quand
 // on change de pas.
 import { type IdReglage } from '../../../gen/registre';
-import { estUneBoucle, sorteDe, valeurDe, type Projet } from '../../../modele';
+import { estUneBoucle, sorteDe, valeurDe, type Projet, rangDeFrappe } from '../../../modele';
 import { nomDeNote } from '../../composants/touches';
 import { Partition } from '../../ecrans/pas/partition';
 import { atelier } from '../../etat/atelier.svelte';
@@ -32,7 +32,6 @@ import { ici } from './ici.svelte';
 import { avancer, mener, type Meneur } from './mener';
 import { dessinDesTours, jaugeDesTours, motDeLaCondition } from './tours';
 import { surLaMesure } from './vue';
-import { PAS_A_L_ECRAN } from '../../etendue';
 
 const MARGE = 4;
 /** Le chemin d'un doigt pour toute la course d'un nombre, et pour un choix de plus, en unités : ceux d'une case du son. */
@@ -44,7 +43,7 @@ const duPas = (tranche: number, molette: number, ecran: 'oiseaux' | 'nid'): Dess
   return { page, dessin: dessinDUnPas(page.ecran) };
 };
 const deLaFrappe = (tranche: number, molette: number): Dessin => {
-  const page = surLaMesure(pageDUneFrappe(tranche, ici.fut * PAS_A_L_ECRAN + ici.pas, molette));
+  const page = surLaMesure(pageDUneFrappe(tranche, rangDeFrappe(ici.fut, ici.pas), molette));
   return { page, dessin: sansCadre(page.ecran) };
 };
 

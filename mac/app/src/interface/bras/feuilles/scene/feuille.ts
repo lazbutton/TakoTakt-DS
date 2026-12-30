@@ -1,8 +1,9 @@
-// Une scène, en grand : ce qu'elle dit de chaque bras. Sous chacun, ses quatre lettres et OFF : on touche celle qu'il y
-// joue. Son nom, entre celles d'avant et d'après : le toucher ouvre le clavier. Puis sa place dans le morceau, sa longueur
-// (un toucher donne 4, 8, 16, 32 mesures, glisser la règle d'une en une), son énergie, et quand part une scène qu'on lance,
+// Une scène, en grand : ce qu'elle dit de chaque bras. Sous chacun, quatre de ses huit lettres (la moitié où il joue) et
+// OFF : on touche celle qu'il y joue ; « E–H » montre l'autre moitié à tous. SOUND règle le son d'un bras pour elle seule,
+// et un rond le dit. Son nom, entre celles d'avant et d'après : le toucher ouvre le clavier. Puis sa place dans le morceau, sa longueur
+// (un toucher donne 4, 8, 16, 32 mesures, glisser la règle d'une en une), son énergie, son tempo (SONG : celui du morceau), et quand part une scène qu'on lance,
 // qui est au morceau entier. Dessous : KEEP y écrit ce qu'on entend, COPY la double, REMOVE l'ôte. Tout s'écrit au morceau et se défait.
-import {} from '../../../../modele';
+import { VARIATIONS_PAR_PISTE } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { peutGarder } from '../../../modes/zones/scenes/gestes';
 import { nomsDesScenes } from '../../../pupitre/morceau';
@@ -17,21 +18,23 @@ import { DOIGT } from '../../place';
 import { estEcrite } from '../../pas/ecrite';
 import { aRetenir, copier, ecrite, ecrireLaCase, garder, oter, plein, sOte } from '../../scenes/ecrire.svelte';
 import { ditDe, type Dit } from '../../scenes/jeu.svelte';
-import { BLANC, chevron, CLAIR, coupe, couleurDuBras, ETEINT, FAIBLE, lib, mot, sous } from '../../traits';
+import { retient } from '../../scenes/son.svelte';
+import { jouee } from '../../pas/jouee';
+import { BLANC, chevron, CLAIR, coupe, couleurDuBras, ETEINT, FAIBLE, lib, mot, rond, sous } from '../../traits';
 import { surLaDalle } from '../../pas/doigt';
 import { mener } from '../../pas/mener';
 import { actesDeLaCase, casesDeLaScene, meneur } from '../../scenes/cases';
-import { dessinerUneCase, LARGEUR } from '../../sound/case';
+import { dessinerUneCase } from '../../sound/case';
 import { sound } from '../../sound/etat.svelte';
 import { enHaut } from '../../sound/haut';
 import { rangeeDActes } from '../type/types';
-import { LETTRES_A_L_ECRAN } from '../../../etendue';
 
 const [TETE, CASES, RANGEE, BAS] = [30, 38, 30, 30];
 /** Les colonnes du rail, juste au-dessus : la lettre d'un bras est sous son nom. */
 const [MARGE, L] = [4, 31];
 const NOMS = SONG.noms;
-const RANGS = LETTRES_A_L_ECRAN + 1;
+const LETTRES = VARIATIONS_PAR_PISTE / 2;
+const RANGS = LETTRES + 1;
 
 export const feuille: Page = {
   besoins: () => ({ page: TETE + CASES + RANGS * RANGEE + BAS, bande: 0, rail: true }),
@@ -42,7 +45,7 @@ export const feuille: Page = {
     const r = Math.min((h - haut - BAS) / RANGS, 34);
     tete(X, y, k);
     for (const [i, m] of casesDeLaScene(atelier.projet, k).entries())
-      dessinerUneCase(X, 4 + i * LARGEUR, y + TETE, haut - TETE, m, sound.lieu, BLANCHE, actesDeLaCase(m));
+      dessinerUneCase(X, 3 + i * ETROITE, y + TETE, haut - TETE, m, sound.lieu, BLANCHE, actesDeLaCase(m), ETROITE);
     for (const [i, t] of atelier.places.entries()) colonne(X, y + haut, r, k, i, t);
     const g = T.actes;
     rangeeDActes(
@@ -51,6 +54,8 @@ export const feuille: Page = {
       h - haut - RANGS * r,
       [
         { mot: g.fini, faire: () => bras.fermer() },
+        { mot: T.son, faire: () => bras.ouvrir('scene-son') },
+        { mot: autre() === 0 ? 'A–D' : 'E–H', faire: () => (ecrite.moitie = autre()) },
         { mot: g.garder, faire: peutGarder() && aRetenir(k) ? () => garder(k) : null },
         { mot: g.copier, faire: plein() ? null : () => copier(k) },
         { mot: g.oter, faire: sOte() ? () => oter(k) : null },
@@ -70,6 +75,9 @@ export const feuille: Page = {
     }),
 };
 const BLANCHE = [1, 1, 1] as const;
+/** Cinq cases se serrent. */
+const ETROITE = 50;
+const autre = (): number => 1 - (ecrite.moitie ?? 0);
 
 function tete(X: Contexte, y: number, k: number): void {
   const { E } = X;
@@ -103,8 +111,10 @@ function colonne(X: Contexte, y: number, r: number, k: number, i: number, t: num
   const piste = atelier.projet.pistes[t];
   if (piste === undefined) return;
   const dite = ditDe(k, t);
+  const h = ecrite.moitie ?? Math.floor((dite === 'rien' ? jouee(t) : dite) / LETTRES);
+  if (retient(atelier.projet, k, t)) rond(E, cx + 11, y + 4, 1.8, BLANC);
   for (let v = 0; v < RANGS; v++) {
-    const lettre: Dit = v < LETTRES_A_L_ECRAN ? (v as Dit) : 'rien';
+    const lettre: Dit = v < LETTRES ? ((h * LETTRES + v) as Dit) : 'rien';
     const m = y + (v + 0.5) * r;
     const la = lettre === dite;
     const n = la ? BLANC : lettre !== 'rien' && estEcrite(piste, lettre) ? CLAIR : FAIBLE;

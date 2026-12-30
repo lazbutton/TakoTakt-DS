@@ -8,7 +8,7 @@
 // Toucher une lettre de la phrase qui joue la montre, rien d'autre : c'est ainsi qu'on écrit la seconde mesure d'une
 // phrase. Toucher une autre la montre et y envoie la piste : à la mesure en jouant, tout de suite à l'arrêt. Tenir une
 // lettre y envoie la piste même si elle est déjà dans la phrase.
-import { reglage } from '../../../gen/registre';
+import { reglage, NOMBRES } from '../../../gen/registre';
 import {
   estUneBoucle,
   PAS_PAR_VARIATION,
@@ -18,6 +18,9 @@ import {
   variationJouee,
   type Operation,
   type Piste,
+  rangDeFrappe,
+  tourDe,
+  VARIATIONS_PAR_PISTE,
 } from '../../../modele';
 import { atelier } from '../../etat/atelier.svelte';
 import { live } from '../../etat/live.svelte';
@@ -56,7 +59,6 @@ import { changer, enCours, ouvrir } from './etaler';
 import { ici } from './ici.svelte';
 import { attendue, jouee, luA } from './jouee';
 import { entendu, verrousDe } from './verrous';
-import { LETTRES_A_L_ECRAN, PAS_A_L_ECRAN } from '../../etendue';
 
 /** Sa hauteur, en unités : 44 points sur un petit iPhone aussi. */
 export const LIGNE = 30;
@@ -66,9 +68,13 @@ const [IDEE, ETALE, LONGUEUR, VIDER] = [124, 157, 192, 226] as const;
 const longueurDe = (p: Piste): number => valeurParmi(p.motif, reglage('motif.longueur'));
 /** Les variations que lit la boucle, dans l'ordre. */
 export function laPhrase(p: Piste, depart: number): readonly number[] {
-  const n = Math.ceil(longueurDe(p) / PAS_PAR_VARIATION);
-  return Array.from({ length: Math.min(n, LETTRES_A_L_ECRAN) }, (_, i) => (depart + i) % LETTRES_A_L_ECRAN);
+  const n = Math.min(Math.ceil(longueurDe(p) / PAS_PAR_VARIATION), VARIATIONS_PAR_PISTE);
+  return lettresLues(depart, n, tourDe(p));
 }
+const lettresLues = (depart: number, n: number, tour: number): readonly number[] =>
+  Array.from({ length: n }, (_, i) => Math.floor(pasEcrit(depart, i * PAS_PAR_VARIATION, tour) / PAS_PAR_VARIATION));
+/** La moitié des lettres qu'on montre, A à D ou E à H : celle de la variation qu'on regarde. */
+const MOITIE = VARIATIONS_PAR_PISTE / 2;
 // --- Ce qu'elle fait ------------------------------------------------------------------------------------
 
 /** Envoie la piste jouer cette variation : à la mesure en jouant ; à l'arrêt, elle en part désormais. */
@@ -83,13 +89,15 @@ export function envoyer(tranche: number, v: number): void {
 function toucherLaLettre(tranche: number, v: number, tenue = false): void {
   const piste = atelier.projet.pistes[tranche];
   if (piste === undefined) return;
+  // Retoucher la lettre qu'on regarde montre sa pareille de l'autre moitié, sans rien lancer.
+  if (!tenue && v === ici.variationDe(tranche)) return ici.montrer((v + MOITIE) % VARIATIONS_PAR_PISTE, tranche);
   ici.montrer(v, tranche);
   if (tenue || !laPhrase(piste, attendue(tranche) ?? jouee(tranche)).includes(v)) envoyer(tranche, v);
 }
 
 /** Les pas d'une mesure, rangée par rangée : une seule pour un instrument, huit pour un kit. */
-const rangees = (p: Piste): readonly (readonly [debut: number, pas: Piste['pas']])[] =>
-  p.futs.length > 0 ? p.futs.map((f, i) => [i * PAS_A_L_ECRAN, f.frappes] as const) : [[0, p.pas]];
+const rangees = (p: Piste): readonly (readonly [fut: number | null, pas: Piste['pas']])[] =>
+  p.futs.length > 0 ? p.futs.map((f, i) => [i, f.frappes] as const) : [[null, p.pas]];
 /** Remplace cette variation par les pas que rend « quoi ». */
 const ecrireLaMesure = (
   tranche: number,
@@ -97,10 +105,10 @@ const ecrireLaMesure = (
   v: number,
   quoi: (rangee: Piste['pas'], j: number) => Piste['pas'][number],
 ): Operation[] =>
-  rangees(p).map(([debut, l]) => ({
+  rangees(p).map(([fut, l]) => ({
     op: 'poser_pas',
     tranche,
-    rang: debut + v * PAS_PAR_VARIATION,
+    rang: fut === null ? v * PAS_PAR_VARIATION : rangDeFrappe(fut, v * PAS_PAR_VARIATION),
     pas: Array.from({ length: PAS_PAR_VARIATION }, (_, j) => quoi(l, j)),
   }));
 
@@ -112,22 +120,24 @@ function vider(tranche: number): void {
   void annoncer('annonce-balai', { quoi: T.mesure(T.lettres[v] ?? '') });
 }
 
-/** Un toucher : une, deux, quatre mesures, puis une. Une mesure vide qu'elle gagne redit la phrase ; une mesure écrite se
+/** Un toucher : une, deux, quatre, huit mesures, puis une. Une mesure vide qu'elle gagne redit la phrase ; une mesure écrite se
  * joue telle quelle. Raccourcir n'efface rien. */
 export function allonger(tranche: number): void {
   const p = atelier.projet.pistes[tranche];
   if (p === undefined) return;
-  const avant = Math.ceil(longueurDe(p) / PAS_PAR_VARIATION);
-  const apres = avant >= LETTRES_A_L_ECRAN ? 1 : avant * 2 > LETTRES_A_L_ECRAN ? LETTRES_A_L_ECRAN : avant * 2;
+  const avant = Math.min(Math.ceil(longueurDe(p) / PAS_PAR_VARIATION), VARIATIONS_PAR_PISTE);
+  const apres = avant >= VARIATIONS_PAR_PISTE ? 1 : Math.min(avant * 2, VARIATIONS_PAR_PISTE);
   const depart = jouee(tranche);
   const operations: Operation[] = [
     { op: 'regler', adresse: { tranche, rang: 0, id: 'motif.longueur' }, valeur: apres * PAS_PAR_VARIATION },
   ];
-  for (let i = avant; i < apres; i++) {
-    const vers = (depart + i) % LETTRES_A_L_ECRAN;
-    if (estEcrite(p, vers)) continue;
-    const de = (depart + (i % avant)) % LETTRES_A_L_ECRAN;
-    operations.push(...ecrireLaMesure(tranche, p, vers, (l, j) => l[pasEcrit(de, j)] ?? PAS_VIDE));
+  // Passé quatre mesures, la boucle tourne dans les huit lettres : depuis B, C ou D, elle en lit d'autres qu'avant.
+  const lues = lettresLues(depart, avant, tourDe(p));
+  const tour = apres * PAS_PAR_VARIATION > NOMBRES.pas / 2 ? NOMBRES.pas : NOMBRES.pas / 2;
+  for (const [i, vers] of lettresLues(depart, apres, tour).entries()) {
+    const de = lues[i % avant] ?? depart;
+    if (vers === de || estEcrite(p, vers)) continue;
+    operations.push(...ecrireLaMesure(tranche, p, vers, (l, j) => l[de * PAS_PAR_VARIATION + j] ?? PAS_VIDE));
   }
   atelier.faire({ op: 'ensemble', nom: 'longueur', operations });
 }
@@ -159,8 +169,18 @@ export function ligne(X: Contexte, y: number, h: number): void {
   const attend = attendue(tranche);
   const phrase = laPhrase(piste, jouee(tranche));
   const lue = X.joue ? Math.floor(luA(atelier.projet, tranche, piste, X.pasEntier) / PAS_PAR_VARIATION) : -1;
-  for (const [v, lettre] of T.lettres.slice(0, LETTRES_A_L_ECRAN).entries()) {
-    const x = MARGE + (v + 0.5) * LETTRE;
+  const premiere = ici.variation < MOITIE ? 0 : MOITIE;
+  // Les deux moitiés, en deux traits au-dessus : la claire est celle qu'on voit, un grain dit ce qui se joue ailleurs.
+  for (const h2 of [0, 1]) {
+    const [a, b] = [MARGE + h2 * 2 * LETTRE + 14, MARGE + (h2 + 1) * 2 * LETTRE - 14];
+    const vue = h2 * MOITIE === premiere;
+    trait(E, [[a, y + 2], [b, y + 2]], vue ? BLANC : ETEINT, { gras: vue ? 1.1 : 0.8, teinte: vue ? teinte : null }); // prettier-ignore
+    if (!vue && lue >= 0 && Math.floor(lue / MOITIE) === h2) grain(E, b + 4, y + 2, BLANC, 1, teinte);
+  }
+  for (let i = 0; i < MOITIE; i++) {
+    const v = premiere + i;
+    const lettre = T.lettres[v] ?? '';
+    const x = MARGE + (i + 0.5) * LETTRE;
     const la = v === ici.variation;
     const w = largeurMot(lettre);
     mot(E, x, m, lettre, { a: 'c', n: la ? BLANC : estEcrite(piste, v) ? CLAIR : FAIBLE });
@@ -170,7 +190,7 @@ export function ligne(X: Contexte, y: number, h: number): void {
     // Les mesures d'une phrase se tiennent : un trait fin d'un bord à l'autre de chacune.
     if (phrase.length > 1 && phrase.includes(v)) trait(E, [[x - LETTRE / 2 + 3, bas + 3], [x + LETTRE / 2 - 3, bas + 3]], MOT, { gras: 0.6, teinte }); // prettier-ignore
     if (lue === v) grain(E, x + 9, m + 1, BLANC, 1, teinte);
-    X.cible(MARGE + v * LETTRE, y, LETTRE, h, {
+    X.cible(MARGE + i * LETTRE, y, LETTRE, h, {
       nom: `variation ${lettre}`,
       faire: () => toucherLaLettre(tranche, v),
       long: () => toucherLaLettre(tranche, v, true),
@@ -206,7 +226,7 @@ export function ligne(X: Contexte, y: number, h: number): void {
     faire: () => allonger(tranche),
     valeur: () => n,
     glisser(d, v0, g) {
-      const vers = Math.min(Math.max(Math.round(v0 + d / 3), 1), PAS_A_L_ECRAN);
+      const vers = Math.min(Math.max(Math.round(v0 + d / 3), 1), NOMBRES.pas);
       if (atelier.valeur(adresse) !== vers) atelier.regler(adresse, vers, g.numero);
     },
   });

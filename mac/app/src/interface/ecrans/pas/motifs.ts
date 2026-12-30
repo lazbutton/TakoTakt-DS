@@ -1,9 +1,8 @@
 // Ce que deviennent les pas d'un motif quand on en déplace, étire, copie ou efface. Des fonctions pures : les
 // pas d'avant, ceux d'après. « versCela » en fait l'opération du modèle.
-import { borner, reglage, type IdReglage } from '../../../gen/registre';
+import { borner, reglage, type IdReglage, NOMBRES } from '../../../gen/registre';
 import { PAS_VIDE, type Operation, type Pas } from '../../../modele';
 import { estActif, estOccupe, valeurDuPas } from './partition';
-import { PAS_A_L_ECRAN } from '../../etendue';
 
 export type Motif = readonly Pas[];
 
@@ -70,7 +69,7 @@ export function coller(avant: Motif, longueur: number, ou: number, presse: Press
 
 /** Le motif deux fois de suite ; rien, s'il n'y a pas la place. */
 export function doubler(avant: Motif, longueur: number): Motif | null {
-  if (2 * longueur > PAS_A_L_ECRAN) return null;
+  if (2 * longueur > NOMBRES.pas) return null;
   return avant.map((p, i) => (i >= longueur && i < 2 * longueur ? (avant[i - longueur] ?? p) : p));
 }
 

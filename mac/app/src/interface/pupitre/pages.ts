@@ -24,6 +24,9 @@ import {
   type Echantillon,
   type Nommable,
   type Projet,
+  futDuRang,
+  pasDuRang,
+  rangDeFrappe,
 } from '../../modele';
 import { montrePar, type RangDesHuit } from '../../modele/futs/huit';
 import type { Effet as EffetDuLive, Moment } from '../etat/live.svelte';
@@ -37,7 +40,7 @@ import { ECRANS, type Molette } from './ecrans/tous.js';
 import { EFFETS_DESSINES, idDe, type Ou } from './effets';
 import { CHOISIE, FUTS, lireLe, mesureDe, NOTES, note, nomsDesScenes, secondes } from './morceau';
 import type { Derniere } from './lecture';
-import { PAS_A_L_ECRAN, versNorme } from '../etendue';
+import { versNorme } from '../etendue';
 
 /** Ce que le moteur dit en ce moment, et ce qu'on tient. */
 export interface Direct {
@@ -394,7 +397,7 @@ export function pageDUnPas(tranche: number, rang: number, molette: number, ecran
 }
 /** Une frappe d'un kit : la mesure où elle est, les huit fûts. */
 export function pageDUneFrappe(tranche: number, rang: number, molette: number): Page {
-  const [fut, k] = [Math.floor(rang / PAS_A_L_ECRAN), rang % PAS_A_L_ECRAN];
+  const [fut, k] = [futDuRang(rang), pasDuRang(rang)];
   return page('vague', { tranche }, molette, (p) => {
     const piste = p.pistes[tranche];
     const mesure = Math.floor(k / PAS);
@@ -875,7 +878,7 @@ export function pageDe(p: Projet, a: Adresse): Page | null {
       );
     }
     case 'fut_jeu':
-      return nom === 'longueur' ? pageDUneFrappe(a.tranche, a.rang * PAS_A_L_ECRAN, 1) : null;
+      return nom === 'longueur' ? pageDUneFrappe(a.tranche, rangDeFrappe(a.rang, 0), 1) : null;
     case 'tranche':
       if (nom === 'volume') return pageDuVolume(p, a.tranche);
       if (nom === 'muet' || nom === 'solo') return null;

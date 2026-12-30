@@ -1,4 +1,5 @@
 // Faire entendre un pas qu'on vient de poser, à l'arrêt. Il ne compte pas pour ce qu'on joue (atelier.prises).
+import { rangDeFrappe } from '../../../modele';
 import { Partition } from '../../ecrans/pas/partition';
 import { atelier } from '../../etat/atelier.svelte';
 import { laMesure } from './vue';
@@ -14,7 +15,7 @@ export function entendre(tranche: number, variation: number, j: number, fut = 0)
   if (piste === undefined) return;
   if (atelier.estUnKit(tranche)) {
     atelier.prises.ecarter(tranche, fut);
-    atelier.jeu.frapper(tranche, fut, atelier.valeur({ tranche, rang: fut * 64 + variation * 16 + j, id: 'frappe.velocite' }), false); // prettier-ignore
+    atelier.jeu.frapper(tranche, fut, atelier.valeur({ tranche, rang: rangDeFrappe(fut, variation * 16 + j), id: 'frappe.velocite' }), false); // prettier-ignore
     setTimeout(() => atelier.jeu.lever(fut), DUREE);
     return;
   }

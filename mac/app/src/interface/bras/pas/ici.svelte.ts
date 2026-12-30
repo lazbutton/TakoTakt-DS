@@ -4,7 +4,7 @@
 //   ici.variation         celle qu'on montre, de 0 à 3 ; tant qu'on n'en a touché aucune, celle qui joue
 //   ici.montrer(v)        en montre une autre, sans rien lancer (lancer : ligne.ts)
 //   ici.pas               le pas choisi dans cette mesure, de 0 à 15
-//   ici.ecrit             le même parmi les 64 de la piste : ce que prend une opération (pas.rang)
+//   ici.ecrit             le même parmi les 128 de la piste : ce que prend une opération (pas.rang)
 //   ici.rang              son rang pour une adresse : pour un kit, celui de la frappe du fût choisi (futs.choisi)
 //   ici.fut               le fût de cette frappe : futs.choisi ; d'une boucle, la tranche que joue la case choisie
 //   ici.tenu              le pas écrit qu'on tient du doigt ; null : aucun

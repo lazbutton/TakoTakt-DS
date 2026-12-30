@@ -20,6 +20,8 @@ import {
   type Pas,
   type Piste,
   type Projet,
+  pasDeLaPiste,
+  rangDeFrappe,
 } from '../../../modele';
 import { NOMBRES } from '../../../gen/registre';
 import { FORCES } from '../../ecrans/morceau/force';
@@ -27,7 +29,6 @@ import { echelon, gammeDe, noteDeLEchelon, type Gamme } from '../../ecrans/morce
 import { avec, type Motif } from '../../ecrans/pas/motifs';
 import { lireDecoupe, PREMIERE, tenir, trancheDuPas, type Cadre, type Decoupe } from '../fichiers/decoupe';
 import { traverser } from '../../modes/zones/grille/lois/gestes';
-import { PAS_A_L_ECRAN, montres } from '../../etendue';
 
 /** Les seize pas d'une variation. */
 export const COLONNES = PAS_PAR_VARIATION;
@@ -99,13 +100,13 @@ export function voir(p: Projet, tranche: number, variation: number, haut: number
     haut,
     gamme: gammeDe(p),
     plus: plusDe(piste),
-    pas: kit ? piste.futs.flatMap((f) => montres(f.frappes)) : montres(piste.pas),
+    pas: pasDeLaPiste(tranche, piste),
     decoupe: d === null ? null : { d, cadre },
   };
 }
 /** Le rang de ce pas dans la piste : celui d'une adresse. */
 export const rangDe = (v: Vue, { l, c }: Case): number =>
-  (v.kit ? l * PAS_A_L_ECRAN : 0) + v.variation * PAS_PAR_VARIATION + c;
+  v.kit ? rangDeFrappe(l, v.variation * PAS_PAR_VARIATION + c) : v.variation * PAS_PAR_VARIATION + c;
 
 /** La note d'une ligne ; −1 sur un kit. */
 export const noteDeLaLigne = (v: Vue, l: number): number =>

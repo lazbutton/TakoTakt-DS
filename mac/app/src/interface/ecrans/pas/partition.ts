@@ -6,7 +6,7 @@
 // Le temps se compte comme lui, en impulsions, 24 par noire. Un pas se repère par « k », son numéro depuis le
 // début du morceau : le motif tourne, donc le pas k est le pas k % longueur du motif. Le swing, le décalage et
 // l'humain ne se montrent pas : une note est dessinée à la place de son pas.
-import { borner, reglage, type IdReglage } from '../../../gen/registre';
+import { borner, reglage, type IdReglage, NOMBRES } from '../../../gen/registre';
 import {
   boutDuMotif,
   estUnKit,
@@ -21,7 +21,6 @@ import {
   type Projet,
 } from '../../../modele';
 import { nomDeLAccord, notesDe } from '../../etat/accords';
-import { PAS_A_L_ECRAN } from '../../etendue';
 
 export const NOIRE = 24;
 export const MESURE = 4 * NOIRE;
@@ -237,7 +236,7 @@ export class Partition {
   /** Les pas qui jouent entre deux instants, ceux d'avant dont la note tient encore compris. */
   joues(de: number, a: number): PasJoue[] {
     const l: PasJoue[] = [];
-    for (let k = Math.max(0, Math.floor(de / this.d) - PAS_A_L_ECRAN); k * this.d < a; k++) {
+    for (let k = Math.max(0, Math.floor(de / this.d) - NOMBRES.pas); k * this.d < a; k++) {
       const p = this.pas(k);
       const duree = valeurDuPas(p, 'pas.duree');
       if (!estActif(p) || (k + duree) * this.d <= de) continue;

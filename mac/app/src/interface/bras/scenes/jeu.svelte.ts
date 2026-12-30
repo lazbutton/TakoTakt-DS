@@ -12,7 +12,7 @@ import { live } from '../../etat/live.svelte';
 import { joueDans, lancer as lancerLaScene } from '../../modes/zones/scenes/gestes';
 import { attendue, jouee } from '../pas/jouee';
 
-/** Ce que dit une case : une lettre, de 0 à 3, ou que ce bras se tait. */
+/** Ce que dit une case : une lettre, de 0 à 7, ou que ce bras se tait. */
 export type Dit = Exclude<Case, null>;
 interface Venue {
   readonly scene: number;
