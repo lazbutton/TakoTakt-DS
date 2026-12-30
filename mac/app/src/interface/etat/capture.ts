@@ -24,16 +24,31 @@ const PAS = 64;
 const TRIOLET = 2;
 const DOUBLE_CROCHE = NOIRE / 4;
 
-/** Où tomberait cet instant (en impulsions) sans le swing : l'inverse de Sequenceur::swinguer du moteur. */
-export function sansSwing(p: Projet, tranche: number, t: number, d: number): number {
+/** La paire de pas que le swing déforme autour de « t » (en impulsions) : son début, sa longueur, et la place du second une
+ * fois retardé. null : pas de swing ici. */
+function paireDuSwing(p: Projet, tranche: number, t: number, d: number): readonly [number, number, number] | null {
   const motif = p.pistes[tranche]?.motif ?? {};
   const propre = valeurParmi(motif, reglage('motif.swing'));
   const swing = propre > 50 ? propre : valeurParmi(p.morceau.reglages, reglage('morceau.swing'));
-  if (swing <= 50 || valeurParmi(motif, reglage('motif.division')) === TRIOLET) return t;
+  if (swing <= 50 || valeurParmi(motif, reglage('motif.division')) === TRIOLET) return null;
   const paire = propre > 50 ? 2 * d : NOIRE / 2;
-  const base = Math.floor(t / paire) * paire;
-  const [x, moitie, impair] = [t - base, paire / 2, (paire * swing) / 100];
+  return [Math.floor(t / paire) * paire, paire, (paire * swing) / 100];
+}
+/** Où tomberait cet instant sans le swing : l'inverse de Sequenceur::swinguer du moteur. */
+export function sansSwing(p: Projet, tranche: number, t: number, d: number): number {
+  const sw = paireDuSwing(p, tranche, t, d);
+  if (sw === null) return t;
+  const [base, paire, impair] = sw;
+  const [x, moitie] = [t - base, paire / 2];
   return base + (x < impair ? (x * moitie) / impair : moitie + ((x - impair) * moitie) / (paire - impair));
+}
+/** Où sonne, avec le swing, ce qui est écrit à « t ». */
+export function avecSwing(p: Projet, tranche: number, t: number, d: number): number {
+  const sw = paireDuSwing(p, tranche, t, d);
+  if (sw === null) return t;
+  const [base, paire, impair] = sw;
+  const [x, moitie] = [t - base, paire / 2];
+  return base + (x < moitie ? (x * impair) / moitie : impair + ((x - moitie) * (paire - impair)) / moitie);
 }
 
 /** Les réglages d'un pas qui vient d'être joué : ceux d'avant ne valent plus, ses verrous si. */

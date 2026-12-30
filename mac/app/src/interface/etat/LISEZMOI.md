@@ -166,6 +166,10 @@ atelier.impressions.joue(tranche); // les entend-on en ce moment ?
 - **Le passage est seul** : un plugin que le moteur dit absent, refusé ou écarté fait passer aux boucles tous les bras imprimés qui le voulaient. Absent puis trouvé, il revient de lui-même ; écarté après un plantage, seulement quand on cherche de nouveau (`plugins.chercher(true)`). Sur un téléphone, il n'y a jamais de plugin.
 - **Qui dit le projet au moteur** passe par l'historique, qui sait ce que joue la machine (`jouerSur`). Un appel direct de `compilerEcart` prend `atelier.impressions.machine`.
 
+## Le métronome (S723)
+
+`metronome.svelte.ts` : `clic`, `decompte` et `libre` (la façon d'enregistrer de REC). Des réglages de l'app (`localStorage`), jamais du morceau. Le moteur n'en garde rien : le message `metronome` lui est redit à chaque moteur neuf. Le clic bat pendant la lecture ; le décompte compte une mesure quand on lit à l'arrêt, clic éteint aussi. Aucun écran ne montre le décompte (`tours.decompte`) : il s'entend.
+
 ## Les règles
 
 - **Un geste qui dépend de ce qui joue** ne se décide pas sur `atelier.joue`, en retard d'un instant sur la demande : il passe par `basculerLecture`, par `faireJouer` (lire, et rien d'autre) ou par `sceneQuiPart()` (la scène qui attend, même lancée à l'instant). Jamais « si elle joue, bascule » : arrêtée à l'instant, elle repartirait. `demande.ts` dit pourquoi ; `joue` et `demandee` restent à ce qui se dessine.

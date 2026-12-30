@@ -6,6 +6,7 @@ import { REGLAGES } from '../../src/gen/registre';
 import {
   combienDeVerrous,
   duree,
+  ecartAuPas,
   ecrireLaNote,
   lePlusProche,
   rangDe,
@@ -14,6 +15,7 @@ import {
   VERROUS_EN_TOUT,
   VERROUS_PAR_PAS,
 } from '../../src/interface/bras/rec/lois';
+import { avecSwing, sansSwing } from '../../src/interface/etat/capture';
 import { ecrireProjet, lireProjet, type Operation, type Projet } from '../../src/modele';
 import { laDemoReprise, projetFait, projetNu, regle } from '../app/parcours';
 
@@ -46,6 +48,26 @@ describe('où tombe une note', () => {
     const [nu, pousse] = [4, 5].map((k) => sansRetour(q, MELODIE, k, k, parMs) - k);
     expect(nu).toBeLessThan(0.5);
     expect((pousse ?? 0) - (nu ?? 0)).toBeCloseTo(40 * parMs, 6);
+  });
+});
+
+describe('REC libre : l’avance ou le retard d’une note sur son pas', () => {
+  const p = projetNu();
+  it('en millisecondes, swing compris, borné à 125', () => {
+    // À 120, un pas fait 125 ms.
+    expect([2, 2.2, 1.8].map((x) => ecartAuPas(p, MELODIE, 2, x, 120))).toEqual([0, 25, -25]);
+    expect(ecartAuPas(p, MELODIE, 0, 3, 120)).toBe(125);
+    const q = projetFait(p, [regle(MELODIE, 'motif.swing', 70)]);
+    expect([ecartAuPas(q, MELODIE, 1, 1.4, 120), ecartAuPas(q, MELODIE, 2, 2, 120)]).toEqual([0, 0]);
+    expect(avecSwing(q, MELODIE, sansSwing(q, MELODIE, 8.3, 6), 6)).toBeCloseTo(8.3, 9);
+  });
+  it('s’écrit dans le décalage du pas, ou de la frappe ; au pas, rien', () => {
+    const n = { tranche: MELODIE, note: 60, velocite: 100, k: 0, rang: 0, duree: 1 };
+    const pas = (x: Projet, t: number): Record<string, unknown> => x.pistes[t]?.pas[0]?.reglages ?? {};
+    expect(pas(fait(p, ecrireLaNote(p, { ...n, decalage: -40 })), MELODIE)['pas.decalage']).toBe(-40);
+    expect(pas(fait(p, ecrireLaNote(p, { ...n, decalage: 0 })), MELODIE)['pas.decalage']).toBeUndefined();
+    const kit = fait(p, ecrireLaNote(p, { ...n, tranche: KIT, note: 0, decalage: 12 }));
+    expect(kit.pistes[KIT]?.futs[0]?.frappes[0]?.reglages['frappe.decalage']).toBe(12);
   });
 });
 

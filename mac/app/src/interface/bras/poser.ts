@@ -1,6 +1,7 @@
 // L'iPhone debout ou couché : quelle interface montre la page d'une coque. Sur un iPhone, celle-ci debout, le spectacle
 // couché ; ailleurs, l'établi, dans tous les sens. Tourner le téléphone change l'une pour l'autre, et rien d'autre : c'est le
 // même atelier, le même morceau, le même moteur, qui joue toujours.
+import { metronome } from '../etat/metronome.svelte';
 import { mount, unmount } from 'svelte';
 
 import { atelier } from '../etat/atelier.svelte';
@@ -55,6 +56,7 @@ export function poserLesBras(): void {
       live,
       surface,
       vibration,
+      metronome,
       briques,
       etagere,
       annulation,

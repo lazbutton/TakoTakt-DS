@@ -28,6 +28,7 @@ import {
   type Operation,
 } from '../../../modele';
 import type { MessageDuMoteur } from '../../../pont/api';
+import { metronome } from '../../etat/metronome.svelte';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
 import { magasin } from '../../etat/magasin.svelte';
@@ -38,6 +39,7 @@ import { jouee } from '../pas/jouee';
 import {
   DOUBLE,
   duree,
+  ecartAuPas,
   ecrireLaNote,
   lePlusProche,
   partitionDe,
@@ -245,13 +247,16 @@ class Rec {
       if (n !== undefined) this.lacher(n, m.pas_morceau);
       return;
     }
+    // Pendant le décompte, une note jouée plus d'un pas avant le départ n'est pas de la prise.
+    if (m.lecture === 0) return;
     const p = atelier.projet;
     if (sorteDe(p, tranche) === null) return;
     const debut = Math.max(m.pas_morceau - this.leRetard(tranche, note) * this.parMs, 0);
     const k = lePlusProche(p, tranche, debut);
     const kit = atelier.estUnKit(tranche);
     const rang = rangDe(p, tranche, k, this.variationA(tranche, k), kit ? note : null);
-    const n: NotePrise = { debut, note: { tranche, note, velocite, k, rang }, kit, duree: 1, ecrite: false };
+    const decalage = metronome.libre ? ecartAuPas(p, tranche, k, debut, this.tempo) : 0;
+    const n: NotePrise = { debut, note: { tranche, note, velocite, k, rang, decalage }, kit, duree: 1, ecrite: false };
     this.tenues.push(n);
     this.attente.push(n);
     this.ecrireCeQuiAttend(false);
@@ -271,7 +276,7 @@ class Rec {
     if (this.attente.length === 0) return;
     const p = atelier.projet;
     const mures = this.attente.filter(
-      (n) => tout || this.pas >= sansRetour(p, n.note.tranche, n.note.k, n.note.rang, this.parMs),
+      (n) => tout || this.pas >= sansRetour(p, n.note.tranche, n.note.k, n.note.rang, this.parMs, n.note.decalage),
     );
     if (mures.length === 0) return;
     this.attente = this.attente.filter((n) => !mures.includes(n));

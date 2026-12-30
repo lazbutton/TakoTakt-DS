@@ -167,6 +167,49 @@ describe('une prise', () => {
     expect(await b.plaintes()).toEqual([]);
   });
 
+  it('REC libre, choisi dans les réglages : la prise garde l’avance et le retard de chaque note, à 3 ms', async () => {
+    const b = await ouvrir('bureau-rec-libre', projetNu(regle(MELODIE, 'motif.longueur', 64), ...sansAccord), MELODIE);
+    await b.app.demander({ faire: 'menu', id: 'reglages' });
+    await b.attendre('la feuille', `${ICI}.bureau.feuille === 'reglages'`);
+    await b.cliquer('onglet horloge');
+    for (const nom of ['CLICK oui', 'COUNT IN oui', 'REC non']) await b.cliquer(nom);
+    const M = `${ICI}.metronome`;
+    expect(await b.app.page(`[${M}.clic, ${M}.decompte, ${M}.libre]`)).toEqual([true, true, true]);
+    await photo(b, 'rec-reglages');
+    await b.cliquer('DONE');
+    await b.app.page(`void (${M}.clic = false, ${M}.decompte = false)`);
+    const phrase = laPhrase().filter((x) => x.pas < 16);
+    await b.cliquer('REC');
+    await b.cliquer('lecture');
+    await b.attendre('la prise', `${ICI}.prise.ouverte`);
+    const retenus = await b.app.page<number[]>(`(async () => {
+      const blanches = ${ICI}.ecran.cibles.filter((q) => /^touche [A-G]-?\\d$/.test(q.nom)).map((q) => q.nom);
+      const retenus = [];
+      for (const x of ${s(phrase)}) {
+        await window.jusqua(64 + x.pas + x.ecart);
+        const d = window.appuyer(blanches[x.touche]);
+        setTimeout(() => { const n = ${ICI}.prise.tenues.at(-1); if (n) retenus.push(n.debut); }, 45);
+        await window.jusqua(64 + x.fin);
+        d.lever();
+      }
+      await window.jusqua(96);
+      return retenus;
+    })()`);
+    await b.cliquer('lecture');
+    const ecrits = await b.app.page<
+      [number, number][]
+    >(`${A}.projet.pistes[${MELODIE}].pas.flatMap(({ reglages: r }, pas) =>
+      r['pas.actif'] ? [[pas, r['pas.decalage'] ?? 0]] : [])`);
+    expect(ecrits.map(([pas]) => pas)).toEqual(phrase.map((x) => x.pas));
+    expect(retenus).toHaveLength(phrase.length);
+    // Un pas fait 125 ms : où le moteur rejouera chaque note, contre l'instant retenu du doigt.
+    for (const [i, [pas, ms]] of ecrits.entries())
+      expect(Math.abs((64 + pas) * 125 + ms - (retenus[i] ?? 0) * 125), `note ${i}`).toBeLessThan(3);
+    expect(ecrits.filter(([, ms]) => ms < -15).length).toBeGreaterThan(0);
+    expect(ecrits.filter(([, ms]) => ms > 15).length).toBeGreaterThan(0);
+    expect(await b.plaintes()).toEqual([]);
+  });
+
   it('un clavier branché s’écrit pareil ; une lettre lancée pendant la prise prend la suite ; l’arrêt ferme la prise', async () => {
     const b = await ouvrir('bureau-rec-clavier', projetNu(...sansAccord), MELODIE);
     const neuf = await morceau(b);

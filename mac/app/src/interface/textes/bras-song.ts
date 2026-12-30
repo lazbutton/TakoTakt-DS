@@ -11,7 +11,7 @@ export const SONG = {
     copier: ['COPY', 'ONE MORE LIKE IT'],
     oter: ['REMOVE', 'IT ASKS FIRST'],
     partager: ['SHARE', 'SONG, WAV, TRACKS'],
-    reglages: ['SETTINGS', 'LIGHT, BUZZ, CLOCK'],
+    reglages: ['SETTINGS', 'LIGHT, BUZZ, CLOCK, REC'],
   },
   fini: 'DONE',
   retour: 'BACK',
@@ -62,6 +62,11 @@ export const SONG = {
   /** Au bout de combien de minutes sans la toucher. */
   apres: (minutes: number): string => `${minutes} MIN`,
   vibre: 'Buzz',
+  /** Le métronome, la mesure comptée avant de partir, et REC « au pas » ou libre. */
+  clic: 'Click',
+  decompte: 'Count in',
+  rec: 'Rec',
+  facons: ['AT STEP', 'FREE'],
   oui_non: ['OFF', 'ON'],
   horloge: 'Clock',
   envoi: 'Send',

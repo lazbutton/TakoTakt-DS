@@ -11,7 +11,7 @@ Le nom, en haut à gauche, l'ouvre (`../feuilles/song/feuille.ts`, `../cadre.ts`
 | `vues/dossier.ts`                        | le dossier que voit aussi le Mac : sa ligne dans OPEN, en changer, y renoncer               |
 | `vues/un.ts`                             | un seul morceau de la liste, sans l'ouvrir                                                  |
 | `vues/partager.ts`, `partager.svelte.ts` | le morceau, son WAV, un WAV par piste                                                       |
-| `vues/reglages.ts`, `lumiere.ts`         | la lumière, la vibration, l'horloge                                                         |
+| `vues/reglages.ts`, `lumiere.ts`         | la lumière, la vibration, l'horloge ; CLICK, COUNT IN, et REC au pas ou libre               |
 | `clavier.ts`, `Saisie.svelte`            | un nom tapé au clavier du téléphone : `nommer(titre, nom, cible)`                           |
 | `ds.ts`                                  | FROM THE DS : un ou plusieurs `.sds`, et leurs `.son`                                       |
 | `mots.ts`                                | des mots qui agissent, en colonnes                                                          |

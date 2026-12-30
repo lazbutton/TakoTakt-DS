@@ -2,6 +2,7 @@
 // (localStorage), l'horloge au morceau : un morceau réglé sur une horloge du dehors l'attend, et ne partirait pas sans elle.
 import { auMorceau } from '../../../modele';
 import { atelier } from '../../etat/atelier.svelte';
+import { metronome } from '../../etat/metronome.svelte';
 import { vibration } from '../../etabli/bande/vibration.svelte';
 import { lumiere, LUMIERE_D_ORIGINE, type QuelleLumiere } from '../../etabli/lumiere.svelte';
 import { pageDe, pageDeLaLumiere, type Page as PageDuPupitre } from '../../pupitre/pages';
@@ -86,6 +87,21 @@ export function casesDeLApp(): readonly Case[] {
           },
         ];
   return [uneLumiere('clair', 0), uneLumiere('repos', 1), uneLumiere('veille', 2), ...vibre];
+}
+
+// --- Le métronome et REC --------------------------------------------------------------------------------------
+
+/** CLICK, COUNT IN, et REC au pas ou libre : un toucher bascule. */
+export function casesDeLaPrise(): readonly Case[] {
+  const une = (quoi: 'clic' | 'decompte' | 'libre', nom: string, mots: readonly string[]): Case => {
+    const rang = metronome[quoi] ? 1 : 0;
+    const id = `prise.${quoi}`;
+    return {
+      m: caseDe(id, nom, rang, mots[rang] ?? '', 2, -1),
+      actes: { nom: `réglage ${id}`, faire: () => void (metronome[quoi] = !metronome[quoi]) },
+    };
+  };
+  return [une('clic', T.clic, T.oui_non), une('decompte', T.decompte, T.oui_non), une('libre', T.rec, T.facons)];
 }
 
 // --- L'horloge ------------------------------------------------------------------------------------------------

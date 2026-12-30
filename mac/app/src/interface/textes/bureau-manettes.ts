@@ -39,6 +39,12 @@ export const MANETTES_DU_BUREAU = {
   debranchee: 'UNPLUGGED',
 
   molettes: 'KNOBS',
+  /** Le métronome, la mesure comptée avant de partir, et REC « au pas » ou libre. */
+  clic: 'CLICK',
+  decompte: 'COUNT IN',
+  rec: 'REC',
+  ouiNon: ['ON', 'OFF'],
+  facons: ['AT STEP', 'FREE'],
   apprendre: 'LEARN',
   tourne: 'TURN ONE',
   oublier: 'FORGET',

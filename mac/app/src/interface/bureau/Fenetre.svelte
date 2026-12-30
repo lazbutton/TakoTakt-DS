@@ -22,6 +22,7 @@
   import { touches as lesTouches } from './bandes/jouer/touches.svelte';
   import { clavier } from './clavier';
   import { prise } from './rec/prise.svelte';
+  import { metronome } from '../etat/metronome.svelte';
   import { avantLaScene, avantLeBras } from './live/attente.svelte';
   import { mix } from './mix/etat.svelte';
   import { placeDuVolume } from './mix/reglages';
@@ -172,6 +173,7 @@
         clavier,
         touches: lesTouches,
         prise,
+        metronome,
         mix,
         sortie,
         enPlace: placeDuVolume,

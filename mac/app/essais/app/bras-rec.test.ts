@@ -186,6 +186,66 @@ describe('une prise', () => {
     expect(plaintes(b)).toEqual([]);
   });
 
+  it('REC libre, le clic et le décompte s’allument dans SETTINGS ; libre, la prise rend ce qu’on a joué à 3 ms', async () => {
+    const vide = projetNu(regle(MELODIE, 'motif.longueur', 64), regle(MELODIE, 'motif.suit', 0), regle(MELODIE, 'motif.sens', 5)); // prettier-ignore
+    const b = await ouvrir('rec-libre', vide, MELODIE, 'sound');
+    await b.toucher('le morceau');
+    await b.toucher('SETTINGS');
+    for (const quoi of ['clic', 'decompte', 'libre']) await b.toucher(`réglage prise.${quoi}`);
+    const metronome = `${ETAT}.metronome`;
+    expect(await b.page(`[${metronome}.clic, ${metronome}.decompte, ${metronome}.libre]`)).toEqual([true, true, true]);
+    await photo(b, 'settings');
+    await b.toucher('BACK');
+    await b.toucher('DONE');
+
+    // Le décompte : une mesure comptée de 4 à 1, la lecture tenue sur son premier pas.
+    await b.page(`void (window.comptes = [], ${ETAT}.magasin.entendre((m) => {
+      if (m.type === 'tours' && m.decompte !== window.comptes.at(-1)?.[0]) window.comptes.push([m.decompte, ${ETAT}.magasin.position?.pas_morceau ?? 0]);
+    }))`);
+    await b.toucher('lecture');
+    await b.attendre('le départ', `${ETAT}.magasin.position?.pas_morceau > 1`, 10_000);
+    const comptes = await b.page<[number, number][]>('window.comptes');
+    expect(comptes.map(([n]) => n).slice(0, 5)).toEqual([4, 3, 2, 1, 0]);
+    expect(Math.max(...comptes.slice(0, 4).map(([, pas]) => pas))).toBe(0);
+    await b.toucher('lecture');
+    await b.page(`void (${ETAT}.metronome.decompte = false, ${ETAT}.metronome.clic = false)`);
+
+    const octave = await b.page<string>(`${ETAT}.ecran.cibles.find((q) => /^touche C\\d$/.test(q.nom)).nom.slice(8)`);
+    // Huit notes, chacune devant ou derrière son pas.
+    const phrase = laPhrase(octave).filter((x) => x.pas < 16);
+    await b.toucher('REC');
+    await b.toucher('lecture');
+    await b.attendre('la prise', `${ETAT}.rec.ouverte`);
+    const retenus = await b.page<number[]>(`(async () => {
+      const retenus = [];
+      for (const x of ${s(phrase)}) {
+        await window.jusqua(64 + x.pas + x.ecart);
+        const d = window.poser('touche ' + x.note);
+        setTimeout(() => { const n = ${ETAT}.rec.tenues.at(-1); if (n) retenus.push(n.debut); }, 45);
+        await window.jusqua(64 + x.fin);
+        d.lever();
+      }
+      await window.jusqua(96);
+      return retenus;
+    })()`);
+    await b.toucher('lecture');
+    const ecrits = await b.page<
+      [number, number][]
+    >(`${A}.projet.pistes[${MELODIE}].pas.flatMap(({ reglages: r }, pas) =>
+      r['pas.actif'] ? [[pas, r['pas.decalage'] ?? 0]] : [])`);
+    expect(ecrits.map(([pas]) => pas)).toEqual(phrase.map((x) => x.pas));
+    expect(retenus).toHaveLength(phrase.length);
+    // À 120 à la noire, un pas fait 125 ms : où le moteur rejouera chaque note, contre l'instant retenu du doigt.
+    const ecarts = ecrits.map(([pas, ms], i) => (64 + pas) * 125 + ms - (retenus[i] ?? 0) * 125);
+    for (const e of ecarts) expect(Math.abs(e)).toBeLessThan(3);
+    // Et ce n'est pas la grille : les doigts en avance et en retard le sont restés.
+    expect(ecrits.filter(([, ms]) => ms < -15).length).toBeGreaterThan(0);
+    expect(ecrits.filter(([, ms]) => ms > 15).length).toBeGreaterThan(0);
+    await b.toucher('défaire');
+    expect(await b.page(`${A}.projet.pistes[${MELODIE}].pas.filter((x) => x.reglages['pas.actif']).length`)).toBe(0);
+    expect(plaintes(b)).toEqual([]);
+  });
+
   it('ce qu’on tourne s’écrit pas après pas, et le son revient où il était', async () => {
     const pas = Array.from({ length: 16 }, (_, k) => regle(BASSE, 'pas.actif', 1, k));
     // Un vieux verrou, sur le chemin : la prise l'écrase. Un autre, plus loin : il reste.

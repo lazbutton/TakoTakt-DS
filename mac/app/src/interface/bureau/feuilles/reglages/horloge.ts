@@ -4,11 +4,13 @@ import { NOMBRES } from '../../../../gen/registre';
 import { HUIT_D_UN_INSTRUMENT, nomDeLaPiste } from '../../../../modele';
 import { VERS } from '../../../etat/claviers.svelte';
 import { atelier } from '../../../etat/atelier.svelte';
+import { metronome } from '../../../etat/metronome.svelte';
 import { MANETTES_DU_BUREAU as T } from '../../../textes/bureau-manettes';
 import { poserUnDessin, type DessinDuHaut } from '../../dessin';
 import type { Boite, Contexte, Zone } from '../../page';
 import { BLANC, CLAIR, court, ETEINT, FAIBLE, grain, lib, MOT, mots, rond, trait, type OptionsDeBouton } from '../../traits'; // prettier-ignore
 import { midi, type Entree } from './midi.svelte';
+import { ouiNon, uneLigne } from './pieces';
 
 const [DROITE, AIR, TETE, RANG] = [340, 40, 30, 46] as const;
 const HORLOGE = { tranche: 255, rang: 0, id: 'morceau.horloge' } as const;
@@ -19,9 +21,10 @@ export function zonesDeLHorloge(b: Boite): readonly Zone[] {
   const xd = b.x + b.l - DROITE;
   const [z, yc] = [2.1, 324];
   return [
-    { nom: 'les entrées', ...b, l, air: [6, 4, 6, 0], dessiner: entrees },
+    { nom: 'les entrées', ...b, h: b.h - 110, l, air: [6, 4, 6, 0], dessiner: entrees },
     { nom: 'l’horloge', x: xd, y: b.y, l: DROITE, h: 180, air: [10, 4, 6, 0], dessiner: horloge },
     { nom: 'les molettes', x: xd, y: b.y + 190, l: DROITE, h: 130, air: [10, 0, 6, 0], dessiner: molettes },
+    { nom: 'le métronome', x: b.x, y: b.y + b.h - 100, l: DROITE, h: 100, air: [6, 4, 6, 0], dessiner: laPrise },
     // Le coucou, s'il a la place : il dit d'où vient l'heure, et si elle part.
     ...(b.h < yc + 46 * z ? [] : [{ nom: 'le coucou', x: xd + (DROITE - 128 * z) / 2, y: b.y + yc, l: 128 * z, h: Math.min(64 * z, b.h - yc), dessiner: (X: Contexte) => poserUnDessin(X, COUCOU, 0, 0, z, { muet: true }) }]), // prettier-ignore
   ];
@@ -106,6 +109,30 @@ function horloge(X: Contexte, l: number): void {
   // Trois par ligne.
   for (let i = 0; i < Math.min(choix.length, 9); i += 3)
     mots(X, 0, 90 + (i / 3) * 28, 28, choix.slice(i, i + 3), { ecart: 20, n: MOT });
+}
+
+/** Le métronome, la mesure comptée avant de partir, et REC au pas ou libre. */
+function laPrise(X: Contexte, l: number): void {
+  const bascule = (
+    y: number,
+    quoi: 'clic' | 'decompte' | 'libre',
+    nom: string,
+    mots_: readonly [string, string],
+  ): void => {
+    const la = metronome[quoi];
+    // Le premier mot est celui qu'on a allumé : ON, ou AT STEP.
+    const libre = quoi === 'libre';
+    uneLigne(
+      X,
+      y,
+      l,
+      nom,
+      ouiNon(mots_, libre ? !la : la, (oui) => void (metronome[quoi] = libre ? !oui : oui), nom),
+    );
+  };
+  bascule(0, 'clic', T.clic, T.ouiNon);
+  bascule(30, 'decompte', T.decompte, T.ouiNon);
+  bascule(60, 'libre', T.rec, T.facons);
 }
 
 /** Les huit molettes d'un son : on en touche une, puis on tourne un bouton, et il la mène. Un contrôleur que l'app connaît a

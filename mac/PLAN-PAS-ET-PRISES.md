@@ -2,7 +2,7 @@
 
 L'app TakoTakt (iPhone et Mac) face à la Digitakt II, d'après la comparaison du 30 décembre 2026 (session « A FAIRTE ENSUITE »). Quatorze fiches en onze sessions, trois versions à installer, **150 € de Claude au plus**.
 
-**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien. **Session 3 à moitié** : S722 faite (la case WHEN, iPhone et Mac), S723 pas commencée (sous « Session 3 · S723 ») ; rien n'est installé. Du métronome, aucun écran ne montre encore. Aucune session ne part sans ton mot.
+**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien. **Session 3 faite** : la case WHEN, REC au pas ou libre, CLICK et COUNT IN, sur l'iPhone et le Mac ; rien n'est installé. Aucune session ne part sans ton mot.
 
 ## Ce que tu as demandé
 
@@ -49,7 +49,7 @@ Les prix sont ceux de l'API, hors taxes, au cours du 30 décembre 2026 (1 € = 
 |---|---|---|---|---|---|
 | 1 | S720 | Opus 5.6, `high` | 5 € | 5 € | 2,10 € |
 | 2 | S721 | Opus 5.6, `xhigh` | 14 € | 19 € | 10,20 € (deux sessions) |
-| 3 | S722, S723 | Sonnet 5.6, `high` | 10 € | 29 € | 4,7 € (S722 seule) |
+| 3 | S722, S723 | Sonnet 5.6, `high` | 10 € | 29 € | 6,7 € |
 | 4 | S724 | Sonnet 5.6, `high` | 8 € | 37 € | |
 | 5 | S725, S750 | Opus 5.6, `high` | 13 € | **50 €** · installation 1 | |
 | 6 | S730 | Opus 5.6, `xhigh` | 19 € | 69 € | |
@@ -134,10 +134,10 @@ L'étape 1 ne touche pas au format des morceaux. L'étape 2 le change une seule 
 - **Essayer** : `bras-rec`, `bureau-rec`.
 - Fini quand : une prise FREE se rejoue à 3 ms de ce qui a été joué dans l'essai. Le retard du doigt, lui, se mesure sur ton iPhone.
 
-**Ce que laisse la session 3** (S722 faite, S723 pas commencée : le contexte de la session approchait sa limite) :
+**Ce que laisse la session 3** (S723 faite dans un second temps) :
 - *Les trois essais tombés de S721* passent. `sortes.test.ts` montrait un vrai défaut : une source (suiveur, Pompe) qui visait une tranche libre se mettait à entendre la piste qui y déménageait, et ne revenait pas (`demenager`, `operations.ts`). Les deux autres supposaient trop : un morceau tiré au sort avait deux pistes de la même teinte, et l'« instrument » d'un autre était devenu un kit.
 - *S722* : la case WHEN est dans STEPS (iPhone) et sous la grille (Mac) ; `bras/pas/tours.ts` la porte pour les deux, `modele/conditions.ts` tient la loi du tour (la même que `Sequenceur::condition_tenue`), `magasin.tours` le message. Le décompte (`tours.decompte`) n'est encore lu par aucun écran. `essais/app/bras-pas.test.ts`, « un pas tenu », tombe une fois sur deux ou plus sur cette machine, avec ou sans les changements de S722 : une mesure de niveau, à 6 dB près.
-- *S723, pour qui la reprend* : `metronome {clic, decompte, force}`, à redire à chaque moteur neuf, rien n'en est au morceau. `clic` : 1, il bat pendant la lecture. `decompte` : 1, une mesure comptée quand on lit à l'arrêt, même `clic` à 0 ; ni en lecture, ni sous une horloge reçue. `force` : la crête du premier temps, de 0 à 1 ; elle s'ajoute après le limiteur, la garder basse. Pendant le décompte, `position.lecture` vaut 1 sur le premier pas, et `tours.decompte` va de 4 à 1. Une note jouée moins d'un pas avant le départ est dite au premier pas ; plus tôt, hors lecture. Le code à changer : `bras/rec/` (383 + 115 lignes), `bureau/rec/prise.svelte.ts` (470), la feuille du morceau (`bras/morceau/`).
+- *S723* : les trois réglages sont à l'app, pas au morceau (`interface/etat/metronome.svelte.ts`) ; dans SETTINGS sur l'iPhone, en bas à gauche de SETTINGS › CLOCK AND KEYS sur le Mac, pas sur l'iPad. REC libre écrit `pas.decalage` (`frappe.decalage` pour un kit), borné à 125 ms. Les 3 ms se jugent sur ce que la prise écrit, contre l'instant qu'elle retient du doigt ; le son rejoué et le retard du doigt sur l'iPhone ne sont pas mesurés. Aucun écran ne montre le décompte : il s'entend.
 
 ### Session 4 · S724 · Garder et revenir (M)
 - L'app seule, rien au moteur.
