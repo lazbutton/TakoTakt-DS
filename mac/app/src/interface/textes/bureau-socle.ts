@@ -11,5 +11,5 @@ export const BUREAU = {
   actes: { type: 'TYPE', nommer: 'NAME', seule: 'SOLO', copier: 'COPY', oter: 'REMOVE' },
   annuler: 'CANCEL',
   fini: 'DONE',
-  lettres: ['A', 'B', 'C', 'D'],
+  lettres: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
 } as const;

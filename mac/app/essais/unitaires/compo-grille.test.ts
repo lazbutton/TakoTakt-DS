@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import donnees from '../../../maquettes/compo/donnees.json';
-import { NOMBRES, type IdReglage } from '../../src/gen/registre';
+import { type IdReglage } from '../../src/gen/registre';
 import { atelier } from '../../src/interface/etat/atelier.svelte';
 import { lieux } from '../../src/interface/etat/lieux.svelte';
 import { modes } from '../../src/interface/etat/modes.svelte';
@@ -25,7 +25,7 @@ import {
   yDe,
 } from '../../src/interface/modes/zones/grille/geometrie';
 import { GrilleDeCompo, traitsDe, vueDe } from '../../src/interface/modes/zones/grille/grille';
-import { appliquer, auMorceau, ecrireProjet, type Projet } from '../../src/modele';
+import { appliquer, auMorceau, ecrireProjet, type Projet, PAS_PAR_MOITIE } from '../../src/modele';
 import { morceauCompo } from './compo-morceau';
 
 const [ACCORDS, BASSE, ARPEGE, MELODIE, BATTERIE] = [0, 1, 2, 3, 4] as const;
@@ -160,7 +160,7 @@ describe('plusieurs mesures côte à côte', () => {
 
   it('une frappe de plus : une seule cellule neuve, tout le reste est le même objet', () => {
     const avant = vueDe(new GrilleDeCompo(MORCEAU, BATTERIE), 0, 4);
-    const p = regler(MORCEAU, BATTERIE, 'frappe.actif', 1, 7 * NOMBRES.pas + 9);
+    const p = regler(MORCEAU, BATTERIE, 'frappe.actif', 1, 7 * PAS_PAR_MOITIE + 9);
     const apres = vueDe(new GrilleDeCompo(p, BATTERIE), 0, 4, avant);
     const neuves = apres.colonnes.filter((c, i) => c !== avant.colonnes[i]);
     expect(neuves.map((c) => c.c)).toEqual([9]);

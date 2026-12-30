@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { NOMBRES, type IdReglage } from '../../src/gen/registre';
+import { type IdReglage } from '../../src/gen/registre';
 import {
   appliquer,
   auMorceau,
@@ -14,6 +14,7 @@ import {
   type Operation,
   type Pas,
   type Projet,
+  PAS_PAR_MOITIE,
 } from '../../src/modele';
 
 const RACINE = join(import.meta.dirname, '..', '..', '..', '..');
@@ -133,7 +134,7 @@ export const auxAccords = (id: IdReglage, valeur: number, rang = 0): Operation =
 
 /** Soixante-quatre pas, dont ceux-là jouent. */
 export function lesPas(notes: Notes, note: (d: number) => number | null): Pas[] {
-  return Array.from({ length: NOMBRES.pas }, (_, k) => {
+  return Array.from({ length: PAS_PAR_MOITIE }, (_, k) => {
     const q = notes.find((x) => x.p === k);
     if (q === undefined) return pasDe({});
     const n = note(q.d);
@@ -177,7 +178,7 @@ export function projetDesPlanches(m = planches(), arpegeEcrit = false): Projet {
       const pas = [...ligne].map((c) =>
         c === '.' ? pasDe({}) : pasDe({ 'frappe.actif': 1, 'frappe.velocite': Math.round((Number(c) / 9) * 100) }),
       );
-      operations.push({ op: 'poser_pas', tranche, rang: fut * NOMBRES.pas, pas });
+      operations.push({ op: 'poser_pas', tranche, rang: fut * PAS_PAR_MOITIE, pas });
     });
   });
   const scenes = ['accords', 'basse', 'arpege', 'melodie', 'batterie'] as const;

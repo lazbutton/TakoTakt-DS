@@ -138,12 +138,12 @@ const CHANTENT = [PERC, TOM, CAISSE, KICK, CLAP, RIDE, OUVERT, CHARLEY] as const
 const DEBUTS = Array.from({ length: VARIATIONS_PAR_PISTE }, (_, v) => v * PAS_PAR_VARIATION);
 const variation = (pas: readonly Pas[], debut: number): readonly Pas[] =>
   Array.from({ length: PAS_PAR_VARIATION }, (_, i) => pas[debut + i] ?? PAS_VIDE);
-/** Soixante-quatre pas, une variation après l'autre. */
+/** Tous les pas, une variation après l'autre. */
 const parVariation = (une: (debut: number, v: number) => readonly Pas[]): readonly Pas[] => DEBUTS.flatMap(une);
-/** Soixante-quatre, même d'aucun. */
+/** Tous, même d'aucun. */
 const tous = (pas: readonly Pas[]): readonly Pas[] =>
   pas.length === NOMBRES.pas ? pas : parVariation((debut) => variation(pas, debut));
-/** Aucun plutôt que soixante-quatre vides. */
+/** Aucun plutôt que tous vides. */
 const rienSiVides = (pas: readonly Pas[]): readonly Pas[] => (pas.every(estVide) ? [] : pas);
 
 /** Ce que ces pas font jouer à ce fût. */

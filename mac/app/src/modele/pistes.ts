@@ -16,6 +16,7 @@ import {
   type Piste,
   type Projet,
   type Sorte,
+  PAS_PAR_MOITIE,
 } from './projet';
 
 /** Les teintes qu'une piste peut prendre : des noms de teintes.css, dans l'ordre où l'écran les propose. */
@@ -145,9 +146,11 @@ export const trancheEcoutee = (source: number): number => ECOUTEES[source] ?? BA
 /** La source qui écoute cette piste ; pour la batterie, tous ses fûts. */
 export const sourceDeLaPiste = (tranche: number): number => ECOUTEES.indexOf(tranche);
 
-/** Les pas d'une piste à la suite, au rang de leur adresse ; pour un kit, ses frappes, soixante-quatre par fût. */
+/** Les pas d'une piste à la suite, au rang de leur adresse ; pour un kit, ses frappes (rangDeFrappe). */
 export const pasDeLaPiste = (tranche: number, piste: Piste): readonly Pas[] =>
-  estUnKit(tranche, piste) ? piste.futs.flatMap((f) => f.frappes) : piste.pas;
+  estUnKit(tranche, piste)
+    ? [0, PAS_PAR_MOITIE].flatMap((de) => piste.futs.flatMap((f) => f.frappes.slice(de, de + PAS_PAR_MOITIE)))
+    : piste.pas;
 
 /** Le motif est-il vide : aucun de ses pas ne joue ? */
 export function motifVide(p: Projet, tranche: number): boolean {

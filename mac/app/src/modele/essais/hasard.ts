@@ -9,6 +9,7 @@ import {
   LFOS,
   lireSon,
   MODULES_DES_EFFETS,
+  PAS_PAR_MOITIE,
   pasDe,
   peutDevenir,
   peutEtreALaDs,
@@ -168,7 +169,8 @@ export function operationAuHasard(h: Hasard, p: Projet): Operation {
       return { op: 'verrouiller', tranche, pas: Math.max(pas, 0), cible: c, valeur: null };
     }
     case 2: {
-      const n = Math.min(1 + h.entier(6), NOMBRES.pas - (rangPas % NOMBRES.pas));
+      // Un fût range ses frappes par moitiés : une suite ne passe pas de l'une à l'autre.
+      const n = Math.min(1 + h.entier(6), PAS_PAR_MOITIE - (rangPas % PAS_PAR_MOITIE));
       const id = kit ? 'frappe' : 'pas';
       const pas = Array.from({ length: n }, () =>
         pasDe(
@@ -235,6 +237,14 @@ export function operationAuHasard(h: Hasard, p: Projet): Operation {
       if (quoi === 1) return { op: 'nommer', cible: { quoi: 'son', tranche }, nom };
       if (quoi === 2) return { op: 'nommer', cible: { quoi: 'macro', tranche, rang: h.entier(8) }, nom };
       return { op: 'nommer', cible: { quoi: 'scene', rang: h.entier(8) }, nom };
+    }
+    case 18: {
+      // Une scène retient un réglage, ou relâche ce qu'elle retient, s'il y en a.
+      const scene = h.entier(nbScenes);
+      const [retenu] = Object.keys(p.morceau.scenes[scene]?.sons?.[tranche] ?? {});
+      if (retenu !== undefined && h.chance(0.5)) return { op: 'retenir', scene, tranche, cible: retenu, valeur: null };
+      const c = cible(h, tranche, 'seVerrouille', kit);
+      return { op: 'retenir', scene, tranche, cible: c.cible, valeur: valeur(h, c.r) };
     }
     case 19: {
       // Deux effets déplacés dans la même tranche, et un réglage : chaque morceau a encore un sens après l'autre.

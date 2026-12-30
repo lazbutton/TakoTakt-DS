@@ -77,6 +77,8 @@ import {
   type IdLfo,
   type Json,
   type Nomme,
+  type Scene,
+  type SonsDeScene,
   type Pas,
   type Piste,
   type PointDessin,
@@ -114,7 +116,7 @@ export interface Noeud {
 export type Operation =
   /** Un réglage prend une valeur (ramenée dans ses bornes) ; null : celle par défaut. */
   | { readonly op: 'regler'; readonly adresse: Adresse; readonly valeur: number | null }
-  /** Un pas (ou une frappe : fût × 64 + pas) verrouille une cible de sa piste ; null : il la relâche. */
+  /** Un pas (ou une frappe : rangDeFrappe) verrouille une cible de sa piste ; null : il la relâche. */
   | {
       readonly op: 'verrouiller';
       readonly tranche: number;
@@ -198,7 +200,15 @@ export type Operation =
   | { readonly op: 'inserer_accord'; readonly rang: number; readonly accord: Reglages }
   | { readonly op: 'retirer_accord'; readonly rang: number }
   | { readonly op: 'deplacer_accord'; readonly de: number; readonly vers: number }
-  | { readonly op: 'inserer_scene'; readonly rang: number; readonly scene: Nomme }
+  /** Une scène retient un réglage d'une piste (S730) ; null : elle n'en dit plus rien. La cible s'écrit comme celle d'un verrou. */
+  | {
+      readonly op: 'retenir';
+      readonly scene: number;
+      readonly tranche: number;
+      readonly cible: string;
+      readonly valeur: number | null;
+    }
+  | { readonly op: 'inserer_scene'; readonly rang: number; readonly scene: Scene }
   | { readonly op: 'retirer_scene'; readonly rang: number }
   | { readonly op: 'deplacer_scene'; readonly de: number; readonly vers: number }
   | { readonly op: 'nommer'; readonly cible: Nommable; readonly nom: string }
@@ -366,7 +376,34 @@ function changerCibles(p: Projet, tranche: number, f: (cible: string) => string 
     pas: piste.pas.map(surPas),
     futs: piste.futs.map((fut) => ({ ...fut, frappes: fut.frappes.map(surPas) })),
   };
-  return { ...p, pistes: avecPiste(p.pistes, tranche, apres) };
+  return changerSons({ ...p, pistes: avecPiste(p.pistes, tranche, apres) }, tranche, (sons) => {
+    if (sons === undefined || Object.keys(sons).every((c) => f(c) === c)) return sons;
+    return Object.fromEntries(
+      Object.entries(sons).flatMap(([c, v]) => {
+        const vers = f(c);
+        return vers === null ? [] : [[vers, v] as const];
+      }),
+    );
+  });
+}
+
+/** Change ce que chaque scène retient d'une tranche ; rien : elle n'en retient plus rien. */
+function changerSons(
+  p: Projet,
+  tranche: number,
+  f: (sons: Reglages | undefined, scene: Scene, rang: number) => Reglages | undefined,
+): Projet {
+  const scenes = p.morceau.scenes.map((s, rang): Scene => {
+    const avant = s.sons?.[tranche];
+    const apres = f(avant, s, rang);
+    if (apres === avant) return s;
+    const { sons = {}, ...reste } = s;
+    const autres = sansCles(sons, [String(tranche)]) as SonsDeScene;
+    const siens = apres === undefined || Object.keys(apres).length === 0 ? {} : { [tranche]: apres };
+    const tous = { ...autres, ...siens };
+    return Object.keys(tous).length === 0 ? reste : { ...reste, sons: tous };
+  });
+  return scenes.every((s, i) => s === p.morceau.scenes[i]) ? p : { ...p, morceau: { ...p.morceau, scenes } };
 }
 
 /** Une liste dont l'élément « de » est passé en « vers ». */
@@ -461,6 +498,22 @@ function verrouiller(p: Projet, tranche: number, pas: number, cible: string, val
   exiger(!Number.isNaN(valeur), `${cible}: a number is expected`);
   const x = borner(v.r, valeur);
   return changer(p, chemin, x === 0 ? 0 : x);
+}
+
+function retenir(p: Projet, o: Extract<Operation, { op: 'retenir' }>): Projet {
+  const { scene, tranche, cible, valeur } = o;
+  exiger(entre(scene, 0, NOMBRES.scenes - 1), `no scene ${scene}`);
+  exiger(aUnePiste(p, tranche), `no track on channel ${tranche}`);
+  const c = lireCible(cible);
+  const cle = ecrireCible(c.id, c.rang);
+  const v = valeur === null ? null : reglageVise(cible, tranche, 'verrou', aUnKit(p, tranche));
+  exiger(valeur === null || v !== null, `${cible}: a scene can’t hold it`);
+  exiger(valeur === null || !Number.isNaN(valeur), `${cible}: a number is expected`);
+  const x = v === null || valeur === null ? undefined : borner(v.r, valeur) || 0; // jamais −0
+  return changerSons(p, tranche, (sons, _, rang) => {
+    if (rang !== scene || sons?.[cle] === x) return sons;
+    return x === undefined ? sansCles(sons ?? VIDE, [cle]) : { ...sons, [cle]: x };
+  });
 }
 
 function poserPas(p: Projet, tranche: number, rang: number, pas: readonly Pas[]): Projet {
@@ -688,10 +741,11 @@ function reglagesDesScenes(tranche: number): readonly IdReglage[] {
   return [sien, variationDeScene(tranche), ...futs].filter((id) => id !== null);
 }
 
-/** Les scènes disent de cette tranche ce qu'elles disent de l'autre ; null : elles l'oublient, et elle y joue sa
- * variation à elle. */
+/** Les scènes disent de cette tranche ce qu'elles disent de l'autre, ce qu'elles en retiennent compris ; null : elles
+ * l'oublient, et elle y joue sa variation à elle. */
 function dansLesScenes(p: Projet, tranche: number, comme: number | null): Projet {
   const sources = comme === null ? [] : reglagesDesScenes(comme);
+  const avecLesSons = changerSons(p, tranche, (_, s) => (comme === null ? undefined : s.sons?.[comme]));
   return reglagesDesScenes(tranche).reduce(
     (q, id, i) =>
       q.morceau.scenes.reduce((s, scene, rang) => {
@@ -699,7 +753,7 @@ function dansLesScenes(p: Projet, tranche: number, comme: number | null): Projet
         const v = source === undefined ? undefined : scene.reglages[source];
         return scene.reglages[id] === v ? s : changer(s, ['morceau', 'scenes', rang, 'reglages', id], v);
       }, q),
-    p,
+    avecLesSons,
   );
 }
 
@@ -800,9 +854,10 @@ function demenager(p: Projet, de: number, vers: number, piste: Piste): Projet {
     });
     return { ...s, reglages: { ...sansCles(s.reglages, oublies), ...Object.fromEntries(suivent) } };
   });
+  const parti = changerSons({ ...p, morceau: { ...p.morceau, scenes } }, vers, (_, s) => s.sons?.[de]);
   const q: Projet = {
     ...p,
-    morceau: { ...p.morceau, scenes },
+    morceau: changerSons(parti, de, () => undefined).morceau,
     pistes: avecPiste(avecPiste(p.pistes, de, null), vers, piste),
     places: p.places.map((t) => (t === de ? vers : t)),
   };
@@ -916,6 +971,8 @@ function transformer(p: Projet, o: Operation): Projet {
       return retirer(p, ACCORDS, o.rang);
     case 'deplacer_accord':
       return deplacerDans(p, ACCORDS, o.de, o.vers);
+    case 'retenir':
+      return retenir(p, o);
     case 'inserer_scene':
       return inserer(p, SCENES, o.rang, nommePropre(o.scene));
     case 'retirer_scene':

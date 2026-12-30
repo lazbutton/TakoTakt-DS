@@ -1,5 +1,5 @@
 {
-  "fiche": "S04, S07, S21, S116, S301, S510, S642, S721",
+  "fiche": "S04, S07, S21, S116, S301, S510, S642, S721, S730",
   "quoi": "La piste, son motif, ses pas ; les frappes d’un kit (un pas d’un fût).",
   "modules": [
     {
@@ -21,7 +21,7 @@
       "reglages": [
         {"n": 0, "id": "sens", "nom": "Order", "genre": "choix", "choix": ["Up", "Down", "Up-down", "Random", "Chord", "As played"], "defaut": 0, "ds": "piste_t.mode (ARP_…)"},
         {"n": 1, "id": "octaves", "nom": "Octaves", "genre": "entier", "min": 1, "max": 4, "defaut": 1, "ds": "piste_t.etendue"},
-        {"n": 2, "id": "longueur", "nom": "Length", "genre": "entier", "unite": "pas", "min": 1, "max": 64, "defaut": 16, "ds": "piste_t.longueur"},
+        {"n": 2, "id": "longueur", "nom": "Length", "genre": "entier", "unite": "pas", "min": 1, "max": 128, "defaut": 16, "ds": "piste_t.longueur"},
         {"n": 3, "id": "division", "nom": "Step", "genre": "choix", "choix": ["1/4", "1/8", "1/8 T", "1/16", "1/32"], "defaut": 3},
         {"n": 4, "id": "suit", "nom": "Follow", "genre": "choix", "choix": ["Off", "Chords"], "defaut": 1},
         {"n": 5, "id": "humain", "nom": "Humanize", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0},
@@ -31,7 +31,7 @@
         {"n": 9, "id": "octave", "nom": "Octave", "genre": "entier", "min": -3, "max": 3, "defaut": 0, "signe": true, "centre": 0, "ds": "piste_t.octave"},
         {"n": 10, "id": "energie", "nom": "Energy", "genre": "continu", "min": -50, "max": 50, "defaut": 0, "decimales": 0, "signe": true, "centre": 0, "se_lisse": false, "note": "Kits only. At 0 the kit plays what is written; below, its lightest hits fall silent; above, ghost hits and rolls come in. The pattern itself never changes."},
         {"n": 11, "id": "relance", "nom": "Fill", "genre": "choix", "choix": ["Off", "4 bars", "8 bars", "16 bars"], "defaut": 0, "note": "Kits only. The end of every fourth, eighth or sixteenth bar, counted from the start of the scene, leads into the next one. The pattern itself never changes."},
-        {"n": 12, "id": "depart", "nom": "Variation", "genre": "choix", "choix": ["A", "B", "C", "D"], "defaut": 0, "note": "Where the track starts reading its 64 steps: A at the first, B at the 17th, C at the 33rd, D at the 49th. The length stays what it is; past the last step, it goes on from the first. A scene, or a variation launched by hand, wins over it."}
+        {"n": 12, "id": "depart", "nom": "Variation", "genre": "choix", "choix": ["A", "B", "C", "D", "E", "F", "G", "H"], "defaut": 0, "note": "Where the track starts reading its 128 steps, sixteen per variation: A at the first, B at the 17th, H at the 113th. The length stays what it is. Up to 64 steps, it goes round its own half: from D it goes on with A, from H with E. Beyond 64, round the whole 128. A scene, or a variation launched by hand, wins over it."}
       ]
     },
     {
@@ -77,7 +77,7 @@
       "reglages": [
         {"n": 0, "id": "muet", "nom": "Mute", "genre": "bascule", "defaut": 0, "ds": "batterie_t.muets"},
         {"n": 1, "id": "solo", "nom": "Solo", "genre": "bascule", "defaut": 0, "nom_long": "Solo"},
-        {"n": 2, "id": "longueur", "nom": "Loops", "genre": "entier", "unite": "pas", "min": 0, "max": 64, "defaut": 0, "texte_min": "Track", "nom_long": "Loop length", "note": "The steps this drum plays before it starts again. Track: as long as the pattern."}
+        {"n": 2, "id": "longueur", "nom": "Loops", "genre": "entier", "unite": "pas", "min": 0, "max": 128, "defaut": 0, "texte_min": "Track", "nom_long": "Loop length", "note": "The steps this drum plays before it starts again. Track: as long as the pattern."}
       ]
     }
   ]

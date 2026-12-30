@@ -4,7 +4,6 @@
 //
 // Les rôles ne changent ni devant un tiroir, ni devant une feuille : les pads tiennent les pas de la piste choisie, les
 // molettes ses macros, les faders ce que dit leur banque. Seule « Nouvelle piste » prend la molette centrale.
-import { NOMBRES } from '../../../gen/registre';
 import { auMorceau, BATTERIE, lesPistes, reglageDeScene, sorteDe, type Operation } from '../../../modele';
 import {
   brancher,
@@ -57,6 +56,7 @@ import { avecSesCouches, ECLAIR, futsDeLaScene, kitMontre, mettreLeFut, viderLeF
 import { Menes } from './menes';
 import { SonsDACote } from './sons.svelte';
 import { SonsDesFuts } from './sons-des-futs';
+import { PAS_A_L_ECRAN } from '../../etendue';
 
 const GENERAL = 7;
 const memes = (a: readonly number[], b: readonly number[]): boolean =>
@@ -392,7 +392,7 @@ export class RolesDeCompo {
         const duFut = cible.startsWith('fut_huit.');
         const verrou = (rang: number): Operation => {
           const o = { op: 'verrouiller', tranche, pas: rang, cible, valeur } as const;
-          return duFut ? avecSesCouches(tranche, Math.floor(rang / NOMBRES.pas), o) : o;
+          return duFut ? avecSesCouches(tranche, Math.floor(rang / PAS_A_L_ECRAN), o) : o;
         };
         this.ecran.verrouiller(tranche, pas, verrou, geste);
         return;

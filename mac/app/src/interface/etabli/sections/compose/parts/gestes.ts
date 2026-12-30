@@ -1,7 +1,6 @@
 // PARTS : ce qu'on fait des parties du morceau, qui sont ses scènes. Sans écran : Parts.svelte dessine le gué et dit
 // quelle pierre on touche. Ce qui change le morceau passe par les gestes des scènes du Mac
 // (modes/zones/scenes/gestes.ts) et par l'oreille, et ne vaut qu'une annulation.
-import { NOMBRES } from '../../../../../gen/registre';
 import { appliquer, auMorceau, oreille, valeurDe, type Projet } from '../../../../../modele';
 import { nouveauGeste } from '../../../../composants/gestes';
 import { atelier } from '../../../../etat/atelier.svelte';
@@ -10,6 +9,7 @@ import { joueDans, lancer, mettre, renoncer } from '../../../../modes/zones/scen
 import { doublerLaScene, nombreDeScenes, retirerLaScene } from '../../../../modes/zones/scenes/matrice/gestes';
 import { nomsDesScenes } from '../../../../pupitre/morceau';
 import type { Partie } from '../../../ecrans/gue';
+import { SCENES_A_L_ECRAN } from '../../../../etendue';
 
 /** Tirer une pile : combien de points de l'écran pour un centième d'énergie. */
 const PAR_POINT = 1.3;
@@ -33,14 +33,14 @@ export const lesParties = (p: Projet): readonly Partie[] =>
 /** Celle que l'app poserait au bout ; null : le morceau finit là, ou il a ses huit scènes. */
 export function laProposee(p: Projet): Partie | null {
   const x = oreille.partieSuivante(p);
-  return x === null
+  return x === null || x.rang >= SCENES_A_L_ECRAN
     ? null
     : { nom: x.mot, mesures: x.mesures, energie: (100 * x.pistes.length) / Math.max(p.places.length, 1) };
 }
 
 /** Où elle est : la scène qu'on entend ; à l'arrêt, celle d'où le morceau repartira. */
 export const ici = (): number => live.moment.scene;
-export const plein = (): boolean => nombreDeScenes() >= NOMBRES.scenes;
+export const plein = (): boolean => nombreDeScenes() >= SCENES_A_L_ECRAN;
 
 /** Toucher une pierre : elle y va, à la mesure en lecture, tout de suite à l'arrêt ; touchée de nouveau, elle n'y va
  * plus. La sienne : lire, ou arrêter ; si elle allait partir, elle reste. */
@@ -56,7 +56,7 @@ export function toucher(scene: number): void {
 /** Pose la pierre que l'app propose ; à l'arrêt, elle y saute. */
 export function poser(): void {
   const x = oreille.partieSuivante(atelier.projet);
-  if (x === null) return;
+  if (x === null || x.rang >= SCENES_A_L_ECRAN) return;
   atelier.faire(x.operation);
   atelier.partirDe(x.rang);
 }

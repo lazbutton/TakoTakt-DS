@@ -19,6 +19,7 @@ import {
   valeurDe,
   type Pas,
   type Projet,
+  PAS_PAR_MOITIE,
 } from '../../src/modele';
 import { geler } from '../../src/modele/essais/exemples';
 import { estDansLaGamme, gammeDuMorceau, INTERVALLES } from '../../src/modele/oreille/gamme';
@@ -75,7 +76,7 @@ function morceauAuHasard(t: Tirage): Projet {
         op: 'poser_pas' as const,
         tranche: q,
         rang: 0,
-        pas: Array.from({ length: q === KIT ? NOMBRES.futs * NOMBRES.pas : NOMBRES.pas }, () => un(q, q === KIT)),
+        pas: Array.from({ length: q === KIT ? NOMBRES.futs * PAS_PAR_MOITIE : PAS_PAR_MOITIE }, () => un(q, q === KIT)),
       },
     ]),
     auMotif(KIT, 'fut_jeu.longueur', t.entre(0, 64), t.entre(0, 7)),
@@ -113,7 +114,7 @@ function verifier(p: Projet, x: oreille.PropositionDeNotes): void {
   // Ce qui a changé, lu dans le projet et non dans ce qu'elle en dit.
   const [la, ici] = [pasDeLaPiste(tranche, avant), pasDeLaPiste(tranche, neuve)];
   const ecritSesNotes = valeurDe(p, { tranche, rang: 0, id: 'motif.suit' }) === 0;
-  const montrees = new Set(x.notes.map((q) => (q.fut ?? 0) * NOMBRES.pas + q.pas));
+  const montrees = new Set(x.notes.map((q) => (q.fut ?? 0) * PAS_PAR_MOITIE + q.pas));
   ici.forEach((pas, rang) => {
     if (pas === la[rang] || JSON.stringify(pas) === JSON.stringify(la[rang])) return;
     if (tranche === BATTERIE) {

@@ -1,10 +1,11 @@
 <script lang="ts">
   // Une réglette horizontale : un rail, ce qui est rempli, la poignée d'ivoire (glissiere() des maquettes). Elle
   // porte un réglage du registre, et se règle comme une cellule.
-  import { reglage, versNorme, type IdReglage } from '../../../gen/registre';
+  import { reglage, type IdReglage } from '../../../gen/registre';
   import type { Changer } from '../gestes';
   import { Manette } from '../manette.svelte';
   import Saisie from '../Saisie.svelte';
+  import { versNorme } from '../../etendue';
 
   interface Props {
     id: IdReglage;

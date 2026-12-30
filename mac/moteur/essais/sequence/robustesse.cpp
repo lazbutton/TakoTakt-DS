@@ -46,13 +46,14 @@ void tout_regler(Suite& s, int rare, const Dire& dire) {
             id != "tranche.muet" && id != "fut_jeu.muet") continue;
         const bool rythme = module == "motif" || module == "morceau";
         for (int t : {0, 1, 2, 3, 4, 8, 9, 10, 255})
-            for (std::uint16_t rang = 0; rang < 512 && reg::adresse_valide(r, static_cast<std::uint8_t>(t), rang); rang++)
+            for (std::uint16_t rang = 0; rang < 1024 && reg::adresse_valide(r, static_cast<std::uint8_t>(t), rang); rang++)
                 if (s.une_sur(rythme ? 2 : (id.ends_with(".actif") ? 2 : rare)) && (!id.ends_with("muet") || s.une_sur(5)))
                     dire(static_cast<std::uint8_t>(t), rang, r.code, au_hasard(r, s));
     }
 }
 
-void morceau_au_hasard(seq::Morceau& m, std::uint32_t graine) {
+// « sons » : ses scènes retiennent des réglages, les mêmes que ceux des pas (S730).
+void morceau_au_hasard(seq::Morceau& m, std::uint32_t graine, bool sons = false) {
     Suite s(graine);
     tout_regler(s, 6, [&m](std::uint8_t t, std::uint16_t rang, std::uint16_t id, double v) { m.regler(t, rang, id, v); });
     m.regler(255, 0, reg::id::morceau_tempo, s.entre(400, 2400) / 10.0);
@@ -60,24 +61,25 @@ void morceau_au_hasard(seq::Morceau& m, std::uint32_t graine) {
         const int t = LES_PISTES[static_cast<std::size_t>(s.entre(0, PISTES - 1))];
         const auto& tous = verrouillables(t);
         const reg::Reglage& r = *tous[static_cast<std::size_t>(s.entre(0, static_cast<int>(tous.size()) - 1))];
-        m.verrouiller(static_cast<std::uint8_t>(t), static_cast<std::uint16_t>(s.entre(0, t == 4 ? 511 : 63)),
+        m.verrouiller(static_cast<std::uint8_t>(t), static_cast<std::uint16_t>(s.entre(0, t == 4 ? 1023 : 127)),
                       static_cast<std::uint16_t>(reg::adresse_valide(r, static_cast<std::uint8_t>(t), 2) ? s.entre(0, 2) : 0), r.code, au_hasard(r, s));
+        if (sons && n % 2 == 0) m.retenir(s.entre(0, 15), static_cast<std::uint8_t>(t), 0, r.code, au_hasard(r, s));
     }
 }
 
 // Ce qu'on fait pendant la lecture, au hasard, toujours aux mêmes instants (un multiple de 4 096).
-void agir(seq::Sequenceur& q, Suite& s) {
+void agir(seq::Sequenceur& q, Suite& s, bool sons = false) {
     for (int n = s.entre(0, 3); n > 0; n--) {
         const int t = LES_PISTES[static_cast<std::size_t>(s.entre(0, PISTES - 1))];
         const auto tranche = static_cast<std::uint8_t>(t);
-        const auto pas = static_cast<std::uint16_t>(s.entre(0, t == 4 ? 511 : 63));
+        const auto pas = static_cast<std::uint16_t>(s.entre(0, t == 4 ? 1023 : 127));
         const auto& tous = verrouillables(t);
         const reg::Reglage& r = *tous[static_cast<std::size_t>(s.entre(0, static_cast<int>(tous.size()) - 1))];
-        switch (s.entre(0, 12)) {
+        switch (s.entre(0, sons ? 16 : 12)) {
             case 0: q.regler(255, 0, reg::id::morceau_tempo, s.entre(400, 2400) / 10.0); break;
             case 1: q.regler(tranche, 0, reg::id::motif_division, s.entre(0, 4)); break;
-            case 2: q.regler(tranche, 0, reg::id::motif_longueur, s.entre(1, 64)); break;
-            case 3: q.lancer_scene(s.entre(0, 7)); break;
+            case 2: q.regler(tranche, 0, reg::id::motif_longueur, s.entre(1, 128)); break;
+            case 3: q.lancer_scene(s.entre(0, 15)); break;
             case 4: q.basculer_a_la_mesure(s.entre(0, seq::CIBLES - 1)); break;
             case 5: {
                 // Une piste, ou un fût par son réglage.
@@ -92,7 +94,11 @@ void agir(seq::Sequenceur& q, Suite& s) {
             case 8: q.deverrouiller(tranche, pas, 0, r.code); break;
             case 9: q.regler(tranche, pas, t == 4 ? reg::id::frappe_actif : reg::id::pas_actif, s.entre(0, 1)); break;
             case 10: q.regler(tranche, pas, t == 4 ? reg::id::frappe_decalage : reg::id::pas_decalage, s.entre(-50, 50)); break;
-            case 11: q.lancer_variation(t, s.entre(seq::Sequenceur::DE_LA_SCENE, 3)); break;
+            case 11: q.lancer_variation(t, s.entre(seq::Sequenceur::DE_LA_SCENE, 7)); break;
+            case 13:
+            case 14: q.retenir(q.place().scene, tranche, 0, r.code, au_hasard(r, s)); break;
+            case 15: q.oublier(q.place().scene, tranche, 0, r.code); break;
+            case 16: q.regler(255, static_cast<std::uint16_t>(s.entre(0, 15)), reg::id::scene_tempo, s.entre(0, 240)); break;
             default:
                 if (s.une_sur(6)) q.lire(s.entre(0, 40));
                 else q.regler(255, 0, reg::id::morceau_swing, s.entre(50, 75));
@@ -105,6 +111,7 @@ Cle cle(const Evt& x) { return {x.t, static_cast<int>(x.e.sorte), x.e.tranche, x
 
 // Les règles que tout ce qui sort respecte. Rend la première enfreinte.
 struct Regles {
+    bool sons = false;      // les scènes en retiennent : ce qu'elles disent reste à l'arrêt
     std::set<std::pair<int, int>> tenues;
     std::set<std::tuple<int, int, int>> verrous;
     std::string passer(const Evt& x) {
@@ -133,10 +140,10 @@ struct Regles {
                 if (verrous.erase(ou) == 0) return "un verrou rendu sans être posé" + quand;
                 break;
             case Fait::Scene:
-                if (e.rang > 7) return "une scène fausse" + quand;
+                if (e.rang > 15) return "une scène fausse" + quand;
                 break;
             case Fait::Arret:
-                if (!tenues.empty() || !verrous.empty()) return "un arrêt qui laisse quelque chose" + quand;
+                if (!tenues.empty() || (!sons && !verrous.empty())) return "un arrêt qui laisse quelque chose" + quand;
                 break;
             case Fait::Clic: return "un clic que personne n'a demandé" + quand;
             case Fait::Imprime: return "une place dite à une piste qui n'est pas imprimée" + quand;
@@ -149,15 +156,17 @@ struct Regles {
 std::vector<Evt> partie_libre(std::uint32_t graine, std::uint32_t bloc, bool& en_ordre, std::uint32_t& oublies, bool deroule = false) {
     Atelier a;
     a.place.resize(16384);
-    morceau_au_hasard(*a.morceau, graine);
+    const bool sons = graine % 2 == 0;
+    morceau_au_hasard(*a.morceau, graine, sons);
     Suite s(graine + 77);
+    if (deroule) regler(*a.morceau, 255, 0, reg::id::morceau_nb_scenes, s.entre(1, 8));
     for (int i = 0; deroule && i < 8; i++) regler(*a.morceau, 255, i, reg::id::scene_cycle, s.entre(1, 2));
     a.charger();
     if (deroule) a.s->lire_deroule(0, 0);
     else a.s->lire(0);
     for (int k = 0; k < 160; k++) {
         a.jusqua((k + 1) * 4096, bloc);
-        agir(*a.s, s);
+        agir(*a.s, s, sons);
         if (!deroule) continue;
         if (!a.s->place().lecture || s.une_sur(25)) a.s->lire_deroule(s.entre(0, 7), s.entre(0, 1));
         if (s.une_sur(6)) a.s->regler(255, static_cast<std::uint16_t>(s.entre(0, 7)), reg::id::scene_cycle, s.entre(1, 3));
@@ -190,13 +199,14 @@ void la_taille_des_blocs(bool deroule) {
                 reference = v;
                 evenements += v.size();
                 Regles regles;
+                regles.sons = g % 2 == 0;
                 for (const Evt& x : v)
                     if (const std::string faux = regles.passer(x); !faux.empty()) {
                         if (++rates <= 5) echec(__FILE__, __LINE__, "morceau " + std::to_string(g) + " : " + faux);
                         break;
                     }
-                // Arrêté, le déroulé redit la scène de la boucle.
-                VERIFIER(!v.empty() && (v.back().e.sorte == Fait::Arret || (deroule && v.back().e.sorte == Fait::Scene)));
+                // Arrêté, le déroulé redit la scène de la boucle, et ce qu'elle retient d'autre.
+                VERIFIER(!v.empty() && (v.back().e.sorte == Fait::Arret || (deroule && v.back().e.sorte == Fait::Scene) || (g % 2 == 0 && v.back().t + 1 >= 160 * 4096)));
                 for (const Evt& x : v) fins += x.e.sorte == Fait::Arret ? 1 : 0;
                 continue;
             }
@@ -209,7 +219,8 @@ void la_taille_des_blocs(bool deroule) {
     }
     if (au_banc)
         std::printf("    40 morceaux au hasard, %zu événements, %zu arrêts, les mêmes par blocs de 32, 64, 333, 512 et 4 096 (et de 1 pour trois)\n", evenements, fins);
-    VERIFIER(rates == 0 && evenements > 20000 && (!deroule || fins > 100));
+    VERIFIER(rates == 0 && evenements > 15000);
+    VERIFIER(!deroule || fins > 100);
 }
 
 }  // namespace

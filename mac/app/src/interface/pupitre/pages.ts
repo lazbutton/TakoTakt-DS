@@ -4,15 +4,7 @@
 // Un dessin a quatre molettes, dans les unités où il a été dessiné ; leurs bornes et leurs choix sont dans sa fiche
 // (ecrans/). Un réglage de l'app s'y range par son nom de choix, ou dans ses bornes. Celui qu'aucune des quatre ne porte
 // montre le dessin quand même, sans molette allumée.
-import {
-  FUTS as LES_FUTS,
-  NOMBRES,
-  reglage,
-  reglageDeCode,
-  versNorme,
-  type IdReglage,
-  type Reglage,
-} from '../../gen/registre';
+import { FUTS as LES_FUTS, NOMBRES, reglage, reglageDeCode, type IdReglage, type Reglage } from '../../gen/registre';
 import {
   auMorceau,
   BATTERIE,
@@ -44,6 +36,7 @@ import { ECRANS, type Molette } from './ecrans/tous.js';
 import { EFFETS_DESSINES, idDe, type Ou } from './effets';
 import { CHOISIE, FUTS, lireLe, mesureDe, NOTES, note, nomsDesScenes, secondes } from './morceau';
 import type { Derniere } from './lecture';
+import { PAS_A_L_ECRAN, versNorme } from '../etendue';
 
 /** Ce que le moteur dit en ce moment, et ce qu'on tient. */
 export interface Direct {
@@ -400,7 +393,7 @@ export function pageDUnPas(tranche: number, rang: number, molette: number, ecran
 }
 /** Une frappe d'un kit : la mesure où elle est, les huit fûts. */
 export function pageDUneFrappe(tranche: number, rang: number, molette: number): Page {
-  const [fut, k] = [Math.floor(rang / NOMBRES.pas), rang % NOMBRES.pas];
+  const [fut, k] = [Math.floor(rang / PAS_A_L_ECRAN), rang % PAS_A_L_ECRAN];
   return page('vague', { tranche }, molette, (p) => {
     const piste = p.pistes[tranche];
     const mesure = Math.floor(k / PAS);
@@ -881,7 +874,7 @@ export function pageDe(p: Projet, a: Adresse): Page | null {
       );
     }
     case 'fut_jeu':
-      return nom === 'longueur' ? pageDUneFrappe(a.tranche, a.rang * NOMBRES.pas, 1) : null;
+      return nom === 'longueur' ? pageDUneFrappe(a.tranche, a.rang * PAS_A_L_ECRAN, 1) : null;
     case 'tranche':
       if (nom === 'volume') return pageDuVolume(p, a.tranche);
       if (nom === 'muet' || nom === 'solo') return null;

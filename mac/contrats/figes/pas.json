@@ -15,7 +15,7 @@
     "motif.octave": {"code": 2313, "genre": "entier", "unite": "", "choix": 0},
     "motif.energie": {"code": 2314, "genre": "continu", "unite": "", "choix": 0},
     "motif.relance": {"code": 2315, "genre": "choix", "unite": "", "choix": 4},
-    "motif.depart": {"code": 2316, "genre": "choix", "unite": "", "choix": 4},
+    "motif.depart": {"code": 2316, "genre": "choix", "unite": "", "choix": 8},
     "pas.actif": {"code": 2560, "genre": "bascule", "unite": "", "choix": 0},
     "pas.note": {"code": 2561, "genre": "entier", "unite": "", "choix": 0},
     "pas.velocite": {"code": 2562, "genre": "entier", "unite": "", "choix": 0},

@@ -2,9 +2,9 @@
 // réponse double le motif, une idée neuve remet la piste à seize pas. Ici, une variation est une mesure parmi quatre, et une
 // idée n'en touche qu'une : on montre à l'oreille la piste comme si elle n'avait que ces seize pas, et on ne garde de ce
 // qu'elle propose que les pas qu'elle y écrit.
-import { NOMBRES } from '../../gen/registre';
 import { appliquer, aUnKit, oreille, PAS_PAR_VARIATION, type Operation, type Projet } from '../../modele';
 import { aDesNotes } from './pas/ecrite';
+import { PAS_A_L_ECRAN } from '../etendue';
 
 export interface Idee {
   readonly tranche: number;
@@ -13,7 +13,7 @@ export interface Idee {
   readonly operation: Operation;
 }
 const dedans = (rang: number, variation: number): boolean =>
-  Math.floor((rang % NOMBRES.pas) / PAS_PAR_VARIATION) === variation;
+  Math.floor((rang % PAS_A_L_ECRAN) / PAS_PAR_VARIATION) === variation;
 
 /** La piste, qui n'aurait que cette variation. */
 function seule(p: Projet, tranche: number, variation: number): Projet {

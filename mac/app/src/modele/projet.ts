@@ -1,7 +1,7 @@
 // Le projet en mémoire. Des données pures, jamais modifiées sur place : une opération en rend un nouveau,
 // qui partage avec l'ancien tout ce qui n'a pas changé (comparer deux nœuds par === suffit alors).
 //
-// Les listes ont ici leur longueur entière (64 pas, 8 fûts, 256 fils…), les places libres tenues par un même
+// Les listes ont ici leur longueur entière (128 pas, 8 fûts, 256 fils…), les places libres tenues par un même
 // objet vide ; dans le fichier, elles sont coupées après la dernière place qui dit quelque chose.
 import {
   adresseValide,
@@ -46,6 +46,15 @@ export interface Nomme {
   readonly nom: string;
   readonly reglages: Reglages;
   readonly autres?: Reglages;
+}
+
+/** Ce qu'une scène retient des réglages d'une piste (S730), par tranche : une cible, écrite comme celle d'un verrou, et la
+ * valeur qu'elle prend tant que la scène joue. Un pas qui la verrouille l'emporte. Une tranche dont elle ne retient rien n'y est
+ * pas. */
+export type SonsDeScene = Readonly<Record<string, Reglages>>;
+export interface Scene extends Nomme {
+  /** Absent : elle ne retient rien. */
+  readonly sons?: SonsDeScene;
 }
 
 /** Le bouton d'un plugin que tient une des huit places de son emplacement (S640). Ce qu'il vaut est un réglage comme un autre :
@@ -186,7 +195,7 @@ export interface Piste extends Bus {
   readonly teinte: string;
   readonly son: Son;
   readonly motif: Reglages;
-  /** 64 pas ; aucun pour un kit. */
+  /** 128 pas ; aucun pour un kit. */
   readonly pas: readonly Pas[];
   /** Huit fûts pour un kit (estUnKit) ; aucun pour un instrument. */
   readonly futs: readonly Fut[];
@@ -220,7 +229,7 @@ export interface GardeDeSorte {
   readonly futs: readonly Fut[];
   /** D'un instrument devenu un kit : ses pas. Vide si la piste les a encore, ou si le kit les referait. */
   readonly pas: readonly Pas[];
-  /** Les variations (0 à 3) où elle ne jouait rien, quand l'autre type y jouait : elles restent vides à son retour. */
+  /** Les variations (0 à 7) où elle ne jouait rien, quand l'autre type y jouait : elles restent vides à son retour. */
   readonly vides: readonly number[];
   /** Ce que ses pas ont perdu en changeant de type : les verrous d'un effet qui n'y est plus. « pas.actif » dit s'ils
    * jouaient. Vide : rien. */
@@ -248,7 +257,7 @@ export interface Origine {
 export interface Morceau {
   readonly reglages: Reglages;
   readonly accords: readonly Reglages[];
-  readonly scenes: readonly Nomme[];
+  readonly scenes: readonly Scene[];
   readonly autres?: Reglages;
 }
 
@@ -449,10 +458,20 @@ export function cheminTranche(tranche: number): Chemin {
 export const cheminEffet = (tranche: number, rang: number): Chemin =>
   rang === SYNTHE ? [...cheminTranche(tranche), 'synthe'] : [...cheminTranche(tranche), 'effets', rang];
 
-/** Le chemin d'un pas d'un instrument, ou d'une frappe d'un kit (rang : fût × 64 + pas). */
+/** Un kit range d'abord les soixante-quatre premiers pas de ses huit fûts, à leurs places d'avant S730, puis les soixante-quatre
+ * suivants (contrats/LISEZMOI.md). Le moteur fait pareil (rang_de_la_frappe, moteur/src/sequence/morceau.h). */
+export const PAS_PAR_MOITIE = 64;
+const FRAPPES_PAR_MOITIE = NOMBRES.futs * PAS_PAR_MOITIE;
+export const rangDeFrappe = (fut: number, k: number): number =>
+  Math.floor(k / PAS_PAR_MOITIE) * FRAPPES_PAR_MOITIE + fut * PAS_PAR_MOITIE + (k % PAS_PAR_MOITIE);
+export const futDuRang = (rang: number): number => Math.floor(rang / PAS_PAR_MOITIE) % NOMBRES.futs;
+export const pasDuRang = (rang: number): number =>
+  Math.floor(rang / FRAPPES_PAR_MOITIE) * PAS_PAR_MOITIE + (rang % PAS_PAR_MOITIE);
+
+/** Le chemin d'un pas d'un instrument, ou d'une frappe d'un kit (rang : rangDeFrappe). */
 export function cheminPas(tranche: number, rang: number, kit: boolean): Chemin {
   if (!kit) return ['pistes', tranche, 'pas', rang];
-  return ['pistes', tranche, 'futs', Math.floor(rang / NOMBRES.pas), 'frappes', rang % NOMBRES.pas];
+  return ['pistes', tranche, 'futs', futDuRang(rang), 'frappes', pasDuRang(rang)];
 }
 
 /** Le chemin des valeurs où vit un réglage. L'adresse est déjà vérifiée (adresseValide). */

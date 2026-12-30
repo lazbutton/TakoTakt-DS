@@ -9,7 +9,6 @@
 //   sur un kit                toucher pose un coup ou l'ôte ; tirer vers le haut le rend plus fort
 //
 // Un geste part toujours des pas d'avant lui, et ne vaut qu'une annulation.
-import { NOMBRES } from '../../../../../gen/registre';
 import { oreille, PAS_VIDE, type Operation, type Pas, type Projet } from '../../../../../modele';
 import { nouveauGeste } from '../../../../composants/gestes';
 import { FORCES } from '../../../../ecrans/morceau/force';
@@ -39,6 +38,7 @@ import {
 } from './lignes';
 
 import { detourner, placeDe, tourner } from './tour';
+import { PAS_A_L_ECRAN } from '../../../../etendue';
 
 /** Tenir une note aussi longtemps la choisit, en millisecondes. */
 export const TENIR = 420;
@@ -179,7 +179,7 @@ export class LaGrille {
   /** Une note, un coup que l'app propose, et qu'on n'a pas encore gardé. « rang » : celui de son pas dans la piste. */
   estNeuf(rang: number): boolean {
     if (!this.attente.la) return false;
-    return rang % NOMBRES.pas >= this.ecrite.bout || this.grille.pas[rang] !== this.ecrite.pas[rang];
+    return rang % PAS_A_L_ECRAN >= this.ecrite.bout || this.grille.pas[rang] !== this.ecrite.pas[rang];
   }
   /** La note choisie, par son pas, tant qu'elle joue encore ; null : aucune. Un coup d'un kit ne se choisit pas. */
   readonly tenue = $derived.by((): number | null => {
@@ -252,7 +252,7 @@ export class LaGrille {
     if (!this.attente.la || this.pasLu >= 0) return;
     const { premier, pas } = this.page;
     const { grille: g } = this;
-    const neuves = g.pas.flatMap((x, i) => (g.seJoue(i) && g.actif(x) && this.estNeuf(i) ? [i % NOMBRES.pas] : []));
+    const neuves = g.pas.flatMap((x, i) => (g.seJoue(i) && g.actif(x) && this.estNeuf(i) ? [i % PAS_A_L_ECRAN] : []));
     const une = neuves.length === 0 ? undefined : Math.min(...neuves);
     if (une === undefined || neuves.some((k) => k >= premier && k < premier + pas)) return;
     this.montrer(this.pageDuPas(une));

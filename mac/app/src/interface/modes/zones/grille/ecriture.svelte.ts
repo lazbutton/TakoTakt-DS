@@ -7,7 +7,7 @@
 //
 // Ce que lisent les autres zones et les contrôleurs : ecriture.choisis, page, premiereRangee, octaves, mesures,
 // changerOctave, allerALaPage. Le mode d'emploi : LISEZMOI.md.
-import { NOMBRES, TRANCHES } from '../../../../gen/registre';
+import { TRANCHES } from '../../../../gen/registre';
 import { appliquer, PAS_VIDE, projetNeuf, type Json, type Operation, type Projet } from '../../../../modele';
 import { nouveauGeste } from '../../../composants/gestes';
 import { ranger, versCela, type Motif } from '../../../ecrans/pas/motifs';
@@ -27,6 +27,7 @@ import { disposer, octavesDe, type Disposition } from './geometrie';
 import * as gestes from './gestes';
 import { proposees } from './invite';
 import { GrilleDeCompo, OCTAVE, PAGE, tenir, vueDe, type Vue } from './grille';
+import { PAS_A_L_ECRAN } from '../../../etendue';
 
 /** Ce que la main touche : une case ; près du bord droit de sa note ; avec Option, avec Maj ; plus haut ou plus bas que
  * l'appui, en pixels (la force). */
@@ -71,7 +72,7 @@ const APERCU = 220;
 const unEchelon = (v: Json): v is number | null =>
   v === null || (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 74);
 const unRang = (v: Json): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
-const pasDe = (rang: number): number => rang % NOMBRES.pas;
+const pasDe = (rang: number): number => rang % PAS_A_L_ECRAN;
 /** De quoi dessiner quand le projet n'a aucune piste : rien ne le montre, mais tout ce qui se calcule a une réponse. */
 let sansPiste: Projet | null = null;
 
@@ -157,7 +158,7 @@ export class Ecriture {
   readonly choisis = $derived.by((): readonly number[] => {
     const t = this.l.pasTenu;
     if (t === null) return [];
-    const tenu = (this.grille.genre === 'batterie' ? t.rangee * NOMBRES.pas : 0) + t.pas;
+    const tenu = (this.grille.genre === 'batterie' ? t.rangee * PAS_A_L_ECRAN : 0) + t.pas;
     const e = this.ensemble;
     return e !== null && e.tranche === this.a.piste && e.rangs.includes(tenu) ? e.rangs : [tenu];
   });
@@ -265,7 +266,7 @@ export class Ecriture {
     this.pageVoulue = Math.floor((mesure * this.grille.colonnes) / PAGE);
   }
   allerALaPage(page: number): void {
-    this.pageVoulue = Math.min(Math.max(Math.trunc(page), 0), NOMBRES.pas / PAGE - 1);
+    this.pageVoulue = Math.min(Math.max(Math.trunc(page), 0), PAS_A_L_ECRAN / PAGE - 1);
     this.l.regarder(Math.floor((this.pageVoulue * PAGE) / this.grille.colonnes));
   }
   /** La gamme seule, ou toutes les notes : à tout le projet, comme la tonalité. */
@@ -334,13 +335,13 @@ export class Ecriture {
   }
   /** Ce rang est-il dans ce qu'on voit, lui ou sa redite ? */
   private seVoit(rang: number): boolean {
-    const r = Math.floor(rang / NOMBRES.pas);
+    const r = Math.floor(rang / PAS_A_L_ECRAN);
     return this.vue.colonnes.some((x) => this.grille.rang(x.k, r) === rang);
   }
   private tenirLeRang(rang: number): void {
     const { grille: g } = this;
-    const pas = rang % NOMBRES.pas;
-    const r = g.genre === 'batterie' ? Math.floor(rang / NOMBRES.pas) : this.rangeeDe(pas);
+    const pas = rang % PAS_A_L_ECRAN;
+    const r = g.genre === 'batterie' ? Math.floor(rang / PAS_A_L_ECRAN) : this.rangeeDe(pas);
     // Ce qu'on regarde ne bouge que si le pas n'y est pas, ni lui ni sa redite.
     const vu = this.seVoit(rang);
     const { mesure } = this.l;
@@ -723,7 +724,7 @@ export class Ecriture {
     const ou =
       ailleurs || choisis.length === 0
         ? (this.l.mesure * g.colonnes + copies.debut) % g.bout
-        : Math.min(...choisis.map((i) => i % NOMBRES.pas));
+        : Math.min(...choisis.map((i) => i % PAS_A_L_ECRAN));
     return this.poserLesCopies(copies, ou);
   }
   private poserLesCopies(copies: gestes.Copies, ou: number): boolean {
@@ -766,7 +767,7 @@ export class Ecriture {
   ajouterUneMesure(mesure: number): void {
     const { grille: g } = this;
     const longueur = (mesure + 1) * g.colonnes;
-    if (longueur <= g.longueur || longueur > NOMBRES.pas) return;
+    if (longueur <= g.longueur || longueur > PAS_A_L_ECRAN) return;
     const geste = this.commencer();
     this.changer((avant) => gestes.allonger(g, avant, longueur), geste, [this.longueur(longueur)]);
     this.l.tenir(null);

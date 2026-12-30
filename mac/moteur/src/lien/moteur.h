@@ -143,6 +143,10 @@ private:
     void regler(std::uint8_t tranche, const std::vector<msg::Valeur>& valeurs);
     // Un verrou, ou un verrou_frappe : « pas », son numéro dans la tranche (rien : il n'y en a pas de ce rang).
     void verrouiller(std::uint8_t tranche, std::optional<std::uint16_t> pas, std::uint16_t cible_rang, std::uint16_t cible_id, double valeur, bool pose);
+    // Une scène retient un réglage, ou n'en dit plus rien.
+    void retenir(const msg::VerrouScene& v);
+    // Dans la réserve, puis au séquenceur ou au morceau qui se construit.
+    void ranger(const Verrous::Adresse& ou, double valeur, bool pose);
     void frapper(std::uint8_t tranche, std::uint8_t fut, std::uint8_t velocite);
     void dire_les_verrous();
     void dire_les_ecarts();

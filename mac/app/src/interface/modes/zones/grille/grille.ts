@@ -4,7 +4,7 @@
 // une mesure du motif. Tout le reste (la batterie, la basse, les accords, l'arpège, ce que joue un pas) est à elle.
 //
 // Des fonctions pures : le même projet donne la même grille.
-import { NOMBRES, reglage, type IdReglage } from '../../../../gen/registre';
+import { reglage, type IdReglage } from '../../../../gen/registre';
 import { estUnKit, valeurParmi, type Pas, type Projet } from '../../../../modele';
 import { MESURE, Partition, type AccordPose } from '../../../ecrans/pas/partition';
 import { MESURES } from '../../../etat/lieux.svelte';
@@ -12,6 +12,7 @@ import { nomDeNote } from '../../../composants/touches';
 import { forceDe } from '../../../ecrans/morceau/force';
 import { echelon, gammeDe, noteDeLEchelon, type Gamme } from '../../../ecrans/morceau/gamme';
 import { GrilleDePiste, lettresDe, type Bord, type Cellule, type MesureDeGrille, type Rangee } from './lois/grille';
+import { PAS_A_L_ECRAN } from '../../../etendue';
 
 /** Une octave de la gamme a sept échelons ; sa grille en montre huit, d'une tonique à l'autre. */
 export const OCTAVE = 7;
@@ -95,7 +96,7 @@ export class GrilleDeCompo extends GrilleDePiste {
   }
   /** Celles qu'il peut avoir dans la boucle : un motif ne dépasse pas soixante-quatre pas. */
   get mesuresAuPlus(): number {
-    return Math.min(Math.floor(NOMBRES.pas / this.colonnes), MESURES);
+    return Math.min(Math.floor(PAS_A_L_ECRAN / this.colonnes), MESURES);
   }
   /** Cette rangée d'une mélodie est-elle dans la gamme ? */
   dansLaGamme(r: number): boolean {
@@ -153,7 +154,7 @@ export class GrilleDeCompo extends GrilleDePiste {
       return vide(Math.floor(i / colonnes), c, debut + c);
     });
     // Une note d'avant la mesure peut y tenir encore ; la suivante passe par-dessus.
-    for (let k = Math.max(debut - NOMBRES.pas, 0); k < debut + colonnes; k++) {
+    for (let k = Math.max(debut - PAS_A_L_ECRAN, 0); k < debut + colonnes; k++) {
       const p = this.pasA(k, 0);
       const duree = Math.max(this.duree(p), 1);
       if (!this.actif(p) || k + duree <= debut) continue;

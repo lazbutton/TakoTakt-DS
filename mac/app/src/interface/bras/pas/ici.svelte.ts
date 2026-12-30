@@ -8,8 +8,7 @@
 //   ici.rang              son rang pour une adresse : pour un kit, celui de la frappe du fût choisi (futs.choisi)
 //   ici.fut               le fût de cette frappe : futs.choisi ; d'une boucle, la tranche que joue la case choisie
 //   ici.tenu              le pas écrit qu'on tient du doigt ; null : aucun
-import { NOMBRES } from '../../../gen/registre';
-import { estUneBoucle, PAS_PAR_VARIATION, pasEcrit } from '../../../modele';
+import { rangDeFrappe, estUneBoucle, PAS_PAR_VARIATION, pasEcrit } from '../../../modele';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
 import { lesCases, ouEst } from '../boucle/loi';
@@ -54,7 +53,7 @@ class Ici {
   /** Le rang, pour une adresse, du pas j de la mesure qu'on montre. */
   rangDe(j: number): number {
     const k = pasEcrit(this.variation, j);
-    return atelier.kit ? this.fut * NOMBRES.pas + k : k;
+    return atelier.kit ? rangDeFrappe(this.fut, k) : k;
   }
   get fut(): number {
     const { projet, piste } = atelier;

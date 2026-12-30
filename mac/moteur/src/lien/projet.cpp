@@ -23,13 +23,6 @@ bool existe(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id) {
     return r != nullptr && reg::adresse_valide(*r, tranche, rang);
 }
 
-// Où va ce rang quand « de » va à « vers » : ceux d'entre les deux glissent d'un cran.
-int glisser(int rang, int de, int vers) {
-    if (rang == de) return vers;
-    if (de < vers) return rang > de && rang <= vers ? rang - 1 : rang;
-    return rang >= vers && rang < de ? rang + 1 : rang;
-}
-
 bool d_une_scene(std::uint16_t id) {
     const reg::Reglage* r = reg::trouver(id);
     return r != nullptr && r->portee == reg::Portee::scene;
@@ -51,6 +44,12 @@ const reg::Reglage* qualite_de(std::uint8_t sorte) {
 }
 
 }  // namespace
+
+int glisser(int rang, int de, int vers) {
+    if (rang == de) return vers;
+    if (de < vers) return rang > de && rang <= vers ? rang - 1 : rang;
+    return rang >= vers && rang < de ? rang + 1 : rang;
+}
 
 std::vector<std::string> sons_nommes(std::span<const std::uint8_t> sds) {
     std::vector<std::string> noms;
@@ -138,6 +137,12 @@ void ProjetDit::noter(const msg::Message& m) {
             apres[{tranche, rang, id}] = v;
         }
         reglages_ = std::move(apres);
+        decltype(retenus_) retenus;
+        for (const auto& [ou, v] : retenus_) {
+            auto [scene, tranche, rang, id] = ou;
+            retenus[{static_cast<std::uint8_t>(glisser(scene, sd->de, sd->vers)), tranche, rang, id}] = v;
+        }
+        retenus_ = std::move(retenus);
         regler(reg::tranche::morceau, 0, reg::id::morceau_nb_scenes, reg::borner(*reg::trouver(reg::id::morceau_nb_scenes), sd->nombre));
     } else if (const auto* f = std::get_if<msg::Fil>(&m)) {
         if (!est_piste(f->tranche) || f->rang >= FILS) return;
@@ -159,6 +164,11 @@ void ProjetDit::noter(const msg::Message& m) {
         verrouiller(*v);
     } else if (const auto* vf = std::get_if<msg::VerrouFrappe>(&m)) {
         verrouiller(*vf);
+    } else if (const auto* vs = std::get_if<msg::VerrouScene>(&m)) {
+        if (vs->scene >= reg::nb::scenes || !est_piste(vs->tranche) || !existe(vs->tranche, vs->cible_rang, vs->cible_id)) return;
+        const std::tuple ou{vs->scene, vs->tranche, vs->cible_rang, vs->cible_id};
+        if (vs->pose != 0) retenus_[ou] = vs->valeur;
+        else retenus_.erase(ou);
     } else if (const auto* p = std::get_if<msg::DsProjet>(&m)) {
         sds_ = p->sds.octets;
     } else if (const auto* sl = std::get_if<msg::SonLab>(&m)) {
@@ -179,10 +189,12 @@ std::uint8_t ProjetDit::places_menees(std::uint8_t tranche, std::uint8_t emplace
     };
     for (auto f = fils_.lower_bound({tranche, 0}); f != fils_.end() && f->first.first == tranche; ++f) noter(f->second.cible_rang, f->second.cible_id);
     for (auto v = verrous_.lower_bound({tranche, 0, 0, 0}); v != verrous_.end() && std::get<0>(v->first) == tranche; ++v) noter(std::get<2>(v->first), std::get<3>(v->first));
+    for (const auto& [ou, v] : retenus_)
+        if (std::get<1>(ou) == tranche) noter(std::get<2>(ou), std::get<3>(ou));
     return menees;
 }
 
-std::vector<std::uint8_t> ProjetDit::en_trames(std::optional<std::uint32_t> jouent, const std::optional<Variations>& variations) const {
+std::vector<std::uint8_t> ProjetDit::en_trames(std::optional<std::uint32_t> jouent, const std::optional<Variations>& variations, std::optional<std::uint8_t> scene) const {
     std::vector<std::uint8_t> o;
     msg::coder(msg::ProjetDebut{}, o);
     for (const auto& [nom, octets] : sons_) msg::coder(msg::SonLab{nom, {octets}}, o);
@@ -210,6 +222,12 @@ std::vector<std::uint8_t> ProjetDit::en_trames(std::optional<std::uint32_t> joue
         for (std::size_t i = 0; i < LES_PISTES.size(); i++)
             if ((*variations)[i] != 0) reglages[{LES_PISTES[i], 0, reg::id::motif_depart}] = (*variations)[i];
     }
+    if (scene) {
+        const auto sien = reglages.find({reg::tranche::morceau, *scene, reg::id::scene_tempo});
+        const double tempo = sien != reglages.end() ? sien->second : 0;
+        std::erase_if(reglages, [](const auto& r) { return std::get<2>(r.first) == reg::id::scene_tempo; });
+        if (tempo > 0) reglages[{reg::tranche::morceau, 0, reg::id::scene_tempo}] = tempo;
+    }
     msg::Reglages lot;
     auto vider = [&] {
         if (!lot.valeurs.empty()) msg::coder(lot, o);
@@ -228,6 +246,10 @@ std::vector<std::uint8_t> ProjetDit::en_trames(std::optional<std::uint32_t> joue
         const std::uint16_t frappes = sequence::numero_de_la_frappe(tranche, 0);
         if (tranche == reg::tranche::batterie || pas < frappes) msg::coder(msg::Verrou{tranche, pas, rang, id, v, 1}, o);
         else msg::coder(msg::VerrouFrappe{tranche, static_cast<std::uint16_t>(pas - frappes), rang, id, v, 1}, o);
+    }
+    for (const auto& [ou, v] : retenus_) {
+        const auto& [de, tranche, rang, id] = ou;
+        if (!scene || de == *scene) msg::coder(msg::VerrouScene{scene ? std::uint8_t{0} : de, tranche, rang, id, v, 1}, o);
     }
     msg::coder(msg::ProjetFin{}, o);
     return o;
@@ -349,6 +371,11 @@ bool relire(std::span<const std::uint8_t> trames, Atelier& atelier, ProjetLu& lu
             verrouiller(*v);
         } else if (const auto* vf = std::get_if<msg::VerrouFrappe>(&m)) {
             verrouiller(*vf);
+        } else if (const auto* vs = std::get_if<msg::VerrouScene>(&m)) {
+            if (vs->pose != 0) lu.morceau->retenir(vs->scene, vs->tranche, vs->cible_rang, vs->cible_id, vs->valeur);
+            else lu.morceau->oublier(vs->scene, vs->tranche, vs->cible_rang, vs->cible_id);
+        } else if (const auto* sd = std::get_if<msg::SceneDeplacer>(&m)) {
+            if (lu.morceau->deplacer_scene(sd->de, sd->vers)) regler(reg::tranche::morceau, 0, reg::id::morceau_nb_scenes, sd->nombre);
         } else if (const auto* p = std::get_if<msg::DsProjet>(&m)) {
             lu.sds = p->sds.octets;
         } else if (const auto* sl = std::get_if<msg::SonLab>(&m)) {

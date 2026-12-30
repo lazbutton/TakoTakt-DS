@@ -2,7 +2,7 @@
   // La cellule : un réglage. Elle prend son identifiant, sa valeur (dans son unité) et la fonction à
   // appeler quand on la change ; elle ne connaît ni le magasin ni le moteur. Son nom, son écriture et
   // sa place sur la jauge viennent du registre. Ses gestes : manette.svelte.ts.
-  import { ecrire, reglage, versNorme, type IdReglage } from '../../gen/registre';
+  import { ecrire, reglage, type IdReglage } from '../../gen/registre';
   import { TEXTES_COMPOSANTS } from '../textes/composants';
   import type { Changer } from './gestes';
   import type { Modulation } from './Jauge.svelte';
@@ -12,6 +12,7 @@
   import { sansEffetDuMoteur } from './sansEffet';
   import Saisie from './Saisie.svelte';
   import { enTeinte } from './teintes';
+  import { versNorme } from '../etendue';
 
   interface Props {
     id: IdReglage;

@@ -684,7 +684,7 @@ ESSAI(deroule_suit_une_scene_deplacee) {
         VERIFIER(a.s->deplacer_scene(3, 7, 3) && a.s->place().scene_suivante == -1);
     }), "S0/0 S1/400 S2/700 ./900");
     // Une place qui n'existe pas : rien.
-    VERIFIER_TEXTE(jouer([](Atelier& a) { VERIFIER(!a.s->deplacer_scene(1, 8, 4) && !a.s->deplacer_scene(-1, 0, 4)); }), "S0/0 S1/400 S2/700 S3/900 ./1000");
+    VERIFIER_TEXTE(jouer([](Atelier& a) { VERIFIER(!a.s->deplacer_scene(1, 16, 4) && !a.s->deplacer_scene(-1, 0, 4)); }), "S0/0 S1/400 S2/700 S3/900 ./1000");
     // À l'arrêt : là où le morceau s'est arrêté, et la scène que la boucle retrouve.
     Atelier a;
     kick(*a.morceau);

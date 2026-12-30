@@ -19,7 +19,7 @@
 //
 // Les places se comptent dans la boucle, d'où qu'elle parte dans le motif : la variation que joue le kit (variations.ts)
 // dit seulement quel pas écrit y tombe.
-import { FUTS, NOMBRES, reglage } from '../../gen/registre';
+import { FUTS, reglage } from '../../gen/registre';
 import { CONDITIONS } from '../conditions';
 import type { Operation } from '../operations';
 import { aUnKit } from '../pistes';
@@ -33,8 +33,10 @@ import {
   type Pas,
   type Projet,
   type Reglages,
+  PAS_PAR_MOITIE,
+  rangDeFrappe,
 } from '../projet';
-import { enTour, pasEcrit, variationDeLaPiste } from '../variations';
+import { enTour, pasEcrit, tourDe, variationDeLaPiste } from '../variations';
 import { longueurDuFut } from './longueur';
 
 /** Ce que dure un pas de chaque motif.division, en impulsions (24 par noire). */
@@ -283,9 +285,10 @@ export function jeuDuKit(p: Projet, tranche: number, contexte: Contexte = {}): J
   const motif = motifDe(p, tranche);
   const pas = divisionDe(motif);
   const energie = energieDuKit(p, tranche, contexte);
-  const longueurs = FUTS.map((_, f) => (piste === undefined ? NOMBRES.pas : longueurDuFut(piste, f)));
+  const longueurs = FUTS.map((_, f) => (piste === undefined ? PAS_PAR_MOITIE : longueurDuFut(piste, f)));
+  const tours = FUTS.map((_, f) => (piste === undefined ? PAS_PAR_MOITIE : tourDe(piste, f)));
   const variation = contexte.variation ?? (piste === undefined ? 0 : variationDeLaPiste(piste));
-  const frappes = FUTS.map((_, f) => enTour(piste?.futs[f]?.frappes ?? [], variation));
+  const frappes = FUTS.map((_, f) => enTour(piste?.futs[f]?.frappes ?? [], variation, tours[f]));
   const compte = (f: number): boolean => contexte.comptent?.[f] ?? true;
   const { nb, dessous } = energie < 0 ? rangs(frappes, longueurs, pas, compte) : { nb: 0, dessous: () => 0 };
   const seuil = Math.min(Math.floor((-energie * nb) / ENERGIE_MAX), nb - 1);
@@ -295,7 +298,7 @@ export function jeuDuKit(p: Projet, tranche: number, contexte: Contexte = {}): J
     const joue = siennes.some((x) => valeurParmi(x.reglages, actif) === 1);
     return siennes.map((x, k) => {
       const place = ((k * pas) % MESURE) / DOUBLE_CROCHE;
-      const base = { pas: pasEcrit(variation, k), redit: false, roule: false, tune: 0 };
+      const base = { pas: pasEcrit(variation, k, tours[f]), redit: false, roule: false, tune: 0 };
       if (valeurParmi(x.reglages, actif) === 1) {
         const coups = valeurParmi(x.reglages, roulement);
         const force = valeurParmi(x.reglages, velocite);
@@ -331,7 +334,7 @@ export function jeuDuKit(p: Projet, tranche: number, contexte: Contexte = {}): J
     if (c !== undefined)
       return {
         genre: 'fill',
-        pas: pasEcrit(variation, tour),
+        pas: pasEcrit(variation, tour, tours[f]),
         redit,
         force: c[1],
         coups: c[2] ?? 1,
@@ -343,8 +346,8 @@ export function jeuDuKit(p: Projet, tranche: number, contexte: Contexte = {}): J
 
   const futs = FUTS.map((_, f) => {
     const l = boucle(f);
-    const longueur = longueurs[f] ?? NOMBRES.pas;
-    return Array.from({ length: NOMBRES.pas }, (_, k) => {
+    const longueur = longueurs[f] ?? PAS_PAR_MOITIE;
+    return Array.from({ length: Math.max(PAS_PAR_MOITIE, ...longueurs) }, (_, k) => {
       const tour = k % longueur;
       const x = l[tour] ?? null;
       return enFill(f, k, x === null || k < longueur ? x : { ...x, redit: true }, tour, k >= longueur);
@@ -388,7 +391,14 @@ export function ecrireLEnergie(
       if (j.genre === 'ecrit') return { ...x, reglages: { ...x.reglages, 'frappe.roulement': j.coups } };
       return { ...PAS_VIDE, reglages: { 'frappe.actif': 1, 'frappe.velocite': j.force }, verrous: x.verrous };
     });
-    return change ? [{ op: 'poser_pas', tranche, rang: f * NOMBRES.pas, pas: apres }] : [];
+    if (!change) return [];
+    // Un kit range ses frappes par moitiés.
+    return [0, PAS_PAR_MOITIE].flatMap((de): Operation[] => {
+      const pas = apres.slice(de, de + PAS_PAR_MOITIE);
+      return pas.every((x, i) => x === avant[de + i])
+        ? []
+        : [{ op: 'poser_pas', tranche, rang: rangDeFrappe(f, de), pas }];
+    });
   });
   return {
     op: 'ensemble',

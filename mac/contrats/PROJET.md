@@ -56,7 +56,7 @@ Le fichier d'un projet de TakoTakt Atelier. L'app seule le lit et l'écrit (`mac
 - **`sorte`** est le nom du module de l'effet : `saturation`, `fx_filtre`. Celui d'un plugin est `plugin`, avec une clé de plus, `plugin` (« Un plugin », ci-dessous).
 - **`ecran`** : `piste` et `onglet`, puis ce que chaque écran garde, sous « écran.quoi » : `pas.0` à `pas.3` (la fenêtre, les voies, les pistes derrière), `son.face.…`, `son.enveloppe`, `son.lfo`, `modulation.vue`, `batterie.fut`. Tout y est facultatif : ce qui manque ou ne se lit pas vaut le départ (`app/src/interface/etat/garder.ts`).
 - **Le coupe-continu** (`general.continu`) n'est allumé ni par le moteur ni par l'import : c'est l'app (`app/src/modele/continu.ts`). Un projet neuf l'écrit à 1 dans `general.reglages` ; la première piste passée du côté Atelier l'allume, la dernière revenue du côté DS le coupe. Un fichier qui ne le dit pas se lit coupé.
-- **Au plus** : autant de pistes que de tranches de sorte `piste` (`adresses.json`), kits compris ; 64 pas, 8 fûts, 8 emplacements, 256 fils, 8 macros, 16 accords, 8 scènes, 256 points par dessin. Au-delà, le fichier est refusé.
+- **Au plus** : autant de pistes que de tranches de sorte `piste` (`adresses.json`), kits compris ; 128 pas, 8 fûts, 8 emplacements, 256 fils, 8 macros, 16 accords, 16 scènes, 256 points par dessin. Au-delà, le fichier est refusé.
 
 ## Ce que joue une piste
 
@@ -73,12 +73,25 @@ Une piste est un **instrument** ou un **kit** (« Un kit », ci-dessous) : la ba
 
 ## Les variations
 
-Les soixante-quatre pas d'une piste en font quatre, A à D, de seize pas chacune : une mesure à la double croche (S510). Le fichier n'en dit rien : ce sont les `pas` d'un seul motif, ou les `frappes` de chaque fût.
+Les cent vingt-huit pas d'une piste en font huit, A à H, de seize pas chacune : une mesure à la double croche (S510, S730). Le fichier n'en dit rien : ce sont les `pas` d'un seul motif, ou les `frappes` de chaque fût.
 
-- **`motif.depart`** (0 à 3) : celle d'où part la boucle. `motif.longueur` reste ce qu'elle joue : 16 pas depuis C jouent C, 32 jouent C et D. **Passé le soixante-quatrième pas, elle reprend au premier** : 32 pas depuis D jouent D et A. La longueur d'une boucle ne dépend donc jamais de la variation.
-- **`scene.variation_accords`** à **`scene.variation_piste8`** : celle que joue chaque piste dans cette scène ; 0, par défaut, celle de la piste, puis 1 à 4 pour A à D. Pour un kit, c'est celle de ses huit fûts.
+- **`motif.depart`** (0 à 7) : celle d'où part la boucle. `motif.longueur` reste ce qu'elle joue : 16 pas depuis C jouent C, 32 jouent C et D. **Une boucle de 64 pas au plus tourne dans la moitié où elle commence**, A à D ou E à H : 32 pas depuis D jouent D et A, comme avant qu'il y ait E ; depuis H, H et E. Si le motif ou le tour du fût en a plus de 64, elle tourne dans les 128. La longueur d'une boucle ne dépend donc jamais de la variation.
+- **`scene.variation_accords`** à **`scene.variation_piste8`** : celle que joue chaque piste dans cette scène ; 0, par défaut, celle de la piste, puis 1 à 8 pour A à H. Pour un kit, c'est celle de ses huit fûts.
 - Ce qu'une main lance pendant qu'on joue (`piste_variation`, `piste_case`) n'est pas au projet.
-- La version du fichier n'a pas changé, et un morceau qui ne s'en sert pas s'écrit au même octet. Une app d'avant garde ces réglages sans les jouer : elle lit la première variation.
+- A à D n'ont pas changé la version du fichier : une app d'avant S510 garde ces réglages sans les jouer. E à H demandent la 9.
+
+## Ce qu'une scène retient
+
+Une scène a ses réglages (`scene.cycle`, qui joue, quelle variation, `scene.tempo`) et, depuis la version 9 (S730), des sons :
+
+```
+{ "nom": "Drop", "reglages": { "scene.tempo": 140 },
+  "sons": { "1": { "filtre1.coupure": 900, "saturation.gain@2": 12 } } }
+```
+
+- **`sons`**, par tranche : des cibles écrites comme celles d'un verrou, et leur valeur tant que la scène joue. **Le pas l'emporte sur la scène, la scène sur le bras.** Tout ce qu'un pas verrouille y va, rien d'autre : ni l'instrument, ni le sample. Une tranche dont rien n'est retenu n'y est pas, et la clé non plus si aucune ne l'est. Une clé qui n'est pas une tranche de piste fait refuser le fichier. Au moteur : `verrou_scene`, après les pistes.
+- **`scene.tempo`** : 0, celui du morceau ; sinon de 40 à 240. Il change au premier temps de la scène. Une horloge reçue l'emporte.
+- Un effet déplacé, une piste doublée, retirée ou changée de tranche emmènent ce que les scènes en retiennent. Un effet ôté le perd, et le retrouve si on annule.
 
 ## Un kit
 
@@ -93,7 +106,7 @@ Pourquoi un réglage : la portée d'un module dit où un réglage *peut* vivre, 
 | Dans le fichier | `pas` ; pas de `futs` | `futs` (huit, chacun ses `reglages` et ses `frappes`) ; pas de `pas` |
 | Son son | les portées `son` (oscillateurs, filtres, enveloppes, LFO…) et `macro` ; ses `fils`, ses `dessins` | la portée `fut` ; ses `fils`, ses `macros`, son `suiveur` ; pas de `dessins` |
 | Son motif | tout `motif.*` | `motif.longueur`, `division`, `swing`, `humain` ; le sens, les accords, les octaves, la transposition ne lui disent rien |
-| Ses pas | la portée `pas`, au rang du pas ; leurs verrous par `verrou` | la portée `frappe`, au rang fût × 64 + pas ; leurs verrous par `verrou_frappe` (`verrou` sur la batterie) |
+| Ses pas | la portée `pas`, au rang du pas ; leurs verrous par `verrou` | la portée `frappe`, au rang fût × 64 + pas pour les 64 premiers, 512 + fût × 64 + (pas − 64) pour les suivants ; leurs verrous par `verrou_frappe` (`verrou` sur la batterie) |
 | Le reste | ses effets, sa tranche, son nom, sa teinte, sa place : pareils | pareils |
 
 - **Une adresse ne dépend jamais de ce qu'est la piste.** `fut` et `frappe` sont ouvertes à toute tranche de piste, `son` et `pas` restent fermées à la batterie. Sur la tranche 8, `pas.actif` au rang 3 et `frappe.actif` au rang 3 sont deux choses, et `verrou` y parle d'un pas quand `verrou_frappe` y parle d'une frappe : l'ordre des messages ne compte donc pas.
@@ -300,6 +313,7 @@ Un projet de la DS dont on a changé les pistes : la console ne joue que celles 
 
 - **7** (S641) : une piste d'instrument peut être jouée par un synthé en plugin (`synthe`, « Un synthé en plugin »). Rien d'autre ne change, et la même règle vaut.
 - **8** (S642) : une piste d'instrument peut porter son impression (`imprime`, « Un bras imprimé »). Rien d'autre ne change, et la même règle vaut.
+- **9** (S730) : cent vingt-huit pas (E à H), seize scènes, un tempo et des sons par scène. Rien à traduire : aucune adresse n'a bougé. Un projet n'y passe que s'il s'en sert, dans ce que gardent ses pistes compris (`depasseLaHuitieme`, `ecrire.ts`) ; sinon il garde sa version d'avant, à l'octet près. **Aucune app installée ne la lit avant l'installation 2** (`PLAN-PAS-ET-PRISES.md`) : jusque-là, S731 peut y ajouter ses longs samples sans une version 10. `LUE_PAR_L_IPHONE` (`ecrire.ts`) reste à 8 jusqu'à elle.
 
 ## Une version de plus
 

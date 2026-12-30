@@ -117,6 +117,8 @@
     {"nom": "la basse se taira", "message": {"type": "piste_case", "tranche": 1, "quoi": 4}, "hexa": "0400000039c70104"},
     {"nom": "la mélodie entre sur sa lettre C", "message": {"type": "piste_case", "tranche": 3, "quoi": 2}, "hexa": "0400000039c70302"},
     {"nom": "les cases qui attendent", "message": {"type": "cases", "attendent": [255, 4, 255, 2, 255, 5, 255, 255], "mesures": [0, 12, 0, 12, 0, 16, 0, 0]}, "hexa": "1e00000043c70800ff04ff02ff05ffff080000000c0000000c000000100000000000"},
+    {"nom": "la basse entre sur sa lettre H", "message": {"type": "piste_case", "tranche": 1, "quoi": 8}, "hexa": "0400000039c70108"},
+    {"nom": "le Pont ouvre la coupure de la basse", "message": {"type": "verrou_scene", "scene": 11, "tranche": 1, "cible_rang": 0, "cible_id": 6146, "valeur": 1900, "pose": 1}, "hexa": "1100000070df0b01000002180000000000b09d4001"},
     {"nom": "le métronome, et son décompte", "message": {"type": "metronome", "clic": 1, "decompte": 1, "force": 0.5}, "hexa": "0800000084cb01010000003f"},
     {"nom": "d'où se comptent les tours", "message": {"type": "tours", "depuis": 8, "jusqua": 12, "fills": [0, 0, 0, 0, 1, 0, 0, 0], "decompte": 0}, "hexa": "110000008ecb08000c000800000000000100000000"},
     {"nom": "la basse a son synthé", "message": {"type": "piste_synthe", "tranche": 1, "present": 1}, "hexa": "0400000064fa0101"},

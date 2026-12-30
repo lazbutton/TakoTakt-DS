@@ -49,14 +49,14 @@ void morceau_au_hasard(seq::Morceau& m, Suite& s) {
         if (kit) regler(m, t, 0, id::piste_sorte, 1);
         regler(m, t, 0, id::motif_sens, s.entre(0, 5));
         regler(m, t, 0, id::motif_octaves, s.entre(1, 3));
-        regler(m, t, 0, id::motif_longueur, s.une_sur(4) ? s.entre(1, 64) : 16 * s.entre(1, 3));
+        regler(m, t, 0, id::motif_longueur, s.une_sur(4) ? s.entre(1, s.une_sur(2) ? 128 : 64) : 16 * s.entre(1, 3));
         regler(m, t, 0, id::motif_division, s.une_sur(2) ? 3 : s.entre(0, 4));
         regler(m, t, 0, id::motif_suit, s.entre(0, 1));
         regler(m, t, 0, id::motif_swing, s.une_sur(3) ? s.entre(50, 75) : 50);
         regler(m, t, 0, id::motif_humain, s.une_sur(2) ? s.entre(0, 100) : 0);
         regler(m, t, 0, id::motif_egrenage, s.une_sur(3) ? s.entre(1, 80) : 0);
         for (int f = 0; f < FUTS && kit; f++)
-            if (s.une_sur(3)) regler(m, t, f, id::fut_jeu_longueur, s.entre(1, 64));
+            if (s.une_sur(3)) regler(m, t, f, id::fut_jeu_longueur, s.entre(1, s.une_sur(4) ? 128 : 64));
         for (int r = 0; r < (kit ? FUTS : 1) * seq::PAS; r++) {
             if (s.une_sur(kit ? 3 : 2)) continue;
             regler(m, t, r, kit ? id::frappe_actif : id::pas_actif, 1);
@@ -68,7 +68,7 @@ void morceau_au_hasard(seq::Morceau& m, Suite& s) {
             const auto n = kit ? seq::numero_de_la_frappe(t, r) : static_cast<std::uint16_t>(r);
             if (s.une_sur(4)) m.verrouiller(static_cast<std::uint8_t>(t), n, 1, id::saturation_gain, s.entre(1, 20));
             if (kit) {
-                if (s.une_sur(4)) m.verrouiller(static_cast<std::uint8_t>(t), n, static_cast<std::uint16_t>(r / seq::PAS), id::fut_corps_accord, s.entre(40, 400));
+                if (s.une_sur(4)) m.verrouiller(static_cast<std::uint8_t>(t), n, static_cast<std::uint16_t>(seq::fut_du_rang(r)), id::fut_corps_accord, s.entre(40, 400));
                 continue;
             }
             regler(m, t, r, id::pas_note, s.entre(40, 80));
@@ -86,7 +86,12 @@ int impulsions(const seq::Morceau& m, int t) { return seq::DIVISIONS[m.motifs[st
 // Le pas écrit qu'on doit entendre au pas k de cette voie.
 int attendu(const seq::Morceau& m, const Suivies& v, int voie, int k) {
     const int t = seq::piste_de(voie), mesure = std::min(k * impulsions(m, t) / seq::IMPULSIONS_MESURE, MESURES - 1);
-    return (v[static_cast<std::size_t>(t)][static_cast<std::size_t>(mesure)] * 16 + k % m.longueur_de(voie)) % seq::PAS;
+    // Pas à pas : au bout de sa moitié, A à D ou E à H, elle en reprend le début ; plus longue, au bout des cent vingt-huit.
+    const int tour = std::max(int{m.motifs[static_cast<std::size_t>(t)].longueur}, m.longueur_de(voie)) > 64 ? 128 : 64;
+    int ici = v[static_cast<std::size_t>(t)][static_cast<std::size_t>(mesure)] * 16;
+    for (int i = k % m.longueur_de(voie); i > 0; i--)
+        if (++ici % tour == 0) ici -= tour;
+    return ici;
 }
 
 // Le même morceau, sans variation : chaque rangée porte, de la première à la dernière mesure, une copie de ce que l'autre y
@@ -95,12 +100,12 @@ void recopier_a_la_main(const seq::Morceau& m, const Suivies& v, seq::Morceau& v
     for (int voie = 0; voie < seq::VOIES; voie++) {
         const int t = seq::piste_de(voie);
         if (!m.vit(voie)) continue;
-        for (int k = 0; k < seq::PAS; k++) {
+        for (int k = 0; k < 64; k++) {
             const seq::Pas& p = m.pas[static_cast<std::size_t>(voie)][static_cast<std::size_t>(attendu(m, v, voie, k))];
             seq::Pas& q = vers.pas[static_cast<std::size_t>(voie)][static_cast<std::size_t>(k)];
             q = p;
             q.verrous = seq::AUCUN_VERROU;
-            const auto n = seq::est_un_fut(voie) ? seq::numero_de_la_frappe(t, seq::fut_de(voie) * seq::PAS + k) : static_cast<std::uint16_t>(k);
+            const auto n = seq::est_un_fut(voie) ? seq::numero_de_la_frappe(t, seq::rang_de_la_frappe(seq::fut_de(voie), k)) : static_cast<std::uint16_t>(k);
             for (std::uint16_t i = p.verrous; i != seq::AUCUN_VERROU; i = m.verrou(i).suivant)
                 VERIFIER(vers.verrouiller(static_cast<std::uint8_t>(t), n, m.verrou(i).rang, m.verrou(i).id, m.verrou(i).valeur));
         }
@@ -221,7 +226,7 @@ ESSAI(variations_comme_recopiees_a_la_main) {
             // Les soixante-quatre pas de la copie : deux mesures à la triple croche, quatre au moins sinon. Moins les deux derniers,
             // dont une note liée regarde le pas d'après, et ce qu'un pas de plus avance (70 ms).
             const int d = impulsions(*a.morceau, t);
-            const double fin = std::min(MESURES * 96 / d, seq::PAS) * d / 96.0 * mesure - 2 * d / 96.0 * mesure - 0.08 * 48000;
+            const double fin = std::min(MESURES * 96 / d, 64) * d / 96.0 * mesure - 2 * d / 96.0 * mesure - 0.08 * 48000;
             const auto les_siens = [&](const Atelier& q) {
                 std::vector<Evt> l;
                 for (const Evt& e : q.evts)
@@ -275,7 +280,7 @@ ESSAI(variations_partent_comme_une_scene) {
     VERIFIER(b.dite().attend == -1);
     b.a.s->lancer_variation(1, 2);
     b.a.s->lancer_variation(1, 3);
-    b.a.s->lancer_variation(1, 4);
+    b.a.s->lancer_variation(1, 8);
     b.a.s->lancer_variation(1, -2);
     b.a.s->lancer_variation(5, 1);
     VERIFIER(b.dite().attend == 3);
@@ -541,7 +546,7 @@ ESSAI(cases_les_regles) {
     // Redemandée, elle s'annule ; ce qui n'existe pas ne fait rien.
     b.a.s->lancer_case(1, SILENCE);
     b.a.s->lancer_case(1, SILENCE);
-    b.a.s->lancer_case(1, 5);
+    b.a.s->lancer_case(1, 9);
     b.a.s->lancer_case(6, 1);
     VERIFIER(b.attend() == Case{});
     b.jusqua(6.5);
@@ -633,7 +638,7 @@ ESSAI(cases_la_batterie_entre_avec_ses_futs) {
     const auto entrer = [](int futs, int quoi, bool deroule) {
         Atelier a;
         for (int f = 0; f < FUTS; f++) {
-            regler(*a.morceau, seq::BATTERIE, f * seq::PAS, id::frappe_actif, 1);
+            regler(*a.morceau, seq::BATTERIE, f * 64, id::frappe_actif, 1);
             regler(*a.morceau, MORCEAU, 0, static_cast<std::uint16_t>(id::scene_fut1 + f), futs >> f & 1);
         }
         regler(*a.morceau, MORCEAU, 0, id::scene_batterie, 0);

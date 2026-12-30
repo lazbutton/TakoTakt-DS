@@ -35,8 +35,11 @@ struct Commande {
         viser,          // rang : de même ; pas : les pistes qu'il prend, un bit chacune
         rouler,         // tranche ; rang : le fût ; pas : 1 à 4, 0 : lâché ; valeur : la vélocité
         tenir,          // rang : 0, 1 ou 2 (Sequenceur::tenir)
-        variation,      // tranche ; rang : 0 à 3, au-delà : ce que dit sa scène
-        une_case,       // tranche ; rang : 0 à 3, une lettre ; 4 : rien ; au-delà : ce que dit sa scène
+        variation,      // tranche ; rang : 0 à 7, au-delà : ce que dit sa scène
+        une_case,       // tranche ; rang : 0 à 7, une lettre ; 8 : rien ; au-delà : ce que dit sa scène
+        retenir,        // pas : la scène ; tranche, rang et id (le réglage retenu), valeur
+        oublier,
+        redire,         // ce que retient la scène qui joue : les tranches sont neuves
         imprimer,       // tranche ; rang : la variation ; valeur : 1, elle a sa boucle ; 0 : plus
         metronome,      // rang : 1, il bat pendant la lecture ; pas : 1, il compte une mesure avant ; valeur : sa force
     };

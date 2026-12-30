@@ -30,12 +30,14 @@ import {
   type Reglages,
   type Sorte,
 } from './projet';
-import { PAS_PAR_VARIATION, pasEcrit, variationJouee } from './variations';
+import { PAS_PAR_VARIATION, pasEcrit, tourDe, variationJouee } from './variations';
 
 /** Les places d'une DS, dans l'ordre : accords, basse, arpège, mélodie, batterie. */
 export const PLACES_DS = NOMBRES.pistes_ds;
 const [ACCORDS, BASSE, ARPEGE, MELODIE] = [0, 1, 2, 3];
 const FUTS_DS = 3;
+/** Ce qu'elle tient au plus : soixante-quatre pas par piste, huit scènes. */
+const [PAS_DS, SCENES_DS] = [64, 8];
 /** Ce que durent un pas et une noire, en impulsions, et un pas de chaque division (Sequenceur::DIVISIONS). */
 const [PAS, NOIRE] = [6, 24];
 const DIVISIONS = [24, 12, 8, 6, 3] as const;
@@ -55,7 +57,7 @@ const FUTS_POUR = [
   [2, 3, 7],
 ] as const;
 
-/** Un bras à sa place : lequel, sa variation (0 à 3), s'il y va imprimé, et les fûts d'un kit (0 à 7). */
+/** Un bras à sa place : lequel, sa variation (0 à 7), s'il y va imprimé, et les fûts d'un kit (0 à 7). */
 export interface BrasVersDs {
   readonly tranche: number;
   readonly variation: number;
@@ -76,11 +78,12 @@ export type SortDsDUnBras = 'tel_quel' | 'proche' | 'sans_plugin' | 'sans_effets
  * swing : le sien ; energie, relance : Energy et les fills ; octaves : la quatrième ; transposition : le reste d'une octave ;
  * egrenage : un accord égrené plus lentement que ne sait la DS ; superposes : deux tranches d'une boucle au même pas ;
  * coupe : ce qu'on a coupé, bouclé ou retourné d'un fichier (S712), que la DS joue entier ;
+ * sons : ce que les scènes retiennent de lui (S730), la DS joue le sien partout ;
  * condition : un pas qui ne joue pas à chaque tour, la DS le joue à tous, ou jamais : comme au premier tour (S721). */
 export const PERTES_D_UN_BRAS = [
   'plugin', 'effets', 'reverbe', 'largeur', 'variations', 'futs', 'verrous', 'glisse', 'decalage', 'roulement', 'duree',
   'division', 'longueur', 'swing', 'energie', 'relance', 'octaves', 'transposition', 'egrenage', 'superposes',
-  'coupe', 'condition',
+  'coupe', 'sons', 'condition',
 ] as const; // prettier-ignore
 export type PerteDUnBras = (typeof PERTES_D_UN_BRAS)[number];
 /** Ce que devient un bras du morceau. */
@@ -91,9 +94,9 @@ export interface LigneVersDs {
   readonly sort: SortDsDUnBras;
   readonly pertes: readonly PerteDUnBras[];
 }
-/** Ce que le morceau entier perd : un tempo entre deux nombres, les effets du général, ceux du retour Écho autres que lui (la
+/** Ce que le morceau entier perd : un tempo entre deux nombres, ou celui d'une scène ; les scènes d'après la huitième ; les effets du général, ceux du retour Écho autres que lui (la
  * réverbe se dit bras par bras), un nom coupé. */
-export type PerteDuMorceau = 'tempo' | 'general' | 'retours' | 'nom';
+export type PerteDuMorceau = 'tempo' | 'scenes' | 'general' | 'retours' | 'nom';
 
 export interface VersDs {
   /** À donner au moteur. */
@@ -111,7 +114,7 @@ const serrer = (v: number, bas: number, haut: number): number => Math.min(haut, 
 // --- Qui va où ------------------------------------------------------------------------------------
 
 const scenesDe = (p: Projet): readonly number[] =>
-  Array.from({ length: valeurDe(p, auMorceau('morceau.nb_scenes')) }, (_, k) => k);
+  Array.from({ length: Math.min(valeurDe(p, auMorceau('morceau.nb_scenes')), SCENES_DS) }, (_, k) => k);
 const jouentLa = (p: Projet, tranche: number): readonly number[] => {
   const joue = reglageDeScene(tranche);
   return scenesDe(p).filter((k) => joue === null || valeurDe(p, auMorceau(joue, k)) !== 0);
@@ -126,14 +129,16 @@ function variationsJouees(p: Projet, tranche: number): readonly number[] {
 
 const actif = (s: Pas, kit: boolean): boolean => vaut(s.reglages, kit ? 'frappe.actif' : 'pas.actif') !== 0;
 /** Les frappes que lit un fût sur un tour, depuis cette variation. */
-const lues = (rangee: readonly Pas[], variation: number, n: number): readonly Pas[] =>
-  Array.from({ length: n }, (_, i) => rangee[pasEcrit(variation, i)]).filter((s) => s !== undefined);
+const lues = (rangee: readonly Pas[], variation: number, n: number, dans: number): readonly Pas[] =>
+  Array.from({ length: n }, (_, i) => rangee[pasEcrit(variation, i, dans)]).filter((s) => s !== undefined);
 
 /** Les trois fûts d'un kit qui y vont d'office : ceux de la DS s'il en vient ; sinon, à chaque place, le premier qui joue. */
 export function futsDOffice(piste: Piste, variation: number): readonly [number, number, number] {
   if (Array.isArray(piste.ds.modele)) return [0, 1, 2];
   const joue = (f: number): boolean =>
-    lues(piste.futs[f]?.frappes ?? [], variation, longueurDuFut(piste, f)).some((s) => actif(s, true));
+    lues(piste.futs[f]?.frappes ?? [], variation, longueurDuFut(piste, f), tourDe(piste, f)).some((s) =>
+      actif(s, true),
+    );
   const [k, c, h] = FUTS_POUR.map((l) => l.find(joue) ?? l[0]);
   return [k ?? 0, c ?? 1, h ?? 2];
 }
@@ -141,7 +146,7 @@ export function futsDOffice(piste: Piste, variation: number): readonly [number, 
 /** La boucle imprimée d'une variation, si la DS peut la tenir : quatre mesures au plus, sur ses pas. */
 function boucleDe(piste: Piste, variation: number): BoucleImprimee | null {
   const b = piste.imprime?.boucles.find((x) => x.variation === variation);
-  return b === undefined || b.impulsions % PAS !== 0 || b.impulsions > PAS * NOMBRES.pas ? null : b;
+  return b === undefined || b.impulsions % PAS !== 0 || b.impulsions > PAS * PAS_DS ? null : b;
 }
 /** Ce que dure la suite d'accords, en impulsions. */
 const tourDesAccords = (p: Projet): number =>
@@ -169,7 +174,12 @@ export function placesPour(
 /** Ce bras joue-t-il quelque chose, dans cette variation ? */
 const joueLa = (piste: Piste, kit: boolean, variation: number): boolean =>
   (kit ? piste.futs.map((f) => f.frappes) : [piste.pas]).some((l, f) =>
-    lues(l, variation, kit ? longueurDuFut(piste, f) : vaut(piste.motif, 'motif.longueur')).some((s) => actif(s, kit)),
+    lues(
+      l,
+      variation,
+      kit ? longueurDuFut(piste, f) : vaut(piste.motif, 'motif.longueur'),
+      tourDe(piste, kit ? f : undefined),
+    ).some((s) => actif(s, kit)),
   );
 /** Ce qu'on propose : chacun à la place de sa sorte, le premier qui joue d'abord ; un bras qui a un plugin y va imprimé s'il
  * l'est, là où un bras imprimé peut jouer, et si ses notes sont encore celles-là. */
@@ -211,7 +221,7 @@ type Pertes = Set<PerteDUnBras>;
 /** Une rangée de pas sur la grille de la DS, « tour » pas : chacun à sa place, d'après ce que dure un pas d'ici. */
 function rangeeDs(
   pas: readonly Pas[],
-  { variation, longueur, facteur, tour }: { variation: number; longueur: number; facteur: number; tour: number },
+  { variation, longueur, facteur, tour, dans }: { variation: number; longueur: number; facteur: number; tour: number; dans: number }, // prettier-ignore
   kit: boolean,
   un: (s: Pas) => { readonly [c: string]: Json },
   pertes: Pertes,
@@ -219,7 +229,7 @@ function rangeeDs(
   const r: (Json | undefined)[] = Array.from({ length: tour }, () => undefined);
   const total = Math.ceil(tour / facteur - 1e-9);
   for (let k = 0; k < total; k++) {
-    const s = pas[pasEcrit(variation, k % longueur)];
+    const s = pas[pasEcrit(variation, k % longueur, dans)];
     const ou = Math.floor(k * facteur + 1e-9);
     if (s === undefined || ou >= tour) continue;
     if (!actif(s, kit)) {
@@ -247,7 +257,7 @@ function motifDs(
   const m = (id: IdReglage): number => vaut(piste.motif, id);
   const [facteur, longueur] = [facteurDe(piste), m('motif.longueur')];
   const juste = longueur * facteur;
-  const tour = serrer(Math.round(juste), 1, NOMBRES.pas);
+  const tour = serrer(Math.round(juste), 1, PAS_DS);
   if (Math.abs(juste - tour) > 1e-6) pertes.add('longueur');
   if (m('motif.humain') !== 0) pertes.add('decalage');
   if (m('motif.swing') !== 50) pertes.add('swing');
@@ -263,7 +273,7 @@ function motifDs(
   if (sorte === 'accords' && egrenage > EGRENAGE_MAX * impulsion) pertes.add('egrenage');
   const pas = rangeeDs(
     piste.pas,
-    { variation, longueur, facteur, tour },
+    { variation, longueur, facteur, tour, dans: tourDe(piste) },
     false,
     (s) => {
       const x = (id: IdReglage): number => vaut(s.reglages, id);
@@ -467,10 +477,10 @@ function futAuMoteur(piste: Piste, f: number, sansSample = false): { readonly [c
 /** Une boucle attrapée : ses tranches, et laquelle part à chaque pas. */
 function tranchesDs(piste: Piste, variation: number, pertes: Pertes): { readonly [c: string]: Json } {
   const [facteur, longueur] = [facteurDe(piste), vaut(piste.motif, 'motif.longueur')];
-  const tour = serrer(Math.round(longueur * facteur), 1, NOMBRES.pas);
+  const tour = serrer(Math.round(longueur * facteur), 1, PAS_DS);
   const rangees = piste.futs.map(
     (f) =>
-    rangeeDs(f.frappes, { variation, longueur, facteur, tour }, true, (s) => ({ on: vaut(s.reglages, 'frappe.actif'), vel: vaut(s.reglages, 'frappe.velocite'), prob: Math.round(vaut(s.reglages, 'frappe.chance')) }), pertes), // prettier-ignore
+    rangeeDs(f.frappes, { variation, longueur, facteur, tour, dans: tourDe(piste) }, true, (s) => ({ on: vaut(s.reglages, 'frappe.actif'), vel: vaut(s.reglages, 'frappe.velocite'), prob: Math.round(vaut(s.reglages, 'frappe.chance')) }), pertes), // prettier-ignore
   );
   const la = (i: number): readonly number[] =>
     rangees.flatMap((r, f) => (estObjet(r[i]) && r[i].on === 1 && vaut(piste.futs[f]?.reglages ?? VIDE, 'fut_jeu.muet') === 0 ? [f] : [])); // prettier-ignore
@@ -515,7 +525,7 @@ function batterieDs(p: Projet, b: BrasVersDs, pertes: Pertes): Json {
   const longueurs = futs.map((f) => longueurDuFut(piste, f));
   const juste = longueurs.reduce(plusPetitMultiple, 1) * facteur;
   // Trois fûts de longueurs différentes ne se retrouvent qu'après leur plus petit commun multiple.
-  const tour = serrer(Math.round(juste), 1, NOMBRES.pas);
+  const tour = serrer(Math.round(juste), 1, PAS_DS);
   if (Math.abs(juste - tour) > 1e-6) pertes.add('longueur');
   if (m('motif.humain') !== 0) pertes.add('decalage');
   if (m('motif.swing') !== 50) pertes.add('swing');
@@ -525,7 +535,7 @@ function batterieDs(p: Projet, b: BrasVersDs, pertes: Pertes): Json {
   if (pluginsDuBras(piste).length > 0) pertes.add('plugin');
   pertesDuMixage(piste, pertes);
   const joue = (f: number): boolean =>
-    vaut(piste.futs[f]?.reglages ?? VIDE, 'fut_jeu.muet') === 0 && lues(piste.futs[f]?.frappes ?? [], b.variation, longueurDuFut(piste, f)).some((s) => actif(s, true)); // prettier-ignore
+    vaut(piste.futs[f]?.reglages ?? VIDE, 'fut_jeu.muet') === 0 && lues(piste.futs[f]?.frappes ?? [], b.variation, longueurDuFut(piste, f), tourDe(piste, f)).some((s) => actif(s, true)); // prettier-ignore
   if (piste.futs.some((_, f) => !futs.includes(f) && joue(f))) pertes.add('futs');
   const samples = Array.isArray(piste.ds.samples) ? (piste.ds.samples as readonly Json[]) : [];
   return {
@@ -539,7 +549,7 @@ function batterieDs(p: Projet, b: BrasVersDs, pertes: Pertes): Json {
       if (fut === undefined) return null;
       const longueur = longueurs[place] ?? PAS_PAR_VARIATION;
       const lab = venue && f === place ? leSienDuLab(p, piste, f) : null;
-      const forces = lues(fut.frappes, b.variation, longueur).filter((s) => actif(s, true)).map((s) => vaut(s.reglages, 'frappe.velocite')); // prettier-ignore
+      const forces = lues(fut.frappes, b.variation, longueur, tourDe(piste, f)).filter((s) => actif(s, true)).map((s) => vaut(s.reglages, 'frappe.velocite')); // prettier-ignore
       return {
         fut: f,
         nom: nomDuSon(p, FUTS[f]?.[0] ?? 'Drum'),
@@ -549,7 +559,7 @@ function batterieDs(p: Projet, b: BrasVersDs, pertes: Pertes): Json {
         ...(lab !== null ? { lab: { nom: lab } } : venue && f === place ? manquait(p, texteDe(samples[f])) : {}),
         pas: rangeeDs(
           fut.frappes,
-          { variation: b.variation, longueur, facteur, tour },
+          { variation: b.variation, longueur, facteur, tour, dans: tourDe(piste, f) },
           true,
           (s) => {
             const x = (id: IdReglage): number => vaut(s.reglages, id);
@@ -614,6 +624,7 @@ export function versDs(p: Projet, choix: ChoixDs = choixDOffice(p)): VersDs {
     const s: Pertes = new Set();
     perdus.set(b.tranche, s);
     if (variationsJouees(p, b.tranche).some((v) => v !== b.variation)) s.add('variations');
+    if (scenesDe(p).some((k) => p.morceau.scenes[k]?.sons?.[b.tranche] !== undefined)) s.add('sons');
     return s;
   };
   const noms = nomsDesSamples(p);
@@ -686,7 +697,10 @@ export function versDs(p: Projet, choix: ChoixDs = choixDOffice(p)): VersDs {
       return { tranche, place, sort: sortDe(p, b, s), pertes: PERTES_D_UN_BRAS.filter((x) => s.has(x)) };
     }),
     morceau: [
-      ...(tempo === Math.round(tempo) ? [] : (['tempo'] as const)),
+      ...(tempo === Math.round(tempo) && scenesDe(p).every((k) => vu('scene.tempo', k) === 0)
+        ? []
+        : (['tempo'] as const)),
+      ...(vu('morceau.nb_scenes') > SCENES_DS ? (['scenes'] as const) : []),
       ...(allumes(p.general) ? (['general'] as const) : []),
       ...(allumes(p.retours[0], 'echo') ? (['retours'] as const) : []),
       ...(octets(p.nom) > NOM_MAX || p.morceau.scenes.some((x) => octets(x.nom) > NOM_SCENE_MAX) ? (['nom'] as const) : []), // prettier-ignore

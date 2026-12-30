@@ -7,7 +7,6 @@
   // Un popover : un calque de zone ne laisse rien passer devant la grille. Il ne prend rien au reste, qui vit dessous.
   import { onMount, untrack } from 'svelte';
 
-  import { NOMBRES } from '../../../../gen/registre';
   import { BoutonNu, Cap } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { lieux } from '../../../etat/lieux.svelte';
@@ -17,6 +16,7 @@
   import { COMPO_SON as T } from '../../../textes/compo-son';
   import { ecriture } from '../grille/ecriture.svelte';
   import { detail } from './detail.svelte';
+  import { PAS_A_L_ECRAN } from '../../../etendue';
 
   /** Assez pour toutes ses rangées, huit pour le pas et dix pour le motif (cinq et cinq pour un fût) : aucune page à
    * tourner. */
@@ -56,7 +56,7 @@
       }
       const { e } = rouleau;
       const ids = choisis.map((rang) =>
-        atelier.kit ? e.idA(rang % NOMBRES.pas, Math.floor(rang / NOMBRES.pas)) : e.idA(rang, 0),
+        atelier.kit ? e.idA(rang % PAS_A_L_ECRAN, Math.floor(rang / PAS_A_L_ECRAN)) : e.idA(rang, 0),
       );
       if (ids.join() !== e.choisis.join()) e.choisirCeux(ids);
     });

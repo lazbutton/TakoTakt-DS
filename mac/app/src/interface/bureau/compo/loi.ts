@@ -27,7 +27,6 @@ import {
   PAS_VIDE,
   pasEcrit,
   valeurParmi,
-  VARIATIONS_PAR_PISTE,
   type Operation,
   type Pas,
   type Piste,
@@ -36,6 +35,7 @@ import {
 import { FORCES } from '../../ecrans/morceau/force';
 import { echelon, gammeDe, noteDeLEchelon, type Gamme } from '../../ecrans/morceau/gamme';
 import { Partition } from '../../ecrans/pas/partition';
+import { LETTRES_A_L_ECRAN, PAS_A_L_ECRAN, montres } from '../../etendue';
 
 export type Sorte = 'note' | 'degre' | 'accord' | 'tranche' | 'kit';
 
@@ -112,7 +112,7 @@ export function voir(p: Projet, tranche: number, depart: number): Vue | null {
     lus,
     motif: boucle
       ? motifDUneBoucle(piste)
-      : (kit ? piste.futs.flatMap((f) => f.frappes) : piste.pas).map((x) => ({ p: x, fut: 0 })),
+      : (kit ? piste.futs.flatMap((f) => montres(f.frappes)) : montres(piste.pas)).map((x) => ({ p: x, fut: 0 })),
     gamme: gammeDe(p),
     plus: part.plus,
     tenue: boucle ? ecartDe(p, tranche) : 1,
@@ -121,12 +121,12 @@ export function voir(p: Projet, tranche: number, depart: number): Vue | null {
 }
 /** À chaque pas, la première de ses tranches qui y joue : elles se coupent l'une l'autre, une seule s'entend. */
 const motifDUneBoucle = (piste: Piste): Motif =>
-  Array.from({ length: NOMBRES.pas }, (_, w) => {
+  Array.from({ length: PAS_A_L_ECRAN }, (_, w) => {
     const fut = piste.futs.findIndex((f) => lire(f.frappes[w] ?? PAS_VIDE, 'frappe.actif') !== 0);
     return fut < 0 ? RIEN : { p: piste.futs[fut]?.frappes[w] ?? PAS_VIDE, fut };
   });
 
-const P = NOMBRES.pas;
+const P = PAS_A_L_ECRAN;
 export const futDe = (c: number): number => Math.floor(c / P);
 export const pasDe = (c: number): number => c % P;
 export const caseDe = (fut: number, k: number): number => fut * P + k;
@@ -349,7 +349,7 @@ export function coller(v: Vue, x: Presse, ou: number): { readonly motif: Motif; 
   return { motif: changer(v, v.motif, cs, (e, c) => la.get(c) ?? e), cs };
 }
 /** À combien de là va la copie : au temps, à la mesure, selon ce qu'on a pris. */
-export const ecartDeDoublage = (long: number): number => [4, 8, 16, 32].find((x) => x >= long) ?? NOMBRES.pas;
+export const ecartDeDoublage = (long: number): number => [4, 8, 16, 32].find((x) => x >= long) ?? PAS_A_L_ECRAN;
 
 // --- Les mesures ------------------------------------------------------------------------------------------------------
 
@@ -379,7 +379,7 @@ export function faireMesures(v: Vue, m: number): { readonly v: Vue; readonly mot
   }
   return { v: { ...apres, motif }, motif };
 }
-export const MESURES = [1, 2, VARIATIONS_PAR_PISTE] as const;
+export const MESURES = [1, 2, LETTRES_A_L_ECRAN] as const;
 
 // --- L'opération du modèle ---------------------------------------------------------------------------------------------
 
@@ -390,7 +390,7 @@ export function versCela(v: Vue, avant: Motif, apres: Motif): Operation[] {
     const a = avant[w] ?? RIEN;
     if (a.p === e.p && a.fut === e.fut) return [];
     if (v.sorte !== 'tranche') return [pose(w, e.p)];
-    const [de, vers] = [a.fut * NOMBRES.pas + w, e.fut * NOMBRES.pas + w];
+    const [de, vers] = [a.fut * PAS_A_L_ECRAN + w, e.fut * PAS_A_L_ECRAN + w];
     if (e.p === PAS_VIDE) return [pose(de, PAS_VIDE)];
     // La tranche qu'il ne joue plus se tait.
     return de === vers || a.p === PAS_VIDE ? [pose(vers, e.p)] : [pose(de, PAS_VIDE), pose(vers, e.p)];

@@ -23,6 +23,7 @@ import { MESURE, NOIRE, Partition, SENS, type AccordPose } from '../../../../ecr
 import { forceDe } from '../../../../ecrans/morceau/force';
 import { echelon, gammeDe, noteDeLEchelon, type Gamme } from '../../../../ecrans/morceau/gamme';
 import { COMPOSER } from '../../../../textes/composer';
+import { PAS_A_L_ECRAN, montres } from '../../../../etendue';
 
 /** Ce qu'une piste écrit, d'après son motif et non d'après son numéro. */
 export type Genre = 'batterie' | 'accords' | 'basse' | 'arpege' | 'melodie';
@@ -164,7 +165,7 @@ export class GrilleDePiste {
           : sens === SENS.accord
             ? 'accords'
             : 'arpege';
-    this.pas = kit ? piste.futs.flatMap((f) => f.frappes) : piste.pas;
+    this.pas = kit ? piste.futs.flatMap((f) => montres(f.frappes)) : montres(piste.pas);
     this.parTemps = NOIRE / this.partition.d;
     this.colonnes = MESURE / this.partition.d;
     this.bas = this.genre === 'melodie' ? (bas ?? this.basDuDepart()) : 0;
@@ -195,7 +196,7 @@ export class GrilleDePiste {
 
   /** Le rang de ce pas dans la piste. « r » ne compte qu'à la batterie : c'est le fût. */
   rang(k: number, r: number): number {
-    return this.genre === 'batterie' ? r * NOMBRES.pas + this.partition.rangDuFut(k, r) : this.partition.rang(k);
+    return this.genre === 'batterie' ? r * PAS_A_L_ECRAN + this.partition.rangDuFut(k, r) : this.partition.rang(k);
   }
   /** Le pas k redit-il, sur cette rangée, un pas d'avant ? */
   redit(k: number, r: number): boolean {
@@ -203,11 +204,11 @@ export class GrilleDePiste {
   }
   /** Un fût qui a sa longueur à lui n'allonge ni ne double avec le motif. */
   suitLeMotif(rang: number): boolean {
-    return this.genre !== 'batterie' || longueurAPart(this.piste, Math.floor(rang / NOMBRES.pas)) === 0;
+    return this.genre !== 'batterie' || longueurAPart(this.piste, Math.floor(rang / PAS_A_L_ECRAN)) === 0;
   }
   /** Ce rang de la piste est-il joué ? Ce qui est écrit après la fin de sa boucle dort. */
   seJoue(rang: number): boolean {
-    return rang % NOMBRES.pas < this.longueurDe(Math.floor(rang / NOMBRES.pas));
+    return rang % PAS_A_L_ECRAN < this.longueurDe(Math.floor(rang / PAS_A_L_ECRAN));
   }
   pasA(k: number, r: number): Pas {
     return this.pas[this.rang(k, r)] ?? PAS_VIDE;
@@ -432,7 +433,7 @@ export class GrilleDePiste {
       return { colonnes, rangees: this.rangees(0, n), cellules, accords };
     }
     const auHasard = this.genre === 'arpege' && this.partition.sens === SENS.hasard;
-    for (let k = Math.max(debut - NOMBRES.pas, 0); k < debut + colonnes; k++) {
+    for (let k = Math.max(debut - PAS_A_L_ECRAN, 0); k < debut + colonnes; k++) {
       const p = this.pasA(k, 0);
       if (this.actif(p)) {
         if (k + this.duree(p) <= debut) continue;

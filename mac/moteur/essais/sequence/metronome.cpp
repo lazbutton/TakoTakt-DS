@@ -48,8 +48,8 @@ void ecrire(seq::Morceau& m, std::uint32_t graine, double tempo) {
     for (int f = 0; f < FUTS; f++)
         for (int i = 0; i < 16; i++) {
             if (s.une_sur(2)) continue;
-            regler(m, KIT, f * seq::PAS + i, id::frappe_actif, 1);
-            regler(m, KIT, f * seq::PAS + i, id::frappe_decalage, s.une_sur(3) ? s.entre(-125, 125) : 0);
+            regler(m, KIT, seq::rang_de_la_frappe(f, i), id::frappe_actif, 1);
+            regler(m, KIT, seq::rang_de_la_frappe(f, i), id::frappe_decalage, s.une_sur(3) ? s.entre(-125, 125) : 0);
         }
     for (int i = 0; i < 16; i++) {
         regler(m, BASSE, i, id::pas_actif, s.entre(0, 1));

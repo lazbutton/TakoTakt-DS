@@ -267,7 +267,7 @@ int tour_du_morceau(const sequence::Morceau& m, std::uint32_t jouent) {
             // La boucle se lit depuis la première scène, celle où elle commence.
             const int longueur = m.longueur_de(v), variation = m.variation_de(p, 0);
             bool vide = true;
-            for (int k = 0; k < longueur; k++) vide = vide && !pas[static_cast<std::size_t>(sequence::pas_ecrit(variation, k))].actif;
+            for (int k = 0; k < longueur; k++) vide = vide && !pas[static_cast<std::size_t>(sequence::pas_ecrit(variation, k, m.tour_de(v)))].actif;
             if (vide) continue;
             joue = true;
             boucler(std::max(longueur, 1) * pas_dure);
@@ -278,6 +278,20 @@ int tour_du_morceau(const sequence::Morceau& m, std::uint32_t jouent) {
     const long impulsions = tous <= MESURES_MAX * MESURE ? tous : plus_long;
     return static_cast<int>(std::clamp((impulsions + MESURE - 1) / MESURE, 1L, MESURES_MAX));
 }
+
+namespace {
+// Ce que dure le déroulé : chaque scène à son tempo, celles d'un même tempo d'un trait.
+double trames_du_deroule(const sequence::Morceau& m, double f) {
+    double trames = 0;
+    for (int s = 0; s < m.nb_scenes;) {
+        const double tempo = m.tempo_de(s);
+        const int de = s;
+        while (s < m.nb_scenes && m.tempo_de(s) == tempo) s++;
+        trames += (m.debut_de(s) - m.debut_de(de)) * 4.0 * 60 * f / tempo;
+    }
+    return trames;
+}
+}  // namespace
 
 bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers, const Rendu& quoi, Rendus& faits,
                    std::string& pourquoi, const Avance& avance, ds::ConsoleDS* pretee) {
@@ -315,9 +329,9 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
         pourquoi = "This song needs the DS side, which is playing something else";
         return false;
     }
-    const double tempo = projet.morceau->tempo;
     if (quoi.deroule) faits.mesures = projet.morceau->debut_de(projet.morceau->nb_scenes);
     else faits.mesures = quoi.mesures > 0 ? quoi.mesures : tour_du_morceau(*projet.morceau, entendues(*projet.morceau));
+    const auto duree = static_cast<std::uint64_t>(std::ceil((quoi.deroule ? trames_du_deroule(*projet.morceau, f) : faits.mesures * 4.0 * 60 * f / projet.morceau->tempo_de(0)) - 1e-6));
     const std::uint32_t rang = conducteur.charger(std::move(projet.morceau));
     // Aucun fil du son ne tourne : tout se prend ici, tout de suite.
     atelier.a_l_arret();
@@ -369,7 +383,6 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
     }
 
     // La lecture, de la première trame à la dernière mesure.
-    const auto duree = static_cast<std::uint64_t>(std::ceil(faits.mesures * 4.0 * 60 * f / tempo - 1e-6));
     const std::uint64_t debut = atelier.trames(), fin = debut + duree;
     // Le déroulé s'arrête de lui-même : rien n'y touche, et le fichier est ce qu'on entend en le lisant.
     if (!quoi.deroule) meneur.finir_a(fin);

@@ -1,9 +1,10 @@
 // Une brique, sans écran : ce qu'écrit une molette, la molette qu'on a sous le doigt, de combien tourne un réglage.
 // Brique.svelte s'en sert ; essais/unitaires/etabli-socle.test.ts les essaie.
-import { borner, deNorme, versNorme, type Reglage } from '../../gen/registre';
+import { borner, type Reglage } from '../../gen/registre';
 import type { Adresse } from '../../modele';
 import type { Molette as MoletteDessinee } from '../pupitre/ecrans/tous.js';
 import type { MotEcrit } from './toile';
+import { deNorme, versNorme } from '../etendue';
 
 /** Une molette qui n'écrit pas un réglage du projet : elle dit elle-même ce que fait un cran, un toucher. */
 export interface MoletteLibre {

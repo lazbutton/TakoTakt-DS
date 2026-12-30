@@ -38,7 +38,7 @@ const cote = (tranche: number) => ({ tranche, rang: 0, id: 'piste.cote' }) as co
 const CONTINU = { tranche: 7, rang: 0, id: 'general.continu' } as const;
 /** Ce que le protocole dit du projet et du son ; le transport, les claviers et ce qu'on regarde n'en sont pas. */
 const DU_PROJET =
-  /^(projet_debut|projet_fin|ds_projet|reglage|reglages|effet|effet_deplacer|scene_deplacer|fil|lfo_dessin|verrou|verrou_frappe)$/;
+  /^(projet_debut|projet_fin|ds_projet|reglage|reglages|effet|effet_deplacer|scene_deplacer|fil|lfo_dessin|verrou|verrou_frappe|verrou_scene|plugin|plugin_etat)$/;
 
 async function monter() {
   const h = new FausseHorloge();

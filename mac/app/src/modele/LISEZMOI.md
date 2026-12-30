@@ -8,7 +8,7 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 | `projet.ts`     | les types, le projet nu, où se range chaque réglage, lire une valeur                                                    |
 | `pistes.ts`     | les pistes : leur place, leur sorte, leur nom, leur teinte, la prochaine tranche libre                                  |
 | `sortes.ts`     | changer une piste de type : où elle va, ce que deviennent ses pas, ce qu'elle laisse et retrouve                        |
-| `variations.ts` | les quatre variations d'une piste : laquelle joue, quel pas elle lit                                                    |
+| `variations.ts` | les huit variations d'une piste : laquelle joue, quel pas elle lit                                                      |
 | `boucle.ts`     | une boucle attrapée : ce qu'en dit le moteur, la piste qu'on en fait, si elle tient                                     |
 | `etaler.ts`     | SPREAD : tant de coups sur tant de pas, en pas ordinaires                                                               |
 | `retour.ts`     | le point de retour : ce qui ramène le morceau à ce qu’il était, en une opération                                        |
@@ -57,12 +57,14 @@ aUnKit(p, t); // la batterie, ou un kit de plus ; estUnKit(t, piste) sans le pro
 
 ## Les variations (`variations.ts`)
 
-Les soixante-quatre pas d'une piste en font quatre, A à D, de seize pas (S510 ; `contrats/PROJET.md`, « Les variations »). Deux réglages comme les autres : `motif.depart` pour la piste, `variationDeScene(tranche)` (`scene.variation_basse`…) pour une scène, où 0 veut dire « celle de la piste ».
+Les cent vingt-huit pas d'une piste en font huit, A à H, de seize pas (S510, S730 ; `contrats/PROJET.md`, « Les variations »). Deux réglages comme les autres : `motif.depart` pour la piste, `variationDeScene(tranche)` (`scene.variation_basse`…) pour une scène, où 0 veut dire « celle de la piste ».
 
 ```ts
-variationJouee(p, t, scene); // 0 à 3 ; scene null : celle de la piste
-pasEcrit(variation, k); // le pas écrit (0 à 63) que lit la boucle à son pas k
-enTour(pas, variation); // une rangée, dans l'ordre où la boucle la lit
+variationJouee(p, t, scene); // 0 à 7 ; scene null : celle de la piste
+const tour = tourDe(piste, fut); // 64 : la boucle tourne dans sa moitié ; 128 : dans tous les pas
+pasEcrit(variation, k, tour); // le pas écrit (0 à 127) que lit la boucle à son pas k
+enTour(pas, variation, tour); // une rangée, dans l'ordre où la boucle la lit
+rangDeFrappe(fut, pas); // l'adresse d'une frappe ; futDuRang, pasDuRang : l'inverse. Jamais fut * NOMBRES.pas + pas
 ```
 
 - **Ce qui dessine ou écrit un motif lit la variation qui joue** : `jeuDuKit` et `ecrireLEnergie` prennent `variation` (par défaut, celle de la piste) ; `oreille` écrit dans celle de la piste, et rend des pas écrits.
@@ -125,6 +127,7 @@ ecrireProjet(h.projet); // puis h.marquerEnregistre()
 | `poser_son`                                           | remplace le son d'une piste, et les réglages des fûts pour un kit ; ni les pas, ni les effets         |
 | `inserer_accord`, `retirer_accord`, `deplacer_accord` | la progression, et son nombre d'accords                                                               |
 | `inserer_scene`, `retirer_scene`, `deplacer_scene`    | le set, et son nombre de scènes                                                                       |
+| `retenir`                                             | ce qu'une scène retient d'une piste (S730) : une cible de verrou, sa valeur ; null : elle la relâche  |
 | `nommer`                                              | le projet, une piste (vide : le nom de sa sorte), un son, une macro, une scène                        |
 | `ajouter_piste`                                       | une piste d'une `sorte`, avec son premier `son`, à une `place`, un `nom`, une `teinte` (facultatifs)  |
 | `retirer_piste`                                       | sa tranche redevient nue ; les scènes, les suiveurs et les Pompes l'oublient                          |

@@ -68,7 +68,7 @@ inline constexpr int TOUS_LES_FUTS = (1 << FUTS) - 1;
 class Rangs {
 public:
     // Au fil du son, quand le motif, les fûts qui comptent (« comptent », un bit par fût) ou la variation qu'il joue ont
-    // changé : cinq cent douze frappes au plus, triées sur place. Une frappe d'un fût qui ne compte pas a son rang parmi les
+    // changé : mille vingt-quatre frappes au plus, triées sur place. Une frappe d'un fût qui ne compte pas a son rang parmi les
     // autres. Une frappe se repère par sa place dans la boucle, d'où qu'elle parte dans le motif.
     void compter(const Morceau& m, int tranche, int comptent, int variation) noexcept [[clang::nonblocking]] {
         comptent_ = comptent;
@@ -81,9 +81,9 @@ public:
         std::array<std::uint16_t, FUTS * PAS>& tous = tri_;
         const auto chaque = [&](auto faire) noexcept [[clang::nonblocking]] {
             for (int f = 0; f < FUTS; f++) {
-                const int voie = voie_du_fut(tranche, f), n = m.longueur_de(voie);
+                const int voie = voie_du_fut(tranche, f), n = m.longueur_de(voie), tour = m.tour_de(voie);
                 for (int k = 0; k < n; k++)
-                    if (const Pas& p = m.pas[z(voie)][z(pas_ecrit(variation, k))]; p.actif) faire(f, k, static_cast<std::uint16_t>(poids(f, k, p)));
+                    if (const Pas& p = m.pas[z(voie)][z(pas_ecrit(variation, k, tour))]; p.actif) faire(f, k, static_cast<std::uint16_t>(poids(f, k, p)));
             }
         };
         joue_ = {};

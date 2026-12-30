@@ -9,7 +9,7 @@ namespace {
 
 namespace id = reg::id;
 
-static_assert(DIVISIONS.size() == 5 && FUTS * PAS == 512);
+static_assert(DIVISIONS.size() == 5 && FUTS * PAS == 1024);
 
 // La cible d'un réglage scene.* ; −1 : ce n'en est pas un. Ils se suivent dans l'ordre des cibles.
 constexpr int cible_de_scene(std::uint16_t i) noexcept [[clang::nonblocking]] {
@@ -89,8 +89,8 @@ bool Morceau::situer(std::uint8_t tranche, std::uint16_t pas_, int& voie, int& i
     }
     const int rang = pas_ - numero_de_la_frappe(tranche, 0);
     if (!est_piste(tranche) || rang >= FUTS * PAS) return false;
-    voie = voie_du_fut(tranche, rang / PAS);
-    i = rang % PAS;
+    voie = voie_du_fut(tranche, fut_du_rang(rang));
+    i = pas_du_rang(rang);
     return true;
 }
 
@@ -122,6 +122,7 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
         case id::accord_duree: accords[rang].duree = octet(v); return true;
         case id::scene_cycle: scenes[rang].cycle = octet(v); return true;
         case id::scene_energie: scenes[rang].energie = v; return true;
+        case id::scene_tempo: scenes[rang].tempo = v; return true;
         case id::fut_jeu_longueur: boucles[tranche][rang] = octet(v); return true;
         case id::fut_huit_accord:
             // À la batterie, qui en fait le son : ici, on ne fait que le savoir.
@@ -197,36 +198,25 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
     }
 }
 
-bool Morceau::verrouiller(std::uint8_t tranche, std::uint16_t pas_, std::uint16_t rang, std::uint16_t i,
-                          double valeur) noexcept [[clang::nonblocking]] {
-    const reg::Reglage* r = reg::trouver(i);
-    int voie = 0, k = 0;
-    if (r == nullptr || !r->se_verrouille || !reg::adresse_valide(*r, tranche, rang) || !situer(tranche, pas_, voie, k) || !a_lui(*r, est_un_fut(voie)))
-        return false;
-    Pas& p = pas[static_cast<std::size_t>(voie)][static_cast<std::size_t>(k)];
-    const double v = reg::borner(*r, valeur);
-    std::uint16_t* lien = &p.verrous;
+bool Morceau::ajouter(std::uint16_t& premier, std::uint16_t rang, std::uint16_t i, double valeur) noexcept [[clang::nonblocking]] {
+    std::uint16_t* lien = &premier;
     for (; *lien != AUCUN_VERROU; lien = &verrous_[*lien].suivant) {
         Verrou& x = verrous_[*lien];
         if (x.id == i && x.rang == rang) {
-            x.valeur = v;
+            x.valeur = valeur;
             return true;
         }
     }
     if (libre_ == AUCUN_VERROU) return false;
     const std::uint16_t neuf = libre_;
     libre_ = verrous_[neuf].suivant;
-    verrous_[neuf] = {v, rang, i, AUCUN_VERROU};
+    verrous_[neuf] = {valeur, rang, i, AUCUN_VERROU};
     *lien = neuf;
     return true;
 }
 
-bool Morceau::deverrouiller(std::uint8_t tranche, std::uint16_t pas_, std::uint16_t rang,
-                            std::uint16_t i) noexcept [[clang::nonblocking]] {
-    int voie = 0, k = 0;
-    if (!situer(tranche, pas_, voie, k)) return false;
-    std::uint16_t* lien = &pas[static_cast<std::size_t>(voie)][static_cast<std::size_t>(k)].verrous;
-    for (; *lien != AUCUN_VERROU; lien = &verrous_[*lien].suivant) {
+bool Morceau::retirer(std::uint16_t& premier, std::uint16_t rang, std::uint16_t i) noexcept [[clang::nonblocking]] {
+    for (std::uint16_t* lien = &premier; *lien != AUCUN_VERROU; lien = &verrous_[*lien].suivant) {
         const std::uint16_t ici = *lien;
         if (verrous_[ici].id != i || verrous_[ici].rang != rang) continue;
         *lien = verrous_[ici].suivant;
@@ -235,6 +225,33 @@ bool Morceau::deverrouiller(std::uint8_t tranche, std::uint16_t pas_, std::uint1
         return true;
     }
     return false;
+}
+
+bool Morceau::verrouiller(std::uint8_t tranche, std::uint16_t pas_, std::uint16_t rang, std::uint16_t i,
+                          double valeur) noexcept [[clang::nonblocking]] {
+    const reg::Reglage* r = reg::trouver(i);
+    int voie = 0, k = 0;
+    if (r == nullptr || !r->se_verrouille || !reg::adresse_valide(*r, tranche, rang) || !situer(tranche, pas_, voie, k) || !a_lui(*r, est_un_fut(voie)))
+        return false;
+    return ajouter(pas[static_cast<std::size_t>(voie)][static_cast<std::size_t>(k)].verrous, rang, i, reg::borner(*r, valeur));
+}
+
+bool Morceau::deverrouiller(std::uint8_t tranche, std::uint16_t pas_, std::uint16_t rang,
+                            std::uint16_t i) noexcept [[clang::nonblocking]] {
+    int voie = 0, k = 0;
+    return situer(tranche, pas_, voie, k) && retirer(pas[static_cast<std::size_t>(voie)][static_cast<std::size_t>(k)].verrous, rang, i);
+}
+
+bool Morceau::retenir(int scene, std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, double valeur) noexcept [[clang::nonblocking]] {
+    const reg::Reglage* r = reg::trouver(i);
+    if (r == nullptr || !r->se_verrouille || !est_piste(tranche) || !reg::adresse_valide(*r, tranche, rang)) return false;
+    // Ce qu'il en est de l'instrument et du kit d'une même piste se voit en jouant : elle change de sorte, la scène non.
+    if (scene < 0 || scene >= static_cast<int>(scenes.size()) || (tranche == BATTERIE && !a_lui(*r, true))) return false;
+    return ajouter(scenes[static_cast<std::size_t>(scene)].sons[tranche], rang, i, reg::borner(*r, valeur));
+}
+
+bool Morceau::oublier(int scene, std::uint8_t tranche, std::uint16_t rang, std::uint16_t i) noexcept [[clang::nonblocking]] {
+    return scene >= 0 && scene < static_cast<int>(scenes.size()) && est_piste(tranche) && retirer(scenes[static_cast<std::size_t>(scene)].sons[tranche], rang, i);
 }
 
 }  // namespace atelier::sequence

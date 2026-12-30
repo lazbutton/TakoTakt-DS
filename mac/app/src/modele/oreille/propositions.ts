@@ -6,7 +6,7 @@ import { NOMBRES, reglage } from '../../gen/registre';
 import { longueurAPart } from '../futs/longueur';
 import type { Operation } from '../operations';
 import { lesPistes, reglageDeScene, sorteDe } from '../pistes';
-import { auMorceau, PAS_VIDE, valeurDe, valeurParmi, type Projet, type Sorte } from '../projet';
+import { auMorceau, PAS_PAR_MOITIE, PAS_VIDE, valeurDe, valeurParmi, type Projet, type Sorte } from '../projet';
 import * as accords from './accords';
 import type { Accord, Chantee } from './accords';
 import { gammeDuMorceau, INTERVALLES, mod, nomDeLAccord } from './gamme';
@@ -87,7 +87,7 @@ export function finir(p: Projet, tranche: number): PropositionDeNotes | null {
  * place : un motif a soixante-quatre pas. */
 export function repondre(p: Projet, tranche: number): PropositionDeNotes | null {
   const l = lireLaPiste(p, tranche);
-  if (l === null || l.notes.length === 0 || 2 * l.n > NOMBRES.pas) return null;
+  if (l === null || l.notes.length === 0 || 2 * l.n > PAS_PAR_MOITIE) return null;
   return avecLaSuite(l, lois.repondre(l.notes, l.n, l.monde));
 }
 
@@ -206,7 +206,7 @@ export function varier(p: Projet, tranche: number, graine: number, de = des(grai
 export function doubler(p: Projet, tranche: number): PropositionDeNotes | null {
   const l = lireLaPiste(p, tranche);
   if (l === null) return null;
-  if (2 * l.n <= NOMBRES.pas) return repondre(p, tranche);
+  if (2 * l.n <= PAS_PAR_MOITIE) return repondre(p, tranche);
   const longueur = Math.min(MESURE / l.parPas, l.n);
   return enNotes(tranche, 'ONE BAR', {
     operations: longueur === l.n ? [] : [reglerLeMotif(tranche, 'motif.longueur', longueur)],

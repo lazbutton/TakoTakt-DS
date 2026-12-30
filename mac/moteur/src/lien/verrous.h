@@ -1,5 +1,5 @@
 // TakoTakt Atelier : les verrous d'un morceau, vus du fil des messages. Le séquenceur en garde un nombre fixe
-// (sequence::Morceau::VERROUS) ; au-delà il les refuse, dans le fil du son, où personne ne l'entend. Ici on sait
+// (sequence::Morceau::VERROUS), ceux des pas et ce que retiennent les scènes ensemble ; au-delà il les refuse, dans le fil du son, où personne ne l'entend. Ici on sait
 // d'avance ce qu'il prendra : ce qui n'a pas de place attend qu'une se libère, et le moteur le dit à l'app.
 #pragma once
 
@@ -9,6 +9,7 @@
 #include <optional>
 #include <set>
 #include <tuple>
+#include <utility>
 
 #include "sequence/morceau.h"
 
@@ -17,8 +18,10 @@ namespace atelier::lien {
 class Verrous {
 public:
     // La tranche, le numéro du pas ou de la frappe (sequence::numero_de_la_frappe), puis le rang et l'identifiant du
-    // réglage qu'il verrouille.
+    // réglage qu'il verrouille. Une scène a le sien, d'après tous les pas.
     using Adresse = std::tuple<std::uint8_t, std::uint16_t, std::uint16_t, std::uint16_t>;
+    static constexpr std::uint16_t SCENE = 0x8000;
+    static_assert(sequence::numero_de_la_frappe(0, FUTS * sequence::PAS) < SCENE);
     struct Verrou {
         Adresse ou;
         double valeur = 0;
@@ -45,6 +48,21 @@ public:
             en_attente_.erase(premier);
         }
         return true;
+    }
+    // Une scène change de place : « place » dit la neuve de chacune.
+    template <typename Place>
+    void deplacer_les_scenes(Place place) {
+        const auto ailleurs = [&place](Adresse ou) {
+            auto& numero = std::get<1>(ou);
+            if (numero >= SCENE) numero = static_cast<std::uint16_t>(SCENE + place(numero - SCENE));
+            return ou;
+        };
+        decltype(tenus_) tenus;
+        for (const Adresse& ou : tenus_) tenus.insert(ailleurs(ou));
+        tenus_ = std::move(tenus);
+        decltype(en_attente_) attente;
+        for (const auto& [ou, v] : en_attente_) attente[ailleurs(ou)] = v;
+        en_attente_ = std::move(attente);
     }
     // Ceux qui ne se jouent pas.
     std::size_t en_attente() const { return en_attente_.size(); }

@@ -1,8 +1,7 @@
 // SPREAD (S724) : tant de coups étalés au mieux sur tant de pas, l'euclidien. Il n'en reste que des pas ordinaires, dans la
 // variation qu'on donne. Le rythme de « sur » pas se répète jusqu'au bout de la mesure : 3 sur 8 la remplit deux fois.
-import { NOMBRES } from '../gen/registre';
 import type { Operation } from './operations';
-import { PAS_VIDE, type Pas, type Projet } from './projet';
+import { PAS_VIDE, rangDeFrappe, type Pas, type Projet } from './projet';
 import { PAS_PAR_VARIATION, pasEcrit } from './variations';
 
 /** Où tombent les coups : (3, 8) donne x..x..x. */
@@ -60,6 +59,7 @@ export function etaler(
     if (typeof duree !== 'number' || duree <= place) return modele;
     return { ...modele, reglages: { ...modele.reglages, 'pas.duree': place } };
   });
-  const rang = (fut ?? 0) * NOMBRES.pas + pasEcrit(variation, 0);
+  const debut = pasEcrit(variation, 0);
+  const rang = fut === undefined ? debut : rangDeFrappe(fut, debut);
   return { op: 'ensemble', nom: 'spread', operations: [{ op: 'poser_pas', tranche, rang, pas }] };
 }

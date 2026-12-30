@@ -1,9 +1,10 @@
 // La grille montre la phrase que joue la piste, dans l'ordre où sa boucle la lit (ecrans/pas/phrase.ts) : partie de C, son
 // premier pas est le trente-troisième du motif. Ce qu'elle demande d'écrire est compté dans cet ordre-là ; ici, chaque pas
 // retrouve sa place. Une variation 0 ne change rien : les mêmes objets reviennent.
-import { NOMBRES, reglage } from '../../../../../gen/registre';
+import { reglage } from '../../../../../gen/registre';
 import { pasEcrit, type Operation, type Pas, type Projet } from '../../../../../modele';
 import { avecLaPiste, enPhrase } from '../../../../ecrans/pas/phrase';
+import { PAS_A_L_ECRAN } from '../../../../etendue';
 
 /** Le morceau, où cette piste se lit depuis cette variation. À regarder, jamais à écrire. */
 export function tourner(p: Projet, tranche: number, variation: number): Projet {
@@ -12,7 +13,7 @@ export function tourner(p: Projet, tranche: number, variation: number): Projet {
 }
 /** La place dans la piste (fût × 64 + pas) de ce rang de la phrase. */
 export const placeDe = (rang: number, variation: number): number =>
-  Math.floor(rang / NOMBRES.pas) * NOMBRES.pas + pasEcrit(variation, rang % NOMBRES.pas);
+  Math.floor(rang / PAS_A_L_ECRAN) * PAS_A_L_ECRAN + pasEcrit(variation, rang % PAS_A_L_ECRAN);
 
 /** Une opération comptée dans la phrase, comptée dans la piste. */
 export function detourner(o: Operation, tranche: number, variation: number): Operation {
@@ -27,7 +28,7 @@ export function detourner(o: Operation, tranche: number, variation: number): Ope
       for (const [i, pas] of o.pas.entries()) {
         const rang = placeDe(o.rang + i, variation);
         const la = suites.at(-1);
-        if (la !== undefined && rang === la.rang + la.pas.length && rang % NOMBRES.pas !== 0) la.pas.push(pas);
+        if (la !== undefined && rang === la.rang + la.pas.length && rang % PAS_A_L_ECRAN !== 0) la.pas.push(pas);
         else suites.push({ rang, pas: [pas] });
       }
       const [une] = suites;

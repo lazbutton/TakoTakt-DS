@@ -8,12 +8,21 @@
 //
 // Les lois lisent la variation que joue la piste (motif.depart), et comptent ses pas depuis le premier de sa boucle ; ce
 // qui sort d'ici (les opérations, « notes », « ote ») nomme les pas écrits, de 0 à 63.
-import { borner, NOMBRES, reglage, type IdReglage } from '../../gen/registre';
+import { borner, reglage, type IdReglage } from '../../gen/registre';
 import { longueurDuFut, longueurDuMotif } from '../futs/longueur';
 import type { Operation } from '../operations';
 import { sorteDe } from '../pistes';
-import { estUnKit, PAS_VIDE, valeurParmi, type Pas, type Piste, type Projet, type Sorte } from '../projet';
-import { enTour, pasEcrit, variationDeLaPiste } from '../variations';
+import {
+  estUnKit,
+  PAS_VIDE,
+  rangDeFrappe,
+  valeurParmi,
+  type Pas,
+  type Piste,
+  type Projet,
+  type Sorte,
+} from '../projet';
+import { enTour, pasEcrit, tourDe, variationDeLaPiste } from '../variations';
 import { degreDeLaNote, gammeDuMorceau, mod, noteDuDegre, type Gamme } from './gamme';
 import { calmeParmi, GRAVE, lesCalmes, poidsPour, type Monde, type Note } from './lois';
 
@@ -98,7 +107,7 @@ export function lireLaPiste(p: Projet, tranche: number): Ligne | null {
   const n = longueurDuMotif(piste);
   const parPas = parPasDe(piste);
   const variation = variationDeLaPiste(piste);
-  const pas = enTour(piste.pas, variation);
+  const pas = enTour(piste.pas, variation, tourDe(piste));
   const rangs = pas.slice(0, n).flatMap((x, i) => (joue(x) ? [i] : []));
   const notes = rangs.map((rang, i): Note => {
     const x = pas[rang] ?? PAS_VIDE;
@@ -168,23 +177,22 @@ function hauteurPour({ hauteur, gamme, piste }: Ligne, d: number): Partial<Recor
 const enPas = (l: number): number => borner(reglage('pas.duree'), Math.max(1, Math.round(l)));
 const enVelocite = (f: number): number => borner(reglage('pas.velocite'), Math.round(f * FORT));
 
-/** Les changements d'une suite de pas, en opérations : une par suite de pas changés, rien pour les autres. « debut » : le
- * premier pas écrit de cette rangée ; « variation » : celle dont « avant » et « apres » suivent la boucle. */
+/** Les changements d'une suite de pas, en opérations : une par suite de pas changés, rien pour les autres. « rang » : l'adresse
+ * de chaque pas de la boucle, que suivent « avant » et « apres ». */
 function poser(
   tranche: number,
-  debut: number,
-  variation: number,
+  rang: (k: number) => number,
   avant: readonly Pas[],
   apres: readonly Pas[],
 ): Operation[] {
   const operations: Operation[] = [];
   for (let i = 0; i < apres.length; i++) {
     if (apres[i] === avant[i]) continue;
-    const la = pasEcrit(variation, i);
+    const la = rang(i);
     let fin = i + 1;
     // Une boucle qui passe le dernier pas reprend au premier : deux suites.
-    while (fin < apres.length && apres[fin] !== avant[fin] && pasEcrit(variation, fin) > la) fin++;
-    operations.push({ op: 'poser_pas', tranche, rang: debut + la, pas: apres.slice(i, fin) });
+    while (fin < apres.length && apres[fin] !== avant[fin] && rang(fin) === la + fin - i) fin++;
+    operations.push({ op: 'poser_pas', tranche, rang: la, pas: apres.slice(i, fin) });
     i = fin - 1;
   }
   return operations;
@@ -208,6 +216,7 @@ export function ecrireLaLigne(
   { longueur = l.n, neuve = false }: { readonly longueur?: number; readonly neuve?: boolean } = {},
 ): Ecriture {
   const { tranche, variation, n } = l;
+  const tour = tourDe(l.piste);
   const avant = l.pas;
   const lues = new Map(l.notes.map((q) => [q.p, q]));
   // Un pas ne porte qu'une note.
@@ -255,17 +264,17 @@ export function ecrireLaLigne(
   return {
     operations: [
       ...(longueur === n ? [] : [reglerLeMotif(tranche, 'motif.longueur', longueur)]),
-      ...poser(tranche, 0, variation, avant.slice(0, apres.length), apres),
+      ...poser(tranche, (k) => pasEcrit(variation, k, tour), avant.slice(0, apres.length), apres),
     ],
     longueur,
     notes: changes.flatMap((k) => (joue(apres[k] ?? PAS_VIDE) ? [montrer(l, k, apres[k] ?? PAS_VIDE)] : [])),
-    ote: changes.filter((k) => k < n && lues.has(k)).map((k) => pasEcrit(variation, k)),
+    ote: changes.filter((k) => k < n && lues.has(k)).map((k) => pasEcrit(variation, k, tour)),
   };
 }
 
 function montrer({ hauteur, piste, variation }: Ligne, k: number, x: Pas): NoteProposee {
   return {
-    pas: pasEcrit(variation, k),
+    pas: pasEcrit(variation, k, tourDe(piste)),
     duree: lire(x, 'pas.duree'),
     velocite: lire(x, 'pas.velocite'),
     note: hauteur === 'note' ? lire(x, 'pas.note') + plusDe(piste) : null,
@@ -298,7 +307,7 @@ export function lireLeKit(p: Projet, tranche: number): Rythme | null {
   };
   const variation = variationDeLaPiste(piste);
   const coups = piste.futs.map((f, rang) =>
-    enTour(f.frappes, variation).slice(0, longueurDuFut(piste, rang)).map(signe).join(''),
+    enTour(f.frappes, variation, tourDe(piste, rang)).slice(0, longueurDuFut(piste, rang)).map(signe).join(''),
   );
   return { tranche, piste, parPas: parPasDe(piste), variation, coups };
 }
@@ -314,19 +323,22 @@ export function ecrireLesCoups(
   const notes: NoteProposee[] = [];
   const ote: number[] = [];
   piste.futs.forEach((sien, fut) => {
-    const frappes = enTour(sien.frappes, variation);
+    const tour = tourDe(piste, fut);
+    const frappes = enTour(sien.frappes, variation, tour);
     const [la, ligne] = [coups[fut] ?? '', vers[fut] ?? ''];
     const apres = frappes.slice(0, ligne.length).map((x, k): Pas => {
       const signe = ligne[k] ?? '.';
       if (!neuve && signe === la[k]) return x;
       const [avant, velocite] = [la[k] ?? '.', Math.round((Number(signe) / FORCE_MAX) * FORT)];
-      if (avant !== '.') ote.push(fut * NOMBRES.pas + pasEcrit(variation, k));
+      if (avant !== '.') ote.push(rangDeFrappe(fut, pasEcrit(variation, k, tour)));
       if (signe === '.') return PAS_VIDE;
-      notes.push({ pas: pasEcrit(variation, k), duree: 1, velocite, note: null, degre: null, fut });
+      notes.push({ pas: pasEcrit(variation, k, tour), duree: 1, velocite, note: null, degre: null, fut });
       const verrous = neuve || avant !== '.' ? {} : x.verrous;
       return { reglages: { [FRAPPE]: 1, [FORCE]: velocite }, verrous };
     });
-    operations.push(...poser(tranche, fut * NOMBRES.pas, variation, frappes.slice(0, apres.length), apres));
+    operations.push(
+      ...poser(tranche, (k) => rangDeFrappe(fut, pasEcrit(variation, k, tour)), frappes.slice(0, apres.length), apres),
+    );
   });
   return { operations, longueur: longueurDuMotif(piste), notes, ote };
 }

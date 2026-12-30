@@ -23,6 +23,7 @@ import {
   busDe,
   etages,
   SYNTHE,
+  TRANCHES_DE_PISTE,
   cheminTranche,
   deBase64,
   dessinDe,
@@ -55,6 +56,7 @@ import {
   type Projet,
   type Reglages,
   type SampleDePiste,
+  type SonsDeScene,
 } from './projet';
 import { VARIATIONS_PAR_PISTE } from './variations';
 
@@ -262,6 +264,40 @@ function duSon(p: Piste, tranche: number, kit: boolean): Reglages {
   );
 }
 
+/** Ce que les scènes retiennent des pistes, après les pistes elles-mêmes : ce qui vise un effet s'entend s'il y est déjà. */
+function ecartDesSons(m: Messages, avant: Projet, apres: Projet): void {
+  const reposes = new Set(m.flatMap((x) => (x.type === 'effet' ? [x.tranche] : [])));
+  for (let scene = 0; scene < NOMBRES.scenes; scene++) {
+    const [a, b] = [avant, apres].map((p) => p.morceau.scenes[scene]?.sons);
+    if (a === undefined && b === undefined) continue;
+    for (const tranche of TRANCHES_DE_PISTE) {
+      const vus = (p: Projet, sons: SonsDeScene | undefined): Map<string, readonly [Reglage, number, number]> => {
+        const piste = p.pistes[tranche];
+        const v = piste === undefined ? VIDE : (sons?.[tranche] ?? VIDE);
+        const kit = piste !== undefined && estUnKit(tranche, piste);
+        return new Map(
+          Object.keys(v)
+            .sort()
+            .flatMap((cible) => {
+              const c = reglageVise(cible, tranche, 'verrou', kit);
+              return c === null
+                ? []
+                : [[cible, [c.r, c.rang, valeurParmi({ [c.id]: v[cible] ?? null }, c.r)]] as const];
+            }),
+        );
+      };
+      const [x, y] = [vus(avant, a), vus(apres, b)];
+      const dire = ([r, cible_rang]: readonly [Reglage, number, number], valeur: number, pose: number): void => {
+        m.push({ type: 'verrou_scene', scene, tranche, cible_rang, cible_id: r.code, valeur, pose });
+      };
+      for (const [cible, c] of x) if (!y.has(cible)) dire(c, 0, 0);
+      // Un effet reposé là est neuf : ce que la scène en retient se redit, même pareil.
+      for (const [cible, c] of y)
+        if (c[2] !== x.get(cible)?.[2] || (c[0].portee === 'effet' && reposes.has(tranche))) dire(c, c[2], 1);
+    }
+  }
+}
+
 const AUCUN_PAS: readonly Pas[] = [];
 const AUCUN_POINT: readonly PointDessin[] = [];
 
@@ -363,6 +399,7 @@ function ecartProjet(avant: Projet, apres: Projet, entier: boolean, machines: re
     envoyer(m, TRANCHE_MORCEAU, v);
   }
   for (const { n } of TRANCHES) ecartTranche(m, avant, apres, n, entier, machines);
+  ecartDesSons(m, avant, apres);
   return m;
 }
 
@@ -392,7 +429,7 @@ export function compilerEcart(
     : compiler(apres, machine);
 }
 
-/** Ce que cette opération déplace parmi les huit places des scènes : une scène insérée vient de la dernière, une
+/** Ce que cette opération déplace parmi les places des scènes : une scène insérée vient de la dernière, une
  * scène retirée y va ; null : rien. */
 function deplacementDeScene(o: Operation): { readonly de: number; readonly vers: number } | null {
   const derniere = NOMBRES.scenes - 1;

@@ -5,7 +5,7 @@
   // souris quand on le tient ; un geste, une annulation.
   //
   // Une source en main (Ce qui bouge) : le toucher, ou Entrée, la lie à lui.
-  import { ecrire, reglage, versNorme } from '../../../../../gen/registre';
+  import { ecrire, reglage } from '../../../../../gen/registre';
   import { Menu, nouveauGeste, Saisie } from '../../../../composants/grille';
   import { Manette } from '../../../../composants/manette.svelte';
   import { sansEffetDuMoteur } from '../../../../composants/sansEffet';
@@ -16,6 +16,7 @@
   import { bandeDe } from './bande';
   import { sculpter } from './etat.svelte';
   import { cibleDe, type UnReglage } from './reglages';
+  import { versNorme } from '../../../../etendue';
 
   interface Props extends UnReglage {
     /** Le nom de sa rangée : c'est ce que dit un lecteur d'écran avant le sien. */

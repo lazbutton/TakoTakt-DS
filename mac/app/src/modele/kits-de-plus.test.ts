@@ -130,7 +130,7 @@ describe('ce qu’un kit de plus porte, et ce qu’il refuse', () => {
     const q = faire(p, regler(a(8, 70, 'frappe.actif'), 1), regler(a(8, 1, 'fut_corps.accord'), 77));
     const piste = q.pistes[8];
     if (piste === undefined) throw new Error('pas de kit');
-    expect(pasDeLaPiste(8, piste)).toHaveLength(512);
+    expect(pasDeLaPiste(8, piste)).toHaveLength(1024);
     expect([motifVide(q, 8), pasDeLaPiste(8, piste)[70]?.reglages]).toEqual([false, { 'frappe.actif': 1 }]);
     const vide = faire(q, { op: 'vider_motif', tranche: 8 });
     expect([motifVide(vide, 8), valeurDe(vide, a(8, 1, 'fut_corps.accord'))]).toEqual([true, 77]);

@@ -25,6 +25,7 @@ import {
 } from './motifs';
 import { estActif, estOccupe, MESURE, Partition, periode, SENS, valeurDuPas } from './partition';
 import { cibleDe, pourLaPiste, sansVerrou, valeurDeBase, verrouDe, VOIES_DU_DEPART, type Cible } from './verrous';
+import { montres } from '../../etendue';
 
 /** Les mesures que la fenêtre peut montrer. */
 export const LARGEURS = [1, 2, 4] as const;
@@ -135,7 +136,7 @@ export class Edition {
   private readonly morceau = $derived.by(() => this.a.projet.morceau);
   // Un projet peut n'avoir aucune piste : son motif est alors vide.
   private readonly piste = $derived.by(() => this.a.projet.pistes[this.a.piste] ?? pisteVide(this.a.piste));
-  readonly motif: Motif = $derived.by(() => this.piste.pas);
+  readonly motif: Motif = $derived.by(() => montres(this.piste.pas));
   readonly partition = $derived.by(() => new Partition(this.morceau, this.piste, this.a.piste));
   readonly periode = $derived.by(() => periode(this.a.projet));
 

@@ -21,6 +21,8 @@ import {
   type Echantillon,
   type Pas,
   type Projet,
+  futDuRang,
+  pasDuRang,
 } from './projet';
 import { trancheEnSorte } from './sortes';
 import { PAS_PAR_VARIATION, variationDeScene } from './variations';
@@ -172,7 +174,7 @@ function operation(
   const entre = (PAS_PAR_VARIATION * mesures) / NOMBRES.futs;
   const frappe: Pas = { reglages: { 'frappe.actif': 1, 'frappe.velocite': 127 }, verrous: {} };
   const frappes = Array.from({ length: NOMBRES.futs * NOMBRES.pas }, (_, i) =>
-    i % NOMBRES.pas === Math.floor(i / NOMBRES.pas) * entre ? frappe : PAS_VIDE,
+    pasDuRang(i) === futDuRang(i) * entre ? frappe : PAS_VIDE,
   );
   // Ce que les scènes disaient de cette piste : quelle variation, et, pour la batterie, lesquels de ses fûts.
   const [sien, variation] = [reglageDeScene(tranche), variationDeScene(tranche)];

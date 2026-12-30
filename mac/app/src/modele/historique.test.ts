@@ -51,7 +51,7 @@ describe('mille opérations au hasard', { timeout: 120_000 }, () => {
         sortes.add(o.op);
         etapes.push(texte);
       }
-      expect(sortes.size).toBe(23); // toutes, sauf « remettre », et « garder_etat », que le moteur dit (plugins.test.ts)
+      expect(sortes.size).toBe(24); // toutes, sauf « remettre », et « garder_etat », que le moteur dit (plugins.test.ts)
       for (let i = 999; i >= 0; i--) {
         histoire.annuler();
         if (ecrireProjet(histoire.projet) !== etapes[i]) throw new Error(`l'annulation ${i} ne rend pas son projet`);
@@ -223,12 +223,12 @@ describe('les opérations', () => {
     expect(nom(p).slice(0, 4)).toEqual(['A', 'B', 'C', 'D']);
     const cas: [Operation, string, { de: number; vers: number; nombre: number }, { de: number; vers: number }][] = [
       [{ op: 'deplacer_scene', de: 0, vers: 2 }, 'BCAD', { de: 0, vers: 2, nombre: 4 }, { de: 2, vers: 0 }],
-      [{ op: 'retirer_scene', rang: 1 }, 'ACD', { de: 1, vers: 7, nombre: 3 }, { de: 7, vers: 1 }],
+      [{ op: 'retirer_scene', rang: 1 }, 'ACD', { de: 1, vers: 15, nombre: 3 }, { de: 15, vers: 1 }],
       [
         { op: 'inserer_scene', rang: 2, scene: { nom: 'E', reglages: { [cycle]: 9 } } },
         'ABECD',
-        { de: 7, vers: 2, nombre: 5 },
-        { de: 2, vers: 7 },
+        { de: 15, vers: 2, nombre: 5 },
+        { de: 2, vers: 15 },
       ],
     ];
     for (const [o, ordre, dit, retour] of cas) {
@@ -320,8 +320,8 @@ describe('les opérations', () => {
       'un verrou sur ce qui ne se verrouille pas',
       { op: 'verrouiller', tranche: 0, pas: 0, cible: 'melange.jeu', valeur: 1 },
     ],
-    ['un pas de trop', { op: 'verrouiller', tranche: 0, pas: 64, cible: 'filtre1.coupure', valeur: 1 }],
-    ['des pas qui débordent', { op: 'poser_pas', tranche: 1, rang: 63, pas: [pasDe({}), pasDe({})] }],
+    ['un pas de trop', { op: 'verrouiller', tranche: 0, pas: 128, cible: 'filtre1.coupure', valeur: 1 }],
+    ['des pas qui débordent', { op: 'poser_pas', tranche: 1, rang: 127, pas: [pasDe({}), pasDe({})] }],
     [
       'un effet inconnu',
       { op: 'poser_effet', tranche: 0, emplacement: 0, effet: { sorte: 'granulateur', reglages: {} } },

@@ -21,6 +21,7 @@ import {
   type Pas,
   type Projet,
 } from '../../../modele';
+import { PAS_A_L_ECRAN } from '../../etendue';
 
 export const CASES = NOMBRES.futs;
 
@@ -82,7 +83,7 @@ export function ranger(p: Projet, tranche: number, ou: Ou, cases: readonly Conte
   const operations = Array.from({ length: CASES }, (_, fut): Operation => {
     const pas = Array.from({ length: CASES * ecart }, () => PAS_VIDE);
     for (const [j, c] of cases.entries()) for (const x of c) if (x.fut === fut) pas[j * ecart + x.a] = x.pas;
-    return { op: 'poser_pas', tranche, rang: fut * NOMBRES.pas + debut, pas };
+    return { op: 'poser_pas', tranche, rang: fut * PAS_A_L_ECRAN + debut, pas };
   });
   return { op: 'ensemble', nom: 'tranches', operations };
 }
@@ -115,11 +116,12 @@ export function refaireLesTranches(p: Projet, tranche: number, b: Boucle): Opera
 }
 /** Ses frappes, d'un écart à l'autre : chaque groupe de huit cases garde son rang ; ce qui ne tient plus dans les 64 pas s'en va. */
 function reposer(p: Projet, tranche: number, avant: number, apres: number): readonly Operation[] {
-  const [groupes, places] = [NOMBRES.pas / (CASES * avant), NOMBRES.pas / (CASES * apres)];
-  const pas = Array.from({ length: CASES * NOMBRES.pas }, () => PAS_VIDE);
+  const [groupes, places] = [PAS_A_L_ECRAN / (CASES * avant), PAS_A_L_ECRAN / (CASES * apres)];
+  const pas = Array.from({ length: CASES * PAS_A_L_ECRAN }, () => PAS_VIDE);
   for (let g = 0; g < Math.min(groupes, places); g++)
     for (const [j, c] of lesCases(p, tranche, { debut: g * CASES * avant, ecart: avant as Ou['ecart'] }).entries())
-      for (const x of c) pas[x.fut * NOMBRES.pas + (g * CASES + j) * apres + Math.floor((x.a * apres) / avant)] = x.pas;
+      for (const x of c)
+        pas[x.fut * PAS_A_L_ECRAN + (g * CASES + j) * apres + Math.floor((x.a * apres) / avant)] = x.pas;
   // Une lettre dit où la boucle commence : la sienne suit son groupe.
   const lettre = (v: number): number => {
     const g = Math.floor((v * 2) / avant);
@@ -192,7 +194,7 @@ export function sortirDeLaBoucle(
   const siens = SORTES.map((s) => gardes[s]?.pas ?? []).find((l) => l.length > 0) ?? [];
   const actif = (x: Pas | undefined): boolean => valeurParmi(x?.reglages ?? {}, reglage('pas.actif')) !== 0;
   const operations: Operation[] = [o];
-  for (let debut = 0; debut < NOMBRES.pas; debut += PAS_PAR_VARIATION) {
+  for (let debut = 0; debut < PAS_A_L_ECRAN; debut += PAS_PAR_VARIATION) {
     const lui = Array.from({ length: PAS_PAR_VARIATION }, (_, i) => siens[debut + i] ?? PAS_VIDE);
     const prete = q.pistes[vers]?.pas.slice(debut, debut + PAS_PAR_VARIATION).some(actif) ?? false;
     if (!lui.some(actif) && prete) operations.push({ op: 'poser_pas', tranche: vers, rang: debut, pas: lui });

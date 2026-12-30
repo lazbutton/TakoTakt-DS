@@ -10,6 +10,7 @@ import { avec, versCela, type Motif } from '../../ecrans/pas/motifs';
 import * as gestes from '../../modes/zones/grille/lois/gestes';
 import { HUIT } from '../../modes/zones/grille/lois/grille';
 import type { GrilleDeCompo } from '../../modes/zones/grille/grille';
+import { PAS_A_L_ECRAN } from '../../etendue';
 
 /** Ce que les pads en montrent. « premiere » : la rangée que tient le bas des pads, 0 ou 7 sur deux octaves. */
 export function montrer(g: GrilleDeCompo, premiere: number): GrilleMontree {
@@ -53,10 +54,10 @@ export function rangeeDuHaut(g: GrilleDeCompo, rangee: number): number {
 export const rangDe = (g: GrilleDeCompo, { pas, rangee }: CaseVisee): number => g.rang(pas, rangeeDuHaut(g, rangee));
 /** La case de ce rang : à la batterie, son fût ; ailleurs, la rangée où se voit sa note. */
 export function caseDe(g: GrilleDeCompo, rang: number, notes: readonly NoteDeGrille[]): CaseVisee {
-  const pas = rang % NOMBRES.pas;
+  const pas = rang % PAS_A_L_ECRAN;
   const rangee =
     g.genre === 'batterie'
-      ? NOMBRES.futs - 1 - Math.floor(rang / NOMBRES.pas)
+      ? NOMBRES.futs - 1 - Math.floor(rang / PAS_A_L_ECRAN)
       : (notes.find((n) => n.pas === pas)?.rangee ?? 0);
   return { pas, rangee };
 }

@@ -5,7 +5,6 @@
   // coupée, un simple cadre si elle sonne sans que la scène la demande (écoutée seule).
   //
   // Les flèches vont de pad en pad, Entrée le bascule. Jouer complet s'en sert avec ses treize colonnes.
-  import { NOMBRES } from '../../../../../gen/registre';
   import { BATTERIE } from '../../../../../modele';
   import { enTeinte, Pad, Repere, Voyant } from '../../../../composants/grille';
   import { atelier } from '../../../../etat/atelier.svelte';
@@ -18,6 +17,7 @@
   import { basculerDansLaScene, estEntendue, nombreDeScenes, nomDeScene } from './gestes';
   import Scene from './Scene.svelte';
   import TeteScenes from './TeteScenes.svelte';
+  import { SCENES_A_L_ECRAN } from '../../../../etendue';
 
   interface Props {
     colonnes: readonly Colonne[];
@@ -36,7 +36,7 @@
   const entendues = $derived(colonnes.map(estEntendue));
   /** Le premier fût : la batterie, fût par fût, est entourée. */
   const premierFut = $derived(colonnes.findIndex((c) => c.fut !== null));
-  const rangees = Array.from({ length: NOMBRES.scenes }, (_, k) => k);
+  const rangees = Array.from({ length: SCENES_A_L_ECRAN }, (_, k) => k);
   const pas = $derived(largeur + ECART);
 
   /** Choisit la piste ; la tête de la batterie ouvre aussi ses scènes, fût par fût (S323). */

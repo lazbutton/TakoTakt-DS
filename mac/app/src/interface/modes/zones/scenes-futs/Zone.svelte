@@ -3,7 +3,6 @@
   // des pistes : une case dit si le fût joue dans la scène, la tête d'une colonne le coupe partout, et l'énergie de chaque
   // scène se règle à côté d'elle. « ‹ Tracks » revient aux pistes. Les scènes elles-mêmes sont celles de la matrice
   // (scenes/matrice/Scene.svelte) : les lancer, leur durée, leur menu.
-  import { NOMBRES } from '../../../../gen/registre';
   import { auMorceau, BATTERIE } from '../../../../modele';
   import { Bouton, Cap, Carte, enTeinte, Glissiere, Icone, Pad, Repere } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
@@ -20,10 +19,11 @@
   import { basculerDansLaScene, couper, estEntendue, nombreDeScenes, nomDeScene } from '../scenes/matrice/gestes';
   import Scene from '../scenes/matrice/Scene.svelte';
   import { ECART, ENTRE, MARGE, placer, TETE } from './place';
+  import { SCENES_A_L_ECRAN } from '../../../etendue';
 
   /** Les huit fûts de la batterie, comme colonnes de la matrice. */
   const LES_FUTS = COLONNES.filter((c) => c.fut !== null);
-  const RANGS = Array.from({ length: NOMBRES.scenes }, (_, k) => k);
+  const RANGS = Array.from({ length: SCENES_A_L_ECRAN }, (_, k) => k);
 
   // « Lire » lit les scènes à la suite, comme devant celles des pistes.
   $effect(() => atelier.menerLeMorceau());
@@ -100,7 +100,7 @@
     <span class="titre" style:top="{p.tetes}px" style:left="{p.energie[0]}px"><Cap>{FUTS_ENERGIE.nom}</Cap></span>
     <span class="titre large" style:top="{p.tetes}px" style:left="{p.scenes[0]}px" style:width="{p.scenes[1]}px">
       <Cap>{JOUER.scenes.titre}</Cap>
-      <span class="compte">{JOUER.scenes.compte(n, NOMBRES.scenes)}</span>
+      <span class="compte">{JOUER.scenes.compte(n, SCENES_A_L_ECRAN)}</span>
     </span>
 
     <div class="rangees" role="group" aria-label={T.grille} style:top="{p.rangees}px" bind:this={grille}>

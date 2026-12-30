@@ -3,7 +3,6 @@
   // « ensuite » et un cadre citron ; lancée à la main, son bouton devient une croix : la toucher encore l'annule. Sa
   // durée se choisit par quatre mesures. « ··· » (sur celle qui joue et celle qu'on survole, S214), ou un clic droit :
   // la nommer, la doubler, la déplacer, la retirer. Une place vide en ajoute une.
-  import { NOMBRES } from '../../../../../gen/registre';
   import { auMorceau } from '../../../../../modele';
   import { Icone, Menu } from '../../../../composants/grille';
   import { atelier } from '../../../../etat/atelier.svelte';
@@ -20,6 +19,7 @@
     nommerLaScene,
     retirerLaScene,
   } from './gestes';
+  import { SCENES_A_L_ECRAN } from '../../../../etendue';
 
   interface Props {
     rang: number;
@@ -46,7 +46,7 @@
     const n = nombreDeScenes();
     return [
       { texte: A.nommer, faire: () => (seNomme = true) },
-      ...(n < NOMBRES.scenes ? [{ texte: A.doubler, faire: () => doublerLaScene(rang) }] : []),
+      ...(n < SCENES_A_L_ECRAN ? [{ texte: A.doubler, faire: () => doublerLaScene(rang) }] : []),
       ...(rang > 0 ? [{ texte: A.avancer, faire: () => deplacerLaScene(rang, rang - 1) }] : []),
       ...(rang < n - 1 ? [{ texte: A.reculer, faire: () => deplacerLaScene(rang, rang + 1) }] : []),
       ...(n > 1 ? [{ texte: A.retirer, faire: () => retirerLaScene(rang) }] : []),

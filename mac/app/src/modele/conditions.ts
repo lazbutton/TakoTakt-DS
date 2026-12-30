@@ -69,8 +69,14 @@ const sert = (x: Pas): boolean =>
   Object.keys(x.verrous).length > 0;
 
 /** Les conditions des pas qui servent dans cette boucle, « Always » à part. */
-export const conditionsDe = (pas: readonly Pas[], quoi: Conditionne, variation: number, longueur: number): number[] =>
-  enTour(pas, variation)
+export const conditionsDe = (
+  pas: readonly Pas[],
+  quoi: Conditionne,
+  variation: number,
+  longueur: number,
+  tour?: number,
+): number[] =>
+  enTour(pas, variation, tour)
     .slice(0, longueur)
     .filter(sert)
     .map((x) => valeurParmi(x.reglages, reglage(quoi)))

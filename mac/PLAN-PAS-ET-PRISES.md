@@ -2,7 +2,7 @@
 
 L'app TakoTakt (iPhone et Mac) face à la Digitakt II, d'après la comparaison du 30 décembre 2026 (session « A FAIRTE ENSUITE »). Quatorze fiches en onze sessions, trois versions à installer, **150 € de Claude au plus**.
 
-**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien. **Session 3 faite** : la case WHEN, REC au pas ou libre, CLICK et COUNT IN, sur l'iPhone et le Mac ; rien n'est installé. **Session 4 faite** : garder le son d'un pas, le point de retour et SPREAD sur l'iPhone, les coupes d'un sample de fût sur le Mac ; rien n'est installé. **Session 5 faite** : un break coupé à ses coups (CHOP) et plusieurs samples sur le clavier (KEYS), pris sur l'iPhone, joués par les deux ; **installation 1 faite** le 30 décembre 2026 à 22 h 46, sur l'iPhone et le Mac. Aucune session ne part sans ton mot.
+**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien. **Session 3 faite** : la case WHEN, REC au pas ou libre, CLICK et COUNT IN, sur l'iPhone et le Mac ; rien n'est installé. **Session 4 faite** : garder le son d'un pas, le point de retour et SPREAD sur l'iPhone, les coupes d'un sample de fût sur le Mac ; rien n'est installé. **Session 5 faite** : un break coupé à ses coups (CHOP) et plusieurs samples sur le clavier (KEYS), pris sur l'iPhone, joués par les deux ; **installation 1 faite** le 30 décembre 2026 à 22 h 46, sur l'iPhone et le Mac. **Session 6 faite** : le moteur et le format 9 ont 128 pas, 16 scènes, un son et un tempo par scène ; aucun écran ne les montre encore, rien n'est installé. Aucune session ne part sans ton mot.
 
 ## Ce que tu as demandé
 
@@ -52,7 +52,7 @@ Les prix sont ceux de l'API, hors taxes, au cours du 30 décembre 2026 (1 € = 
 | 3 | S722, S723 | Sonnet 5.6, `high` | 10 € | 29 € | 6,7 € |
 | 4 | S724 | Sonnet 5.6, `high` | 8 € | 37 € | 3,3 € |
 | 5 | S725, S750 | Opus 5.6, `high` | 13 € | **50 €** · installation 1 | 9,5 € |
-| 6 | S730 | Opus 5.6, `xhigh` | 19 € | 69 € | |
+| 6 | S730 | Opus 5.6, `xhigh` | 19 € | 69 € | 17 € |
 | 7 | S731 | Opus 5.6, `high` | 8 € | 77 € | |
 | 8 | S732, S733 | Sonnet 5.6, `high` | 13 € | **90 €** · installation 2 | |
 | 9 | S751 | Opus 5.6, `xhigh` | 15 € | 105 € | |
@@ -193,6 +193,16 @@ L'étape 1 ne touche pas au format des morceaux. L'étape 2 le change une seule 
 - **Ouvrir** : `contrats/adresses.json`, `reglages/morceau.json`, `PROJET.md` (« Une version de plus ») ; `moteur/src/sequence/morceau.*`, `sequenceur.*` (`pas_ecrit`, `SILENCE`, les verrous) ; `app/src/modele/lire.ts`, `ecrire.ts`, `compiler.ts`, `variations.ts`, `operations.ts`. `NOMBRES.pas` se lit à 116 endroits de l'app : les relever d'abord.
 - **Essayer** : `sequence`, `contrats`, les essais de `modele/`, RealtimeSanitizer.
 - Fini quand : tous les morceaux des essais rendent les mêmes octets et gardent leur version ; un morceau de 16 scènes et 128 pas se joue, s'enregistre et se rouvre.
+
+**Ce que laisse la session 6** :
+- *Rien n'a bougé* : 25 morceaux des essais et deux `.sds` rendent les mêmes octets, gardent leur version et envoient les mêmes messages. `v9_seize.atelier` (seize scènes, 128 pas, un son et un tempo chacune) se joue par le vrai moteur, s'enregistre et se rouvre.
+- *Pour S731* : la version 9 n'est lue par aucune app installée ; un long sample en AAC peut y ajouter sa clé sans version 10. Il faut alors l'ajouter à `depasseLaHuitieme` (`modele/ecrire.ts`), sinon le morceau s'écrirait dans une version qui ne le lit pas. La limite de 16 Mo ne touche pas au format, mais une app d'avant refuse un fichier de plus de 8 Mo : un morceau qui les passe doit aussi être en version 9.
+- *Pour S732 et S733* : `interface/etendue.ts` tient les écrans à 64 pas, quatre lettres et huit scènes. Chaque endroit qui s'en sert est à revoir (`grep etendue`) ; les constantes ôtées une à une, le fichier s'en va. Une frappe s'adresse par `rangDeFrappe`, une boucle se lit avec `tourDe`.
+- *Pour l'écran SOUND d'une scène* : écrire par l'opération `retenir`. Tourner un bouton que la scène retient ne s'entend pas tant qu'on écrit au bras : c'est la valeur de la scène qu'il faut changer. Une case lancée seule ne prend que la lettre, pas le son.
+- *Un morceau de seize scènes devant les écrans d'aujourd'hui* : le Mac en montre huit, l'iPhone les seize, serrées ; rien ne casse. Nos écrans ne savent pas encore en faire un.
+- *Limites* : une boucle imprimée ne s'étire pas au tempo d'une scène, et l'impression ignore ce que la scène retient. Un effet remplacé quand un bras change de type perd ce que les scènes en retenaient. La DS garde 64 pas et huit scènes, et le dit (« THE FIRST 8 SCENES », « ONE SOUND FOR ALL SCENES »).
+- *Deux essais à reprendre* : `compo-tout-regler` attend −50 ms au décalage d'un pas, qui va à −125 depuis S723 ; `metronome_sort_avec_la_noire…` tombe environ une fois sur quatre : le son comparé est le même, c'est le relevé, lu d'un autre fil, qui varie. Sans doute là avant S730, pas vérifié.
+- *Pas vérifié* : l'écoute, et ce que coûtent seize scènes au processeur de l'iPhone.
 
 ### Session 7 · S731 · La place des samples (M)
 - Un sample court reste tel quel. **Au-delà de quatre secondes, il se range en AAC à 256 kbit/s**, comme un bras imprimé : le code est là, sur le Mac et l'iPhone, et une boucle y tient sans couture.

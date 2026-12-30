@@ -1,7 +1,7 @@
 // Ce que l'écran Batterie écrit dans le projet, sans rien de Svelte : choisir un modèle, passer un son de la DS
 // en couches, poser une frappe. Tout sort en opérations de modele/. Ce que pose un modèle est dans
 // modele/kit.ts, tiré de ce que fabrique le moteur (essais/unitaires/batterie-fut.test.ts).
-import { borner, FUTS, NOMBRES, reglage, type IdReglage } from '../../../gen/registre';
+import { borner, FUTS, reglage, type IdReglage } from '../../../gen/registre';
 import {
   BATTERIE,
   estDeLaDs,
@@ -15,6 +15,7 @@ import {
   type Projet,
   type Reglages,
 } from '../../../modele';
+import { PAS_A_L_ECRAN } from '../../etendue';
 
 /** Les trois couches d'un son refait : ce qui change le son de la DS pour de bon. */
 export const COUCHES = ['fut_corps', 'fut_claque', 'fut_bruit'] as const;
@@ -123,7 +124,7 @@ export function reglagesDuModele(f: number, modele: number, avant: Reglages): Re
 }
 
 /** La place d'une frappe dans la piste : fût × 64 + pas. */
-export const rangFrappe = (f: number, k: number): number => f * NOMBRES.pas + k;
+export const rangFrappe = (f: number, k: number): number => f * PAS_A_L_ECRAN + k;
 
 /** La frappe allumée ou éteinte ; sa vélocité, sa chance, ses verrous restent. */
 export function frappeAllumee(p: Pas, allumee: boolean): Pas {
@@ -148,5 +149,5 @@ const DIVISIONS = [4, 2, 4 / 3, 1, 0.5];
  * nombre entier de fois les parcourt toutes, un autre reste dans son premier tour. */
 export function colonneJouee(pasMorceau: number, division: number, longueur: number): number {
   const t = Math.floor(Math.max(pasMorceau, 0) / (DIVISIONS[division] ?? 1) + 1e-9);
-  return t % (NOMBRES.pas % longueur === 0 ? NOMBRES.pas : longueur);
+  return t % (PAS_A_L_ECRAN % longueur === 0 ? PAS_A_L_ECRAN : longueur);
 }

@@ -12,6 +12,7 @@
   import { ecartAvant, sousLaMain, xDe, yDe } from '../../grille/geometrie';
   import { bouclerLeFut } from '../../grille/gestes';
   import { poseListe } from '../../grille/pose.svelte';
+  import { PAS_A_L_ECRAN } from '../../../../etendue';
 
   /** De chaque côté de son trait, en points. */
   const COTE = 12;
@@ -76,7 +77,7 @@
     tabindex="0"
     aria-label={T.boucle(FUTS.nom(p.f), p.pas)}
     aria-valuemin="1"
-    aria-valuemax={NOMBRES.pas}
+    aria-valuemax={PAS_A_L_ECRAN}
     aria-valuenow={p.pas}
     aria-valuetext={T.pas(p.pas)}
     aria-orientation="horizontal"

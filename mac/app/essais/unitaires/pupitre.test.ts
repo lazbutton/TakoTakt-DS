@@ -2,7 +2,7 @@
 // d'impossible n'arrive à la toile, sur n'importe quel morceau. La fenêtre elle-même : essais/app/pupitre.test.ts.
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { adresseValide, MODULES, NOMBRES, reglage, REGLAGES, TRANCHES } from '../../src/gen/registre';
+import { adresseValide, MODULES, reglage, REGLAGES, TRANCHES } from '../../src/gen/registre';
 import { ECRANS, type Ecran, type Etat } from '../../src/interface/pupitre/ecrans/tous.js';
 import { CARTONS, EFFETS, PIEUVRE, VUES } from '../../src/interface/pupitre/ecrans/pages.js';
 import { Fine } from '../../src/interface/pupitre/ecrans/toile-hd.js';
@@ -51,6 +51,7 @@ import {
   type Adresse,
   type Operation,
   type Projet,
+  PAS_PAR_MOITIE,
 } from '../../src/modele';
 import { Hasard } from '../../src/modele/essais/hasard';
 import { morceauCompo } from './compo-morceau';
@@ -228,7 +229,7 @@ describe('le morceau que lisent les dessins', () => {
   it('donne les coups de la batterie : le dernier, le prochain', () => {
     const coup = (fut: number, k: number): Operation => ({
       op: 'regler',
-      adresse: { tranche: 4, rang: fut * NOMBRES.pas + k, id: 'frappe.actif' },
+      adresse: { tranche: 4, rang: fut * PAS_PAR_MOITIE + k, id: 'frappe.actif' },
       valeur: 1,
     });
     const p = faire(projetNeuf(''), { op: 'vider_motif', tranche: 4 }, coup(0, 0), coup(0, 8), coup(1, 4));
@@ -409,7 +410,7 @@ describe('chaque réglage a son dessin', () => {
     expect(etat.v.slice(0, 2)).toEqual([6, 67]);
     expect(etat['notes']).toEqual([{ p: 5, n: 67, l: 1, f: 100 / 127 }]);
     expect(
-      pageDUneFrappe(4, NOMBRES.pas * 2 + 3, 0)
+      pageDUneFrappe(4, PAS_PAR_MOITIE * 2 + 3, 0)
         .etat(p, direct())
         .v.slice(0, 2),
     ).toEqual([4, 2]);
@@ -432,7 +433,7 @@ describe('les vues et les annonces, sur n’importe quel morceau', () => {
     for (const { tranche, piste } of lesPistes(p)) {
       if (h.chance(0.3)) continue;
       const id = piste.futs.length > 0 ? 'frappe' : 'pas';
-      const l = Array.from({ length: NOMBRES.pas }, () =>
+      const l = Array.from({ length: PAS_PAR_MOITIE }, () =>
         h.chance(0.35)
           ? {
               ...PAS_VIDE,

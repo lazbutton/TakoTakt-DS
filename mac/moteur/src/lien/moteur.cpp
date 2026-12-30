@@ -199,6 +199,8 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         verrouiller(ve->tranche, numero_du_pas(*ve), ve->cible_rang, ve->cible_id, ve->valeur, ve->pose != 0);
     } else if (const auto* vf = std::get_if<msg::VerrouFrappe>(&m)) {
         verrouiller(vf->tranche, numero_du_pas(*vf), vf->cible_rang, vf->cible_id, vf->valeur, vf->pose != 0);
+    } else if (const auto* vs = std::get_if<msg::VerrouScene>(&m)) {
+        retenir(*vs);
     } else if (std::holds_alternative<msg::ProjetDebut>(m)) {
         chantier_.emplace();
         atelier_.projet_debut();
@@ -259,6 +261,8 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
     } else if (const auto* me = std::get_if<msg::Metronome>(&m)) {
         conducteur_.envoyer({.quoi = sequence::Commande::Quoi::metronome, .pas = me->decompte, .rang = me->clic, .valeur = std::isfinite(me->force) ? me->force : 0});
     } else if (const auto* sd = std::get_if<msg::SceneDeplacer>(&m)) {
+        if (sd->de >= reg::nb::scenes || sd->vers >= reg::nb::scenes) return;
+        (chantier_ ? chantier_->verrous : verrous_).deplacer_les_scenes([sd](int s) { return glisser(s, sd->de, sd->vers); });
         if (chantier_) {
             if (chantier_->morceau->deplacer_scene(sd->de, sd->vers)) regler(reg::tranche::morceau, {{0, reg::id::morceau_nb_scenes, static_cast<double>(sd->nombre)}});
             return;
@@ -280,11 +284,14 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         conducteur_.envoyer({.quoi = sequence::Commande::Quoi::variation, .tranche = va->tranche, .rang = va->variation});
         if (!est_ouverte_) dire_place();
     } else if (const auto* ca = std::get_if<msg::PisteCase>(&m)) {
-        if (!atelier_mene_ || !est_piste(ca->tranche) || (ca->quoi > sequence::Sequenceur::SILENCE && ca->quoi != 255)) {
+        // Le silence s'est écrit après A à D : E à H viennent après lui.
+        constexpr int SILENCE_DIT = 4;
+        if (!atelier_mene_ || !est_piste(ca->tranche) || (ca->quoi > sequence::VARIATIONS && ca->quoi != 255)) {
             serveur_.envoyer(msg::Ignore{1, ca->tranche, ca->quoi, code});
             return;
         }
-        conducteur_.envoyer({.quoi = sequence::Commande::Quoi::une_case, .tranche = ca->tranche, .rang = ca->quoi});
+        const auto quoi = static_cast<std::uint16_t>(ca->quoi == 255 || ca->quoi < SILENCE_DIT ? ca->quoi : (ca->quoi == SILENCE_DIT ? sequence::Sequenceur::SILENCE : ca->quoi - 1));
+        conducteur_.envoyer({.quoi = sequence::Commande::Quoi::une_case, .tranche = ca->tranche, .rang = quoi});
         if (!est_ouverte_) {
             // Partie tout de suite. La console note ce qui se coupe, comme pour une scène : l'export le suit.
             dire_place();
@@ -574,17 +581,41 @@ void Moteur::verrouiller(std::uint8_t tranche, std::optional<std::uint16_t> nume
         serveur_.envoyer(msg::Erreur{msg::erreur::adresse, std::string("ce réglage ne se verrouille pas : ") + r->id});
         return;
     }
+    ranger({tranche, *numero, cible_rang, cible_id}, valeur, pose);
+}
+
+void Moteur::retenir(const msg::VerrouScene& v) {
+    const reg::Reglage* r = reg::trouver(v.cible_id);
+    if (r == nullptr) {
+        serveur_.envoyer(msg::Ignore{0, v.tranche, v.cible_rang, v.cible_id});
+        return;
+    }
+    if (v.scene >= reg::nb::scenes || !est_piste(v.tranche) || !reg::adresse_valide(*r, v.tranche, v.cible_rang) || !r->se_verrouille ||
+        (v.tranche == reg::tranche::batterie && !sequence::Morceau::a_lui(*r, true))) {
+        serveur_.envoyer(msg::Erreur{msg::erreur::adresse, std::string("une scène ne retient pas ce réglage : ") + r->id});
+        return;
+    }
+    ranger({v.tranche, static_cast<std::uint16_t>(Verrous::SCENE + v.scene), v.cible_rang, v.cible_id}, v.valeur, v.pose != 0);
+}
+
+void Moteur::ranger(const Verrous::Adresse& ou, double valeur, bool pose) {
     // Au séquenceur, ou au morceau qui se construit.
-    auto donner = [this](bool poser, const Verrous::Adresse& ou, double v) {
-        const auto& [t, pas_, rang, id] = ou;
-        if (!chantier_) {
+    auto donner = [this](bool poser, const Verrous::Adresse& la, double v) {
+        const auto& [t, pas_, rang, id] = la;
+        if (pas_ >= Verrous::SCENE) {
+            const auto scene = static_cast<std::uint16_t>(pas_ - Verrous::SCENE);
+            if (!chantier_) {
+                conducteur_.envoyer({.quoi = poser ? sequence::Commande::Quoi::retenir : sequence::Commande::Quoi::oublier,
+                                     .tranche = t, .pas = scene, .rang = rang, .id = id, .valeur = v});
+            } else if (poser) chantier_->morceau->retenir(scene, t, rang, id, v);
+            else chantier_->morceau->oublier(scene, t, rang, id);
+        } else if (!chantier_) {
             conducteur_.envoyer({.quoi = poser ? sequence::Commande::Quoi::verrouiller : sequence::Commande::Quoi::deverrouiller,
                                  .tranche = t, .pas = pas_, .rang = rang, .id = id, .valeur = v});
         } else if (poser) chantier_->morceau->verrouiller(t, pas_, rang, id, v);
         else chantier_->morceau->deverrouiller(t, pas_, rang, id);
     };
     Verrous& verrous = chantier_ ? chantier_->verrous : verrous_;
-    const Verrous::Adresse ou{tranche, *numero, cible_rang, cible_id};
     if (pose) {
         if (verrous.poser(ou, valeur)) donner(true, ou, valeur);
         return;
@@ -637,7 +668,7 @@ void Moteur::finir_projet() {
     Chantier c = std::move(*chantier_);
     chantier_.reset();
     const bool sans_ds = c.sds.empty();
-    const double tempo = c.morceau->tempo;
+    const double tempo = c.morceau->tempo_de(0);
     sons_ = std::move(c.sons);
     fil_.charger_menee(sans_ds ? ds::ConsoleDS::projet_neuf() : std::move(c.sds), sons_, rang_ + 1);
     for (auto& r : c.reglages) fil_.faire(std::move(r));
@@ -666,6 +697,8 @@ void Moteur::finir_projet() {
     if (tours_dits_ != tours_de({})) tours_dits_ = {};
     rang_ = conducteur_.charger(std::move(c.morceau));
     atelier_.projet_fin();
+    // Le fil du son a pu prendre le morceau avant ses tranches : ce que retient sa scène leur est redit.
+    conducteur_.envoyer({.quoi = sequence::Commande::Quoi::redire});
     // Au début, à l'arrêt : c'est ce que le séquenceur dira aussi, au tour qui vient.
     place_ = place;
     a_entendre_.clear();
@@ -849,7 +882,9 @@ msg::Cases Moteur::cases_de(const sequence::Place& p) {
     msg::Cases m;
     for (const sequence::CaseDite& c : p.cases) {
         const bool une = c.attend != sequence::CaseDite::AUCUNE;
-        m.attendent.push_back(!une ? 255 : (c.attend == sequence::Sequenceur::DE_LA_SCENE ? sequence::Sequenceur::SILENCE + 1 : octet(c.attend)));
+        // Après A à D : le silence, ce que dit la scène, puis E à H (messages.json).
+        const int dite = c.attend == sequence::Sequenceur::SILENCE ? 4 : (c.attend == sequence::Sequenceur::DE_LA_SCENE ? 5 : (c.attend < 4 ? c.attend : c.attend + 2));
+        m.attendent.push_back(une ? octet(dite) : 255);
         m.mesures.push_back(static_cast<std::uint16_t>(std::clamp<std::int64_t>(c.mesure, 0, 65535)));
     }
     return m;
@@ -1444,7 +1479,7 @@ void Moteur::lancer_export(const msg::Exporter& e, bool deroule) {
         const sequence::Place& p = !est_ouverte_ ? conducteur_.place() : (a_entendre_.empty() ? place_ : a_entendre_.back().place);
         ProjetDit::Variations variations{};
         for (std::size_t i = 0; i < variations.size(); i++) variations[i] = octet(p.variations[i].joue);
-        projet = dit_.en_trames(jouent, variations);
+        projet = dit_.en_trames(jouent, variations, octet(p.scene));
     }
     if (atelier_mene_) plugins_.ajouter_a(projet, vers_l_app());
     if (e.quoi > 1 || e.format > 2) pourquoi = "une sorte d'export inconnue";

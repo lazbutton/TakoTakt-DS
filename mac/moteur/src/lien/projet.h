@@ -44,9 +44,11 @@ public:
     // (Sequenceur::jouent) ; les coupures du projet deviennent celles-là.
     // « variations » : de même, celle que joue chaque piste, dans l'ordre de LES_PISTES ; aucune scène n'en dit plus d'autre.
     using Variations = std::array<std::uint8_t, PISTES>;
-    std::vector<std::uint8_t> en_trames(std::optional<std::uint32_t> jouent = {}, const std::optional<Variations>& variations = {}) const;
+    // « scene » : de même, celle qu'on entend. La lecture part de la première : son tempo et ce qu'elle retient deviennent ceux-là.
+    std::vector<std::uint8_t> en_trames(std::optional<std::uint32_t> jouent = {}, const std::optional<Variations>& variations = {}, std::optional<std::uint8_t> scene = {}) const;
     const SonsDits& sons() const { return sons_; }
-    // Les places de cet emplacement (plugin.bouton1 à plugin.bouton8) que mène un fil, ou que verrouille un pas : un bit chacune.
+    // Les places de cet emplacement (plugin.bouton1 à plugin.bouton8) que mène un fil, que verrouille un pas ou que retient une
+    // scène : un bit chacune.
     std::uint8_t places_menees(std::uint8_t tranche, std::uint8_t emplacement) const;
 
 private:
@@ -67,7 +69,11 @@ private:
     std::map<std::pair<std::uint8_t, std::uint8_t>, msg::PisteImprimee> imprimees_;         // tranche, variation
     // Tranche, numéro du pas ou de la frappe (sequence::numero_de_la_frappe), puis le rang et l'identifiant du réglage.
     std::map<std::tuple<std::uint8_t, std::uint16_t, std::uint16_t, std::uint16_t>, double> verrous_;
+    std::map<std::tuple<std::uint8_t, std::uint8_t, std::uint16_t, std::uint16_t>, double> retenus_;     // scène, tranche, rang, id
 };
+
+// Où va ce rang quand « de » va à « vers » : ceux d'entre les deux glissent d'un cran.
+int glisser(int rang, int de, int vers);
 
 // Le numéro du pas d'un message « verrou », ou de la frappe d'un « verrou_frappe », dans sa tranche ; rien si elle n'en a
 // pas de ce rang.

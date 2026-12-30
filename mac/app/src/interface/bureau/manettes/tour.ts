@@ -3,22 +3,23 @@
 // pads (etat/manettes/grille-de-compo.ts) servent ainsi telles quelles.
 //
 // Dans une boucle, une seule tranche joue à chaque pas : celle qu'on pose fait taire les autres.
-import { NOMBRES, reglage } from '../../../gen/registre';
+import { reglage } from '../../../gen/registre';
 import {
+  rangDeFrappe,
   appliquer,
   enTour,
   estUneBoucle,
   PAS_VIDE,
   pasEcrit,
   valeurParmi,
-  VARIATIONS_PAR_PISTE,
   type Operation,
   type Pas,
   type Piste,
   type Projet,
 } from '../../../modele';
+import { LETTRES_A_L_ECRAN, PAS_A_L_ECRAN } from '../../etendue';
 
-const P = NOMBRES.pas;
+const P = PAS_A_L_ECRAN;
 
 function tournerLaPiste(piste: Piste, variation: number): Piste {
   if (variation === 0) return piste;
@@ -53,12 +54,12 @@ export function rendre(
   const avant = ecrit.pistes[tranche];
   const apres = appliquer(tourne, o).projet.pistes[tranche];
   if (avant === undefined || apres === undefined) return null;
-  const retour = tournerLaPiste(apres, (VARIATIONS_PAR_PISTE - variation) % VARIATIONS_PAR_PISTE);
+  const retour = tournerLaPiste(apres, (LETTRES_A_L_ECRAN - (variation % LETTRES_A_L_ECRAN)) % LETTRES_A_L_ECRAN);
   const pose = (rang: number, x: Pas): Operation => ({ op: 'poser_pas', tranche, rang, pas: [x] });
   const l = [
     ...retour.pas.flatMap((x, k) => (x === avant.pas[k] ? [] : [pose(k, x)])),
     ...(estUneBoucle(ecrit, tranche) ? uneSeule(avant, retour) : retour).futs.flatMap((f, i) =>
-      f.frappes.flatMap((x, k) => (x === avant.futs[i]?.frappes[k] ? [] : [pose(i * P + k, x)])),
+      f.frappes.flatMap((x, k) => (x === avant.futs[i]?.frappes[k] ? [] : [pose(rangDeFrappe(i, k), x)])),
     ),
   ];
   return l.length <= 1 ? (l[0] ?? null) : { op: 'ensemble', nom: 'pas', operations: l };

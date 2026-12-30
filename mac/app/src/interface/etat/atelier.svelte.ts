@@ -73,6 +73,7 @@ import { Plugins } from './plugins.svelte';
 import { Prises } from './prises.svelte';
 import { Regards } from './regards.svelte';
 import { futsQuiSEntendent, parLaScene, quiJouent, sEntendent } from './vues';
+import { dansLEcran } from '../etendue';
 
 /** Ce que montre la fenêtre sous la barre : une piste et ses onglets, ou une page à elle seule. */
 export type Page = 'piste' | 'mixage' | 'importer';
@@ -357,7 +358,8 @@ export class Atelier {
   /** Une opération sur le projet. « geste » : le numéro que donnent les composants, une annulation par numéro. Le
    * coupe-continu du général suit le côté des pistes (modele/continu.ts) ; un son qui arrive sans macros reçoit les
    * siennes, et une piste de la console passe à l'Atelier quand on tourne une macro (modele/macros.ts). */
-  faire(o: Operation, geste?: number): void {
+  faire(voulue: Operation, geste?: number): void {
+    const o = dansLEcran(voulue);
     this.finirEssai();
     this.prise?.avantDeFaire(o, geste);
     const avant = this.h.projet;
@@ -595,7 +597,7 @@ export class Atelier {
     this.magasin.envoyer({ type: 'piste_variation', tranche, variation: variation ?? VARIATION_DE_LA_SCENE });
   }
 
-  /** Lance une case de scène pour cette seule piste, sans qu'aucune scène parte : une lettre, de 0 à 3, et elle joue même
+  /** Lance une case de scène pour cette seule piste, sans qu'aucune scène parte : une lettre, de 0 à 7, et elle joue même
    * si sa scène la tait ; 'rien', et elle se tait ; null, et elle revient à ce que dit sa scène. Les règles de
    * lancerVariation, et la même attente : la dernière demande remplace l'autre, la même s'annule. La prochaine scène qui
    * part emporte tout. Rien ne s'en écrit au morceau. */

@@ -1,6 +1,7 @@
 // Écrire un fichier .atelier. Le même projet donne toujours les mêmes octets : les clés du format dans leur ordre,
 // les réglages par ordre alphabétique (connus ou non : une version plus neuve écrit donc pareil), rien de ce qui
 // est vide ou à sa valeur par défaut.
+import { reglage, type IdReglage } from '../gen/registre';
 import {
   aDesSonsDuLab,
   aDesSynthes,
@@ -8,8 +9,11 @@ import {
   estDeLOrigine,
   lesPlugins,
   lesSamples,
+  PAS_PAR_MOITIE,
   poidsDesImpressions,
   SORTES,
+  TRANCHES_DE_PISTE,
+  valeurParmi,
 } from './projet';
 import type {
   BoutonTenu,
@@ -30,11 +34,13 @@ import type {
   Projet,
   Reglages,
   SampleDePiste,
+  Scene,
   Son,
   SonDuFut,
 } from './projet';
 import {
   FORMAT,
+  VERSION_DES_HUIT_LETTRES,
   VERSION_DES_IMPRESSIONS,
   VERSION_DES_KITS,
   VERSION_DES_PLUGINS,
@@ -44,6 +50,7 @@ import {
   VERSION_SANS_KIT_DE_PLUS,
 } from './lire';
 import { aUnKit, lesPistes } from './pistes';
+import { variationDeScene } from './variations';
 
 type Paires = readonly (readonly [cle: string, valeur: Json | undefined])[];
 
@@ -79,6 +86,17 @@ const nomme = (n: Nomme): Json =>
       ['reglages', reglages(n.reglages)],
     ],
     n.autres,
+  );
+
+/** Une scène, et ce qu'elle retient de chaque piste ; les tranches dans leur ordre. */
+const scene = (s: Scene): Json =>
+  objet(
+    [
+      ['nom', s.nom],
+      ['reglages', reglages(s.reglages)],
+      ['sons', s.sons && objet(Object.entries(s.sons).map(([tranche, x]) => [tranche, reglages(x)] as const))],
+    ],
+    s.autres,
   );
 
 const boutonTenu = (b: BoutonTenu | null): Json =>
@@ -248,10 +266,36 @@ function piste(p: Piste, adresse: number, origine: Origine | null): Json {
   );
 }
 
+/** Ce morceau se sert-il de ce que la version 8 ne dit pas (S730) ? Un pas après le soixante-quatrième, une boucle plus longue,
+ * une lettre de E à H, une neuvième scène, un tempo ou un son à une scène. Ce qu'une piste garde d'un autre type compte aussi. */
+function depasseLaHuitieme(p: Projet): boolean {
+  const plein = (l: readonly Pas[]): boolean => l.slice(PAS_PAR_MOITIE).some((x) => !estVide(ecrirePas(x)));
+  const auDela = (v: Reglages, id: IdReglage, max: number): boolean => valeurParmi(v, reglage(id)) > max;
+  const motif = (x: Pick<Piste, 'motif' | 'pas' | 'futs' | 'imprime'>): boolean =>
+    auDela(x.motif, 'motif.longueur', PAS_PAR_MOITIE) ||
+    auDela(x.motif, 'motif.depart', 3) ||
+    plein(x.pas) ||
+    (x.imprime?.boucles.some((b) => b.variation > 3) ?? false) ||
+    x.futs.some((f) => plein(f.frappes) || auDela(f.reglages, 'fut_jeu.longueur', PAS_PAR_MOITIE));
+  const laissee = (g: GardeDeSorte): boolean =>
+    motif(g) || plein(g.verrous) || g.vides.some((v) => v > 3) || g.c3.some((k) => k >= PAS_PAR_MOITIE);
+  const lettres = TRANCHES_DE_PISTE.map(variationDeScene).filter((id) => id !== null);
+  return (
+    p.morceau.scenes.slice(8).some((s) => !estVide(scene(s))) ||
+    auDela(p.morceau.reglages, 'morceau.nb_scenes', 8) ||
+    p.morceau.scenes.some(
+      (s) =>
+        s.sons !== undefined || auDela(s.reglages, 'scene.tempo', 0) || lettres.some((id) => auDela(s.reglages, id, 4)),
+    ) ||
+    p.pistes.some((x) => motif(x) || SORTES.some((s) => x.gardes?.[s] !== undefined && laissee(x.gardes[s])))
+  );
+}
+
 /** La version qu'écrit ce projet : la plus ancienne qui sache le lire en entier. Un projet sans bras imprimé, synthé en plugin, son du Lab, sample, plugin ni kit de plus reste
  * donc en version 2, à l'octet près ce qu'il était, et s'ouvre encore dans l'app d'avant ; les autres, elle les refuse au
  * lieu de les perdre. */
 function versionDe(p: Projet): number {
+  if (depasseLaHuitieme(p)) return VERSION_DES_HUIT_LETTRES;
   if (poidsDesImpressions(p) > 0) return VERSION_DES_IMPRESSIONS;
   if (aDesSynthes(p)) return VERSION_DES_SYNTHES;
   if (aDesSonsDuLab(p)) return VERSION_DES_SONS_DU_LAB;
@@ -285,7 +329,7 @@ export function fichierDe(p: Projet): Json {
           [
             ['reglages', reglages(m.reglages)],
             ['accords', liste(m.accords, reglages)],
-            ['scenes', liste(m.scenes, nomme)],
+            ['scenes', liste(m.scenes, scene)],
           ],
           m.autres,
         ),

@@ -3,7 +3,7 @@
 //
 // Les noms sont ceux du registre (contrats/reglages/morceau.json et pas.json), et les valeurs dans
 // son unité. Tout est d'une taille fixe : le fil du son change un pas sans rien allouer. Un Morceau
-// est gros (~310 Ko) : il se construit hors du fil du son, et jamais sur la pile.
+// est gros (~420 Ko) : il se construit hors du fil du son, et jamais sur la pile.
 #pragma once
 
 #include <array>
@@ -50,17 +50,30 @@ constexpr int voie_du_fut(int tranche, int fut) noexcept [[clang::nonblocking]] 
 }
 static_assert(voie_du_fut(TRANCHES - 1, FUTS - 1) == VOIES - 1 && piste_de(VOIES - 1) == TRANCHES - 1 && voie_de(TRANCHES - 1) == VOIE_DE_KIT - 1);
 
+// Le rang d'une frappe dans son kit (la portée frappe du registre). Les soixante-quatre premiers pas des huit fûts d'abord, à
+// leurs places d'avant S730 ; puis les soixante-quatre d'après.
+inline constexpr int PAS_PAR_MOITIE = 64;
+constexpr int rang_de_la_frappe(int fut, int k) noexcept [[clang::nonblocking]] { return (k / PAS_PAR_MOITIE * FUTS + fut) * PAS_PAR_MOITIE + k % PAS_PAR_MOITIE; }
+constexpr int fut_du_rang(int rang) noexcept [[clang::nonblocking]] { return rang / PAS_PAR_MOITIE % FUTS; }
+constexpr int pas_du_rang(int rang) noexcept [[clang::nonblocking]] { return rang / (FUTS * PAS_PAR_MOITIE) * PAS_PAR_MOITIE + rang % PAS_PAR_MOITIE; }
+static_assert(rang_de_la_frappe(7, 63) == 511 && rang_de_la_frappe(0, 64) == 512 && fut_du_rang(FUTS * PAS - 1) == FUTS - 1 && pas_du_rang(FUTS * PAS - 1) == PAS - 1);
+
 // Le numéro d'un pas dans sa tranche, tel que le prennent les verrous : son rang. Une frappe d'un kit de plus vient après
 // les pas de l'instrument que sa piste peut être aussi.
 constexpr std::uint16_t numero_de_la_frappe(int tranche, int rang) noexcept [[clang::nonblocking]] {
     return static_cast<std::uint16_t>(tranche == BATTERIE ? rang : PAS + rang);
 }
 
-// Les soixante-quatre pas d'une piste font quatre variations de seize, A à D (S510). Celle que joue sa boucle est l'endroit
-// où elle commence à lire ; passé le dernier pas, elle reprend au premier.
+// Les cent vingt-huit pas d'une piste font huit variations de seize, A à H (S510, S730). Celle que joue sa boucle est l'endroit
+// où elle commence à lire. Une boucle de soixante-quatre pas au plus tourne dans la moitié où elle commence, A à D ou E à H :
+// de D elle passe à A, comme avant que E à H existent ; de H, à E. Plus longue, elle tourne dans les cent vingt-huit.
 inline constexpr int PAS_PAR_VARIATION = 16;
 inline constexpr int VARIATIONS = PAS / PAS_PAR_VARIATION;
-constexpr int pas_ecrit(int variation, int k) noexcept [[clang::nonblocking]] { return (variation * PAS_PAR_VARIATION + k) % PAS; }
+constexpr int pas_ecrit(int variation, int k, int tour) noexcept [[clang::nonblocking]] {
+    const int de = variation * PAS_PAR_VARIATION;
+    return de / tour * tour + (de % tour + k) % tour;
+}
+static_assert(PAS == 2 * PAS_PAR_MOITIE && pas_ecrit(3, 16, PAS_PAR_MOITIE) == 0 && pas_ecrit(7, 16, PAS_PAR_MOITIE) == 64 && pas_ecrit(3, 16, PAS) == 64);
 
 // Une cible se coupe ou s'écoute seule. Un ensemble de cibles est un masque, un bit par cible.
 inline constexpr std::uint16_t TOUTES = 0xFFFF;
@@ -110,7 +123,7 @@ struct Motif {
     bool suit = false;
     double energie = 0;             // d'un kit : de −50 à 50 (futs.h)
     std::uint8_t relance = 0;       // d'un kit : un fill tous les 0, 4, 8 ou 16 mesures, le rang du choix
-    std::uint8_t depart = 0;        // la variation qu'elle joue, de 0 à 3
+    std::uint8_t depart = 0;        // la variation qu'elle joue, de 0 à 7
 };
 
 struct Accord {
@@ -122,7 +135,17 @@ struct Scene {
     std::uint8_t cycle = 0;         // en mesures
     std::uint16_t jouent = 0;       // les cibles qu'elle fait jouer
     double energie = 0;             // ce qu'elle ajoute à celle de la batterie
-    std::array<std::uint8_t, TRANCHES> variations{};    // par tranche : 0, celle de la piste ; 1 à 4, A à D
+    std::array<std::uint8_t, TRANCHES> variations{};    // par tranche : 0, celle de la piste ; 1 à 8, A à H
+    double tempo = 0;               // 0 : celui du morceau
+    // Les réglages qu'elle retient (S730), par tranche : le premier, dans la réserve des verrous.
+    std::array<std::uint16_t, TRANCHES> sons = rien_de_retenu();
+
+private:
+    static constexpr std::array<std::uint16_t, TRANCHES> rien_de_retenu() noexcept {
+        std::array<std::uint16_t, TRANCHES> r{};
+        r.fill(AUCUN_VERROU);
+        return r;
+    }
 };
 
 class Morceau {
@@ -158,7 +181,19 @@ public:
         return sienne > 0 ? sienne : motifs[t].longueur;
     }
 
-    // La variation que joue cette piste dans cette scène, de 0 à 3, tant qu'aucune n'est lancée à la main.
+    // Les pas dans lesquels tourne une voie : la moitié où elle commence, ou tous si son motif ou sa boucle la dépasse.
+    int tour_de(int voie) const noexcept [[clang::nonblocking]] {
+        return motifs[static_cast<std::size_t>(piste_de(voie))].longueur > PAS_PAR_MOITIE || longueur_de(voie) > PAS_PAR_MOITIE ? PAS : PAS_PAR_MOITIE;
+    }
+
+    // Le tempo d'une scène : le sien, ou celui du morceau. Le registre laisse écrire de 0 à 240 ; sous 40, c'est 40.
+    static constexpr double TEMPO_MIN = 40;
+    double tempo_de(int scene) const noexcept [[clang::nonblocking]] {
+        const double sien = scenes[static_cast<std::size_t>(scene)].tempo;
+        return sien <= 0 ? tempo : (sien < TEMPO_MIN ? TEMPO_MIN : sien);
+    }
+
+    // La variation que joue cette piste dans cette scène, de 0 à 7, tant qu'aucune n'est lancée à la main.
     int variation_de(int tranche, int scene) const noexcept [[clang::nonblocking]] {
         const auto t = static_cast<std::size_t>(tranche);
         const int dite = scenes[static_cast<std::size_t>(scene)].variations[t];
@@ -199,6 +234,11 @@ public:
     bool deverrouiller(std::uint8_t tranche, std::uint16_t pas_, std::uint16_t rang,
                        std::uint16_t id) noexcept [[clang::nonblocking]];
 
+    // Une scène retient un réglage d'une piste, ou n'en dit plus rien. Les réglages qu'un pas de cette tranche peut verrouiller,
+    // dans la même réserve. Faux : comme verrouiller.
+    bool retenir(int scene, std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur) noexcept [[clang::nonblocking]];
+    bool oublier(int scene, std::uint8_t tranche, std::uint16_t rang, std::uint16_t id) noexcept [[clang::nonblocking]];
+
     const Verrou& verrou(std::uint16_t i) const noexcept [[clang::nonblocking]] { return verrous_[i]; }
 
     // Le déroulé : les scènes dans l'ordre, chacune le temps de son cycle. La mesure où commence celle-ci ; celle
@@ -214,10 +254,13 @@ public:
     // La voie et le pas de ce numéro ; faux s'il n'est celui d'aucun.
     static bool situer(std::uint8_t tranche, std::uint16_t pas_, int& voie, int& i) noexcept [[clang::nonblocking]];
 
-    // Les verrous de tout le morceau, en tout.
+    // Les verrous de tout le morceau, en tout : ceux des pas, et ce que retiennent les scènes.
     static constexpr std::size_t VERROUS = 8192;
 
 private:
+    bool ajouter(std::uint16_t& premier, std::uint16_t rang, std::uint16_t id, double valeur) noexcept [[clang::nonblocking]];
+    bool retirer(std::uint16_t& premier, std::uint16_t rang, std::uint16_t id) noexcept [[clang::nonblocking]];
+
     std::array<Verrou, VERROUS> verrous_;
     std::uint16_t libre_ = 0;       // le premier de ceux qui ne servent pas, chaînés
 };

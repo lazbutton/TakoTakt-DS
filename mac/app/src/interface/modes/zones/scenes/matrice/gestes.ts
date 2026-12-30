@@ -1,12 +1,12 @@
 // Ce que Jouer fait d'une colonne ou d'une scène, à la souris comme depuis un contrôleur : couper, isoler, faire jouer
 // dans une scène, ajouter une scène. Tout passe par atelier : un geste, une annulation. Lancer une scène, elle, n'est
 // pas au projet : atelier.lancerScene.
-import { NOMBRES } from '../../../../../gen/registre';
 import { auMorceau, NOMME_VIDE, valeurDe, type Adresse, type Nomme } from '../../../../../modele';
 import { atelier } from '../../../../etat/atelier.svelte';
 import { futsQuiSEntendent, futsSeuls, sEntendent } from '../../../../etat/vues';
 import { JOUER } from '../../../../textes/jouer';
 import { adresseDansLaScene, adresseDeColonne, estCoupee, sEntend, type Colonne } from './colonnes';
+import { SCENES_A_L_ECRAN } from '../../../../etendue';
 
 // --- S'entendre, écouter seule, couper -------------------------------------------------------------
 
@@ -65,11 +65,11 @@ export const nomDeScene = (rang: number): string => laScene(rang).nom || JOUER.s
 /** Une scène de plus à la fin : elle part de la dernière, on y change ce qu'on veut. */
 export function ajouterUneScene(): void {
   const n = nombreDeScenes();
-  if (n >= NOMBRES.scenes) return;
+  if (n >= SCENES_A_L_ECRAN) return;
   atelier.faire({ op: 'inserer_scene', rang: n, scene: { ...laScene(n - 1), nom: JOUER.scenes.scene(n + 1) } });
 }
 export function doublerLaScene(rang: number): void {
-  if (nombreDeScenes() < NOMBRES.scenes) atelier.faire({ op: 'inserer_scene', rang: rang + 1, scene: laScene(rang) });
+  if (nombreDeScenes() < SCENES_A_L_ECRAN) atelier.faire({ op: 'inserer_scene', rang: rang + 1, scene: laScene(rang) });
 }
 export const deplacerLaScene = (de: number, vers: number): void => atelier.faire({ op: 'deplacer_scene', de, vers });
 export function retirerLaScene(rang: number): void {

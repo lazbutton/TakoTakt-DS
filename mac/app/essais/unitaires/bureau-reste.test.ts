@@ -40,7 +40,7 @@ const MANQUE: readonly RegExp[] = [
   /^piste\.cote$/,
   /^morceau\.septiemes$/,
   /^motif\.(suit|transposition)$/,
-  /^scene\.(energie|fut\d)$/,
+  /^scene\.(energie|tempo|fut\d)$/,
   /^grondement\.(coupure|duree|creux)$/,
   /^lfo\d\.phase$/,
   /^fil\./,

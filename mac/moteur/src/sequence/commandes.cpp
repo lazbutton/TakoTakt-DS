@@ -57,6 +57,9 @@ void Commandes::appliquer(Sequenceur& s, std::uint64_t jusqu_a) noexcept [[clang
             case Commande::Quoi::tenir: s.tenir(c.rang); break;
             case Commande::Quoi::variation: s.lancer_variation(c.tranche, c.rang < VARIATIONS ? c.rang : Sequenceur::DE_LA_SCENE); break;
             case Commande::Quoi::une_case: s.lancer_case(c.tranche, c.rang <= Sequenceur::SILENCE ? c.rang : Sequenceur::DE_LA_SCENE); break;
+            case Commande::Quoi::retenir: s.retenir(c.pas, c.tranche, c.rang, c.id, c.valeur); break;
+            case Commande::Quoi::oublier: s.oublier(c.pas, c.tranche, c.rang, c.id); break;
+            case Commande::Quoi::redire: s.redire_le_son(); break;
             case Commande::Quoi::imprimer: s.imprimer(c.tranche, c.rang, c.valeur != 0); break;
             case Commande::Quoi::metronome: s.metronome(c.rang != 0, c.pas != 0, c.valeur); break;
             case Commande::Quoi::basculer: s.basculer_a_la_mesure(c.rang); break;

@@ -1,7 +1,6 @@
 // L'écran de la fenêtre à deux modes, pour les contrôleurs (S111) : sa grille, ses pas choisis, sa bande, sa feuille
 // « Nouvelle piste ».
 import { motifVide } from '../../../modele';
-import { NOMBRES } from '../../../gen/registre';
 import { bande } from '../../modes/zones/pistes/bande.svelte';
 import { creer, doubler, vider } from '../../modes/zones/pistes/gestes';
 import { mettre } from '../../modes/zones/scenes/gestes';
@@ -15,6 +14,7 @@ import { lieux } from '../lieux.svelte';
 import { modes } from '../modes.svelte';
 import type { EcranDesRoles } from './ecran';
 import { garder } from './garder';
+import { PAS_A_L_ECRAN } from '../../etendue';
 
 export const ecranDAvant: EcranDesRoles = {
   get mode() {
@@ -51,7 +51,7 @@ export const ecranDAvant: EcranDesRoles = {
     atelier.faire(o, geste);
   },
   verrouiller: (_, rang, faire, geste) => atelier.faire(faire(rang), geste),
-  etendue: () => NOMBRES.pas,
+  etendue: () => PAS_A_L_ECRAN,
   vide: (tranche) => motifVide(atelier.projet, tranche),
   vider: (tranche, geste) => vider(tranche, geste),
   doubler: (tranche, geste) => void doubler(tranche, geste),

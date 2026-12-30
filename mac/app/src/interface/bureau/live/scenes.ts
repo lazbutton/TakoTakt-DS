@@ -5,7 +5,6 @@
 //   un nom         un clic lance ; deux nomment
 //   une case       en jouant, un clic lance ce bras seul ; à l'arrêt, il écrit la lettre d'après. Le bouton droit écrit toujours
 //   BARS           tirer, la molette ; un clic : 4, 8, 16, 32
-import { NOMBRES } from '../../../gen/registre';
 import { auMorceau, nomDeLaPiste } from '../../../modele';
 import { ajouter, allonger, aRetenir, copier, ecrireLaCase, garder, mesures, oter, plein, sOte } from '../../bras/scenes/ecrire.svelte'; // prettier-ignore
 import { allumee, ditDe, enAttente, lancer, lancerUn, laScene, quiAttend } from '../../bras/scenes/jeu.svelte';
@@ -43,6 +42,7 @@ import {
 } from '../traits';
 import { avantLaScene, avantLeBras } from './attente.svelte';
 import { DEPART, suivante } from './loi';
+import { SCENES_A_L_ECRAN } from '../../etendue';
 
 /** BARS, à la souris : de 1 à 64 mesures, une à une. L'iPhone, lui, ne connaît que ses crans (« allonger »). */
 function reglerLesMesures(scene: number, n: number, geste: number): void {
@@ -55,7 +55,7 @@ export const CASES = 92;
 export const APRES = 40;
 export const TETE = 24;
 const [NOM, DIT] = [64, 1.7];
-export const SCENES = NOMBRES.scenes;
+export const SCENES = SCENES_A_L_ECRAN;
 /** La largeur d'une colonne. */
 export const colonne = (l: number): number => (l - CASES - APRES) / BRAS_MAX;
 

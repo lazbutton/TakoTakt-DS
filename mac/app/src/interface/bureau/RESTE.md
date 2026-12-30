@@ -22,6 +22,7 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 | **Le suiveur** : écouter autre chose que le kick, son attaque, sa tenue, sa relâche, son seuil                        | je le laisserais                                                                      |
 | **La molette, la pression, le hasard, la hauteur** comme sources d'un lien                                            | la molette et la pression, si un clavier branché sert ; le reste, je le laisserais    |
 | **L'énergie d'une scène**, et l'énergie à la main en LIVE                                                             | je le ferais : une ligne sous les scènes, quand il y a un kit                         |
+| **Le tempo et le son d'une scène** (S730 : le moteur et le morceau les ont)                                           | S733 le fait                                                                          |
 | **Tenir un fill en LIVE** (il est dans COMPO, HOLD FOR A FILL)                                                        | je le ferais avec elle                                                                |
 | **Une scène fût par fût** : le kick joue dans celle-ci, pas dans celle-là                                             | je le laisserais : une variation du kit le fait                                       |
 | **La frise du morceau** : ses scènes à leur longueur                                                                  | je la laisserais : la grille de LIVE la dit                                           |

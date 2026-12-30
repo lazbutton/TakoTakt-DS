@@ -18,7 +18,7 @@
 // LA FENÊTRE D'UN PLUGIN. Un bouton des huit qu'on y tourne s'écrit de même. Un autre vient d'abord dans les huit, où que
 // l'on soit dans l'app, et s'écrit à partir de là ; faute de place il ne s'écrit pas, le plugin le garde et la pieuvre le
 // dit. Ce que le plugin bouge de lui-même (un réglage tout fait) ne s'écrit jamais. Lui non plus ne dit pas qu'on lâche.
-import { NOMBRES, reglage } from '../../../gen/registre';
+import { reglage } from '../../../gen/registre';
 import type { MsgNoteJouee, MsgPluginTourne } from '../../../gen/protocole';
 import {
   ecrireCible,
@@ -61,6 +61,7 @@ import { ecran } from '../ecran.svelte';
 import { bureau } from '../etat.svelte';
 import { idee } from '../harmonie/idee.svelte';
 import { greffes } from '../sound/greffons/etat.svelte';
+import { PAS_A_L_ECRAN } from '../../etendue';
 
 const PAR_MESURE = 16;
 const AUCUNE = 255;
@@ -465,11 +466,11 @@ function vaut({ note: { tranche }, kit }: Jouee): boolean {
 function lesAutresTranches({ note: { tranche, rang, note } }: Jouee): readonly Operation[] {
   const p = atelier.projet;
   if (!estUneBoucle(p, tranche)) return [];
-  const pas = rang % NOMBRES.pas;
+  const pas = rang % PAS_A_L_ECRAN;
   return (p.pistes[tranche]?.futs ?? []).flatMap((f, fut): readonly Operation[] =>
     fut === note || valeurParmi(f.frappes[pas]?.reglages ?? {}, reglage('frappe.actif')) === 0
       ? []
-      : [{ op: 'regler', adresse: { tranche, rang: fut * NOMBRES.pas + pas, id: 'frappe.actif' }, valeur: 0 }],
+      : [{ op: 'regler', adresse: { tranche, rang: fut * PAS_A_L_ECRAN + pas, id: 'frappe.actif' }, valeur: 0 }],
   );
 }
 export const prise = new PriseDuBureau();

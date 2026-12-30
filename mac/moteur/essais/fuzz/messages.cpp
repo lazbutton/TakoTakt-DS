@@ -62,8 +62,8 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
         const std::uint8_t t = tranche_de(l, r);
         // Celui d'une frappe, pour un réglage de fût hors de la batterie, et une fois sur quatre pour ce que tous partagent.
         const bool frappe = t != PISTE_BATTERIE && (r.portee == reg::Portee::fut || (r.portee != reg::Portee::son && l.u8() % 4 == 0));
-        if (frappe) return msg::VerrouFrappe{t, l.rang16(512), rang_de(l, r), r.code, l.valeur(r.min, r.max), static_cast<std::uint8_t>(l.u8() % 4)};
-        return msg::Verrou{t, l.rang16(t == PISTE_BATTERIE ? 512 : 64), rang_de(l, r), r.code, l.valeur(r.min, r.max), static_cast<std::uint8_t>(l.u8() % 4)};
+        if (frappe) return msg::VerrouFrappe{t, l.rang16(1024), rang_de(l, r), r.code, l.valeur(r.min, r.max), static_cast<std::uint8_t>(l.u8() % 4)};
+        return msg::Verrou{t, l.rang16(t == PISTE_BATTERIE ? 1024 : 128), rang_de(l, r), r.code, l.valeur(r.min, r.max), static_cast<std::uint8_t>(l.u8() % 4)};
     }
     if (quoi < 135) {
         msg::Reglages m;
@@ -98,7 +98,7 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
         if (l.u8() % 2 == 0) return msg::PisteCase{piste_de(l), quelle};
         return msg::PisteVariation{piste_de(l), quelle};
     }
-    if (quoi < 207) return msg::SceneDeplacer{l.rang8(8), l.rang8(8), l.rang8(9)};
+    if (quoi < 207) return msg::SceneDeplacer{l.rang8(16), l.rang8(16), l.rang8(17)};
     if (quoi < 222) return msg::Note{piste_de(l), l.rang8(128), l.rang8(128)};
     if (quoi < 226) return msg::Frappe{l.rang8(8), l.rang8(128)};
     if (quoi < 227) return msg::FutRouler{piste_de(l), l.rang8(8), l.rang8(5), l.rang8(128)};

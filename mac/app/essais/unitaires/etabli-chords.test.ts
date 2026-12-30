@@ -165,6 +165,8 @@ describe('la longueur du motif', () => {
     for (const crans of [5, 9, -14]) m.tourner(crans, 77);
     expect(longueur()).toBe(16);
     expect(ecrireProjet(atelier.projet)).toBe(avant);
-    expect(reglage('motif.longueur').max).toBe(64);
+    // Jusqu'où cet écran la mène (S730 : le motif, lui, va à 128).
+    for (const crans of [99, 99]) m.tourner(crans, 78);
+    expect(longueur()).toBe(64);
   });
 });

@@ -1,7 +1,7 @@
 // TakoTakt sur iPhone, debout : les mots de STEPS (S520), ceux que partagent les pas et la grille. En anglais ; ce sont
 // les dessins qui les mettent en capitales.
 export const PAS = {
-  lettres: ['A', 'B', 'C', 'D'],
+  lettres: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
   idee: 'IDEA',
   propose: 'LIKE THIS ?',
   encore: 'AGAIN',

@@ -11,7 +11,7 @@ namespace atelier::impression {
 
 // Le raccord de sa couture, et celui du lecteur quand il saute : 5 ms.
 inline constexpr double FONDU_S = 0.005;
-inline constexpr int VARIATIONS = 4;
+inline constexpr int VARIATIONS = 8;
 // Deux minutes : seize accords de quatre mesures à 120 en font une et demie avec un motif qui n'y tombe pas juste.
 inline constexpr double SECONDES_MAX = 120;
 

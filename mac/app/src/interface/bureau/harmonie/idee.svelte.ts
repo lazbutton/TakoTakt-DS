@@ -3,12 +3,13 @@
 // Ce qu'elle propose est la loi de l'iPhone (../../bras/idee-loi.ts), et elle attend où la sienne attend (enAttente).
 import { untrack } from 'svelte';
 
-import { PAS_PAR_VARIATION, VARIATIONS_PAR_PISTE, type Operation } from '../../../modele';
+import { PAS_PAR_VARIATION, type Operation } from '../../../modele';
 import { proposer } from './proposer';
 import { attendue, jouee } from '../../bras/pas/jouee';
 import { enAttente } from '../../etabli/sections/compose/attente.svelte';
 import { atelier } from '../../etat/atelier.svelte';
 import { bureau } from '../etat.svelte';
+import { LETTRES_A_L_ECRAN } from '../../etendue';
 
 interface Notre {
   readonly operation: Operation;
@@ -33,7 +34,7 @@ class Idee {
     const tranche = atelier.piste;
     const la = this.tient ? this.notre : null;
     const depart = departDe(tranche);
-    const variation = la?.variation ?? (depart + Math.floor(pas / PAS_PAR_VARIATION)) % VARIATIONS_PAR_PISTE;
+    const variation = la?.variation ?? (depart + Math.floor(pas / PAS_PAR_VARIATION)) % LETTRES_A_L_ECRAN;
     const operation = proposer(atelier.projet, tranche, variation, la?.operation ?? null, () => ++graine);
     if (operation !== null) this.poser(tranche, { operation, depart, variation });
   }

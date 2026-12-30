@@ -1,6 +1,5 @@
 // Ce que SCENES écrit au morceau : ce que dit une case, ce qu'on garde de ce qui joue, une scène de plus ou de moins, sa
 // longueur. Une annulation chacun. La feuille « scene » (feuilles/scene/) montre celle qu'on écrit.
-import { NOMBRES } from '../../../gen/registre';
 import {
   auMorceau,
   NOMME_VIDE,
@@ -19,6 +18,7 @@ import { SCENES as T } from '../../textes/bras-scenes';
 import { bras } from '../etat.svelte';
 import { jouee } from '../pas/jouee';
 import { ditDe, enCours, laScene, type Dit } from './jeu.svelte';
+import { SCENES_A_L_ECRAN } from '../../etendue';
 
 /** Le nombre de mesures qu'un toucher donne, après chacun de ceux-ci ; après un autre : huit. */
 const CYCLES: Readonly<Record<number, number>> = { 4: 8, 8: 16, 16: 32, 32: 4 };
@@ -78,7 +78,7 @@ export function garder(scene: number): void {
   if (peutGarder()) ensemble('garder', [...aGarder(scene), ...lesLettres(scene)]);
 }
 
-export const plein = (): boolean => nombreDeScenes() >= NOMBRES.scenes;
+export const plein = (): boolean => nombreDeScenes() >= SCENES_A_L_ECRAN;
 const laSienne = (rang: number): Nomme => atelier.projet.morceau.scenes[rang] ?? NOMME_VIDE;
 
 /** Une scène de plus, au bout : celle où l'on est, telle qu'on l'entend. */

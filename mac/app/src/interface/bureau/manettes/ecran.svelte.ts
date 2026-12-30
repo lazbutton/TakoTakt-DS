@@ -4,7 +4,6 @@
 //
 // Les pads tiennent la phrase qu'on entend : le pas 1 est le premier de la variation qui joue (tour.ts).
 import type { Json, Operation } from '../../../modele';
-import { NOMBRES } from '../../../gen/registre';
 import { ecrireLaCase } from '../../bras/scenes/ecrire.svelte';
 import { ditDe, lancerUn } from '../../bras/scenes/jeu.svelte';
 import { nouveauGeste } from '../../composants/gestes';
@@ -36,6 +35,7 @@ import { prise } from '../rec/prise.svelte';
 import { neuf } from './neuf.svelte';
 import { suivre } from './suivre';
 import { rangEcrit, rendre, tourner } from './tour';
+import { PAS_A_L_ECRAN } from '../../etendue';
 
 const unEchelon = (v: Json): v is number | null =>
   v === null || (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 74);
@@ -106,7 +106,7 @@ class EcranDuBureau implements EcranDesRoles {
     else atelier.faire(o, geste);
   }
   etendue(tranche: number): number {
-    return this.vue(tranche)?.n ?? NOMBRES.pas;
+    return this.vue(tranche)?.n ?? PAS_A_L_ECRAN;
   }
   vide(tranche: number): boolean {
     const v = this.vue(tranche);
@@ -121,7 +121,7 @@ class EcranDuBureau implements EcranDesRoles {
   /** Deux fois plus de mesures : une vide redit la phrase, une écrite se joue. */
   doubler(tranche: number, geste: number): void {
     const v = voir(atelier.projet, tranche, ecriture.depart(tranche));
-    if (v === null || idee.tient || 2 * v.lus > NOMBRES.pas) return;
+    if (v === null || idee.tient || 2 * v.lus > PAS_A_L_ECRAN) return;
     const mesures = Math.max(2, Math.ceil(v.lus / 16) * 2);
     const { v: apres, motif } = faireMesures(v, Math.min(mesures, 4));
     const longueur = { op: 'regler', adresse: { tranche, rang: 0, id: 'motif.longueur' }, valeur: apres.lus } as const;
@@ -135,7 +135,7 @@ class EcranDuBureau implements EcranDesRoles {
     return this.pageVoulue % pages;
   }
   allerALaPage(page: number): void {
-    this.pageVoulue = Math.min(Math.max(Math.trunc(page), 0), NOMBRES.pas / PAGE - 1);
+    this.pageVoulue = Math.min(Math.max(Math.trunc(page), 0), PAS_A_L_ECRAN / PAGE - 1);
   }
   changerOctave(sens: 1 | -1): void {
     const g = this.grille(atelier.piste);

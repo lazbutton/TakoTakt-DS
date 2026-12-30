@@ -98,16 +98,29 @@ Sequenceur::Instant Sequenceur::instant(double place_, double ecart) const noexc
     return {place_, ecart, static_cast<std::int64_t>(std::ceil(temps(place_) + ecart - 1e-6))};
 }
 
+// Ce que dure une impulsion : l'horloge reçue l'emporte, puis la scène, puis le morceau.
+double Sequenceur::impulsion_voulue() const noexcept [[clang::nonblocking]] {
+    return dehors_ > 0 ? dehors_ : frequence_ * 60 / (m_->tempo_de(entendue_) * IMPULSIONS_NOIRE);
+}
+
 // La place ne saute pas : le nouveau tempo vaut à partir du bloc qui vient, et tout ce qui attend suit.
 void Sequenceur::changer_tempo() noexcept [[clang::nonblocking]] {
     if (m_ == nullptr) return;
-    const double neuf = dehors_ > 0 ? dehors_ : frequence_ * 60 / (m_->tempo * IMPULSIONS_NOIRE);
+    const double neuf = impulsion_voulue();
     if (neuf == par_impulsion_) return;
     const auto maintenant = static_cast<double>(debut_);
     ancre_place_ = place_a(maintenant);
     ancre_t_ = maintenant;
-    par_impulsion_ = neuf;
+    par_impulsion_ = par_avant_ = neuf;
     revoir_les_instants();
+}
+
+// Le son et le tempo sont désormais ceux de la scène en cours.
+void Sequenceur::prendre_la_scene() noexcept [[clang::nonblocking]] {
+    entendue_ = scene_;
+    accorde_ = false;
+    changer_tempo();
+    par_avant_ = par_impulsion_;
 }
 
 // Le tempo ou la fréquence a changé : ce qui attend garde sa place, pas son échantillon.
@@ -134,6 +147,7 @@ void Sequenceur::preparer(double frequence) noexcept [[clang::nonblocking]] {
     const double rapport = frequence / frequence_;
     frequence_ = frequence;
     par_impulsion_ *= rapport;
+    par_avant_ *= rapport;
     dehors_ *= rapport;
     for (int i = 0; i < nb_attente_; i++) {
         attente_[z(i)].quand.ecart *= rapport;
@@ -319,7 +333,7 @@ std::uint16_t Sequenceur::avec_la_case(std::uint16_t jouent, int tranche, Presen
 
 int Sequenceur::pas_lu(int voie, std::int64_t k) const noexcept [[clang::nonblocking]] {
     const int t = piste_de(voie);
-    return pas_ecrit(variation_a(t, static_cast<double>(k * DIVISIONS[m_->motifs[z(t)].division])), rang_du_pas(voie, k));
+    return pas_ecrit(variation_a(t, static_cast<double>(k * DIVISIONS[m_->motifs[z(t)].division])), rang_du_pas(voie, k), m_->tour_de(voie));
 }
 
 Pas Sequenceur::pas_de(int voie, std::int64_t k) const noexcept [[clang::nonblocking]] {
@@ -733,13 +747,124 @@ bool Sequenceur::finir_tenue(FileEvenements& f, int i) noexcept [[clang::nonbloc
 
 bool Sequenceur::finir_actif(FileEvenements& f, int i) noexcept [[clang::nonblocking]] {
     const Actif& x = actifs_[z(i)];
-    Evenement e;
-    e.sorte = Sorte::ReglageRendu;
-    e.tranche = static_cast<std::uint8_t>(piste_de(x.voie));
-    e.rang = x.rang;
-    e.id = x.id;
-    if (!dire(f, e)) return false;
+    // Le pas l'emportait sur sa scène : elle le reprend.
+    const std::uint64_t cle = cle_de(static_cast<std::uint8_t>(piste_de(x.voie)), x.rang, x.id);
+    const int pose = nb_poses_ > 0 ? ou_est(cle) : 0;
+    const bool a_la_scene = pose < nb_poses_ && poses_[z(pose)].cle == cle;
+    if (!dire_un_reglage(f, a_la_scene ? Sorte::Reglage : Sorte::ReglageRendu, cle, a_la_scene ? poses_[z(pose)].valeur : 0)) return false;
     retirer(actifs_, nb_actifs_, i);
+    return true;
+}
+
+// --- Le son d'une scène (S730) --------------------------------------------------------------------
+
+// La place de cette clé parmi les poses, ou celle qu'elle y prendrait.
+int Sequenceur::ou_est(std::uint64_t cle) const noexcept [[clang::nonblocking]] {
+    int bas = 0, haut = nb_poses_;
+    while (bas < haut) {
+        const int milieu = (bas + haut) / 2;
+        if (poses_[z(milieu)].cle < cle) bas = milieu + 1;
+        else haut = milieu;
+    }
+    return bas;
+}
+
+bool Sequenceur::un_pas_le_tient(std::uint64_t cle) const noexcept [[clang::nonblocking]] {
+    for (int i = 0; i < nb_actifs_; i++) {
+        const Actif& x = actifs_[z(i)];
+        if (cle_de(static_cast<std::uint8_t>(piste_de(x.voie)), x.rang, x.id) == cle) return true;
+    }
+    return false;
+}
+
+bool Sequenceur::dire_un_reglage(FileEvenements& f, Sorte sorte, std::uint64_t cle, double valeur) noexcept [[clang::nonblocking]] {
+    Evenement e;
+    e.sorte = sorte;
+    e.tranche = static_cast<std::uint8_t>(cle >> 32);
+    e.rang = static_cast<std::uint16_t>(cle >> 16);
+    e.id = static_cast<std::uint16_t>(cle);
+    e.valeur = valeur;
+    return dire(f, e);
+}
+
+// Dit la différence entre ce que les tranches ont entendu et ce que retient la scène : d'abord ce qu'elle ne retient plus (un
+// effet déplacé rend son ancienne place avant de prendre la neuve), puis ce qu'elle dit d'autre. Un réglage que tient un pas
+// ne bouge pas : il viendra d'ici quand le pas le lâchera. Faux : la file est pleine ; le bloc d'après reprend où elle en était.
+bool Sequenceur::accorder_le_son(FileEvenements& f) noexcept [[clang::nonblocking]] {
+    if (accorde_ || m_ == nullptr) return true;
+    const Scene& s = m_->scenes[z(entendue_)];
+    // Elle retient de quoi faire un instrument et un kit : ne valent que ceux de ce qu'est la piste.
+    const auto chacun = [&](auto faire) noexcept [[clang::nonblocking]] {
+        for (const std::uint8_t t : LES_PISTES)
+            for (std::uint16_t v = s.sons[t]; v != AUCUN_VERROU; v = m_->verrou(v).suivant) {
+                const Verrou& x = m_->verrou(v);
+                const reg::Reglage* r = reg::trouver(x.id);
+                if (r != nullptr && Morceau::a_lui(*r, m_->est_un_kit(t)) && !faire(cle_de(t, x.rang, x.id), x.valeur)) return;
+            }
+    };
+    for (int i = 0; i < nb_poses_; i++) poses_[z(i)].retenue = false;
+    chacun([&](std::uint64_t cle, double) noexcept [[clang::nonblocking]] {
+        if (const int i = ou_est(cle); i < nb_poses_ && poses_[z(i)].cle == cle) poses_[z(i)].retenue = true;
+        return true;
+    });
+    int reste = POSES_PAR_BLOC;
+    bool pleine = false;
+    int gardees = 0;
+    for (int i = 0; i < nb_poses_; i++) {
+        const Pose p = poses_[z(i)];
+        if (!p.retenue && !pleine && reste > 0) {
+            if (un_pas_le_tient(p.cle)) continue;
+            pleine = !dire_un_reglage(f, Sorte::ReglageRendu, p.cle, 0);
+            reste--;
+            if (!pleine) continue;
+        }
+        poses_[z(gardees++)] = p;
+    }
+    nb_poses_ = gardees;
+    if (pleine) return false;
+    chacun([&](std::uint64_t cle, double valeur) noexcept [[clang::nonblocking]] {
+        const int i = ou_est(cle);
+        const bool la = i < nb_poses_ && poses_[z(i)].cle == cle;
+        if (la && poses_[z(i)].dite && poses_[z(i)].valeur == valeur) return true;
+        if (reste == 0) return false;
+        if (!la && nb_poses_ == POSES_MAX) {
+            oublies_++;
+            return true;
+        }
+        if (!un_pas_le_tient(cle)) {
+            pleine = !dire_un_reglage(f, Sorte::Reglage, cle, valeur);
+            reste--;
+            if (pleine) return false;
+        }
+        if (!la) {
+            for (int j = nb_poses_++; j > i; j--) poses_[z(j)] = poses_[z(j - 1)];
+        }
+        poses_[z(i)] = {valeur, cle, true, true};
+        return true;
+    });
+    accorde_ = !pleine && reste > 0;
+    return !pleine;
+}
+
+void Sequenceur::redire_le_son() noexcept [[clang::nonblocking]] {
+    for (int i = 0; i < nb_poses_; i++) poses_[z(i)].dite = false;
+    accorde_ = false;
+}
+
+bool Sequenceur::retenir(int scene, std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, double valeur) noexcept [[clang::nonblocking]] {
+    if (m_ == nullptr || !m_->retenir(scene, tranche, rang, i, valeur)) return false;
+    // Redit même pareil : l'effet qui le portait vient peut-être d'être remplacé.
+    const std::uint64_t cle = cle_de(tranche, rang, i);
+    if (const int la = ou_est(cle); la < nb_poses_ && poses_[z(la)].cle == cle) poses_[z(la)].dite = false;
+    if (!lit_ && scene == scene_) prendre_la_scene();
+    accorde_ = accorde_ && scene != entendue_;
+    return true;
+}
+
+bool Sequenceur::oublier(int scene, std::uint8_t tranche, std::uint16_t rang, std::uint16_t i) noexcept [[clang::nonblocking]] {
+    if (m_ == nullptr || !m_->oublier(scene, tranche, rang, i)) return false;
+    if (!lit_ && scene == scene_) prendre_la_scene();
+    accorde_ = accorde_ && scene != entendue_;
     return true;
 }
 
@@ -780,12 +905,27 @@ bool Sequenceur::commencer_mesure(FileEvenements& f) noexcept [[clang::nonblocki
         avant_scene_debut_ = scene_debut_;
         scene_debut_ = mesure_;
         scene_attend_ = -1;
+        entendue_ = scene;
+        accorde_ = false;
+    }
+    // Un autre tempo : à la place exacte du premier temps, où que tombe le bloc.
+    const double neuf = scene >= 0 ? impulsion_voulue() : par_impulsion_;
+    const bool autre_tempo = neuf != par_impulsion_;
+    if (autre_tempo) {
+        const auto ici = static_cast<double>(mesure_ * IMPULSIONS_MESURE);
+        ancre_t_ = temps(ici);
+        ancre_place_ = ici;
+        par_avant_ = std::exchange(par_impulsion_, neuf);
     }
     mesure_++;
     ech_mesure_ = instant(static_cast<double>(mesure_ * IMPULSIONS_MESURE), 0).ech;
     // La mesure à venir devient celle qui joue, et une autre scène vient peut-être derrière elle.
     if (changes_ != 0) voir_les_kits();
-    return true;
+    if (autre_tempo) {
+        revoir_les_instants();
+        for (int i = 0; i < nb_vivantes_; i++) prevoir(vivantes_[z(i)]);
+    }
+    return accorder_le_son(f);
 }
 
 bool Sequenceur::faire_attente(FileEvenements& f, int i) noexcept [[clang::nonblocking]] {
@@ -1092,6 +1232,7 @@ void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::n
     fraction_ = impulsion_ = 0;
     bool bon = !taire_ || tout_taire(f);
     if (bon && dire_scene_) bon = dire_la_scene(f);
+    if (bon) bon = accorder_le_son(f);
     if (bon && nb_coups_ > 0) bon = frapper_a_l_arret(f);
     if (!lit_) {
         if (!bon) retenus_++;
@@ -1208,6 +1349,7 @@ std::uint32_t Sequenceur::compter(std::uint32_t n, FileEvenements& f) noexcept [
     fraction_ = impulsion_ = 0;
     bool bon = !taire_ || tout_taire(f);
     if (bon && dire_scene_) bon = dire_la_scene(f);
+    if (bon) bon = accorder_le_son(f);
     if (bon && nb_coups_ > 0) bon = frapper_a_l_arret(f);
     if (!bon) retenus_++;
     const auto reste = static_cast<std::int64_t>(std::llround(reste_a_compter_ * par_impulsion_));
@@ -1251,7 +1393,9 @@ Morceau* Sequenceur::charger(Morceau* m) noexcept [[clang::nonblocking]] {
     m_ = m;
     ancre_t_ = ancre_place_ = 0;
     debut_ = curseur_ = 0;
-    scene_ = 0;
+    scene_ = entendue_ = 0;
+    nb_poses_ = 0;                      // ce morceau-là vient avec ses tranches : elles n'ont rien entendu
+    accorde_ = false;
     scene_debut_ = 0;
     dire_scene_ = false;
     dernier_ = {};
@@ -1279,7 +1423,12 @@ bool Sequenceur::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t 
     std::uint16_t& coupures = deroule_ ? boucle_jouent_ : jouent_;
     if (i == id::frappe_actif || i == id::frappe_condition || i == id::piste_sorte) fills_a_voir_ = static_cast<std::uint16_t>(fills_a_voir_ | bit(tranche));
     switch (i) {
-        case id::morceau_tempo: changer_tempo(); break;
+        case id::morceau_tempo:
+        case id::scene_tempo:
+            // À l'arrêt, on entend désormais la scène choisie, à son tempo.
+            if (!lit_) prendre_la_scene();
+            else changer_tempo();
+            break;
         case id::tranche_muet: suivre(coupures, permis, cible_de_piste(tranche)); break;
         // (Ceux d'un autre kit ne suivent que leur réglage : aucune scène ne les change.)
         case id::fut_jeu_muet:
@@ -1291,7 +1440,10 @@ bool Sequenceur::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t 
             break;
         case id::piste_sorte:
             a_compter_ = static_cast<std::uint16_t>(a_compter_ | bit(tranche));
-            if (kits != m_->kits) changer_de_sorte(tranche);
+            if (kits != m_->kits) {
+                changer_de_sorte(tranche);
+                redire_le_son();
+            }
             break;
         // Ce qui change le poids d'une frappe, ou combien il y en a (futs.h).
         case id::frappe_actif:
@@ -1323,10 +1475,13 @@ bool Sequenceur::deplacer_scene(int de, int vers, int nombre) noexcept [[clang::
         const int la = s == de ? vers : (de < vers && s > de && s <= vers ? s - 1 : (vers < de && s >= vers && s < de ? s + 1 : s));
         return la < m_->nb_scenes ? la : -1;
     };
-    for (int* s : {&scene_, &boucle_scene_, &dernier_.scene})
+    for (int* s : {&scene_, &boucle_scene_, &dernier_.scene, &entendue_})
         if (const int la = place(*s); la >= 0) *s = la;
     if (scene_attend_ >= 0) scene_attend_ = place(scene_attend_);
     if (deroule_) jouent_ = jouent_de(scene_, cases_);
+    // La même scène, ou celle qui a pris la place d'une qui s'en va.
+    accorde_ = false;
+    changer_tempo();
     a_prevoir_ = true;
     return true;
 }
@@ -1357,7 +1512,10 @@ bool Sequenceur::deverrouiller(std::uint8_t tranche, std::uint16_t pas, std::uin
 void Sequenceur::lire(int mesure) noexcept [[clang::nonblocking]] {
     const bool compte = decompte_ && !lit_ && dehors_ <= 0;
     partir(mesure);
-    if (!compte || !lit_) return;
+    if (compte && lit_) compter_une_mesure();
+}
+
+void Sequenceur::compter_une_mesure() noexcept [[clang::nonblocking]] {
     // Le premier clic attend moins d'un tour, pour que le départ tombe au bord d'un tour, comme sans décompte : le même son.
     reste_a_compter_ = std::ceil(IMPULSIONS_MESURE * par_impulsion_ / TOUR - RIEN) * TOUR / par_impulsion_;
     clics_a_compter_ = TEMPS_COMPTES;
@@ -1377,6 +1535,8 @@ void Sequenceur::partir(int mesure) noexcept [[clang::nonblocking]] {
     scene_debut_ = mesure_;
     avant_mesure_ = -1;
     dire_scene_ = true;
+    redire_le_son();
+    prendre_la_scene();
     for (int v = 0; v < VOIES; v++) {
         prochain_[z(v)] = mesure_ * IMPULSIONS_MESURE / DIVISIONS[m_->motifs[z(piste_de(v))].division];
         decide_[z(v)] = ancre_place_ - 1;
@@ -1391,7 +1551,8 @@ void Sequenceur::partir(int mesure) noexcept [[clang::nonblocking]] {
 void Sequenceur::lire_deroule(int scene, int mesure) noexcept [[clang::nonblocking]] {
     if (m_ == nullptr || scene < 0 || scene >= m_->nb_scenes) return;
     const int dedans = std::clamp(mesure, 0, std::max<int>(m_->scenes[z(scene)].cycle, 1) - 1);
-    lire(m_->debut_de(scene) + dedans);     // si le déroulé jouait déjà, la boucle vient de retrouver son état
+    const bool compte = decompte_ && !lit_ && dehors_ <= 0;
+    partir(m_->debut_de(scene) + dedans);   // si le déroulé jouait déjà, la boucle vient de retrouver son état
     deroule_ = true;
     boucle_scene_ = scene_;
     boucle_jouent_ = jouent_;
@@ -1400,6 +1561,8 @@ void Sequenceur::lire_deroule(int scene, int mesure) noexcept [[clang::nonblocki
     scene_debut_ = mesure_ - dedans;
     cases_ = {};
     jouent_ = jouent_de(scene, cases_);
+    prendre_la_scene();
+    if (compte) compter_une_mesure();       // au tempo de la scène d'où l'on part
 }
 
 // Au milieu d'une mesure : elle est déjà commencée, ses coupures et sa scène valent. L'arpège en est là où il en
@@ -1513,6 +1676,7 @@ void Sequenceur::lancer_scene(int scene) noexcept [[clang::nonblocking]] {
         lancees_ = toutes(DE_LA_SCENE);
         scene_ = scene;
         dire_scene_ = true;
+        prendre_la_scene();
         return;
     }
     if (scene_attend_ == scene) {
@@ -1568,7 +1732,7 @@ Place Sequenceur::place() const noexcept [[clang::nonblocking]] {
     r.scene_suivante = scene_attend_;
     const auto mesure = static_cast<std::int64_t>(std::floor(ici / IMPULSIONS_MESURE + 1e-9)) - scene_debut_;
     r.mesure_scene = static_cast<int>(std::max<std::int64_t>(mesure, 0) % std::max<int>(m_->scenes[z(scene_)].cycle, 1));
-    r.tempo = dehors_ > 0 ? tempo_dehors_ : m_->tempo;
+    r.tempo = dehors_ > 0 ? tempo_dehors_ : m_->tempo_de(entendue_);
     r.deroule = deroule_ ? ou_en_est_le_deroule(ici) : dernier_;
     for (std::size_t i = 0; i < LES_PISTES.size(); i++) {
         const std::uint8_t t = LES_PISTES[i];

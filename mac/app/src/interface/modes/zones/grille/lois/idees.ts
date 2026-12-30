@@ -13,6 +13,7 @@ import { NOIRE, SENS } from '../../../../ecrans/pas/partition';
 import { FORCES } from '../../../../ecrans/morceau/force';
 import { noteDeLEchelon } from '../../../../ecrans/morceau/gamme';
 import { HUIT, type GrilleDePiste } from './grille';
+import { PAS_A_L_ECRAN } from '../../../../etendue';
 
 const MESURE = 16;
 /** Le rang de « 1/16 » dans motif.division : les idées s'écrivent en doubles croches. */
@@ -136,7 +137,7 @@ const SIGNES: Readonly<Record<string, Valeurs>> = {
 };
 
 function batterie(n: number, des: Des, longueur: number): (Valeurs | null)[] {
-  const pas = new Array<Valeurs | null>(NOMBRES.futs * NOMBRES.pas).fill(null);
+  const pas = new Array<Valeurs | null>(NOMBRES.futs * PAS_A_L_ECRAN).fill(null);
   const style = modele(STYLES, n);
   // Une mesure et sa réponse, qui alternent ; la dernière finit par une relance.
   const paire = [0, 1].map(() => new Map(Object.entries(style).map(([fut, l]) => [Number(fut), des.parmi(l ?? [''])])));
@@ -149,7 +150,7 @@ function batterie(n: number, des: Des, longueur: number): (Valeurs | null)[] {
         // Un charley ouvert remplace le fermé, comme sous le pied.
         if (fut === CHARLEY && '#o+'.includes(lignes.get(OUVERT)?.[i] ?? '-')) continue;
         const v = SIGNES[ligne[i] ?? '-'];
-        if (v !== undefined) pas[fut * NOMBRES.pas + m * MESURE + i] = v;
+        if (v !== undefined) pas[fut * PAS_A_L_ECRAN + m * MESURE + i] = v;
       }
     }
   }
@@ -199,7 +200,7 @@ const VOISINS: Readonly<Record<Degre, Liste<Degre>>> = {
 };
 
 function basse(n: number, des: Des, longueur: number): (Valeurs | null)[] {
-  const pas = new Array<Valeurs | null>(NOMBRES.pas).fill(null);
+  const pas = new Array<Valeurs | null>(PAS_A_L_ECRAN).fill(null);
   const phrase = modele(BASSES, n);
   const varier = (): NoteDeBasse[] =>
     phrase.map(([p, d, l, f]) => [p, des.chance(0.35) ? des.parmi(VOISINS[d]) : d, l, f]);
@@ -227,7 +228,7 @@ const PLAQUES: Liste<readonly (readonly [number, number, number])[]> = [
 ];
 
 function plaques(n: number, des: Des, longueur: number): (Valeurs | null)[] {
-  const pas = new Array<Valeurs | null>(NOMBRES.pas).fill(null);
+  const pas = new Array<Valeurs | null>(PAS_A_L_ECRAN).fill(null);
   const rythme = modele(PLAQUES, n);
   const reponse = des.chance(0.5) ? des.parmi(PLAQUES) : rythme;
   for (let m = 0; m * MESURE < longueur; m++) {
@@ -254,7 +255,7 @@ const MARCHES: Liste<{ joue: Ligne; sens: number; octaves: number }> = [
 const FORCE_DU_SIGNE: Readonly<Record<string, number>> = { '#': FORT, o: MOYEN, '+': DOUX };
 
 function arpege(n: number, des: Des, longueur: number): { pas: (Valeurs | null)[]; motif: Valeurs } {
-  const pas = new Array<Valeurs | null>(NOMBRES.pas).fill(null);
+  const pas = new Array<Valeurs | null>(PAS_A_L_ECRAN).fill(null);
   const m = modele(MARCHES, n);
   // Un silence ou un accent de plus, le même à chaque mesure : cela reste un motif.
   const trou = des.chance(0.5) ? 1 + des.entier(MESURE - 1) : -1;
@@ -291,7 +292,7 @@ interface Couleur {
 }
 
 function melodie(g: GrilleDePiste, n: number, des: Des, longueur: number): (Valeurs | null)[] {
-  const pas = new Array<Valeurs | null>(NOMBRES.pas).fill(null);
+  const pas = new Array<Valeurs | null>(PAS_A_L_ECRAN).fill(null);
   const { partition: q, gamme, bas } = g;
   const deLaGamme = new Set(gamme.demiTons.map((d) => (d + gamme.tonique) % 12));
   // Un motif plus court que la progression passe sous plusieurs accords : la note leur va à tous, autant que possible.
@@ -364,7 +365,7 @@ function tempsDesAccords(g: GrilleDePiste): number {
 function longueurDe(g: GrilleDePiste): number {
   const mesures = [16, 32, 64];
   const visee = Math.max(g.longueur, g.genre === 'melodie' ? tempsDesAccords(g) * 4 : 0);
-  return mesures.find((l) => l >= visee) ?? NOMBRES.pas;
+  return mesures.find((l) => l >= visee) ?? PAS_A_L_ECRAN;
 }
 
 /** L'idée de ce rang pour cette piste, à la place de son motif. Une opération, une annulation. */
@@ -397,7 +398,7 @@ export function idee(g: GrilleDePiste, n: number): Operation {
   // Au-delà du motif, rien ne joue : ce qui y dort y reste.
   const { actif } = g.ids;
   const pas = valeurs.map((v, i): Pas | null =>
-    i % NOMBRES.pas >= longueur ? null : v === null ? PAS_VIDE : { reglages: { [actif]: 1, ...v }, verrous: {} },
+    i % PAS_A_L_ECRAN >= longueur ? null : v === null ? PAS_VIDE : { reglages: { [actif]: 1, ...v }, verrous: {} },
   );
   const operations: Operation[] = [
     regler('motif.longueur', longueur),
@@ -407,9 +408,9 @@ export function idee(g: GrilleDePiste, n: number): Operation {
   ];
   // Une ligne neuve se lit d'un bout à l'autre du motif : un fût qui avait sa longueur à lui reprend la sienne.
   for (let rang = 0; g.genre === 'batterie' && rang < NOMBRES.futs; rang++)
-    if (!g.suitLeMotif(rang * NOMBRES.pas))
+    if (!g.suitLeMotif(rang * PAS_A_L_ECRAN))
       operations.push({ op: 'regler', adresse: { tranche: g.tranche, rang, id: 'fut_jeu.longueur' }, valeur: 0 });
-  for (let debut = 0; debut < pas.length; debut += NOMBRES.pas) {
+  for (let debut = 0; debut < pas.length; debut += PAS_A_L_ECRAN) {
     const suite = pas.slice(debut, debut + longueur).map((p) => p ?? PAS_VIDE);
     operations.push({ op: 'poser_pas', tranche: g.tranche, rang: debut, pas: suite });
   }
@@ -445,7 +446,7 @@ export function ideeDuFut(g: GrilleDePiste, fut: number, n: number): Operation |
     const v = Number.isInteger(place) ? SIGNES[ligne[(place + decale) % MESURE] ?? '-'] : undefined;
     return v === undefined ? PAS_VIDE : { reglages: { 'frappe.actif': 1, ...v }, verrous: {} };
   });
-  const rang = fut * NOMBRES.pas;
+  const rang = fut * PAS_A_L_ECRAN;
   const memes = pas.every((p, i) => JSON.stringify(p) === JSON.stringify(g.pas[rang + i] ?? PAS_VIDE));
   return memes ? null : { op: 'poser_pas', tranche: g.tranche, rang, pas };
 }

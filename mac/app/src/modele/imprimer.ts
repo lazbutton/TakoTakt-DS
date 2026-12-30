@@ -5,7 +5,7 @@
 // Un pas se compte depuis le début du morceau : ce que joue un instrument ne dépend que de sa variation et de sa place, aux
 // boucles de son motif et de la suite d'accords près. Une boucle dure donc le plus petit commun multiple des deux. Un kit,
 // lui, suit aussi sa scène (Energy, les fills) : il ne s'imprime pas.
-import { NOMBRES, reglage, reglageNomme, type IdReglage } from '../gen/registre';
+import { reglage, reglageNomme, type IdReglage } from '../gen/registre';
 import { CONDITIONS, conditionsDe, toursDe, type Conditionne } from './conditions';
 import { ecrireEffet, ecrirePas, ecrireSon, reglages } from './ecrire';
 import { aUnKit, reglageDeScene, trancheEcoutee } from './pistes';
@@ -29,8 +29,9 @@ import {
   type Pas,
   type Piste,
   type Projet,
+  PAS_PAR_MOITIE,
 } from './projet';
-import { variationJouee } from './variations';
+import { tourDe, variationJouee } from './variations';
 
 /** 24 par noire, et ce que dure un pas de chaque division (Sequenceur::DIVISIONS). */
 const NOIRE = 24;
@@ -75,14 +76,14 @@ function ecoutees(piste: Piste): readonly number[] {
 function tourDuMotif(piste: Piste, kit: boolean, variations: readonly number[], conditions: boolean): number {
   const pas = DIVISIONS[valeurParmi(piste.motif, reglage('motif.division'))] ?? NOIRE / 4;
   const longueur = valeurParmi(piste.motif, reglage('motif.longueur'));
-  const tours = (l: readonly Pas[], quoi: Conditionne, n: number): number =>
+  const tours = (l: readonly Pas[], quoi: Conditionne, n: number, fut?: number): number =>
     variations
-      .flatMap((v) => (conditions ? conditionsDe(l, quoi, v, n).map(toursDe) : []))
+      .flatMap((v) => (conditions ? conditionsDe(l, quoi, v, n, tourDe(piste, fut)).map(toursDe) : []))
       .reduce(plusPetitMultiple, 1);
   const futs = kit
-    ? piste.futs.map((f) => {
+    ? piste.futs.map((f, rang) => {
         const sienne = valeurParmi(f.reglages, reglage('fut_jeu.longueur')) || longueur;
-        return sienne * tours(f.frappes, 'frappe.condition', sienne);
+        return sienne * tours(f.frappes, 'frappe.condition', sienne, rang);
       })
     : [longueur * tours(piste.pas, 'pas.condition', longueur)];
   return pas * futs.reduce(plusPetitMultiple, 1);
@@ -235,17 +236,23 @@ function calculer(p: Projet, tranche: number, x: Piste): string {
     ecrireSon({ nom: '', origine: '', fils, macros: macros.map((m) => ({ ...m, nom: '' })), reglages: siens, dessins, ...(sample && { sample }) }), // prettier-ignore
     etages(piste).map(effet),
     reglages(piste.motif),
-    lesPasLus(piste).map(ecrirePas),
+    lesPasLus(piste.pas),
     ecoutees(piste).map((t) => {
       const autre = p.pistes[t];
       if (autre === undefined || t === tranche) return null;
-      return [reglages(autre.motif), autre.pas.map(ecrirePas), autre.futs.map((f) => [reglages(f.reglages), f.frappes.map(ecrirePas)]), ecrireSon({ ...autre.son, nom: '', origine: '' })]; // prettier-ignore
+      return [reglages(autre.motif), lesPasLus(autre.pas), autre.futs.map((f) => [reglages(f.reglages), lesPasLus(f.frappes)]), ecrireSon({ ...autre.son, nom: '', origine: '' })]; // prettier-ignore
     }),
   ];
   return hacher(JSON.stringify(dit));
 }
-/** (Tous ses pas : une variation qu'on ne joue pas encore se jouera peut-être.) */
-const lesPasLus = (piste: Piste): readonly Pas[] => piste.pas.slice(0, NOMBRES.pas);
+/** (Tous ses pas : une variation qu'on ne joue pas encore se jouera peut-être.) Ceux d'après le soixante-quatrième n'y sont que
+ * s'il y en a un d'écrit : les empreintes d'avant eux restent les mêmes. */
+function lesPasLus(pas: readonly Pas[]): Json[] {
+  const dits = pas.map(ecrirePas);
+  return dits.slice(PAS_PAR_MOITIE).some((x) => Object.keys(x as object).length > 0)
+    ? dits
+    : dits.slice(0, PAS_PAR_MOITIE);
+}
 
 const ecrits = new WeakMap<readonly Pas[], { readonly de: readonly unknown[]; readonly cle: string }>();
 /** L'empreinte de ce qu'il joue, sans son son ni son tempo : son motif, ses pas, le swing, et les accords s'il les suit. */
@@ -262,7 +269,7 @@ export function ecritDuBras(p: Projet, tranche: number): string {
       vaut('morceau.swing'),
       suit ? Array.from({ length: vaut('morceau.nb_accords') }, (_, k) => ACCORD.map((id) => vaut(id, k))) : null,
       reglages(x.motif),
-      trier(x.pas, tranche, false).map(ecrirePas),
+      lesPasLus(trier(x.pas, tranche, false)),
     ]),
   );
   ecrits.set(x.pas, { de, cle });

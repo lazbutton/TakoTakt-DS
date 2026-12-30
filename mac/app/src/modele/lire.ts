@@ -38,6 +38,7 @@ import {
   type Projet,
   type Reglages,
   type SampleDePiste,
+  type Scene,
   type Son,
   type SonDuFut,
   type BoucleImprimee,
@@ -45,10 +46,11 @@ import {
 import { VARIATIONS_PAR_PISTE } from './variations';
 
 export const FORMAT = 'takotakt-atelier';
-export const VERSION_PROJET = 8;
+export const VERSION_PROJET = 9;
 /** Ce qu'écrit un projet, selon ce qu'il porte (versionDe, ecrire.ts) : la 3 ne dit de plus que les kits d'une autre piste
  * que la batterie, la 4 que les plugins, la 5 que les samples des fûts, la 6 que les sons du Lab, la 7 que les synthés
- * en plugin, la 8 que les bras imprimés. */
+ * en plugin, la 8 que les bras imprimés, la 9 que les pas au-delà de soixante-quatre, les scènes au-delà de huit, et ce qu'une
+ * scène retient à elle : un tempo, des sons. */
 export const VERSION_SANS_KIT_DE_PLUS = 2;
 export const VERSION_DES_KITS = 3;
 export const VERSION_DES_PLUGINS = 4;
@@ -56,6 +58,7 @@ export const VERSION_DES_SAMPLES = 5;
 export const VERSION_DES_SONS_DU_LAB = 6;
 export const VERSION_DES_SYNTHES = 7;
 export const VERSION_DES_IMPRESSIONS = 8;
+export const VERSION_DES_HUIT_LETTRES = 9;
 /** Bien plus qu'un projet plein, qui tient dans un mégaoctet, états des plugins et samples à part (ETATS_MAX, projet.ts) ; au-delà, ce n'en est pas un. Plus haut, un fichier fait
  * exprès prendrait des gigaoctets à la page, et le projet ouvert partirait avec elle. */
 export const TAILLE_MAX = 8 * 1024 * 1024;
@@ -170,6 +173,23 @@ function lireNomme(v: Json, ou: string): Nomme {
     nom: texte(o.nom, `${ou}.nom`),
     reglages: lireReglages(o.reglages, `${ou}.reglages`),
     ...autres(o, ['nom', 'reglages']),
+  };
+}
+
+/** Une scène : un nom, des réglages, et ce qu'elle retient de chaque piste (S730). */
+function lireScene(v: Json, ou: string): Scene {
+  const o = objet(v, ou);
+  const sons = Object.entries(objet(o.sons, `${ou}.sons`)).flatMap(([tranche, x]) => {
+    const la = `${ou}.sons.${tranche}`;
+    if (!TRANCHES_DE_PISTE.some((t) => String(t) === tranche)) return refuser(la, 'no such channel');
+    const retenus = lireVerrous(x, la);
+    return retenus === VIDE ? [] : [[tranche, retenus] as const];
+  });
+  return {
+    nom: texte(o.nom, `${ou}.nom`),
+    reglages: lireReglages(o.reglages, `${ou}.reglages`),
+    ...(sons.length === 0 ? {} : { sons: Object.fromEntries(sons) }),
+    ...autres(o, ['nom', 'reglages', 'sons']),
   };
 }
 
@@ -588,7 +608,7 @@ export function lireContenu(o: Objet): Projet {
     morceau: {
       reglages: lireReglages(morceau.reglages, 'morceau.reglages'),
       accords: liste(morceau.accords, 'morceau.accords', NOMBRES.accords, VIDE, lireReglages),
-      scenes: liste(morceau.scenes, 'morceau.scenes', NOMBRES.scenes, NOMME_VIDE, lireNomme),
+      scenes: liste(morceau.scenes, 'morceau.scenes', NOMBRES.scenes, NOMME_VIDE as Scene, lireScene),
       ...autres(morceau, ['reglages', 'accords', 'scenes']),
     },
     ...lirePistes(o.pistes, origine?.sons ?? {}),
@@ -644,6 +664,10 @@ const versLa7: Migration = (f) => f;
 /** De 7 à 8 : de même. La 8 dit seulement qu'une piste peut porter son impression. */
 const versLa8: Migration = (f) => f;
 
+/** De 8 à 9 : de même. La 9 dit seulement qu'un motif peut avoir cent vingt-huit pas, un morceau seize scènes, et une scène un
+ * tempo et des sons à elle. Celles d'avant gardent leurs adresses. */
+const versLa9: Migration = (f) => f;
+
 /** Par version de départ. */
 export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
   [1, versLa2],
@@ -653,6 +677,7 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
   [5, versLa6],
   [6, versLa7],
   [7, versLa8],
+  [8, versLa9],
 ]);
 
 /** Amène un fichier à la version voulue, une version après l'autre. */

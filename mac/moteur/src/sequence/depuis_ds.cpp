@@ -10,7 +10,7 @@ namespace id = reg::id;
 // L'octave 3 de la DS est celle de C3 = 60, le 0 de l'Atelier.
 constexpr int OCTAVE_DS = 3;
 
-static_assert(BATTERIE == PISTE_BATTERIE && IMPULSIONS_NOIRE == PPQN && PAS == PAS_MAX);
+static_assert(BATTERIE == PISTE_BATTERIE && IMPULSIONS_NOIRE == PPQN && PAS_PAR_MOITIE == PAS_MAX);
 static_assert(static_cast<int>(Sens::monte) == ARP_HAUT && static_cast<int>(Sens::descend) == ARP_BAS &&
               static_cast<int>(Sens::aller_retour) == ARP_HAUT_BAS && static_cast<int>(Sens::hasard) == ARP_HASARD);
 
@@ -73,7 +73,7 @@ void dire_projet_ds(const projet_t& p,
         dire(BATTERIE, f, id::fut_jeu_muet, b.muets >> f & 1);
         for (std::uint16_t i = 0; i < b.longueur; i++) {
             const pas_t& s = b.pas[f][i];
-            const auto rang = static_cast<std::uint16_t>(f * PAS + i);
+            const auto rang = static_cast<std::uint16_t>(rang_de_la_frappe(f, i));
             dire(BATTERIE, rang, id::frappe_actif, s.on);
             dire(BATTERIE, rang, id::frappe_velocite, s.vel);
             dire(BATTERIE, rang, id::frappe_chance, s.prob);

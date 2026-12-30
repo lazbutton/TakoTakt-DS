@@ -7,6 +7,7 @@ import { borner, NOMBRES, reglage } from '../../../../../gen/registre';
 import { PAS_VIDE, type Pas } from '../../../../../modele';
 import { avec, type Motif } from '../../../../ecrans/pas/motifs';
 import type { GrilleDePiste } from './grille';
+import { PAS_A_L_ECRAN } from '../../../../etendue';
 
 const a = (avant: Motif, rang: number, f: (p: Pas) => Pas): Motif => {
   const p = avant[rang];
@@ -74,7 +75,7 @@ export function effacerMesure(g: GrilleDePiste, avant: Motif, m: number): Motif 
 export type Doublage = { quoi: 'motif'; longueur: number } | { quoi: 'mesure'; vers: number } | null;
 
 export function doublage(g: GrilleDePiste, m: number): Doublage {
-  if (2 * g.longueur <= NOMBRES.pas) return { quoi: 'motif', longueur: 2 * g.longueur };
+  if (2 * g.longueur <= PAS_A_L_ECRAN) return { quoi: 'motif', longueur: 2 * g.longueur };
   return (m + 2) * g.colonnes <= g.longueur ? { quoi: 'mesure', vers: m + 1 } : null;
 }
 
@@ -87,7 +88,7 @@ export function doubler(g: GrilleDePiste, avant: Motif, m: number): Motif {
       ? [g.longueur, g.longueur, 2 * g.longueur]
       : [g.colonnes, d.vers * g.colonnes, (d.vers + 1) * g.colonnes];
   return avant.map((p, i) => {
-    const pas = i % NOMBRES.pas;
+    const pas = i % PAS_A_L_ECRAN;
     // Un fût qui a sa longueur à lui ne double pas ; d'une mesure à l'autre, il ne reçoit que dans sa boucle.
     if (d.quoi === 'motif' ? !g.suitLeMotif(i) : !g.seJoue(i)) return p;
     return pas >= de && pas < a ? (avant[i - ecart] ?? p) : p;

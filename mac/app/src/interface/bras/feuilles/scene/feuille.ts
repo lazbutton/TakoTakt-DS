@@ -2,7 +2,7 @@
 // joue. Son nom, entre celles d'avant et d'après : le toucher ouvre le clavier. Puis sa place dans le morceau, sa longueur
 // (un toucher donne 4, 8, 16, 32 mesures, glisser la règle d'une en une), son énergie, et quand part une scène qu'on lance,
 // qui est au morceau entier. Dessous : KEEP y écrit ce qu'on entend, COPY la double, REMOVE l'ôte. Tout s'écrit au morceau et se défait.
-import { VARIATIONS_PAR_PISTE } from '../../../../modele';
+import {} from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { peutGarder } from '../../../modes/zones/scenes/gestes';
 import { nomsDesScenes } from '../../../pupitre/morceau';
@@ -25,12 +25,13 @@ import { dessinerUneCase, LARGEUR } from '../../sound/case';
 import { sound } from '../../sound/etat.svelte';
 import { enHaut } from '../../sound/haut';
 import { rangeeDActes } from '../type/types';
+import { LETTRES_A_L_ECRAN } from '../../../etendue';
 
 const [TETE, CASES, RANGEE, BAS] = [30, 38, 30, 30];
 /** Les colonnes du rail, juste au-dessus : la lettre d'un bras est sous son nom. */
 const [MARGE, L] = [4, 31];
 const NOMS = SONG.noms;
-const RANGS = VARIATIONS_PAR_PISTE + 1;
+const RANGS = LETTRES_A_L_ECRAN + 1;
 
 export const feuille: Page = {
   besoins: () => ({ page: TETE + CASES + RANGS * RANGEE + BAS, bande: 0, rail: true }),
@@ -103,7 +104,7 @@ function colonne(X: Contexte, y: number, r: number, k: number, i: number, t: num
   if (piste === undefined) return;
   const dite = ditDe(k, t);
   for (let v = 0; v < RANGS; v++) {
-    const lettre: Dit = v < VARIATIONS_PAR_PISTE ? (v as Dit) : 'rien';
+    const lettre: Dit = v < LETTRES_A_L_ECRAN ? (v as Dit) : 'rien';
     const m = y + (v + 0.5) * r;
     const la = lettre === dite;
     const n = la ? BLANC : lettre !== 'rien' && estEcrite(piste, lettre) ? CLAIR : FAIBLE;

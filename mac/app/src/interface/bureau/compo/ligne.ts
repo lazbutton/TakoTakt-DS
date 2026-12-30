@@ -34,6 +34,7 @@ import {
 import { coller, copier, couper, doubler, effacer, mesures, seColle, vider } from './actes';
 import { ecriture } from './etat.svelte';
 import { MESURES } from './loi';
+import { LETTRES_A_L_ECRAN } from '../../etendue';
 
 export const LIGNE = 30;
 const [LETTRE, CHIFFRE] = [26, 21] as const;
@@ -53,7 +54,7 @@ export function ligne(X: Contexte, l: number, h: number): void {
   const phrase = laPhrase(piste, depart);
   const attend = attendue(tranche);
   const lue = X.joue ? Math.floor(luA(atelier.projet, tranche, piste, X.pasEntier) / 16) : -1;
-  for (const [i, lettre] of PAS.lettres.entries()) {
+  for (const [i, lettre] of PAS.lettres.slice(0, LETTRES_A_L_ECRAN).entries()) {
     const x = 8 + i * LETTRE;
     const w = largeurMot(lettre);
     mot(E, x, m, lettre, { a: 'c', n: i === depart ? BLANC : estEcrite(piste, i) ? CLAIR : FAIBLE });

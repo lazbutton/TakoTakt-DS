@@ -6,7 +6,7 @@
 //
 // Tout ce qui est ici tourne dans le fil du son, appelé par lui seul, entre deux blocs : ni
 // allocation, ni verrou, ni appel système. Un autre fil lui parle par Commandes (commandes.h). Il
-// porte ses tables avec lui (~170 Ko) : pas sur la pile du fil du son.
+// porte ses tables avec lui (~300 Ko) : pas sur la pile du fil du son.
 //
 // Il ne parcourt que les voies qui vivent (Morceau::vit) : quinze sans kit de plus, comme avant S116.
 //
@@ -44,13 +44,13 @@ struct Deroule {
 
 // La variation que joue une piste, et celle qui l'attend (le message « variations »).
 struct VariationDite {
-    std::int8_t joue = 0;       // de 0 à 3
+    std::int8_t joue = 0;       // de 0 à 7
     std::int8_t attend = -1;    // −1 : aucune
     std::int64_t mesure = 0;    // la mesure du morceau où elle partira
     bool operator==(const VariationDite&) const = default;
 };
 
-// La case qui attend une piste (le message « cases ») : une lettre, de 0 à 3 ; Sequenceur::SILENCE ; DE_LA_SCENE.
+// La case qui attend une piste (le message « cases ») : une lettre, de 0 à 7 ; Sequenceur::SILENCE ; DE_LA_SCENE.
 struct CaseDite {
     static constexpr std::int8_t AUCUNE = -2;
     std::int8_t attend = AUCUNE;
@@ -109,6 +109,14 @@ public:
     bool deverrouiller(std::uint8_t tranche, std::uint16_t pas, std::uint16_t rang,
                        std::uint16_t id) noexcept [[clang::nonblocking]];
 
+    // Une scène retient un réglage d'une piste (S730), ou n'en dit plus rien. Tant qu'elle joue, il vaut ce qu'elle dit : le pas
+    // qui le verrouille l'emporte, puis le lui rend ; la scène partie, il reprend sa valeur. À l'arrêt aussi, celle qui est
+    // choisie. Une case lancée pour une seule piste n'en prend que la lettre.
+    bool retenir(int scene, std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur) noexcept [[clang::nonblocking]];
+    bool oublier(int scene, std::uint8_t tranche, std::uint16_t rang, std::uint16_t id) noexcept [[clang::nonblocking]];
+    // Redit au prochain bloc tout ce que retient la scène qui joue : les tranches sont neuves, elles ne l'ont pas entendu.
+    void redire_le_son() noexcept [[clang::nonblocking]];
+
     // Lit depuis le premier temps de cette mesure ; déjà en lecture, repart de là. À l'arrêt, le décompte passe d'abord, s'il
     // est demandé (metronome) ; de même pour lire_deroule.
     void lire(int mesure) noexcept [[clang::nonblocking]];
@@ -140,7 +148,7 @@ public:
     // tout de suite.
     void lancer_scene(int scene) noexcept [[clang::nonblocking]];
 
-    // La variation d'une seule piste, lancée à la main (S510) : de 0 à 3, ou DE_LA_SCENE pour la rendre à ce que dit sa
+    // La variation d'une seule piste, lancée à la main (S510) : de 0 à 7, ou DE_LA_SCENE pour la rendre à ce que dit sa
     // scène. Elle part comme une scène, selon morceau.depart, au premier temps d'une mesure ; dans le déroulé, au plus tard
     // à la fin de la scène qui joue. Celle qui attend, redemandée, s'annule ; une autre la remplace. Elle vaut jusqu'à la
     // prochaine scène qui part ; une scène demandée après elle l'annule, une variation demandée après une scène part avec
@@ -149,7 +157,7 @@ public:
     static constexpr int DE_LA_SCENE = -1;
     void lancer_variation(int tranche, int variation) noexcept [[clang::nonblocking]];
 
-    // Une case de scène pour une seule piste, sans qu'aucune scène parte : une lettre, de 0 à 3, et la piste joue, même si sa
+    // Une case de scène pour une seule piste, sans qu'aucune scène parte : une lettre, de 0 à 7, et la piste joue, même si sa
     // scène la tait ; SILENCE, et elle se tait ; DE_LA_SCENE, et elle revient à ce que dit sa scène, sa lettre et si elle joue.
     // Les règles d'une variation, et la même attente : une piste n'a qu'une demande, la dernière. Partie, elle est pour cette
     // piste ce qu'est une scène qui part, et prend la place de ce que dit la sienne, jusqu'à la prochaine : dans la boucle,
@@ -216,6 +224,10 @@ public:
 
     static constexpr int ATTENTE_MAX = 1024;
     static constexpr int ACTIFS_MAX = 1024;    // une frappe d'un kit peut en porter 580
+    // Ce que retient une scène : au plus, et ce qu'un bloc en dit. Une tranche entend 256 événements par tour : ses notes gardent
+    // de la place, et le reste d'une scène qui en retient plus arrive au bloc d'après.
+    static constexpr int POSES_MAX = 1024;
+    static constexpr int POSES_PAR_BLOC = 192;
 
     // Humain à 100 % : l'écart le plus grand du départ (en ms) et de la vélocité.
     static constexpr double HUMAIN_MS = 20;
@@ -236,7 +248,7 @@ private:
         std::int64_t pas = 0;           // le pas, compté depuis le début du morceau
         std::uint32_t ordre = 0;
         std::uint8_t voie = 0, note = 0;
-        std::uint8_t ecrit = 0;         // le pas écrit que lit ce pas-là, de 0 à 63
+        std::uint8_t ecrit = 0;         // le pas écrit que lit ce pas-là, de 0 à 127
         bool verrous = false;           // l'application des verrous du pas
         bool rend = false;              // ou seulement la fin de ceux d'avant : la scène fait taire ce pas
         std::uint16_t fill = AUCUN_VERROU;      // celui d'un fill (futs::du_fill), à la place de ceux du pas
@@ -262,8 +274,25 @@ private:
         bool finit = false;             // à « fin » ; sinon, au prochain pas de sa voie qui joue
     };
 
-    double temps(double place_) const noexcept [[clang::nonblocking]] { return ancre_t_ + (place_ - ancre_place_) * par_impulsion_; }
-    double place_a(double t) const noexcept [[clang::nonblocking]] { return ancre_place_ + (t - ancre_t_) / par_impulsion_; }
+    // Un réglage que retient la scène qui joue, tel que sa tranche l'a entendu. Rangés par clé.
+    struct Pose {
+        double valeur = 0;
+        std::uint64_t cle = 0;
+        bool dite = false, retenue = false;
+    };
+    static constexpr std::uint64_t cle_de(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id) noexcept [[clang::nonblocking]] {
+        return static_cast<std::uint64_t>(tranche) << 32 | static_cast<std::uint64_t>(rang) << 16 | id;
+    }
+
+    // Avant l'ancre, ce qui reste à faire de la scène d'avant garde le tempo de sa place.
+    double temps(double place_) const noexcept [[clang::nonblocking]] { return ancre_t_ + (place_ - ancre_place_) * (place_ < ancre_place_ ? par_avant_ : par_impulsion_); }
+    double place_a(double t) const noexcept [[clang::nonblocking]] { return ancre_place_ + (t - ancre_t_) / (t < ancre_t_ ? par_avant_ : par_impulsion_); }
+    double impulsion_voulue() const noexcept [[clang::nonblocking]];
+    void prendre_la_scene() noexcept [[clang::nonblocking]];
+    int ou_est(std::uint64_t cle) const noexcept [[clang::nonblocking]];
+    bool un_pas_le_tient(std::uint64_t cle) const noexcept [[clang::nonblocking]];
+    bool dire_un_reglage(FileEvenements& f, Sorte sorte, std::uint64_t cle, double valeur) noexcept [[clang::nonblocking]];
+    bool accorder_le_son(FileEvenements& f) noexcept [[clang::nonblocking]];
     Instant instant(double place_, double ecart) const noexcept [[clang::nonblocking]];
     void changer_tempo() noexcept [[clang::nonblocking]];
     void revoir_les_instants() noexcept [[clang::nonblocking]];
@@ -357,6 +386,7 @@ private:
 
     // Un départ, sans décompte.
     void partir(int mesure) noexcept [[clang::nonblocking]];
+    void compter_une_mesure() noexcept [[clang::nonblocking]];
     // Le métronome bat ; et le décompte, qui rend combien d'échantillons il a pris au bloc.
     bool cliquer(FileEvenements& f, bool premier) noexcept [[clang::nonblocking]];
     std::uint32_t compter(std::uint32_t n, FileEvenements& f) noexcept [[clang::nonblocking]];
@@ -384,6 +414,7 @@ private:
     double fraction_ = 0;               // de combien son instant exact le précède (Evenement::fraction)
     double impulsion_ = 0;              // et ce qui l'éloigne de son impulsion (Evenement::impulsion)
     double par_impulsion_ = 1000;       // en échantillons
+    double par_avant_ = 1000;           // et avant l'ancre
     double dehors_ = 0, tempo_dehors_ = 0;      // l'horloge reçue : sa période, son tempo (0 : on ne la suit pas)
     std::uint32_t departs_ = 0;
     double ancre_t_ = 0, ancre_place_ = 0;      // le dernier changement de tempo
@@ -394,6 +425,9 @@ private:
     std::uint16_t bascules_ = 0;        // les coupures qui attendent la mesure
     std::uint16_t seules_ = 0;
     int scene_ = 0;
+    // Celle dont on entend le son et le tempo : elle, sauf après la fin d'un déroulé, où la boucle a retrouvé la sienne. Ce qui
+    // sonne encore finit dans la scène qui l'a joué ; ce qu'on demande ensuite prend celle qui est choisie.
+    int entendue_ = 0;
     std::int64_t scene_debut_ = 0;      // en mesures
     std::int64_t avant_scene_debut_ = 0;        // celle d'avant : un pas retenu après le premier temps est encore à elle
     int scene_attend_ = -1;
@@ -441,6 +475,9 @@ private:
     int nb_tenues_ = 0;
     std::array<Actif, ACTIFS_MAX> actifs_{};
     int nb_actifs_ = 0;
+    std::array<Pose, POSES_MAX> poses_{};
+    int nb_poses_ = 0;
+    bool accorde_ = true;               // les tranches ont entendu tout ce que retient la scène
 
     // Le live : ce que Break et Roulement changent. Du roulement : la place du prochain coup, celle du dernier et du premier
     // (−1 : pas encore), et le départ de la lecture pour lequel elles valent.

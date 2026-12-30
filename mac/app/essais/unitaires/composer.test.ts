@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import donnees from '../../../maquettes/grille/donnees.json';
-import { NOMBRES, reglage, type IdReglage } from '../../src/gen/registre';
+import { reglage, type IdReglage } from '../../src/gen/registre';
 import { Partition } from '../../src/interface/ecrans/pas/partition';
 import { atelier } from '../../src/interface/etat/atelier.svelte';
 import { notesDe } from '../../src/interface/etat/accords';
@@ -31,6 +31,7 @@ import {
   valeurDe,
   valeurParmi,
   type Projet,
+  PAS_PAR_MOITIE,
 } from '../../src/modele';
 import { DEMO, DEMO_SDS } from './demo';
 import { morceau } from './morceau';
@@ -51,7 +52,7 @@ function vues(p: Projet, tranche: number, bas: number | null = null): number[] {
 function jouent(p: Projet, tranche: number): number[] {
   const g = new GrilleDePiste(p, tranche);
   const fin = Math.min(g.longueur, 4 * g.colonnes);
-  return g.pas.flatMap((x, i) => (g.actif(x) && i % NOMBRES.pas < fin ? [i] : []));
+  return g.pas.flatMap((x, i) => (g.actif(x) && i % PAS_PAR_MOITIE < fin ? [i] : []));
 }
 const uniques = (l: readonly number[]): number[] => [...new Set(l)].sort((a, b) => a - b);
 

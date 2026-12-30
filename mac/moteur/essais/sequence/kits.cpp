@@ -40,7 +40,7 @@ void frapper_au_hasard(seq::Morceau& m, const std::vector<int>& pistes, std::uin
         dire(f, id::fut_jeu_muet, s.une_sur(6) ? 1 : 0);
         for (int k = 0; k < 40; k++) {
             if (!s.une_sur(3)) continue;
-            const int r = f * seq::PAS + k;
+            const int r = seq::rang_de_la_frappe(f, k);
             dire(r, id::frappe_actif, 1);
             dire(r, id::frappe_velocite, s.entre(1, 127));
             dire(r, id::frappe_roulement, s.une_sur(4) ? s.entre(2, 4) : 1);

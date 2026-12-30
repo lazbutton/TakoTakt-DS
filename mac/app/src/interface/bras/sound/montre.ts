@@ -1,7 +1,7 @@
 // Un réglage tel que l'iPhone debout le montre : son mot, sa place sur sa course, ce qu'on lit, ce qu'écrit le doigt, et
 // le dessin du Pupitre qui le porte. Une photo du projet, sans écran : on la redemande quand le projet change. Ce qui
 // s'écrit est une opération du modèle, jamais un message au moteur.
-import { deNorme, ecrire, reglage, versNorme, type IdReglage, type Reglage } from '../../../gen/registre';
+import { ecrire, reglage, type IdReglage, type Reglage } from '../../../gen/registre';
 import { valeurDe, type Adresse, type Operation, type Projet } from '../../../modele';
 import { parChoix } from '../../etabli/brique';
 import type { Ecran } from '../../pupitre/ecrans/tous.js';
@@ -10,6 +10,7 @@ import { CHOIX_COURTS, NOMS_COURTS, SOUND } from '../../textes/bras-sound';
 import type { Contexte } from '../page';
 import type { Teinte } from '../toile';
 import type { Course } from './course';
+import { deNorme, versNorme } from '../../etendue';
 
 /** Un dessin, et ce qu'il porte du réglage. « page.molette » : celle des quatre qui s'allume ; −1 : il montre le sujet,
  * sans écrire la valeur. */

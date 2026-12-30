@@ -25,6 +25,7 @@ import {
   type JeuDuKit,
   type Operation,
   type Projet,
+  PAS_PAR_MOITIE,
 } from '../../src/modele';
 
 const VECTEURS = fileURLToPath(new URL('../../../contrats/vecteurs/futs/jeu.json', import.meta.url));
@@ -52,7 +53,7 @@ const SIGNES: Readonly<Record<string, number>> = { '#': 100, o: 72, '+': 45 };
 /** Des mesures écrites, « | » entre deux ; elles se répètent jusqu'à 64 pas. */
 const ligne = (l: string): Frappe[] => {
   const une = l.replaceAll('|', '');
-  return Array.from({ length: NOMBRES.pas }, (_, k) => SIGNES[une[k % une.length] ?? '-']).flatMap((v, k) =>
+  return Array.from({ length: PAS_PAR_MOITIE }, (_, k) => SIGNES[une[k % une.length] ?? '-']).flatMap((v, k) =>
     v === undefined ? [] : [[k, v, 1] as const],
   );
 };
@@ -78,7 +79,7 @@ function auHasard(graine: number): Frappe[][] {
     return ((t ^ (t >>> 14)) >>> 0) % n;
   };
   return VIDE.map((_, f) =>
-    Array.from({ length: NOMBRES.pas }, (_, k) => k).flatMap((k) =>
+    Array.from({ length: PAS_PAR_MOITIE }, (_, k) => k).flatMap((k) =>
       tirer(8) < 1 + (f % 4) ? [[k, 1 + tirer(127), 1 + tirer(4)] as const] : [],
     ),
   );
@@ -131,11 +132,11 @@ function projetDe(c: Omit<Cas, 'energies' | 'fills'>): Projet {
     reglerA('motif.depart', c.variation ?? 0),
     ...c.longueurs.map((n, f) => reglerA('fut_jeu.longueur', n, f)),
     ...c.futs.map((l, f): Operation => {
-      const pas = Array.from({ length: NOMBRES.pas }, (_, k) => {
+      const pas = Array.from({ length: PAS_PAR_MOITIE }, (_, k) => {
         const x = l.find(([ou]) => ou === k);
         return pasDe(x ? { 'frappe.actif': 1, 'frappe.velocite': x[1], 'frappe.roulement': x[2] } : {});
       });
-      return { op: 'poser_pas', tranche: BATTERIE, rang: f * NOMBRES.pas, pas };
+      return { op: 'poser_pas', tranche: BATTERIE, rang: f * PAS_PAR_MOITIE, pas };
     }),
   );
 }

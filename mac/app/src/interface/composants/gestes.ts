@@ -5,7 +5,8 @@
 //
 // La place sur la jauge (0 à 1) et le retour à la valeur viennent du registre fabriqué (versNorme,
 // deNorme) : rien n'est recalculé ici.
-import { borner, deNorme, versNorme, type Reglage } from '../../gen/registre';
+import { borner, type Reglage } from '../../gen/registre';
+import { deNorme, versNorme } from '../etendue';
 
 /**
  * Ce qu'un composant appelle quand on le règle. « geste » : un numéro, le même pour tous les

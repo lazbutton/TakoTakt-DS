@@ -1,17 +1,18 @@
 <script lang="ts">
   // Les scènes qui jouent ce fût, à la fin de la rangée de la couleur (seconde face). Comme à l'ancien écran Batterie
   // (ecrans/batterie/Jeu.svelte, recopié aux mesures de la nouvelle interface).
-  import { NOMBRES, type IdReglage } from '../../../../../../../gen/registre';
+  import { type IdReglage } from '../../../../../../../gen/registre';
   import { auMorceau } from '../../../../../../../modele';
   import { nomDuFut } from '../../../../../../ecrans/batterie/fut';
   import { atelier } from '../../../../../../etat/atelier.svelte';
   import { SCULPTER_FUT } from '../../../../../../textes/sculpter-fut';
+  import { SCENES_A_L_ECRAN } from '../../../../../../etendue';
 
   let { fut }: { fut: number } = $props();
 
   const T = SCULPTER_FUT.scenes;
   const scenes = $derived(
-    Array.from({ length: Math.min(atelier.valeur(auMorceau('morceau.nb_scenes')), NOMBRES.scenes) }, (_, s) => ({
+    Array.from({ length: Math.min(atelier.valeur(auMorceau('morceau.nb_scenes')), SCENES_A_L_ECRAN) }, (_, s) => ({
       s,
       adresse: auMorceau(`scene.fut${fut + 1}` as IdReglage, s),
     })),

@@ -39,8 +39,9 @@ import {
   type Groupe,
 } from '../../../../ecrans/pas/verrous';
 import type { Barre, CourtCommun, Depuis, Editeur, Montee, NoteVue } from './editeur';
+import { PAS_A_L_ECRAN, montres } from '../../../../etendue';
 
-const { futs: FUTS, pas: PAS } = NOMBRES;
+const [FUTS, PAS] = [NOMBRES.futs, PAS_A_L_ECRAN];
 /** Ce que montrent les deux rangées de verrous d'une batterie neuve, et ce qu'on y verrouille le plus. */
 const VOIES_DU_DEPART = ['fut_corps.declin', 'tranche.envoi_echo'] as const;
 const USUELS = ['fut_corps.accord', 'fut_corps.declin', 'fut_bruit.coupure', 'fut_couleur.pano', 'fut_couleur.echo'];
@@ -88,7 +89,7 @@ export class Frappes implements Editeur {
     return this.e.a.piste;
   }
   private readonly piste = $derived.by(() => this.e.a.projet.pistes[this.tranche]);
-  private readonly motif: Motif = $derived.by(() => (this.piste?.futs ?? []).flatMap((f) => f.frappes));
+  private readonly motif: Motif = $derived.by(() => (this.piste?.futs ?? []).flatMap((f) => montres(f.frappes)));
   /** Celle du motif ; chaque fût peut avoir la sienne. */
   readonly longueur = $derived.by(() => valeurParmi(this.piste?.motif ?? {}, reglage('motif.longueur')));
   private readonly longueurs = $derived.by(() => (this.piste === undefined ? [] : longueursDesFuts(this.piste)));

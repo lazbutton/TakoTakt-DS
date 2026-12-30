@@ -203,6 +203,7 @@ export function motDe(o: Operation, p: Projet): string {
     case 'retirer_accord':
     case 'deplacer_accord':
       return 'CHORD';
+    case 'retenir':
     case 'inserer_scene':
     case 'retirer_scene':
     case 'deplacer_scene':
@@ -466,6 +467,8 @@ export class Regie {
         return this.toucher(pageDUnAccord(o.rang, 0));
       case 'deplacer_accord':
         return this.toucher(pageDUnAccord(o.vers, 0));
+      case 'retenir':
+        return this.toucher(pageDeLOrdre(o.scene, 0));
       case 'inserer_scene':
       case 'retirer_scene':
         return this.toucher(pageDeLOrdre(o.rang, 0));

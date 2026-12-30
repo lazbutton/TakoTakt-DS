@@ -97,6 +97,7 @@
     "51301": "live_axe(u8,u8,f32)",
     "52100": "metronome(u8,u8,f32)",
     "52110": "tours(u16,u16,u8[],u8)",
+    "57200": "verrou_scene(u8,u8,u16,u16,f64,u8)",
     "64000": "plugin_tenir(u8,u8,PluginPlace[])",
     "64001": "plugin_boutons_lire(u8,u8)",
     "64002": "plugin_valeur_lire(u8,u8,u32,f64)",

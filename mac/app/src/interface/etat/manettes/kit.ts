@@ -22,6 +22,7 @@ import { FUTS_PANNEAU } from '../../textes/futs-panneau';
 import { atelier } from '../atelier.svelte';
 import { futs } from '../futs.svelte';
 import { NB_KITS, sonMontre } from './sons-des-futs';
+import { PAS_A_L_ECRAN } from '../../etendue';
 
 /** Ce que dure la lueur d'un fût frappé d'un pad (ms) : un fût se frappe, il ne se relâche pas. */
 export const ECLAIR = 120;
@@ -101,7 +102,7 @@ export const viderLeFut = (g: GrilleDeCompo, f: number, n: number): Operation | 
   versCela(
     g.tranche,
     g.pas,
-    g.pas.map((p, rang) => (Math.floor(rang / NOMBRES.pas) === f && rang % NOMBRES.pas < n ? PAS_VIDE : p)),
+    g.pas.map((p, rang) => (Math.floor(rang / PAS_A_L_ECRAN) === f && rang % PAS_A_L_ECRAN < n ? PAS_VIDE : p)),
   );
 
 /** Une des huit d'un fût, ou son verrou. Un son de la DS joué tel quel les ignore : la première qu'on tourne le passe en

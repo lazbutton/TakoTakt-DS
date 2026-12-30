@@ -53,7 +53,7 @@ La loi d'Energy et de Fill est écrite deux fois, ici et dans l'app (`app/src/mo
 
 ## Les variations (S510)
 
-Les soixante-quatre pas d'une piste, ou de chaque fût d'un kit, font quatre variations de seize pas, A à D. **Rien ne les sépare** : la variation qui joue dit seulement où la boucle commence à lire (`pas_ecrit`). La longueur reste celle du motif, et celle de chaque fût la sienne ; passé le dernier pas, la lecture reprend au premier (trente-deux pas depuis D : D, puis A).
+Les cent vingt-huit pas d'une piste, ou de chaque fût d'un kit, font huit variations de seize pas, A à H. **Rien ne les sépare** : la variation qui joue dit seulement où la boucle commence à lire (`pas_ecrit`). La longueur reste celle du motif, et celle de chaque fût la sienne ; une boucle de soixante-quatre pas au plus tourne dans la moitié où elle commence (trente-deux pas depuis D : D, puis A ; depuis H : H, puis E), une plus longue dans les cent vingt-huit (`tour_de`). Les frappes 64 à 127 d'un fût viennent après les 512 d'avant (`rang_de_la_frappe`).
 
 - **Laquelle joue**, du plus fort au plus faible : celle qu'une main a lancée (`lancer_variation`, le message `piste_variation`) ; ce que dit la scène (`scene.variation_*`) ; ce que dit la piste (`motif.depart`). Les deux derniers se lisent à mesure : changés en jouant, ils valent pour les pas pas encore décidés.
 - **Une variation lancée part comme une scène** : au premier temps d'une mesure, selon `morceau.depart` ; dans le déroulé, au plus tard à la fin de la scène qui joue. Redemandée, elle s'annule. `DE_LA_SCENE` rend la piste à sa scène.
@@ -99,6 +99,8 @@ Dans le même fichier : quarante morceaux au hasard, dans la boucle et dans le d
 ## Le déroulé
 
 `lire` joue la boucle : une scène tourne sur son cycle jusqu'à ce qu'on en lance une autre. `lire_deroule(scene, mesure)` joue le morceau (S62) : les scènes dans l'ordre, chacune le temps de `scene.cycle`, puis il s'arrête. Rien de ce qui suit n'arrive sans lui.
+
+**Ce qu'une scène retient** (S730) : `scene.tempo` change le tempo à la place exacte de son premier temps ; `retenir` (le message `verrou_scene`) lui donne des réglages de piste, dans la même réserve que les verrous des pas. Le séquenceur dit aux tranches la seule différence entre deux scènes ; un réglage que tient un pas ne bouge pas, et revient à la scène quand le pas le lâche. Le déroulé fini, le son et le tempo de sa dernière scène restent jusqu'à la prochaine demande. Une case lancée pour une seule piste ne prend que la lettre, pas le son. L'impression d'une piste ignore les deux. Essais : `scenes_neuves.cpp`, et `lien/scenes.cpp` par les messages.
 
 **Une scène qui change de place** (`deplacer_scene`, S82) emmène ses réglages, et la lecture avec elle : celle qui joue garde sa mesure, celle qui la suit est ce que dit le nouvel ordre. Retirée pendant qu'elle joue, elle laisse son rang à la suivante, qui y finit le cycle ; retirée pendant qu'elle attend, plus rien n'attend. Des réglages `scene.*` redits un à un feraient jouer, à ce rang, une autre scène.
 

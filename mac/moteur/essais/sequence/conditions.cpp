@@ -53,7 +53,7 @@ ESSAI(sequence_conditions_quarante_morceaux_comme_ecrits_a_la_main) {
             regler(*a.morceau, t, 0, id::motif_longueur, commune);
             regler(*main.morceau, t, 0, id::motif_longueur, 64);
             for (int f = 0; f < (kit ? FUTS : 1); f++) {
-                const int longueur = kit && s.une_sur(2) ? 8 << s.entre(0, 3) : commune, base = f * seq::PAS;
+                const int longueur = kit && s.une_sur(2) ? 8 << s.entre(0, 3) : commune, base = f * 64;
                 if (kit) regler(*a.morceau, t, f, id::fut_jeu_longueur, longueur);
                 for (int i = 0; i < longueur; i++) {
                     if (s.une_sur(3)) continue;
@@ -105,9 +105,9 @@ std::vector<int> pas_de_la_frappe(const Atelier& a, int rang) {
     return v;
 }
 void frappe(seq::Morceau& m, int fut, int pas, int condition, double ms = 0) {
-    regler(m, KIT, fut * seq::PAS + pas, id::frappe_actif, 1);
-    regler(m, KIT, fut * seq::PAS + pas, id::frappe_condition, condition);
-    regler(m, KIT, fut * seq::PAS + pas, id::frappe_decalage, ms);
+    regler(m, KIT, seq::rang_de_la_frappe(fut, pas), id::frappe_actif, 1);
+    regler(m, KIT, seq::rang_de_la_frappe(fut, pas), id::frappe_condition, condition);
+    regler(m, KIT, seq::rang_de_la_frappe(fut, pas), id::frappe_decalage, ms);
 }
 constexpr int DERNIER = 3, FILL = 4, HORS_FILL = 5;
 

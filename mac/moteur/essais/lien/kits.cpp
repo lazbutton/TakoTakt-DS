@@ -105,10 +105,10 @@ ESSAI(kits_tout_ce_que_dit_l_app_se_prend) {
     for (const msg::Erreur& e : erreurs) echec(__FILE__, __LINE__, e.texte);
     // Ce qui n'a pas de sens se dit : la frappe d'un pas qui n'existe pas, le réglage d'un instrument sous une frappe, celui
     // d'un fût sous un pas, un pas au-delà du dernier.
-    for (const msg::VerrouFrappe& v : {msg::VerrouFrappe{8, 512, 0, id::fut_corps_accord, 90, 1}, msg::VerrouFrappe{8, 0, 0, id::filtre1_coupure, 90, 1}, msg::VerrouFrappe{5, 0, 0, id::saturation_gain, 3, 1}})
+    for (const msg::VerrouFrappe& v : {msg::VerrouFrappe{8, 1024, 0, id::fut_corps_accord, 90, 1}, msg::VerrouFrappe{8, 0, 0, id::filtre1_coupure, 90, 1}, msg::VerrouFrappe{5, 0, 0, id::saturation_gain, 3, 1}})
         r.dire(v);
     r.dire(msg::Verrou{8, 0, 0, id::fut_corps_accord, 90, 1});
-    r.dire(msg::Verrou{8, 64, 0, id::filtre1_coupure, 900, 1});
+    r.dire(msg::Verrou{8, 128, 0, id::filtre1_coupure, 900, 1});
     VERIFIER(erreurs.size() == 5 && std::all_of(erreurs.begin(), erreurs.end(), [](const msg::Erreur& e) { return e.code == msg::erreur::adresse; }));
     // Un pad sur une piste qui n'est pas un kit : rien, pas même une erreur.
     r.dire(msg::Reglage{8, 0, id::piste_sorte, 0});

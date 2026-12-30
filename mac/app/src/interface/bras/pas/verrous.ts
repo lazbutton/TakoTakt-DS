@@ -4,7 +4,7 @@
 //   glisser le dessin      verrouille ce réglage dans ce pas ; un pas vide se pose du même geste
 //   le toucher             sur une autre molette : c'est elle qu'on tourne ; sur la sienne : le pas la rend, elle suit de
 //                          nouveau le son de la piste
-import { NOMBRES, reglage } from '../../../gen/registre';
+import { reglage } from '../../../gen/registre';
 import {
   appliquer,
   ecrireCible,
@@ -24,12 +24,13 @@ import { dessinDe, montrer, type Montre } from '../sound/montre';
 import { epure } from '../sound/epure';
 import type { Suite } from './doigt';
 import { mener, type Meneur } from './mener';
+import { PAS_A_L_ECRAN } from '../../etendue';
 
 /** Les verrous d'un pas : la cible, sa valeur. Pour un kit, « pas » est le rang d'une frappe : fût × 64 + pas. */
 export function verrousDe(p: Projet, tranche: number, pas: number): Readonly<Record<string, number>> {
   const piste = p.pistes[tranche];
   if (piste === undefined) return {};
-  const x = piste.futs.length > 0 ? piste.futs[Math.floor(pas / NOMBRES.pas)]?.frappes[pas % NOMBRES.pas] : piste.pas[pas]; // prettier-ignore
+  const x = piste.futs.length > 0 ? piste.futs[Math.floor(pas / PAS_A_L_ECRAN)]?.frappes[pas % PAS_A_L_ECRAN] : piste.pas[pas]; // prettier-ignore
   return (x?.verrous ?? {}) as Readonly<Record<string, number>>;
 }
 

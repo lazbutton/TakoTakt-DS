@@ -2,7 +2,7 @@
 // de la case WHEN et son dessin, qui le disent. Partagé avec le Mac (../../bureau/compo/).
 //
 // Sans lecture il n'y a pas de tour : rien ne s'éteint. Le fill est celui qu'on entend maintenant, pour tous les pas.
-import { NOMBRES, reglage, type IdReglage } from '../../../gen/registre';
+import { reglage, type IdReglage } from '../../../gen/registre';
 import { PAS_PAR_VARIATION, TRANCHES_DE_PISTE, valeurDe, type Adresse, type Projet } from '../../../modele';
 import { CONDITIONS, cycleDe, joueAuPassage, passageDans, type Boucle, type Passage } from '../../../modele/conditions';
 import { longueurDuFut } from '../../../modele/futs/longueur';
@@ -18,6 +18,7 @@ import type { Dessin } from '../sound/montre';
 import type { Teinte } from '../toile';
 import { BLANC, ETEINT, grain, trait } from '../traits';
 import { jouee } from './jouee';
+import { PAS_A_L_ECRAN } from '../../etendue';
 
 /** Une double croche, en impulsions ; la fin d'une scène qu'on ne connaît pas (message « tours »). */
 const [DOUBLE, SANS_FIN] = [6, 65535];
@@ -43,7 +44,7 @@ function boucleDe(tranche: number, pas: number, fut?: number): Boucle | null {
 function passageDe(tranche: number, ecrit: number, pas: number, fut?: number): Passage | null {
   const b = boucleDe(tranche, pas, fut);
   if (b === null) return null;
-  const rang = (ecrit - jouee(tranche) * PAS_PAR_VARIATION + NOMBRES.pas) % NOMBRES.pas;
+  const rang = (ecrit - jouee(tranche) * PAS_PAR_VARIATION + PAS_A_L_ECRAN) % PAS_A_L_ECRAN;
   return rang < b.longueur ? passageDans(b, rang) : null;
 }
 

@@ -9,9 +9,10 @@ import { PAS_VIDE, type Operation, type Pas } from '../../../../modele';
 import { avec, versCela, type Motif } from '../../../ecrans/pas/motifs';
 import { estOccupe } from '../../../ecrans/pas/partition';
 import type { GrilleDePiste } from './lois/grille';
+import { PAS_A_L_ECRAN } from '../../../etendue';
 
-const pasDe = (rang: number): number => rang % NOMBRES.pas;
-const futDe = (rang: number): number => Math.floor(rang / NOMBRES.pas);
+const pasDe = (rang: number): number => rang % PAS_A_L_ECRAN;
+const futDe = (rang: number): number => Math.floor(rang / PAS_A_L_ECRAN);
 /** La longueur de la boucle où est ce rang. */
 const ligneDe = (g: GrilleDePiste, rang: number): number => g.longueurDe(futDe(rang));
 
@@ -35,7 +36,7 @@ export function bornerLaMontee(g: GrilleDePiste, rangs: readonly number[], monte
 
 /** Où va ce pas, mené de « dk » pas et de « monte » rangées. */
 export const rangMene = (g: GrilleDePiste, rang: number, dk: number, monte: number): number =>
-  rang + dk - (g.genre === 'batterie' ? monte * NOMBRES.pas : 0);
+  rang + dk - (g.genre === 'batterie' ? monte * PAS_A_L_ECRAN : 0);
 
 /** Mène ces pas ensemble ; ils emportent tout ce qu'ils portent, et prennent la place de ceux qui y étaient. */
 export function menerCeux(g: GrilleDePiste, avant: Motif, rangs: readonly number[], dk: number, monte: number): Motif {
@@ -103,7 +104,7 @@ export function coller(
   if (copies.batterie !== (g.genre === 'batterie') || dedans.length === 0) return null;
   const apres = [...avant];
   const rangs = dedans.map((x) => {
-    const rang = x.fut * NOMBRES.pas + ou + x.ecart;
+    const rang = x.fut * PAS_A_L_ECRAN + ou + x.ecart;
     apres[rang] = pour(x.pas);
     return rang;
   });
@@ -151,7 +152,7 @@ export function bouclerLeFut(
   depuis: number = g.longueurDe(fut),
 ): Operation | null {
   if (g.genre !== 'batterie') return null;
-  const l = Math.min(Math.max(Math.round(longueur), 1), NOMBRES.pas);
+  const l = Math.min(Math.max(Math.round(longueur), 1), PAS_A_L_ECRAN);
   const apres = avant.map((p, i) => {
     const pas = pasDe(i);
     return futDe(i) === fut && pas >= depuis && pas < l ? (avant[i - pas + (pas % depuis)] ?? p) : p;

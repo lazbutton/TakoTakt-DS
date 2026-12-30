@@ -10,7 +10,7 @@
     {"id": "accord.qualite", "valeur": 4, "texte": "m7", "unite": "", "norme": 0.2, "retour": 4.0},
     {"id": "scene.cycle", "valeur": 8, "texte": "8", "unite": "bars", "norme": 0.1111111111111111, "retour": 8.0},
     {"id": "motif.sens", "valeur": 0, "texte": "Up", "unite": "", "norme": 0.0, "retour": 0.0},
-    {"id": "motif.longueur", "valeur": 16, "texte": "16", "unite": "steps", "norme": 0.23809523809523808, "retour": 16.0},
+    {"id": "motif.longueur", "valeur": 16, "texte": "16", "unite": "steps", "norme": 0.11811023622047244, "retour": 16.0},
     {"id": "motif.division", "valeur": 3, "texte": "1/16", "unite": "", "norme": 0.75, "retour": 3.0},
     {"id": "motif.transposition", "valeur": -12, "texte": "−12", "unite": "st", "norme": 0.25, "retour": -12.0},
     {"id": "pas.note", "valeur": 90, "texte": "F#5", "unite": "", "norme": 0.7086614173228346, "retour": 90.0},

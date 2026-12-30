@@ -8,15 +8,15 @@ import {
   lesPistes,
   placesPour,
   variationJouee,
-  VARIATIONS_PAR_PISTE,
   type BrasVersDs,
   type ChoixDs,
   type Projet,
 } from '../../../modele';
 import { NOMBRES } from '../../../gen/registre';
 import { aDesNotes } from '../../bras/pas/ecrite';
+import { LETTRES_A_L_ECRAN } from '../../etendue';
 
-const VARIATIONS = Array.from({ length: VARIATIONS_PAR_PISTE }, (_, v) => v);
+const VARIATIONS = Array.from({ length: LETTRES_A_L_ECRAN }, (_, v) => v);
 
 /** Un bras, avec ses voix à lui ou imprimé. */
 export interface Candidat {

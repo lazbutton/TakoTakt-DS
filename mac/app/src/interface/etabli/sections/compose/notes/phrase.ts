@@ -1,13 +1,13 @@
 // La phrase qu'on vient de jouer sur les touches, en pas du motif : ce que la grille propose une seconde après la dernière
 // note. En lecture, le moteur a dit où il a joué chacune ; à l'arrêt, on garde le rythme joué, au tempo du morceau, à
 // partir du premier pas. Où tombe chaque note : etat/capture.ts, la loi de ● sur le Mac.
-import { NOMBRES } from '../../../../../gen/registre';
 import { appliquer, auMorceau, valeurDe, type Operation, type Projet } from '../../../../../modele';
 import { capturer } from '../../../../etat/capture';
 import { versCela } from '../../../../ecrans/pas/motifs';
 import { allonger } from '../../../../modes/zones/grille/gestes';
 import { GrilleDePiste } from '../../../../modes/zones/grille/lois/grille';
 import type { NoteDeLaBande } from '../../../bande/prise.svelte';
+import { PAS_A_L_ECRAN } from '../../../../etendue';
 
 /** Ce silence-là après la dernière note : la phrase est finie. En millisecondes. */
 export const FINIE = 1100;
@@ -19,7 +19,7 @@ export const PHRASE = 2;
 function allongee(p: Projet, tranche: number, pas: number): Operation | null {
   const g = new GrilleDePiste(p, tranche, 0);
   let longueur = g.longueur;
-  while (longueur < pas && 2 * longueur <= NOMBRES.pas) longueur *= 2;
+  while (longueur < pas && 2 * longueur <= PAS_A_L_ECRAN) longueur *= 2;
   if (longueur === g.longueur) return null;
   const memes = versCela(tranche, g.pas, allonger(g, g.pas, longueur));
   const regle: Operation = {

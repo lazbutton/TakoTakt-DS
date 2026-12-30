@@ -3,8 +3,9 @@
 //
 // Un pas se repère par « k », son numéro depuis le début du morceau, comme dans Partition ; la variation qui jouait alors
 // dit lequel des 64 pas de la piste c'était.
-import { borner, NOMBRES, reglage, type IdReglage } from '../../../gen/registre';
+import { borner, reglage, type IdReglage } from '../../../gen/registre';
 import {
+  rangDeFrappe,
   estUnKit,
   PAS_VIDE,
   pasDeLaPiste,
@@ -70,7 +71,7 @@ export function rangDe(p: Projet, tranche: number, k: number, variation: number,
   const part = partitionDe(p, tranche);
   if (part === null) return 0;
   if (fut === null) return pasEcrit(variation, part.rang(k));
-  return fut * NOMBRES.pas + pasEcrit(variation, part.rangDuFut(k, fut));
+  return rangDeFrappe(fut, pasEcrit(variation, part.rangDuFut(k, fut)));
 }
 
 export interface NoteAEcrire {

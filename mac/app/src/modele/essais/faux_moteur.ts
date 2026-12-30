@@ -1,5 +1,5 @@
 // Pour les essais : l'état qu'un moteur tire des messages, d'après messages.json, sans rien savoir du projet.
-import { reglage, SOURCE_AUCUNE, reglageDeCode } from '../../gen/registre';
+import { NOMBRES, reglage, SOURCE_AUCUNE, reglageDeCode } from '../../gen/registre';
 import { coder, decoder, type MessageVersMoteur } from '../../gen/protocole';
 import { BATTERIE, idDeLaPlace, SYNTHE, versBase64 } from '../projet';
 
@@ -16,6 +16,8 @@ export class FauxMoteur {
   private fils = new Map<string, string>();
   private dessins = new Map<string, string>();
   private verrous = new Map<string, number>();
+  /** Ce que les scènes retiennent des pistes : « tranche/scène n/cible ». */
+  private retenus = new Map<string, number>();
   private ds = '';
   /** Les sons du Lab qu'on lui a dits, et celui que lit chaque piste. */
   private sons = new Map<string, string>();
@@ -60,6 +62,7 @@ export class FauxMoteur {
         this.ds = '';
         for (const t of [this.valeurs, this.effets, this.plugins, this.fils, this.dessins, this.verrous]) t.clear();
         this.tenus.clear();
+        this.retenus.clear();
         for (const t of [this.sons, this.lus]) t.clear();
         break;
       case 'projet_fin':
@@ -169,18 +172,32 @@ export class FauxMoteur {
         else if (!this.verrous.delete(cle)) throw new Error(`verrou relâché sans être posé : ${cle}`);
         break;
       }
+      case 'verrou_scene': {
+        const cle = `${m.tranche}/scène ${m.scene}/${m.cible_id}@${m.cible_rang}`;
+        if (m.pose === 1) this.retenus.set(cle, m.valeur);
+        else if (!this.retenus.delete(cle)) throw new Error(`une scène relâche ce qu'elle ne retient pas : ${cle}`);
+        break;
+      }
       default:
         throw new Error(`message inattendu : ${m.type}`);
     }
   }
 
   private deplacerUneScene(de: number, vers: number): void {
-    const places = Array.from({ length: 8 }, (_, i) =>
+    const places = Array.from({ length: NOMBRES.scenes }, (_, i) =>
       [...this.valeurs].filter(([cle]) => cle.startsWith(`255/${i}/scene/`)),
+    );
+    const rangs = places.map((_, i) => i);
+    rangs.splice(vers, 0, ...rangs.splice(de, 1));
+    this.retenus = new Map(
+      [...this.retenus].map(([cle, v]) => [
+        cle.replace(/scène (\d+)/, (_, scene) => `scène ${rangs.indexOf(Number(scene))}`),
+        v,
+      ]),
     );
     const [prise] = places.splice(de, 1);
     if (prise !== undefined) places.splice(vers, 0, prise);
-    for (let i = 0; i < 8; i++) this.oublier(`255/${i}/scene/`);
+    for (const i of rangs) this.oublier(`255/${i}/scene/`);
     places.forEach((p, i) => {
       for (const [cle, v] of p) this.valeurs.set(cle.replace(/^255\/\d+/, `255/${i}`), v);
     });
@@ -227,6 +244,7 @@ export class FauxMoteur {
       fils: trie(this.fils),
       dessins: trie(this.dessins),
       verrous: trie(this.verrous),
+      retenus: trie(this.retenus),
       samples: trie(this.lus),
     };
   }

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { NOMBRES, type IdReglage } from '../../src/gen/registre';
+import { type IdReglage } from '../../src/gen/registre';
 import { Suivi } from '../../src/interface/etabli/ecrans/doigt';
 import { caseEn, mesures, type Mesures } from '../../src/interface/etabli/ecrans/grille';
 import type { NoteDeLaBande } from '../../src/interface/etabli/bande/prise.svelte';
@@ -30,7 +30,16 @@ import { FauxPont } from '../../src/interface/etat/faux';
 import { futs } from '../../src/interface/etat/futs.svelte';
 import { Magasin } from '../../src/interface/etat/magasin.svelte';
 import { Des } from '../../src/interface/modes/zones/grille/lois/idees';
-import { appliquer, auMorceau, ecrireProjet, lireProjet, oreille, PAS_VIDE, type Projet } from '../../src/modele';
+import {
+  appliquer,
+  auMorceau,
+  ecrireProjet,
+  lireProjet,
+  oreille,
+  PAS_VIDE,
+  type Projet,
+  PAS_PAR_MOITIE,
+} from '../../src/modele';
 import { morceauCompo } from './compo-morceau';
 import { FausseHorloge } from './horloge';
 
@@ -261,7 +270,7 @@ describe('les gestes', () => {
 
   it('un kit : toucher pose ou ôte, tirer vers le haut rend plus fort, la ligne choisit son fût', () => {
     atelier.choisirPiste(BATTERIE);
-    const rang = (fut: number, k: number): number => fut * NOMBRES.pas + k;
+    const rang = (fut: number, k: number): number => fut * PAS_PAR_MOITIE + k;
     const vide = [...Array(16).keys()].find((k) => !joue(rang(3, k))) ?? 0;
     geste(() => doigt(en(vide, futDe(3))), () => expect(joue(rang(3, vide))).toBe(true)); // prettier-ignore
     expect(futs.choisi).toBe(3);
@@ -293,7 +302,7 @@ describe('les gestes', () => {
     let p = MORCEAU;
     const piste = p.pistes[MELODIE];
     if (piste === undefined) throw new Error('la mélodie');
-    const plein = piste.pas.map((x, i) => ({
+    const plein = piste.pas.slice(0, PAS_PAR_MOITIE).map((x, i) => ({
       reglages: {
         ...x.reglages,
         'pas.chance': 50 + (i % 40),
@@ -450,7 +459,7 @@ describe('ce que l’app propose', () => {
     const x = oreille.varier(a.projet, BATTERIE, 3, 6);
     if (x === null) throw new Error('une variation');
     g.proposer(x);
-    const neufs = g.vue.coups.filter((c) => g.estNeuf(c.fut * NOMBRES.pas + c.k));
+    const neufs = g.vue.coups.filter((c) => g.estNeuf(c.fut * PAS_PAR_MOITIE + c.k));
     expect(neufs.length).toBeGreaterThan(0);
     expect(neufs.length).toBeLessThan(g.vue.coups.length);
   });

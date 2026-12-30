@@ -153,7 +153,7 @@ describe('au morceau', () => {
     const p = avecUnSynthe();
     const q = faire(p, imprimer(p, BASSE, [boucle(0), boucle(2, 'AAECAw==')]));
     const versionDe = (x: Projet): number => (JSON.parse(ecrireProjet(x)) as { version: number }).version;
-    expect([versionDe(p), versionDe(q), VERSION_PROJET]).toEqual([7, 8, 8]);
+    expect([versionDe(p), versionDe(q), VERSION_PROJET]).toEqual([7, 8, 9]);
     expect(lireProjet(ecrireProjet(q))).toEqual(q);
     expect(ecrireProjet(lireProjet(ecrireProjet(q)))).toBe(ecrireProjet(q));
     expect(ecrireProjet(faire(q, { op: 'imprimer', tranche: BASSE, imprime: null }))).toBe(ecrireProjet(p));
@@ -172,7 +172,7 @@ describe('au morceau', () => {
       3,
       {},
       { boucles: [3] },
-      { boucles: [boucle(4)] },
+      { boucles: [boucle(8)] },
       { boucles: [boucle(0), boucle(0)] },
       { boucles: [boucle(0, 'é!')] },
       { boucles: [boucle(0, '')] },

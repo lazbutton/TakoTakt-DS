@@ -3,7 +3,7 @@
 //
 // Un seul geste : tirer vers le haut ou le bas. Balayer règle les frappes qu'on traverse et n'en crée aucune ; un clic
 // dans le vide en pose une ; un clic sur une frappe la tient ; tirée jusqu'à rien, elle s'en va. Un geste, une annulation.
-import { borner, NOMBRES, reglage } from '../../../../../gen/registre';
+import { borner, reglage } from '../../../../../gen/registre';
 import { joueTelQuel, PAS_VIDE, valeurParmi, type Pas, type Reglages } from '../../../../../modele';
 import { FIN, nouveauGeste, parTouche } from '../../../../composants/gestes';
 import { passerEnCouches } from '../../../../ecrans/batterie/fut';
@@ -39,6 +39,7 @@ import {
   type Coup,
   type Ou,
 } from './lois';
+import { PAS_A_L_ECRAN } from '../../../../etendue';
 
 const DECLIN = 'fut_huit.declin';
 /** Les pas d'avant ce qu'on voit : la fin de leur onde y passe encore. */
@@ -253,7 +254,7 @@ export class Loupe {
   readonly tenue = $derived.by(() => {
     const t = lieux.pasTenu;
     if (t?.rangee !== this.fut) return null;
-    const pas = this.grille.pas[this.fut * NOMBRES.pas + t.pas] ?? PAS_VIDE;
+    const pas = this.grille.pas[this.fut * PAS_A_L_ECRAN + t.pas] ?? PAS_VIDE;
     if (!this.grille.actif(pas)) return null;
     const loi = LOIS[futs.voie];
     return { k: t.pas, valeur: loi.lire(pas, this.ou), texte: loi.dire(pas, this.ou), min: loi.min, max: loi.max };
@@ -326,7 +327,7 @@ export class Loupe {
     if (p.pose) return;
     const { grille: g, fut } = this;
     const t = lieux.pasTenu;
-    if (t?.rangee === fut && t.pas === g.rang(p.k, fut) % NOMBRES.pas) lieux.tenir(null);
+    if (t?.rangee === fut && t.pas === g.rang(p.k, fut) % PAS_A_L_ECRAN) lieux.tenir(null);
     else {
       ecriture.tenir(p.k, fut);
       this.entendre(p.k);
@@ -368,7 +369,7 @@ export class Loupe {
     const loi = LOIS[voie];
     const ceux = new Set(rangs); // eslint-disable-line svelte/prefer-svelte-reactivity
     const ouDe = (rang: number): Ou => {
-      const fut = Math.floor(rang / NOMBRES.pas);
+      const fut = Math.floor(rang / PAS_A_L_ECRAN);
       return { fut, de: this.piste?.futs[fut]?.reglages ?? {} };
     };
     const faire = (): Motif =>
@@ -393,7 +394,7 @@ export class Loupe {
   }
   private retirer(rangs: readonly number[], geste: number): void {
     const t = lieux.pasTenu;
-    if (t !== null && rangs.includes(t.rangee * NOMBRES.pas + t.pas)) lieux.tenir(null);
+    if (t !== null && rangs.includes(t.rangee * PAS_A_L_ECRAN + t.pas)) lieux.tenir(null);
     this.changer(retirerCeux(this.grille.pas, rangs), geste);
   }
   private enCouches(geste: number): void {
@@ -462,7 +463,7 @@ export class Loupe {
     else {
       const de = (monte * LOIS[futs.voie].cran) / (fin ? LOIS[futs.voie].cran : 1);
       this.regler(g.pas, choisis, (v) => v + de, this.gesteTenu, null);
-      this.entendre(g.rang(t.k, fut) % NOMBRES.pas);
+      this.entendre(g.rang(t.k, fut) % PAS_A_L_ECRAN);
     }
     return true;
   }
@@ -490,7 +491,7 @@ export class Loupe {
   });
   vider(): void {
     const { fut } = this;
-    const siens = Array.from({ length: NOMBRES.pas }, (_, i) => fut * NOMBRES.pas + i);
+    const siens = Array.from({ length: PAS_A_L_ECRAN }, (_, i) => fut * PAS_A_L_ECRAN + i);
     this.retirer(siens, nouveauGeste());
   }
   /** Une autre ligne pour ce fût, et lui seul. */

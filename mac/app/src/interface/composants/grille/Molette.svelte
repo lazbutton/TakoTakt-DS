@@ -2,11 +2,12 @@
   // Une molette et ce qu'elle dit : son numéro, sa couronne, son nom, sa valeur (molette() des maquettes). Elle
   // porte un réglage du registre, et se règle comme une cellule : glisser, Maj pour finir, double clic ou Entrée
   // pour taper, Option-clic ou Suppr pour le défaut, les flèches, la molette de la souris quand on la tient.
-  import { ecrire, FINE, reglage, versNorme, type IdReglage } from '../../../gen/registre';
+  import { ecrire, FINE, reglage, type IdReglage } from '../../../gen/registre';
   import type { Changer } from '../gestes';
   import { Manette } from '../manette.svelte';
   import Saisie from '../Saisie.svelte';
   import Couronne from './Couronne.svelte';
+  import { versNorme } from '../../etendue';
 
   interface Props {
     id: IdReglage;
