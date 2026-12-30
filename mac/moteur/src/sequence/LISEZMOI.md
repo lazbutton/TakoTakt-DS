@@ -68,7 +68,15 @@ Les soixante-quatre pas d'une piste, ou de chaque fût d'un kit, font quatre var
 
 `pas.condition`, `frappe.condition` : quand ce pas joue. Son tour est le nombre de fois que sa boucle est passée par lui depuis le départ de la scène (`scene_autour`, `condition_tenue`), avec la longueur de la piste, ou celle du fût. **Last** : son dernier passage avant la fin de la scène ; dans la boucle, dès qu'une scène attend. Un pas dont ce n'est pas le tour est un pas vide, verrous compris ; sa chance se tire ensuite, et le tirage reste celui du pas compté depuis le début du morceau. **Fill** : le fill tenu vaut pour toutes les pistes ; celui qui vient seul, pour son kit, et celui de la batterie pour les instruments. Un kit où une frappe allumée est « Fill » (dans ses 64 pas, jouée ou non) n'a plus les quatre fills tout faits.
 
-`essais/sequence/conditions.cpp` : quarante morceaux au hasard contre leurs tours écrits à la main.
+`essais/sequence/conditions.cpp` : quarante morceaux au hasard contre leurs tours écrits à la main, événement par événement ; les fills, Last lancé à la main, un pas retenu après le changement de scène.
+
+## Le métronome (S721)
+
+`metronome` : un `Sorte::Clic` par noire (rang 0 : un premier temps), après tout ce qui tombe au même échantillon ; éteint, rien n'est dit. Il est différé comme le reste, attend le retard des pistes, des retours et du général, et s'ajoute à la sortie après le fondu (`noyau/clics.h`) : ni les niveaux, ni attraper ne l'entendent, et l'export a son propre conducteur.
+
+**Le décompte** ne vaut que pour `lire` et `lire_deroule` demandés à l'arrêt, sans horloge reçue. `compter` prend les blocs avant tout le monde : `debut_` ne bouge pas, si bien que rien d'autre ici ne sait qu'on compte. La mesure s'allonge de moins d'un tour, avant son premier clic, pour que le départ tombe au bord d'un tour. `Place::lecture` est vrai, `Place::decompte` dit les impulsions qui restent, et `Place::avance()` si le morceau avance : c'est elle que lisent les effets, l'horloge envoyée et l'horloge suivie. Une note jouée moins d'un pas avant le départ est du départ.
+
+`essais/sequence/metronome.cpp` : les mêmes événements avec et sans, le décompte à l'échantillon, et ce que reçoit la carte.
 
 ### Une piste imprimée (S642)
 

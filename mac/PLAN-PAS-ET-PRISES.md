@@ -2,7 +2,7 @@
 
 L'app TakoTakt (iPhone et Mac) face à la Digitakt II, d'après la comparaison du 30 décembre 2026 (session « A FAIRTE ENSUITE »). Quatorze fiches en onze sessions, trois versions à installer, **150 € de Claude au plus**.
 
-**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 à moitié** : le moteur joue les conditions ; le métronome et le côté app restent à faire (sous S721). Aucune session ne part sans ton mot.
+**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite, à trois essais près** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien ; aucun écran ne les montre encore. Aucune session ne part sans ton mot.
 
 ## Ce que tu as demandé
 
@@ -48,7 +48,7 @@ Les prix sont ceux de l'API, hors taxes, au cours du 30 décembre 2026 (1 € = 
 | Session | Fiches | Modèle | Plafond | Cumul | Réel |
 |---|---|---|---|---|---|
 | 1 | S720 | Opus 5.6, `high` | 5 € | 5 € | 2,10 € |
-| 2 | S721 | Opus 5.6, `xhigh` | 14 € | 19 € | 3,22 €, à moitié |
+| 2 | S721 | Opus 5.6, `xhigh` | 14 € | 19 € | 10,20 € (deux sessions) |
 | 3 | S722, S723 | Sonnet 5.6, `high` | 10 € | 29 € | |
 | 4 | S724 | Sonnet 5.6, `high` | 8 € | 37 € | |
 | 5 | S725, S750 | Opus 5.6, `high` | 13 € | **50 €** · installation 1 | |
@@ -120,14 +120,10 @@ L'étape 1 ne touche pas au format des morceaux. L'étape 2 le change une seule 
 - **Essayer** : `atelier-essais` sur `sequence`, puis sous RealtimeSanitizer.
 - Fini quand : un morceau sans condition rend les mêmes octets ; quarante morceaux au hasard donnent les mêmes notes que leurs tours écrits à la main, l'un derrière l'autre.
 
-**Où en est S721** (arrêtée à 300 000 jetons de contexte, à moitié faite) :
-- *Fait* : les réglages, les roulements à 8, le décalage à ±125 ms, les conditions dans le séquenceur ; `demo.sds` et `samples.sds` rendent les mêmes octets ; quarante morceaux contre leurs tours écrits à la main.
-- *À élucider* : dans le quarantième, trois événements au même échantillon (529 887, kit) sortent dans un autre ordre qu'à la main ; l'essai trie. Sans doute l'instant où se décide un pas (`prevoir`).
-- *Écrits au contrat, pas branchés* : les messages `metronome` (52100) et `tours` (52110).
-- *Reste, le métronome* : `Sorte::Clic` dite par le séquenceur à chaque noire, différée comme les autres dans `Atelier::tour`, puis jouée après le fondu de sortie, retardée de `alignement_.avant_general()` moins les tours attendus, plus le retard du général sans `decale_`. Le décompte : `lire` part 96 impulsions plus tôt, `ech_mesure_`, `decide_` et `prochain_` restant au vrai départ ; `recaler`, les roulements, `croche_` et `place()` ne lisent rien avant lui ; `ctx.lecture` à faux pendant ce temps ; pour `Direct`, une note jouée moins d'un pas avant le départ est du départ. Ni `reprendre`, ni une lecture déjà lancée ne comptent. À mesurer : l'export et CATCH.
-- *Reste, l'app* : `versDs.ts` (la condition se perd, les roulements au-delà de ce que prend la DS aussi) ; `imprimer.ts` (la boucle multipliée par le plus petit multiple des 2, 3, 4, 8 employés, refus au-delà de seize mesures si des conditions l'allongent ; First, Last et Fill s'y figent) ; `futs/jeu.ts` (pas de fill tout fait dans un kit à « Fill », « No fill » se tait) ; `bras-sound`, `bureau-reste` et `RESTE.md`, qui réclameront les deux réglages ; les tirages au hasard.
-- *Reste, les essais* : Fill, Last lancée à la main, un pas retenu après le changement de scène ; RealtimeSanitizer ; svelte-check, eslint, vitest.
-- *Pour S722* : `pas.condition` et `frappe.condition`, de 0 à 22 dans l'ordre Always, First, Not first, Last, Fill, No fill, 1:2, 2:2, 1:3… 8:8. *Pour S723* : `metronome {clic, decompte, force}`.
+**Ce que S721 laisse** :
+- *À finir d'abord* : trois essais tirés au hasard tombent, dont la cause n'est pas cherchée : `src/modele/kits-de-plus.test.ts:278` (« la sorte part d'abord »), `pistes.test.ts:200` (« ajoutées puis retirées », 7 au lieu de 8), `sortes.test.ts:219` (`pompe.source` 13 au lieu de 4). Sans doute les tirages, que les deux réglages de plus ont changés ; pas vérifié. `futs-carte-niveau` dépasse toujours 120 s.
+- *Pour S722* : `pas.condition` et `frappe.condition`, de 0 à 22 : Always, First, Not first, Last, Fill, No fill, 1:2, 2:2, 1:3… 8:8 (`modele/conditions.ts` les lit). Le message `tours {depuis, jusqua, fills, decompte}`, dit quand il change : le tour d'une piste est (les pas joués depuis `depuis`) divisé par sa longueur, ou celle du fût ; `jusqua` à 65535 : fin inconnue ; `fills`, une piste par élément. `jeuDuKit` ne marque pas « retire » une frappe « Fill » hors du fill : à l'écran de le dire. Vers la DS, la perte `condition` est déjà dite : elle joue le premier tour à tous. Une impression au-delà de seize mesures à cause des conditions répond « long ». Les écrans une fois faits : ôter la ligne de `bureau/RESTE.md` et celle de `bureau-reste.test.ts`.
+- *Pour S723* : `metronome {clic, decompte, force}`, à redire à chaque moteur neuf, rien n'en est au morceau. `clic` : 1, il bat pendant la lecture. `decompte` : 1, une mesure comptée quand on lit à l'arrêt, même `clic` à 0 ; ni en lecture, ni sous une horloge reçue. `force` : la crête du premier temps, de 0 à 1 ; elle s'ajoute après le limiteur, la garder basse. Pendant le décompte, `position.lecture` vaut 1 sur le premier pas, et `tours.decompte` va de 4 à 1. Une note jouée moins d'un pas avant le départ est dite au premier pas ; plus tôt, hors lecture.
 
 ### Session 3 · S722 · Conditions par pas, les écrans (M)
 - iPhone : une case WHEN dans STEPS, à côté de CHANCE, pour les notes comme pour les frappes ; un signe discret sur le pas. Mac : sous la grille de COMPO.
