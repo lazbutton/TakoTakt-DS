@@ -6,6 +6,7 @@
 // batterie à trois fûts. Un seul bras par place, une seule de ses variations. Un bras imprimé, ou une boucle, y devient un son
 // du Lab que rejoue la mélodie, ou la basse quand il suit les accords : elles seules jouent une note à la fois.
 import { deNorme, FUTS, NOMBRES, reglage, reglageNomme, REGLAGES, versNorme, type IdReglage } from '../gen/registre';
+import { joueDAbord } from './conditions';
 import { estUneBoucle } from './boucle';
 import { ecrireFichierSon, sonDeLaPiste } from './sons';
 import { longueurDuFut } from './futs/longueur';
@@ -74,11 +75,12 @@ export type SortDsDUnBras = 'tel_quel' | 'proche' | 'sans_plugin' | 'sans_effets
  * duree : une note tenue plus d'une mesure ; division, longueur : ses pas ne tombent pas juste sur ceux de la DS ;
  * swing : le sien ; energie, relance : Energy et les fills ; octaves : la quatrième ; transposition : le reste d'une octave ;
  * egrenage : un accord égrené plus lentement que ne sait la DS ; superposes : deux tranches d'une boucle au même pas ;
- * coupe : ce qu'on a coupé, bouclé ou retourné d'un fichier (S712), que la DS joue entier. */
+ * coupe : ce qu'on a coupé, bouclé ou retourné d'un fichier (S712), que la DS joue entier ;
+ * condition : un pas qui ne joue pas à chaque tour, la DS le joue à tous, ou jamais : comme au premier tour (S721). */
 export const PERTES_D_UN_BRAS = [
   'plugin', 'effets', 'reverbe', 'largeur', 'variations', 'futs', 'verrous', 'glisse', 'decalage', 'roulement', 'duree',
   'division', 'longueur', 'swing', 'energie', 'relance', 'octaves', 'transposition', 'egrenage', 'superposes',
-  'coupe',
+  'coupe', 'condition',
 ] as const; // prettier-ignore
 export type PerteDUnBras = (typeof PERTES_D_UN_BRAS)[number];
 /** Ce que devient un bras du morceau. */
@@ -270,9 +272,10 @@ function motifDs(
         if (duree > DUREE_MAX) pertes.add('duree');
         if (x('pas.roulement') > 1) pertes.add('roulement');
         if (x('pas.glisse') !== 0) pertes.add('glisse');
+        if (x('pas.condition') !== 0) pertes.add('condition');
       }
       return {
-        on: x('pas.actif'),
+        on: joueDAbord(x('pas.condition')) ? x('pas.actif') : 0,
         vel: x('pas.velocite'),
         duree: Math.min(DUREE_MAX, duree),
         prob: Math.round(x('pas.chance')),
@@ -551,8 +554,9 @@ function batterieDs(p: Projet, b: BrasVersDs, pertes: Pertes): Json {
           (s) => {
             const x = (id: IdReglage): number => vaut(s.reglages, id);
             if (x('frappe.actif') !== 0 && x('frappe.roulement') > FRAPPES_MAX) pertes.add('roulement');
+            if (x('frappe.actif') !== 0 && x('frappe.condition') !== 0) pertes.add('condition');
             return {
-              on: x('frappe.actif'),
+              on: joueDAbord(x('frappe.condition')) ? x('frappe.actif') : 0,
               vel: x('frappe.velocite'),
               duree: Math.min(FRAPPES_MAX, x('frappe.roulement')),
               prob: Math.round(x('frappe.chance')),

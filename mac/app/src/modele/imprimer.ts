@@ -6,10 +6,12 @@
 // boucles de son motif et de la suite d'accords près. Une boucle dure donc le plus petit commun multiple des deux. Un kit,
 // lui, suit aussi sa scène (Energy, les fills) : il ne s'imprime pas.
 import { NOMBRES, reglage, reglageNomme, type IdReglage } from '../gen/registre';
+import { CONDITIONS, conditionsDe, toursDe, type Conditionne } from './conditions';
 import { ecrireEffet, ecrirePas, ecrireSon, reglages } from './ecrire';
 import { aUnKit, reglageDeScene, trancheEcoutee } from './pistes';
 import {
   auMorceau,
+  BATTERIE,
   ETATS_MAX,
   etages,
   lireCible,
@@ -35,6 +37,8 @@ const NOIRE = 24;
 const DIVISIONS = [24, 12, 8, 6, 3] as const;
 /** Ce que le moteur imprime au plus d'un trait (impression/boucle.h). */
 const SECONDES_MAX = 120;
+/** Au-delà, un bras dont des pas à condition allongent la boucle ne s'imprime pas (S721). */
+const MESURES_MAX = 16;
 /** Ce que pèse au plus une seconde d'une boucle, en base 64, relevé sur vingt bras ; d'ordinaire, 42 000. */
 const OCTETS_PAR_SECONDE = { ordinaire: 42_000, plus: 54_000 } as const;
 
@@ -66,18 +70,26 @@ function ecoutees(piste: Piste): readonly number[] {
   return [...pompes, ...(suit ? [trancheEcoutee(valeurParmi(piste.son.reglages, reglage('suiveur.source')))] : [])];
 }
 
-/** Ce que dure la boucle du motif d'une piste, en impulsions ; d'un kit, celle où tous ses fûts se retrouvent. */
-function tourDuMotif(piste: Piste, kit: boolean): number {
+/** Ce que dure la boucle du motif d'une piste, en impulsions ; d'un kit, celle où tous ses fûts se retrouvent. Des pas qui
+ * ne jouent qu'un tour sur tant l'allongent d'autant (S721). */
+function tourDuMotif(piste: Piste, kit: boolean, variations: readonly number[], conditions: boolean): number {
   const pas = DIVISIONS[valeurParmi(piste.motif, reglage('motif.division'))] ?? NOIRE / 4;
   const longueur = valeurParmi(piste.motif, reglage('motif.longueur'));
+  const tours = (l: readonly Pas[], quoi: Conditionne, n: number): number =>
+    variations
+      .flatMap((v) => (conditions ? conditionsDe(l, quoi, v, n).map(toursDe) : []))
+      .reduce(plusPetitMultiple, 1);
   const futs = kit
-    ? piste.futs.map((f) => valeurParmi(f.reglages, reglage('fut_jeu.longueur')) || longueur)
-    : [longueur];
+    ? piste.futs.map((f) => {
+        const sienne = valeurParmi(f.reglages, reglage('fut_jeu.longueur')) || longueur;
+        return sienne * tours(f.frappes, 'frappe.condition', sienne);
+      })
+    : [longueur * tours(piste.pas, 'pas.condition', longueur)];
   return pas * futs.reduce(plusPetitMultiple, 1);
 }
 
 /** Ce que dure une de ses boucles, en impulsions : là où son motif, la suite d'accords et ce qu'il écoute se retrouvent. */
-export function impulsionsDuBras(p: Projet, tranche: number): number {
+export function impulsionsDuBras(p: Projet, tranche: number, conditions = true): number {
   const piste = p.pistes[tranche];
   if (piste === undefined) return 0;
   const accords = Array.from({ length: valeurDe(p, auMorceau('morceau.nb_accords')) }, (_, k) =>
@@ -85,9 +97,12 @@ export function impulsionsDuBras(p: Projet, tranche: number): number {
   ).reduce((n, x) => n + x, 0);
   const autres = ecoutees(piste).flatMap((t) => {
     const x = p.pistes[t];
-    return x === undefined || t === tranche ? [] : [tourDuMotif(x, aUnKit(p, t))];
+    return x === undefined || t === tranche ? [] : [tourDuMotif(x, aUnKit(p, t), variationsDuBras(p, t), conditions)];
   });
-  return [Math.max(accords, 1) * NOIRE, ...autres].reduce(plusPetitMultiple, tourDuMotif(piste, false));
+  return [Math.max(accords, 1) * NOIRE, ...autres].reduce(
+    plusPetitMultiple,
+    tourDuMotif(piste, false, variationsDuBras(p, tranche), conditions),
+  );
 }
 export const secondesDuBras = (p: Projet, tranche: number): number =>
   (impulsionsDuBras(p, tranche) * 60) / (NOIRE * valeurDe(p, auMorceau('morceau.tempo')));
@@ -106,11 +121,14 @@ export const placePourImprimer = (p: Projet, tranche: number): number =>
   poidsDUneImpression(p.pistes[tranche]?.imprime ?? { cle: '', ecrit: '', boucles: [] });
 
 /** Pourquoi ce bras ne s'imprime pas ; null : il s'imprime. « kit » : un kit suit ses scènes ; « ds » : la console le joue
- * déjà ; « long » : plus de deux minutes ; « lourd » : même légère, elle ne tiendrait pas dans le morceau. */
+ * déjà ; « long » : plus de deux minutes, ou plus
+ * de seize mesures quand ce sont des pas à condition qui l'allongent ; « lourd » : même légère, elle ne tiendrait pas dans le morceau. */
 export function pourquoiPasImprimer(p: Projet, tranche: number): 'kit' | 'ds' | 'long' | 'lourd' | null {
   if (p.pistes[tranche] === undefined || aUnKit(p, tranche)) return 'kit';
   if (valeurDe(p, { tranche, rang: 0, id: 'piste.cote' }) === 0) return 'ds';
   if (secondesDuBras(p, tranche) > SECONDES_MAX) return 'long';
+  const n = impulsionsDuBras(p, tranche);
+  if (n > MESURES_MAX * 4 * NOIRE && n > impulsionsDuBras(p, tranche, false)) return 'long';
   // (Un bras presque vide pèse moins : c'est le poids vrai qui tranche, à la fin, avant d'entrer au morceau.)
   return poidsPrevu(p, tranche) * 0.4 > placePourImprimer(p, tranche) ? 'lourd' : null;
 }
@@ -154,12 +172,21 @@ export function brasImprime(piste: Piste, manque: (plugin: string) => boolean): 
   };
 }
 
-/** Le morceau à rendre pour imprimer ce bras : son fader à zéro, ses envois fermés, rien qui l'isole ni le coupe. */
+const aDesFills = (p: Projet, tranche: number): boolean =>
+  (p.pistes[tranche]?.pas ?? []).some((x) => {
+    const c = valeurParmi(x.reglages, reglage('pas.condition'));
+    return c === CONDITIONS.fill || c === CONDITIONS.horsFill;
+  });
+
+/** Le morceau à rendre pour imprimer ce bras : son fader à zéro, ses envois fermés, rien qui l'isole ni le coupe. Des pas
+ * « Fill » ou « No fill » s'y figent hors du fill : la batterie n'en joue pas d'elle-même. */
 export function projetAImprimer(p: Projet, tranche: number): Projet {
+  const sansFill = aDesFills(p, tranche);
   const pistes = p.pistes.map((x, t): Piste => {
     if (t === tranche) return { ...sansCle(moitie(x, tranche, false), 'imprime'), tranche: VIDE };
     return {
       ...sansCle(x, 'imprime'),
+      motif: sansFill && t === BATTERIE ? sansCle(x.motif, 'motif.relance') : x.motif,
       tranche: sansCle(x.tranche, 'tranche.solo'),
       futs: x.futs.map((f) => ({ ...f, reglages: sansCle(f.reglages, 'fut_jeu.solo') })),
     };

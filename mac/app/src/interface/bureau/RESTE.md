@@ -37,6 +37,7 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 | **Choisir la couleur d'un bras**                                                                                      | décidé : une teinte par place                                                         |
 | **La ligne d'aide**, la bascule Expert                                                                                | décidé : pas d'aide, une seule fenêtre pour tout                                      |
 | **Aller d'un bouton à l'autre au clavier** (⌃Tab), un lecteur d'écran                                                 | à demander : la nouvelle fenêtre est une image, rien n'y a de nom pour lui            |
+| **Quand joue un pas** (« When » : un tour sur quatre, le dernier, pendant un fill)                                    | S722 : le moteur le joue, ses écrans viennent, sous la grille de COMPO                |
 | **La pastille du son en peine** (un bloc raté, des fils mal rangés)                                                   | à voir avec les réglages, en cours                                                    |
 
 ## Écrire

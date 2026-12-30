@@ -20,6 +20,7 @@
 // Les places se comptent dans la boucle, d'où qu'elle parte dans le motif : la variation que joue le kit (variations.ts)
 // dit seulement quel pas écrit y tombe.
 import { FUTS, NOMBRES, reglage } from '../../gen/registre';
+import { CONDITIONS } from '../conditions';
 import type { Operation } from '../operations';
 import { aUnKit } from '../pistes';
 import {
@@ -238,6 +239,7 @@ export function fillDeLaMesure(p: Projet, tranche: number, mesure: number, depui
 const actif = reglage('frappe.actif');
 const velocite = reglage('frappe.velocite');
 const roulement = reglage('frappe.roulement');
+const condition = reglage('frappe.condition');
 
 /** Les fûts de la batterie que cette scène fait jouer (scene.fut1 à fut8). */
 export const futsDeLaScene = (p: Projet, scene: number): readonly boolean[] =>
@@ -308,14 +310,24 @@ export function jeuDuKit(p: Projet, tranche: number, contexte: Contexte = {}): J
     });
   };
 
+  // Une frappe « Fill » écrite, jouée ou non, prend la place des fills tout faits (S721). « No fill » se tait pendant.
+  const siens = (piste?.futs ?? []).some((x) =>
+    x.frappes.some(
+      (y) => valeurParmi(y.reglages, actif) === 1 && valeurParmi(y.reglages, condition) === CONDITIONS.fill,
+    ),
+  );
+  const horsFill = (f: number, x: FrappeJouee | null): boolean =>
+    valeurParmi(piste?.futs[f]?.frappes[x?.pas ?? -1]?.reglages ?? {}, condition) === CONDITIONS.horsFill;
   const fill = contexte.fill ?? null;
   const relance = fill === null ? undefined : RELANCES[fill.rang % NB_FILLS];
   const enFill = (f: number, k: number, x: FrappeJouee | null, tour: number, redit: boolean): FrappeJouee | null => {
     if (fill === null || relance === undefined || k < fill.debut || k >= fill.fin) return x;
-    const siens = relance.futs[f];
-    if (siens === undefined && !relance.seule) return x;
+    const reste = horsFill(f, x) ? null : x;
+    if (siens) return reste;
+    const coups = relance.futs[f];
+    if (coups === undefined && !relance.seule) return reste;
     const place = (((k - fill.debut) * pas) / DOUBLE_CROCHE) % MOITIE;
-    const c = siens?.find(([ou]) => ou === place);
+    const c = coups?.find(([ou]) => ou === place);
     if (c !== undefined)
       return {
         genre: 'fill',
