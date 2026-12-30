@@ -193,8 +193,11 @@ export async function decoder(octets: Uint8Array<ArrayBuffer>, decodeur: Decodeu
   }
 }
 
-/** Ce qu'il en reste, et s'il a fallu le couper au bout de ses quatre secondes. */
-export function tailler(sons: Sons): { readonly son: Omit<Echantillon, 'nom'>; readonly coupe: boolean } {
+/** Ce qu'il en reste, et s'il a fallu le couper : un fût en garde quatre secondes, un instrument davantage. */
+export function tailler(
+  sons: Sons,
+  secondes = SAMPLE_SECONDES_MAX,
+): { readonly son: Omit<Echantillon, 'nom'>; readonly coupe: boolean } {
   const { frequence } = sons;
   const [gauche, droite] = sons.voies;
   if (gauche === undefined || gauche.length === 0) throw new SampleRefuse('vide');
@@ -210,7 +213,7 @@ export function tailler(sons: Sons): { readonly son: Omit<Echantillon, 'nom'>; r
   while (fort(dernier) < FIN * crete) dernier--;
   const de = Math.max(premier - Math.round(AVANT_S * frequence), 0);
   const entier = Math.min(dernier + 1 + Math.round(APRES_S * frequence), gauche.length) - de;
-  const trames = Math.min(entier, Math.floor(SAMPLE_SECONDES_MAX * frequence));
+  const trames = Math.min(entier, Math.floor(secondes * frequence));
   const coupe = entier > trames;
   // Un son comprimé peut dépasser la pleine échelle : il redescend, plutôt que de s'écraser.
   const gain = crete > 1 ? 1 / crete : 1;

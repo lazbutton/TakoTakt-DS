@@ -101,5 +101,7 @@ std::string champ_atelier(const projet_t& p);
 // Le champ « avec_sample » : pour chaque piste qui nomme un sample, ce que serait la sienne dans « atelier » si elle le joue ;
 // null pour les autres. Une liste JSON.
 std::string champ_avec_sample(const projet_t& p);
+// Un seul son, comme une piste de « atelier » : son instrument, ses fils, sa tranche. Un objet JSON.
+std::string champ_d_un_son(const patch_t& patch, Source source);
 
 }  // namespace atelier::outils

@@ -129,6 +129,9 @@ export interface SystemeDEssai {
   choisir(...fichiers: { nom: string; contenu: Uint8Array | string }[]): void;
   /** Une autre app donne ce fichier à celle-ci (« Ouvrir avec »). */
   donner(nom: string, contenu: Uint8Array | string): Promise<void>;
+  /** Ce qu'on fera au Lab la prochaine fois que la page l'ouvrira : ces fichiers de « takotakt/sons », puis on en revient. Sans
+   * cela, cette coque ne le porte pas. */
+  auLab(sons: Readonly<Record<string, Uint8Array>>): void;
   /** Les noms pour lesquels la feuille de partage s'est ouverte, et ceux qu'on a proposé de poser ailleurs. */
   partages(): string[];
   proposes(): string[];
@@ -340,6 +343,7 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
   // Les feuilles du système : ce que l'essai a dit de répondre, et ce que la page a demandé.
   const choix: { nom: string; contenu: Uint8Array | string }[][] = [];
   const partages: string[] = [];
+  const lab: Readonly<Record<string, Uint8Array>>[] = [];
   const proposes: string[] = [];
   let recusSuivis = false;
   let attend: { nom: string; octets: Buffer } | null = null;
@@ -614,6 +618,13 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
           entier === null ? refus(n, 'refuse', 'not a name of the app’s folder') : { n, ok: true, chemin: entier },
         );
       }
+      case 'systeme.lab': {
+        const sons = lab.shift();
+        if (sons === undefined) return dire(refus(n, 'refuse', 'no Lab in this shell'));
+        mkdirSync(join(fichiers, 'takotakt', 'sons'), { recursive: true });
+        for (const [nom, o] of Object.entries(sons)) writeFileSync(join(fichiers, 'takotakt', 'sons', nom), o);
+        return dire({ n, ok: true });
+      }
       case 'systeme.demander': {
         // Aucune feuille ne s'ouvre : l'essai a dit d'avance ce qu'on y choisit, sinon elle se referme.
         const choisis = choix.shift();
@@ -686,6 +697,7 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
         attend = { nom, octets: Buffer.from(contenu) };
         if (recusSuivis) await dire({ quoi: 'systeme.recu' });
       },
+      auLab: (sons) => void lab.push(sons),
       partages: () => [...partages],
       proposes: () => [...proposes],
     },

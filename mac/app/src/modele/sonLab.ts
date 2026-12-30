@@ -112,6 +112,99 @@ export function allegerSonLab(o: Uint8Array): Uint8Array {
   return r;
 }
 
+/** Les deux fréquences que lit la DS, telles qu'un fichier les nomme ; en vrai, le bus de la console divisé par 1024 ou 2048. */
+export const FREQUENCES_DU_LAB = { haute: 32_728, basse: 16_364 } as const;
+/** La vraie de la haute : c'est à elle qu'un son se refait, pour être juste. */
+export const FREQUENCE_VRAIE = 32_728.498046875;
+/** Le patch qui joue un sample tel quel sur la DS, dans l'ordre des P_… de source/coeur/synthe.h : celui d'INIT au Lab, son
+ * suivi du filtre à zéro (neutre, labo/source/moteur/rendu_sample.c). L'Atelier ne le regarde pas. */
+// prettier-ignore
+const PATCH_NEUTRE = [
+  0, 0, 24, 50, 0, 0, 0, 0,  0, 127, 0, 64, 0, 0, 0, 0,  0, 0, 127, 0,  0, 0, 127, 40,
+  0, 0, 0, 0, 0, 100, 64, 0,  0, 0, 64, 0, 0, 40, 90, 0,
+  0, 0, 127, 0,  0, 64, 0, 64, 0, 64,  0, 0,  0, 0,  0, 64, 0, 0, 0, 0, 0, 0,  0, 0, 0, 0, 0, 0,
+];
+/** Un son à écrire : ses zones, de la plus grave à la plus aiguë. */
+export interface SonAEcrire {
+  readonly nom: string;
+  readonly canaux: 1 | 2;
+  readonly zones: readonly (ZoneDuLab & {
+    /** La note qu'on entend en le lisant tel quel, en demi-tons, centièmes compris. */
+    readonly racine: number;
+    /** La dernière note qu'elle joue. */
+    readonly derniere: number;
+  })[];
+}
+
+/** Un nom sur 23 octets d'UTF-8 au plus, sans couper une lettre, et sans rien qui ne s'écrive pas. */
+function nomEnOctets(nom: string): Uint8Array {
+  const propre =
+    nom
+      .normalize('NFC')
+      .replaceAll(/\p{Cc}+/gu, '')
+      .trim() || 'Sample';
+  let o = new Uint8Array();
+  for (const c of propre) {
+    const plus = new TextEncoder().encode(c);
+    if (o.length + plus.length > 23) break;
+    o = Uint8Array.from([...o, ...plus]);
+  }
+  return o;
+}
+/** Un morceau du fichier : son étiquette, sa taille, leur CRC, son contenu, jusqu'à trois zéros, et le CRC de tout cela. */
+function unMorceau(etiquette: string, contenu: Uint8Array): Uint8Array {
+  const plein = Math.ceil(contenu.length / 4) * 4;
+  const o = new Uint8Array(12 + plein + 4);
+  const v = vue(o);
+  for (let i = 0; i < 4; i++) o[i] = etiquette.charCodeAt(i);
+  v.setUint32(4, contenu.length, true);
+  v.setUint32(8, crc32(o.subarray(0, 8)), true);
+  o.set(contenu, 12);
+  v.setUint32(12 + plein, crc32(o.subarray(12, 12 + plein)), true);
+  return o;
+}
+/** Un fichier .son fait ici, à la fréquence haute : un son à soi devient ce que joue une piste (projet.ts, SampleDePiste), et
+ * la DS le lirait aussi. Le même format que fson_ecrire (source/coeur/fichier_son.c). */
+export function ecrireSonLab({ nom, canaux, zones }: SonAEcrire): Uint8Array {
+  if (zones.length < 1 || zones.length > ZONES_MAX) throw new RangeError(`${zones.length} zones`);
+  const samp = new Uint8Array(4 + 12 * zones.length);
+  const s = vue(samp);
+  s.setUint16(0, FREQUENCES_DU_LAB.haute, true);
+  s.setUint8(2, canaux);
+  s.setUint8(3, zones.length);
+  for (const [z, { racine, derniere, tete, boucle }] of zones.entries()) {
+    const note = Math.min(Math.max(Math.round(racine), 0), 127);
+    s.setUint8(4 + 12 * z, note);
+    s.setInt8(5 + 12 * z, Math.min(Math.max(Math.round((racine - note) * 100), -100), 100));
+    s.setUint8(6 + 12 * z, derniere);
+    s.setUint32(8 + 12 * z, tete, true);
+    s.setUint32(12 + 12 * z, boucle, true);
+  }
+  const l = [
+    unMorceau('PATC', Uint8Array.from(PATCH_NEUTRE)),
+    unMorceau('SAMP', samp),
+    ...zones.map((z, i) => unMorceau(ZONES[i] ?? '', z.octets)),
+  ];
+  const o = new Uint8Array(l.reduce((n, m) => n + m.length, ENTETE));
+  const v = vue(o);
+  for (let i = 0; i < 4; i++) o[i] = MARQUE.charCodeAt(i);
+  v.setUint16(4, 3, true);
+  v.setUint32(8, o.length, true);
+  o.set(nomEnOctets(nom), 12);
+  o[36] = FORME_SAMPLE;
+  o[37] = zones.length;
+  o[38] = canaux;
+  v.setUint16(40, FREQUENCES_DU_LAB.haute, true);
+  v.setUint32(44, zones.reduce((n, z) => n + z.octets.length, 0), true); // prettier-ignore
+  v.setUint32(60, crc32(o.subarray(0, 60)), true);
+  let la = ENTETE;
+  for (const m of l) {
+    o.set(m, la);
+    la += m.length;
+  }
+  return o;
+}
+
 /** Tous les sons du Lab que nomme un import (contrats/IMPORT.md), chacun une fois : ceux des pistes, les seconds de leurs
  * nuages, ceux des fûts. */
 export function sonsNommes(vidage: unknown): readonly string[] {

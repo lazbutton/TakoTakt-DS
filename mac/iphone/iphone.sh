@@ -13,6 +13,9 @@
 #   mac/iphone/iphone.sh --imprime       un morceau du Mac à plugins, ses bras imprimés : le moteur embarqué sur le Mac et dans ce
 #                                        simulateur rend le même son, puis l'app l'ouvre, le joue, l'exporte ; la mémoire
 #                                        qu'elle prend ; captures dans mac/build/iphone/imprime-*.png
+#   mac/iphone/iphone.sh --lab           les sons à soi et TakoTakt Lab dans ce simulateur (S710, S711) : chaque format de fichier
+#                                        lu par la page, une boucle, un son du Lab ; le Lab ouvert, le moteur endormi, puis le
+#                                        retour ; captures dans mac/build/iphone/lab-*.png. Ni micro, ni un son
 #   mac/iphone/iphone.sh --banc          le banc de la charge (S404) dans ce simulateur : il tourne et écrit son fichier
 #   mac/iphone/iphone.sh --maj           l'écran de mise à jour dans ce simulateur : il lit les releases publiques du dépôt
 #                                        (une connexion à api.github.com), dit ce qu'il trouve ; capture maj.png
@@ -33,6 +36,7 @@ mkdir -p "$sortie"
 # Pour quelles machines le moteur se refait : les deux, sauf si l'on n'en nomme qu'une.
 preparer() {
     make -C .. moteur-ios FILS="$FILS" ${1:+SORTES="$1"}
+    make -C .. lab-ios FILS="$FILS" ${1:+SORTES="$1"}
     make -C .. app
     node demo.mjs "$sortie/Demo.atelier"
 }
@@ -255,6 +259,47 @@ memoire() {
     footprint "$1" 2> /dev/null | grep -oE 'phys_footprint: [0-9.]+ [KMG]B' | head -1 | awk '{ print int($2 * ($3 == "GB" ? 1024 : $3 == "KB" ? 1 / 1024 : 1) + 0.5) }'
 }
 
+# Les sons à soi et le Lab (S710, S711) : des fichiers posés dans le dossier de l'app comme depuis Fichiers, un lancement, le
+# parcours essais/lab.js, une capture à chaque demande.
+lab_dans_le_simulateur() {
+    app=$sortie/xcode/Build/Products/Debug-iphonesimulator/Atelier.app
+    ligne=$(xcrun simctl list devices available | grep -F "    $SIMULATEUR (" | head -1)
+    id=$(echo "$ligne" | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
+    [ -n "$id" ] || { echo "Pas de simulateur « $SIMULATEUR » : xcrun simctl list devices available" >&2; exit 1; }
+    case "$ligne" in
+    *Booted*) echo "« $SIMULATEUR » est déjà démarré : il sert à quelqu'un d'autre. En choisir un : SIMULATEUR=…" >&2; exit 1 ;;
+    esac
+    trap 'xcrun simctl shutdown "$id"' EXIT
+    trap 'exit 1' INT TERM
+    xcrun simctl boot "$id"
+    xcrun simctl bootstatus "$id" > /dev/null
+    xcrun simctl uninstall "$id" "$IDENTIFIANT"
+    xcrun simctl install "$id" "$app"
+    data=$(xcrun simctl get_app_container "$id" "$IDENTIFIANT" data)
+    node essais/sons.mjs "$data/Documents"
+    dit=$sortie/lab.txt
+    : > "$dit"
+    find "$sortie" -maxdepth 1 -name 'lab-*.png' -delete
+    SIMCTL_CHILD_ATELIER_ESSAI=$(cat essais/lab.js) \
+        xcrun simctl launch --console-pty --terminate-running-process "$id" "$IDENTIFIANT" > "$dit" 2>&1 &
+    lance=$!
+    n=0
+    while ! grep -q '^essai : fini' "$dit" && [ $n -lt 600 ] && kill -0 "$lance" 2> /dev/null; do
+        nom=$(grep -oE '^essai : capture [a-z-]+ \?' "$dit" | tail -1 | sed 's/^essai : capture \(.*\) ?$/\1/')
+        if [ -n "$nom" ] && [ ! -f "$sortie/lab-$nom.png" ]; then
+            xcrun simctl io "$id" screenshot "$sortie/lab-$nom.png" > /dev/null 2>&1
+            touch "$data/tmp/capture-$nom"
+        fi
+        sleep 0.5
+        n=$((n + 1))
+    done
+    xcrun simctl terminate "$id" "$IDENTIFIANT" || true
+    wait "$lance" || true
+    grep -E '^(essai|page|coque|lab) : ' "$dit" || true
+    (cd "$data/Documents" && find Samples Loops takotakt -type f | sort)
+    grep -q '^essai : fini, 0 échec' "$dit" || { echo "Le parcours a échoué." >&2; exit 1; }
+}
+
 # Le banc de la charge (Atelier/Banc), sans un son. Ses nombres sont ceux du Mac : il prouve qu'il tourne et qu'il écrit son
 # fichier, rien d'autre. SECONDES : de chaque morceau (3).
 banc_dans_le_simulateur() {
@@ -350,6 +395,11 @@ case "$1" in
     [ -n "$VITE" ] || preparer iphonesimulator
     construire -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
     marges_dans_le_simulateur
+    ;;
+--lab)
+    [ -n "$VITE" ] || preparer iphonesimulator
+    construire -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+    lab_dans_le_simulateur
     ;;
 --imprime)
     if [ -z "$VITE" ]; then

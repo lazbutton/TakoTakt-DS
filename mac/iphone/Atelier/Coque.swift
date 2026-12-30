@@ -82,6 +82,14 @@ final class Coque: NSObject, WKScriptMessageHandler {
             }
         case "systeme.vibrer":
             vibration.coup()
+        case "systeme.lab":
+            let ici = page
+            let ouvert = Lab.ouvrir(depuis: vue) { [weak self] in
+                guard let self else { return }
+                vie.auLab = false
+                if page == ici { repondre(n, [:]) }
+            }
+            if ouvert { vie.auLab = true } else { refuser(n, "refuse", "une feuille est déjà ouverte") }
         case "vie.suivre":
             vie.suivre()
         case "vie.titre":

@@ -94,6 +94,19 @@ Sur la DS, un sample prend la place des deux oscillateurs, et quelques réglages
 
 Il n'a pas l'écart de −2,09 centièmes des oscillateurs : la DS relit un sample à sa hauteur exacte. (Le sous-oscillateur, lui, l'a sur la DS et pas ici.)
 
+## Un son du Lab seul
+
+Le même import, donné un `.son` au lieu d'un `.sds` (il commence par « TSON ») : l'app de l'iPhone porte le Lab, et prend ses sons un à un.
+
+```
+{ "format": "takotakt-lab", "nom": "Ma prise", "sample": 1, "grains": 0, "table": 0,
+  "atelier": { "son": { "reglages": { … }, "fils": [ … ] }, "tranche": { … } } }
+```
+
+- **`atelier`** a la forme d'une piste du champ du même nom : celle d'`avec_sample` si le fichier porte un sample. Ses `P_DEMITONS`, `P_DESACCORD` et `P_MIX` sont alors remis au neutre, comme le fait TakoTakt DS : le Lab ne les écoute pas.
+- **Les échantillons n'y sont pas** : l'app a le fichier, et le donne tel quel au moteur (`son_lab`).
+- **`grains`, `table`** : ce que ses voix ne savent pas lire ainsi ; le sample s'y joue d'un trait.
+
 ## En cas d'erreur
 
 Un fichier que `projet_relire` refuse : rien sur la sortie standard, une ligne sur la sortie d'erreur, et un code de sortie différent de zéro.

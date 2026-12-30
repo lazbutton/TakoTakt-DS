@@ -366,6 +366,22 @@ ESSAI(import_les_noms_en_json) {
     VERIFIER(Json::lire(importer_json(sds(p), "x.sds")).genre == Json::objet);
 }
 
+ESSAI(import_un_son_du_lab_seul) {
+    // Un .son au lieu d'un .sds : son patch, traduit comme celui d'une piste qui le joue.
+    const std::vector<std::uint8_t> o = son_d_essai({.racines = {48, 60}, .canaux = 2});
+    const Json j = Json::lire(importer_json(o, "essai.son"));
+    VERIFIER_TEXTE(j["format"].s, "takotakt-lab");
+    VERIFIER(j["sample"].n == 1 && j["grains"].n == 0 && j["table"].n == 0);
+    VERIFIER(j["atelier"]["son"]["reglages"].genre == Json::objet && j["atelier"]["tranche"].genre == Json::objet);
+    // Un sample se relit à sa hauteur exacte : ni l'écart de la console, ni ce que son patch dit des oscillateurs.
+    VERIFIER(j["atelier"]["son"]["reglages"]["osc1.fin"].genre != Json::nombre && j["atelier"]["son"]["reglages"]["osc1.demi_tons"].genre != Json::nombre);
+    // Coupé, abîmé : rien.
+    VERIFIER(importer_json({o.data(), o.size() - 1}, "essai.son").empty());
+    std::vector<std::uint8_t> casse = o;
+    casse[70] ^= 1;
+    VERIFIER(importer_json(casse, "essai.son").empty());
+}
+
 ESSAI(import_la_commande) {
     Dossier d;
     const std::string moteur = "'" + chemin_moteur() + "'";

@@ -2,12 +2,15 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Elle joue encore derrière. Aucune autre capacité : ni micro, ni iCloud ; le réseau ne sert qu'à chercher une mise
-	     à jour, quand on le demande (Atelier/Maj), et iOS n'en demande pas la permission. -->
+	<!-- Elle joue encore derrière. Aucune autre capacité : le réseau ne sert qu'à chercher une mise à jour, quand on le
+	     demande (Atelier/Maj), et iOS n'en demande pas la permission. -->
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
 	</array>
+	<!-- Le micro n'est qu'au Lab (Atelier/Lab, S711), dans sa page Record : iOS le demande la première fois qu'on l'ouvre. -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>TakoTakt Lab records the sounds you sample.</string>
 	<!-- L'appui long sur l'icône : le banc (Atelier/Banc), la mise à jour (Atelier/Maj). -->
 	<key>UIApplicationShortcutItems</key>
 	<array>

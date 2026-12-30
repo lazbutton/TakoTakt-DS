@@ -18,4 +18,6 @@ Une boucle est un kit de huit samples, une tranche par fût (`modele/boucle.ts`,
 - **La hauteur et le sens sont à la tranche**, pas à la case : jouée deux fois, elle sonne pareil les deux fois. Monter raccourcit, comme une bande.
 - **Changer de type ne perd rien.** Un bras n'a qu'une place pour un kit ou une boucle (`gardes.batterie`). Un vrai kit ne se change donc pas en boucle (LOOP y est éteint : elle va dans un autre bras), et un bras dont le kit est une boucle a DRUMS éteint ; LOOP la lui rend. Sorti d'une boucle, un bras retrouve ses mesures vides, vides (`sortirDeLaBoucle`) : le modèle lui prêterait le rythme des huit coupes.
 
+- **Une boucle peut venir d'un fichier** (`../fichiers/`) : elle a alors un nom, que SOUND montre, et peut durer quatre mesures ; ses huit cases vont de A à D, une blanche chacune.
+
 Essais : `essais/unitaires/bras-boucle.test.ts` (les lois), `essais/app/bras-boucle.test.ts` (devant le vrai moteur ; deux rendus comparés, relevés dans `mac/build/bras-boucle.txt` ; ses photos dans `mac/build/bras-photos/boucle-…`).

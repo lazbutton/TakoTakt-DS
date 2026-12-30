@@ -13,6 +13,7 @@ import { pageDeQuiJoue } from '../../../pupitre/pages';
 import { BOUCLE as LOOP } from '../../../textes/bras-boucle';
 import { dessinDeLaBoucle, doigtDeLaBoucle, laBoucleEntiere, leNomDeLaBoucle } from '../../boucle/entiere';
 import { bras } from '../../etat.svelte';
+import { estAMoi, fichiers } from '../../fichiers/fichiers.svelte';
 import { imprime } from '../../imprime/imprime.svelte';
 import type { Contexte, Page } from '../../page';
 import { DOIGT } from '../../place';
@@ -108,9 +109,12 @@ function leNom(X: Contexte, y: number, h: number): void {
   deroule(E, 124 + w / 2 + 7, haut - 2);
   if (dit !== null)
     lib(E, 124, m + 5, dit, { n: imprime.vientDEtreMuet(atelier.piste) ? BLANC : CLAIR, a: 'c', z: 1.32 });
-  X.cible(MARGE, y, 44, h, { nom: 'son d’avant', faire: () => voisin(-1) });
-  X.cible(208, y, 44, h, { nom: 'son d’après', faire: () => voisin(1) });
-  X.cible(48, y, 160, h, { nom: 'la liste des sons', faire: () => bras.ouvrir('sons') });
+  // Un son à soi : ceux d'à côté sont dans son dossier.
+  const aMoi = (): boolean => estAMoi(atelier.projet, atelier.piste);
+  const aller = (sens: -1 | 1) => (): void => (aMoi() ? void fichiers.voisin(sens) : voisin(sens));
+  X.cible(MARGE, y, 44, h, { nom: 'son d’avant', faire: aller(-1) });
+  X.cible(208, y, 44, h, { nom: 'son d’après', faire: aller(1) });
+  X.cible(48, y, 160, h, { nom: 'la liste des sons', faire: () => (aMoi() ? fichiers.ouvrir() : bras.ouvrir('sons')) });
 }
 
 /** Le groupe DRUM : on n'y règle qu'un fût, ‹ son nom › est donc celui de ce fût. */

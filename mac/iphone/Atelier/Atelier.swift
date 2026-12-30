@@ -11,6 +11,7 @@
 //   Vibration.swift une vibration courte par touche
 //   Fichiers/       ce qui passe par le système (S411) : le sélecteur, le partage, « Ouvrir avec », l'import d'un .sds
 //   Vie/            derrière, l'écran verrouillé, un casque (S452) : ce qui marche page figée
+//   Lab/            TakoTakt Lab, l'éditeur de sons (S711), par-dessus la page
 //   Banc/           le banc (S404) : ce téléphone tient-il un morceau ? À la place de la page, moteur arrêté
 //   Maj/            la mise à jour de l'app (S460), par-dessus la page
 //   Raccourci.swift l'appui long sur l'icône : « Bench », « Update »

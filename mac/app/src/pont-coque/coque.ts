@@ -231,6 +231,12 @@ export interface Systeme {
   prendreRecu(): Promise<Resultat<{ fichier: FichierDonne }>>;
   /** Une vibration courte sous le doigt. Rien si l'appareil n'en fait pas ; jamais un son. */
   vibrer(): void;
+  /**
+   * TakoTakt Lab, l'éditeur de sons de la DS, en plein écran par-dessus la page (S711). Il range ses sons dans
+   * « takotakt/sons » du dossier de l'app. La page a arrêté sa lecture avant ; le moteur s'endort, et le Lab a le son et le
+   * micro pour lui. Rend quand on en revient. « refuse » : cette coque ne le porte pas.
+   */
+  ouvrirLeLab(): Promise<Resultat<object>>;
 }
 
 export interface DemandeDeFichier {
@@ -281,7 +287,8 @@ export interface OutilsDuMoteur {
   /**
    * Relit un projet de la DS (les octets d'un `.sds`) : rend le JSON de mac/contrats/IMPORT.md, tel quel, comme
    * « atelier-moteur --importer » sur le Mac (atelier_importer dans une app). « fichier » : son nom, sans dossier.
-   * « illisible » : ce n'est pas un projet de la DS que ce moteur sait lire.
+   * Un son du Lab (`.son`) s'y relit aussi : le JSON est alors celui d'« Un son du Lab seul ».
+   * « illisible » : ce n'est ni un projet de la DS que ce moteur sait lire, ni un son du Lab.
    */
   importer(sds: Uint8Array, fichier: string): Promise<Resultat<{ json: string }>>;
 }
@@ -350,6 +357,8 @@ export type Demande =
   | { n: number; quoi: 'systeme.proposer'; nom: string }
   | { n: number; quoi: 'systeme.partager'; nom: string; commun?: boolean }
   | { quoi: 'systeme.vibrer' }
+  /** Réponse : rien de plus, quand le Lab se referme. */
+  | { n: number; quoi: 'systeme.lab' }
   /** À partir de là, la coque dit chaque fichier qui attend (la Nouvelle « systeme.recu »), et tout de suite s'il y en
    * a déjà un. Demandé une fois par page. */
   | { quoi: 'systeme.suivre' }

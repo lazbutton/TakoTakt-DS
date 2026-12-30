@@ -24,6 +24,7 @@
 #                          les ports ; QUOI="ecouter 60" : ce qui arrive ; QUOI="allumer apc" : ses pads
 #   make -C mac moteur-ios le moteur en bibliothèque pour l'app iPhone (moteur/src/embarque/LISEZMOI.md) : l'appareil et le
 #                          simulateur, dans build/moteur-ios/
+#   make -C mac lab-ios    TakoTakt Lab en bibliothèque pour la même app (iphone/lab/), dans build/lab-ios/
 #   make -C mac propre     efface build/ et le code fabriqué
 #
 # Aucun essai ne joue de son ni n'ouvre de fenêtre visible. Le clang de LLVM, s'il est là
@@ -187,6 +188,11 @@ midi: moteur
 
 propre:
 	rm -rf $(BUILD) moteur/gen app/src/gen
+
+# TakoTakt Lab en bibliothèque (S711), pour la même app : build/lab-ios/<iphoneos ou iphonesimulator>/libtakotakt-lab.a.
+.PHONY: lab-ios
+lab-ios:
+	@for p in $(SORTES); do $(MAKE) --no-print-directory -C iphone/lab -j$(FILS) PLATEFORME=$$p || exit 1; done
 
 # Le moteur en bibliothèque (S400), pour l'iPhone et l'iPad, puis pour leur simulateur : build/moteur-ios/<iphoneos ou
 # iphonesimulator>/libatelier-embarque.a. SORTES=iphonesimulator : l'un des deux seulement. Elle ne se lie que si rien n'y

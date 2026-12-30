@@ -50,6 +50,23 @@ export function cielEpure(): Ecran {
     },
   };
 }
+/** Le ruban d'un fichier de son : son onde d'un bout à l'autre, son nom dessous à la place des molettes, et ce qu'on en dit
+ * (sa durée, ses mesures) entre les deux paires de ciseaux. Dans l'état : « nom », « dit ». */
+export function rubanDUnFichier(): Ecran {
+  const e = leDessin('ciseaux');
+  return {
+    FICHE: e.FICHE,
+    dessiner(T, etat, t) {
+      nu(e, T, etat, t, false);
+      const [nom, dit] = [String(etat['nom'] ?? ''), String(etat['dit'] ?? '')];
+      if (dit !== '') petit(T, Math.round(64 - (largeurPetit(dit) - 1) / 2), 11, dit, 7);
+      const r = largeurFin(nom, 2) <= 122 ? 2 : 1;
+      const large = largeurFin(nom, r);
+      if (large <= 124) enGrand(T, Math.round(64 - (large - 1) / 2), r === 2 ? 48 : 50, nom, r, 15);
+      else petit(T, Math.max(Math.round(64 - (largeurPetit(nom) - 1) / 2), 1), 51, nom, 15);
+    },
+  };
+}
 const dansLeCartouche = (m: MotEcrit): boolean => m.h === 5 && m.y === 3 && m.x > 64;
 
 /** Les gris d'un mot et d'un nombre : au repos ; celui qu'on tourne ; les autres pendant ce temps (lettres.js). */

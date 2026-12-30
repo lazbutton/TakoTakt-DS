@@ -9,6 +9,7 @@
 //                Moteur::interrompre).
 //   l'écran      EcranVerrouille.swift.
 //   verrouillé
+//   le Lab       (S711) le moteur dort tant qu'il est ouvert, même si l'app passe derrière et revient : le son est à lui.
 
 import AVFAudio
 import UIKit
@@ -22,6 +23,10 @@ final class Vie {
     private var suivie = false
     private var sansFil = false
     private(set) var derriere = false
+    /// TakoTakt Lab est par-dessus la page, et le son est à lui.
+    var auLab = false {
+        didSet { if auLab != oldValue { moteur.veiller(auLab ? .dort : derriere ? .derriere : .reveil) } }
+    }
     /// Ce qui attend qu'on revienne : la page tombée, à relever.
     private var auRetour: (() -> Void)?
 
@@ -65,12 +70,12 @@ final class Vie {
     private func passerDerriere() {
         derriere = true
         direALaPage("derriere")
-        moteur.veiller(.derriere)
+        if !auLab { moteur.veiller(.derriere) }
     }
 
     private func revenir() {
         derriere = false
-        moteur.veiller(.reveil)
+        if !auLab { moteur.veiller(.reveil) }
         if let relever = auRetour {
             auRetour = nil
             // La page neuve en demandera un neuf : celui-ci ne doit rien dire à une page qui se charge.

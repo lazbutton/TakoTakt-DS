@@ -11,6 +11,7 @@
 #include "outils/importer_son.h"
 
 extern "C" {
+#include "fichier_son.h"
 #include "projet.h"
 #include "synthe.h"
 }
@@ -154,9 +155,41 @@ const char* prereglage_de(const patch_t& p) {
     return nullptr;
 }
 
+bool lire_octets(void* ctx, std::uint32_t position, void* octets, std::uint32_t n) {
+    const auto& o = *static_cast<const std::span<const std::uint8_t>*>(ctx);
+    if (position > o.size() || n > o.size() - position) return false;
+    std::memcpy(octets, o.data() + position, n);
+    return true;
+}
+
+// Un son du Lab : son patch et ce que l'Atelier doit savoir du reste. Ses échantillons, l'app les a déjà.
+std::string un_son_du_lab(std::span<const std::uint8_t> octets) {
+    fson_lecteur_t l;
+    patch_t patch;
+    if (octets.size() > FSON_OCTETS_MAX || fson_ouvrir(&l, lire_octets, &octets, static_cast<std::uint32_t>(octets.size())) != FSON_OK ||
+        fson_lire_patch(&l, &patch) != FSON_OK)
+        return {};
+    const bool sample = l.entete.forme == FSON_SAMPLE;
+    // Le Lab joue une prise sans regarder ce qu'il reste des oscillateurs dans son patch : au neutre (synthe.h, synthe_sample).
+    if (sample) patch.p[P_DEMITONS] = 24, patch.p[P_DESACCORD] = 50, patch.p[P_MIX] = 0;
+    Json j;
+    j.ouvrir('{');
+    j.champ("format", "takotakt-lab");
+    j.champ("nom", l.entete.nom);
+    j.champ("sample", sample ? 1 : 0);
+    // Ce que ses voix ne savent pas : lire par grains, ou en table d'ondes. Le sample s'y joue d'un trait.
+    j.champ("grains", l.grain ? 1 : 0);
+    j.champ("table", l.table.cycle != 0 ? 1 : 0);
+    j.nom("atelier");
+    j.brut(champ_d_un_son(patch, sample ? Source::sample : Source::oscillateurs));
+    j.fermer('}');
+    return j.texte + "\n";
+}
+
 }  // namespace
 
 std::string importer_json(std::span<const std::uint8_t> sds, const std::string& fichier) {
+    if (sds.size() >= 4 && std::memcmp(sds.data(), "TSON", 4) == 0) return un_son_du_lab(sds);
     projet_t p;
     if (!ds::relire_projet(sds, p)) return {};
     Json j;

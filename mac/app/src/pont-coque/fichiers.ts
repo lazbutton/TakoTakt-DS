@@ -47,7 +47,7 @@ const RECENTS_MAX = 12;
 /** Un projet de la DS fait quelques Ko (principal/ds.ts). */
 export const SDS_MAX = 1024 * 1024;
 /** Ce que l'interface sait lire d'un sample (principal/dialogues.ts). */
-const SONS = ['wav', 'aif', 'aiff', 'aifc', 'mp3', 'm4a', 'aac', 'flac'] as const;
+export const SONS = ['wav', 'aif', 'aiff', 'aifc', 'mp3', 'm4a', 'aac', 'flac'] as const;
 /** Ce qu'on laisse au dossier commun pour prendre un morceau, en millisecondes : passé derrière, iOS fige l'app en cinq secondes,
  * et il faut encore l'écrire dans celui de l'app. */
 export const PATIENCE_POSER = 3500;

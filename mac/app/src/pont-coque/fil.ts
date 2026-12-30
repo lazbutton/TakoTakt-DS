@@ -265,6 +265,7 @@ export function coqueParFil(poster: (texte: string) => void): CoqueParFil {
       proposerFichier: (nom) => fait({ quoi: 'systeme.proposer', nom }),
       partager: (nom, commun = false) => fait({ quoi: 'systeme.partager', nom, ...(commun ? { commun } : {}) }),
       vibrer: () => void dire({ quoi: 'systeme.vibrer' }),
+      ouvrirLeLab: () => fait({ quoi: 'systeme.lab' }),
       suivreRecus: (suite) => {
         recus.push(suite);
         if (!recusSuivis) recusSuivis = dire({ quoi: 'systeme.suivre' });

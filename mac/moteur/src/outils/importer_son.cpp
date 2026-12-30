@@ -513,6 +513,12 @@ std::string champ_avec_sample(const projet_t& p) {
     return s + "]";
 }
 
+std::string champ_d_un_son(const patch_t& patch, Source source) {
+    SonAtelier son = importer_son(patch.p, 100, source);
+    envoyer_les_voix_entieres(son, patch.p);
+    return son_json(son);
+}
+
 std::string champ_atelier(const projet_t& p) {
     std::string s = "{\n\"pistes\": [";
     for (int t = 0; t < NB_PISTES; t++) {

@@ -51,7 +51,7 @@ Ce qui n'est pas encore dans `main` et change quelque chose de commun. Une sessi
 | Atelier | iPad mini 2 | une page servie en HTTP, 8420 à 8424 | marche |
 | iPhone, iPad mini 1 | iCloud Drive | une copie du dossier de l'app | iPad : marche ; iPhone : signé et publié, pas encore vu sur le téléphone |
 | Atelier | DS | un `.sds` et ses `.son`, sur la carte branchée au Mac, ou par `colis` : UDP 5009, quand la DS attend (IMPORT) | essayé dans melonDS, un paquet sur cinq perdu ; pas avec une vraie DS ; la ROM de la carte ne sait pas encore attendre |
-| **Un son du Lab, seul** | **Atelier** | rien | manque : il n'entre qu'avec un morceau qui le nomme |
+| **Un son du Lab, seul** | **Atelier** | sur l'iPhone, le Lab est dans l'app, et ses sons dans la liste (S711, 30 décembre 2026) ; sur le Mac, rien | sur l'iPhone, marche au simulateur, pas écouté ; sur le Mac, il n'entre qu'avec un morceau qui le nomme |
 | **Pupitre** | **Atelier** | rien | manque : le programme de la carte, et son profil dans l'app |
 
 ## Les formats

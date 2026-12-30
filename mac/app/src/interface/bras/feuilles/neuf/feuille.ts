@@ -1,9 +1,12 @@
-// Un bras de plus : on dit ce qu'il est, et il pousse. Un type qui n'a plus de place est éteint.
+// Un bras de plus : on dit ce qu'il est, et il pousse. Un type qui n'a plus de place est éteint. FILES : il naît d'un fichier à
+// soi (../../fichiers/).
 import { atelier } from '../../../etat/atelier.svelte';
 import { secondes } from '../../../pupitre/morceau';
+import { FICHIERS } from '../../../textes/bras-fichiers';
 import { BRAS } from '../../../textes/bras-socle';
 import { capture } from '../../boucle/capture.svelte';
 import { bras } from '../../etat.svelte';
+import { fichiers } from '../../fichiers/fichiers.svelte';
 import { ajouter, tient, type Type } from '../../gestes';
 import type { Page } from '../../page';
 import { couleurDuBras } from '../../traits';
@@ -24,6 +27,7 @@ export const feuille: Page = {
     const fermer = atelier.places.length > 0 ? () => bras.fermer() : null;
     dessinerLesTypes(X, y, h, couleurDuBras(atelier.places.length + 1), null, (type) => prendre(type), [
       { mot: BRAS.actes.fermer, faire: fermer },
+      { mot: FICHIERS.ouvrir, faire: tient('melodie') || tient('batterie') ? () => fichiers.ouvrir(true) : null },
     ]);
   },
   dessin: () => ({

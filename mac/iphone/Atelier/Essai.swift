@@ -6,7 +6,7 @@
 // dossier comme le ferait Fichiers (S411) ; orienter(cote), qui couche l'appareil, l'encoche de ce côté, et photographier(nom),
 // qui attend qu'iphone.sh ait pris la capture et posé tmp/capture-<nom> (S450) ; appel(commence), qui annonce un appel comme
 // iOS ; verrouiller(), qui touchera l'écran verrouillé une fois l'app derrière, tomberDerriere(), qui y arrêtera la page, et
-// derriere(), ce qui s'y est passé (S452). Rien de ceci n'entre dans l'app d'un iPhone.
+// derriere(), ce qui s'y est passé (S452) ; auLab(quoi), ce qu'un doigt ferait au Lab ouvert, et où il en est (S711). Rien de ceci n'entre dans l'app d'un iPhone.
 
 #if targetEnvironment(simulator)
 import AVFAudio
@@ -55,6 +55,8 @@ enum Essai {
         outils.addScriptMessageHandler(Regard(moteur), contentWorld: .page, name: "essaiMoteur")
         outils.removeScriptMessageHandler(forName: "essaiPhoto", contentWorld: .page)
         outils.addScriptMessageHandler(Photo(), contentWorld: .page, name: "essaiPhoto")
+        outils.removeScriptMessageHandler(forName: "essaiLab", contentWorld: .page)
+        outils.addScriptMessageHandler(AuLab(), contentWorld: .page, name: "essaiLab")
         let corps = """
         const dire = (texte) => webkit.messageHandlers.essai.postMessage({ dire: texte });
         const moteur = () => webkit.messageHandlers.essaiMoteur.postMessage('');
@@ -65,6 +67,7 @@ enum Essai {
         const derriere = async () => (await moteur()).derriere;
         const ouvrirAvec = (nom) => webkit.messageHandlers.essai.postMessage({ ouvrirAvec: nom });
         const orienter = (cote) => webkit.messageHandlers.essai.postMessage({ orienter: cote });
+        const auLab = (quoi) => webkit.messageHandlers.essaiLab.postMessage(quoi);
         const photographier = (nom) => webkit.messageHandlers.essaiPhoto.postMessage(nom);
         \(script)
         """
@@ -184,6 +187,33 @@ enum Essai {
                 try? await Task.sleep(for: .milliseconds(100))
             }
             return (nil, "pas de capture \(message.body)")
+        }
+    }
+
+    /// « touche:<masque> », « stylet:<x>,<y> », « leve », « revenir » (le bouton TAKOTAKT), « importer:<nom du dossier de l'app> » ;
+    /// toujours rendu : ouvert, le son tourne, sa hauteur et sa largeur.
+    private final class AuLab: NSObject, WKScriptMessageHandlerWithReply {
+        func userContentController(_ controleur: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
+            let mots = "\(message.body)".split(separator: ":", maxSplits: 1).map(String.init)
+            let suite = mots.count > 1 ? mots[1] : ""
+            let lab = message.webView?.window?.rootViewController?.presentedViewController
+            var rates: [String] = []
+            switch mots.first {
+            case "touche": lab_touches(UInt32(suite) ?? 0)
+            case "stylet":
+                let p = suite.split(separator: ",").compactMap { Int32($0) }
+                if p.count == 2 { lab_stylet(true, p[0], p[1]) }
+            case "leve": lab_stylet(false, 0, 0)
+            case "revenir":
+                let bouton = lab?.view.subviews.compactMap { $0 as? UIButton }.first
+                bouton?.sendActions(for: .touchUpInside)
+            case "importer":
+                let url = Dossier.racine.appendingPathComponent(suite)
+                rates = await Task.detached { LabFichiers.importer([url]) }.value
+            default: break
+            }
+            let ici = lab?.view.bounds.size ?? .zero
+            return (["ouvert": Lab.ouvert, "sonne": LabSon.tourne, "l": ici.width, "h": ici.height, "rates": rates], nil)
         }
     }
 

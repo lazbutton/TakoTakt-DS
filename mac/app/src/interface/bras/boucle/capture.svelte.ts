@@ -155,7 +155,7 @@ class Capture {
 export const capture = new Capture();
 
 /** Un bras que la scène taisait se tairait encore, et avec lui tout le morceau. */
-function laFaireJouer(vers: number, tranche?: number): readonly Operation[] {
+export function laFaireJouer(vers: number, tranche?: number): readonly Operation[] {
   const { scene } = live.moment;
   const id = reglageDeScene(vers);
   return tranche === undefined || id === null || joueDans(scene, tranche)

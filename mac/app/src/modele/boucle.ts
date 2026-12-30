@@ -39,6 +39,8 @@ export interface Boucle {
   readonly gain: number;
   /** Les octets de chacune de ses huit tranches, en base 64. */
   readonly tranches: readonly string[];
+  /** Venue d'un fichier : son nom, et d'où il vient (Son.origine). Une boucle attrapée n'en a pas. */
+  readonly fichier?: { readonly nom: string; readonly origine: string };
 }
 /** Pourquoi il n'y en a pas : rien ne joue ; trop tôt, il manque tant de noires ; un tempo sous 40. */
 export interface PasDeBoucle {
@@ -104,7 +106,7 @@ export const estUneBoucle = (p: Projet, tranche: number): boolean => {
   const futs = p.pistes[tranche]?.futs ?? [];
   return futs.length > 0 && futs.every((f) => f.echantillon !== undefined && f.son?.de === BOUCLE);
 };
-/** Ses mesures : 1 ou 2. */
+/** Ses mesures : 1 ou 2 ; 4 pour une boucle venue d'un fichier. */
 export const mesuresDeLaBoucle = (p: Projet, tranche: number): number =>
   Math.round(valeurParmi(p.pistes[tranche]?.motif ?? {}, reglage('motif.longueur')) / PAS_PAR_VARIATION);
 
@@ -139,7 +141,7 @@ export function attraper(p: Projet, b: Boucle, ou: OuBoucle = {}): Extract<Opera
     canaux: b.canaux,
     octets,
   }));
-  return operation(p, samples, b.mesures, b.gain, ou);
+  return operation(p, samples, b.mesures, b.gain, ou, b.fichier);
 }
 
 /** Où elle a pris place : à lire dans le projet d'avant l'opération. */
@@ -151,6 +153,7 @@ function operation(
   mesures: number,
   gain: number,
   ou: OuBoucle,
+  fichier?: Boucle['fichier'],
 ): Extract<Operation, { op: 'ensemble' }> {
   const [de, tranche] = [ou.tranche, trancheDe(p, ou) ?? BATTERIE];
   const mener = (id: IdReglage, valeur: number | null, t = tranche, rang = 0): Operation => ({
@@ -187,7 +190,7 @@ function operation(
       ...(busDe(q, tranche)?.effets ?? []).flatMap((e, emplacement): Operation[] =>
         e === null ? [] : [{ op: 'poser_effet', tranche, emplacement, effet: null }],
       ),
-      { op: 'poser_son', tranche, son: SON_VIDE },
+      { op: 'poser_son', tranche, son: { ...SON_VIDE, ...fichier } },
       ...(piste?.futs ?? []).map((f, fut): Operation => {
         const echantillon = samples?.[fut];
         const note = f.reglages['fut.note'];

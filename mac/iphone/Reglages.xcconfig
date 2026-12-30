@@ -17,8 +17,9 @@ ATELIER_VERSION = 0
 IPHONEOS_DEPLOYMENT_TARGET = 17.0
 TARGETED_DEVICE_FAMILY = 1,2
 
-// Le moteur (make -C mac moteur-ios), la page (build/app/coque) et la démo (demo.mjs) : fabriqués par make -C mac iphone,
+// Le moteur (make -C mac moteur-ios), TakoTakt Lab (make -C mac lab-ios), la page (build/app/coque) et la démo (demo.mjs) : fabriqués par make -C mac iphone,
 // avant d'ouvrir Xcode.
 ATELIER_MOTEUR = $(SRCROOT)/../build/moteur-ios/$(PLATFORM_NAME)/libatelier-embarque.a
+ATELIER_LAB = $(SRCROOT)/../build/lab-ios/$(PLATFORM_NAME)/libtakotakt-lab.a
 ATELIER_PAGE = $(SRCROOT)/../build/app/coque
 ATELIER_DEMO = $(SRCROOT)/../build/iphone/Demo.atelier

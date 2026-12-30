@@ -37,16 +37,17 @@ export interface Ou {
 const tempoDe = (p: Projet): number => valeurDe(p, { tranche: 255, rang: 0, id: 'morceau.tempo' });
 const dureeDe = (e: Echantillon | undefined): number =>
   e === undefined ? 0 : (e.octets.length * 3) / 4 / 2 / e.canaux / e.frequence;
-/** L'écart de deux cases : une noire pour une boucle de deux mesures, une croche pour une seule. Le morceau ne le dit pas,
- * et sa longueur peut avoir changé : c'est la durée d'une tranche qui le dit. */
-export function ecartDe(p: Projet, tranche: number): 2 | 4 {
+/** L'écart de deux cases : une noire pour une boucle de deux mesures, une croche pour une seule, une blanche pour quatre (un
+ * fichier). Le morceau ne le dit pas, et sa longueur peut avoir changé : c'est la durée d'une tranche qui le dit. */
+export function ecartDe(p: Projet, tranche: number): 2 | 4 | 8 {
   const noires = (dureeDe(p.pistes[tranche]?.futs[0]?.echantillon) * tempoDe(p)) / 60;
-  return noires > 0 && noires < 0.72 ? 2 : 4;
+  return noires > 0 && noires < 0.72 ? 2 : noires > 1.42 ? 8 : 4;
 }
-/** Les huit cases qu'on montre avec cette lettre : A et B font une boucle de deux mesures, C et D une autre. */
+/** Les huit cases qu'on montre avec cette lettre : A et B font une boucle de deux mesures, C et D une autre ; les quatre, une
+ * de quatre mesures. */
 export const ouEst = (p: Projet, tranche: number, lettre: number): Ou => {
   const ecart = ecartDe(p, tranche);
-  return { debut: (ecart === 4 ? lettre - (lettre % 2) : lettre) * 16, ecart };
+  return { debut: ecart === 8 ? 0 : (ecart === 4 ? lettre - (lettre % 2) : lettre) * 16, ecart };
 };
 
 const joue = (x: Pas): boolean => valeurParmi(x.reglages, reglage('frappe.actif')) !== 0;

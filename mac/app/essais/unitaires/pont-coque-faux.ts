@@ -310,6 +310,9 @@ export class FausseCoque implements Coque {
     return Promise.resolve(this.partage === null ? echec('refuse', 'no shared folder') : faire(this.partage));
   }
 
+  /** Ce qu'on fait au Lab quand la page l'ouvre ; null : cette coque ne le porte pas. */
+  auLab: (() => void) | null = null;
+
   readonly systeme: Systeme = {
     demanderFichier: (demande) => {
       this.demandes.push(demande);
@@ -325,6 +328,8 @@ export class FausseCoque implements Coque {
       return Promise.resolve({ ok: true });
     },
     vibrer: () => void this.vibrations++,
+    ouvrirLeLab: () =>
+      Promise.resolve(this.auLab === null ? echec('refuse', 'no Lab') : (this.auLab(), { ok: true as const })),
     suivreRecus: (suite) => {
       this.suivis.push(suite);
       // Celui qui attendait déjà (il a lancé l'app) se dit dès qu'on suit.

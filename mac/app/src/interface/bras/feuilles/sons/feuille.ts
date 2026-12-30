@@ -11,8 +11,10 @@ import { auCiel, CIEL, CONSTELLATIONS, etoileSous, sonsDe } from '../../../etabl
 import { court } from '../../../pupitre/ecrans/lettres.js';
 import { pageDuCiel } from '../../../pupitre/pages';
 import { ETABLI_PICK } from '../../../textes/etabli-sound';
+import { FICHIERS } from '../../../textes/bras-fichiers';
 import { SOUND as T } from '../../../textes/bras-sound';
 import { bras } from '../../etat.svelte';
+import { fichiers } from '../../fichiers/fichiers.svelte';
 import type { Contexte, Page } from '../../page';
 import { DOIGT } from '../../place';
 import { quiJoueDuKit } from '../../pages/sound/page';
@@ -35,7 +37,7 @@ import type { Teinte } from '../../toile';
 import { BLANC, choix, CLAIR, couleurDuBras, largeurMot, MOT, mot, sous } from '../../traits';
 
 const [MARGE, LARGE] = [4, 248];
-/** Les neuf familles, sur deux rangs. */
+/** Les neuf familles et les sons à soi, sur deux rangs. */
 const PAR_RANG = 5;
 /** Une rangée au moins, en unités : 44 points sur le plus petit iPhone. */
 const RANGEE = 30;
@@ -132,21 +134,24 @@ const PRES = 7;
 function lesFamilles(X: Contexte, y: number, h: number, teinte: Teinte): void {
   const r = h / 2;
   const { familles } = ETABLI_PICK;
-  const siens = [familles.slice(0, PAR_RANG), familles.slice(PAR_RANG)];
+  const siens = [familles.slice(0, PAR_RANG), [...familles.slice(PAR_RANG), FICHIERS.ouvrir]];
   for (const [j, rang] of siens.entries()) {
     const l = LARGE / rang.length;
     for (const [i, nom] of rang.entries()) {
       const f = j * PAR_RANG + i;
       const x = MARGE + i * l;
       choix(X.E, x + l / 2, y + j * r + r / 2 - 6, nom, f === parcours.ou.famille, { teinte });
-      X.cible(x, y + j * r, l, r, { nom: `famille ${f + 1}`, faire: () => parcours.aller(f, 0) });
+      const faire = f === familles.length ? () => fichiers.ouvrir() : () => parcours.aller(f, 0);
+      X.cible(x, y + j * r, l, r, { nom: `famille ${f + 1}`, faire });
     }
   }
 }
 
-/** Les deux rayons d'un fût : ses modèles, les kits. */
+/** Les rayons d'un fût : ses modèles, les kits ; et les sons à soi. */
 function lesRayons(X: Contexte, y: number, h: number, teinte: Teinte): void {
-  const l = LARGE / 2;
+  const l = LARGE / 3;
+  choix(X.E, MARGE + 2.5 * l, y + h / 2 - 6, FICHIERS.ouvrir, false, { teinte });
+  X.cible(MARGE + 2 * l, y, l, h, { nom: 'rayon 3', faire: () => fichiers.ouvrir() });
   for (const [i, nom] of [T.duFut.modeles, T.duFut.kits].entries()) {
     const [x, rayon] = [MARGE + i * l, i as Rayon];
     choix(X.E, x + l / 2, y + h / 2 - 6, nom, rayon === parcoursDuFut.ou.rayon, { teinte });

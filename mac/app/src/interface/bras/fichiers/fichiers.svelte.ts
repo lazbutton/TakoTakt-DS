@@ -1,0 +1,525 @@
+// FILES : les sons à soi dans la liste des instruments (S710). Ce qu'il y a, ce qu'on regarde, ce qu'un doigt y fait entendre et
+// y prend. Les fichiers sont au pont (pont/api.ts, « sons »), ce qu'on en fait est dans loi.ts ; ici, à qui cela va :
+//
+//   un sample, un son du Lab    au bras choisi ; sur un kit, à son fût ; d'une boucle, il refait un instrument
+//   une boucle                  le bras choisi devient LOOP, au tempo du morceau ; un vrai kit ne se remplace pas : un bras de plus
+//   ouvert depuis « + »         un bras de plus, MELODY ou LOOP
+//
+// Le doigt fait comme dans toute la liste (../sound/essayer.ts) : il passe d'un nom à l'autre et chacun s'entend, le dernier est
+// pris quand il se lève, d'un seul « défaire ». Un fichier se lit et se travaille en un dixième de seconde : le nom qu'on a
+// quitté entre-temps ne vient plus.
+import {
+  allegerSonLab,
+  appliquer,
+  aUnKit,
+  attraper,
+  aUnePiste,
+  deBase64,
+  ErreurOperation,
+  EtatsTropLourds,
+  estUneBoucle,
+  sonDuFut,
+  sorteDe,
+  trancheDeLaBoucle,
+  trancheEnSorte,
+  tranchePour,
+  valeurDe,
+  type Boucle,
+  type Echantillon,
+  type FichierSon,
+  type Operation,
+  type Projet,
+  type Sorte,
+} from '../../../modele';
+import type { SonAMoi, SorteDeSonAMoi } from '../../../pont/api';
+import { decoder, SampleRefuse, type Sons } from '../../ecrans/batterie/sample';
+import { operationCharger } from '../../ecrans/sonotheque/charger';
+import { briques } from '../../etabli/briques.svelte';
+import { avant } from '../../etabli/sections/sound/garde.svelte';
+import { atelier } from '../../etat/atelier.svelte';
+import { futs } from '../../etat/futs.svelte';
+import { prendreUnSample } from '../../modes/zones/futs/samples.svelte';
+import { FICHIERS as T } from '../../textes/bras-fichiers';
+import { capture, laFaireJouer } from '../boucle/capture.svelte';
+import { sortirDeLaBoucle } from '../boucle/loi';
+import { ICI } from '../ecran.svelte';
+import { bras } from '../etat.svelte';
+import { volumes } from '../live/volumes.svelte';
+import {
+  boucleDuFichier,
+  ceQuIlDit,
+  futDuFichier,
+  futDuLab,
+  lireLeRelu,
+  mesuresDe,
+  SECONDES,
+  sonDuFichier,
+  sonDuLab,
+} from './loi';
+
+/** D'où vient un son à soi, dans le morceau (Son.origine). */
+const ORIGINE = 'fichiers/';
+export const PAR_PAGE = 10;
+/** Un doigt qui reste ce temps-là sur un nom l'entend avant de le prendre, en ms. */
+const TENIR = 160;
+/** Les colonnes de l'onde : celles du ruban. */
+const COLONNES = 56;
+/** Combien de fichiers dépliés on garde : ceux entre lesquels un doigt hésite. */
+const GARDES = 6;
+
+type Mot = keyof typeof T.rate;
+class Refus extends Error {
+  constructor(readonly mot: Mot) {
+    super(mot);
+  }
+}
+/** Un fichier lu : son onde pour le dessin, et ce qu'on en dit. */
+export interface Lu {
+  readonly forme: readonly number[];
+  readonly secondes: number;
+  /** Une boucle : ce qu'elle dure, et à quel tempo elle a été faite. */
+  readonly mesures: number | null;
+  readonly tempo: number | null;
+}
+interface Matiere extends Lu {
+  readonly sons: Sons | null;
+  readonly octets: Uint8Array<ArrayBuffer>;
+  readonly lab: { readonly son: FichierSon; readonly echantillon: Echantillon | null } | null;
+}
+/** Une opération prête, et la piste où l'entendre et où aller ensuite. « note » : null, un fût ou une boucle. */
+interface Pret {
+  readonly operation: Operation;
+  readonly vers: number;
+  readonly note: number | null;
+  readonly boucle: Boucle | null;
+  readonly fut: number | null;
+  readonly coupe: number | null;
+}
+
+const tempoDe = (p: Projet): number => valeurDe(p, { tranche: 255, rang: 0, id: 'morceau.tempo' });
+const cleDe = (x: SonAMoi): string => `${x.chemin} ${x.modifie}`;
+
+class Fichiers {
+  private tous = $state.raw<readonly SonAMoi[]>([]);
+  private choisi = $state<SorteDeSonAMoi>('sample');
+  private pages = $state.raw<Readonly<Partial<Record<SorteDeSonAMoi, number>>>>({});
+  /** On lit un fichier, ou le sélecteur est ouvert. */
+  occupe = $state(false);
+  /** Ce qu'on a lu, par fichier : le dessin du haut le montre. */
+  private lus = $state.raw<Readonly<Record<string, Lu>>>({});
+  /** Le nom sous le doigt, ou le dernier pris. */
+  private montre = $state.raw<SonAMoi | null>(null);
+  /** Ouvert depuis « + » : la tranche choisie à ce moment-là ; en choisir une autre, et l'on n'ajoute plus rien. */
+  private depuis = $state<number | null>(null);
+  private readonly matieres = new Map<string, Promise<Matiere>>();
+
+  get rayon(): SorteDeSonAMoi {
+    return this.choisi;
+  }
+  set rayon(r: SorteDeSonAMoi) {
+    this.choisi = r;
+    this.montre = null;
+  }
+  readonly liste = $derived(this.tous.filter((x) => x.sorte === this.choisi));
+  get combien(): number {
+    return Math.max(Math.ceil(this.liste.length / PAR_PAGE), 1);
+  }
+  get page(): number {
+    return Math.min(this.pages[this.choisi] ?? 0, this.combien - 1);
+  }
+  set page(n: number) {
+    this.pages = { ...this.pages, [this.choisi]: Math.min(Math.max(n, 0), this.combien - 1) };
+  }
+  /** Un bras de plus, plutôt que celui qu'on a choisi. */
+  get neuf(): boolean {
+    return this.depuis !== null && (this.depuis === atelier.piste || atelier.places.length === 0);
+  }
+  /** Celui que joue le bras choisi, ou son fût ; null : aucun de la liste. */
+  readonly sien = $derived.by((): SonAMoi | null => {
+    const p = atelier.projet;
+    const t = atelier.piste;
+    if (this.neuf || p.pistes[t] === undefined) return null;
+    if (aUnKit(p, t) && !estUneBoucle(p, t)) {
+      const s = sonDuFut(p, t, futs.choisi);
+      return s.sorte === 'sample' ? (this.liste.find((x) => x.nom === s.nom) ?? null) : null;
+    }
+    const { origine } = p.pistes[t].son;
+    return origine.startsWith(ORIGINE) ? (this.liste.find((x) => ORIGINE + x.chemin === origine) ?? null) : null;
+  });
+  /** Celui que montre le dessin du haut, et ce qu'on en sait (null : pas encore lu). */
+  get enHaut(): { readonly x: SonAMoi; readonly lu: Lu | null } | null {
+    const x = this.montre ?? this.sien;
+    return x === null ? null : { x, lu: this.lus[cleDe(x)] ?? null };
+  }
+
+  // --- La feuille -----------------------------------------------------------------------------------------------------------
+
+  /** Ouvre la feuille ; « neuf » : ce qu'on prendra fera un bras de plus. */
+  ouvrir(neuf = false): void {
+    this.depuis = neuf ? atelier.piste : null;
+    this.montre = null;
+    const t = atelier.piste;
+    if (!neuf && atelier.projet.pistes[t] !== undefined) {
+      const { origine } = atelier.projet.pistes[t].son;
+      const sorte = this.tous.find((x) => ORIGINE + x.chemin === origine)?.sorte;
+      if (sorte !== undefined) this.choisi = sorte;
+      else if (estUneBoucle(atelier.projet, t)) this.choisi = 'boucle';
+    }
+    if (bras.feuille !== 'fichiers') bras.ouvrir('fichiers');
+    void this.relire().then(() => {
+      const ici = this.sien;
+      if (ici === null) return;
+      this.pages = { ...this.pages, [this.choisi]: Math.floor(this.liste.indexOf(ici) / PAR_PAGE) };
+      void this.regarder(ici);
+    });
+  }
+  /** Relit le dossier : on a pu y poser des fichiers depuis l'app Fichiers. */
+  async relire(): Promise<void> {
+    this.tous = (await window.atelier.sons?.lister()) ?? [];
+  }
+  async importer(): Promise<void> {
+    const { sons } = window.atelier;
+    const sorte = this.choisi;
+    if (sons === undefined || sorte === 'lab' || this.occupe) return;
+    this.occupe = true;
+    try {
+      const r = await sons.importer(sorte);
+      if (!r.ok) {
+        if (r.raison !== 'annule') this.dire(r.raison === 'trop_grand' ? 'trop_gros' : r.raison === 'illisible' ? 'pas_du_son' : 'fichier'); // prettier-ignore
+        return;
+      }
+      await this.relire();
+      const [premier] = r.sons;
+      const rang = this.liste.findIndex((x) => x.chemin === premier?.chemin);
+      if (rang < 0) return;
+      this.page = Math.floor(rang / PAR_PAGE);
+      // Un seul choisi : c'est pour s'en servir. Plusieurs : on les écoute d'abord.
+      const [x] = this.liste.slice(rang, rang + 1);
+      if (x === undefined) return;
+      this.montre = x;
+      // Un fichier choisi seul qui n'est pas un son ne reste pas dans la liste.
+      if (r.sons.length === 1 && (await this.matiere(x).catch((e: unknown) => e)) instanceof SampleRefuse) {
+        await sons.retirer(x.chemin);
+        this.montre = null;
+        await this.relire();
+        return this.dire('pas_du_son');
+      }
+      if (r.sons.length === 1 && bras.feuille === 'fichiers') void this.prendre(x);
+      else void this.regarder(x);
+    } finally {
+      this.occupe = false;
+    }
+  }
+  /** Le Lab prend l'écran et le son ; au retour, ce qu'on y a gardé est dans la liste. */
+  async ouvrirLeLab(): Promise<void> {
+    if (this.occupe) return;
+    this.occupe = true;
+    try {
+      this.taire();
+      await arretee();
+      const deja = new Set(this.tous.map(cleDe));
+      const r = await window.atelier.sons?.ouvrirLeLab();
+      if (r === undefined || !r.ok) return this.dire('lab');
+      await this.relire();
+      const neuf = this.liste.filter((x) => !deja.has(cleDe(x))).toSorted((a, b) => b.modifie - a.modifie)[0];
+      if (neuf === undefined) return;
+      this.page = Math.floor(this.liste.indexOf(neuf) / PAR_PAGE);
+      this.montre = neuf;
+      void this.regarder(neuf);
+    } finally {
+      this.occupe = false;
+    }
+  }
+  private dire(mot: Mot): void {
+    briques.passer('annonce-oups', { quoi: T.rate[mot] }, 1.8, ICI);
+  }
+
+  // --- Un fichier -------------------------------------------------------------------------------------------------------------
+
+  /** Le lit pour le montrer, sans le faire entendre. */
+  private async regarder(x: SonAMoi): Promise<void> {
+    await this.matiere(x).catch(() => undefined);
+  }
+  private matiere(x: SonAMoi): Promise<Matiere> {
+    const cle = cleDe(x);
+    let m = this.matieres.get(cle);
+    if (m === undefined) {
+      m = this.lire(x);
+      m.catch(() => this.matieres.delete(cle));
+    }
+    // Le plus récent à la fin : les autres s'en vont les premiers.
+    this.matieres.delete(cle);
+    this.matieres.set(cle, m);
+    for (const vieux of this.matieres.keys()) {
+      if (this.matieres.size <= GARDES) break;
+      this.matieres.delete(vieux);
+    }
+    return m;
+  }
+  private async lire(x: SonAMoi): Promise<Matiere> {
+    const pont = window.atelier.sons;
+    if (pont === undefined) throw new Refus('fichier');
+    let m: Matiere;
+    if (x.sorte === 'lab') {
+      const r = await pont.lireDuLab(x.chemin);
+      const relu = r.ok ? lireLeRelu(r.relu) : null;
+      if (!r.ok || relu === null) throw new Refus('fichier');
+      const octets = Uint8Array.from(allegerSonLab(r.octets));
+      const echantillon = futDuLab(relu.nom, octets);
+      const sons = echantillon === null ? null : enSons(echantillon);
+      m = {
+        ...regard(sons),
+        mesures: null,
+        tempo: null,
+        sons,
+        octets,
+        lab: { son: sonDuLab(relu, octets), echantillon },
+      };
+    } else {
+      const r = await pont.lire(x.chemin);
+      if (!r.ok) throw new Refus(r.raison === 'trop_grand' ? 'trop_gros' : 'fichier');
+      const sons = await decoder(r.octets);
+      const vu = regard(sons);
+      const boucle = x.sorte === 'boucle' && vu.secondes > 0 ? mesuresDe(vu.secondes, tempoDe(atelier.projet), ceQuIlDit(x.nom, r.octets)) : null; // prettier-ignore
+      m = {
+        ...vu,
+        mesures: boucle?.mesures ?? null,
+        tempo: boucle === null ? null : (240 * boucle.mesures) / boucle.fois / boucle.secondes,
+        sons,
+        octets: r.octets,
+        lab: null,
+      };
+    }
+    const { forme, secondes, mesures, tempo } = m;
+    this.lus = { ...this.lus, [cleDe(x)]: { forme, secondes, mesures, tempo } };
+    return m;
+  }
+
+  /** Ce que ferait ce fichier au morceau tel qu'il est ; lève un Refus. « neuf » : un bras de plus. */
+  private preparer(x: SonAMoi, m: Matiere, t: number, neuf: boolean): Pret {
+    const p = atelier.projet;
+    const id = ORIGINE + x.chemin;
+    const kit = !neuf && aUnePiste(p, t) && aUnKit(p, t);
+    const enBoucle = kit && estUneBoucle(p, t);
+    const rien = { note: null, boucle: null, fut: null, coupe: null } as const;
+    if (x.sorte === 'boucle') {
+      if (m.sons === null) throw new Refus('pas_du_son');
+      const b = boucleDuFichier(m.sons, x.nom, id, tempoDe(p), ceQuIlDit(x.nom, m.octets));
+      const ou = !neuf && aUnePiste(p, t) && (!kit || enBoucle) && capture.prendrait(t) ? { tranche: t } : {};
+      const vers = trancheDeLaBoucle(p, ou);
+      if (vers === null) throw new Refus('pistes');
+      const prise = attraper(p, b, ou);
+      const operations = [...prise.operations, ...laFaireJouer(vers, ou.tranche)];
+      return { ...rien, operation: { ...prise, operations }, vers, boucle: b };
+    }
+    if (kit && !enBoucle) {
+      const fut = futs.choisi;
+      if (m.lab !== null) {
+        if (m.lab.echantillon === null) throw new Refus('sans_sample');
+        return { ...rien, operation: prendreUnSample(p, t, fut, { ...m.lab.echantillon, nom: x.nom }), vers: t, fut };
+      }
+      if (m.sons === null) throw new Refus('pas_du_son');
+      const { echantillon, coupe } = futDuFichier(m.sons, x.nom);
+      return { ...rien, operation: prendreUnSample(p, t, fut, echantillon), vers: t, fut, coupe: coupe ? 4 : null };
+    }
+    const lu = m.lab !== null ? { son: m.lab.son, coupe: false } : m.sons === null ? null : sonDuFichier(m.sons, x.nom, sorteQuiPrend(p, t, neuf)); // prettier-ignore
+    if (lu === null) throw new Refus('pas_du_son');
+    const { son } = lu;
+    const suite = { ...rien, note: son.note, coupe: lu.coupe ? SECONDES : null };
+    if (neuf || !aUnePiste(p, t)) {
+      const vers = tranchePour(p, 'melodie');
+      if (vers === null) throw new Refus('pistes');
+      return { ...suite, operation: { op: 'ajouter_piste', sorte: 'melodie', son: { id, fichier: son } }, vers };
+    }
+    if (enBoucle) {
+      const vers = trancheEnSorte(p, t, 'melodie');
+      if (vers === null) throw new Refus('pistes');
+      const change = sortirDeLaBoucle(p, t, { op: 'changer_sorte', tranche: t, sorte: 'melodie', son: { id, fichier: son } }); // prettier-ignore
+      // Le modèle a pu lui rendre un son d'avant : c'est celui-ci qu'on veut.
+      const operations = [change, operationCharger(appliquer(p, change).projet, vers, id, son).operation];
+      return { ...suite, operation: { op: 'ensemble', nom: 'changer_sorte', operations }, vers };
+    }
+    return { ...suite, operation: operationCharger(p, t, id, son).operation, vers: t };
+  }
+
+  // --- Le doigt ---------------------------------------------------------------------------------------------------------------
+
+  private doigt: { readonly tranche: number; readonly neuf: boolean; vise: SonAMoi | null; entendu: boolean } | null =
+    null;
+  private attente: ReturnType<typeof setTimeout> | undefined;
+  private tour = 0;
+  private coups: ReturnType<typeof setTimeout>[] = [];
+
+  /** Le doigt est sur ce nom ; null : entre deux, on garde le dernier ; « dehors » : il n'en vise plus aucun. */
+  viser(x: SonAMoi | null, debut: boolean, dehors = false): void {
+    if (debut) {
+      this.lacher(true);
+      this.doigt = { tranche: atelier.piste, neuf: this.neuf, vise: x, entendu: false };
+      if (x !== null) this.attente = setTimeout(() => void this.entendre(x), TENIR);
+      return;
+    }
+    const d = this.doigt;
+    if (d === null) return;
+    if (dehors) {
+      clearTimeout(this.attente);
+      d.vise = null;
+      if (d.entendu) this.rendre();
+      d.entendu = false;
+      return;
+    }
+    if (x === null || x === d.vise) return;
+    clearTimeout(this.attente);
+    d.vise = x;
+    void this.entendre(x);
+  }
+  /** « annule » : le système a repris le doigt. */
+  lacher(annule: boolean): void {
+    clearTimeout(this.attente);
+    const d = this.doigt;
+    this.doigt = null;
+    if (d === null) return;
+    this.tour++;
+    if (!annule && d.vise !== null) void this.prendre(d.vise, d.tranche, d.neuf);
+    else if (d.entendu) this.rendre();
+  }
+  private rendre(): void {
+    this.tour++;
+    this.montre = null;
+    this.taire();
+    avant.rendre();
+  }
+  private taire(): void {
+    for (const c of this.coups.splice(0)) clearTimeout(c);
+  }
+  private async entendre(x: SonAMoi): Promise<void> {
+    const d = this.doigt;
+    if (d === null) return;
+    d.entendu = true;
+    this.montre = x;
+    const moi = ++this.tour;
+    const encore = (): boolean => moi === this.tour && (d.neuf || atelier.piste === d.tranche);
+    try {
+      const m = await this.matiere(x);
+      if (!encore()) return;
+      let pret: Pret | null = null;
+      await atelier.enSourdine(d.tranche, () => {
+        if (!encore()) return;
+        pret = this.preparer(x, m, d.tranche, d.neuf);
+        atelier.essayer(pret.operation);
+      });
+      if (encore() && pret !== null && atelier.essai !== null) this.jouer(pret);
+    } catch (e) {
+      if (encore()) this.refuser(e);
+    }
+  }
+  /** Prend ce son : au bras où était le doigt, d'un seul « défaire ». */
+  async prendre(x: SonAMoi, tranche = atelier.piste, neuf = this.neuf): Promise<void> {
+    const moi = ++this.tour;
+    this.montre = x;
+    this.taire();
+    this.occupe = true;
+    try {
+      const m = await this.matiere(x);
+      let pret = null as Pret | null;
+      const faire = (): void => {
+        if (moi !== this.tour || (!neuf && !aUnePiste(atelier.projet, tranche))) return;
+        const voulu = this.preparer(x, m, tranche, neuf);
+        volumes.pendant(() => atelier.faire(voulu.operation));
+        pret = voulu;
+      };
+      if (neuf) faire();
+      else await atelier.enSourdine(tranche, faire);
+      if (pret === null) return;
+      this.depuis = null;
+      if (pret.boucle !== null) atelier.lancerLaCase(pret.vers, null);
+      if (atelier.piste === tranche || neuf) {
+        if (pret.vers !== atelier.piste) atelier.choisirPiste(pret.vers);
+        this.jouer(pret);
+      }
+      if (pret.coupe !== null) briques.passer('annonce-tampon', { quoi: T.coupe(pret.coupe) }, 1.4, ICI);
+    } catch (e) {
+      if (atelier.essai !== null) avant.rendre();
+      this.refuser(e);
+    } finally {
+      this.occupe = false;
+    }
+  }
+  /** Celui d'à côté dans son rayon : ‹ et ›. */
+  async voisin(sens: -1 | 1): Promise<void> {
+    if (this.tous.length === 0) await this.relire();
+    const { origine } = atelier.projet.pistes[atelier.piste]?.son ?? { origine: '' };
+    const la = this.tous.find((x) => ORIGINE + x.chemin === origine);
+    const l = this.tous.filter((x) => x.sorte === (la?.sorte ?? 'boucle'));
+    const rang = la === undefined ? (sens > 0 ? -1 : 0) : l.indexOf(la);
+    const x = l[(rang + sens + l.length) % Math.max(l.length, 1)];
+    if (x !== undefined && x !== la) await this.prendre(x, atelier.piste, false);
+  }
+  private refuser(e: unknown): void {
+    if (e instanceof EtatsTropLourds) this.dire('poids');
+    else if (e instanceof Refus) this.dire(e.mot);
+    else if (e instanceof SampleRefuse) this.dire(e.raison);
+    else if (e instanceof ErreurOperation) this.dire('fichier');
+    else throw e;
+  }
+
+  /** À l'arrêt, ce qu'on vient de choisir s'entend ; en lecture, le morceau le joue. */
+  private jouer(pret: Pret): void {
+    this.taire();
+    if (atelier.joue) return;
+    if (pret.fut !== null) {
+      futs.toucher(pret.fut, { entendre: true });
+      return;
+    }
+    if (pret.boucle === null) return avant.entendre(pret.vers, pret.note ?? undefined);
+    const { mesures, tempo } = pret.boucle;
+    const ecart = (mesures * 240_000) / tempo / 8;
+    // Les huit tranches, une fois : la boucle comme elle tournera.
+    this.coups = Array.from({ length: 8 }, (_, f) =>
+      setTimeout(() => {
+        if (atelier.joue) return this.taire();
+        atelier.jeu.frapper(pret.vers, f, 127, false);
+        atelier.jeu.lever(f);
+      }, f * ecart),
+    );
+  }
+}
+export const fichiers = new Fichiers();
+/** Le son de ce bras est-il un des siens ? */
+export const estAMoi = (p: Projet, tranche: number): boolean =>
+  p.pistes[tranche]?.son.origine.startsWith(ORIGINE) ?? false;
+
+/** Arrête la lecture, et attend que le moteur l'ait fait : endormi avant, il la croirait encore en route à son réveil. Elle a pu
+ * être demandée à l'instant, sans que « joue » le dise déjà : un court moment, quoi qu'il en soit. */
+async function arretee(): Promise<void> {
+  const attendre = (ms: number): Promise<void> => new Promise((ok) => setTimeout(ok, ms));
+  atelier.arreter();
+  await attendre(120);
+  for (let i = 0; i < 40 && atelier.joue; i++) await attendre(25);
+}
+/** Ce que sera le bras : d'une boucle ou d'un bras de plus, une mélodie. */
+const sorteQuiPrend = (p: Projet, tranche: number, neuf: boolean): Sorte => {
+  const s = neuf ? null : sorteDe(p, tranche);
+  return s === null || s === 'batterie' ? 'melodie' : s;
+};
+/** Les échantillons d'un son du Lab, comme un fichier déplié : pour en dessiner l'onde. */
+function enSons({ octets, canaux, frequence }: Echantillon): Sons {
+  const o = deBase64(octets);
+  const v = new DataView(o.buffer, o.byteOffset, o.byteLength);
+  const trames = Math.floor(o.length / 2 / canaux);
+  const voie = Float32Array.from({ length: trames }, (_, i) => v.getInt16(2 * i * canaux, true) / 32_768);
+  return { frequence, voies: [voie] };
+}
+/** L'onde en cinquante-six crêtes, ramenée à la plus forte. */
+function regard(s: Sons | null): Pick<Lu, 'forme' | 'secondes'> {
+  const v = s?.voies[0];
+  if (s === null || v === undefined || v.length === 0)
+    return { forme: Array.from({ length: COLONNES }, () => 0.03), secondes: 0 };
+  const l = Array.from({ length: COLONNES }, (_, i) => {
+    let m = 0;
+    const fin = Math.floor(((i + 1) * v.length) / COLONNES);
+    for (let k = Math.floor((i * v.length) / COLONNES); k < fin; k++) m = Math.max(m, Math.abs(v[k] ?? 0));
+    return m;
+  });
+  const fort = Math.max(...l, 1e-6);
+  return { forme: l.map((x) => Math.max(x / fort, 0.03)), secondes: v.length / s.frequence };
+}

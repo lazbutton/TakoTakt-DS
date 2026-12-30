@@ -103,6 +103,17 @@ export interface SonLu {
   nom: string;
   octets: Uint8Array<ArrayBuffer>;
 }
+/** Les sons à soi, sur un téléphone (S710) : des samples, des boucles, et ce qu'on a fait au Lab. */
+export type SorteDeSonAMoi = 'sample' | 'boucle' | 'lab';
+export interface SonAMoi {
+  /** À redonner tel quel. */
+  chemin: string;
+  /** Son nom, sans dossier ni extension. */
+  nom: string;
+  sorte: SorteDeSonAMoi;
+  /** Sa dernière modification, en millisecondes depuis 1970. */
+  modifie: number;
+}
 export interface FichierEcrit {
   /** Là où il est : ailleurs que demandé s'il avait changé des deux côtés (« separe »). */
   chemin: string;
@@ -475,6 +486,23 @@ export interface Pont {
     relire(chemin: string, marque: string): Promise<Resultat<{ lu: FichierLu | null }>>;
     /** Appelle « suite » quand un morceau a pu changer ailleurs ; rend de quoi ne plus suivre. */
     suivre(suite: () => void): () => void;
+  };
+  /**
+   * Les sons à soi (S710), là où l'app a son dossier : « Samples » et « Loops », que Fichiers montre et où l'on peut aussi en
+   * poser soi-même, et ceux du Lab. Absent sur le Mac, où un fichier se pose à la souris.
+   */
+  sons?: {
+    /** Tous, par sorte puis par nom. Rien n'est lu. */
+    lister(): Promise<SonAMoi[]>;
+    /** Le sélecteur du système, plusieurs fichiers à la fois ; chacun entre en copie. Rend ceux qu'on vient de choisir. */
+    importer(sorte: 'sample' | 'boucle'): Promise<Resultat<{ sons: SonAMoi[] }>>;
+    lire(chemin: string): Promise<Resultat<{ octets: Uint8Array<ArrayBuffer> }>>;
+    /** L'ôte du dossier pour de bon. */
+    retirer(chemin: string): Promise<Resultat<object>>;
+    /** Un son du Lab : son fichier, et ce que le moteur dit de son patch (contrats/IMPORT.md, « Un son du Lab seul »). */
+    lireDuLab(chemin: string): Promise<Resultat<{ octets: Uint8Array<ArrayBuffer>; relu: unknown }>>;
+    /** Ouvre TakoTakt Lab par-dessus la page, et répond quand on en revient. « refuse » : cette app ne le porte pas. */
+    ouvrirLeLab(): Promise<Resultat<object>>;
   };
   /** Les morceaux et leur dossier (S650), que l'app tient elle-même : « TakoTakt » d'iCloud Drive, ou de Documents. Un
    * faux pont, et une coque, n'en ont pas. */

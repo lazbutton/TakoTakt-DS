@@ -20,6 +20,7 @@ import type { Coque } from './coque';
 import { dsDeCoque } from './ds';
 import { fichiersDeCoque, type Rangement } from './fichiers';
 import { MoteurDeCoque, type Cadence } from './moteur';
+import { sonsDeCoque } from './sons';
 import { VieDeLApp } from './vie';
 
 /** Comme sur le Mac (principal/canaux.ts) : un projet entier tient largement dans un lot. */
@@ -146,6 +147,7 @@ export function poser(coque: Coque, options: OptionsDePose = {}): Pont {
     },
     fichiers: coffre.fichiers,
     morceaux: coffre.morceaux,
+    sons: sonsDeCoque(coque),
     // La carte de la DS et le Wi-Fi n'existent pas ; un `.sds` arrive en fichier (ds.ts).
     ds: cartes.ds,
     // L'écran de l'iPad : c'est le Mac qui le sert. Ici, éteint, et ce qu'on lui dirait n'est pas écouté.

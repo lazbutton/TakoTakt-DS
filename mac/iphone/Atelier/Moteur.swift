@@ -93,10 +93,10 @@ final class Moteur {
         }
     }
 
-    /// Lire ou arrêter sans la page (l'écran verrouillé).
+    /// Lire ou arrêter sans la page (l'écran verrouillé). Endormi de force (le Lab a le son), rien : lire le réveillerait.
     func lire(_ oui: Bool) {
         file.async { [self] in
-            if let moteur = courant { atelier_lecture(moteur, oui ? 1 : 0) }
+            if let moteur = courant, veille != .dort { atelier_lecture(moteur, oui ? 1 : 0) }
         }
     }
 
