@@ -207,6 +207,8 @@ public:
 
     // Humain à 100 % : l'écart le plus grand du départ (en ms) et de la vélocité.
     static constexpr double HUMAIN_MS = 20;
+    // Le décalage d'un pas, au plus (pas.decalage, frappe.decalage).
+    static constexpr double DECALAGE_MS = 125;
     static constexpr double HUMAIN_VELOCITE = 30;
 
 private:
@@ -300,6 +302,15 @@ private:
     int scene_a(double place_) const noexcept [[clang::nonblocking]];
     int futs_de_la_scene(double place_) const noexcept [[clang::nonblocking]];
     int fill_a(int tranche, std::int64_t place_) const noexcept [[clang::nonblocking]];
+    int fill_seul(int tranche, std::int64_t place_, std::int64_t scene_debut) const noexcept [[clang::nonblocking]];
+    // Les conditions d'un pas (S721). La scène qui joue à cette place, en mesures ; fin : FIN_INCONNUE si rien ne la dit.
+    struct Bornes {
+        std::int64_t debut = 0, fin = 0;
+    };
+    static constexpr std::int64_t FIN_INCONNUE = -1;
+    Bornes scene_autour(double place_) const noexcept [[clang::nonblocking]];
+    bool un_fill(int tranche, std::int64_t place_) const noexcept [[clang::nonblocking]];
+    bool condition_tenue(int voie, std::int64_t k, std::uint8_t condition) const noexcept [[clang::nonblocking]];
     bool pas_sort(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
     bool pas_agit(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
     Instant depart_du_pas(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
@@ -366,6 +377,7 @@ private:
     std::uint16_t seules_ = 0;
     int scene_ = 0;
     std::int64_t scene_debut_ = 0;      // en mesures
+    std::int64_t avant_scene_debut_ = 0;        // celle d'avant : un pas retenu après le premier temps est encore à elle
     int scene_attend_ = -1;
     int tenue_ = 0;                     // 1 : celle qui joue repart quand elle finit ; 2 : la dernière seulement
     std::int64_t scene_mesure_ = 0;     // la mesure où elle partira
@@ -429,6 +441,8 @@ private:
     // Les kits (un bit par tranche) dont l'énergie ou un fill peut changer ce qui est écrit ; aucun : rien d'ici ne se lit.
     std::uint16_t changes_ = 0;
     std::uint16_t a_compter_ = TOUTES;          // ceux dont le motif a changé depuis que leurs rangs sont comptés
+    // Les kits où est écrite une frappe « Fill » : elle prend la place des quatre fills tout faits. Et ceux à relire.
+    std::uint16_t fills_ecrits_ = 0, fills_a_voir_ = TOUTES;
     // Ceux de la mesure en cours, et de celle qui vient quand on y joue d'autres fûts (la batterie) ou une autre variation.
     std::array<futs::Rangs, TRANCHES> rangs_{}, rangs_apres_{};
     std::uint32_t retenus_ = 0, oublies_ = 0;

@@ -187,6 +187,8 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
         case id::frappe_elan: p.elan = v; return true;
         case id::pas_decalage:
         case id::frappe_decalage: p.decalage = v; return true;
+        case id::pas_condition:
+        case id::frappe_condition: p.condition = octet(v); return true;
         case id::pas_note: p.note = octet(v); return true;
         case id::pas_duree: p.duree = octet(v); return true;
         case id::pas_glisse: p.glisse = v != 0; return true;

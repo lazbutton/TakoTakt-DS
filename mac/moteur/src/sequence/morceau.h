@@ -78,6 +78,14 @@ enum class Sens : std::uint8_t { monte, descend, aller_retour, hasard, accord, j
 
 inline constexpr std::uint16_t AUCUN_VERROU = 0xFFFF;
 
+// pas.condition et frappe.condition, dans l'ordre du registre : quand ce pas joue. À partir de UN_TOUR, un tour sur tant.
+enum Condition : std::uint8_t { TOUJOURS, PREMIER, PAS_PREMIER, DERNIER, EN_FILL, HORS_FILL, UN_TOUR };
+struct UnTour {
+    std::uint8_t le, sur;
+};
+inline constexpr std::array<UnTour, 17> TOURS = {{{1, 2}, {2, 2}, {1, 3}, {2, 3}, {3, 3}, {1, 4}, {2, 4}, {3, 4}, {4, 4},
+                                                  {1, 8}, {2, 8}, {3, 8}, {4, 8}, {5, 8}, {6, 8}, {7, 8}, {8, 8}}};
+
 // Un pas verrouille un réglage de sa piste : (rang, id) est son adresse dans la tranche.
 struct Verrou {
     double valeur = 0;
@@ -89,7 +97,7 @@ struct Verrou {
 // ni glisse).
 struct Pas {
     double chance = 0, elan = 0, decalage = 0;
-    std::uint8_t note = 0, velocite = 0, duree = 0, roulement = 0, degre = 0;
+    std::uint8_t note = 0, velocite = 0, duree = 0, roulement = 0, degre = 0, condition = TOUJOURS;
     bool actif = false, glisse = false;
     std::uint16_t verrous = AUCUN_VERROU;   // le premier de ses verrous
 };

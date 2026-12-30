@@ -250,7 +250,7 @@ Ta fiche est dans `mac/PLAN-MAC.md` ; lis aussi « Ce qui s'écarte de la maquet
     - **Un style commun à une page** s'écrit `html :where(.page) balise` : à force égale avec la règle d'une pièce, c'est le découpage de l'app qui choisit.
     - **Un geste ne se décide pas sur `atelier.joue`** (`etat/LISEZMOI.md`) : jamais « si elle joue, bascule », qui la relancerait à peine arrêtée. Pour lire et rien d'autre : `atelier.faireJouer()`.
     - **Dans un essai**, ce qu'on vient de demander au moteur n'est vrai qu'une fois qu'il l'a dit (`atelier.demandee`, `atelier.joue`) : l'attendre avant le geste d'après.
-  - Le registre compte 575 réglages (S700, S712), le protocole 112 messages. Un morceau qui porte un synthé en plugin est en version 7, un bras imprimé, en version 8. Tout projet se lit et s'écrit par `principal/morceaux.ts`, d'après `contrats/DOSSIER.md`.
+  - Le registre compte 577 réglages (S700, S712, S721), le protocole 114 messages. Un morceau qui porte un synthé en plugin est en version 7, un bras imprimé, en version 8. Tout projet se lit et s'écrit par `principal/morceaux.ts`, d'après `contrats/DOSSIER.md`.
 
 ## Git
 

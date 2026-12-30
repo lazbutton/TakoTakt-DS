@@ -64,6 +64,12 @@ Les soixante-quatre pas d'une piste, ou de chaque fût d'un kit, font quatre var
 
 `essais/sequence/variations.cpp` : quarante morceaux au hasard, 544 changements par la piste, une scène, une main ou les deux, contre le même morceau où l'on a recopié les variations l'une derrière l'autre à la main : 62 251 événements, les mêmes, à l'échantillon (hasard, swing, décalages, glissés, égrenage, verrous et longueurs de fûts compris).
 
+## Les conditions d'un pas (S721)
+
+`pas.condition`, `frappe.condition` : quand ce pas joue. Son tour est le nombre de fois que sa boucle est passée par lui depuis le départ de la scène (`scene_autour`, `condition_tenue`), avec la longueur de la piste, ou celle du fût. **Last** : son dernier passage avant la fin de la scène ; dans la boucle, dès qu'une scène attend. Un pas dont ce n'est pas le tour est un pas vide, verrous compris ; sa chance se tire ensuite, et le tirage reste celui du pas compté depuis le début du morceau. **Fill** : le fill tenu vaut pour toutes les pistes ; celui qui vient seul, pour son kit, et celui de la batterie pour les instruments. Un kit où une frappe allumée est « Fill » (dans ses 64 pas, jouée ou non) n'a plus les quatre fills tout faits.
+
+`essais/sequence/conditions.cpp` : quarante morceaux au hasard contre leurs tours écrits à la main.
+
 ### Une piste imprimée (S642)
 
 `piste.imprime` à 1 : les pas d'une variation qui a sa boucle (`Morceau::joue_sa_boucle`) ne font plus de notes, leurs verrous restent ; une variation sans boucle joue les siennes. À la place, à chaque double croche et dès le départ de la lecture, `Sorte::Imprime` dit où en est le morceau, en impulsions depuis son début, et la variation que joue la piste (255 : elle se tait, par sa scène, une coupure ou Break). `impression/lecteur.*` en fait le son.
