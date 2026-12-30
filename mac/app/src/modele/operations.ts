@@ -807,9 +807,15 @@ function demenager(p: Projet, de: number, vers: number, piste: Piste): Projet {
     places: p.places.map((t) => (t === de ? vers : t)),
   };
   // Qui écoutait un de ses fûts l'écoute toujours : il n'entend plus rien, jusqu'à ce qu'une batterie revienne.
-  return quiEcoutent(q, de)
-    .filter((a) => valeurDe(q, a) === sourceDeLaPiste(de))
-    .reduce((r, a) => regler(r, a, sourceDeLaPiste(vers)), q);
+  // Qui visait la tranche libre où elle va n'entendait rien : il vise maintenant celle qu'elle quitte, et n'entend rien
+  // non plus. Au retour, chacun retrouve la sienne. La piste qui déménage, elle, a les réglages de son nouveau type.
+  const [ici, la] = [sourceDeLaPiste(de), sourceDeLaPiste(vers)];
+  const suivent = quiEcoutent(q, de).filter((a) => valeurDe(q, a) === ici);
+  const vides = quiEcoutent(q, vers).filter((a) => a.tranche !== vers && valeurDe(q, a) === la);
+  return suivent.reduce(
+    (r, a) => regler(r, a, la),
+    vides.reduce((r, a) => regler(r, a, ici), q),
+  );
 }
 
 /** La piste dans cet autre type ; null : elle ne peut pas le devenir. */

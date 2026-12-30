@@ -9,6 +9,7 @@ STEPS montre une mesure du bras choisi. `../pages/steps/page.ts` choisit : une m
 | `ici.svelte.ts`              | ce qu'on regarde : la variation, le pas choisi, celui qu'on tient. `ici.ecrit` est le pas parmi les 64, `ici.rang` (et `rangDe(j)`) son rang pour une adresse, celui de la frappe du fût choisi pour un kit |
 | `ligne.ts`                   | `ligne(X, y, h)` : A B C D, IDEA, la longueur, vider ; AGAIN, KEEP, BACK pendant une proposition (`enAttente.la`). Sa hauteur : `LIGNE`                                                                     |
 | `panneau.ts`                 | `panneau(X, y, h, 1 ou 2)`, `dessinDuPanneau()`, `doigtDuPanneau()` : les réglages du pas choisi, puis ceux de la piste                                                                                     |
+| `tours.ts`                   | `seTait`, `jaugeDesTours`, `dessinDesTours` : quand joue un pas, et le tour qui passe ; le Mac s'en sert aussi                                                                                              |
 | `vue.ts`                     | `laMesure(p, tranche, variation)` : le morceau comme si la piste ne jouait qu'elle, pour les dessins du Pupitre (`surLaMesure(page)`) ; `tete(tranche, pas)` : où passe la lecture dans la mesure montrée   |
 | `jouee.ts`                   | la variation que joue une piste, celle qui l'attend, le pas écrit que lit sa boucle                                                                                                                         |
 | `mener.ts`, `doigt.ts`       | un doigt qui règle hors des groupes de SOUND ; un doigt sur le dessin du haut                                                                                                                               |
@@ -26,6 +27,7 @@ Les mots : `textes/bras-pas.ts`.
 - **Le trait** : la lumière dit la force, la longueur la durée (coupée au bout de la rangée) ; en tirets, une chance sous 100 ou un pas seulement proposé ; des points, il roule ; un rond, il a un réglage à lui.
 - **Un seul cadre blanc** : celui du pas s'éteint à moitié dès qu'on choisit une case du panneau.
 - **Le dessin du haut**, quand rien n'est choisi : les tulipes d'un accord (`tulipes.ts`, qui n'est pas au Pupitre), les oiseaux d'une basse, la grenouille d'un arpège. Un doigt sur les deux premiers suit les pas.
+- **WHEN** (S722) : la cinquième case du pas, `pas.condition` ou `frappe.condition` ; la rangée s'y serre. Un pas à condition est en tirets ; pendant la lecture, il s'éteint aux tours où il ne joue pas (ses tours : `modele/conditions.ts`, la loi du moteur, d'après le message `tours`). La jauge de la case montre les tours d'un « 3:4 » et celui qui passe ; choisie, le dessin du haut le dit en mots.
 - **Le panneau** : STRUM est `motif.egrenage`, RANGE `motif.octaves`, RATE `motif.division`, NUDGE `pas.decalage`. GLIDE (`pas.glisse`) n'est pas à la maquette ; NOTE dit le degré d'une basse qui suit l'accord, sa note si elle joue les siennes, et devient ORDER si elle arpège.
 
 ## Les lettres

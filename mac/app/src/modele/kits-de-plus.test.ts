@@ -254,8 +254,10 @@ describe('une tranche qui passe d’un instrument à un kit d’un trait', () =>
     let p = faire(projetNeuf(''), { op: 'ajouter_piste', sorte: 'melodie' });
     for (let i = 0; i < 1500; i++) {
       const o = operationAuHasard(h, p);
-      if ('tranche' in o && o.tranche === 8 && !o.op.endsWith('_piste')) p = faire(p, o);
+      // Un changement de type en ferait un kit : il doit rester un instrument.
+      if ('tranche' in o && o.tranche === 8 && !o.op.endsWith('_piste') && o.op !== 'changer_sorte') p = faire(p, o);
     }
+    expect(aUnKit(p, 8)).toBe(false);
     return p;
   };
   const enKit = (p: Projet): Operation => ({

@@ -34,6 +34,7 @@ import {
   tranchePour,
   TRANCHES_DE_PISTE,
   valeurDe,
+  sourceDeLaPiste,
   variationDeScene,
   versBase64,
   type Operation,
@@ -199,6 +200,15 @@ const verrousPerdus = (de: readonly Pas[], dans: readonly Pas[]): (readonly [num
   );
 
 describe('sur une piste qui a déjà changé de type', () => {
+  it('qui visait la tranche libre où une piste déménage n’entend toujours rien, et le retrouve au retour', () => {
+    const vise = { tranche: 0, rang: 0, id: 'suiveur.source' } as const;
+    // La source 13 est la tranche 8, libre ; la batterie, devenue des accords, va s'y installer.
+    const p = faire(projetNeuf(''), regler(0, 0, 'suiveur.source', sourceDeLaPiste(8)));
+    const q = faire(p, devenir(BATTERIE, 'accords'));
+    expect([q.places.includes(8), trancheEcoutee(valeurDe(q, vise))]).toEqual([true, BATTERIE]);
+    expect(valeurDe(faire(q, devenir(8, 'batterie')), vise)).toBe(sourceDeLaPiste(8));
+  });
+
   it('aller et retour rendent ce qu’on entendait, et chaque type qu’elle connaissait l’attend toujours', () => {
     let connus = 0;
     for (let graine = 1; graine <= 25; graine++) {

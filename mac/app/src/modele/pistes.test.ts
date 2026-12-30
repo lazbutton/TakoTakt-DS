@@ -197,7 +197,9 @@ describe('autant de pistes que le contrat en permet', () => {
     expect(new Set(h.projet.places)).toEqual(new Set(TRANCHES_DE_PISTE));
     expect(new Set(noms(h.projet)).size).toBe(MAX);
     const teintes = h.projet.places.map((t) => teinteDeLaPiste(h.projet, t));
-    expect(new Set(teintes).size).toBe(MAX);
+    // Le projet de départ peut avoir donné deux fois la même : chaque piste de plus en prend une libre.
+    const avant = p.places.map((t) => teinteDeLaPiste(p, t));
+    expect(new Set(teintes).size).toBe(new Set(avant).size + ajoutees.length);
     // Dans un autre ordre que celui où elles sont venues.
     for (const tranche of [...ajoutees.slice(1), ...ajoutees.slice(0, 1)])
       h.faire(avecLeContinu(h.projet, { op: 'retirer_piste', tranche }));
