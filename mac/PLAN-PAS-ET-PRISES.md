@@ -2,7 +2,7 @@
 
 L'app TakoTakt (iPhone et Mac) face à la Digitakt II, d'après la comparaison du 30 décembre 2026 (session « A FAIRTE ENSUITE »). Quatorze fiches en onze sessions, trois versions à installer, **150 € de Claude au plus**.
 
-**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite, à trois essais près** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien ; aucun écran ne les montre encore. Aucune session ne part sans ton mot.
+**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien. **Session 3 à moitié** : S722 faite (la case WHEN, iPhone et Mac), S723 pas commencée (sous « Session 3 · S723 ») ; rien n'est installé. Du métronome, aucun écran ne montre encore. Aucune session ne part sans ton mot.
 
 ## Ce que tu as demandé
 
@@ -49,7 +49,7 @@ Les prix sont ceux de l'API, hors taxes, au cours du 30 décembre 2026 (1 € = 
 |---|---|---|---|---|---|
 | 1 | S720 | Opus 5.6, `high` | 5 € | 5 € | 2,10 € |
 | 2 | S721 | Opus 5.6, `xhigh` | 14 € | 19 € | 10,20 € (deux sessions) |
-| 3 | S722, S723 | Sonnet 5.6, `high` | 10 € | 29 € | |
+| 3 | S722, S723 | Sonnet 5.6, `high` | 10 € | 29 € | 5 € (S722 seule) |
 | 4 | S724 | Sonnet 5.6, `high` | 8 € | 37 € | |
 | 5 | S725, S750 | Opus 5.6, `high` | 13 € | **50 €** · installation 1 | |
 | 6 | S730 | Opus 5.6, `xhigh` | 19 € | 69 € | |
@@ -120,11 +120,6 @@ L'étape 1 ne touche pas au format des morceaux. L'étape 2 le change une seule 
 - **Essayer** : `atelier-essais` sur `sequence`, puis sous RealtimeSanitizer.
 - Fini quand : un morceau sans condition rend les mêmes octets ; quarante morceaux au hasard donnent les mêmes notes que leurs tours écrits à la main, l'un derrière l'autre.
 
-**Ce que S721 laisse** :
-- *À finir d'abord* : trois essais tirés au hasard tombent, dont la cause n'est pas cherchée : `src/modele/kits-de-plus.test.ts:278` (« la sorte part d'abord »), `pistes.test.ts:200` (« ajoutées puis retirées », 7 au lieu de 8), `sortes.test.ts:219` (`pompe.source` 13 au lieu de 4). Sans doute les tirages, que les deux réglages de plus ont changés ; pas vérifié. `futs-carte-niveau` dépasse toujours 120 s.
-- *Pour S722* : `pas.condition` et `frappe.condition`, de 0 à 22 : Always, First, Not first, Last, Fill, No fill, 1:2, 2:2, 1:3… 8:8 (`modele/conditions.ts` les lit). Le message `tours {depuis, jusqua, fills, decompte}`, dit quand il change : le tour d'une piste est (les pas joués depuis `depuis`) divisé par sa longueur, ou celle du fût ; `jusqua` à 65535 : fin inconnue ; `fills`, une piste par élément. `jeuDuKit` ne marque pas « retire » une frappe « Fill » hors du fill : à l'écran de le dire. Vers la DS, la perte `condition` est déjà dite : elle joue le premier tour à tous. Une impression au-delà de seize mesures à cause des conditions répond « long ». Les écrans une fois faits : ôter la ligne de `bureau/RESTE.md` et celle de `bureau-reste.test.ts`.
-- *Pour S723* : `metronome {clic, decompte, force}`, à redire à chaque moteur neuf, rien n'en est au morceau. `clic` : 1, il bat pendant la lecture. `decompte` : 1, une mesure comptée quand on lit à l'arrêt, même `clic` à 0 ; ni en lecture, ni sous une horloge reçue. `force` : la crête du premier temps, de 0 à 1 ; elle s'ajoute après le limiteur, la garder basse. Pendant le décompte, `position.lecture` vaut 1 sur le premier pas, et `tours.decompte` va de 4 à 1. Une note jouée moins d'un pas avant le départ est dite au premier pas ; plus tôt, hors lecture.
-
 ### Session 3 · S722 · Conditions par pas, les écrans (M)
 - iPhone : une case WHEN dans STEPS, à côté de CHANCE, pour les notes comme pour les frappes ; un signe discret sur le pas. Mac : sous la grille de COMPO.
 - L'écran montre le tour où l'on est, sinon « 3:4 » ne se comprend pas en écoutant.
@@ -138,6 +133,11 @@ L'étape 1 ne touche pas au format des morceaux. L'étape 2 le change une seule 
 - **Ouvrir** : `bras/rec/lois.ts`, `rec.svelte.ts` ; `bureau/rec/prise.svelte.ts`, `rec.ts` ; `bras/feuilles/song/`.
 - **Essayer** : `bras-rec`, `bureau-rec`.
 - Fini quand : une prise FREE se rejoue à 3 ms de ce qui a été joué dans l'essai. Le retard du doigt, lui, se mesure sur ton iPhone.
+
+**Ce que laisse la session 3** (S722 faite, S723 pas commencée : le contexte de la session approchait sa limite) :
+- *Les trois essais tombés de S721* passent. `sortes.test.ts` montrait un vrai défaut : une source (suiveur, Pompe) qui visait une tranche libre se mettait à entendre la piste qui y déménageait, et ne revenait pas (`demenager`, `operations.ts`). Les deux autres supposaient trop : un morceau tiré au sort avait deux pistes de la même teinte, et l'« instrument » d'un autre était devenu un kit.
+- *S722* : la case WHEN est dans STEPS (iPhone) et sous la grille (Mac) ; `bras/pas/tours.ts` la porte pour les deux, `modele/conditions.ts` tient la loi du tour (la même que `Sequenceur::condition_tenue`), `magasin.tours` le message. Le décompte (`tours.decompte`) n'est encore lu par aucun écran. `essais/app/bras-pas.test.ts`, « un pas tenu », tombe une fois sur deux ou plus sur cette machine, avec ou sans les changements de S722 : une mesure de niveau, à 6 dB près.
+- *S723, pour qui la reprend* : `metronome {clic, decompte, force}`, à redire à chaque moteur neuf, rien n'en est au morceau. `clic` : 1, il bat pendant la lecture. `decompte` : 1, une mesure comptée quand on lit à l'arrêt, même `clic` à 0 ; ni en lecture, ni sous une horloge reçue. `force` : la crête du premier temps, de 0 à 1 ; elle s'ajoute après le limiteur, la garder basse. Pendant le décompte, `position.lecture` vaut 1 sur le premier pas, et `tours.decompte` va de 4 à 1. Une note jouée moins d'un pas avant le départ est dite au premier pas ; plus tôt, hors lecture. Le code à changer : `bras/rec/` (383 + 115 lignes), `bureau/rec/prise.svelte.ts` (470), la feuille du morceau (`bras/morceau/`).
 
 ### Session 4 · S724 · Garder et revenir (M)
 - L'app seule, rien au moteur.
