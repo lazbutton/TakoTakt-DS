@@ -12,7 +12,7 @@ export const FICHE = {
     { nom: 'STEP', de: 1, a: 16, app: 'le pas choisi ; plus loin, la mesure d’après', clic: 'pose le coup, ou le retire' },
     { nom: 'DRUM', choix: FUTS, app: 'futs.choisi', clic: 'le faire sonner' },
     { nom: 'VELOCITY', de: 1, a: 127, app: 'la force du coup choisi', clic: 'revient à 100' },
-    { nom: 'ROLLS', de: 1, a: 4, app: 'les coups de cette frappe', clic: 'revient à 1' },
+    { nom: 'ROLLS', de: 1, a: 8, app: 'les coups de cette frappe', clic: 'revient à 1' },
   ],
   donnees: [
     { cle: 'motif', quoi: 'la mesure montrée : huit fûts, seize pas, une force de 1 à 9 ou un point', quand: 'quand le motif change, ou la mesure montrée' },

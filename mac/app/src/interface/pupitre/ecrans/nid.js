@@ -10,8 +10,8 @@ export const FICHE = {
   titre: 'STEPS · STEP', figure: 'un oiseau, de près',
   molettes: [
     { nom: 'CHANCE', de: 0, a: 100, app: 'note.chance', clic: 'revient à 100' },
-    { nom: 'REPEAT', de: 1, a: 4, app: 'note.repetitions', clic: 'revient à 1' },
-    { nom: 'TIMING', de: -50, a: 50, app: 'note.decalage, en centièmes de pas', clic: 'revient à 0' },
+    { nom: 'REPEAT', de: 1, a: 8, app: 'note.repetitions', clic: 'revient à 1' },
+    { nom: 'TIMING', de: -125, a: 125, app: 'note.decalage, en centièmes de pas', clic: 'revient à 0' },
     { nom: 'GLIDE', choix: ['OFF', 'ON'], app: 'note.glisse', clic: 'l’allume, l’éteint' },
   ],
   donnees: [
@@ -66,7 +66,7 @@ export function dessiner(T, { v, actif, step, n, l, suivante, joue = true }, t) 
   // la file, du dernier au premier ; chacun sautille à son tour
   for (let k = fois - 1; k >= 0; k--) {
     const a = age * fois - k, saut = joue && a > 0 && a < 1 ? grille(4 * Math.sin(a * Math.PI)) : 0;
-    const g = k ? [0, 9, 7, 5][k] * (libre || actif === 1 ? (actif === 1 ? 1.5 : 1) : 0.6) : libre || actif <= 2 ? 15 : 8;
+    const g = k ? [0, 9, 7, 5, 4, 3, 3, 2][k] * (libre || actif === 1 ? (actif === 1 ? 1.5 : 1) : 0.6) : libre || actif <= 2 ? 15 : 8;
     oiseau(T, x - k * 9, FIL, g, c, saut);
   }
   // l'oiseau d'après, et le vol qui y mène
