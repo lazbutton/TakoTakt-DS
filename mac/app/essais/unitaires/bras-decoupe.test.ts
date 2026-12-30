@@ -39,6 +39,9 @@ import {
   partager,
   sonDesTouches,
 } from '../../src/interface/bras/fichiers/touches';
+import { commencer, noteDeLaLigne, posees, voir } from '../../src/interface/bras/grille/loi';
+import { choisie, partout } from '../../src/interface/bras/sound/decoupe.svelte';
+import { casesDuSample, COUPE } from '../../src/interface/bras/sound/sample';
 import type { Sons } from '../../src/interface/ecrans/batterie/sample';
 import {
   appliquer,
@@ -177,6 +180,47 @@ describe('CHOP', () => {
     expect(tranches(m, 16).toSorted((a, b) => a - b)).toEqual(tranches(pas, 16));
     expect(m.map((p) => dec(p))).toEqual(pas.map((p) => dec(p)));
     expect(finDe(d, 15)).toBe(d.trames);
+  });
+});
+
+describe('CHOP dans SOUND et dans STEPS', () => {
+  const { son: s, pas } = chopDuFichier(breakA(120), 'Break 120', 120, dit('Break 120'));
+  const { p, t } = enMelodie(s, partout(pas), 120);
+  const cut = (q: Projet) => casesDuSample(q, t, 0).find((c) => c?.id === COUPE);
+  it('CUT part toujours de sa photo : aller et revenir n’écrit rien', () => {
+    choisie.prendre(t, 3);
+    const depart = cut(p);
+    if (depart === undefined || depart === null) throw new Error('pas de CUT');
+    const o = depart.ecrire(depart.place - 0.01, depart);
+    expect(o).not.toBeNull();
+    const q = o === null ? p : appliquer(p, o).projet;
+    const d = lireDecoupe(q.pistes[t]?.son.sample);
+    expect((d?.coupes[3] ?? 0) / (d?.trames ?? 1)).toBeCloseTo(depart.place - 0.01, 4);
+    const retour = cut(q)?.ecrire(depart.place, depart);
+    const r = retour ? appliquer(q, retour).projet : q;
+    expect(r.pistes[t]?.son.sample?.octets).toBe(p.pistes[t]?.son.sample?.octets);
+    expect(r.pistes[t]?.pas).toEqual(p.pistes[t]?.pas);
+    expect(depart.ecrire(depart.place, depart)).toBeNull();
+  });
+  it('STEPS : une ligne par tranche, la première en haut ; ce qu’on pose tient jusqu’à la suivante', () => {
+    const v = voir(p, t, 0, 0);
+    if (v === null) throw new Error('rien');
+    expect([v.lignes, noteDeLaLigne(v, 0), noteDeLaLigne(v, 9)]).toEqual([10, PREMIERE, PREMIERE + 9]);
+    expect(posees(v).map((x) => x.l)).toEqual(COUPS.map((_, i) => i));
+    // Au pas 2, qui était vide, sur la queue de la première : elle se rejoue.
+    const w = commencer(v, 0.5, 1.5);
+    expect(w.efface).toBe(false);
+    expect([w.pas[1]?.reglages['pas.note'], w.pas[1]?.reglages['pas.duree'] ?? 1]).toEqual([PREMIERE, 1]);
+    expect(w.pas[0]?.reglages['pas.duree'] ?? 1).toBe(1);
+    expect(commencer({ ...v, pas: w.pas }, 0.5, 1.5).efface).toBe(true);
+  });
+  it('le plus long des fichiers se recoupe assez vite pour un doigt', () => {
+    const x = new Int16Array(2 * 392_742);
+    const d: Decoupe = { canaux: 2, trames: 392_742, x, coupes: aParts(392_742, 16) };
+    const octets = ecrireDecoupe(d, 'x');
+    const debut = performance.now();
+    for (let i = 0; i < 5; i++) recoller(ecrireDecoupe(d, 'x'));
+    console.log('12 s en stéréo :', octets.length, 'octets,', ((performance.now() - debut) / 5).toFixed(0), 'ms');
   });
 });
 

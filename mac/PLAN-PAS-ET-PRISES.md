@@ -2,7 +2,7 @@
 
 L'app TakoTakt (iPhone et Mac) face à la Digitakt II, d'après la comparaison du 30 décembre 2026 (session « A FAIRTE ENSUITE »). Quatorze fiches en onze sessions, trois versions à installer, **150 € de Claude au plus**.
 
-**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien. **Session 3 faite** : la case WHEN, REC au pas ou libre, CLICK et COUNT IN, sur l'iPhone et le Mac ; rien n'est installé. **Session 4 faite** : garder le son d'un pas, le point de retour et SPREAD sur l'iPhone, les coupes d'un sample de fût sur le Mac ; rien n'est installé. Aucune session ne part sans ton mot.
+**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien. **Session 3 faite** : la case WHEN, REC au pas ou libre, CLICK et COUNT IN, sur l'iPhone et le Mac ; rien n'est installé. **Session 4 faite** : garder le son d'un pas, le point de retour et SPREAD sur l'iPhone, les coupes d'un sample de fût sur le Mac ; rien n'est installé. **Session 5 faite** : un break coupé à ses coups (CHOP) et plusieurs samples sur le clavier (KEYS), pris sur l'iPhone, joués par les deux ; l'installation 1 attend ton mot. Aucune session ne part sans ton mot.
 
 ## Ce que tu as demandé
 
@@ -51,7 +51,7 @@ Les prix sont ceux de l'API, hors taxes, au cours du 30 décembre 2026 (1 € = 
 | 2 | S721 | Opus 5.6, `xhigh` | 14 € | 19 € | 10,20 € (deux sessions) |
 | 3 | S722, S723 | Sonnet 5.6, `high` | 10 € | 29 € | 6,7 € |
 | 4 | S724 | Sonnet 5.6, `high` | 8 € | 37 € | 3,3 € |
-| 5 | S725, S750 | Opus 5.6, `high` | 13 € | **50 €** · installation 1 | |
+| 5 | S725, S750 | Opus 5.6, `high` | 13 € | **50 €** · installation 1 | 8,00 € |
 | 6 | S730 | Opus 5.6, `xhigh` | 19 € | 69 € | |
 | 7 | S731 | Opus 5.6, `high` | 8 € | 77 € | |
 | 8 | S732, S733 | Sonnet 5.6, `high` | 13 € | **90 €** · installation 2 | |
@@ -172,6 +172,14 @@ L'étape 1 ne touche pas au format des morceaux. L'étape 2 le change une seule 
 - **Ouvrir** : les mêmes que S725.
 - Fini quand : un piano de huit notes joue chaque note juste, sans saut de volume d'une zone à l'autre.
 - **Puis l'installation 1**, iPhone et Mac.
+
+**Ce que laisse la session 5** :
+- *CHOP* : dans FILES, en bas de SAMPLES et de LOOPS. Le bras devient MELODY et ses quatre variations sont remplacées. Un break d'essai rejoué par le moteur ressemble au fichier à 0,999, à une trame près d'un tour à l'autre. Une découpe est un `.son` ordinaire, sans rien de neuf au format ni au moteur (`bras/fichiers/decoupe.ts`).
+- *Rien ne s'étire* : plus vite que le fichier, une tranche coupe la précédente ; plus lent, il y a des trous. L'étirement serait une fiche à part.
+- *Le Mac* a SLICE, CUT, WAY et LEVEL dans SOUND ; SPLIT, JOIN, EVEN, HITS et SHUFFLE ne sont que sur l'iPhone, comme prendre un fichier par CHOP ou KEYS. Leur loi est sans écran.
+- *Le dessin en haut de STEPS* nomme encore une tranche par sa note (« E2 » pour la 5) ; les lignes de la grille, elles, disent 1 à 16.
+- *KEYS* : huit notes rendues par le moteur, chacune à moins de 0,06 demi-ton, 0,65 dB d'écart au plus. Une fois pris, on n'ajoute pas un fichier à l'instrument : on le refait. SOUND montre l'onde de la zone du milieu.
+- *Pas vérifié* : l'écoute, de vrais breaks et de vrais pianos (les fichiers d'essai sont calculés), les gestes sous de vrais doigts, la vitesse d'un glissé sur l'iPhone (13 ms par recoupe pour douze secondes, sur le Mac).
 
 ## Étape 2 · Un morceau plus grand
 

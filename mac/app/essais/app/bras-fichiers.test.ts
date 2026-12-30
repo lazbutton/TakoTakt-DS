@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { coder } from '../../src/gen/protocole';
-import { compiler, ecrireSonLab, estUneBoucle, type Projet } from '../../src/modele';
+import { compiler, ecrireSonLab, estUneBoucle, lireSonLab, type Projet } from '../../src/modele';
 import { wav } from '../unitaires/futs-sons';
 import { ETAT, hasard, IPHONES, ouvrirLesBras, toutFermerLesCoques, type Bilan, type BrasOuverts } from './bras';
 import { morceau } from './bras-hasard';
@@ -200,7 +200,7 @@ describe('FILES', () => {
     await prendre(b, 0);
     await b.attendre(
       'il est découpé',
-      `${A}.projet.pistes[${A}.piste]?.son.nom === 'Amen 120' && ${ETAT}.fichiers?.occupe !== true`,
+      `${A}.projet.pistes[${A}.piste]?.son.nom === 'Amen 120' && ${ETAT}.fichiers.occupe !== true`,
     );
     await b.image();
     await photo(b, 'chop-files');
@@ -284,6 +284,38 @@ describe('FILES', () => {
     await photo(b, 'chop-joue');
     await b.page(`${A}.arreter()`);
     for (let k = 0; k < 14 && (await morceau(b)) !== neuf; k++) await b.toucher('défaire');
+    expect(await morceau(b)).toBe(neuf);
+    expect(plaintes(b)).toEqual([]);
+  });
+
+  it('KEYS : un nom amène sa série, et huit fichiers font un piano où chaque note est la sienne', async () => {
+    const notes = [['C1', 36], ['G1', 43], ['C2', 48], ['G2', 55], ['C3', 60], ['G3', 67], ['C4', 72], ['G4', 79]] as const; // prettier-ignore
+    const pianos = Object.fromEntries(notes.map(([nom, n], i) => [`Samples/Piano ${nom}.wav`, wav([son(1.2, (t) => (0.15 + 0.1 * i) * Math.sin(2 * Math.PI * 440 * 2 ** ((n - 69) / 12) * t) * Math.exp(-1.5 * t))], F)])); // prettier-ignore
+    const b = await ouvrirLesBras('fichiers-touches', IPHONES.petit, { projet: projetNu(), fichiers: { ...SONS, ...pianos } }); // prettier-ignore
+    const neuf = await morceau(b);
+    await ouvrir(b, 4);
+    await b.toucher('rayon sample');
+    await b.toucher('façon touches');
+    await prendre(b, 3);
+    const coches = (): Promise<string[]> => b.page(`${ETAT}.fichiers.coches.map((x) => x.nom)`);
+    await photo(b, 'touches');
+    expect(await b.petites()).toEqual([]);
+    expect(await b.hors()).toEqual([]);
+    expect(await coches()).toHaveLength(8);
+    expect(await morceau(b)).toBe(neuf);
+    await prendre(b, 0);
+    expect(await coches()).toHaveLength(9);
+    await prendre(b, 0);
+    expect(await coches()).toHaveLength(8);
+    await b.toucher('prendre les touches');
+    await b.attendre('le piano', `${A}.projet.pistes[${A}.piste].son.nom === 'Piano'`);
+    await b.toucher('fini');
+    await photo(b, 'touches-sound');
+    const t = await b.page<number>(`${A}.piste`);
+    const p = await projetDe(b);
+    const lu = lireSonLab(Uint8Array.from(Buffer.from(p.pistes[t]?.son.sample?.octets ?? '', 'base64')));
+    expect(lu?.zones.map((z) => Math.round(z.racine))).toEqual(notes.map(([, n]) => n));
+    await b.toucher('défaire');
     expect(await morceau(b)).toBe(neuf);
     expect(plaintes(b)).toEqual([]);
   });

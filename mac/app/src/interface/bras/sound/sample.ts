@@ -155,7 +155,8 @@ function casesDeLaDecoupe(p: Projet, tranche: number, page: number): readonly (M
       une('osc1.ecart', T.ecart, -1, valeurDe(p, a('osc1.unisson')) <= 1),
     ];
   const [i, n] = [choisie.de(tranche, d), d.coupes.length];
-  const commun = { adresse: a('sample.debut'), centre: 0, projet: p } as const;
+  // Ce que ces deux cases écrivent n'est pas un réglage : cette adresse ne se verrouille pas et aucun LFO ne la mène.
+  const commun = { adresse: a('osc1.actif'), centre: 0, projet: p } as const;
   const [bas, haut] = bornesDe(d, i);
   const secondes = msDe(d.trames) / 1000;
   return [

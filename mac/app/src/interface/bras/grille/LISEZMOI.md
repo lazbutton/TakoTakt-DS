@@ -14,6 +14,7 @@ La page STEPS d'une mélodie et d'un kit : seize pas en travers, dix notes ou hu
 - **Le premier point du trait décide** : parti du vide, il pose ; parti d'une note, il efface. Tout le trait fait pareil. Entre deux points, chaque colonne traversée est faite, si vite qu'aille le doigt.
 - **Un trait pose des notes d'un pas**, séparées ; LENGTH, au panneau, les allonge. Effacer vide les colonnes traversées.
 - **Rien hors de la variation qu'on voit** : `suivre` ne rend jamais un rang d'ailleurs.
+- **Un son découpé** (S725) : une ligne par tranche, la première en haut, dix à la fois. Une note posée tient jusqu'à la suivante ; sur la queue d'une autre, elle se rejoue au lieu de s'effacer.
 - **Une note hors de la gamme** garde sa ligne tant qu'elle est là. Une note au-dessus ou au-dessous de ce qu'on voit a sa flèche au bord, dans sa colonne.
 - **En pointillé** : ce que l'app propose, et une note dont CHANCE est sous 100.
 - **AGAIN** (`uneAutreIdee`, `../idee-loi.ts`) saute les graines qui redisent ce qu'on entend, ou ce qui est écrit.

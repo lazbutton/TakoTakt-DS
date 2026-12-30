@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
-import { prendreUnFut, versBase64, type Projet } from '../../src/modele';
+import { chopDuFichier } from '../../src/interface/bras/fichiers/loi';
+import { chargerSon, prendreUnFut, versBase64, type Projet } from '../../src/modele';
 import { DEUX_SINUS } from './bras-sinus';
 import { BUILD, enTrames, s } from './parcours';
 
@@ -215,6 +216,35 @@ describe('un fût qui joue un fichier (S724)', () => {
     expect(await pistes(b)).toBe(tout);
     await b.tirer('réglage fut_echantillon.fin@1', -30, 0);
     expect(await v('fin')).toBeLessThan(100);
+    await b.cliquer('défaire');
+    expect(await pistes(b)).toBe(tout);
+    expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+  });
+});
+
+describe('un son découpé sur l’iPhone (S725)', () => {
+  it('le Mac l’ouvre, choisit une tranche et emmène sa coupe ; un seul « défaire »', async () => {
+    const b = await ouvrirLeBureau('sound-decoupe', TAILLES.petite);
+    await dansSound(b, BASSE);
+    const [tempo, F] = [120, 44_100];
+    const v = Float32Array.from({ length: 2 * F }, (_, i) => {
+      const u = (i / F) % 0.25;
+      return 0.6 * Math.sin(2 * Math.PI * 500 * u) * Math.exp(-u * 40);
+    });
+    const { son, pas } = chopDuFichier({ frequence: F, voies: [v] }, 'Break', tempo, { tempo, temps: null });
+    const p = await b.app.page<Projet>(`${A}.projet`);
+    const operations = [chargerSon(p, BASSE, 'fichiers/Loops/Break.wav//4+0', son), { op: 'poser_pas', tranche: BASSE, rang: 0, pas }]; // prettier-ignore
+    await b.app.page(`${A}.faire(${JSON.stringify({ op: 'ensemble', nom: 'x', operations })})`);
+    await b.image();
+    await b.cliquer('étape osc');
+    const tout = await pistes(b);
+    await b.cliquer('réglage tranche');
+    await b.tirer('réglage tranche', 30, 0);
+    expect(await pistes(b)).toBe(tout);
+    await b.tirer('réglage coupe', 12, 0);
+    await new Promise((ok) => setTimeout(ok, 300));
+    await photo(b, 'decoupe');
+    expect(await pistes(b)).not.toBe(tout);
     await b.cliquer('défaire');
     expect(await pistes(b)).toBe(tout);
     expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);

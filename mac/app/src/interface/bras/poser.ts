@@ -17,6 +17,7 @@ import { poserLEtabli } from '../etabli/poser';
 import * as banc from './banc/banc';
 import { ecran } from './ecran.svelte';
 import { bras } from './etat.svelte';
+import { fichiers } from './fichiers/fichiers.svelte';
 import { imprime } from './imprime/imprime.svelte';
 import { suivreLeLive, surface } from './live/tenus.svelte';
 import { ici } from './pas/ici.svelte';
@@ -44,6 +45,7 @@ export function poserLesBras(): void {
   // Pour les essais, et pour qui regarde la page de près.
   Object.assign(window, {
     brasOuverts: {
+      fichiers,
       atelier,
       bras,
       ecran,

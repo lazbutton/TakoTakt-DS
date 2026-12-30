@@ -50,6 +50,7 @@ import { volumes } from '../live/volumes.svelte';
 import { choisie, laDecoupe, partout } from '../sound/decoupe.svelte';
 import { sound } from '../sound/etat.svelte';
 import { PREMIERE } from './decoupe';
+import { FICHIERS_MAX, laSerie, leReste, sonDesTouches } from './touches';
 import {
   boucleDuFichier,
   ceQuIlDit,
@@ -132,7 +133,10 @@ class Fichiers {
   set rayon(r: SorteDeSonAMoi) {
     this.choisi = r;
     this.montre = null;
+    this.coches = [];
   }
+  /** Ceux qu'on a pris pour KEYS. */
+  coches = $state.raw<readonly SonAMoi[]>([]);
   /** Un son du Lab a déjà ses notes et sa forme. */
   get facon(): Facon {
     if (this.choisi === 'lab' || (this.voulu === 'touches' && this.choisi !== 'sample')) return 'entier';
@@ -141,6 +145,14 @@ class Fichiers {
   /** Allume CHOP ou KEYS ; déjà allumé, il s'éteint. */
   vouloir(f: Facon): void {
     this.voulu = this.voulu === f ? 'entier' : f;
+    this.coches = [];
+  }
+  /** Le premier nom amène toute sa série ; les suivants s'ajoutent ou s'en vont. */
+  private cocher(x: SonAMoi): void {
+    const l = this.coches;
+    if (l.length === 0) this.coches = laSerie(x, this.liste);
+    else if (l.includes(x)) this.coches = l.filter((y) => y !== x);
+    else if (l.length < FICHIERS_MAX) this.coches = [...l, x];
   }
   readonly liste = $derived(this.tous.filter((x) => x.sorte === this.choisi));
   get combien(): number {
@@ -181,6 +193,7 @@ class Fichiers {
   ouvrir(neuf = false): void {
     this.depuis = neuf ? atelier.piste : null;
     this.montre = null;
+    this.coches = [];
     const t = atelier.piste;
     this.voulu = !neuf && laDecoupe(atelier.projet, t) !== null ? 'decoupe' : 'entier';
     if (!neuf && atelier.projet.pistes[t] !== undefined) {
@@ -448,7 +461,12 @@ class Fichiers {
     this.doigt = null;
     if (d === null) return;
     this.tour++;
-    if (!annule && d.vise !== null) void this.prendre(d.vise, d.tranche, d.neuf);
+    if (!annule && d.vise !== null && this.facon === 'touches') {
+      if (d.entendu) this.rendre();
+      this.cocher(d.vise);
+      this.montre = d.vise;
+      void this.regarder(d.vise);
+    } else if (!annule && d.vise !== null) void this.prendre(d.vise, d.tranche, d.neuf);
     else if (d.entendu) this.rendre();
   }
   private rendre(): void {
@@ -482,17 +500,48 @@ class Fichiers {
     }
   }
   /** Prend ce son : au bras où était le doigt, d'un seul « défaire ». */
-  async prendre(x: SonAMoi, tranche = atelier.piste, neuf = this.neuf, facon = this.facon): Promise<void> {
-    const moi = ++this.tour;
+  prendre(x: SonAMoi, tranche = atelier.piste, neuf = this.neuf, facon = this.facon): Promise<void> {
     this.montre = x;
+    return this.poser(tranche, neuf, async () => {
+      const m = await this.matiere(x);
+      return () => this.preparer(x, m, tranche, neuf, facon);
+    });
+  }
+  /** TAKE : ceux qu'on a pris, un seul instrument. */
+  async prendreLesTouches(): Promise<void> {
+    const l = this.coches;
+    const [premier] = l;
+    if (premier === undefined || this.occupe) return;
+    const [tranche, neuf] = [atelier.piste, this.neuf];
+    await this.poser(tranche, neuf, async () => {
+      const lus: { readonly nom: string; readonly sons: Sons }[] = [];
+      for (const x of l) {
+        const { sons } = await this.matiere(x);
+        if (sons === null) throw new Refus('pas_du_son');
+        lus.push({ nom: x.nom, sons });
+      }
+      const { son, coupe } = sonDesTouches(lus, leReste(premier.nom) || premier.nom);
+      const id = origineDe(premier.chemin);
+      return () => {
+        const p = atelier.projet;
+        const garde = !neuf && aUnePiste(p, tranche) && !aUnKit(p, tranche);
+        const { arriver, vers } = garde
+          ? { arriver: operationCharger(p, tranche, id, son).operation, vers: tranche }
+          : this.enMelodie(p, tranche, neuf, id, son);
+        return { operation: arriver, vers, note: son.note, boucle: null, fut: null, coupe };
+      };
+    });
+  }
+  private async poser(tranche: number, neuf: boolean, lire: () => Promise<() => Pret>): Promise<void> {
+    const moi = ++this.tour;
     this.taire();
     this.occupe = true;
     try {
-      const m = await this.matiere(x);
+      const preparer = await lire();
       let pret = null as Pret | null;
       const faire = (): void => {
         if (moi !== this.tour || (!neuf && !aUnePiste(atelier.projet, tranche))) return;
-        const voulu = this.preparer(x, m, tranche, neuf, facon);
+        const voulu = preparer();
         volumes.pendant(() => atelier.faire(voulu.operation));
         pret = voulu;
       };

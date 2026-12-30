@@ -98,7 +98,7 @@ function lesNoms(X: Contexte, y: number, h: number, teinte: Teinte): void {
     const nom = court(x.nom, 40);
     const z = Math.min(1.6, Math.max((lc - 10) / largeurMot(nom, 1), 1.2));
     const [gauche, m] = [MARGE + c * lc + 4, y + (k + 0.5) * r];
-    const la = x === sien;
+    const la = fichiers.facon === 'touches' ? fichiers.coches.includes(x) : x === sien;
     const w = mot(E, gauche, m - 2.5 * z - 1, coupe(nom, lc - 10, z), { z, n: la ? BLANC : CLAIR });
     if (la) sous(E, gauche, gauche + w, m + 8, { n: BLANC, teinte });
   }
@@ -121,7 +121,8 @@ function leBas(X: Contexte, y: number, h: number, teinte: Teinte): void {
   const { combien, page, occupe, rayon } = fichiers;
   const pages = combien > 1 ? 80 : 0;
   // CHOP est à côté de ce qu'on importe : il dit ce qu'on fera du nom qu'on touche.
-  const facons = rayon === 'lab' ? [] : (['decoupe'] as const);
+  const facons = rayon === 'lab' ? [] : rayon === 'boucle' ? (['decoupe'] as const) : (['decoupe', 'touches'] as const);
+  const z = facons.length > 1 ? 1.5 : 2;
   const fini = (LARGE - pages) / (2 + facons.length);
   const milieu = LARGE - pages - fini * (1 + facons.length);
   for (const [i, f] of facons.entries()) {
@@ -129,12 +130,17 @@ function leBas(X: Contexte, y: number, h: number, teinte: Teinte): void {
     choix(E, x + fini / 2, m, FACONS[f], fichiers.facon === f, { teinte });
     X.cible(x, y, fini, h, { nom: `façon ${f}`, faire: () => fichiers.vouloir(f) });
   }
-  mot(E, MARGE + fini / 2, m, T.fini, { n: CLAIR, a: 'c' });
+  mot(E, MARGE + fini / 2, m, T.fini, { n: CLAIR, a: 'c', z });
   X.cible(MARGE, y, fini, h, { nom: 'fini', faire: () => bras.fermer() });
   const lab = rayon === 'lab';
   const x0 = MARGE + LARGE - pages - milieu;
-  mot(E, x0 + milieu / 2, m, lab ? T.lab : T.importer, { n: occupe ? ETEINT : BLANC, a: 'c' });
-  if (!occupe)
+  if (fichiers.facon === 'touches') {
+    const n = fichiers.coches.length;
+    mot(E, x0 + milieu / 2, m, T.prendre(n), { n: n === 0 || occupe ? ETEINT : BLANC, a: 'c', z });
+    if (n > 0 && !occupe)
+      X.cible(x0, y, milieu, h, { nom: 'prendre les touches', faire: () => void fichiers.prendreLesTouches() });
+  } else mot(E, x0 + milieu / 2, m, lab ? T.lab : T.importer, { n: occupe ? ETEINT : BLANC, a: 'c', z });
+  if (!occupe && fichiers.facon !== 'touches')
     X.cible(x0, y, milieu, h, {
       nom: lab ? 'ouvrir le Lab' : 'importer',
       faire: () => void (lab ? fichiers.ouvrirLeLab() : fichiers.importer()),
