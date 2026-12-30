@@ -49,7 +49,7 @@ Les prix sont ceux de l'API, hors taxes, au cours du 30 décembre 2026 (1 € = 
 |---|---|---|---|---|---|
 | 1 | S720 | Opus 5.6, `high` | 5 € | 5 € | 2,10 € |
 | 2 | S721 | Opus 5.6, `xhigh` | 14 € | 19 € | 10,20 € (deux sessions) |
-| 3 | S722, S723 | Sonnet 5.6, `high` | 10 € | 29 € | 5 € (S722 seule) |
+| 3 | S722, S723 | Sonnet 5.6, `high` | 10 € | 29 € | 4,7 € (S722 seule) |
 | 4 | S724 | Sonnet 5.6, `high` | 8 € | 37 € | |
 | 5 | S725, S750 | Opus 5.6, `high` | 13 € | **50 €** · installation 1 | |
 | 6 | S730 | Opus 5.6, `xhigh` | 19 € | 69 € | |
