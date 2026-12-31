@@ -328,7 +328,7 @@ Un projet de la DS dont on a changé les pistes : la console ne joue que celles 
 
 - **7** (S641) : une piste d'instrument peut être jouée par un synthé en plugin (`synthe`, « Un synthé en plugin »). Rien d'autre ne change, et la même règle vaut.
 - **8** (S642) : une piste d'instrument peut porter son impression (`imprime`, « Un bras imprimé »). Rien d'autre ne change, et la même règle vaut.
-- **9** (S730) : cent vingt-huit pas (E à H), seize scènes, un tempo et des sons par scène. Rien à traduire : aucune adresse n'a bougé. Un projet n'y passe que s'il s'en sert, dans ce que gardent ses pistes compris (`depasseLaHuitieme`, `ecrire.ts`) ; sinon il garde sa version d'avant, à l'octet près. **Aucune app installée ne la lit avant l'installation 2** (`PLAN-PAS-ET-PRISES.md`) : S731 y a ajouté les longs samples (« Un long sample ») et la limite de 16 Mo. `LUE_PAR_L_IPHONE` (`ecrire.ts`) reste à 8 jusqu'à elle.
+- **9** (S730) : cent vingt-huit pas (E à H), seize scènes, un tempo et des sons par scène. Rien à traduire : aucune adresse n'a bougé. Un projet n'y passe que s'il s'en sert, dans ce que gardent ses pistes compris (`depasseLaHuitieme`, `ecrire.ts`) ; sinon il garde sa version d'avant, à l'octet près. **Aucune app installée ne la lit avant l'installation 2** (`PLAN-PAS-ET-PRISES.md`) : S731 y a ajouté les longs samples (« Un long sample ») et la limite de 16 Mo. `LUE_PAR_L_IPHONE` (`ecrire.ts`) reste à 8 jusqu'à elle. L'app de l'iPhone la lit depuis le 31 décembre 2026 (`LUE_PAR_L_IPHONE`).
 
 ## Une version de plus
 

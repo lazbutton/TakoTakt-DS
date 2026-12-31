@@ -2,7 +2,7 @@
 
 L'app TakoTakt (iPhone et Mac) face à la Digitakt II, d'après la comparaison du 30 décembre 2026 (session « A FAIRTE ENSUITE »). Quatorze fiches en onze sessions, trois versions à installer, **150 € de Claude au plus**.
 
-**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien. **Session 3 faite** : la case WHEN, REC au pas ou libre, CLICK et COUNT IN, sur l'iPhone et le Mac ; rien n'est installé. **Session 4 faite** : garder le son d'un pas, le point de retour et SPREAD sur l'iPhone, les coupes d'un sample de fût sur le Mac ; rien n'est installé. **Session 5 faite** : un break coupé à ses coups (CHOP) et plusieurs samples sur le clavier (KEYS), pris sur l'iPhone, joués par les deux ; **installation 1 faite** le 30 décembre 2026 à 22 h 46, sur l'iPhone et le Mac. **Session 6 faite** : le moteur et le format 9 ont 128 pas, 16 scènes, un son et un tempo par scène ; aucun écran ne les montre encore, rien n'est installé. Aucune session ne part sans ton mot. **Session 7 faite** : un sample ou un fût dure jusqu'à une minute, rangé en AAC au-delà de quatre secondes, et un morceau en porte 16 Mo ; rien n'est installé.
+**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien. **Session 3 faite** : la case WHEN, REC au pas ou libre, CLICK et COUNT IN, sur l'iPhone et le Mac ; rien n'est installé. **Session 4 faite** : garder le son d'un pas, le point de retour et SPREAD sur l'iPhone, les coupes d'un sample de fût sur le Mac ; rien n'est installé. **Session 5 faite** : un break coupé à ses coups (CHOP) et plusieurs samples sur le clavier (KEYS), pris sur l'iPhone, joués par les deux ; **installation 1 faite** le 30 décembre 2026 à 22 h 46, sur l'iPhone et le Mac. **Session 6 faite** : le moteur et le format 9 ont 128 pas, 16 scènes, un son et un tempo par scène ; aucun écran ne les montre encore, rien n'est installé. Aucune session ne part sans ton mot. **Session 7 faite** : un sample ou un fût dure jusqu'à une minute, rangé en AAC au-delà de quatre secondes, et un morceau en porte 16 Mo ; rien n'est installé. **Session 8 faite** : les écrans de l'iPhone et du Mac montrent les huit lettres, les seize scènes, leur tempo et leur son ; **installation 2 faite** le 31 décembre 2026, sur l'iPhone et le Mac.
 
 ## Ce que tu as demandé
 
@@ -54,7 +54,7 @@ Les prix sont ceux de l'API, hors taxes, au cours du 30 décembre 2026 (1 € = 
 | 5 | S725, S750 | Opus 5.6, `high` | 13 € | **50 €** · installation 1 | 9,5 € |
 | 6 | S730 | Opus 5.6, `xhigh` | 19 € | 69 € | 17 € |
 | 7 | S731 | Opus 5.6, `high` | 8 € | 77 € | 8,3 € |
-| 8 | S732, S733 | Sonnet 5.6, `high` | 13 € | **90 €** · installation 2 | |
+| 8 | S732, S733 | Sonnet 5.6, `high` | 13 € | **90 €** · installation 2 | 5,5 € |
 | 9 | S751 | Opus 5.6, `xhigh` | 15 € | 105 € | |
 | 10 | S752 | Sonnet 5.6, `high` | 8 € | 113 € | |
 | 11 | S790 | Sonnet 5.6, `high` | 8 € | **121 €** · installation 3 | |
@@ -236,6 +236,17 @@ L'étape 1 ne touche pas au format des morceaux. L'étape 2 le change une seule 
 - **Essayer** : `bureau-grille`, `bureau-live`, `bureau-manettes`.
 - Fini quand : le même morceau passe de l'iPhone au Mac et en revient à l'octet près.
 - **Puis l'installation 2**, iPhone et Mac le même jour : un morceau au format 9 ne s'ouvre pas dans une app d'avant.
+
+**Ce que laisse la session 8** :
+- *Les lettres* : quatre à la fois, A à D ou E à H (la moitié de celle qu'on regarde), sur les deux appareils. Sur l'iPhone, retoucher la lettre qu'on regarde montre sa pareille ; sur le Mac, un chevron. Ni l'un ni l'autre ne lance rien.
+- *Les scènes* : par pages (huit lignes au plus ; sur l'iPhone, tout tient s'il y en a neuf ou moins et que la place y est). La page suit la scène qui joue. L'APC mini montre la page de l'écran : on ne la tourne pas depuis l'appareil.
+- *Le son d'une scène* : une feuille sur chacun (`bras/feuilles/scene-son/`, `bureau/feuilles/scene/`), la loi dans `bras/scenes/son.svelte.ts`. Elle ne tient que ce qui se verrouille : pas le kit.
+- *`interface/etendue.ts` reste* pour les deux écrans qu'on ne montre plus au quotidien : l'ancienne fenêtre du Mac (`modes/`) et l'établi de l'iPad (`etabli/`), à 64 pas, quatre lettres et huit scènes.
+- *Les pads* (APC, Launchkey) montrent soixante-quatre pas d'un motif, depuis la variation qu'on regarde : au-delà de quatre mesures, le reste s'écrit à l'écran.
+- *`LUE_PAR_L_IPHONE` vaut 9.*
+- *Pour S751 et S752* : les cases d'une scène viennent de `casesDe` (SOUND) : un réglage neuf qui se verrouille y arrive sans rien faire ; une page GRAIN s'ajoute aux groupes de `groupesDeScene`.
+- *Pour S790* : les deux essais d'avant restent à reprendre (session 6). La suite entière n'a pas été passée.
+- *Pas vérifié* : rien n'a été touché ni écouté sur l'iPhone installé, ni l'APC à la main ; ce que coûtent seize scènes au processeur. Et ce que la session 7 laissait à mesurer sur l'iPhone.
 
 ## Étape 3 · Le Lab dans les bras
 
