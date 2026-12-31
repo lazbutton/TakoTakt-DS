@@ -17,7 +17,7 @@ L'utilisateur parle français et veut des réponses courtes, sans jargon. Il sui
 - Installés à la main le 31 décembre 2026 : **TakoTakt Atelier** sur le Mac (`/Applications`) et sur l'iPhone 14 Pro de l'utilisateur.
 - Publiés (releases GitHub) : `iphone-1426`, `3ds-1424`, `roms-1264`. Rien n'a été publié depuis.
 
-**Ne pas publier l'app iPhone de la console DS, ni la 3DS, ni les ROM depuis `main`** avant d'avoir fusionné `claude/confident-raman-934de3` : `iphone-1426` en vient, et `main` n'a pas ses sons. La publication ferait reculer l'app que l'utilisateur a.
+**Ne pas publier l'app iPhone de la console DS, ni la 3DS, ni les ROM depuis `main`** avant d'avoir fusionné `claude/confident-raman-934de3` : `iphone-1426` en vient, et `main` n'a pas ses sons. La publication ferait reculer l'app que l'utilisateur a. L'utilisateur veut d'ordinaire les deux publications après chaque push vers `main` (`CLAUDE.md`) : celui du 31 décembre n'en a pas eu, pour cette raison.
 
 ## Le travail qui n'est pas dans `main`
 
@@ -76,6 +76,8 @@ FILS=2 make essais-moteur-tel-quel    # puis -adresse, puis -temps-reel : 20 à 
 FILS=2 make essais-app-unitaires
 FILS=2 make essais-app-entiere        # près de 2 h
 ```
+
+Sur GitHub, le passage « Atelier » part à chaque push de `main` qui touche `mac/`, le cœur ou les essais. Tant que les 19 échecs restent, ses deux parts « app » ne peuvent pas être vertes ; les deux passages d'avant avaient échoué faute de machines chez GitHub (`gh run rerun <numéro> --failed`).
 
 Un seul essai à fenêtre :
 
