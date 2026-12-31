@@ -14,8 +14,8 @@ Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code e
 | **App iPad mini 1** | Les deux jeux, en pixels, pour iOS 9 | `ipad/` | installée à la main, le 25 décembre 2026 |
 | **Version 3DS** | TakoTakt DS, natif | `3ds/` | `3ds-1264` |
 | **La box** | Un vieil Android : point d'accès, écran de scène, boîte noire | `box/` | à réinstaller : elle date du miroir 1 |
-| **TakoTakt Atelier** | L'app Mac : moteur C++, Compo et Live, plugins | `mac/` | installée à la main, le 27 décembre 2026 |
-| **L'Atelier sur iPhone et iPad** | Le moteur de l'Atelier en bibliothèque, dans une app ; même protocole, même `.atelier`. L'établi sur l'iPad ; sur l'iPhone, huit bras à la pieuvre debout et le morceau en plein écran couché | `mac/iphone/`, `mac/app/src/pont-coque/`, `mac/app/src/interface/etabli/`, `mac/app/src/interface/bras/`, `mac/moteur/src/embarque/` | le premier plan fini le 28 décembre 2026, le second le 29, dans la branche du pilote, pas dans `main` ; installée à la main sur l'iPhone 14 Pro de l'utilisateur ; aucune version publiée |
+| **TakoTakt Atelier** | L'app Mac : moteur C++, Compo et Live, plugins | `mac/` | installée à la main, le 31 décembre 2026 |
+| **L'Atelier sur iPhone et iPad** | Le moteur de l'Atelier en bibliothèque, dans une app ; même protocole, même `.atelier`. L'établi sur l'iPad ; sur l'iPhone, huit bras à la pieuvre debout et le morceau en plein écran couché | `mac/iphone/`, `mac/app/src/pont-coque/`, `mac/app/src/interface/etabli/`, `mac/app/src/interface/bras/`, `mac/moteur/src/embarque/` | le premier plan fini le 28 décembre 2026, le second le 29, dans la branche du pilote, pas dans `main` ; installée à la main sur l'iPhone 14 Pro de l'utilisateur, le 31 décembre 2026 ; aucune version publiée |
 | **Aquarium** | L'écran de l'Atelier sur un iPad mini 2 | `mac/ipad/`, `mac/app/src/aquarium/` | installée à la main, le 27 décembre 2026 |
 | **Le Pupitre** | Le contrôleur maison : une console, une carte ESP32, 187 dessins | hors de git, sauf les dessins recopiés dans l'Atelier | rien de monté |
 | **Le site du Pupitre** | Le Pupitre virtuel et ses dessins | hors de git | en ligne |

@@ -2,7 +2,7 @@
 
 L'app TakoTakt (iPhone et Mac) face à la Digitakt II, d'après la comparaison du 30 décembre 2026 (session « A FAIRTE ENSUITE »). Quatorze fiches en onze sessions, trois versions à installer, **150 € de Claude au plus**.
 
-**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien. **Session 3 faite** : la case WHEN, REC au pas ou libre, CLICK et COUNT IN, sur l'iPhone et le Mac ; rien n'est installé. **Session 4 faite** : garder le son d'un pas, le point de retour et SPREAD sur l'iPhone, les coupes d'un sample de fût sur le Mac ; rien n'est installé. **Session 5 faite** : un break coupé à ses coups (CHOP) et plusieurs samples sur le clavier (KEYS), pris sur l'iPhone, joués par les deux ; **installation 1 faite** le 30 décembre 2026 à 22 h 46, sur l'iPhone et le Mac. **Session 6 faite** : le moteur et le format 9 ont 128 pas, 16 scènes, un son et un tempo par scène ; aucun écran ne les montre encore, rien n'est installé. Aucune session ne part sans ton mot. **Session 7 faite** : un sample ou un fût dure jusqu'à une minute, rangé en AAC au-delà de quatre secondes, et un morceau en porte 16 Mo ; rien n'est installé. **Session 8 faite** : les écrans de l'iPhone et du Mac montrent les huit lettres, les seize scènes, leur tempo et leur son ; **installation 2 faite** le 31 décembre 2026, sur l'iPhone et le Mac. **Session 9 faite** : un sample se lit aussi par grains, ou en table d'ondes, sur l'iPhone et le Mac ; rien n'est installé. **Session 10 faite** : sur le Mac, MAKE tire d'un sample une corde, une voix, une nappe ou une bande, par les calculs du Lab ; rien n'est installé.
+**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien. **Session 3 faite** : la case WHEN, REC au pas ou libre, CLICK et COUNT IN, sur l'iPhone et le Mac ; rien n'est installé. **Session 4 faite** : garder le son d'un pas, le point de retour et SPREAD sur l'iPhone, les coupes d'un sample de fût sur le Mac ; rien n'est installé. **Session 5 faite** : un break coupé à ses coups (CHOP) et plusieurs samples sur le clavier (KEYS), pris sur l'iPhone, joués par les deux ; **installation 1 faite** le 30 décembre 2026 à 22 h 46, sur l'iPhone et le Mac. **Session 6 faite** : le moteur et le format 9 ont 128 pas, 16 scènes, un son et un tempo par scène ; aucun écran ne les montre encore, rien n'est installé. Aucune session ne part sans ton mot. **Session 7 faite** : un sample ou un fût dure jusqu'à une minute, rangé en AAC au-delà de quatre secondes, et un morceau en porte 16 Mo ; rien n'est installé. **Session 8 faite** : les écrans de l'iPhone et du Mac montrent les huit lettres, les seize scènes, leur tempo et leur son ; **installation 2 faite** le 31 décembre 2026, sur l'iPhone et le Mac. **Session 9 faite** : un sample se lit aussi par grains, ou en table d'ondes, sur l'iPhone et le Mac ; rien n'est installé. **Session 10 faite** : sur le Mac, MAKE tire d'un sample une corde, une voix, une nappe ou une bande, par les calculs du Lab ; rien n'est installé. **Session 11 faite** (31 décembre) : l'installation 3 est sur l'iPhone et le Mac, avec 19 essais à fenêtre du Mac encore en échec ; le banc sur l'iPhone reste à passer.
 
 ## Ce que tu as demandé
 
@@ -57,7 +57,7 @@ Les prix sont ceux de l'API, hors taxes, au cours du 30 décembre 2026 (1 € = 
 | 8 | S732, S733 | Sonnet 5.6, `high` | 13 € | **90 €** · installation 2 | 5,5 € |
 | 9 | S751 | Opus 5.6, `xhigh` | 15 € | 105 € | 12,4 € |
 | 10 | S752 | Sonnet 5.6, `high` | 8 € | 113 € | 4,5 € |
-| 11 | S790 | Sonnet 5.6, `high` | 8 € | **121 €** · installation 3 | |
+| 11 | S790 | Sonnet 5.6, `high` | 8 € | **121 €** · installation 3 | 9,3 € |
 
 Reste 29 € pour ce qui déborde. Avec 20 % de TVA, 121 € en font 145.
 
@@ -287,6 +287,14 @@ L'étape 1 ne touche pas au format des morceaux. L'étape 2 le change une seule 
 ### Session 11 · S790 · La passe (M)
 - La suite entière, une fois. Le banc sur ton iPhone. Les modes d'emploi, `mac/CLAUDE.md`, `PROJETS.md`, `contrats/PROJET.md`.
 - Fini quand : 0 échec, puis **l'installation 3**.
+
+**Ce que laisse la session 11** :
+- *À zéro échec* : le moteur (normal, AddressSanitizer, RealtimeSanitizer), les contrats, les types, la forme et les essais sans fenêtre.
+- *19 échecs sur 1 271 dans les essais à fenêtre*, installés quand même sur ta réponse : la règle « 0 échec » n'est pas tenue. Dix sur l'établi de l'iPad (une rangée qui dépasse au kit : sans doute les vingt et un kits pour huit places) ; `futs-panneau`, `futs-parcours`, `futs-sample`, `parcours-ecrans` et `sonotheque-moteur` (huit kits attendus) suivent aussi les sons et les kits de batterie des 29 et 30 décembre, cause non vérifiée sauf pour le dernier ; `coque` (le pont « lab » en plus) et `double-clic` (8 Mo attendus) sont des attentes d'avant ; `bureau-tour` : à 1180 × 760, COMPO 2, le réglage `pas.degre` passe sur ROOT ; `wifi` : « as is » au lieu de « DS » sur un sample reçu de la console, pas regardé.
+- *Réparé en route* : la carte des fûts se rangeait autrement d'une compilation à l'autre ; ses points ont bougé une fois, les sons non. Le métronome, les frappes, le refus d'un fût et le banc suivent ce qui a changé exprès.
+- *Installé* : l'iPhone 14 Pro (l'app s'ouvre) ; le Mac (signature vérifiée, `atelier-lab` dans le paquet, l'app pas ouverte).
+- *Le banc* : un cinquième morceau, « Grains » (deux bras en nappe), pas encore lancé sur l'iPhone : appui long sur l'icône, Bench, le moteur seul.
+- *Pas vérifié* : rien n'a été touché ni écouté.
 
 Les chemins sans racine partent de `mac/app/src/interface/` (`bras/`, `bureau/`, `textes/`), de `mac/app/src/` (`modele/`) ou de `mac/moteur/src/` (`voix/`).
 
