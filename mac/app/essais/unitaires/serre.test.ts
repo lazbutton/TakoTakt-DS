@@ -156,7 +156,7 @@ describe('ce qui se range', () => {
 
 describe('dans un morceau', () => {
   it('il fait la version 9, se relit à l’octet, et part au moteur tel quel', () => {
-    expect([versionDe(LONG), lisibleSurIPhone(LONG)]).toEqual([9, false]);
+    expect([versionDe(LONG), lisibleSurIPhone(LONG), lisibleSurIPhone(LONG, 8)]).toEqual([9, true, false]);
     expect(ecrireProjet(LONG)).toBe(lireVecteur('projets/v9_long.atelier'));
     const e = LONG.pistes[BATTERIE]?.futs[0]?.echantillon;
     expect(e?.serre).toEqual({ trames: 40_000, tete: 2112 });
