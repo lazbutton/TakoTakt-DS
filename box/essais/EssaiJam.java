@@ -238,6 +238,53 @@ public final class EssaiJam
                  "les noms des notes");
     }
 
+    // L'histoire du visualiseur : chaque note avec son début et sa fin, les
+    // frappes, les temps (une position sur 24), en anneaux.
+    private static void essaiHistoire()
+    {
+        Scene s = new Scene(null);
+        long t = 10 * S;
+        s.recevoir(new long[] {
+            t, paquet(Scene.POSITION, 0, 0, 0), 1, 0,               // l'impulsion 0 : un temps
+            t, paquet(Scene.ON, 1, 40, 100), 0, 0,
+            t + 10 * MS, paquet(Scene.POSITION, 0, 0, 0), 2, 0,     // l'impulsion 1 : pas un temps
+            t + 100 * MS, paquet(Scene.OFF, 1, 40, 0), 0, 0,
+            t + 100 * MS, paquet(Scene.ON, 0, 60, 90), 0, 0,
+            t + 200 * MS, paquet(Scene.ON, 0, 60, 80), 0, 0,        // redite : la première finit là
+            t + 300 * MS, paquet(Scene.FRAPPE, 0, 120, 3), 0, 0,
+            t + 500 * MS, paquet(Scene.POSITION, 0, 0, 0), 25, 0,   // l'impulsion 24 : un temps
+            t + 600 * MS, paquet(Scene.ON, 3, 72, 70), 0, 0,
+        }, t);
+        s.avancer(t + 700 * MS);
+        Scene.Histoire h = new Scene.Histoire();
+        s.histoire(h);
+        verifier(h.notes == 4, "quatre notes (" + h.notes + ")");
+        verifier(h.piste[0] == 1 && h.note[0] == 40 && h.debut[0] == t && h.fin[0] == t + 100 * MS, "la basse, du début à la fin");
+        verifier(h.note[1] == 60 && h.fin[1] == t + 200 * MS && h.vel[1] == 90, "la note redite finit à la redite");
+        verifier(h.note[2] == 60 && h.fin[2] == Scene.TENUE && h.vel[2] == 80, "la redite tenue");
+        verifier(h.piste[3] == 3 && h.fin[3] == Scene.TENUE, "la mélodie tenue");
+        verifier(h.frappes == 1 && h.fut[0] == 0 && h.fvel[0] == 120 && h.frappe[0] == t + 300 * MS, "la frappe");
+        verifier(h.nTemps == 2 && h.impulsion[0] == 0 && h.impulsion[1] == 24 && h.temps[1] == t + 500 * MS,
+                 "deux temps : " + h.nTemps);
+        // l'arrêt relâche tout
+        s.recevoir(new long[] { -1, paquet(Scene.RELACHER, 0, 0, 0), 0, 0 }, t + 800 * MS);
+        s.avancer(t + 800 * MS);
+        s.histoire(h);
+        verifier(h.fin[2] == t + 800 * MS && h.fin[3] == t + 800 * MS, "l'arrêt finit les notes tenues");
+        // l'anneau garde les plus récentes
+        long[] beaucoup = new long[4 * (Scene.NOTES_MAX + 10)];
+        for (int i = 0; i < Scene.NOTES_MAX + 10; i++)
+        {
+            beaucoup[4 * i] = t + S + i * MS;
+            beaucoup[4 * i + 1] = paquet(Scene.ON, 2, 30 + i % 50, 64);
+        }
+        s.recevoir(beaucoup, t + S);
+        s.avancer(t + 3 * S);
+        s.histoire(h);
+        verifier(h.notes == Scene.NOTES_MAX && h.debut[h.notes - 1] == t + S + (Scene.NOTES_MAX + 9) * MS
+                 && h.debut[0] < h.debut[1], "l'anneau : les " + Scene.NOTES_MAX + " plus récentes, dans l'ordre");
+    }
+
     private static void essaiBoite() throws Exception
     {
         File d = Files.createTempDirectory("boite").toFile();
@@ -298,6 +345,7 @@ public final class EssaiJam
     {
         essaiMidi();
         essaiScene();
+        essaiHistoire();
         essaiBoite();
         System.out.println("box (jam) : " + verifications + " vérifications, " + echecs + " échec" + (echecs > 1 ? "s" : ""));
         System.exit(echecs == 0 ? 0 : 1);

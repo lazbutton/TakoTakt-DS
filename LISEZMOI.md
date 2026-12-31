@@ -1693,10 +1693,39 @@ réseau ; `--miroir oui` la remet.
 toutes les 20 ms et une copie du flot du miroir (quelques Ko/s en jouant) :
 du temps de radio et de processeur sur la DS, pas mesurés.
 
+### Le visualiseur
+
+Dès qu'un chef est suivi, le téléphone passe en paysage et montre le
+visualiseur (`Visualiseur.java`) : noir et blanc, rien que du gris sur le
+noir, chaque élément dans sa figure, à l'heure où on l'entend, à chaque
+image de l'écran.
+
+- **Rythme** : une horloge de la mesure, seize places, trois anneaux (le
+  kick au centre, la caisse, le charley dehors). Chaque frappe s'allume à
+  sa place, d'autant plus fort qu'elle est forte, d'un cercle qui s'ouvre,
+  et s'éteint en une mesure : on lit le motif de la batterie. Une aiguille
+  fait le tour de la mesure ; le cœur bat au kick.
+- **Harmonie** : les douze notes en cercle (do en haut). L'accord tenu y
+  trace son polygone : un accord majeur, un mineur, une septième ont chacun
+  leur forme ; l'accord d'avant s'efface derrière en 0,4 s. Son nom au
+  centre. L'arpège y court en constellation (ses dernières notes reliées,
+  éteintes en 1,4 s), plus loin du centre à chaque octave.
+- **Mélodie** : une plume qui écrit son contour en paliers sur deux
+  mesures, coupé par les silences ; chaque attaque y laisse un point, la
+  note tenue une tête.
+- **Basse** : une onde sur toute la largeur, d'autant plus longue que la
+  note est grave (un do grave : deux ondes), qui gonfle à l'attaque et
+  s'apaise au relâché.
+
+En haut, le projet ; le tempo et la mesure. Un toucher passe à l'écran de
+scène, un autre au réseau, un autre revient au visualiseur. Il tient une
+cinquantaine d'images par seconde sur le Logicom, le chef d'essai tournant
+sur le même téléphone.
+
 ### L'écran de scène
 
-Dès qu'un chef est suivi, l'écran le montre, trente fois par seconde, à
-l'heure où on l'entend :
+Un toucher sur le visualiseur montre l'écran de scène, trente fois par
+seconde, à l'heure où on l'entend :
 
 - le réseau en une ligne (le chef, les pings) ;
 - le projet, et la boîte noire qui enregistre (« REC 3:21 · 412 », le
@@ -1713,8 +1742,8 @@ l'heure où on l'entend :
   plus fort quand elle est forte.
 
 Couché, sur deux colonnes : le tempo à gauche, l'accord et les pistes à
-droite. Toucher l'écran montre le réseau, et retour ; sans chef, le réseau
-revient seul.
+droite. Toucher l'écran montre le réseau, un autre toucher le visualiseur ;
+sans chef, le réseau revient seul.
 
 ### La boîte noire
 
@@ -1745,8 +1774,10 @@ note ne se garde pas. `outils/box.sh --jams [dossier]` les ramène sur le Mac.
 `outils/box.sh --chef [secondes]` compile `box/essais/chef_essai.c` pour le
 téléphone et l'y lance : un chef d'`ensemble.c` qui joue la progression de
 la démo à 120 BPM (l'accord à chaque mesure, la basse à chaque temps,
-l'arpège en doubles croches, la batterie), décide 62 ms en avance comme une
-DS, et s'arrête 5 s avant la fin. L'appli le suit à 127.0.0.1 (l'extra
+l'arpège en doubles croches, une mélodie en croches, la batterie), décide
+62 ms en avance et date comme le séquenceur (une position par impulsion,
+les décisions au début du bloc du son, les frappes dans le bloc), et
+s'arrête 5 s avant la fin. L'appli le suit à 127.0.0.1 (l'extra
 « chef » de son lancement).
 
 ### Les essais
@@ -3929,6 +3960,7 @@ box/                   la box : l'appli d'un téléphone Android devenu le
   src/…/Pingueur.java  les pings dans l'appli (prise ICMP), l'iPhone éveillé
   src/…/Appareils.java les appareils et leurs cartes (sans Android, essayé)
   src/…/Vue.java       le dessin, aux couleurs de TakoTakt : le réseau, la scène
+  src/…/Visualiseur.java  le visualiseur, en paysage, noir et blanc
   src/…/Coeur.java     le miroir sourd en C, vu de Java
   src/…/Miroir.java    le réseau du miroir : chercher le chef, le suivre
   src/…/Scene.java     les décisions faites à leur heure, pour l'écran et la boîte

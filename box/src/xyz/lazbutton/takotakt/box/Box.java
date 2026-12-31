@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.ActivityInfo;
 import android.os.BatteryManager;
 import android.os.Bundle;
 import android.os.Environment;
@@ -19,7 +20,8 @@ import java.util.Calendar;
 
 // L'écran d'accueil du téléphone : il le garde allumé, rallume le point
 // d'accès s'il s'éteint (toutes les 30 s au plus) et redessine deux fois par
-// seconde, trente fois quand la scène est à l'écran. La sonde et le miroir
+// seconde, trente fois quand la scène est à l'écran ; le visualiseur, en
+// paysage, se redessine à chaque image. La sonde et le miroir
 // ne tournent que tant qu'il est au premier plan ; la scène et la boîte
 // noire restent (un jam en cours n'est pas perdu).
 public final class Box extends Activity
@@ -36,6 +38,7 @@ public final class Box extends Activity
     private Scene scene;
     private BoiteNoire boite;
     private long relanceMs, ticMs;
+    private int orientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR;
 
     private final Runnable tic = new Runnable()
     {
@@ -53,6 +56,14 @@ public final class Box extends Activity
             {
                 ticMs = ms;
                 vue.invalidate();
+            }
+            // le visualiseur en paysage (il se redessine seul, à chaque image)
+            int o = vue.enVisu() ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                                 : ActivityInfo.SCREEN_ORIENTATION_SENSOR;
+            if (o != orientation)
+            {
+                orientation = o;
+                setRequestedOrientation(o);
             }
             principal.postDelayed(this, vue.enScene() ? IMAGE_MS : TIC_MS);
         }

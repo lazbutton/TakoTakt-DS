@@ -13,14 +13,16 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 
-// L'écran de la box, deux visages. Le réseau : une carte par appareil (la
+// L'écran de la box, trois visages. Le réseau : une carte par appareil (la
 // DS, l'iPhone, les autres : l'adresse, le ping, sa courbe sur une minute)
-// et ce qu'il reste à faire. La scène, dès qu'un chef est suivi : ce qu'il
-// joue, à l'heure où on l'entend (le tempo, la mesure et ses temps, l'accord
-// et la progression, chaque piste qui s'allume, les fûts, la scène du Live)
-// et la boîte noire. En portrait tout en colonne ; couché, sur deux.
-// Toucher la scène montre le réseau, et retour ; toucher le réseau éteint
-// le rallume ; un appui long ouvre la page du point d'accès des Réglages.
+// et ce qu'il reste à faire. Dès qu'un chef est suivi, le visualiseur (en
+// paysage, noir et blanc, chaque élément dans sa figure : Visualiseur) puis
+// la scène : ce qu'il joue, à
+// l'heure où on l'entend (le tempo, la mesure et ses temps, l'accord et la
+// progression, chaque piste qui s'allume, les fûts, la scène du Live) et la
+// boîte noire. Un toucher passe de l'un à l'autre (visualiseur, scène,
+// réseau) ; toucher le réseau éteint le rallume ; un appui long ouvre la
+// page du point d'accès des Réglages.
 final class Vue extends View
 {
     // La palette de TakoTakt (source/ds/dessin.c), en 8 bits.
@@ -54,8 +56,12 @@ final class Vue extends View
     volatile Miroir miroir;
     Scene scene;
     BoiteNoire boite;
-    private boolean scenePreferee = true;   // un toucher la cache, un autre la remontre
-    private boolean enScene;
+    static final int VISU = 0, SCENE = 1, RESEAU = 2;
+    private int choisie = VISU;     // la vue quand un chef est suivi (un toucher : la suivante)
+    private int montree = RESEAU;
+    // Le visualiseur
+    private final Scene.Histoire histoire = new Scene.Histoire();
+    private Visualiseur visualiseur;
 
     Vue(Context c, Appareils appareils, Partage partage)
     {
@@ -104,9 +110,9 @@ final class Vue extends View
             if (zoneReseau.contains(e.getX(), e.getY()) && partage.etat != Partage.ALLUME
                 && partage.etat != Partage.DEMARRE)
                 partage.allumer();
-            else if (enScene || chefSuivi())
+            else if (chefSuivi())
             {
-                scenePreferee = !enScene;
+                choisie = (choisie + 1) % 3;
                 invalidate();
             }
             return true;
@@ -128,10 +134,16 @@ final class Vue extends View
         float m = 5 * u;
         long ms = SystemClock.elapsedRealtime();
         List<Appareils.Carte> cartes = appareils.cartes(ms);
-        enScene = scenePreferee && chefSuivi();
         if (!chefSuivi())
-            scenePreferee = true;
-        if (enScene)
+            choisie = VISU;
+        montree = chefSuivi() ? choisie : RESEAU;
+        if (montree == VISU)
+        {
+            dessinerVisu(c, w, h);
+            postInvalidateOnAnimation();    // à chaque image de l'écran
+            return;
+        }
+        if (montree == SCENE)
         {
             dessinerScene(c, w, h, cartes);
             return;
@@ -483,7 +495,13 @@ final class Vue extends View
     // La scène est à l'écran : Box la redessine trente fois par seconde.
     boolean enScene()
     {
-        return enScene;
+        return montree == SCENE;
+    }
+
+    // Le visualiseur est à l'écran : Box met le téléphone en paysage.
+    boolean enVisu()
+    {
+        return montree == VISU;
     }
 
     private static String minutes(long ns)
@@ -745,5 +763,17 @@ final class Vue extends View
         else
             s = "Boîte noire : chaque jam en MIDI, dès le départ";
         ecrire(c, s, x, y, 3.3f * u, demi, couleur, l, false);
+    }
+
+    // --- Le visualiseur : noir et blanc, en paysage (Visualiseur)
+
+    private void dessinerVisu(Canvas c, float w, float h)
+    {
+        if (visualiseur == null)
+            visualiseur = new Visualiseur(gras, demi);
+        Miroir mi = miroir;
+        scene.histoire(histoire);
+        visualiseur.dessiner(c, w, h, histoire, scene.vu(), mi.etat(), mi.projet(), mi.accords(), System.nanoTime(),
+                             getResources().getDisplayMetrics().density);
     }
 }

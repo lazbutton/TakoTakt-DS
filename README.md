@@ -320,7 +320,15 @@ Android 14 doesn't let apps read the ARP table, so the app looks for devices by 
 
 **The box as a deaf mirror.** The box follows the leader like the iPhone's mirror, without playing any sound. Until a leader answers, it sends a hello to UDP port 5008 of every DS and iPhone on the network twice a second, and follows the first one that answers with a leader packet. Nothing needs setting on the DS: when it leads through the router, the box joins it and shows up among its members as "Box". The protocol is `source/coeur/ensemble.c` itself, built for Android with the NDK (`box/jni`). What it asks the sequencer and synth to play (`seq_miroir_jouer`, `seq_suivre`, `seq_appliquer`…) is replaced by `box/jni/spectateur.c`, which records it instead: each decision with the time it is heard here (the leader's time converted, as for a mirror), the project, the Live state and the leader's position. Its replies say it is deaf (bit 2 of their mirror byte), so a leader with *Son ici* off doesn't go silent for it (`ens_nb_miroirs_sonores`). A ROM from before that bit counts it as a mirror, so reflash the R4. Each extra member costs the leader one more packet every 20 ms and a copy of the mirror stream, which hasn't been measured on the DS.
 
-**Stage screen.** While a leader is followed, the screen redraws 30 times a second and shows what is heard right now:
+**Visualizer.** While a leader is followed, the phone turns to landscape and shows a black-and-white visualizer (`Visualiseur.java`) that redraws on every display frame. Each element has its own figure:
+- **Rhythm**: a clock of the bar with 16 positions and three rings (kick, snare, hi-hat). Each hit lights up at its position and fades over a bar, so the drum pattern is readable at a glance.
+- **Harmony**: the 12 pitch classes on a circle. The held chord draws its polygon there, so a major, a minor and a seventh each have their own shape. The arpeggio runs inside as a constellation that spirals by octave.
+- **Melody**: a pen that writes the contour over two bars.
+- **Bass**: a heavy wave across the screen whose wavelength follows the pitch and which swells on each attack.
+
+It runs at about 50 fps on the Logicom while the test leader runs on the same phone.
+
+**Stage screen.** A tap on the visualizer shows the stage screen, which redraws 30 times a second and shows what is heard right now:
 - the project, and the black box recording ("REC 3:21 · 412");
 - the tempo, the bar and beat with four beat lights, and the Live scene with the one waiting;
 - the current chord in large type, the next one, and the whole progression;
@@ -413,11 +421,12 @@ ios/                  iPhone app, no emulator (prototype)
 mac/                  TakoTakt Atelier, the Mac app: TECHNOS.md (languages and tools, and why), PLAN.md (the
                       build plan, one card per session), CLAUDE.md (rules for sessions), iphone/ (its iPhone and
                       iPad app)
-box/                  Android app for an old phone used as the router (hotspot, stage screen, black box)
+box/                  Android app for an old phone used as the router (hotspot, visualizer, stage screen, black box)
   src/…/              Box (home screen), Partage (hotspot), Sonde (search, TTL, mDNS), Pingueur (in-app
                       ICMP pings, keeps the iPhone awake), Appareils (devices), Vue (network and stage
-                      screens), Coeur (the C mirror from Java), Miroir (finding and following the leader),
-                      Scene (decisions at their time), Jam (a jam and its MIDI file), BoiteNoire (saving jams)
+                      screens), Visualiseur (black-and-white visualizer), Coeur (the C mirror from Java),
+                      Miroir (finding and following the leader), Scene (decisions at their time and their
+                      history), Jam (a jam and its MIDI file), BoiteNoire (saving jams)
   jni/                spectateur.c (ensemble.c as is, sequencer and synth calls recorded instead of
                       played), jni.c (the same for Java)
   essais/             Host tests (Java and C); chef_essai.c, a test leader to run without a DS

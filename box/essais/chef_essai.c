@@ -97,6 +97,13 @@ static void jouer(uint32_t k)
         decider(SEQ_M_ON, 2, notes[(dans / (PPQN / 4)) % (uint32_t)nn] + 12, 70, k, 0, 0);
     if (dans % (PPQN / 4) == PPQN / 8 && nn)
         decider(SEQ_M_OFF, 2, notes[(dans / (PPQN / 4)) % (uint32_t)nn] + 12, 0, k, 0, 0);
+    // la mélodie : une note par croche, sur les notes de l'accord, une
+    // octave plus haut, avec un silence à la fin de chaque mesure
+    static const int8_t motif[8] = { 0, 2, 1, 3, 2, 1, 0, -1 };
+    if (nn && dans % (PPQN / 2) == 0 && motif[dans / (PPQN / 2)] >= 0)
+        decider(SEQ_M_ON, 3, notes[motif[dans / (PPQN / 2)] % nn] + 12 + (mesure % 2 ? 2 : 0), 95, k, 0, 0);
+    if (nn && dans % (PPQN / 2) == PPQN / 2 - 2 && motif[dans / (PPQN / 2)] >= 0)
+        decider(SEQ_M_OFF, 3, notes[motif[dans / (PPQN / 2)] % nn] + 12 + (mesure % 2 ? 2 : 0), 0, k, 0, 0);
     if (dans % (PPQN * 2) == 0)
         decider(SEQ_M_FRAPPE, 0, 120, 0, k, 0, 0);
     if (dans % (PPQN * 2) == PPQN)
