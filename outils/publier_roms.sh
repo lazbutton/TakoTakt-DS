@@ -3,8 +3,8 @@
 #
 #   outils/publier_roms.sh [--essai]
 #
-# takotakt.nds (TakoTakt DS) et takotakt-lab.nds (TakoTakt Lab, l'éditeur de
-# sons) vont ensemble : le Lab enregistre les sons que TakoTakt DS reprend. La
+# takotakt.nds (TakoTakt DS, avec la nouvelle interface : pieuvre/) et
+# takotakt-lab.nds (TakoTakt Lab, l'éditeur de sons) vont ensemble : le Lab enregistre les sons que TakoTakt DS reprend. La
 # version est le nombre de commits de HEAD, comme l'app iPhone et la version
 # 3DS. Les deux ROM sont recompilées de zéro, puis vont dans la release
 # « roms-N » du dépôt (ios/Info.plist : TakoDepot), sur le commit de HEAD, qui
@@ -47,8 +47,8 @@ mkdir -p build
 journal=build/publier-roms.log
 # De zéro, sans « make clean » : à la racine, il viderait tout build/ (les
 # maquettes, les autres publications).
-rm -rf build/takotakt takotakt.nds labo/build/takotakt-lab labo/arm7/build labo/takotakt-lab.nds
-if ! { make && make -C labo; } > "$journal" 2>&1 || [ ! -s takotakt.nds ] || [ ! -s labo/takotakt-lab.nds ]; then
+rm -rf pieuvre/build/takotakt pieuvre/takotakt.nds labo/build/takotakt-lab labo/arm7/build labo/takotakt-lab.nds
+if ! { make -C pieuvre && make -C labo; } > "$journal" 2>&1 || [ ! -s pieuvre/takotakt.nds ] || [ ! -s labo/takotakt-lab.nds ]; then
     tail -20 "$journal" >&2
     echo "La compilation a échoué : $journal" >&2
     exit 1
@@ -61,7 +61,7 @@ fi
 sortie=build/publier-roms
 rm -rf "$sortie"
 mkdir -p "$sortie"
-cp takotakt.nds "$sortie/takotakt.nds"
+cp pieuvre/takotakt.nds "$sortie/takotakt.nds"
 cp labo/takotakt-lab.nds "$sortie/takotakt-lab.nds"
 somme_ds=$(shasum -a 256 "$sortie/takotakt.nds" | cut -d' ' -f1)
 somme_lab=$(shasum -a 256 "$sortie/takotakt-lab.nds" | cut -d' ' -f1)

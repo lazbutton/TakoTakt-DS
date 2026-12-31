@@ -26,7 +26,7 @@ Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code e
 
 Tout ce qui est dans ce dépôt vit sur **`main`, le tronc**, depuis le 27 décembre 2026 : `atelier`, l'app de l'iPad mini 1, iCloud et le passage d'un jeu à l'autre y sont réunis. L'app iPhone, la version 3DS et les ROM publiées en viennent, du même commit (1264), et la R4 de l'utilisateur les a gardées, à côté de la nouvelle.
 
-**`main` est en avance sur ce qui est publié** : depuis le 28 décembre 2026, la nouvelle page Son (un son passe de 40 à 68 réglages) y monte le `.sds` en version 10, le `.son` en 3 et le miroir en 4. **La ROM de la DS a depuis sa propre interface**, dans `pieuvre/` (`make -C pieuvre` ; l'app iPhone la prend aussi depuis le 29 décembre, tracée à sa définition ; celle de `source/ds/ui.c` reste à l'iPad, à la 3DS et à la ROM de la racine). L'app iPhone est publiée ainsi le 29 décembre, seule, à la demande de l'utilisateur ; les ROM, la 3DS, la box et l'Atelier publiés sont encore d'avant : ils ne se lisent pas avec elle ; la nouvelle ROM et le Lab du même code sont sur la R4 de l'utilisateur depuis le 28 décembre 2026, les ROM 1264 à côté, en `…-avant.nds` (`pieuvre/outils/carte.sh`). À choisir avant de publier : laquelle des deux ROM `outils/publier_roms.sh` prend. La prochaine publication est donc un ensemble (les ROM, l'iPhone, la 3DS, la box, l'Atelier) : une ROM ou un Atelier d'avant n'ouvre pas un morceau en version 10, et la box ne se réinstalle pas seule.
+**`main` est en avance sur ce qui est publié** : depuis le 28 décembre 2026, la nouvelle page Son (un son passe de 40 à 68 réglages) y monte le `.sds` en version 10, le `.son` en 3 et le miroir en 4. **La ROM de la DS a depuis sa propre interface**, dans `pieuvre/` (`make -C pieuvre` ; l'app iPhone la prend aussi depuis le 29 décembre, tracée à sa définition ; celle de `source/ds/ui.c` reste à l'iPad, à la 3DS et à la ROM de la racine). L'app iPhone est publiée ainsi le 29 décembre, seule, à la demande de l'utilisateur ; les ROM, la 3DS, la box et l'Atelier publiés sont encore d'avant : ils ne se lisent pas avec elle ; la nouvelle ROM et le Lab du même code sont sur la R4 de l'utilisateur depuis le 28 décembre 2026, les ROM 1264 à côté, en `…-avant.nds` (`pieuvre/outils/carte.sh`). `outils/publier_roms.sh` publie celle de `pieuvre/` (choisi le 31 décembre 2026). La prochaine publication est donc un ensemble (les ROM, l'iPhone, la 3DS, la box, l'Atelier) : une ROM ou un Atelier d'avant n'ouvre pas un morceau en version 10, et la box ne se réinstalle pas seule.
 
 ## En chantier
 
@@ -34,9 +34,8 @@ Ce qui n'est pas encore dans `main` et change quelque chose de commun. Une sessi
 
 | Chantier | Où | Ce qu'il change de commun | À savoir |
 |---|---|---|---|
-| **Les sons de la DS choisis à l'oreille** | branche `claude/confident-raman-934de3` (30 décembre 2026), sur GitHub | `source/coeur/` : 96 sons de batterie, 159 instruments | `iphone-1426` en vient : ne publier ni l'app iPhone de la DS, ni la 3DS, ni les ROM depuis `main` avant de l'avoir fusionnée |
-| **L'écran de l'iPad, rangé depuis l'Atelier** | worktree `laughing-lovelace-9bf7b1` | trois dessins de plus ; `mac/moteur/src/noyau/atelier.*` et `mac/app/essais/app/coque.test.ts`, que les fiches S402 et S404 touchent aussi | à fusionner avant elles ; répare les essais de la CI |
-| **Le visualiseur de la box** | branche locale `claude/sharp-pike-b7e575` (`dfad891e`, 21 décembre 2026) | `box/` | installé sur le téléphone, jamais fusionné : le reprendre avant d'installer la box, sinon il s'efface |
+| **L'écran de l'iPad, rangé depuis l'Atelier** | branche `claude/laughing-lovelace-9bf7b1`, sur GitHub | trois dessins de plus ; `mac/moteur/src/noyau/atelier.*` et `mac/app/essais/app/coque.test.ts`, que les fiches S402 et S404 touchent aussi | à fusionner avant elles ; répare les essais de la CI |
+| **Le visualiseur de la box** | branche `claude/sharp-pike-b7e575` (`dfad891e`, 21 décembre 2026), sur GitHub | `box/` | installé sur le téléphone, jamais fusionné : le reprendre avant d'installer la box, sinon il s'efface |
 
 ## Qui parle à qui
 
@@ -92,7 +91,7 @@ Chacune a **une source** ; ailleurs, ce sont des copies faites par un outil, jam
 | Les contrats | `mac/contrats/` | le moteur, l'app, les contrôleurs | on ajoute, on ne renomme ni ne retire |
 | Les 187 dessins | hors de git (`ecrans-trait/`) | la mini-fenêtre, Aquarium, le site (qui en a encore 181), les maquettes de l'Atelier, de la DS et de la groovebox | les recopier par `mac/app/outils/pupitre.mjs`, puis `pousser.sh` du site |
 | Les rôles des contrôleurs | `mac/app/src/modele/manettes/` | l'Atelier, la maquette de la groovebox, plus tard le Pi | `mac/contrats/MANETTES.md` |
-| Les sons | 65 préréglages (`synthe.c`), 265 sons (`mac/sons/`), 44 sons techno CC0 (`../TakoTakt/sons/`) | chacun chez soi ; l'import traduit ceux de la DS | l'ordre des `P_…` ne change jamais |
+| Les sons | 159 instruments (`synthe.c`), 265 sons (`mac/sons/`, dont 65 de la DS : l'Atelier n'a pas les nouveaux), 44 sons techno CC0 (`../TakoTakt/sons/`) | chacun chez soi ; l'import traduit ceux de la DS | l'ordre des `P_…` ne change jamais |
 | Police, icônes, palettes | `outils/polices/`, `outils/images.swift`, `source/ds/dessin.h` | la DS, le Lab, l'iPhone, la 3DS, la box | `swift outils/images.swift` refait les deux sorties |
 | Le logo | la pieuvre : `mac/app/ressources/icone/` | l'Atelier, le Pupitre | l'iPhone, la DS et la 3DS portent encore le T |
 | Publier, installer | `outils/publier_*.sh`, `outils/box.sh`, `mac/app/outils/paquet.mjs`, `mac/iphone/publier.sh` et `mac/iphone/iphone.sh`, `mac/ipad/ipad.sh` et `outils/ipad.sh` (un seul installeur : `outils/ipad_installer.c`) | tous | public : sur le mot de l'utilisateur |
@@ -109,7 +108,7 @@ Proposées le 27 décembre 2026 ; elles valent une fois acceptées.
 
 ## Où sont les plans
 
-Douze plans, 294 fiches, 288 faites. Un plan fini reste l'histoire de ce qu'il a tranché : on ne le relance pas.
+Douze plans, 294 fiches. Un plan fini reste l'histoire de ce qu'il a tranché : on ne le relance pas.
 
 | Plan | Fiches | Reste |
 |---|---|---|
@@ -119,12 +118,12 @@ Douze plans, 294 fiches, 288 faites. Un plan fini reste l'histoire de ce qu'il a
 | `mac/PLAN-SIMPLE.md` : au plus simple, les VST3 | S200 à S230 | rien |
 | `mac/PLAN-BATTERIE.md` : la batterie repensée | S300 à S340 | rien |
 | `mac/PLAN-IPHONE.md` : l'Atelier sur iPhone et iPad, le même partout | S400 à S460 | rien |
-| `mac/PLAN-IPHONE-DEBOUT.md` : l'iPhone debout, huit pistes, à la pieuvre | S500 à S550 | la fin (S540, S541, S550), sur le mot de l'utilisateur |
+| `mac/PLAN-IPHONE-DEBOUT.md` : l'iPhone debout, huit pistes, à la pieuvre | S500 à S550 | rien |
 | `mac/PLAN-MAC.md` : la nouvelle fenêtre du Mac, à la pieuvre | S600 à S661 | fini le 29 décembre 2026 ; ce qui reste à trancher : `mac/app/src/interface/bureau/RESTE.md` |
 | `mac/PLAN-PAS-ET-PRISES.md` : des pas qui vivent, un morceau plus grand, le Lab dans les bras | S720 à S790 | rien ; l'entrée son et les machines externes (S740 à S761), sur un mot |
 | `labo/PLAN.md` : le Lab | L00 à L32 | rien |
 | `PLAN-SAMPLER.md` : le sampler et le grain | E00 à E31 | rien ; iCloud sur l'iPhone (E27) reste à voir sur le téléphone |
 | `labo/PLAN-TYPES.md` : la carte, les neuf types | T00 à T44 | **T31**, la bande dans Live, sur un mot |
-| `pieuvre/PLAN.md` (branche `pieuvre`) : la DS avec la pieuvre | P00 à P32 | en cours |
+| `pieuvre/PLAN.md` : la DS avec la pieuvre | P00 à P32 | rien |
 
 La première app Mac a le sien, `docs/PLAN.md` dans son dépôt : seize fiches y attendent, à l'arrêt.

@@ -764,8 +764,8 @@ laissées tomber). `outils/sauts.sh` l'essaie dans melonDS (« Compiler et essay
 
 ### Publier les deux ROM
 
-`outils/publier_roms.sh` recompile `takotakt.nds` et `takotakt-lab.nds` de
-zéro et les publie ensemble dans la release `roms-N` du dépôt GitHub (N : le
+`outils/publier_roms.sh` recompile `takotakt.nds` (la nouvelle interface,
+`pieuvre/`) et `takotakt-lab.nds` de zéro et les publie ensemble dans la release `roms-N` du dépôt GitHub (N : le
 nombre de commits de HEAD, comme l'app iPhone et la version 3DS ; HEAD propre
 et poussé). `--essai` les prépare dans `build/publier-roms/` sans rien
 publier. Publier est public : seulement à la demande.
@@ -1307,7 +1307,7 @@ en gris : ce qui est choisi ou allumé est blanc.
 
 ![TakoTakt Lab, SYNTH › FILTER, le stylet sur le carré du graphe (capture de l'essai d'interface)](docs/capture-labo.png)
 
-- **SOUND** : d'où l'on part. LIBRARY (les 65 sons d'usine), CARD (les sons
+- **SOUND** : d'où l'on part. LIBRARY (les 159 sons d'usine), CARD (les sons
   enregistrés), HISTORY (chaque geste, pour y revenir), NEW : INIT, RANDOM,
   FROM A PROJECT (la piste d'un projet de TakoTakt DS), RECORD (on choisit
   d'abord ce qu'on va prendre, voir « Les types de sampling » ; puis une prise
