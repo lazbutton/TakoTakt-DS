@@ -6,6 +6,7 @@ import type { MessageVersMoteur } from '../../src/gen/protocole';
 import type { DossierSds, MessageDuMoteur } from '../../src/pont/api';
 import { dsDeCoque } from '../../src/pont-coque/ds';
 import { fichiersDeCoque, type FichiersDeCoque, type Rangement } from '../../src/pont-coque/fichiers';
+import { TAILLE_MAX } from '../../src/modele/lire';
 import { FausseCoque, RACINE } from './pont-coque-faux';
 
 interface Monte extends FichiersDeCoque {
@@ -156,7 +157,7 @@ describe('les morceaux dans le dossier d’une coque', () => {
     // (Un nom en lettres décomposées, comme un Mac le donne, est le même nom : pont-coque-fil.test.ts.)
     coque.choix.push([{ nom: 'Faux.atelier', octets: octets('RIFF....') }]);
     expect(await f.ouvrir()).toMatchObject({ ok: false, raison: 'lecture' });
-    coque.choix.push([{ nom: 'Gros.atelier', octets: new Uint8Array(8 * 1024 * 1024 + 1).fill(0x7b) }]);
+    coque.choix.push([{ nom: 'Gros.atelier', octets: new Uint8Array(TAILLE_MAX + 1).fill(0x7b) }]);
     expect(await f.ouvrir()).toMatchObject({ ok: false, raison: 'trop_grand' });
     coque.choix.push([{ nom: '../../Loin.atelier', octets: octets('{}') }]);
     expect(await f.ouvrir()).toMatchObject({ ok: true, chemin: 'Loin.atelier' });

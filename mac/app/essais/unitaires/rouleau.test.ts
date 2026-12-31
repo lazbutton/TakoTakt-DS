@@ -162,7 +162,7 @@ describe('une piste d’instrument', () => {
     unGeste(a, () => n.poser(7, 90, nouveauGeste()));
     expect(estActif(a.projet.pistes[ARPEGE]?.pas[7] ?? { reglages: {}, verrous: {} })).toBe(true);
   });
-  it('doubler : le motif deux fois plus long, d’une annulation ; à 64, il n’y a pas la place', async () => {
+  it('doubler : le motif deux fois plus long, d’une annulation ; à 128, il n’y a pas la place', async () => {
     const { a, n } = await monter_(ACCORDS);
     expect(n.peutDoubler).toBe(true);
     const avant = notesDe(a.projet, ACCORDS);
@@ -170,6 +170,8 @@ describe('une piste d’instrument', () => {
     expect(n.longueur).toBe(32);
     expect(notesDe(a.projet, ACCORDS)).toEqual(avant);
     a.piste = MELODIE;
+    unGeste(a, () => n.doubler());
+    expect(n.longueur).toBe(128);
     expect(n.peutDoubler).toBe(false);
   });
 });

@@ -48,6 +48,7 @@ const MANQUE: readonly RegExp[] = [
   /^tranche\.envois_avant$/,
   /^general\.limiteur$/,
   /^fut_(corps|claque|bruit|couleur)\./,
+  /^nuage\.suivi_tempo$/,
 ];
 
 it('chaque réglage est à l’écran, ou RESTE.md dit qu’il manque', () => {

@@ -203,7 +203,7 @@ describe('la copie de la batterie', () => {
     expect([types.has('verrou_frappe'), types.has('verrou')]).toEqual([true, false]);
     expect(valeurDe(projet, a(t, 0, 'piste.sorte'))).toBe(1);
     // Un message de la batterie n'est jamais verrou_frappe : ce qu'on envoyait hier est ce qu'on envoie.
-    expect(compiler(p).some((m) => m.type === 'verrou_frappe')).toBe(false);
+    expect(compiler(p).some((m) => m.type === 'verrou_frappe' && m.tranche === BATTERIE)).toBe(false);
   });
 
   it('joue dans les mêmes scènes ; ce qu’elles disent des fûts reste à la batterie', () => {

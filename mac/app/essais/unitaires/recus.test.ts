@@ -18,6 +18,7 @@ import { WIFI } from '../../src/interface/textes/wifi';
 import { ecrireProjet, importerProjet, projetNeuf } from '../../src/modele';
 import type { DossierSds, EtatWifi, FichierRecu, Resultat, SorteRecue } from '../../src/pont/api';
 import { juger, Recus, sorteDe } from '../../src/principal/recus';
+import { TAILLE_MAX } from '../../src/modele/lire';
 import { DEMO, DEMO_SDS } from './demo';
 import { dossierDEssai } from './dossier';
 import { FausseHorloge } from './horloge';
@@ -66,9 +67,9 @@ describe('ce qu’un fichier est', () => {
 
   it('un fichier trop gros est refusé, à un octet près', async () => {
     const atelier = poser('gros.atelier', PROJET);
-    truncateSync(atelier, 8 * 1024 * 1024);
+    truncateSync(atelier, TAILLE_MAX);
     expect(await juger(atelier)).toMatchObject({ ok: true });
-    truncateSync(atelier, 8 * 1024 * 1024 + 1);
+    truncateSync(atelier, TAILLE_MAX + 1);
     expect(await juger(atelier)).toMatchObject({ ok: false, raison: 'trop_grand' });
     const sds = poser('gros.sds', DEMO_SDS);
     truncateSync(sds, 1024 * 1024);

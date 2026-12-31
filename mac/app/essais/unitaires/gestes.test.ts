@@ -13,6 +13,7 @@ import {
   nouveauGeste,
   parTouche,
 } from '../../src/interface/composants/gestes';
+import { mene } from '../../src/interface/etendue';
 
 const RESO = reglage('filtre1.reso');
 const COUPURE = reglage('filtre1.coupure');
@@ -59,7 +60,7 @@ describe('glisser', () => {
   });
   it('reste dans les bornes pour tous les réglages, et atteint les deux', () => {
     for (const r of REGLAGES) {
-      expect(new Glissement(r, r.defaut).avancer(5000, false), r.id).toBe(r.max);
+      expect(new Glissement(r, r.defaut).avancer(5000, false), r.id).toBe(mene(r).max);
       expect(new Glissement(r, r.defaut).avancer(-5000, false), r.id).toBe(r.min);
       expect(course(r), r.id).toBeGreaterThanOrEqual(24);
       expect(course(r), r.id).toBeLessThanOrEqual(800);

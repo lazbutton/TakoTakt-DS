@@ -28,6 +28,7 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 | **La frise du morceau** : ses scènes à leur longueur                                                                  | je la laisserais : la grille de LIVE la dit                                           |
 | **Une longueur de motif au pas près** (12 pas) ; la nouvelle compte en mesures                                        | à demander : LOOPS le fait déjà pour un fût                                           |
 | **Les notes hors de la gamme** dans la grille                                                                         | à demander                                                                            |
+| **« Follow tempo » d’un nuage de grains** (S751) : une boucle du Lab qui sait son tempo                               | je le laisserais : l’import la dit déjà, et l’iPhone ne le montre pas non plus        |
 | **Les autres bras en filigrane** derrière la grille (« Behind »)                                                      | je le laisserais                                                                      |
 | **Écouter un fût seul**, le couper seulement par le bouton droit                                                      | je laisserais SOLO                                                                    |
 | **Garder un fût dans ses sons**, le varier, la carte des fûts, une épingle qui le retient quand le kit change         | je le laisserais : la banque prend un fût d'un autre kit                              |

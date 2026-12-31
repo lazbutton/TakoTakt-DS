@@ -27,7 +27,12 @@ const SORTIE = join(BUILD, 'paquet', forme);
 const paquet = JSON.parse(readFileSync(join(APP, 'package.json'), 'utf8'));
 const config = createRequire(import.meta.url)(join(APP, 'electron-builder.cjs'));
 
-for (const f of ['app/principal/principal.js', 'moteur/atelier-moteur', 'moteur/atelier-apercu', 'moteur/atelier-lab']) {
+for (const f of [
+  'app/principal/principal.js',
+  'moteur/atelier-moteur',
+  'moteur/atelier-apercu',
+  'moteur/atelier-lab',
+]) {
   if (!existsSync(join(BUILD, f))) {
     console.error(`paquet : ${f} manque dans mac/build. D'abord « make -C mac moteur app ».`);
     process.exit(1);

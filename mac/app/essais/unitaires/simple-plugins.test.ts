@@ -229,7 +229,15 @@ describe('ce qu’on tourne dans sa fenêtre', () => {
     poser();
     const lourd = new Uint8Array(ETAT_MAX);
     const plugin = { ...GAIN, etat: versBase64(lourd) };
-    a.faire({ op: 'poser_effet', tranche: 1, emplacement: 0, effet: { sorte: 'plugin', reglages: {}, plugin } });
+    // Trois états au plus gros et un petit : avec un quatrième, les 16 Mo du morceau sont passés.
+    for (const emplacement of [0, 1, 2])
+      a.faire({ op: 'poser_effet', tranche: 1, emplacement, effet: { sorte: 'plugin', reglages: {}, plugin } });
+    a.faire({
+      op: 'poser_effet',
+      tranche: 1,
+      emplacement: 3,
+      effet: { sorte: 'plugin', reglages: {}, plugin: { ...GAIN, etat: etatDuGain(0.5, 0, GAIN.id) } },
+    });
     const dits: (string | undefined)[] = [];
     for (let i = 0; i < 2; i++) {
       a.annoncer('');

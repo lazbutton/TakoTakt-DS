@@ -28,6 +28,7 @@ import {
 
 const BUILD = join(import.meta.dirname, '..', '..', '..', 'build');
 const PAS = 0.01;
+const PAQUET = 2000;
 
 /** L'énergie que rend le moteur de chacun de ces sons, frappé à fond. */
 async function energies(sons: readonly { readonly fut: number; readonly reglages: Reglages }[]): Promise<number[]> {
@@ -45,14 +46,18 @@ async function energies(sons: readonly { readonly fut: number; readonly reglages
     const l = new Array<number>(sons.length).fill(NaN);
     let reste = sons.length;
     await new Promise<void>((ok, non) => {
+      // Le moteur n'en garde que 4 096 en attente, les plus neuves (batterie/ondes.cpp) : par paquets.
+      let parties = 0;
       const demander = (): void => {
-        for (const [i, { fut, reglages }] of sons.entries()) {
+        for (const [k, { fut, reglages }] of sons.slice(parties, parties + PAQUET).entries()) {
+          const i = parties + k;
           const m: MsgFutOndeLire = {
             ...{ type: 'fut_onde_lire', jeton: i, cle: i, fut, couche: 0, velocite: 127, colonnes: 1, duree: 0 },
             ...{ tranche: 255, reglages: valeursDuFut(reglages) },
           };
           s.write(coder(m));
         }
+        parties += PAQUET;
       };
       const decoupeur = new Decoupeur();
       s.on('error', non);
@@ -64,6 +69,7 @@ async function energies(sons: readonly { readonly fut: number; readonly reglages
           if (m.type !== 'fut_onde') continue;
           l[m.jeton] = m.energie;
           if (--reste === 0) ok();
+          else if (sons.length - reste === parties) demander();
         }
       });
       s.write(coder({ type: 'bonjour', protocole: VERSION_PROTOCOLE, secret, app: 'essai' }));
@@ -123,4 +129,4 @@ it('glisser sur la carte : jamais plus de 3 dB d’un point au suivant', async (
   }
   writeFileSync(join(BUILD, 'futs-carte-niveau.txt'), lignes.join('\n') + '\n');
   expect(Math.max(...pires), lignes.join('\n')).toBeLessThanOrEqual(3);
-}, 120_000);
+}, 600_000); // 640 sons sur la carte : des milliers de points
