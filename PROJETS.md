@@ -1,6 +1,8 @@
 # Les projets TakoTakt : la carte
 
-Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code et dans git le 28 décembre 2026.
+Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code et dans git le 28 décembre 2026 ; les lignes de l'Atelier, le 31.
+
+**Pour reprendre le travail** (où on en est, ce qui reste, comment vérifier et installer) : `REPRENDRE.md`.
 
 À lire avant de toucher à un format, un port, un nom ou une ressource que deux projets partagent. Ce qu'il **reste à faire** n'est pas ici : c'est dans le tableau de bord de l'utilisateur, privé. Un seul endroit pour chaque chose.
 
@@ -15,7 +17,7 @@ Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code e
 | **Version 3DS** | TakoTakt DS, natif | `3ds/` | `3ds-1264` |
 | **La box** | Un vieil Android : point d'accès, écran de scène, boîte noire | `box/` | à réinstaller : elle date du miroir 1 |
 | **TakoTakt Atelier** | L'app Mac : moteur C++, Compo et Live, plugins | `mac/` | installée à la main, le 31 décembre 2026 |
-| **L'Atelier sur iPhone et iPad** | Le moteur de l'Atelier en bibliothèque, dans une app ; même protocole, même `.atelier`. L'établi sur l'iPad ; sur l'iPhone, huit bras à la pieuvre debout et le morceau en plein écran couché | `mac/iphone/`, `mac/app/src/pont-coque/`, `mac/app/src/interface/etabli/`, `mac/app/src/interface/bras/`, `mac/moteur/src/embarque/` | le premier plan fini le 28 décembre 2026, le second le 29, dans la branche du pilote, pas dans `main` ; installée à la main sur l'iPhone 14 Pro de l'utilisateur, le 31 décembre 2026 ; aucune version publiée |
+| **L'Atelier sur iPhone et iPad** | Le moteur de l'Atelier en bibliothèque, dans une app ; même protocole, même `.atelier`. L'établi sur l'iPad ; sur l'iPhone, huit bras à la pieuvre debout et le morceau en plein écran couché | `mac/iphone/`, `mac/app/src/pont-coque/`, `mac/app/src/interface/etabli/`, `mac/app/src/interface/bras/`, `mac/moteur/src/embarque/` | le premier plan fini le 28 décembre 2026, le second le 29, réunis dans `main` le 31 ; installée à la main sur l'iPhone 14 Pro de l'utilisateur, le 31 décembre 2026 ; aucune version publiée |
 | **Aquarium** | L'écran de l'Atelier sur un iPad mini 2 | `mac/ipad/`, `mac/app/src/aquarium/` | installée à la main, le 27 décembre 2026 |
 | **Le Pupitre** | Le contrôleur maison : une console, une carte ESP32, 187 dessins | hors de git, sauf les dessins recopiés dans l'Atelier | rien de monté |
 | **Le site du Pupitre** | Le Pupitre virtuel et ses dessins | hors de git | en ligne |
@@ -32,7 +34,7 @@ Ce qui n'est pas encore dans `main` et change quelque chose de commun. Une sessi
 
 | Chantier | Où | Ce qu'il change de commun | À savoir |
 |---|---|---|---|
-| **L'Atelier sur iPhone** | branche locale `claude/nifty-rubin-89659b`, `mac/PLAN-PAS-ET-PRISES.md` : elle réunit depuis le 30 décembre 2026 (S720) la version de l'iPhone (S712), `claude/moteur-mental` (S700), `claude/iphone-mac` et `claude/dossier-commun-iphone` | le moteur de l'Atelier aussi en bibliothèque (`mac/moteur/src/embarque/`), un pont sans Electron (`mac/app/src/pont-coque/`), `mac/iphone/` ; la gamme « Phryg. dom. » (`morceau.mode` 7), que la DS n'a pas : elle la reçoit en mineur harmonique (`mac/contrats/VERS-DS.md`). Depuis le plan des pas et des prises (S721 à S752) : les conditions par pas, huit variations de 128 pas, seize scènes avec leur son et leur tempo (`.atelier` version 9, que les apps d'avant ne lisent pas ; la DS n'en prend rien), des samples d'une minute, les grains et les tables d'ondes dans la voix, et `labo/source/` compilé par le Mac (`atelier-lab`) | le Raspberry Pi et le plugin pourront partir de cette bibliothèque |
+| **Les sons de la DS choisis à l'oreille** | branche `claude/confident-raman-934de3` (30 décembre 2026), sur GitHub | `source/coeur/` : 96 sons de batterie, 159 instruments | `iphone-1426` en vient : ne publier ni l'app iPhone de la DS, ni la 3DS, ni les ROM depuis `main` avant de l'avoir fusionnée |
 | **L'écran de l'iPad, rangé depuis l'Atelier** | worktree `laughing-lovelace-9bf7b1` | trois dessins de plus ; `mac/moteur/src/noyau/atelier.*` et `mac/app/essais/app/coque.test.ts`, que les fiches S402 et S404 touchent aussi | à fusionner avant elles ; répare les essais de la CI |
 | **Le visualiseur de la box** | branche locale `claude/sharp-pike-b7e575` (`dfad891e`, 21 décembre 2026) | `box/` | installé sur le téléphone, jamais fusionné : le reprendre avant d'installer la box, sinon il s'efface |
 
@@ -64,7 +66,7 @@ Un format qui change monte de version, relit les anciennes, et suit **dans la m�
 | Son du Lab, `.son` | 3 | `source/coeur/fichier_son.h` | les deux ROM, `ios/`, `ipad/`, `3ds/`, l'Atelier (`mac/app/src/modele/sonLab.ts`) |
 | Miroir | 4 | `source/coeur/ensemble.h` | la DS, `ios/`, `ipad/`, `3ds/`, `box/jni/spectateur.c` |
 | Envoi à l'Atelier, `colis` | 1 | `source/coeur/colis.c` | la DS, `ios/`, `ipad/`, `3ds/`, `mac/app/src/principal/colis.ts` |
-| Morceau de l'Atelier, `.atelier` | 6 | `mac/app/src/modele/lire.ts` | l'Atelier |
+| Morceau de l'Atelier, `.atelier` | 9 | `mac/app/src/modele/lire.ts` | l'Atelier |
 | Réglages et messages du moteur | figés | `mac/contrats/` | le moteur et l'app, fabriqués par `generer.py` |
 
 ## Les noms pris
@@ -116,7 +118,7 @@ Douze plans, 294 fiches, 288 faites. Un plan fini reste l'histoire de ce qu'il a
 | `mac/PLAN-COMPO.md` : la fenêtre à deux modes | S100 à S120 | rien |
 | `mac/PLAN-SIMPLE.md` : au plus simple, les VST3 | S200 à S230 | rien |
 | `mac/PLAN-BATTERIE.md` : la batterie repensée | S300 à S340 | rien |
-| `mac/PLAN-IPHONE.md` : l'Atelier sur iPhone et iPad, le même partout | S400 à S460 | rien ; pas encore dans `main` |
+| `mac/PLAN-IPHONE.md` : l'Atelier sur iPhone et iPad, le même partout | S400 à S460 | rien |
 | `mac/PLAN-IPHONE-DEBOUT.md` : l'iPhone debout, huit pistes, à la pieuvre | S500 à S550 | la fin (S540, S541, S550), sur le mot de l'utilisateur |
 | `mac/PLAN-MAC.md` : la nouvelle fenêtre du Mac, à la pieuvre | S600 à S661 | fini le 29 décembre 2026 ; ce qui reste à trancher : `mac/app/src/interface/bureau/RESTE.md` |
 | `mac/PLAN-PAS-ET-PRISES.md` : des pas qui vivent, un morceau plus grand, le Lab dans les bras | S720 à S790 | rien ; l'entrée son et les machines externes (S740 à S761), sur un mot |

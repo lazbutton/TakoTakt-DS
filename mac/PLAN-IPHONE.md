@@ -19,7 +19,7 @@ Chaque fiche est une session Claude Code, comme dans les plans d'avant : son wor
 
 ## Où on en est (27 décembre 2026)
 
-- **Le plan est fini, le 28 décembre 2026** : S460, sa dernière fiche, est faite et fusionnée dans la branche du pilote ; il n'est pas dans `main`. La suite de l'iPhone est `PLAN-IPHONE-DEBOUT.md`. La passe entière : 36 essais de contrats, 770 du moteur, 754 sous AddressSanitizer et autant sous RealtimeSanitizer, 2 476 sans fenêtre, 927 devant l'app, le simulateur (parcours, marges, banc, mise à jour), à 0 échec sauf un, `coque.test.ts`, qui ignorait l'écran de l'iPad : corrigé depuis.
+- **Le plan est fini, le 28 décembre 2026** : S460, sa dernière fiche, est faite et fusionnée dans la branche du pilote ; il n'est pas dans `main` (il y est depuis le 31). La suite de l'iPhone est `PLAN-IPHONE-DEBOUT.md`. La passe entière : 36 essais de contrats, 770 du moteur, 754 sous AddressSanitizer et autant sous RealtimeSanitizer, 2 476 sans fenêtre, 927 devant l'app, le simulateur (parcours, marges, banc, mise à jour), à 0 échec sauf un, `coque.test.ts`, qui ignorait l'écran de l'iPad : corrigé depuis.
   - **La mise à jour de l'app** est écrite (`iphone/publier.sh`, la release `atelier-iphone-N`), jamais essayée de bout en bout : rien n'est publié.
   - **À faire avec `main`** : une étape de la CI qui compile l'app de l'iPhone (Xcode 26 sur la machine de GitHub), proposée par S460, jamais lancée, donc pas posée.
 - Fait : la maquette (muette, sur un faux morceau) et ce plan. **Rien n'est codé, rien n'est compilé pour un iPhone, rien n'y est mesuré.** Le plan part de `00a0a159`.

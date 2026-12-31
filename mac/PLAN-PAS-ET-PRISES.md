@@ -295,6 +295,7 @@ L'étape 1 ne touche pas au format des morceaux. L'étape 2 le change une seule 
 - *Installé* : l'iPhone 14 Pro (l'app s'ouvre) ; le Mac (signature vérifiée, `atelier-lab` dans le paquet, l'app pas ouverte).
 - *Le banc* : un cinquième morceau, « Grains » (deux bras en nappe), pas encore lancé sur l'iPhone : appui long sur l'icône, Bench, le moteur seul.
 - *Pas vérifié* : rien n'a été touché ni écouté.
+- *Ensuite* : poussé et réuni dans `main` le 31 décembre. La suite à donner : `REPRENDRE.md`.
 
 Les chemins sans racine partent de `mac/app/src/interface/` (`bras/`, `bureau/`, `textes/`), de `mac/app/src/` (`modele/`) ou de `mac/moteur/src/` (`voix/`).
 
