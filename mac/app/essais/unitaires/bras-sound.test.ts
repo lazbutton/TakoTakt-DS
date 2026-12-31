@@ -48,6 +48,7 @@ import {
   joueTelQuel,
   lireFichierSon,
   lireIndex,
+  lireProjet,
   valeurDe,
   versDs,
   type Operation,
@@ -238,9 +239,9 @@ describe('un fichier à soi (S712)', () => {
   const l = lieu({ groupe: 'osc' });
   const vaut = (p: Projet, id: IdReglage): number => valeurDe(p, { tranche: BASSE, rang: 0, id });
   it('prend la page du premier oscillateur ; chaque case s’écrit, se relit, et rend le fichier intact', () => {
-    expect(groupesDe(false, true).find((g) => g.id === 'osc')).toMatchObject({ nom: 'Sample', pages: 5 });
+    expect(groupesDe(false, true).find((g) => g.id === 'osc')).toMatchObject({ nom: 'Sample', pages: 7 });
     expect(casesDe(A_SOI, l).map((c) => c?.nom)).toEqual(['Start', 'End', 'Loop', 'From', 'Way', 'Pitch', 'Level', 'Smooth']); // prettier-ignore
-    expect(casesDe(A_SOI, lieu({ groupe: 'osc', page: 2 })).some((c) => c?.adresse.id === 'osc2.onde')).toBe(true);
+    expect(casesDe(A_SOI, lieu({ groupe: 'osc', page: 4 })).some((c) => c?.adresse.id === 'osc2.onde')).toBe(true);
     const enBoucle = faire(A_SOI, trouver(A_SOI, l, 'sample.boucle').ecrire(1));
     for (const p of [A_SOI, enBoucle])
       for (const ici of lieuxDe(p, BASSE)) for (const m of casesDe(p, ici)) if (m !== null) eprouver(p, ici, m);
@@ -270,6 +271,33 @@ describe('un fichier à soi (S712)', () => {
     }
     expect([dits, vus]).toEqual([['Once', 'Loop', 'Bounce'], [0, 2, 3]]); // prettier-ignore
   });
+  it('se lit par grains : ses cases s’éclairent, le ruban dit où ils naissent, et tout revient', () => {
+    const [un, deux] = [lieu({ groupe: 'osc', page: 2 }), lieu({ groupe: 'osc', page: 3 })];
+    const vains = (p: Projet, ici: Lieu): readonly string[] => casesDe(p, ici).flatMap((c) => (c?.vain ? [c.nom] : []));
+    const lecture = trouver(A_SOI, un, 'nuage.lecture');
+    // Pas de WAVES : ce fichier n'est pas fait de cycles.
+    expect([lecture.dit, lecture.choix, vains(A_SOI, un).length, vains(A_SOI, deux).length]).toEqual([
+      'Whole',
+      2,
+      7,
+      8,
+    ]);
+    let p = faire(A_SOI, lecture.ecrire(1));
+    expect([trouver(p, un, 'nuage.lecture').dit, vains(p, un), vains(p, deux)]).toEqual(['Grains', [], ['Chance']]);
+    p = faire(p, trouver(p, un, 'nuage.place').ecrire(0.5));
+    p = faire(p, trouver(p, l, 'sample.fin').ecrire(0.5));
+    expect(dessinDuHaut(p, un, null).page.etat(p, D)['autres']).toEqual([0.25]);
+    p = faire(p, trouver(p, l, 'sample.boucle').ecrire(1));
+    expect([trouver(p, l, 'sample.retour').vain, trouver(p, l, 'sample.fondu').vain]).toEqual([true, true]);
+    p = faire(p, trouver(p, un, 'nuage.gel').ecrire(1));
+    p = faire(p, trouver(p, un, 'nuage.tempo').ecrire(3));
+    expect(vains(p, un)).toEqual(['Dense', 'Speed']);
+    expect(lireProjet(ecrireProjet(p)).pistes[BASSE]?.son).toEqual(p.pistes[BASSE]?.son);
+    // Au repos, le morceau n'en garde rien.
+    const rendu = faire(p, trouver(p, un, 'nuage.lecture').ecrire(0));
+    expect(vains(rendu, un)).toHaveLength(7);
+    expect(ecrireProjet(A_SOI)).not.toContain('nuage.');
+  });
   it('vers la DS, qui le joue entier, ce qu’on en a fait se dit', () => {
     const pertes = (p: Projet): readonly string[] => versDs(p).bras.find((b) => b.tranche === BASSE)?.pertes ?? [];
     expect(pertes(A_SOI)).not.toContain('coupe');
@@ -282,11 +310,14 @@ describe('un fichier à soi (S712)', () => {
     ] as const)
       // prettier-ignore
       expect(pertes(faire(A_SOI, trouver(A_SOI, ici, id).ecrire(place)))).toContain('coupe');
+    // En nuage, la DS a la même fenêtre.
+    const nuage = faire(A_SOI, trouver(A_SOI, lieu({ groupe: 'osc', page: 2 }), 'nuage.lecture').ecrire(1));
+    expect(pertes(faire(nuage, trouver(nuage, l, 'sample.debut').ecrire(0.3)))).not.toContain('coupe');
   });
   it('sur le ruban, le doigt prend la coupe la plus proche ; de près, l’attaque se voit', () => {
     let p = faire(A_SOI, trouver(A_SOI, l, 'sample.debut').ecrire(0.27));
     expect(surUnRuban(p, l)).toBe(true);
-    expect(surUnRuban(p, lieu({ groupe: 'osc', page: 2 }))).toBe(false);
+    expect(surUnRuban(p, lieu({ groupe: 'osc', page: 4 }))).toBe(false);
     expect(laCoupeA(casesDe(p, l), 0.2)?.nom).toBe('Start');
     expect(laCoupeA(casesDe(p, l), 0.8)?.nom).toBe('End');
     p = faire(p, trouver(p, l, 'sample.boucle').ecrire(1));

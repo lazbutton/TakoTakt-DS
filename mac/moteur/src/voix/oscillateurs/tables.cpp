@@ -2,6 +2,7 @@
 #include "voix/oscillateurs/tables.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <complex>
 #include <cstddef>
@@ -56,11 +57,52 @@ double gain_de_lecture(double nu) {
 }  // namespace
 
 const Banque& Banque::usine() {
-    static const Banque banque;
+    static const Banque banque(tables_usine::NOMBRE, tables_usine::CADRES, [](int t, int c, std::vector<Complexe>& x) {
+        auto cadre = std::make_unique<tables_usine::Cadre>();
+        *cadre = {};
+        tables_usine::TABLES[t].recette(tables_usine::CADRES > 1 ? static_cast<double>(c) / (tables_usine::CADRES - 1) : 0.0, *cadre);
+        // amplitude·sin(2πhx + phase) = Re(C·e^(2πi·h·x)), avec C = amplitude·(sin(phase) − i·cos(phase)).
+        for (int h = 1; h <= harmoniques(0); h++) {
+            const double a = cadre->amplitude[h], p = cadre->phase[h];
+            x[static_cast<std::size_t>(h)] = Complexe(a * std::sin(p), -a * std::cos(p));
+        }
+    }, true);
     return banque;
 }
 
-Banque::Banque() : tables_(tables_usine::NOMBRE), cadres_(tables_usine::CADRES) {
+std::shared_ptr<const Banque> Banque::d_un_son(std::span<const std::int16_t> trames, int canaux, int longueur, int nombre) {
+    if (canaux < 1 || longueur < 2) return nullptr;
+    const std::size_t n = static_cast<std::size_t>(longueur), c = static_cast<std::size_t>(canaux);
+    nombre = static_cast<int>(std::min<std::size_t>(static_cast<std::size_t>(std::max(nombre, 0)), trames.size() / (n * c)));
+    if (nombre < 1) return nullptr;
+    // Un seul cycle fait deux cadres pareils : une table se lit toujours entre deux.
+    const int cadres = std::clamp(nombre, 2, CADRES_MAX);
+    std::vector<Complexe> tour(n);
+    for (std::size_t i = 0; i < n; i++) tour[i] = std::polar(1.0, -2 * std::numbers::pi * static_cast<double>(i) / longueur);
+    return std::shared_ptr<const Banque>(new Banque(1, cadres, [&](int, int cadre, std::vector<Complexe>& x) {
+        const std::size_t rang = static_cast<std::size_t>(std::lround(static_cast<double>(cadre) * (nombre - 1) / (cadres - 1)));
+        const std::int16_t* onde = trames.data() + rang * n * c;
+        const double echelle = 2.0 / (32768.0 * longueur);
+        if (std::has_single_bit(n)) {
+            std::vector<Complexe> y(n);
+            for (std::size_t i = 0; i < n; i++) y[i] = static_cast<double>(onde[i * c]);
+            fourier_inverse(y);         // d'une onde réelle : la directe, conjuguée
+            for (std::size_t h = 1; h <= static_cast<std::size_t>(harmoniques(0)) && 2 * h < n; h++) x[h] = std::conj(y[h]) * echelle;
+            return;
+        }
+        for (std::size_t h = 1; h <= static_cast<std::size_t>(harmoniques(0)) && 2 * h < n; h++) {
+            Complexe somme(0, 0);
+            for (std::size_t i = 0, k = 0; i < n; i++) {
+                somme += static_cast<double>(onde[i * c]) * tour[k];
+                k += h;
+                if (k >= n) k -= n;
+            }
+            x[h] = somme * echelle;
+        }
+    }, false));
+}
+
+Banque::Banque(int tables, int cadres, const Dit& dit, bool a_la_crete) : tables_(tables), cadres_(cadres) {
     const std::clock_t debut = std::clock();
     std::size_t place = 0;
     for (int e = 0; e < ETAGES; e++) {
@@ -78,34 +120,29 @@ Banque::Banque() : tables_(tables_usine::NOMBRE), cadres_(tables_usine::CADRES) 
         for (int h = 1; h <= harmoniques(e); h++) compense[e][static_cast<std::size_t>(h)] = 1 / gain_de_lecture(static_cast<double>(h) / longueur(e));
     }
 
-    auto cadre = std::make_unique<tables_usine::Cadre>();
-    std::vector<Complexe> x;
-    std::vector<double> onde;
+    std::vector<Complexe> x, harmonique;
     for (int t = 0; t < tables_; t++) {
         for (int c = 0; c < cadres_; c++) {
-            *cadre = {};
-            tables_usine::TABLES[t].recette(cadres_ > 1 ? static_cast<double>(c) / (cadres_ - 1) : 0.0, *cadre);
-            // amplitude·sin(2πhx + phase) = Re(C·e^(2πi·h·x)), avec C = amplitude·(sin(phase) − i·cos(phase)).
-            auto coefficient = [&](int h) {
-                const double a = cadre->amplitude[h], p = cadre->phase[h];
-                return Complexe(a * std::sin(p), -a * std::cos(p));
-            };
+            harmonique.assign(static_cast<std::size_t>(harmoniques(0)) + 1, Complexe(0, 0));
+            dit(t, c, harmonique);
             // La crête du cadre : celle de son onde entière. Tous ses étages sont mis à la même échelle :
             // passer de l'un à l'autre ne change rien à ce qu'on entend.
+            // (Une table tirée d'un son garde les niveaux du son.)
             double crete = 0, demi_aire = 0;
             x.assign(static_cast<std::size_t>(longueur(0)), Complexe(0, 0));
             for (int h = 1; h <= harmoniques(0); h++) {
-                x[static_cast<std::size_t>(h)] = coefficient(h);
-                if (h % 2 == 1) demi_aire += cadre->amplitude[h] * std::cos(cadre->phase[h]) / (std::numbers::pi * h);
+                const Complexe& k = harmonique[static_cast<std::size_t>(h)];
+                x[static_cast<std::size_t>(h)] = k;
+                if (h % 2 == 1) demi_aire -= k.imag() / (std::numbers::pi * h);
             }
             fourier_inverse(x);
             for (const Complexe& v : x) crete = std::max(crete, std::fabs(v.real()));
             for (int e = 0; e < ETAGES; e++) {
                 const int n = longueur(e), harmo = harmoniques(e);
                 x.assign(static_cast<std::size_t>(n), Complexe(0, 0));
-                for (int h = 1; h <= harmo; h++) x[static_cast<std::size_t>(h)] = coefficient(h) * compense[e][static_cast<std::size_t>(h)];
+                for (int h = 1; h <= harmo; h++) x[static_cast<std::size_t>(h)] = harmonique[static_cast<std::size_t>(h)] * compense[e][static_cast<std::size_t>(h)];
                 fourier_inverse(x);
-                const double echelle = crete > 1e-12 ? 1 / crete : 0;
+                const double echelle = !a_la_crete ? 1 : (crete > 1e-12 ? 1 / crete : 0);
                 float* sortie = donnees_.data() + (static_cast<std::size_t>(t) * cadres_ + c) * par_cadre_ + debut_[e];
                 for (int m = -AVANT; m < n + APRES; m++)
                     sortie[m] = static_cast<float>(x[static_cast<std::size_t>((m + n) % n)].real() * echelle);

@@ -17,7 +17,12 @@
 // une distorsion harmonique à −150 dB) ; tout le calcul est en 64 bits.
 #pragma once
 
+#include <complex>
 #include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <span>
 #include <vector>
 
 namespace atelier::voix::osc {
@@ -31,6 +36,11 @@ public:
 
     // La banque d'usine : fabriquée au premier appel (hors du fil du son : dans preparer()), puis la même.
     static const Banque& usine();
+    // Une table à soi, tirée d'un son (S751) : ses « nombre » premiers cycles de « longueur » trames, au niveau du fichier, sans
+    // leur part continue ; le premier canal seul. Au-delà de CADRES_MAX, il en garde autant, étalés d'un bout à l'autre. Nul : il
+    // n'y a pas là un cycle entier. Hors du fil du son.
+    inline static constexpr int CADRES_MAX = 64;
+    static std::shared_ptr<const Banque> d_un_son(std::span<const std::int16_t> trames, int canaux, int longueur, int nombre);
 
     int tables() const noexcept [[clang::nonblocking]] { return tables_; }
     int cadres() const noexcept [[clang::nonblocking]] { return cadres_; }
@@ -71,7 +81,9 @@ public:
     double secondes() const noexcept { return secondes_; }
 
 private:
-    Banque();
+    // Les harmoniques d'un cadre, de 1 à 1024 : X[h], où l'onde est la somme des Re(X[h]·e^(2πi·h·x)).
+    using Dit = std::function<void(int table, int cadre, std::vector<std::complex<double>>& x)>;
+    Banque(int tables, int cadres, const Dit& dit, bool a_la_crete);
     int tables_ = 0, cadres_ = 0;
     std::size_t par_cadre_ = 0;
     std::size_t debut_[ETAGES] = {};

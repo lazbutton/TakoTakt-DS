@@ -5,9 +5,9 @@
 // tels quels dans « ds », à côté de leur traduction, que donne le champ « atelier » de l'import (S14).
 //
 // Un morceau peut nommer des sons du Lab (« samples », depuis la version 8 de la DS) : l'app les lit sur la carte et les
-// donne ici. Lu d'un trait, un sample se joue dans la voix de l'Atelier ; par grains ou en table d'ondes, elle ne sait pas
-// (encore) : la piste reste à la console, qui le joue comme la DS. Celui qui manque : la piste joue ses oscillateurs, comme
-// sur une DS dont la carte ne l'a pas.
+// donne ici. La voix de l'Atelier le joue, d'un trait, par grains ou en table d'ondes (« nuage.lecture »). Un nuage qui puise
+// dans deux samples, elle ne sait pas : la piste reste à la console, qui le joue comme la DS. Celui qui manque : la piste joue
+// ses oscillateurs, comme sur une DS dont la carte ne l'a pas.
 //
 // Les cinq pistes arrivent du côté de l'Atelier (S217) : « piste.cote » y est à sa valeur par défaut, et ne s'écrit
 // donc pas. La console ne joue plus un morceau repris que si on le demande (« DS original », aLaConsole dans
@@ -42,8 +42,8 @@ const PPQN = 24;
 const [ACCORDS, BASSE, ARPEGE, MELODIE] = [0, 1, 2, 3];
 /** Le mélange des oscillateurs (P_MIX), qui dit à un sample de partir de sa boucle quand il est à fond (DEPART_BOUCLE). */
 const [P_MIX, DEPART_BOUCLE] = [4, 127];
-/** La lecture d'un nuage (G_LECTURE, le premier de ses octets) : d'un trait, par grains, en table d'ondes. */
-const [PAR_GRAINS, EN_TABLE] = [1, 2];
+/** La lecture d'un nuage (G_LECTURE, le premier de ses octets), quand elle est par grains. */
+const PAR_GRAINS = 1;
 
 /** Un objet de l'import. Un champ qui manque ou qui n'est pas ce qu'il devrait est une erreur ; un champ de plus
  * s'ignore. */
@@ -347,6 +347,7 @@ export function importerProjet(
   const proches = v.brut('proches') === undefined ? [] : v.liste('proches', PISTES_DS, (p) => p);
   const pistes = v.liste('pistes', PISTES_DS, (p) => p).slice(0, PISTES_DS);
   const samples = nomsDe(v, 'samples', PISTES_DS);
+  const seconds = nomsDe(v, 'samples2', PISTES_DS);
   const samplesDesFuts = nomsDe(v, 'samples_futs', FUTS_DS);
   const sons = relireSons(sonsNommes(brut), fichiers);
   const nuages = v.brut('grains') === undefined ? [] : v.liste('grains', PISTES_DS, (x, ou) => liste(x, ou, 1, entier));
@@ -359,8 +360,7 @@ export function importerProjet(
     const nom = samples[de] ?? '';
     const lu = sons[nom];
     if (lu === undefined) return null;
-    const lecture = nuages[de]?.[0] ?? 0;
-    if (lecture === PAR_GRAINS || (lecture === EN_TABLE && lu.son.table)) return { nom: lu.son.nom, ici: null };
+    if (nuages[de]?.[0] === PAR_GRAINS && sons[seconds[de] ?? ''] !== undefined) return { nom: lu.son.nom, ici: null };
     const mix = patchDe(Lu.de(pistes[de], `pistes[${de}]`))[P_MIX];
     return {
       nom: lu.son.nom,
@@ -451,8 +451,8 @@ export function importerProjet(
 /** Le projet vient de la DS : la console a de quoi le jouer. */
 export const vientDeLaDs = (p: Projet): boolean => p.origine !== null;
 
-/** Ce que devient un son du Lab que nomme le morceau de la DS : l'Atelier le joue, la console le joue (par grains, ou en
- * table d'ondes), ou son fichier manquait, et la piste joue ses oscillateurs. */
+/** Ce que devient un son du Lab que nomme le morceau de la DS : l'Atelier le joue, la console le joue (un nuage à deux
+ * samples), ou son fichier manquait, et la piste joue ses oscillateurs. */
 export type SortDuSample = 'ici' | 'console' | 'manque';
 
 /** Les sons du Lab que cette piste nommait sur la DS, et ce qu'ils deviennent. */

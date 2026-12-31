@@ -116,6 +116,10 @@ Son par_la_console(const patch_t& son, const Jeu& jeu, const Options& o, double&
     if (o.sample) {
         synthe_sample(0, &o.sample->coeur().sample);
         synthe_envers(0, o.envers);
+        if (o.nuage != nullptr) {
+            synthe_grain(0, o.nuage);
+            synthe_grain_graine(static_cast<std::uint32_t>(o.tirage) * 7919U);
+        }
     }
     // Un autre tirage : d'autres graines pour le bruit des voix (celles de synthe_init, décalées).
     if (o.tirage != 0)
@@ -157,7 +161,7 @@ Son par_la_console(const patch_t& son, const Jeu& jeu, const Options& o, double&
 }
 
 Son par_l_atelier(const patch_t& son, const Jeu& jeu, const Options& o) {
-    outils::SonAtelier a = outils::importer_son(son.p, 100, o.sample ? outils::Source::sample : outils::Source::oscillateurs);
+    outils::SonAtelier a = outils::importer_son(son.p, 100, o.sample ? outils::Source::sample : outils::Source::oscillateurs, o.nuage);
     if (o.echo) outils::envoyer_les_voix_entieres(a, son.p);       // comme dans un projet
     banc::Etabli e({FREQUENCE, 0, false, static_cast<std::uint64_t>(1 + o.tirage)});
     auto nom = [](std::uint16_t id) { return std::string(reg::trouver(id)->id); };

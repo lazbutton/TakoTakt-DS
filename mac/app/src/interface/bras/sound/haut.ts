@@ -14,7 +14,8 @@ import { mener, redireLeSample } from './mener';
 import type { Dessin, Montre } from './montre';
 import { choisie, laDecoupe } from './decoupe.svelte';
 import { RUBAN } from './ruban';
-import { COUPE } from './sample';
+import type { Case } from './instrument';
+import { AVANT_LES_GRAINS, COUPE, PLACE_DES_GRAINS } from './sample';
 
 export const enHaut = (d: Dessin): DessinDuHaut => ({
   ...d.page,
@@ -77,7 +78,8 @@ export const dansLeLieu = (lieu: () => Lieu, choisir: (place: number) => void): 
     if (lieu().groupe === 'fx') choisir(lampionPres(x, lieu().place));
   },
 });
-/** Sur le ruban d'un fichier, le doigt prend la coupe la plus proche et l'emmène : elle fait tout son chemin. */
+/** Sur le ruban d'un fichier, le doigt prend la coupe la plus proche et l'emmène : elle fait tout son chemin. Sur les pages
+ * des grains, c'est l'endroit où ils naissent. */
 let prise: { readonly id: string; readonly x: number } | null = null;
 const doigtSurLeRuban = (): Actes => ({
   nom: 'dessin',
@@ -85,13 +87,15 @@ const doigtSurLeRuban = (): Actes => ({
     const { lieu } = sound;
     const large = RUBAN.x1 - RUBAN.x0;
     if (debut || prise === null) {
-      const m = laCoupeA(
-        casesDe(atelier.projet, { ...lieu, page: lieu.groupe === 'osc' ? 0 : lieu.page }),
-        (x - RUBAN.x0) / large,
-      );
+      const osc = lieu.groupe === 'osc';
+      const sur = (page: number): readonly Case[] => casesDe(atelier.projet, { ...lieu, page });
+      const place = osc && lieu.page >= AVANT_LES_GRAINS ? sur(AVANT_LES_GRAINS).find((c) => c?.id === PLACE_DES_GRAINS) : null; // prettier-ignore
+      const grains = place && !place.vain ? place : null;
+      const m = grains ?? laCoupeA(sur(osc ? 0 : lieu.page), (x - RUBAN.x0) / large);
       prise = m === null ? null : { id: m.id, x };
       if (m === null) return;
-      if (lieu.groupe === 'osc' && lieu.page > 0) sound.auSample();
+      const page = grains === null ? 0 : AVANT_LES_GRAINS;
+      if (osc && lieu.page !== page) sound.auSample(page);
       bras.croix = m.id;
       return;
     }

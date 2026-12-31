@@ -57,6 +57,40 @@ export const fiche = (nom: string, note: number, reglages: Reglages, octets: Uin
 const relacher = (ms: number): number => Math.round(Math.min(Math.max(ms / 2, 80), 1500));
 export const aLaCrete = (s: Sons): Sons => doser(s, Math.min(HAUT - enDb(crete(s)), MONTE));
 
+/** Une table d'ondes, comme les synthés les rangent : des cycles de 2048 trames bout à bout, 256 au plus. */
+const [CYCLE, CYCLES_MAX] = [2048, 256];
+/** Un fichier n'en est une que si chaque cycle ressemble au suivant : une prise dont la durée tombe juste n'en est pas une. */
+function estUneTable({ voies: [x] }: Sons): boolean {
+  if (x === undefined || x.length === 0 || x.length % CYCLE !== 0 || x.length > CYCLE * CYCLES_MAX) return false;
+  let [pareil, tout] = [0, 0];
+  for (let i = CYCLE; i < x.length; i++) {
+    const [a, b] = [x[i - CYCLE] ?? 0, x[i] ?? 0];
+    pareil += a * b;
+    tout += (a * a + b * b) / 2;
+  }
+  return x.length === CYCLE || pareil > 0.6 * tout;
+}
+/** Ses cycles restent tels quels, trame pour trame : la hauteur de la touche en vient. Il se lit en table d'ondes. */
+function tableDuFichier(sons: Sons, nom: string, note: number): FichierSon {
+  const [x = new Float32Array()] = aLaCrete(sons).voies;
+  const octets = new Uint8Array(enEntiers({ frequence: FREQUENCE_VRAIE, voies: [x] }).x.buffer);
+  const racine = 69 + 12 * Math.log2(FREQUENCE_VRAIE / CYCLE / 440);
+  const zone = { racine, derniere: 127, tete: x.length, boucle: 0, octets };
+  // Sa force : celle de ses cycles joués au do du milieu, une demi-seconde au moins.
+  const fois = Math.max(Math.ceil((64 * CYCLE) / x.length), 1);
+  const tenue = Float32Array.from({ length: x.length * fois }, (_, i) => x[(CYCLE * Math.floor(i / CYCLE / fois) + (i % CYCLE)) % x.length] ?? 0); // prettier-ignore
+  const reglages = {
+    'env_ampli.attaque': 0,
+    'env_ampli.relache': 200,
+    'ampli.volume': enPourCent(
+      UNE_NOTE - force(refaire({ frequence: 261.63 * CYCLE, voies: [tenue] }, FREQUENCE_VRAIE)),
+    ),
+    'ampli.velocite': 50,
+    'nuage.lecture': 2,
+  };
+  return fiche(nom, note, reglages, ecrireSonLab({ nom, canaux: 1, zones: [zone], cycle: CYCLE }));
+}
+
 /** « sorte » : le bras qui le prend. Sa note est la bonne, à l'octave de ce bras : une cloche sur une basse reste une cloche, au
  * lieu de descendre de trois octaves. Un son sans hauteur s'y entend tel quel, au milieu. */
 export function sonDuFichier(
@@ -64,6 +98,8 @@ export function sonDuFichier(
   nom: string,
   sorte: Sorte = 'accords',
 ): { readonly son: FichierSon; readonly coupe: boolean } {
+  if (crete(sons) > 0.0003 && estUneTable(sons))
+    return { coupe: false, son: tableDuFichier(sons, nom, REGISTRES[sorte]) };
   // Du silence avant, une minute après : on n'en refait que ce qui peut servir.
   const court = trancher(sons, 0, Math.min(sons.voies[0]?.length ?? 0, Math.round((SECONDES + 20) * sons.frequence)));
   const pret = aLaCrete(refaire(court, FREQUENCE_VRAIE));

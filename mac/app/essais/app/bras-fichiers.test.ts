@@ -131,6 +131,51 @@ describe('FILES', () => {
     expect(plaintes(b)).toEqual([]);
   });
 
+  it('GRAIN : lu par grains, étiré, il sonne encore ; une table d’ondes s’ouvre sur WAVES (S751)', async () => {
+    const depart = projetNu(regle(BASSE, 'pas.actif', 1, 0), regle(BASSE, 'pas.duree', 16, 0));
+    const cycles = Array.from({ length: 16 * 2048 }, (_, i) => {
+      let v = 0;
+      for (let h = 1; h <= 1 + Math.floor(i / 2048); h++) v += Math.sin((2 * Math.PI * h * i) / 2048) / h;
+      return 0.4 * v;
+    });
+    const b = await ouvrirLesBras('fichiers-grain', IPHONES.pro, {
+      projet: depart,
+      fichiers: { 'Samples/Bell A4.wav': note(440), 'Samples/Table.wav': wav([cycles], F) },
+    });
+    await ouvrir(b, 2);
+    await prendre(b, 0);
+    await b.attendre('il est pris', `${A}.projet.pistes[${BASSE}].son.nom === 'Bell A4'`);
+    await b.toucher('fini');
+    const fort = async (nom: string): Promise<number> => {
+      const x = await rendre(await projetDe(b), join(b.dossier, `${nom}.wav`), 1);
+      // La seconde seconde, stéréo entrelacée : la cloche d'un trait n'y est presque plus.
+      return 20 * Math.log10(crete(x.subarray(96_000, 190_000)) + 1e-9);
+    };
+    const avant = await fort('trait');
+    for (let k = 0; k < 2; k++) await b.toucher('groupe osc');
+    await photo(b, 'grain-trait');
+    await b.glisser('réglage nuage.lecture@0', 60);
+    await b.attendre('par grains', `${A}.projet.pistes[${BASSE}].son.reglages['nuage.lecture'] === 1`);
+    await b.glisser('réglage nuage.vitesse@0', -14);
+    // Sur le ruban, le doigt emmène l'endroit où naissent les grains.
+    await b.glisser('dessin', 80);
+    expect(await b.page<number>(`${A}.projet.pistes[${BASSE}].son.reglages['nuage.place'] ?? 0`)).toBeGreaterThan(5);
+    await photo(b, 'grain');
+    expect((await b.petites()).filter((x) => !x.startsWith('touche '))).toEqual([]);
+    expect(await b.hors()).toEqual([]);
+    expect(await fort('grains')).toBeGreaterThan(avant + 6);
+    await b.toucher('groupe osc');
+    await photo(b, 'grain-suite');
+    await b.toucher('la liste des sons');
+    await prendre(b, 1);
+    await b.attendre('la table', `${A}.projet.pistes[${BASSE}].son.reglages['nuage.lecture'] === 2`);
+    await b.toucher('fini');
+    for (let k = 0; k < 2; k++) await b.toucher('groupe osc');
+    await photo(b, 'table');
+    expect(await fort('table')).toBeGreaterThan(-30);
+    expect(plaintes(b)).toEqual([]);
+  });
+
   it('BOUCLE : le bras devient LOOP au tempo du morceau, et tombe juste ; un sample en refait un instrument', async () => {
     const depart = projetNu(regle(255, 'morceau.tempo', 126));
     const b = await ouvrirLesBras('fichiers-boucle', IPHONES.petit, { projet: depart, fichiers: SONS });

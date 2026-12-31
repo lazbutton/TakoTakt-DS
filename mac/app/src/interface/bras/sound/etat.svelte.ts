@@ -42,10 +42,10 @@ class Sound {
       place: this.place,
     };
   }
-  /** Va à ce qu'on règle d'un fichier : celui du bras, ou de son fût. */
-  auSample(): void {
+  /** Va à ce qu'on règle d'un fichier : celui du bras, à cette page, ou de son fût. */
+  auSample(page = 0): void {
     this.choisis = this.kit ? { ...this.choisis, kit: 'fut' } : { ...this.choisis, inst: 'osc' };
-    this.pages = { ...this.pages, ...(this.kit ? { fut: 1 } : { osc: 0 }) };
+    this.pages = { ...this.pages, ...(this.kit ? { fut: 1 } : { osc: page }) };
     bras.croix = null;
   }
   /** Va à ce groupe ; on y est déjà : sa page suivante, et la première après la dernière. */

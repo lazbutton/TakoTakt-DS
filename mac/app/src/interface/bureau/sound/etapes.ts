@@ -18,7 +18,7 @@ import {
 } from '../../../modele';
 import { reglageDuNiveau } from '../../../modele/futs/niveau';
 import { casesDeLaVoix, casesDeLOsc, casesDuFiltre, lesHuitCases } from '../../bras/sound/instrument';
-import { casesDesCoupes, casesDuSample } from '../../bras/sound/sample';
+import { casesDesCoupes, casesDuSample, PAGES_DU_SAMPLE } from '../../bras/sound/sample';
 import { dessinDe, montrer, surLaMolette, type Montre } from '../../bras/sound/montre';
 import { casesDuLfo, casesDuMod } from '../../bras/sound/mouvement';
 import { effetDe, nomDe, PLACES } from '../../etabli/pieces/chaine/loi';
@@ -108,7 +108,7 @@ const vaut = (p: Projet, tranche: number, id: IdReglage): number => valeurDe(p, 
 /** Un fichier, ou un son du Lab, joue à la place du premier oscillateur : c'est lui qu'on règle là. */
 function deLOsc(p: Projet, tranche: number, n: 1 | 2 | 3): readonly Case[] {
   if (n === 1 && sampleDeLaPiste(p, tranche) !== undefined)
-    return [...casesDuSample(p, tranche, 0), ...casesDuSample(p, tranche, 1)];
+    return Array.from({ length: PAGES_DU_SAMPLE }, (_, page) => casesDuSample(p, tranche, page)).flat();
   const seul = vaut(p, tranche, `osc${n}.unisson`) <= 1;
   return [
     ...casesDeLOsc(p, tranche, n),

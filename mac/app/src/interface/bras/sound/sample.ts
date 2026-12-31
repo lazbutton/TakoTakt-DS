@@ -2,10 +2,21 @@
 // la page du premier oscillateur, qui n'avait plus rien à régler. Ce qu'on en garde (START, END), comment il tourne (LOOP, FROM,
 // SMOOTH), dans quel sens (WAY), à quelle hauteur, à quel niveau. Et, pour un fût qui joue un fichier, ses deux coupes.
 //
+// Puis comment il se lit (S751) : d'un trait, par grains, en table d'ondes ; et ses grains, sur deux pages.
+//
 // START, END et FROM se visent : sur la case, une demi-seconde du fichier fait toute la course d'un doigt, et le ruban la montre
 // de près ; sur le ruban, on les prend et on les emmène d'un bout à l'autre.
 import { reglage, type IdReglage } from '../../../gen/registre';
-import { joueUnSample, sampleDeLaPiste, valeurDe, valeurParmi, type Adresse, type Projet } from '../../../modele';
+import {
+  joueUnSample,
+  sampleDeLaPiste,
+  valeurDe,
+  valeurParmi,
+  type Adresse,
+  type Projet,
+  type SampleDePiste,
+} from '../../../modele';
+import { sonDuSample } from '../../etat/serre.svelte';
 import { SAMPLE as T } from '../../textes/bras-sample';
 import { bornesDe, finDe, glisser, msDe, PREMIERE } from '../fichiers/decoupe';
 import { choisie, enDecoupe, laDecoupe, leCadre } from './decoupe.svelte';
@@ -54,6 +65,8 @@ function coupesDuSample(p: Projet, tranche: number): { readonly matiere: Matiere
   const x = (id: IdReglage): number => valeurDe(p, { tranche, rang: 0, id });
   const boucle = x('sample.boucle');
   const debut = x('sample.debut');
+  const lecture = laLectureDe(p, tranche);
+  if (lecture !== D_UN_TRAIT) return enNuage(s, x, debut, lecture);
   return {
     matiere: matiereDuSample(s),
     coupes: {
@@ -67,8 +80,89 @@ function coupesDuSample(p: Projet, tranche: number): { readonly matiere: Matiere
   };
 }
 
-/** Deux pages : ce qu'on en garde ; ce qui l'accorde et l'élargit. */
-export const PAGES_DU_SAMPLE = 2;
+/** En nuage, le ruban marque où naissent les grains ; en table d'ondes, quel cycle on entend. */
+function enNuage(s: SampleDePiste, x: (id: IdReglage) => number, debut: number, lecture: number) {
+  const grains = lecture === PAR_GRAINS;
+  const [de, a] = grains ? [debut, x('sample.fin')] : [0, 100];
+  return {
+    matiere: matiereDuSample(s),
+    coupes: {
+      debut: de,
+      fin: a,
+      sens: x('sample.sens'),
+      niveau: x('osc1.actif') === 0 ? 0 : x('melange.osc1'),
+      retour: null,
+      rebond: false,
+      autres: [de + ((a - de) * x('nuage.place')) / 100],
+    },
+  };
+}
+
+/** Quatre pages : ce qu'on en garde ; ce qui l'accorde et l'élargit ; comment il se lit, et ses grains. */
+export const PAGES_DU_SAMPLE = 4;
+/** Les pages d'avant celles des grains, et la case que mène alors le ruban. */
+export const AVANT_LES_GRAINS = 2;
+export const PLACE_DES_GRAINS = 'nuage.place@0';
+/** Les rangs de « nuage.lecture ». */
+const [D_UN_TRAIT, PAR_GRAINS, EN_TABLE] = [0, 1, 2];
+function casesDesGrains(
+  p: Projet,
+  tranche: number,
+  page: number,
+  dessin: Montre['dessin'],
+): readonly (Montre | null)[] {
+  const x = (id: IdReglage): number => valeurDe(p, { tranche, rang: 0, id });
+  const lecture = laLectureDe(p, tranche);
+  const grains = lecture === PAR_GRAINS;
+  const une = (id: IdReglage, nom: string, vain = !grains): Montre =>
+    montrer(p, { tranche, rang: 0, id }, { nom, vain, dessin });
+  if (page === 0)
+    return [
+      laLecture(p, tranche, une('nuage.lecture', T.lecture, false)),
+      une('nuage.taille', T.taille),
+      une('nuage.densite', T.densite, !grains || x('nuage.tempo') !== 0),
+      une('nuage.place', T.place, lecture === D_UN_TRAIT),
+      une('nuage.vitesse', T.vitesse, !grains || x('nuage.gel') !== 0),
+      une('nuage.gel', T.gel),
+      une('nuage.ecart_place', T.ecartPlace),
+      une('nuage.tempo', T.tempo),
+    ];
+  return [
+    une('nuage.ecart_hauteur', T.ecartHauteur),
+    une('nuage.ecart_pan', T.ecartPan),
+    une('nuage.ecart_niveau', T.ecartNiveau),
+    une('nuage.forme', T.forme),
+    { ...une('nuage.intervalle', T.intervalle), dit: T.intervalles[x('nuage.intervalle')] ?? '' },
+    une('nuage.part', T.part, !grains || x('nuage.intervalle') === 0),
+    une('nuage.envers', T.envers),
+    une('nuage.couches', T.couches),
+  ];
+}
+/** Ce fichier est-il fait de cycles ? D'un autre, WAVES ne se propose pas : il se jouerait d'un trait. */
+const faitDeCycles = (p: Projet, tranche: number): boolean => {
+  const s = sampleDeLaPiste(p, tranche);
+  return s !== undefined && sonDuSample(s)?.table === true;
+};
+/** Comment il se lit vraiment. */
+function laLectureDe(p: Projet, tranche: number): number {
+  const v = valeurDe(p, { tranche, rang: 0, id: 'nuage.lecture' });
+  return v === EN_TABLE && !faitDeCycles(p, tranche) ? D_UN_TRAIT : v;
+}
+function laLecture(p: Projet, tranche: number, base: Montre): Montre {
+  const combien = faitDeCycles(p, tranche) ? 3 : 2;
+  const place = laLectureDe(p, tranche);
+  return {
+    ...base,
+    choix: combien,
+    place,
+    dit: T.lectures[place] ?? '',
+    ecrire(vers, depart) {
+      if (vers === depart?.place) return remettre(p, depart.projet, [base.adresse]);
+      const w = Math.min(Math.max(Math.round(vers), 0), combien - 1);
+      return w === place ? null : regler(base.adresse, w);
+    },
+  };
+}
 export function casesDuSample(p: Projet, tranche: number, page: number): readonly (Montre | null)[] {
   if (laDecoupe(p, tranche) !== null) return casesDeLaDecoupe(p, tranche, page);
   const la = coupesDuSample(p, tranche);
@@ -79,6 +173,7 @@ export function casesDuSample(p: Projet, tranche: number, page: number): readonl
     leRubanDuSample(tranche, 'sample', molette, (q) => coupesDuSample(q, tranche), autour);
   const une = (id: IdReglage, nom: string, molette = -1, vain = false): Montre =>
     montrer(p, a(id), { nom, vain, dessin: ruban(molette) });
+  if (page >= AVANT_LES_GRAINS) return casesDesGrains(p, tranche, page - AVANT_LES_GRAINS, ruban(-1));
   if (page > 0)
     return [
       une('osc1.fin', T.fin),
@@ -87,7 +182,9 @@ export function casesDuSample(p: Projet, tranche: number, page: number): readonl
       une('osc1.ecart', T.ecart, -1, valeurDe(p, a('osc1.unisson')) <= 1),
     ];
   const reste = resteDe(m);
-  const [debut, fin] = [une('sample.debut', T.debut, 0), une('sample.fin', T.bout, 1)];
+  // En table d'ondes, ses cycles se lisent tous, et dans leur sens.
+  const cycles = laLectureDe(p, tranche) === EN_TABLE;
+  const [debut, fin] = [une('sample.debut', T.debut, 0, cycles), une('sample.fin', T.bout, 1, cycles)];
   const tourne = c.retour !== null;
   return [
     coupe(
@@ -111,10 +208,10 @@ export function casesDuSample(p: Projet, tranche: number, page: number): readonl
       debut.place,
       fin.place - reste,
     ),
-    une('sample.sens', T.sens, 2),
+    une('sample.sens', T.sens, 2, cycles),
     une('osc1.demi_tons', T.hauteur),
     { ...niveauDeLOsc(p, tranche, 1), nom: T.niveau, dessin: ruban(3) },
-    une('sample.fondu', T.fondu, -1, valeurDe(p, a('sample.boucle')) !== TOURNE),
+    une('sample.fondu', T.fondu, -1, !tourne || c.rebond),
   ];
 }
 
@@ -148,6 +245,7 @@ function casesDeLaDecoupe(p: Projet, tranche: number, page: number): readonly (M
     leRubanDuSample(tranche, 'decoupe', molette, (q) => coupesDeLaDecoupe(q, tranche), autour);
   const une = (id: IdReglage, nom: string, molette = -1, vain = false): Montre =>
     montrer(p, a(id), { nom, vain, dessin: ruban(molette) });
+  if (page >= AVANT_LES_GRAINS) return casesDesGrains(p, tranche, page - AVANT_LES_GRAINS, ruban(-1));
   if (page > 0)
     return [
       une('osc1.fin', T.fin),

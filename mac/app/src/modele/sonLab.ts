@@ -153,6 +153,8 @@ export interface SonAEcrire {
   readonly nom: string;
   readonly canaux: 1 | 2;
   readonly zones: readonly ZoneDuLab[];
+  /** Une table d'ondes : sa première zone est faite de cycles d'autant de trames. */
+  readonly cycle?: number;
 }
 
 /** Un nom sur 23 octets d'UTF-8 au plus, sans couper une lettre, et sans rien qui ne s'écrive pas. */
@@ -239,11 +241,18 @@ export function ecrireFlux(
 
 /** Un fichier .son fait ici, à la fréquence haute : un son à soi devient ce que joue une piste (projet.ts, SampleDePiste), et
  * la DS le lirait aussi. Le même format que fson_ecrire (source/coeur/fichier_son.c). */
-export function ecrireSonLab({ nom, canaux, zones }: SonAEcrire): Uint8Array {
+function enCycles(cycle: number, trames: number): Uint8Array {
+  const o = new Uint8Array(8);
+  vue(o).setUint16(0, cycle, true);
+  vue(o).setUint16(2, Math.floor(trames / cycle), true);
+  return o;
+}
+export function ecrireSonLab({ nom, canaux, zones, cycle }: SonAEcrire): Uint8Array {
   if (zones.length < 1 || zones.length > ZONES_MAX) throw new RangeError(`${zones.length} zones`);
   const l = [
     unMorceau('PATC', Uint8Array.from(PATCH_NEUTRE)),
     unMorceau('SAMP', laTable(FREQUENCES_DU_LAB.haute, canaux, zones)),
+    ...(cycle === undefined ? [] : [unMorceau('TABL', enCycles(cycle, zones[0]?.tete ?? 0))]),
     ...zones.map((z, i) => unMorceau(ZONES[i] ?? '', z.octets)),
   ];
   const o = new Uint8Array(ENTETE);

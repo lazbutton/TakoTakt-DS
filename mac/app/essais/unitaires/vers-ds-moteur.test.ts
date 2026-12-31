@@ -24,6 +24,7 @@ import {
   projetNeuf,
   SANS_PLUGIN,
   sonsNommes,
+  valeurDe,
   versBase64,
   versDs,
   type Adresse,
@@ -111,6 +112,46 @@ describe('ce que la DS sait en revient à l’octet près', () => {
       const p = i % 2 === 0 ? ouvrir(sds) : avecLesMacrosDOffice(ouvrir(sds));
       const { reponse } = ecrire(p);
       expect([i, reponse.pareil, reponse.corrige]).toEqual([i, 1, 0]);
+    }
+  });
+});
+
+/** Les octets d'un nuage que cet essai nomme (source/coeur/grain.h). */
+const [G_GEL, G_FORME, G_FENETRE_DE, G_FENETRE_A] = [5, 10, 11, 12] as const;
+/** Ses poussées : le LFO et l'enveloppe sur la place, le LFO sur la taille, la vélocité. Gelé, la place n'en suit pas deux. */
+const POUSSEES = [17, 18, 19, 20] as const;
+describe('un nuage (S751)', () => {
+  it('un bouton tourné ici, tous les autres octets de son bloc y retournent', { timeout: 60_000 }, () => {
+    let graine = 751;
+    const hasard = (n: number): number => ((graine = (Math.imul(graine, 1103515245) + 12345) >>> 0) >>> 16) % (n + 1);
+    const base = readFileSync(join(IMPORT, 'samples.sds'));
+    const essai = readFileSync(join(IMPORT, 'essai.son'));
+    const grains = (sds: Uint8Array): readonly number[] => {
+      const ou = join(dossier(), 'x.sds');
+      writeFileSync(ou, sds);
+      return (JSON.parse(vidage(ou)) as { grains: number[][] }).grains[1] ?? [];
+    };
+    const ici = base.indexOf(Buffer.from(grains(base)));
+    expect(ici).toBeGreaterThan(0);
+    for (let i = 0; i < 16; i++) {
+      const sds = Buffer.from(base);
+      for (let k = 1; k < 32; k++) sds[ici + k] = hasard(255);
+      const avant = grains(sds);
+      const p = ouvrir(sds, { essai });
+      expect(valeurDe(p, { tranche: 1, rang: 0, id: 'nuage.lecture' })).toBe(1);
+      const q = appliquer(p, {
+        op: 'regler',
+        adresse: { tranche: 1, rang: 0, id: 'nuage.forme' },
+        valeur: ((avant[G_FORME] ?? 0) + 1) % 4,
+      }).projet;
+      const e = ecrire(q);
+      const attendu = avant.map((x, k) => (k === G_FORME ? (x + 1) % 4 : x));
+      // La fenêtre se dit dans l'ordre.
+      const [a, b] = [attendu[G_FENETRE_DE] ?? 0, attendu[G_FENETRE_A] ?? 0];
+      attendu.splice(G_FENETRE_DE, 2, Math.min(a, b), Math.max(a, b));
+      // Une poussée à fond vers le bas : 1 comme 0.
+      for (const k of POUSSEES) if (attendu[k] === 0 && (attendu[G_GEL] === 0 || k === 18 || k === 20)) attendu[k] = 1;
+      expect(grains(e.sds), String(i)).toEqual(attendu);
     }
   });
 });

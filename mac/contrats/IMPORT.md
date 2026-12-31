@@ -94,6 +94,8 @@ Sur la DS, un sample prend la place des deux oscillateurs, et quelques réglages
 
 Il n'a pas l'écart de −2,09 centièmes des oscillateurs : la DS relit un sample à sa hauteur exacte. (Le sous-oscillateur, lui, l'a sur la DS et pas ici.)
 
+Son bloc `grains` devient les réglages `nuage.*` (S751, `importer_nuage` dans `importer_son.cpp`) : la taille est 5·100^(v/127) ms, la densité 100^(v/127) par seconde, la vitesse (v − 100)·2 %, les places et les écarts v/127 ; la fenêtre va dans `sample.debut` et `sample.fin`. Ses poussées deviennent des fils : le LFO et l'enveloppe du filtre vers `nuage.place`, le LFO vers `nuage.taille`, la vélocité vers `nuage.place` ; gelé, la place ne suit plus que la vélocité. `versDs` fait le chemin inverse (`nuage_du_son`, `vers_ds.cpp`) : les octets reviennent tels quels.
+
 ## Un son du Lab seul
 
 Le même import, donné un `.son` au lieu d'un `.sds` (il commence par « TSON ») : l'app de l'iPhone porte le Lab, et prend ses sons un à un.
@@ -105,7 +107,7 @@ Le même import, donné un `.son` au lieu d'un `.sds` (il commence par « TSON �
 
 - **`atelier`** a la forme d'une piste du champ du même nom : celle d'`avec_sample` si le fichier porte un sample. Ses `P_DEMITONS`, `P_DESACCORD` et `P_MIX` sont alors remis au neutre, comme le fait TakoTakt DS : le Lab ne les écoute pas.
 - **Les échantillons n'y sont pas** : l'app a le fichier, et le donne tel quel au moteur (`son_lab`).
-- **`grains`, `table`** : ce que ses voix ne savent pas lire ainsi ; le sample s'y joue d'un trait.
+- **`grains`, `table`** : son fichier a un nuage (« GRAI », lu par grains), il est fait de cycles (« TABL »). `atelier` porte alors les réglages `nuage.*` qui le lisent comme la DS.
 
 ## En cas d'erreur
 

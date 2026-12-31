@@ -11,7 +11,7 @@ export const REPRISE = {
     manqueBulle: (fichiers: string) =>
       `Not on this card: ${fichiers}. The track plays the sound under it, as the DS does`,
     console: 'DS',
-    consoleBulle: 'It plays in grains or as a wavetable: the DS console plays this track',
+    consoleBulle: 'Its grains come from two samples: the DS console plays this track',
   },
   /** Le menu du morceau : la console joue à la place de l'Atelier. */
   original: {

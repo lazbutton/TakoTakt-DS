@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <utility>
 
 namespace atelier::voix::osc {
 
@@ -69,7 +70,7 @@ constexpr double BOUCLE_MIN = 16;
 
 }  // namespace
 
-std::shared_ptr<const SonDePiste> SonDePiste::faire(std::span<const Brute> brutes, int canaux, double frequence, bool depuis_la_boucle, int envers) {
+std::shared_ptr<SonDePiste> SonDePiste::faire(std::span<const Brute> brutes, int canaux, double frequence, bool depuis_la_boucle, int envers, std::shared_ptr<const void> tenu) {
     if (brutes.empty() || (canaux != 1 && canaux != 2) || !(frequence > 0)) return nullptr;
     auto s = std::make_shared<SonDePiste>();
     s->frequence = frequence;
@@ -82,6 +83,15 @@ std::shared_ptr<const SonDePiste> SonDePiste::faire(std::span<const Brute> brute
         if (s->envers != 0) s->a_l_envers.push_back(zone_faite(b, canaux, true));
     }
     if (s->zones.empty()) s->zones = s->a_l_envers;
+    std::shared_ptr<std::vector<std::vector<std::int16_t>>> copies;
+    if (!tenu) tenu = copies = std::make_shared<std::vector<std::vector<std::int16_t>>>();
+    for (const Brute& b : brutes) {
+        if (copies) copies->emplace_back(b.trames.begin(), b.trames.end());
+        const auto n = static_cast<int>(std::min<std::size_t>(static_cast<std::size_t>(b.tete) + b.boucle, b.trames.size() / static_cast<std::size_t>(canaux)));
+        const int boucle = std::min(static_cast<int>(b.boucle), n);
+        s->trames.push_back({copies ? copies->back().data() : b.trames.data(), n - boucle, boucle, b.racine, b.derniere});
+    }
+    s->tenu = std::move(tenu);
     return s;
 }
 

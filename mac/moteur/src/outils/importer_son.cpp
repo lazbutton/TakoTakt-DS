@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <map>
 #include <numbers>
 #include <string>
@@ -19,6 +20,10 @@
 #include "registre_gen.h"
 #include "voix/filtres/depuis_ds.h"
 #include "voix/modulation/ds.h"
+
+extern "C" {
+#include "grain.h"
+}
 
 namespace atelier::outils {
 
@@ -119,7 +124,53 @@ Ajuste ajuster(double blocs_ds, Entre entre, double k_impose = -1) {
 
 double accord_de_la_console() { return 1200 * std::log2(FREQ_JOUEE / FREQ_CALCUL); }
 
-SonAtelier importer_son(const std::uint8_t* brut, int volume_general, Source source) {
+namespace {
+
+// Comment se lit un sample : les octets de son bloc (source/coeur/grain.h) dans l'unité des réglages « nuage. ».
+void importer_nuage(const std::uint8_t* brut, SonAtelier& s, Liste& son) {
+    std::uint8_t b[GRAIN_OCTETS];
+    std::memcpy(b, brut, sizeof b);
+    grain_borner(b);
+    if (b[G_LECTURE] == LECTURE_TRAIT) return;
+    const bool grains = b[G_LECTURE] == LECTURE_GRAINS;
+    auto part = [&](int octet) { return 100.0 * b[octet] / 127; };
+    auto fil = [&](std::uint8_t source, std::uint16_t cible, int octet, double plein, bool autour, double decalage = 0) {
+        if (b[octet] != 64) s.fils.push_back({source, cible, std::clamp(plein * (b[octet] - 64) / 63, -100.0, 100.0), autour, decalage, 0});
+    };
+    son.poser(id::nuage_lecture, b[G_LECTURE]);
+    son.poser(id::nuage_place, part(G_PLACE));
+    son.poser(id::nuage_gel, b[G_GEL]);
+    // Gelée, la place ne suit plus que la vélocité, qui ne change pas d'un bout à l'autre d'une note.
+    if (b[G_GEL] == 0) {
+        fil(reg::source::lfo1, id::nuage_place, G_LFO_PLACE, 50, true);
+        fil(reg::source::env_filtre, id::nuage_place, G_ENV_PLACE, 100, false);
+    }
+    // De la moitié en moins à la moitié en plus, rien à 64 sur 127.
+    fil(reg::source::velocite, id::nuage_place, G_VEL_PLACE, 100.0 * 127 / 126, false, -100.0 * 64 / 127);
+    if (!grains) return;
+    son.poser(id::nuage_taille, 5 * std::pow(100.0, b[G_TAILLE] / 127.0));
+    son.poser(id::nuage_densite, std::pow(100.0, b[G_DENSITE] / 127.0));
+    son.poser(id::nuage_vitesse, 2.0 * (b[G_VITESSE] - 100));
+    son.poser(id::nuage_ecart_place, part(G_D_PLACE));
+    son.poser(id::nuage_ecart_hauteur, part(G_D_HAUTEUR));
+    son.poser(id::nuage_ecart_pan, part(G_D_PAN));
+    son.poser(id::nuage_ecart_niveau, part(G_D_NIVEAU));
+    son.poser(id::nuage_forme, b[G_FORME]);
+    son.poser(id::nuage_intervalle, b[G_INTERVALLE]);
+    son.poser(id::nuage_part, b[G_INT_PART]);
+    son.poser(id::nuage_envers, b[G_ENVERS]);
+    son.poser(id::nuage_tempo, b[G_TEMPO]);
+    son.poser(id::nuage_couches, b[G_EPAIS]);
+    son.poser(id::nuage_suivi_tempo, b[G_SUIVRE]);
+    son.poser(id::sample_debut, part(std::min(b[G_FENETRE_DE], b[G_FENETRE_A]) == b[G_FENETRE_DE] ? G_FENETRE_DE : G_FENETRE_A));
+    son.poser(id::sample_fin, part(std::max(b[G_FENETRE_DE], b[G_FENETRE_A]) == b[G_FENETRE_A] ? G_FENETRE_A : G_FENETRE_DE));
+    // ± deux octaves, sur les 6,6 de la course.
+    fil(reg::source::lfo1, id::nuage_taille, G_LFO_TAILLE, 100 * 2 / std::log2(100.0), true);
+}
+
+}  // namespace
+
+SonAtelier importer_son(const std::uint8_t* brut, int volume_general, Source source, const std::uint8_t* nuage) {
     const Patch p(brut);
     SonAtelier s;
     Liste son, tranche;
@@ -338,6 +389,8 @@ SonAtelier importer_son(const std::uint8_t* brut, int volume_general, Source sou
         else if (timbre == TIMBRE_PANO) fil(l.source, id::ampli_pano, l.timbre / 1.27, true);
     }
 
+    if (sample && nuage != nullptr) importer_nuage(nuage, s, son);
+
     // ---- L'ampli. La vélocité de la DS : 32 767 − (127 − v) × P_VELOCITE × 2, sur 32 768.
     son.poser(id::ampli_volume, 100);
     son.poser(id::ampli_pano, 0);
@@ -478,6 +531,7 @@ const char* nom_source(std::uint8_t source) {
         case reg::source::env_mod: return "env_mod";
         case reg::source::lfo1: return "lfo1";
         case reg::source::lfo2: return "lfo2";
+        case reg::source::velocite: return "velocite";
         default: return "";
     }
 }
@@ -506,15 +560,15 @@ std::string champ_avec_sample(const projet_t& p) {
             continue;
         }
         const patch_t& patch = p.pistes[de].patch;
-        SonAtelier son = importer_son(patch.p, p.volume, Source::sample);
+        SonAtelier son = importer_son(patch.p, p.volume, Source::sample, p.grains[de]);
         envoyer_les_voix_entieres(son, patch.p);
         s += son_json(son);
     }
     return s + "]";
 }
 
-std::string champ_d_un_son(const patch_t& patch, Source source) {
-    SonAtelier son = importer_son(patch.p, 100, source);
+std::string champ_d_un_son(const patch_t& patch, Source source, const std::uint8_t* nuage) {
+    SonAtelier son = importer_son(patch.p, 100, source, nuage);
     envoyer_les_voix_entieres(son, patch.p);
     return son_json(son);
 }

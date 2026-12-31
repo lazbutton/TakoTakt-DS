@@ -329,6 +329,13 @@ describe('l’allure d’une boucle (S712)', () => {
   });
 });
 
+/** Huit cycles, d'un sinus à une onde de huit harmoniques. */
+const TABLE = son(44_100, (8 * 2048) / 44_100, (t) => {
+  const i = Math.round(t * 44_100);
+  let v = 0;
+  for (let h = 1; h <= 1 + Math.floor(i / 2048); h++) v += Math.sin((2 * Math.PI * h * i) / 2048) / h;
+  return 0.4 * v;
+});
 describe('un instrument', () => {
   it('le fichier à la place de l’oscillateur, à sa note, et ce qu’il en reste se relit', () => {
     const { son: f, coupe } = sonDuFichier(son(44_100, 1, dent(220)), 'Ma voix à moi');
@@ -351,6 +358,17 @@ describe('un instrument', () => {
     expect(sonDuFichier(cloche, 'Cloche', 'basse').son.note).toBe(33);
     expect(sonDuFichier(cloche, 'Cloche', 'accords').son.note).toBe(57);
     expect(sonDuFichier(cloche, 'Cloche', 'melodie').son.note).toBe(69);
+  });
+  it('des cycles de 2048 trames : une table d’ondes, telle quelle (S751) ; une prise de la même durée, non', () => {
+    const f = sonDuFichier(TABLE, 'Table', 'basse').son;
+    const lu = lireSonLab(deBase64(f.son.sample?.octets ?? ''));
+    expect([lu?.table, lu?.zones[0]?.tete, f.son.reglages['nuage.lecture'], f.note]).toEqual([true, 8 * 2048, 2, 36]);
+    // Son volume le met où est une note seule : ni muet, ni à fond.
+    expect(f.son.reglages['ampli.volume']).toBeGreaterThan(5);
+    expect(f.son.reglages['ampli.volume']).toBeLessThan(40);
+    const prise = sonDuFichier(son(44_100, (8 * 2048) / 44_100, dent(231)), 'Prise').son;
+    expect(prise.son.reglages['nuage.lecture']).toBeUndefined();
+    expect(lireSonLab(deBase64(prise.son.sample?.octets ?? ''))?.table).toBe(false);
   });
   it('trop long, il se coupe et le dit', () => {
     const { son: f, coupe } = sonDuFichier(son(8_000, 64, sinus(110)), 'Long');
@@ -385,6 +403,10 @@ describe.runIf(existsSync(MOTEUR))('devant le moteur', () => {
     expect(f.tranche).toEqual({});
     expect(f.son.fils).toHaveLength(NOMBRES.fils);
     expect(futDuLab('x', ecrireSonLab({ nom: 'x', canaux: 2, zones: [zone] }))).toMatchObject({ canaux: 2, frequence: 32_728 }); // prettier-ignore
+  });
+  it('sa table d’ondes est celle que lit la DS (S751)', () => {
+    const f = sonDuFichier(TABLE, 'Table').son;
+    expect(relire(deBase64(f.son.sample?.octets ?? ''))).toMatchObject({ sample: 1, table: 1 });
   });
   it('ce que rend un import de morceau, ou rien : pas un son du Lab', () => {
     for (const v of [

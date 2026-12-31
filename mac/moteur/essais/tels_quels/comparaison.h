@@ -76,6 +76,8 @@ struct Options {
     // Où part la note, P_MIX le dit.
     std::shared_ptr<const ds::SonDuLab> sample;
     int envers = 0;
+    // Et le nuage qui le lit (synthe_grain d'un côté, les réglages « nuage. » de l'autre) ; nul : d'un trait.
+    const std::uint8_t* nuage = nullptr;
 };
 
 // Un son de bruit se mesure sur plusieurs tirages : chaque côté tire le sien, et un seul ne dit le niveau

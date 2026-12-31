@@ -39,6 +39,7 @@
 
 extern "C" {
 #include "fichier_son.h"
+#include "grain.h"
 #include "sample.h"
 #include "sequenceur.h"
 }
@@ -131,6 +132,53 @@ void lire_les_pas(const Json& liste, pas_t* pas, int longueur, int plus_long) {
         poser(pas[i].duree, s, "duree", 1, plus_long);
         poser(pas[i].prob, s, "prob", 0, 100);
     }
+}
+
+// ---- Un nuage, une table d'ondes : l'import à l'envers (importer_nuage, importer_son.cpp). Ce que le bloc disait d'autre reste.
+void nuage_du_son(const Son& son, std::uint8_t* b) {
+    auto v = [&](std::uint16_t cle) { return valeur_dans(son.reglages, cle, reg::trouver(cle)->defaut); };
+    auto octet = [](double x, double plein) { return static_cast<std::uint8_t>(std::lround(std::clamp(x, 0.0, plein))); };
+    const int lecture = static_cast<int>(v(id::nuage_lecture));
+    if (lecture == LECTURE_TRAIT) {
+        b[G_LECTURE] = LECTURE_TRAIT;
+        return;
+    }
+    if (b[G_LECTURE] == LECTURE_TRAIT) grain_defaut(b);
+    b[G_LECTURE] = static_cast<std::uint8_t>(lecture);
+    // À l'envers (WAY), le nuage du son retourné.
+    const bool retourne = lecture == LECTURE_GRAINS && v(id::sample_sens) >= 0.5;
+    b[G_PLACE] = octet(1.27 * (retourne ? 100 - v(id::nuage_place) : v(id::nuage_place)), 127);
+    b[G_GEL] = v(id::nuage_gel) >= 0.5 ? 1 : 0;
+    // Un fil de la DS par source ; plusieurs du même genre s'ajoutent. Gelée, la place n'en suit aucun : le bloc garde les siens.
+    auto poussee = [&](std::uint8_t source, std::uint16_t cible, int ou, double plein) {
+        double q = 0;
+        for (const FilSon& f : son.fils)
+            if (f.source == source && f.cible == cible) q += valeur_dans(f.reglages, id::fil_quantite, 0);
+        b[ou] = static_cast<std::uint8_t>(std::lround(std::clamp(64 + 63 * q / plein, 1.0, 127.0)));
+    };
+    if (b[G_GEL] == 0) {
+        poussee(reg::source::lfo1, id::nuage_place, G_LFO_PLACE, 50);
+        poussee(reg::source::env_filtre, id::nuage_place, G_ENV_PLACE, 100);
+    }
+    poussee(reg::source::velocite, id::nuage_place, G_VEL_PLACE, 100.0 * 127 / 126);
+    if (lecture != LECTURE_GRAINS) return;
+    b[G_TAILLE] = octet(127 * std::log(v(id::nuage_taille) / 5) / std::log(100.0), 127);
+    b[G_DENSITE] = octet(127 * std::log(v(id::nuage_densite)) / std::log(100.0), 127);
+    b[G_VITESSE] = octet(100 + (retourne ? -0.5 : 0.5) * v(id::nuage_vitesse), 200);
+    b[G_D_PLACE] = octet(1.27 * v(id::nuage_ecart_place), 127);
+    b[G_D_HAUTEUR] = octet(1.27 * v(id::nuage_ecart_hauteur), 127);
+    b[G_D_PAN] = octet(1.27 * v(id::nuage_ecart_pan), 127);
+    b[G_D_NIVEAU] = octet(1.27 * v(id::nuage_ecart_niveau), 127);
+    b[G_FORME] = octet(v(id::nuage_forme), NB_FORMES_GRAIN - 1);
+    b[G_FENETRE_DE] = octet(1.27 * v(id::sample_debut), 127);
+    b[G_FENETRE_A] = octet(1.27 * v(id::sample_fin), 127);
+    b[G_INTERVALLE] = octet(v(id::nuage_intervalle), NB_INTERVALLES - 1);
+    b[G_INT_PART] = octet(v(id::nuage_part), 100);
+    b[G_ENVERS] = octet(retourne ? 100 - v(id::nuage_envers) : v(id::nuage_envers), 100);
+    b[G_TEMPO] = octet(v(id::nuage_tempo), NB_TEMPOS - 1);
+    b[G_EPAIS] = octet(v(id::nuage_couches), 3);
+    b[G_SUIVRE] = v(id::nuage_suivi_tempo) >= 0.5 ? 1 : 0;
+    poussee(reg::source::lfo1, id::nuage_taille, G_LFO_TAILLE, 100 * 2 / std::log2(100.0));
 }
 
 // ---- Un fût : ses réglages, et son sample s'il en a un.
@@ -421,6 +469,7 @@ private:
             else if (pi.patch.p[P_MIX] == DEPART_BOUCLE) pi.patch.p[P_MIX] = 50;
             copier(p_.samples[t], sample["nom"].s);
             poser(p_.envers[t], sample, "envers", 0, NB_ENVERS - 1);
+            nuage_du_son(c.son, p_.grains[t]);
         } else {
             // Un sample que la carte avait et qui manquait à l'import : le son est encore celui d'à côté, il y reste.
             const std::string garde = c.de >= 0 && r.le_meme && d.a("nomme") ? d["nomme"].s : "";

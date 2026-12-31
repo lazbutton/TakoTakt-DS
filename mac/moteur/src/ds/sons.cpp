@@ -2,6 +2,7 @@
 #include "ds/sons.h"
 
 #include <cctype>
+#include <cmath>
 #include <cstddef>
 #include <cstring>
 #include <utility>
@@ -70,7 +71,16 @@ std::shared_ptr<const voix::osc::SonDePiste> SonDuLab::pour_les_voix(bool boucle
     }
     // La console relit une zone à sa racine trame pour trame, ou en deux trames pour une : c'est sa fréquence, ou la moitié.
     const double frequence = s.frequence == SAMPLE_FREQ_DEMI ? FREQUENCE_DS / 2 : FREQUENCE_DS;
-    return voix::osc::SonDePiste::faire(zones, s.canaux, frequence, boucle, envers);
+    auto son = voix::osc::SonDePiste::faire(zones, s.canaux, frequence, boucle, envers, shared_from_this());
+    // Le tempo d'une boucle, pour un nuage qui le suit : ses trames par double croche, comme synthe_grain_boucle.
+    if (son && c_->tempo.milli_bpm > 0) son->trames_par_pas = FREQUENCE_DS * 60000 / c_->tempo.milli_bpm / 4;
+    if (son && s.cycle > 0) {
+        son->table = voix::osc::Banque::d_un_son(c_->zones[0], s.canaux, s.cycle, s.nb_cycles);
+        // La console le relit d'après sa racine, comme un sample. À moins d'un demi-centième, c'est l'arrondi du fichier.
+        const double ecart = 69 + 12 * std::log2(frequence / s.cycle / 440) - zones[0].racine;
+        son->table_ecart = std::fabs(ecart) < 0.006 ? 0 : ecart;
+    }
+    return son;
 }
 
 std::string SonsDuLab::cle(const std::string& nom) {

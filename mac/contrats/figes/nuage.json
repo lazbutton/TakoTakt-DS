@@ -1,0 +1,21 @@
+{
+  "reglages": {
+    "nuage.lecture": {"code": 5632, "genre": "choix", "unite": "", "choix": 3},
+    "nuage.taille": {"code": 5633, "genre": "continu", "unite": "ms", "choix": 0},
+    "nuage.densite": {"code": 5634, "genre": "continu", "unite": "/s", "choix": 0},
+    "nuage.place": {"code": 5635, "genre": "continu", "unite": "%", "choix": 0},
+    "nuage.vitesse": {"code": 5636, "genre": "continu", "unite": "%", "choix": 0},
+    "nuage.gel": {"code": 5637, "genre": "bascule", "unite": "", "choix": 0},
+    "nuage.ecart_place": {"code": 5638, "genre": "continu", "unite": "%", "choix": 0},
+    "nuage.ecart_hauteur": {"code": 5639, "genre": "continu", "unite": "%", "choix": 0},
+    "nuage.ecart_pan": {"code": 5640, "genre": "continu", "unite": "%", "choix": 0},
+    "nuage.ecart_niveau": {"code": 5641, "genre": "continu", "unite": "%", "choix": 0},
+    "nuage.forme": {"code": 5642, "genre": "choix", "unite": "", "choix": 4},
+    "nuage.intervalle": {"code": 5643, "genre": "choix", "unite": "", "choix": 6},
+    "nuage.part": {"code": 5644, "genre": "continu", "unite": "%", "choix": 0},
+    "nuage.envers": {"code": 5645, "genre": "continu", "unite": "%", "choix": 0},
+    "nuage.tempo": {"code": 5646, "genre": "choix", "unite": "", "choix": 7},
+    "nuage.couches": {"code": 5647, "genre": "choix", "unite": "", "choix": 4},
+    "nuage.suivi_tempo": {"code": 5648, "genre": "bascule", "unite": "", "choix": 0}
+  }
+}

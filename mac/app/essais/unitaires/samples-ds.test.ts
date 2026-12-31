@@ -86,17 +86,24 @@ describe('le morceau qui le nomme', () => {
   it('joue ici ce que la voix sait lire, laisse à la console ce qu’elle ne sait pas', () => {
     expect(sampleDeLaPiste(p, 0)).toMatchObject({ nom: 'essai', boucle: 1, envers: 0 });
     expect(sampleDeLaPiste(p, 3)).toMatchObject({ nom: 'essai', boucle: 0, envers: 2 });
-    // Par grains : la console. Celui qu'on n'a pas : ses oscillateurs, comme sur une DS sans le fichier.
-    expect([sampleDeLaPiste(p, 1), sampleDeLaPiste(p, 2)]).toEqual([undefined, undefined]);
-    expect([0, 1, 2, 3, 4].map((t) => cote(p, t))).toEqual([1, 0, 1, 1, 1]);
+    // Par grains : ici aussi (S751), comme son bloc le dit. Celui qu'on n'a pas : ses oscillateurs, comme sur une DS sans le
+    // fichier.
+    expect(sampleDeLaPiste(p, 1)).toMatchObject({ nom: 'essai' });
+    const deux = (id: 'nuage.lecture' | 'nuage.vitesse'): number => valeurDe(p, { tranche: 1, rang: 0, id });
+    expect([deux('nuage.lecture'), deux('nuage.vitesse')]).toEqual([1, 50]);
+    expect(sampleDeLaPiste(p, 2)).toBeUndefined();
+    expect([0, 1, 2, 3, 4].map((t) => cote(p, t))).toEqual([1, 1, 1, 1, 1]);
     expect([0, 1, 2, 3].map((t) => samplesDeLaDs(p, t))).toEqual([
       [{ nom: 'essai', sort: 'ici' }],
-      [{ nom: 'essai', sort: 'console' }],
+      [{ nom: 'essai', sort: 'ici' }],
       [{ nom: 'absent', sort: 'manque' }],
       [{ nom: 'essai', sort: 'ici' }],
     ]);
     expect(samplesDeLaDs(p, BATTERIE)).toEqual([{ nom: 'essai', sort: 'ici' }]);
     expect(samplesDeLaDs(projetNeuf(''), 0)).toEqual([]);
+    // Un nuage qui puise dans deux samples : la console, qui sait.
+    const q = importerProjet({ ...VIDAGE, samples2: ['', 'essai', '', ''] }, SDS, { essai: ESSAI });
+    expect([sampleDeLaPiste(q, 1), cote(q, 1), samplesDeLaDs(q, 1)[0]?.sort]).toEqual([undefined, 0, 'console']);
   });
   it('se nomme d’après lui, et ne se pousse pas : ses oscillateurs ne s’entendent pas', () => {
     expect([0, 1, 3].map((t) => nomDuSon(p, t))).toEqual(['Essai', 'Essai', 'Essai']);
@@ -106,7 +113,7 @@ describe('le morceau qui le nomme', () => {
     const l = arrivees(p, [], false);
     expect(l.map((a) => [a.manquent, a.aLaConsole])).toEqual([
       [[], false],
-      [[], true],
+      [[], false],
       [['absent.son'], false],
       [[], false],
       [[], false],
@@ -127,6 +134,7 @@ describe('le morceau qui le nomme', () => {
     const tete = Buffer.from(ESSAI.slice(0, 48)).toString('base64');
     expect(texte.split(tete)).toHaveLength(2);
     expect(lireProjet(texte)).toEqual(p);
+    if (process.env['REFAIRE'] !== undefined) writeFileSync(join(VECTEURS, 'projets', 'v6_samples.atelier'), texte);
     expect(texte).toBe(readFileSync(join(VECTEURS, 'projets', 'v6_samples.atelier'), 'utf8'));
   });
   it('sans aucun de ses fichiers, reste d’une version que l’app d’avant ouvre', () => {
@@ -143,7 +151,8 @@ describe('ce qu’en reçoit le moteur', () => {
   const p = repris();
   const avant = lesSons(compiler(p));
   it('les sons avant le morceau de la console, puis ce que lit chaque piste', () => {
-    expect(avant).toEqual([`son essai ${ESSAI.length}`, 'morceau', 'piste 0 « essai » 1 0', 'piste 3 « essai » 0 2']);
+    const pistes = ['piste 0 « essai » 1 0', 'piste 1 « essai » 0 0', 'piste 3 « essai » 0 2'];
+    expect(avant).toEqual([`son essai ${ESSAI.length}`, 'morceau', ...pistes]);
     new FauxMoteur('fil gardé').recevoir(compiler(p));
   });
   it('un autre son sur la piste : le sample s’en va ; annuler : il revient', () => {

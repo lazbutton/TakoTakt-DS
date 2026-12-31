@@ -26,6 +26,7 @@
 #include "noyau/outils.h"
 #include "noyau/ports.h"
 #include "voix/oscillateurs/bruit.h"
+#include "voix/oscillateurs/nuage.h"
 #include "voix/oscillateurs/sample.h"
 #include "voix/oscillateurs/unite.h"
 
@@ -141,6 +142,11 @@ public:
         p_fondu_ = ports::piste(reg::id::sample_fondu);
         p_sens_ = ports::piste(reg::id::sample_sens);
         p_suivi_ = ports::piste(reg::id::sample_suivi);
+        p_lecture_ = ports::piste(reg::id::nuage_lecture);
+        p_nuage_ = {ports::piste(reg::id::nuage_taille), ports::piste(reg::id::nuage_densite), ports::piste(reg::id::nuage_place), ports::piste(reg::id::nuage_vitesse), ports::piste(reg::id::nuage_gel),
+                    ports::piste(reg::id::nuage_ecart_place), ports::piste(reg::id::nuage_ecart_hauteur), ports::piste(reg::id::nuage_ecart_pan), ports::piste(reg::id::nuage_ecart_niveau),
+                    ports::piste(reg::id::nuage_forme), ports::piste(reg::id::nuage_intervalle), ports::piste(reg::id::nuage_part), ports::piste(reg::id::nuage_envers), ports::piste(reg::id::nuage_tempo),
+                    ports::piste(reg::id::nuage_couches), ports::piste(reg::id::nuage_suivi_tempo)};
     }
 
     void preparer(const Contexte& ctx) override {
@@ -166,13 +172,15 @@ public:
             l.preparer();
             l.lacher();
         }
+        nuage_.preparer(ctx.frequence_haute);
+        lecture_ = D_UN_TRAIT;
     }
 
     void attaquer(const DebutNote& note) noexcept [[clang::nonblocking]] override {
         // Une note liée ou reprise continue son onde. Une note neuve repart : au prochain lot, quand
         // ses réglages (la phase, libre ou recalée) seront là.
         // Un sample, lui, se relit du début à chaque note qui n'est pas liée.
-        if (!note.liee) rebours_ = note.rebours, sample_repart_ = true;
+        if (!note.liee) rebours_ = note.rebours, sample_repart_ = true, graine_du_nuage_ = note.graine;
         if (note.liee || note.reprise) return;
         graine_ = note.graine;
         neuve_ = true;
@@ -186,8 +194,8 @@ public:
         Brouillon& b = *b_;
         // Des voix entières : autant que l'unisson de l'oscillateur 1. Une seule : rien ne change.
         const int n1 = std::clamp(static_cast<int>(std::lround(lot.r[ports_[0].unisson][0])), 1, UNITES);
-        // Un sample stéréo garde ses deux côtés : ses voix s'ajoutent avant les filtres.
-        const bool entieres = lot.r[p_unisson_][0] >= 0.5 && n1 > 1 && (son_ == nullptr || son_->canaux == 1);
+        // Un sample stéréo garde ses deux côtés, un nuage les siens : leurs voix s'ajoutent avant les filtres.
+        const bool entieres = lot.r[p_unisson_][0] >= 0.5 && n1 > 1 && (son_ == nullptr || lecture_ == EN_TABLE || (son_->canaux == 1 && lecture_ != PAR_GRAINS));
         if (entieres != entieres_ || (entieres && n1 != voix_)) {
             // L'unisson change de façon en pleine note : ce que le lot d'avant avait posé d'avance ne vaut plus.
             vider_les_reports();
@@ -215,7 +223,8 @@ public:
             case FM: fm(lot); break;
             case ANNEAU: anneau(lot); break;
             default:
-                if (son_ != nullptr) jouer_sample(lot);
+                if (son_ != nullptr && lecture_ == PAR_GRAINS) jouer_nuage(lot);
+                else if (son_ != nullptr && lecture_ == D_UN_TRAIT) jouer_sample(lot);
                 else jouer_oscillateur(0, lot, Sorties{});
                 jouer_oscillateur(1, lot, Sorties{});
                 break;
@@ -259,6 +268,7 @@ private:
     struct Plan {
         bool actif = false, sonne = false;
         int onde = SCIE, torsion = NON, n = 1, table = 0;
+        const Banque* banque = nullptr;
         double pas[LOT_MAX], niveau[LOT_MAX], par[LOT_MAX], continu[LOT_MAX], position[LOT_MAX], ecart[LOT_MAX], stereo[LOT_MAX];
     };
     // Où va le son d'un oscillateur, et ce qu'on lui demande en plus.
@@ -309,11 +319,14 @@ private:
         const double fh = lot.ctx->frequence_haute;
         plan.actif = lot.r[p.actif][0] >= 0.5;
         // Un sample à sa place : il a sa hauteur, son unisson et son niveau, ni onde ni torsion.
-        const bool sample = o == 0 && son_ != nullptr;
-        plan.onde = sample ? static_cast<int>(SCIE) : std::clamp(static_cast<int>(lot.r[p.onde][0]), 0, NB_ONDES - 1);
-        plan.table = std::clamp(static_cast<int>(lot.r[p.table][0]), 0, banque_->tables() - 1);
+        // En table d'ondes, il redevient une onde : ses cycles, à la place que dit le nuage.
+        const bool sample = o == 0 && son_ != nullptr && lecture_ != EN_TABLE;
+        const bool sienne = o == 0 && son_ != nullptr && lecture_ == EN_TABLE;
+        plan.banque = sienne ? son_->table.get() : banque_;
+        plan.onde = sample ? static_cast<int>(SCIE) : sienne ? static_cast<int>(TABLE) : std::clamp(static_cast<int>(lot.r[p.onde][0]), 0, NB_ONDES - 1);
+        plan.table = sienne ? 0 : std::clamp(static_cast<int>(lot.r[p.table][0]), 0, banque_->tables() - 1);
         // Un bruit n'a pas d'unisson ; en voix entières, chacune a le sien.
-        plan.n = plan.onde == BRUIT ? voix_ : std::clamp(static_cast<int>(std::lround(lot.r[p.unisson][0])), 1, UNITES);
+        plan.n = plan.onde == BRUIT ? voix_ : std::clamp(static_cast<int>(std::lround(lot.r[p.unisson][0])), 1, sample && lecture_ == PAR_GRAINS ? LectureNuage::UNITES : UNITES);
         const int torsion = plan.onde == BRUIT || sample ? static_cast<int>(NON) : std::clamp(static_cast<int>(lot.r[p.torsion][0]), 0, NB_TORSIONS - 1);
         // Des unités de plus ou de moins : celles qui arrivent n'ont pas d'échantillon d'avant.
         for (int u = e.n; u < plan.n; u++) e.unites[u].neuve = true;
@@ -325,14 +338,15 @@ private:
         const double* fin = lot.r[p.fin];
         const double* niveau = lot.r[p.niveau];
         const double* quantite = lot.r[p.quantite];
-        const double* position = lot.r[p.position];
+        const double* position = lot.r[sienne ? p_nuage_.place : p.position];
         const double* ecart = lot.r[p.ecart];
         const double* stereo = lot.r[p.stereo];
-        const int cadres = banque_->cadres();
+        const int cadres = plan.banque->cadres();
+        const double ecart_de_table = sienne ? son_->table_ecart + (lot.r[p_suivi_][0] < 0.5 ? 60 - lot.note : 0) : 0;
         bool neutre = true, sonne = e.niveau > 0, autre_torsion = false;
         for (int i = 0; i < lot.n; i++) {
             // La hauteur en demi-tons (69 = 440 Hz), puis l'avance de phase par échantillon haut.
-            const double note = hauteur[i] + demi_tons[i] + 0.01 * fin[i];
+            const double note = hauteur[i] + demi_tons[i] + 0.01 * fin[i] + ecart_de_table;
             if (note != e.note) {
                 e.note = note;
                 e.pas_note = std::min(440.0 * std::exp2((note - 69) * (1.0 / 12)) / fh, PAS_MAX);
@@ -372,7 +386,7 @@ private:
                 if (plan.onde == TABLE) {
                     const int c = std::clamp(static_cast<int>(plan.position[i]), 0, cadres - 2);
                     const double part = plan.position[i] - c;
-                    demi_aire = banque_->demi_aire(plan.table, c) * (1 - part) + banque_->demi_aire(plan.table, c + 1) * part;
+                    demi_aire = plan.banque->demi_aire(plan.table, c) * (1 - part) + plan.banque->demi_aire(plan.table, c + 1) * part;
                 }
                 continu_de(plan.onde, demi_aire, a, b);
                 plan.continu[i] = a + b * plan.par[i];
@@ -424,7 +438,7 @@ private:
         jeu.par_avant = e.par;
         jeu.continu_avant = e.continu;
         jeu.position_avant = e.position;
-        jeu.banque = banque_;
+        jeu.banque = plan.banque;
         jeu.table = plan.table;
         jeu.wg = b_->wg;
         jeu.wd = b_->wd;
@@ -507,9 +521,18 @@ private:
         etats_[0].neuf = etats_[0].neuf || !sonnait;
         const int note = lot.note + static_cast<int>(std::lround(lot.r[ports_[0].demi_tons][0]));
         const Coupe coupe{lot.r[p_debut_][0], lot.r[p_fin_][0], lot.r[p_retour_][0], lot.r[p_fondu_][0], static_cast<int>(lot.r[p_boucle_][0]), lot.r[p_sens_][0] >= 0.5};
-        if (son_ == nullptr) {
+        // Comment il se lit, pour toute la note.
+        const int voulue = son_ != nullptr ? static_cast<int>(lot.r[p_lecture_][0]) : static_cast<int>(D_UN_TRAIT);
+        lecture_ = voulue == PAR_GRAINS || (voulue == EN_TABLE && son_->table) ? voulue : static_cast<int>(D_UN_TRAIT);
+        if (lecture_ != PAR_GRAINS) nuage_.lacher();
+        // D'une autre table, qui avait plus de cycles : la place d'avant n'y serait pas.
+        if (lecture_ == EN_TABLE) etats_[0].position = std::min(etats_[0].position, static_cast<double>(son_->table->cadres() - 1));
+        if (son_ == nullptr || lecture_ != D_UN_TRAIT) {
             for (LectureSample& l : lectures_) l.lacher();
-        } else {
+        }
+        if (lecture_ == PAR_GRAINS) {
+            nuage_.commencer(*son_, note, graine_du_nuage_, sonnait);
+        } else if (son_ != nullptr && lecture_ == D_UN_TRAIT) {
             lectures_[0].commencer(*son_, note, rebours_ && son_->envers == 2, sonnait, coupe);
             for (int u = 1; u < UNITES; u++) lectures_[u].commencer_comme(lectures_[0], sonnait);
         }
@@ -571,6 +594,49 @@ private:
         }
         lues_ = plan.n;
         ranger(0, lot);
+    }
+
+    // Le même son en nuage (nuage.h), à la même hauteur, au même niveau : l'unisson s'y mêle, la voix entière en sort.
+    void jouer_nuage(const Lot& lot) noexcept [[clang::nonblocking]] {
+        const Etat& e = etats_[0];
+        const Plan& plan = plans_[0];
+        const int facteur = lot.ctx->facteur;
+        double par_cycle = son_->frequence / (440.0 * std::exp2((nuage_.racine() - 69) * (1.0 / 12)));
+        if (lot.r[p_suivi_][0] < 0.5) par_cycle *= std::exp2((nuage_.racine() - lot.note) * (1.0 / 12));
+        double niveau = e.niveau;
+        double sg[FACTEUR_MAX], sd[FACTEUR_MAX];
+        for (int i = 0, j = 0; i < lot.n; i++) {
+            nuage_.lire(facteur, sg, sd, [&]() noexcept [[clang::nonblocking]] { return instant_du_nuage(lot, i, par_cycle); });
+            const double d = (plan.niveau[i] - niveau) * lot.ctx->inv_facteur;
+            for (int k = 0; k < facteur; k++, j++) {
+                niveau += d;
+                b_->wg[RETARD + j] += sg[k] * niveau;
+                b_->wd[RETARD + j] += sd[k] * niveau;
+            }
+            niveau = plan.niveau[i];
+        }
+        ranger(0, lot);
+    }
+    LectureNuage::Instant instant_du_nuage(const Lot& lot, int i, double par_cycle) const noexcept [[clang::nonblocking]] {
+        const Plan& plan = plans_[0];
+        auto r = [&](int port) { return lot.r[port][i]; };
+        LectureNuage::Instant t;
+        t.nuage = {.taille = r(p_nuage_.taille), .densite = r(p_nuage_.densite), .place = r(p_nuage_.place), .vitesse = r(p_nuage_.vitesse),
+                   .ecart_place = r(p_nuage_.ecart_place), .ecart_hauteur = r(p_nuage_.ecart_hauteur), .ecart_pan = r(p_nuage_.ecart_pan), .ecart_niveau = r(p_nuage_.ecart_niveau),
+                   .part = r(p_nuage_.part), .envers = r(p_nuage_.envers), .forme = static_cast<int>(r(p_nuage_.forme)), .intervalle = static_cast<int>(r(p_nuage_.intervalle)),
+                   .tempo = static_cast<int>(r(p_nuage_.tempo)), .couches = static_cast<int>(r(p_nuage_.couches)), .gel = r(p_nuage_.gel) >= 0.5, .suivi_tempo = r(p_nuage_.suivi_tempo) >= 0.5,
+                   .debut = r(p_debut_), .fin = r(p_fin_), .boucle = static_cast<int>(r(p_boucle_)) == Coupe::TELLE, .a_l_envers = r(p_sens_) >= 0.5};
+        t.unites = plan.n;
+        for (int u = 0; u < plan.n; u++) {
+            const int cote = COTES[plan.n][u];
+            t.vitesses[u] = plan.pas[i] * rapport(place_de(plan.n, u) * plan.ecart[i]) * par_cycle;
+            t.gauche[u] = cote > 0 ? 1 - plan.stereo[i] : 1;
+            t.droite[u] = cote < 0 ? 1 - plan.stereo[i] : 1;
+        }
+        t.tempo = lot.ctx->tempo;
+        if (lot.ctx->lecture) t.pas = 4 * (lot.ctx->noires + i / lot.ctx->frequence * lot.ctx->tempo / 60);
+        t.muet = !plan.sonne;
+        return t;
     }
 
     // Joue les unités d'un oscillateur dans la somme de la voix.
@@ -857,6 +923,10 @@ private:
     Ports ports_[OSCILLATEURS];
     int p_mode_, p_fm_, p_sub_, p_sub_octave_, p_sub_onde_, p_bruit_, p_bruit_sorte_, p_bruit_frequence_, p_unisson_;
     int p_debut_ = 0, p_fin_ = 0, p_boucle_ = 0, p_retour_ = 0, p_fondu_ = 0, p_sens_ = 0, p_suivi_ = 0;     // ce qu'on garde d'un sample
+    int p_lecture_ = 0;
+    struct PortsNuage {
+        int taille, densite, place, vitesse, gel, ecart_place, ecart_hauteur, ecart_pan, ecart_niveau, forme, intervalle, part, envers, tempo, couches, suivi_tempo;
+    } p_nuage_{};
     const Banque* banque_ = nullptr;
     std::unique_ptr<Brouillon> b_;
     Etat etats_[OSCILLATEURS];
@@ -882,6 +952,11 @@ private:
     int lues_ = 0;
     double vitesses_[UNITES] = {}, gains_s_g_[UNITES] = {}, gains_s_d_[UNITES] = {};
     bool rebours_ = false, sample_repart_ = false;
+    // Comment la note en cours lit ce son : les rangs de « nuage.lecture ».
+    enum Lecture : int { D_UN_TRAIT, PAR_GRAINS, EN_TABLE };
+    int lecture_ = D_UN_TRAIT;
+    LectureNuage nuage_;
+    std::uint64_t graine_du_nuage_ = 0;
 };
 
 const fabrique::Inscription inscription(fabrique::VRAI, +[]() -> std::unique_ptr<Oscillateur> { return std::make_unique<Oscillateurs>(); });

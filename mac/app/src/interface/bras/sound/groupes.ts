@@ -34,7 +34,7 @@ const D_UN_INSTRUMENT: readonly Groupe[] = [
 ];
 const D_UN_KIT: readonly Groupe[] = [groupe('kit'), groupe('tout'), groupe('fut'), groupe('fx')];
 
-/** Un fichier prend la place du premier oscillateur : le groupe prend son nom, et ses deux pages à lui. Un fût qui en joue un
+/** Un fichier prend la place du premier oscillateur : le groupe prend son nom, et ses quatre pages à lui. Un fût qui en joue un
  * a une page de plus, ses coupes. */
 const D_UN_SAMPLE: readonly Groupe[] = D_UN_INSTRUMENT.map((g) =>
   g.id === 'osc' ? { ...g, nom: SAMPLE.groupe, pages: g.pages - 1 + PAGES_DU_SAMPLE } : g,
@@ -133,6 +133,7 @@ export function sousLeDessin(cases: readonly Case[], dessin: Dessin, molette: nu
 /** Les réglages d'un son que le téléphone debout ne montre pas, et pourquoi. Ils restent dans le son, intacts. Un essai
  * refuse un réglage du registre qui ne serait ni montré, ni ici. */
 export const LAISSES: readonly (readonly [motif: RegExp, pourquoi: string])[] = [
+  [/^nuage\.suivi_tempo$/, 'une boucle du Lab qui sait son tempo : l’import la dit, rien ici ne la fait'],
   [/^osc\d\.phase$/, 'le départ de l’onde : se règle à l’œil sur un grand écran'],
   [/^osc\d\.stereo$/, 'WIDTH, dans MAIN, mène déjà la largeur du son'],
   [

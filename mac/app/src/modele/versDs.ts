@@ -424,7 +424,11 @@ function brasDs(p: Projet, b: BrasVersDs, place: number, noms: ReadonlyMap<numbe
   if (deLaDs(p, b.tranche) && vaut(piste.reglages, 'piste.cote') === 0) return { ...commun, ...motif, console: 1 };
   // Son son sans ce que le moteur ne saurait pas lire seul, ses plugins et son sample, ni les effets qui dorment.
   const { sample, ...son } = piste.son;
-  if (sample !== undefined && SAMPLE_COUPE.some((r) => valeurParmi(son.reglages, r) !== r.defaut)) pertes.add('coupe');
+  // Un nuage de la DS a sa fenêtre et son sens : START, END et WAY n'y perdent rien.
+  const nuage = vaut(son.reglages, 'nuage.lecture') === 1;
+  const garde = (id: string): boolean => nuage && ['sample.debut', 'sample.fin', 'sample.sens'].includes(id);
+  if (sample !== undefined && SAMPLE_COUPE.some((r) => !garde(r.id) && valeurParmi(son.reglages, r) !== r.defaut))
+    pertes.add('coupe');
   const nu: Piste = {
     ...piste,
     son,

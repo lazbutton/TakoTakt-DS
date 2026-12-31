@@ -58,7 +58,8 @@ double accord_de_la_console();
 // formes, son mélange et son indice n'ont plus d'objet ; l'enveloppe de modulation mène sa hauteur en Mix et en Anneau, et rien
 // ailleurs. P_MIX à fond (DEPART_BOUCLE) dit où part la note : c'est au message piste_son, pas à un réglage.
 enum class Source : std::uint8_t { oscillateurs, sample };
-SonAtelier importer_son(const std::uint8_t* patch, int volume_general = 100, Source source = Source::oscillateurs);
+// « nuage » : comment se lit ce sample, les GRAIN_OCTETS octets de source/coeur/grain.h (nul : d'un trait).
+SonAtelier importer_son(const std::uint8_t* patch, int volume_general = 100, Source source = Source::oscillateurs, const std::uint8_t* nuage = nullptr);
 
 // L'envoi vers l'écho d'une piste de la DS dont l'unisson est étalé. La console y envoie chaque voix entière, avant
 // son étalement comme avant son pano ; une tranche envoie leur mélange, où une voix de côté pèse moins dans la
@@ -102,6 +103,6 @@ std::string champ_atelier(const projet_t& p);
 // null pour les autres. Une liste JSON.
 std::string champ_avec_sample(const projet_t& p);
 // Un seul son, comme une piste de « atelier » : son instrument, ses fils, sa tranche. Un objet JSON.
-std::string champ_d_un_son(const patch_t& patch, Source source);
+std::string champ_d_un_son(const patch_t& patch, Source source, const std::uint8_t* nuage = nullptr);
 
 }  // namespace atelier::outils

@@ -12,6 +12,7 @@
 
 extern "C" {
 #include "fichier_son.h"
+#include "grain.h"
 #include "projet.h"
 #include "synthe.h"
 }
@@ -177,11 +178,14 @@ std::string un_son_du_lab(std::span<const std::uint8_t> octets) {
     j.champ("format", "takotakt-lab");
     j.champ("nom", l.entete.nom);
     j.champ("sample", sample ? 1 : 0);
-    // Ce que ses voix ne savent pas : lire par grains, ou en table d'ondes. Le sample s'y joue d'un trait.
-    j.champ("grains", l.grain ? 1 : 0);
+    std::uint8_t nuage[GRAIN_OCTETS] = {};
+    if (!l.grain || fson_lire_grain(&l, nuage) != FSON_OK) nuage[G_LECTURE] = LECTURE_TRAIT;
+    // Sans ses cycles, une table d'ondes se joue d'un trait, comme sur la DS.
+    if (nuage[G_LECTURE] == LECTURE_TABLE && l.table.cycle == 0) nuage[G_LECTURE] = LECTURE_TRAIT;
+    j.champ("grains", nuage[G_LECTURE] == LECTURE_GRAINS ? 1 : 0);
     j.champ("table", l.table.cycle != 0 ? 1 : 0);
     j.nom("atelier");
-    j.brut(champ_d_un_son(patch, sample ? Source::sample : Source::oscillateurs));
+    j.brut(champ_d_un_son(patch, sample ? Source::sample : Source::oscillateurs, nuage));
     j.fermer('}');
     return j.texte + "\n";
 }

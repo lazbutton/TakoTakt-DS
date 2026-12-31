@@ -21,7 +21,7 @@ struct SonDePiste;
 
 namespace atelier::ds {
 
-class SonDuLab {
+class SonDuLab : public std::enable_shared_from_this<SonDuLab> {
 public:
     ~SonDuLab();
     // Nul : ce n'est pas un .son qui se lit (coupé, abîmé, d'une version à venir), ou il n'a pas de sample.

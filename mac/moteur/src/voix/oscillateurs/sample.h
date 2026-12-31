@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "batterie/echantillon.h"
+#include "voix/oscillateurs/tables.h"
 
 namespace atelier::voix::osc {
 
@@ -34,6 +35,18 @@ struct SonDePiste {
     int canaux = 1;
     std::vector<Zone> zones;                // de la plus grave à la plus aiguë
     std::vector<Zone> a_l_envers;           // les mêmes à rebours, s'il s'y joue ; avec une boucle, elle seule
+    // Les mêmes en entiers, à l'endroit : ce que lit un nuage (nuage.h), d'où viennent les flottants.
+    struct Trames {
+        const std::int16_t* ech = nullptr;  // les canaux entrelacés
+        int tete = 0, boucle = 0;
+        double racine = 60;
+        int derniere = 127;
+    };
+    std::vector<Trames> trames;
+    std::shared_ptr<const Banque> table;    // ses cycles, si son fichier dit qu'il est une table d'ondes
+    double table_ecart = 0;                 // en demi-tons : ce qui sépare la hauteur d'un cycle de la note que dit sa zone
+    std::shared_ptr<const void> tenu;       // ce qui garde ces entiers
+    double trames_par_pas = 0;              // d'une boucle qui sait son tempo : ses trames de console par double croche
     bool depuis_la_boucle = false;          // une note part au début de la boucle, sans la tête
     int envers = 0;                         // 0 : à l'endroit ; 1 : à l'envers ; 2 : un sens sur deux
 
@@ -44,13 +57,19 @@ struct SonDePiste {
         double racine = 60;
         int derniere = 127;
     };
-    static std::shared_ptr<const SonDePiste> faire(std::span<const Brute> zones, int canaux, double frequence, bool depuis_la_boucle, int envers);
+    // « tenu » : ce qui garde les trames des zones ; nul : elles se recopient.
+    static std::shared_ptr<SonDePiste> faire(std::span<const Brute> zones, int canaux, double frequence, bool depuis_la_boucle, int envers, std::shared_ptr<const void> tenu = nullptr);
 
     const Zone& zone_de(int note, bool rebours) const noexcept [[clang::nonblocking]] {
         const std::vector<Zone>& l = rebours && !a_l_envers.empty() ? a_l_envers : zones;
         std::size_t z = 0;
         while (z + 1 < l.size() && l[z].derniere < note) z++;
         return l[z];
+    }
+    const Trames& trames_de(int note) const noexcept [[clang::nonblocking]] {
+        std::size_t z = 0;
+        while (z + 1 < trames.size() && trames[z].derniere < note) z++;
+        return trames[z];
     }
 };
 

@@ -348,7 +348,7 @@ const { demande, bras, morceau } = versDs(p, choix); // ce qu'on donne au moteur
 La forme : `contrats/PROJET.md`, « Un son du Lab ». `importerProjet(vidage, sds, fichiers)` reçoit les `.son` trouvés sur la carte, par leur nom, et les met à l'origine du morceau (`origine.sons`), allégés de ce que seul le Lab relit.
 
 - `sampleDeLaPiste(p, tranche)` : ce qu'elle joue à la place de son premier oscillateur ; rien, d'un kit ou d'une piste sans sample. `estDeLOrigine` : ses octets sont ceux du morceau, et ne s'écrivent pas deux fois.
-- `samplesDeLaDs(p, tranche)` : ceux que nommait la DS, et leur sort : `ici`, `console` (par grains ou en table d'ondes, que la voix ne sait pas lire : `piste.cote` 0), `manque`.
+- `samplesDeLaDs(p, tranche)` : ceux que nommait la DS, et leur sort : `ici`, `console` (un nuage à deux samples, que la voix ne sait pas lire : `piste.cote` 0), `manque`.
 - **Un autre son sur la piste l'ôte** ; « Vary » et un croisement le gardent (celui du plus proche) ; « Keep » le range avec ses octets.
 - **Au moteur** : `son_lab` pour ceux de l'origine, avant le `ds_projet`, puis `piste_son`. Celui d'une piste d'un autre morceau part sous le nom « tranche/nom », que nul fichier de la carte ne peut avoir : deux morceaux ont pu nommer pareil deux sons.
 
