@@ -20,6 +20,7 @@ struct Sources {
     std::vector<std::uint8_t> demo;                                     // le .sds de la démo
     std::function<std::string(const std::string& nom)> son;             // le JSON d'un son (« nappes/super_scie_pousse »)
     std::function<void(const std::string& pourquoi)> rate;              // un son ne se lit pas : il manquera
+    std::vector<std::uint8_t> lab;                                      // un .son à samples, pour le morceau à grains
 };
 
 // La démo, toutes pistes du côté Atelier, telle que l'import la donne.
@@ -34,6 +35,8 @@ lien::ProjetDit la_demo_poussee(const Sources& de);
 // contretemps, un arpège qui descend, trois sons poussés, huit effets chacune. « kits » : 2, et la première des trois est
 // un second kit plein (S116) au lieu de la basse.
 lien::ProjetDit la_demo_poussee_a_huit(const Sources& de, int kits = 1);
+// La même encore, et deux bras en nappe qui lisent un sample par grains (S751) : ce que coûtent les nuages.
+lien::ProjetDit la_demo_a_grains(const Sources& de);
 // Un kit plein sur cette piste, qui en devient un : ce son de la sonothèque (« kits/neon »), ses huit fûts frappés une
 // double croche sur deux (quatre fois par seconde à 124 BPM) ; « complete » : huit effets.
 void poser_un_kit(lien::ProjetDit& p, std::uint8_t tranche, const std::string& son, bool complete, const Sources& de);

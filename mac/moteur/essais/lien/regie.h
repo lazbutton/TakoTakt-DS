@@ -137,6 +137,8 @@ struct Regie {
     // secondes).
     double heure = 1000;
     std::function<double()> reveil;
+    // Après chaque bloc, avant que le moteur ne lise ses relevés : pour un essai qui les veut tous.
+    std::function<void()> avant_la_ronde;
     bool ecarts_permis = false;                 // l'essai fait jouer le garde-fou exprès
     bool bloquee = false;                       // la console n'a pas rempli l'anneau : elle attend ce qui ne vient pas
 
@@ -214,6 +216,7 @@ struct Regie {
                 g.push_back(tampon[2 * i]);
                 d.push_back(tampon[2 * i + 1]);
             }
+            if (avant_la_ronde) avant_la_ronde();
             moteur->ronde();
         }
         moteur->ronde();

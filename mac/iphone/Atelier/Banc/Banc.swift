@@ -1,7 +1,7 @@
 // Le banc : ce téléphone tient-il un morceau de l'Atelier ? Deux mesures, chacune son fichier dans le dossier de l'app :
 //
 //   l'app entière (S541, BancDeLApp.swift)   le son, la page, la mémoire, la chaleur, la batterie : « Start »
-//   le moteur seul (S404, ici)               quatre morceaux par la vraie sortie, chaque bloc chronométré ; ce qu'il mesure et
+//   le moteur seul (S404, ici)               cinq morceaux par la vraie sortie, chaque bloc chronométré ; ce qu'il mesure et
 //                                            comment : moteur/src/embarque/banc.h
 //
 // Il s'ouvre par un appui long sur l'icône de l'app (« Bench »), ou par « --banc » au lancement, qui passe les deux. La page de
@@ -152,12 +152,12 @@ struct BancVue: View {
             if banc.texte.isEmpty {
                 Text(BancDeLApp.ici
                     ? "Can this phone play a full song? Press Start, put the phone down, and come back in seven minutes. It plays out loud, and its screen moves by itself.\n\nUnplug the charger, turn Low Power Mode off, and leave the app in front. Your songs are not touched."
-                    : "Can this iPad play a full song? It plays four of them, out loud, and times the sound engine. It takes about ten minutes.\n\nUnplug the charger, turn Low Power Mode off, and leave the app in front.")
+                    : "Can this iPad play a full song? It plays five of them, out loud, and times the sound engine. It takes about twelve minutes.\n\nUnplug the charger, turn Low Power Mode off, and leave the app in front.")
                     .foregroundStyle(.secondary)
                 if BancDeLApp.ici {
                     Button { Task { await app.mesurer() } } label: { Text("Start").frame(maxWidth: .infinity, minHeight: 44) }
                         .buttonStyle(.borderedProminent)
-                    Button { banc.commencer() } label: { Text("Sound engine only (ten minutes)").frame(maxWidth: .infinity, minHeight: 44) }
+                    Button { banc.commencer() } label: { Text("Sound engine only (twelve minutes)").frame(maxWidth: .infinity, minHeight: 44) }
                         .buttonStyle(.bordered)
                 } else {
                     Button { banc.commencer() } label: { Text("Start").frame(maxWidth: .infinity, minHeight: 44) }

@@ -19,15 +19,16 @@
 name: Atelier
 
 # « main » est le tronc depuis le 27 décembre 2026 ; « atelier » reste écoutée tant qu'une session y pousse. Un push qui
-# ne touche rien de ce que l'Atelier compile (la DS sans son cœur ni son interface, le Lab, l'iPhone, un plan) ne prend
-# pas une heure de machines : l'Atelier compile source/ (la console, l'aperçu) et essais/ (la fausse DS).
+# ne touche rien de ce que l'Atelier compile (la DS sans son cœur ni son interface, le reste du Lab, l'iPhone de la DS,
+# un plan) ne prend pas une heure de machines : l'Atelier compile source/ (la console, l'aperçu), essais/ (la fausse DS)
+# et labo/source/ (atelier-lab, les calculs du Lab).
 on:
   push:
     branches: [main, atelier]
-    paths: ['mac/**', '!mac/PLAN*.md', 'source/**', 'essais/**', '.github/workflows/atelier.yml']
+    paths: ['mac/**', '!mac/PLAN*.md', 'source/**', 'essais/**', 'labo/source/**', '.github/workflows/atelier.yml']
   pull_request:
     branches: [main, atelier]
-    paths: ['mac/**', '!mac/PLAN*.md', 'source/**', 'essais/**', '.github/workflows/atelier.yml']
+    paths: ['mac/**', '!mac/PLAN*.md', 'source/**', 'essais/**', 'labo/source/**', '.github/workflows/atelier.yml']
 
 permissions:
   contents: read

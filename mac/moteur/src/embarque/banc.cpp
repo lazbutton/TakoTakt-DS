@@ -92,6 +92,8 @@ morceaux::Sources du_programme() {
     };
     const auto demo = trouver("demo.sds");
     s.demo.assign(demo.begin(), demo.end());
+    const auto lab = trouver("essai.son");
+    s.lab.assign(lab.begin(), lab.end());
     s.son = [trouver](const std::string& nom) {
         const auto o = trouver(nom);
         return std::string(o.begin(), o.end());
@@ -237,10 +239,10 @@ void atelier_banc::publier() {
         return ecrire("%6.0f%% %5.0f%% %5.0f%% %5u", 100 * m.blocs.part, 100 * m.blocs.centieme, 100 * m.blocs.pire, m.trous);
     };
     if (!lignes.empty()) {
-        t += ecrire("\nFour songs, %.0f s each\n", secondes);
+        t += ecrire("\nFive songs, %.0f s each\n", secondes);
         t += TETE;
         for (const Ligne& l : lignes) t += ecrire("%-7s%dx ", l.morceau, l.facteur) + nombres(l.m) + " " + mot_de(l.m.chaleur) + "\n";
-        t += "\nDemo: five tracks. Pushed: five tracks,\neight effects each. Full: eight tracks,\neight effects each. Live: Full, and ten\nlive effects held on some of its tracks,\nthe most it can be asked. 8x, 4x: how\nfinely the voices are computed.\n";
+        t += "\nDemo: five tracks. Pushed: five tracks,\neight effects each. Full: eight tracks,\neight effects each. Live: Full, and ten\nlive effects held on some of its tracks,\nthe most it can be asked. Grains: Full,\nwith two pads reading a sample as grains.\n8x, 4x: how finely the voices are\ncomputed.\n";
     }
     if (une != nullptr) {
         t += "\nFull song, 8x: how many helper threads\n";
@@ -281,7 +283,7 @@ void atelier_banc::mesurer() {
             lien::ProjetDit projet;
             bool des_gestes;
         };
-        const AJouer morceaux_[] = {{"Demo", morceaux::la_demo(d_ici), false}, {"Pushed", morceaux::la_demo_poussee(d_ici), false}, {"Full", plein, false}, {"Live", plein, true}};
+        const AJouer morceaux_[] = {{"Demo", morceaux::la_demo(d_ici), false}, {"Pushed", morceaux::la_demo_poussee(d_ici), false}, {"Full", plein, false}, {"Live", plein, true}, {"Grains", morceaux::la_demo_a_grains(d_ici), false}};
         const double essai = secondes * ESSAI_DES_FILS;
         tout = std::size(FILS_ESSAYES) * (essai + MISE_EN_ROUTE_S) + 2 * std::size(morceaux_) * (secondes + MISE_EN_ROUTE_S);
         const auto rater = [this](const Mesure& m) {

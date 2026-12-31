@@ -125,7 +125,7 @@ Ta fiche est dans `mac/PLAN-BATTERIE.md` ; lis aussi ses « Noms convenus » et 
   - **Dans un essai** : `ouvrirFuts(nom)` d'`essais/app/futs.ts` ouvre un kit sur `morceauDesFuts()`, `souris(selecteur, [dx, dy])` y fait de vrais gestes. Une app pas reconstruite (`npm run construire`) essaie l'écran d'avant. `futs-parcours` est le parcours entier d'un kit. Un réglage se cherche dans sa zone : le panneau d'un kit reste derrière un tiroir, avec les mêmes `data-reglage`.
   - Le registre compte 543 réglages, le protocole 82 messages.
 - **Depuis la DS d'aujourd'hui** (26 décembre 2026 : `main`, avec ses samples, ses sons Tek et Zap et ses projets en version 9, fusionnée dans `atelier`) :
-  - **Un morceau de la DS peut nommer des sons du Lab** (`takotakt/sons/*.son`) : `contrats/PROJET.md`, « Un son du Lab ». L'app les prend sur la carte (`principal/ds.ts`), le morceau les emporte (version 6), la voix les joue à la place de l'oscillateur 1 (`moteur/src/voix/oscillateurs/sample.*`), la console aussi (`moteur/src/ds/sons.*`). Lus par grains ou en table d'ondes, ils restent à la console. Un essai s'en fabrique un par `son_d_essai` (`moteur/essais/ds/son_d_essai.h`), ou prend `contrats/vecteurs/import/essai.son` : jamais un sample de l'utilisateur dans le dépôt.
+  - **Un morceau de la DS peut nommer des sons du Lab** (`takotakt/sons/*.son`) : `contrats/PROJET.md`, « Un son du Lab ». L'app les prend sur la carte (`principal/ds.ts`), le morceau les emporte (version 6), la voix les joue à la place de l'oscillateur 1 (`moteur/src/voix/oscillateurs/sample.*`), la console aussi (`moteur/src/ds/sons.*`). La voix les lit aussi par grains ou en table d'ondes (S751) ; seul un nuage qui puise dans deux samples reste à la console. Un essai s'en fabrique un par `son_d_essai` (`moteur/essais/ds/son_d_essai.h`), ou prend `contrats/vecteurs/import/essai.son` : jamais un sample de l'utilisateur dans le dépôt.
   - **La DS envoie son morceau par le Wi-Fi** : `src/principal/LISEZMOI.md`, « Un morceau envoyé par la DS ». Dans un essai, `fausseDs(port, sds, sons, pertes)` d'`essais/unitaires/fausse-ds.ts` est le code de la DS (`atelier-fausse-ds`, compilé avec le moteur, jamais embarqué) ; l'app dit son port dans l'onglet.
   - **Un modèle de fût est-il de la DS ?** `estDeLaDs(modele)` (`modele/futs/ds.ts`), `est_de_la_ds` (`batterie/son_ds.h`), jamais « < 4 » : Tek et Zap sont aux rangs 8 et 9.
   - **Un pas de batterie à deux ou trois frappes** : la console menée les rend au bit près, avec les arrondis de la DS (`moteur/src/ds/LISEZMOI.md`). Un événement de plus dans ce cas porte `coup`, `coups`, `depuis_le_pas` et `depuis_l_impulsion` (`noyau/evenement.h`).
@@ -212,7 +212,7 @@ Ta fiche est dans `mac/PLAN-IPHONE-DEBOUT.md`. Tout ce qui est écrit dans « L'
 - **Les sons à soi et le Lab** (S710, S711) : `interface/bras/fichiers/` (son `LISEZMOI.md`), par `Pont.sons` (absent sur le Mac) ; `iphone/Atelier/Lab/` et `make -C mac lab-ios`. `ecrireSonLab` (`modele/sonLab.ts`) écrit un `.son` que la DS lirait. `atelier_importer` relit aussi un `.son` seul. Pendant que le Lab est ouvert, rien ne réveille le moteur : passer par `Vie.auLab`. `iphone.sh --lab` essaie le tout.
 - **Ce qu'on garde d'un fichier** (S712) : le module `sample` du registre (`sample.debut`, `fin`, `boucle`, `retour`, `fondu`, `sens`, `suivi`), lu par la voix au départ de chaque note (`moteur/src/voix/oscillateurs/LISEZMOI.md`) ; au repos, le chemin d'avant au bit près. Dans SOUND, le groupe SAMPLE (`bras/sound/sample.ts`, `ruban.ts`). L'allure d'une boucle (/2, X2, START, FIT) : `bras/boucle/allure.svelte.ts` ; ce qu'on en a décidé va dans `son.origine` (`origineDe`). `etirer` (`bras/fichiers/onde.ts`) coupe le son à ses coups et étire chaque morceau seul : une attaque n'y perd rien. Vers la DS, la perte `coupe`.
 - **Un `import()` de plus dans une page de coque** change son découpage, donc l'ordre des feuilles de style : repasser `etabli-socle`.
-- **Le banc de l'app** joue quatre morceaux ; le quatrième, « Live », est le plus lourd.
+- **Le banc du moteur** (`moteur/src/embarque/banc.cpp`) joue cinq morceaux : « Live », le plus lourd qu'on puisse lui demander, et « Grains » (S790), le morceau plein dont deux nappes lisent un sample par grains. Le verdict ne juge que « Full ».
 - Le registre compte 553 réglages, le protocole 95 messages.
 
 ## La nouvelle fenêtre du Mac (S600 et après)
@@ -251,6 +251,16 @@ Ta fiche est dans `mac/PLAN-MAC.md` ; lis aussi « Ce qui s'écarte de la maquet
     - **Un geste ne se décide pas sur `atelier.joue`** (`etat/LISEZMOI.md`) : jamais « si elle joue, bascule », qui la relancerait à peine arrêtée. Pour lire et rien d'autre : `atelier.faireJouer()`.
     - **Dans un essai**, ce qu'on vient de demander au moteur n'est vrai qu'une fois qu'il l'a dit (`atelier.demandee`, `atelier.joue`) : l'attendre avant le geste d'après.
   - Le registre compte 577 réglages (S700, S712, S721), le protocole 114 messages. Un morceau qui porte un synthé en plugin est en version 7, un bras imprimé, en version 8. Tout projet se lit et s'écrit par `principal/morceaux.ts`, d'après `contrats/DOSSIER.md`.
+
+## Des pas, des morceaux plus grands, le Lab (S720 et après)
+
+Le plan est `mac/PLAN-PAS-ET-PRISES.md`, fait en entier le 31 décembre 2026 ; ses notes « Ce que laisse la session … » disent ce qu'on a trouvé. Ce qu'il change aux sections du dessus :
+
+- **128 pas, huit variations (A à H), seize scènes**, un son et un tempo par scène ; les conditions par pas (`pas.condition`, `frappe.condition`), le métronome, REC au pas ou libre. Le `.atelier` monte à sa version 9 quand un morceau s'en sert, et pas avant. Ne jamais lire les pas depuis le premier : `modele/variations.ts`, `tourDe`, `rangDeFrappe`.
+- **Un sample dure une minute** ; au-delà de quatre secondes il se range en AAC (`modele/serre.ts`). Un écran qui en lit l'onde passe par `etat/serre.svelte.ts`, jamais par ses octets. Un morceau porte 16 Mo de samples et de plugins.
+- **Le sample d'un bras se lit d'un trait, par grains ou en table d'ondes** (`nuage.lecture`). Les grains sont `source/coeur/grain.c`, appelé, pas récrit.
+- **MAKE** (sur le Mac) passe par `atelier-lab` : ce que fait le Lab, à l'octet près une fois optimisé (`labo/essais/atelier.c`). Un changement de `labo/source/` peut donc casser l'Atelier : la CI en part.
+- Le registre compte 595 réglages, le protocole 120 messages.
 
 ## Git
 
@@ -311,7 +321,7 @@ L'utilisateur n'est pas devant l'écran, et d'autres sessions tournent en même 
 
 ### Les commandes
 
-- `make -C mac` : les contrats, le moteur, l'app, dans `mac/build/`. `make -C mac lancer` ouvre l'app. Le moteur fait trois programmes : `atelier-moteur`, `atelier-essais` et `atelier-apercu`.
+- `make -C mac` : les contrats, le moteur, l'app, dans `mac/build/`. `make -C mac lancer` ouvre l'app. Le moteur fait quatre programmes : `atelier-moteur`, `atelier-essais`, `atelier-apercu` et `atelier-lab` (les calculs du Lab, qui compile `labo/source/` tel quel).
 - `make -C mac essais-moteur` (le moteur seul : ses essais, puis sous les sanitaires), `make -C mac essais-app` (l'app seule, avec le moteur tel quel), `make -C mac cadence` (les images sautées de l'interface : à l'heure de l'écran, donc sur une machine calme, par le pilote). `FILS=2` borne les compilations à la fois.
 - `make -C mac essais` : tout ; 0 échec et aucun avertissement (un avertissement de compilation ou de l'éditeur de liens est un échec). Dans l'ordre : `contrats/essais.py` ; `atelier-essais` tel quel, puis avec AddressSanitizer et UBSan, puis avec RealtimeSanitizer si le clang de LLVM est là ; `npm run verifier` (svelte-check, ESLint, Prettier) ; `npm test` ; `npm run essai:app`.
 - `make -C mac contrats` : vérifie les contrats et fabrique `moteur/gen/` et `app/src/gen/`. `make -C mac figer` : note les identifiants nouveaux dans `contrats/figes/` (à committer avec le réglage).

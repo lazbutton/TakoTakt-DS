@@ -169,4 +169,20 @@ lien::ProjetDit la_demo_poussee_a_huit(const Sources& de, int kits) {
     return p;
 }
 
+lien::ProjetDit la_demo_a_grains(const Sources& de) {
+    lien::ProjetDit p = la_demo_poussee_a_huit(de);
+    p.noter(msg::SonLab{"essai", {de.lab}});
+    // La piste des accords est déjà une nappe ; le stab de la piste 9 en devient une, sans quoi ses nuages mourraient aussitôt.
+    poser_le_son(p, 9, "nappes/super_scie_pousse", true, de);
+    for (const std::uint8_t t : {std::uint8_t{1}, std::uint8_t{9}}) {
+        p.noter(msg::PisteSon{t, "essai", 1, 0});
+        // La nappe d'essais/voix/oscillateurs/nuage.cpp.
+        for (const auto& [quoi, v] : {std::pair{id::nuage_lecture, 1.0}, std::pair{id::nuage_taille, 417.0}, std::pair{id::nuage_densite, 21.0},
+                                      std::pair{id::nuage_couches, 1.0}, std::pair{id::nuage_vitesse, 20.0}, std::pair{id::nuage_ecart_place, 75.0},
+                                      std::pair{id::nuage_ecart_pan, 70.0}})
+            p.noter(msg::Reglage{t, 0, quoi, v});
+    }
+    return p;
+}
+
 }  // namespace atelier::morceaux

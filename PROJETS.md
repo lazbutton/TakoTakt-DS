@@ -32,7 +32,7 @@ Ce qui n'est pas encore dans `main` et change quelque chose de commun. Une sessi
 
 | Chantier | Où | Ce qu'il change de commun | À savoir |
 |---|---|---|---|
-| **L'Atelier sur iPhone** | branche locale `claude/nifty-rubin-89659b`, `mac/PLAN-PAS-ET-PRISES.md` : elle réunit depuis le 30 décembre 2026 (S720) la version de l'iPhone (S712), `claude/moteur-mental` (S700), `claude/iphone-mac` et `claude/dossier-commun-iphone` | le moteur de l'Atelier aussi en bibliothèque (`mac/moteur/src/embarque/`), un pont sans Electron (`mac/app/src/pont-coque/`), `mac/iphone/` ; la gamme « Phryg. dom. » (`morceau.mode` 7), que la DS n'a pas : elle la reçoit en mineur harmonique (`mac/contrats/VERS-DS.md`) | le Raspberry Pi et le plugin pourront partir de cette bibliothèque |
+| **L'Atelier sur iPhone** | branche locale `claude/nifty-rubin-89659b`, `mac/PLAN-PAS-ET-PRISES.md` : elle réunit depuis le 30 décembre 2026 (S720) la version de l'iPhone (S712), `claude/moteur-mental` (S700), `claude/iphone-mac` et `claude/dossier-commun-iphone` | le moteur de l'Atelier aussi en bibliothèque (`mac/moteur/src/embarque/`), un pont sans Electron (`mac/app/src/pont-coque/`), `mac/iphone/` ; la gamme « Phryg. dom. » (`morceau.mode` 7), que la DS n'a pas : elle la reçoit en mineur harmonique (`mac/contrats/VERS-DS.md`). Depuis le plan des pas et des prises (S721 à S752) : les conditions par pas, huit variations de 128 pas, seize scènes avec leur son et leur tempo (`.atelier` version 9, que les apps d'avant ne lisent pas ; la DS n'en prend rien), des samples d'une minute, les grains et les tables d'ondes dans la voix, et `labo/source/` compilé par le Mac (`atelier-lab`) | le Raspberry Pi et le plugin pourront partir de cette bibliothèque |
 | **L'écran de l'iPad, rangé depuis l'Atelier** | worktree `laughing-lovelace-9bf7b1` | trois dessins de plus ; `mac/moteur/src/noyau/atelier.*` et `mac/app/essais/app/coque.test.ts`, que les fiches S402 et S404 touchent aussi | à fusionner avant elles ; répare les essais de la CI |
 | **Le visualiseur de la box** | branche locale `claude/sharp-pike-b7e575` (`dfad891e`, 21 décembre 2026) | `box/` | installé sur le téléphone, jamais fusionné : le reprendre avant d'installer la box, sinon il s'efface |
 
@@ -107,7 +107,7 @@ Proposées le 27 décembre 2026 ; elles valent une fois acceptées.
 
 ## Où sont les plans
 
-Onze plans, 280 fiches, 274 faites. Un plan fini reste l'histoire de ce qu'il a tranché : on ne le relance pas.
+Douze plans, 294 fiches, 288 faites. Un plan fini reste l'histoire de ce qu'il a tranché : on ne le relance pas.
 
 | Plan | Fiches | Reste |
 |---|---|---|
@@ -119,6 +119,7 @@ Onze plans, 280 fiches, 274 faites. Un plan fini reste l'histoire de ce qu'il a 
 | `mac/PLAN-IPHONE.md` : l'Atelier sur iPhone et iPad, le même partout | S400 à S460 | rien ; pas encore dans `main` |
 | `mac/PLAN-IPHONE-DEBOUT.md` : l'iPhone debout, huit pistes, à la pieuvre | S500 à S550 | la fin (S540, S541, S550), sur le mot de l'utilisateur |
 | `mac/PLAN-MAC.md` : la nouvelle fenêtre du Mac, à la pieuvre | S600 à S661 | fini le 29 décembre 2026 ; ce qui reste à trancher : `mac/app/src/interface/bureau/RESTE.md` |
+| `mac/PLAN-PAS-ET-PRISES.md` : des pas qui vivent, un morceau plus grand, le Lab dans les bras | S720 à S790 | rien ; l'entrée son et les machines externes (S740 à S761), sur un mot |
 | `labo/PLAN.md` : le Lab | L00 à L32 | rien |
 | `PLAN-SAMPLER.md` : le sampler et le grain | E00 à E31 | rien ; iCloud sur l'iPhone (E27) reste à voir sur le téléphone |
 | `labo/PLAN-TYPES.md` : la carte, les neuf types | T00 à T44 | **T31**, la bande dans Live, sur un mot |

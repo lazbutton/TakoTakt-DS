@@ -96,7 +96,9 @@ std::vector<double> ranges(const std::vector<double>& mesures) {
 void placer(SonDeFut* l, std::size_t n) {
     constexpr double ECART = 0.105, COUCHEE = 0.55;
     std::vector<double> durees, brillances;
-    for (std::size_t i = 0; i < n; i++) durees.push_back(l[i].duree), brillances.push_back(l[i].brillance);
+    // Au hertz près : d'une compilation à l'autre le moteur sonne à un dernier bit près, et l'écartement ci-dessous, qui
+    // l'amplifie, rangerait la carte autrement.
+    for (std::size_t i = 0; i < n; i++) durees.push_back(l[i].duree), brillances.push_back(std::round(l[i].brillance));
     const std::vector<double> px = ranges(durees), py = ranges(brillances);
     for (std::size_t i = 0; i < n; i++) l[i].x = 0.07 + 0.86 * px[i], l[i].y = 0.09 + 0.82 * py[i];
     for (int tour = 0; tour < 400; tour++)

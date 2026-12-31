@@ -54,10 +54,12 @@ ESSAI(embarque_le_chrono_compte_les_blocs) {
 
 ESSAI(embarque_le_banc_porte_ses_sons) {
     // Chaque son que nomment les morceaux est dans le programme, tel qu'il est dans mac/sons/ aujourd'hui.
-    VERIFIER(embarque::DONNEES.size() == 9);
+    VERIFIER(embarque::DONNEES.size() == 10);
     for (const embarque::Donnee& d : embarque::DONNEES) {
         const std::string nom = d.nom, racine = std::string(ATELIER_VECTEURS);
-        const std::vector<std::uint8_t> la = octets_de(nom == "demo.sds" ? racine + "/import/demo.sds" : racine + "/../../sons/" + nom + ".json");
+        // La démo et le .son d'essai sont dans les vecteurs de l'import ; le reste, dans la sonothèque.
+        const bool vecteur = nom == "demo.sds" || nom == "essai.son";
+        const std::vector<std::uint8_t> la = octets_de(vecteur ? racine + "/import/" + nom : racine + "/../../sons/" + nom + ".json");
         VERIFIER(!la.empty() && std::equal(la.begin(), la.end(), d.octets.begin(), d.octets.end()));
     }
 }
@@ -86,7 +88,7 @@ ESSAI(embarque_le_banc_mesure_et_ecrit) {
     const std::vector<std::uint8_t> ecrit = octets_de(ou);
     VERIFIER(std::string(ecrit.begin(), ecrit.end()) == t && d.liste() == "banc.txt");
     // Les onze mesures, un verdict, et rien de plus large que l'écran.
-    for (const char* ligne : {"2 threads ", "3 threads ", "4 threads ", "Demo   8x", "Demo   4x", "Pushed 8x", "Pushed 4x", "Full   8x", "Full   4x", "Live   8x", "Live   4x", "Four songs", "essai1,1", "warm"})
+    for (const char* ligne : {"2 threads ", "3 threads ", "4 threads ", "Demo   8x", "Demo   4x", "Pushed 8x", "Pushed 4x", "Full   8x", "Full   4x", "Live   8x", "Live   4x", "Grains 8x", "Grains 4x", "Five songs", "essai1,1", "warm"})
         VERIFIER(t.find(ligne) != std::string::npos);
     VERIFIER(t.find("FIT") < t.find("Demo"));
     std::istringstream lignes(t);

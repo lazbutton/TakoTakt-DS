@@ -1,5 +1,5 @@
 /* TakoTakt Atelier : le banc du moteur embarqué. Il répond à « ce téléphone tient-il un morceau de l'Atelier ? » en jouant
- * quatre morceaux par la vraie sortie son, une minute chacun, les voix calculées à huit puis à quatre fois la fréquence de la
+ * cinq morceaux par la vraie sortie son, une minute chacun, les voix calculées à huit puis à quatre fois la fréquence de la
  * carte, et en chronométrant chaque bloc.
  *
  * Il fait tourner ses moteurs lui-même : aucun autre ne doit tourner (atelier_embarque.h, un seul à la fois).

@@ -8,7 +8,7 @@ from pathlib import Path
 mac, vers = Path(sys.argv[1]), Path(sys.argv[2])
 morceaux = (Path(__file__).parent / 'morceaux.cpp').read_text()
 noms = sorted(set(re.findall(r'poser_(?:le_son|un_kit)\(p, \d+, "([a-z_/]+)"', morceaux)))
-fichiers = [('demo.sds', mac / 'contrats/vecteurs/import/demo.sds')] + [(n, mac / f'sons/{n}.json') for n in noms]
+fichiers = [('demo.sds', mac / 'contrats/vecteurs/import/demo.sds'), ('essai.son', mac / 'contrats/vecteurs/import/essai.son')] + [(n, mac / f'sons/{n}.json') for n in noms]
 
 lignes = ['// Fabriqué par src/embarque/donnees.py : ne pas modifier à la main.', '#include "embarque/donnees.h"', '',
           '#include <array>', '', 'namespace atelier::embarque {', '', 'namespace {', '']

@@ -117,7 +117,7 @@ describe('dans la galerie, devant un faux moteur', () => {
       async () => expect(await valeur(piste, un, 'pas.roulement')).toBe(3),
     );
     await geste(() => mener('pas.elan', 'End'), async () => expect(await valeur(piste, un, 'pas.elan')).toBe(100)); // prettier-ignore
-    await geste(() => mener('pas.decalage', 'Home'), async () => expect(await valeur(piste, un, 'pas.decalage')).toBe(-50)); // prettier-ignore
+    await geste(() => mener('pas.decalage', 'Home'), async () => expect(await valeur(piste, un, 'pas.decalage')).toBe(-125)); // prettier-ignore
     await geste(() => choix(R.pas.glisse, R.pas.oui), async () => expect(await valeur(piste, un, 'pas.glisse')).toBe(1)); // prettier-ignore
     await geste(() => mener('motif.transposition', 'ArrowUp'), async () => expect(await valeur(piste, 0, 'motif.transposition')).toBe(1)); // prettier-ignore
     await geste(() => mener('motif.longueur', 'ArrowDown'), async () => expect((await valeur(piste, 0, 'motif.longueur')) % 16).toBe(15)); // prettier-ignore

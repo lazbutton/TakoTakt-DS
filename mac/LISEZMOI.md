@@ -37,6 +37,14 @@ La grille de pads d'un kit a disparu, en Expert aussi. Un morceau d'avant s'ouvr
 
 **L'écran de l'iPad** (27 décembre 2026) : les mêmes dessins, en grand et sans fil. View › iPad screen… ou ⌘7, puis « Turn on » : l'Atelier sert une page sur le Wi-Fi, qu'un iPad ouvre dans Safari (un code QR y mène) ou dans son app, qui trouve le Mac toute seule. En haut ce qui passe dans la mini-fenêtre ; dessous, la pieuvre qui tient les pistes et la grande roue des scènes. Fait pour un iPad mini 2, qui s'arrête à iOS 12.5.8. Comment c'est fait : `app/src/aquarium/LISEZMOI.md` ; l'app de l'iPad : `ipad/LISEZMOI.md`.
 
+**Des pas qui vivent, un morceau plus grand, le Lab dans les bras** (`PLAN-PAS-ET-PRISES.md`, fini le 31 décembre 2026), sur le Mac et l'iPhone :
+- **Un pas peut ne sortir que parfois** (WHEN : une fois sur quatre, au dernier tour, pendant un fill) ; un métronome et son décompte ; REC au pas ou libre.
+- **Huit variations de 128 pas par piste, seize scènes**, chacune avec son tempo et le son de ses pistes. Un tel morceau ne s'ouvre pas dans une app d'avant.
+- **Un sample dure une minute**, et un morceau en porte 16 Mo.
+- **Un sample se lit aussi par grains ou en table d'ondes** (SOUND, page GRAINS).
+- **Sur l'iPhone** : garder le son d'un pas, le point de retour, SPREAD ; un break coupé à ses coups (CHOP) ou plusieurs samples sur le clavier (KEYS), que le Mac joue.
+- **Sur le Mac** : MAKE tire d'un sample une corde, une voix, une nappe ou une bande, par les calculs du Lab.
+
 Un double-clic sur un `.atelier` l'ouvre dans l'app, et mène un `.sds` à la reprise. À la reprise, la feuille montre les deux écrans de la DS du projet regardé, tels que la console les rend.
 
 Pour l'essayer sans carte : `make -C mac lancer`, « Import from the DS », choisir un dossier, puis `mac/contrats/vecteurs/import/`, qui contient la démo.

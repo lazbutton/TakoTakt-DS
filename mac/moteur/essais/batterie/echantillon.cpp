@@ -164,7 +164,10 @@ ESSAI(futs_sample_se_refuse_ou_se_redit) {
     VERIFIER(batterie::echantillon_de(o.data(), 3, 48000, 1) == nullptr);
     VERIFIER(batterie::echantillon_de(o.data(), o.size(), 4000, 1) == nullptr);
     VERIFIER(batterie::echantillon_de(o.data(), o.size(), 48000, 3) == nullptr);
-    const Octets long_(2 * 48000 * 4 + 4, 0);
+    // Une minute passe, une trame de plus non.
+    const auto minute = static_cast<std::size_t>(2 * 48000 * batterie::Echantillon::SECONDES_MAX);
+    const Octets long_(minute + 4, 0);
+    VERIFIER(batterie::echantillon_de(long_.data(), minute, 48000, 1) != nullptr);
     VERIFIER(batterie::echantillon_de(long_.data(), long_.size(), 48000, 1) == nullptr);
     // Ce que l'export relit : le même message, et un fût vidé n'en a plus.
     lien::ProjetDit dit;

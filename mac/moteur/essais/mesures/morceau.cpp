@@ -32,7 +32,8 @@ const morceaux::Sources& du_disque() {
                                          std::ifstream f(dossier_des_sons() + "/" + nom + ".json");
                                          return std::string((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
                                      },
-                                     [](const std::string& pourquoi) { essais::echec(__FILE__, __LINE__, pourquoi); }};
+                                     [](const std::string& pourquoi) { essais::echec(__FILE__, __LINE__, pourquoi); },
+                                     essais::octets_de(VECTEURS + "/import/essai.son")};
     return s;
 }
 

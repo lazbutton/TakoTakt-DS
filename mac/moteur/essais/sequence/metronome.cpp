@@ -239,10 +239,16 @@ ESSAI(metronome_sort_avec_la_noire_qu_on_entend_et_nulle_part_ailleurs) {
             r.dire(msg::Effet{GENERAL, 0, reg::code_module::saturation});
             r.rendre(8);
             if (&x == &deux[1]) r.dire(msg::Metronome{1, 0, 0.5f});
+            // La vraie crête de toute la lecture : le moteur lit ses relevés à l'heure de l'horloge, donc on
+            // les prend avant lui, sans quoi leur découpage change d'un passage à l'autre.
+            r.avant_la_ronde = [&] {
+                Releve v;
+                while (r.moteur->atelier().relever(v)) x.vraie_crete = std::max(x.vraie_crete, v.vraie_crete);
+            };
             x.debut = essais_live::lire_jusqu_a(r, TEMPO, 4.5);
+            r.avant_la_ronde = nullptr;
             VERIFIER(r.moteur->atelier().retard() > 0);
             x.son = r.g;
-            x.vraie_crete = r.releve().vraie_crete;
             x.prise = essais_live::attraper(r);
         }
         const Passage &sans = deux[0], &avec = deux[1];
@@ -264,7 +270,7 @@ ESSAI(metronome_sort_avec_la_noire_qu_on_entend_et_nulle_part_ailleurs) {
         VERIFIER_PROCHE(crete[0], 0.5, 1e-6);
         VERIFIER_PROCHE(crete[1], 0.35, 1e-6);
         // Ni les niveaux ni attraper ne l'entendent. (L'export : essais/live/moteur.cpp.)
-        VERIFIER(sans.vraie_crete == avec.vraie_crete);
+        VERIFIER(sans.vraie_crete > 0 && sans.vraie_crete == avec.vraie_crete);
         VERIFIER(sans.prise.faite() && avec.prise.faite() && sans.prise.octets == avec.prise.octets && !sans.prise.octets[0].empty());
     }
 }

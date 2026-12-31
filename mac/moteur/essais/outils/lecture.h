@@ -55,7 +55,7 @@ struct Dossier {
     // Ses fichiers, triés, séparés par des virgules.
     std::string liste(const std::string& sous = ".") const {
         std::string s;
-        FILE* f = popen(("cd '" + chemin + "/" + sous + "' 2>/dev/null && ls -1").c_str(), "r");
+        FILE* f = popen(("cd '" + chemin + "/" + sous + "' 2>/dev/null && LC_ALL=C ls -1").c_str(), "r");
         char ligne[512];
         while (f != nullptr && std::fgets(ligne, sizeof ligne, f) != nullptr) {
             ligne[std::strcspn(ligne, "\n")] = 0;
