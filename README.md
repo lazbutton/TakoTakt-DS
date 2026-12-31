@@ -453,6 +453,7 @@ pieuvre/              The DS ROM's new interface (thin-line drawings, English): 
 morceaux/             Songs transcribed into projects, to copy to takotakt/projets/ on the card
   sds.py              Writes a project file (.sds): the image of projet_t
   red_blue.py         "Rëd Blue" (MANARËM), transcribed from the recording: writes red_blue.sds
+  see_you_soon.py     "See You Soon" (boisha), techno, with sounds of its own (not presets): writes see_you_soon.sds
   moon.py             "Moon (And It Went Like)" (Julia Minkin & Kid Francescoli), at half tempo: writes moon_and_it_went_like.sds
 ```
 

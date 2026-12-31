@@ -4021,6 +4021,8 @@ morceaux/              des morceaux transcrits en projets, à copier dans
   sds.py               écrit un projet (.sds) : l'image de projet_t
   red_blue.py          « Rëd Blue » (MANARËM) relevé sur l'enregistrement :
                        écrit red_blue.sds (python3 morceaux/red_blue.py)
+  see_you_soon.py      « See You Soon » (boisha), de la techno, avec des sons à
+                       lui (pas des préréglages) : écrit see_you_soon.sds
   moon.py              « Moon (And It Went Like) » (Julia Minkin et Kid
                        Francescoli), à demi-tempo : écrit
                        moon_and_it_went_like.sds (python3 morceaux/moon.py)
