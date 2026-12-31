@@ -6,7 +6,7 @@ import { afterEach, expect, it } from 'vitest';
 import { FUTS_PANNEAU as T } from '../../src/interface/textes/futs-panneau';
 import { FUTS } from '../../src/interface/textes/futs';
 import { colleDuKit, pousseeDeLaBasse, sonDuFut, type Projet } from '../../src/modele';
-import { GRAND, MOYEN, ouvrirFuts, PORTABLE, type Futs } from './futs';
+import { entreLesSons, GRAND, MOYEN, ouvrirFuts, PORTABLE, type Futs } from './futs';
 import { BATTERIE, s, toutFermer } from './parcours';
 
 afterEach(toutFermer);
@@ -44,16 +44,21 @@ it('le panneau d’un kit, devant le vrai moteur', async () => {
 
   // Glisser sur la carte, en lecture : un mélange, d'une annulation. La capture d'un pointeur d'essai n'existe pas.
   await f.lire();
+  const [l, h] = await page<[number, number]>(
+    `((r) => [r.width, r.height])(${q('[data-carte-du-fut]')}.getBoundingClientRect())`,
+  );
+  const [fx, fy] = entreLesSons(KICK, l, h, [0.72, 0.42]);
   await page(`(() => {
     const c = ${q('[data-carte-du-fut]')};
     c.setPointerCapture = () => {};
     const r = c.getBoundingClientRect();
     const dire = (type, x, y) => c.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, pointerId: 1, clientX: r.left + x * r.width, clientY: r.top + y * r.height }));
     dire('pointerdown', 0.4, 0.4);
-    window.finir = () => dire('pointerup', 0.72, 0.42);
+    window.finir = () => dire('pointerup', ${fx}, ${fy});
     window.aller = (x, y) => dire('pointermove', x, y);
   })()`);
-  for (let i = 0; i < 12; i++) await page(`window.aller(${0.4 + 0.027 * i}, 0.42)`);
+  for (let i = 1; i <= 12; i++)
+    await page(`window.aller(${0.4 + ((fx - 0.4) * i) / 12}, ${0.42 + ((fy - 0.42) * i) / 12})`);
   await page('window.finir()');
   await f.sonne(BATTERIE, 4);
   await f.attendre('un mélange', `${q('[data-nom-du-son] .dessous')}.textContent === ${s(T.mele)}`);

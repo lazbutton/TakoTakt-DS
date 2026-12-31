@@ -135,7 +135,7 @@ describe('tous les sons', () => {
     const avant = await g.enregistrer('avant');
     await g.lire();
     const kits = INDEX.filter((x) => x.famille === 'kits');
-    expect(kits).toHaveLength(8);
+    expect(kits).toHaveLength(21);
     // Une fois déplié, le son en grand reste là, sous la feuille qu'il ouvre.
     await tiroirDuKit(g);
     for (const kit of kits) {

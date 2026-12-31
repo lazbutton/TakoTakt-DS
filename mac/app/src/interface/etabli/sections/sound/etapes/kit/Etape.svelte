@@ -1,5 +1,5 @@
 <!--
-  KIT (S425) : les huit verres, un par fût, et elle à la batterie ; au-dessus, les huit kits. Toucher un verre choisit son
+  KIT (S425) : les huit verres, un par fût, et elle à la batterie ; au-dessus, huit kits. Toucher un verre choisit son
   fût et le fait entendre ; KIT prend ce seul fût dans un autre kit, un nom de la rangée prend le kit entier.
 -->
 <script lang="ts" module>
@@ -29,7 +29,7 @@
   import Mot from '../../../../Mot.svelte';
   import type { Place } from '../../../../places';
   import type { Fil } from '../../etapes';
-  import { auFut, frapper, kitDeLaPiste, LE_FUT, LE_SON, lesKits, prendreLeKit, tinter } from './gestes.svelte';
+  import { auFut, frapper, kitDeLaPiste, kitsDeLaRangee, LE_FUT, LE_SON, prendreLeKit, tinter } from './gestes.svelte';
   import { verreSous } from './lois';
 
   const fil: Fil = $props();
@@ -44,7 +44,7 @@
   const elle = $derived(pageDeQuiJoue(atelier.piste, 'joue-batterie', () => atelier.joue));
   const molettes = $derived([LE_FUT, LE_SON, auFut('fut_couleur.volume'), auFut('fut_couleur.pano')]);
 
-  const kits = $derived(lesKits());
+  const kits = $derived(kitsDeLaRangee());
   const ici = $derived(kitDeLaPiste());
   // « familles » : debout et à l'étroit, la rangée des kits peut prendre deux lignes, comme celle des familles de PICK.
   const t = $derived(mesure.pour({ etapes: 5, familles: true }));

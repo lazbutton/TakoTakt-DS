@@ -241,7 +241,7 @@ export function actes(X: Contexte, l: number): void {
       [A.oter, sOte() ? () => oter(k) : null, { nom: 'ôter la scène' }],
       [A.son, () => ouvrirLaScene(k), { nom: 'le son de la scène' }],
     ],
-    { ecart: 14, z: 1.35, n: MOT },
+    { ecart: 10, z: 1.35, n: MOT },
   );
   const quand = { tranche: 255, rang: 0, id: 'morceau.depart' } as const;
   const v = atelier.valeur(quand);

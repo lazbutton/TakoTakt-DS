@@ -130,7 +130,8 @@ it('des fichiers du Mac se posent sur les lignes, se taillent et s’entendent',
   await f.toucher(PANNEAU.suivant);
   await f.attendre('un son d’usine', `${nom} !== 'hey_take_07'`);
   expect((await futs())[6]?.echantillon).toBeUndefined();
-  for (let i = 0; i < 20 && (await page<string>(nom)) !== 'hey_take_07'; i++) await f.toucher(PANNEAU.suivant);
+  // Ils sont rangés par leur place sur la carte, et le sien est à quelques sons de là : en arrière, on y revient.
+  for (let i = 0; i < 20 && (await page<string>(nom)) !== 'hey_take_07'; i++) await f.toucher(PANNEAU.precedent);
   const repris = (await futs())[6];
   expect(repris?.echantillon?.frequence).toBe(garde?.echantillon.frequence);
   expect(valeurParmi(repris?.reglages ?? {}, reglage('fut_huit.accord'))).toBe(0);

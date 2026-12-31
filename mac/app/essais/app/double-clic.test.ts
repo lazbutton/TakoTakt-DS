@@ -11,6 +11,7 @@ import { COQUE } from '../../src/interface/textes/coque';
 import { REPRENDRE } from '../../src/interface/textes/depart';
 import { RECUS } from '../../src/interface/textes/recus';
 import { auMorceau, ecrireProjet, lireProjet, valeurDe, type Json } from '../../src/modele';
+import { TAILLE_MAX } from '../../src/modele/lire';
 import { auDepart, morceau } from './grille';
 import { BASSE, BUILD, FICHIER_DEMO, OUTILS, partir, s, toutFermer, type Parcours } from './parcours';
 
@@ -191,7 +192,7 @@ describe('ce qui est refusé', () => {
     const g = await auDepart('double-clic-refus');
     const demo = readFileSync(FICHIER_DEMO);
     const gros = poser('gros.atelier', projetA('compo'));
-    truncateSync(gros, 8 * 1024 * 1024 + 1);
+    truncateSync(gros, TAILLE_MAX + 1);
     const grosSds = poser('gros.sds', demo);
     truncateSync(grosSds, 1024 * 1024 + 1);
     const F = COQUE.fichiers;

@@ -10,7 +10,7 @@ import { FUTS_ENERGIE } from '../../src/interface/textes/futs-energie';
 import { FUTS_MIXAGE } from '../../src/interface/textes/futs-mixage';
 import { sonDuFut, sonsDuFut, valeurDe, type Projet } from '../../src/modele';
 import type { IdReglage } from '../../src/gen/registre';
-import { GRAND, ouvrirFuts, PORTABLE } from './futs';
+import { entreLesSons, GRAND, ouvrirFuts, PORTABLE } from './futs';
 import { BATTERIE, s, toutFermer } from './parcours';
 
 afterEach(toutFermer);
@@ -63,10 +63,11 @@ it('du morceau vide au fill, à la souris', async () => {
   // La carte du Kick, glissée pendant que ça joue.
   await pad(KICK);
   const c = await boite('[data-carte-du-fut]');
+  const [fx, fy] = entreLesSons(KICK, c.l, c.h, [0.7, 0.6]);
   await trait(
     [c.x + 0.5 * c.l, c.y + 0.3 * c.h],
-    [c.x + 0.6 * c.l, c.y + 0.45 * c.h],
-    [c.x + 0.7 * c.l, c.y + 0.6 * c.h],
+    [c.x + ((0.5 + fx) / 2) * c.l, c.y + ((0.3 + fy) / 2) * c.h],
+    [c.x + fx * c.l, c.y + fy * c.h],
   );
   await f.photo('2-carte');
 

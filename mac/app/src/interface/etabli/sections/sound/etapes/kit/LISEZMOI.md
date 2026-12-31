@@ -4,7 +4,7 @@ Quatre dossiers voisins, `../kit/`, `../hit/`, `../sample/`, `../feel/`, une pag
 
 | Étape  | Ses écrans                                                                                                                                   |
 | ------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| KIT    | les huit verres (`verres`) et elle à la batterie (`joue`) ; au-dessus, les huit kits d'usine                                                 |
+| KIT    | les huit verres (`verres`) et elle à la batterie (`joue`) ; au-dessus, huit kits d'usine                                                     |
 | HIT    | HIT, la goutte : TUNE, TONE, DRIVE, NOISE ; TAIL, les ronds dans l'eau : SNAP, DECAY, WIDTH, SPACE                                           |
 | SAMPLE | CUT, les ciseaux ; LOAD (`../sample/`)                                                                                                       |
 | FEEL   | ALL DRUMS, le parapluie : ENERGY, FILL (`motif.energie`, `motif.relance`), TUNE et DECAY du kit (ses macros 1 et 6) ; à côté, PATTERN (S432) |

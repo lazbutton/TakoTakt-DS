@@ -2,7 +2,7 @@
 
 Relevé le 29 décembre 2026, dans le code : le registre (`essais/unitaires/bureau-reste.test.ts` en garde la part des réglages), la ligne d'aide (`../modes/aide/sortes.ts`, les `AIDE` de `../textes/`), les menus (`../../principal/menus.gabarit.ts`), les claviers des deux fenêtres. L'ancienne fenêtre reste à View › Classic window : rien n'est perdu tant qu'elle est là.
 
-**manque** : on ne peut pas le faire dans la nouvelle fenêtre. « Je le ferais » ou « je le laisserais » est un avis ; c'est l'utilisateur qui tranche. **en cours** : une autre fiche y travaille.
+**manque** : on ne peut pas le faire dans la nouvelle fenêtre. « Je le ferais » ou « je le laisserais » est un avis ; c'est l'utilisateur qui tranche.
 
 ## À trancher
 
@@ -22,7 +22,6 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 | **Le suiveur** : écouter autre chose que le kick, son attaque, sa tenue, sa relâche, son seuil                        | je le laisserais                                                                      |
 | **La molette, la pression, le hasard, la hauteur** comme sources d'un lien                                            | la molette et la pression, si un clavier branché sert ; le reste, je le laisserais    |
 | **L'énergie d'une scène**, et l'énergie à la main en LIVE                                                             | je le ferais : une ligne sous les scènes, quand il y a un kit                         |
-| **Le tempo et le son d'une scène** (S730 : le moteur et le morceau les ont)                                           | S733 le fait                                                                          |
 | **Tenir un fill en LIVE** (il est dans COMPO, HOLD FOR A FILL)                                                        | je le ferais avec elle                                                                |
 | **Une scène fût par fût** : le kick joue dans celle-ci, pas dans celle-là                                             | je le laisserais : une variation du kit le fait                                       |
 | **La frise du morceau** : ses scènes à leur longueur                                                                  | je la laisserais : la grille de LIVE la dit                                           |
@@ -39,7 +38,7 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 | **Choisir la couleur d'un bras**                                                                                      | décidé : une teinte par place                                                         |
 | **La ligne d'aide**, la bascule Expert                                                                                | décidé : pas d'aide, une seule fenêtre pour tout                                      |
 | **Aller d'un bouton à l'autre au clavier** (⌃Tab), un lecteur d'écran                                                 | à demander : la nouvelle fenêtre est une image, rien n'y a de nom pour lui            |
-| **La pastille du son en peine** (un bloc raté, des fils mal rangés)                                                   | à voir avec les réglages, en cours                                                    |
+| **La pastille du son en peine** (un bloc raté, des fils mal rangés)                                                   | à voir                                                                                |
 
 ## Écrire
 
@@ -140,6 +139,6 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 | reprendre de la DS, la carte, un dossier, le Wi-Fi                                | FROM THE DS, dans la feuille d'avant                                  |
 | exporter : le morceau, la boucle, piste par piste                                 | EXPORT (⌘E)                                                           |
 | les entrées MIDI, l'horloge, les molettes                                         | MIDI, View › Controllers                                              |
-| la sortie, la fréquence, le tampon, les plugins, l'iPad, à propos, les raccourcis | **en cours** : `feuilles/reglages/`                                   |
+| la sortie, la fréquence, le tampon, les plugins, l'iPad, à propos, les raccourcis | la feuille des réglages (`feuilles/reglages/`)                        |
 | la petite fenêtre, la page de l'iPhone, le zoom                                   | le menu View, comme avant                                             |
 | défaire, refaire, l'espace, le piano sur les touches                              | les mêmes ; 1 à 8 choisissent un bras, ou lancent une scène dans LIVE |

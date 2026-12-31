@@ -304,7 +304,8 @@ describe('Batterie et Mixage', () => {
     await p.lire();
     await p.attendre('le kick', `${kick} > ${SONNE}`);
     // Un modèle de l'Atelier, puis ses trois couches à rien : il se tait. Annuler le rend.
-    const modeles = `document.querySelectorAll('.sculpter .page [role=radiogroup][aria-label=${s(SCULPTER_FUT.modeles('Kick'))}] [role=radio]')`;
+    await p.app.page(`${q(`.sculpter .page [aria-label=${s(SCULPTER_FUT.modeles('Kick'))}]`)}.click()`);
+    const modeles = `document.querySelectorAll('[role=listbox] [role=option]')`;
     await p.attendre('les modèles', `${modeles}.length > 4`);
     await p.app.page(`${modeles}[4].click()`);
     await p.releves(10);

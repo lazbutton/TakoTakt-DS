@@ -45,8 +45,15 @@ it('s’ouvre dans Importer avec ses samples, et se reprend comme de la carte', 
   await p.photo('arrive');
   expect(await ds.fin).toMatch(/^reçu/);
   await p.attendre('le morceau lu', `document.querySelector('[aria-label="Samples"] .nom') !== null`);
-  const { manque, console: laDs } = REPRISE.sample;
-  expect(await p.app.page(PUCES)).toEqual([REPRENDRE.telQuel, laDs, manque, REPRENDRE.telQuel, REPRENDRE.telQuel]);
+  // La basse lit un nuage d'un seul sample : l'Atelier le joue lui-même (S751). Seule la piste sans son fichier se distingue.
+  const { manque } = REPRISE.sample;
+  expect(await p.app.page(PUCES)).toEqual([
+    REPRENDRE.telQuel,
+    REPRENDRE.telQuel,
+    manque,
+    REPRENDRE.telQuel,
+    REPRENDRE.telQuel,
+  ]);
   await p.photo('arrivé');
   await p.toucher(REPRENDRE.reprendre);
   await p.feuille(null);

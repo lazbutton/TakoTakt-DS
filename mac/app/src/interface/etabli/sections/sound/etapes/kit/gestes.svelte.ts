@@ -14,6 +14,7 @@ import type { Entree } from '../../../../../ecrans/sonotheque/catalogue';
 import { sonotheque } from '../../../../../ecrans/sonotheque/sonotheque.svelte';
 import { atelier } from '../../../../../etat/atelier.svelte';
 import { futs } from '../../../../../etat/futs.svelte';
+import { KITS_A_L_ECRAN } from '../../../../../etendue';
 import { lignesDesKits, prendreLaCase, vientDe, type LigneDeKit } from '../../../../../modes/zones/futs/kits/kits';
 import { jouerALaMain } from '../../../../../pupitre/morceau';
 import { battement } from '../../../../battement.svelte';
@@ -64,6 +65,13 @@ export const LE_FUT: MoletteLibre = {
 
 /** Ceux d'usine, dans l'ordre de la carte des sons. */
 export const lesKits = (): readonly LigneDeKit[] => lignesDesKits(sonotheque.entrees, () => null);
+/** La rangée n'en tient que huit : les premiers, celui de la piste à la place du dernier s'il est plus loin. */
+export function kitsDeLaRangee(): readonly LigneDeKit[] {
+  const tous = lesKits();
+  const huit = tous.slice(0, KITS_A_L_ECRAN);
+  const ici = tous.find((l) => l.entree.son.id === kitDeLaPiste());
+  return ici === undefined || huit.includes(ici) ? huit : [...huit.slice(0, -1), ici];
+}
 /** Le kit de la piste, quand elle en vient ; '' : de nulle part qu'on sache. */
 export const kitDeLaPiste = (): string => atelier.projet.pistes[atelier.piste]?.son.origine ?? '';
 /** Tout le kit, les fûts épinglés gardés. */

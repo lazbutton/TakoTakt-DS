@@ -1,6 +1,6 @@
 // Ce que montrent et mènent les écrans restés à soixante-quatre pas, quatre lettres et huit scènes : l'ancienne fenêtre du
 // Mac (modes/, composants/) et l'établi de l'iPad (etabli/). Les bras de l'iPhone (S732) et la fenêtre du Mac (S733, bureau/)
-// montrent les cent vingt-huit pas, les huit lettres et les seize scènes du projet : ils n'importent rien d'ici.
+// montrent les cent vingt-huit pas, les huit lettres et les seize scènes du projet : ils n'importent rien d'ici. L'établi n'aligne aussi que huit kits.
 import {
   deNorme as versLaValeur,
   versNorme as versLaPlace,
@@ -13,6 +13,8 @@ import type { Pas } from '../modele';
 export const PAS_A_L_ECRAN = 64;
 export const LETTRES_A_L_ECRAN = 4;
 export const SCENES_A_L_ECRAN = 8;
+/** La rangée de KIT, à l'établi. */
+export const KITS_A_L_ECRAN = 8;
 
 const BOUTS = new Map<string, number>([
   ['motif.longueur', PAS_A_L_ECRAN],

@@ -120,9 +120,9 @@ export function reglages(X: Contexte, l: number, h: number): void {
   const roule = ks.some((x) => lire(auPas(v, x).p, idsDe(v.sorte).roulement) > 1);
   const cases = casesDe(v, roule, roule && v.sorte === 'degre');
   const w = Math.min(LARGEUR, l / (cases.length + (v.sorte === 'tranche' ? 2 : 0)));
-  // Une case de l'iPhone se touche sur toute sa largeur ; serrées, chacune garde la sienne, et son cadre ne passe pas sur l'autre.
-  const serres = Object.create(X, { cible: { value: ((x, y, _, k2, a) => X.cible(x + (LARGEUR - w) / 2, y, w, k2, a)) as Contexte['cible'] } }) as Contexte; // prettier-ignore
-  for (const [i, c] of cases.entries()) dessinerUneCase(serres, i * w - 4 - (LARGEUR - w) / 2, 0, h, laMontre(v, k, c, ks.length === 0), sound.lieu, couleurDuBras(bureau.place), gestes(v, k, c) as ActesDUneCase); // prettier-ignore
+  // Une case de l'iPhone se touche sur toute sa largeur ; serrées, chacune a la sienne, pour ses mots comme pour son cadre.
+  const serres = Object.create(X, { cible: { value: ((x, y, _, k2, a) => X.cible(x, y, w, k2, a)) as Contexte['cible'] } }) as Contexte; // prettier-ignore
+  for (const [i, c] of cases.entries()) dessinerUneCase(serres, i * w - 4, 0, h, laMontre(v, k, c, ks.length === 0), sound.lieu, couleurDuBras(bureau.place), gestes(v, k, c) as ActesDUneCase, w); // prettier-ignore
   if (v.sorte === 'tranche') {
     // La hauteur et le sens sont à la tranche que joue le pas.
     const g = cesTranches(v.tranche, tranchesDe(ks));
