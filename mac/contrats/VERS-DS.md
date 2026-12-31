@@ -26,7 +26,7 @@
   "sons": { "aurora": "VFNPTg…" } }        // les sons du Lab que le morceau porte, par leur nom de fichier
 ```
 
-- **Avec une base**, tout champ absent garde le sien ; ce que l'Atelier ne montre pas (le canal MIDI, le nuage d'une piste, les pas d'après la fin) en vient. `"de"` dit de quelle piste ; sans lui, la place part vide.
+- **Avec une base**, tout champ absent garde le sien ; ce que l'Atelier ne montre pas (le canal MIDI, le second sample d'un nuage, les pas d'après la fin) en vient. Le nuage d'un son du Lab part de ses réglages `nuage.*` (S751) : intouché, il revient au même octet près. `"de"` dit de quelle piste ; sans lui, la place part vide.
 - **Les pas** sont ceux de `projet_t` : `{ "on", "val", "vel", "duree", "prob" }`. `val` : la note d'une mélodie, le degré d'une basse. Un champ absent garde celui de la base.
 
 ### Une piste

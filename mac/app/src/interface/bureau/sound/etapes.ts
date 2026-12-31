@@ -18,7 +18,7 @@ import {
 } from '../../../modele';
 import { reglageDuNiveau } from '../../../modele/futs/niveau';
 import { casesDeLaVoix, casesDeLOsc, casesDuFiltre, lesHuitCases } from '../../bras/sound/instrument';
-import { casesDesCoupes, casesDuSample, PAGES_DU_SAMPLE } from '../../bras/sound/sample';
+import { AVANT_LES_GRAINS, casesDesCoupes, casesDuSample, PAGES_DU_SAMPLE } from '../../bras/sound/sample';
 import { dessinDe, montrer, surLaMolette, type Montre } from '../../bras/sound/montre';
 import { casesDuLfo, casesDuMod } from '../../bras/sound/mouvement';
 import { effetDe, nomDe, PLACES } from '../../etabli/pieces/chaine/loi';
@@ -73,6 +73,8 @@ export function nomDeLEffet(p: Projet, tranche: number, emplacement: number): st
 export function pagesDe(p: Projet, tranche: number, e: Etape): readonly string[] {
   const i = emplacementDe(e);
   if (i !== null) return pagesDeLEffet(effetDe(p, tranche, i));
+  // Un fichier à la place du premier oscillateur : une page de plus, comment il se lit (S751).
+  if (e === 'osc' && sampleDeLaPiste(p, tranche) !== undefined) return [...T.pages.osc, T.grains];
   return e === 'osc' || e === 'filtre' || e === 'env' || e === 'lfo' ? T.pages[e] : [];
 }
 
@@ -105,10 +107,12 @@ const enPlus = (
   );
 };
 const vaut = (p: Projet, tranche: number, id: IdReglage): number => valeurDe(p, { tranche, rang: 0, id });
+/** Les pages de SAMPLE de l'iPhone, l'une sous l'autre, de celle-ci à celle d'avant l'autre. */
+const pagesDuSample = (p: Projet, tranche: number, de: number, a: number): readonly Case[] =>
+  Array.from({ length: a - de }, (_, i) => casesDuSample(p, tranche, de + i)).flat();
 /** Un fichier, ou un son du Lab, joue à la place du premier oscillateur : c'est lui qu'on règle là. */
 function deLOsc(p: Projet, tranche: number, n: 1 | 2 | 3): readonly Case[] {
-  if (n === 1 && sampleDeLaPiste(p, tranche) !== undefined)
-    return Array.from({ length: PAGES_DU_SAMPLE }, (_, page) => casesDuSample(p, tranche, page)).flat();
+  if (n === 1 && sampleDeLaPiste(p, tranche) !== undefined) return pagesDuSample(p, tranche, 0, AVANT_LES_GRAINS);
   const seul = vaut(p, tranche, `osc${n}.unisson`) <= 1;
   return [
     ...casesDeLOsc(p, tranche, n),
@@ -176,6 +180,8 @@ const auDepart = (m: Montre): Operation | null => {
   return valeurDe(m.projet, adresse) === reglage(adresse.id).defaut ? null : { op: 'regler', adresse, valeur: null };
 };
 
+/** Le rang de GRAINS, après BODY. */
+const GRAINS = 4;
 /** Où l'on est dans SOUND. */
 export interface Ici {
   readonly tranche: number;
@@ -206,7 +212,12 @@ export function groupeDe({ tranche, etape, page, fut }: Ici, p: Projet): Groupe 
       return laBoucleEntiere(tranche);
     default:
       return {
-        lire: (q) => (page === 3 ? duCorps(q, tranche) : deLOsc(q, tranche, ([1, 2, 3] as const)[page] ?? 1)),
+        lire: (q) =>
+          page === 3
+            ? duCorps(q, tranche)
+            : page === GRAINS
+              ? pagesDuSample(q, tranche, AVANT_LES_GRAINS, PAGES_DU_SAMPLE)
+              : deLOsc(q, tranche, ([1, 2, 3] as const)[page] ?? 1),
       };
   }
 }

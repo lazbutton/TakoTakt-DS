@@ -17,6 +17,8 @@ export const SOUND = {
     lfo: ['LFO 1', 'LFO 2', 'LFO 3', 'LFO 4'],
     egaliseur: ['BANDS 1 AND 2', 'BANDS 3 AND 4', 'OUT'],
   },
+  /** La page de plus d'un bras qui joue un fichier. */
+  grains: 'GRAINS',
   /** Les effets, par famille. */
   familles: { eq: 'EQ', comp: 'COMP', dirt: 'DIRT', space: 'SPACE', echo: 'ECHO', move: 'MOVE' },
   effets: 'EFFECTS',

@@ -31,7 +31,7 @@ Un morceau peut nommer des sons du Lab (`takotakt/sons/*.son`). L'app les prend 
 
 - rien de plus : l'Atelier joue le sample ;
 - **« no sample »** : son fichier n'est pas là, la piste joue le son qu'elle a dessous, comme sur la DS. La bulle le nomme. Le morceau se relit quand on revient à la feuille ou au départ : le fichier a pu arriver ;
-- **« DS »** : elle le lit par grains, ou en table d'ondes, ce que la voix de l'Atelier ne sait pas. La console la joue : ni ses réglages, ni son fader, ni ses effets n'y font rien, et l'écran le dit (« The DS plays this sound: these settings aren't heard »).
+- **« DS »** : elle le lit par des grains qui puisent dans deux samples, ce que la voix de l'Atelier ne sait pas (un seul sample, ou une table d'ondes : elle le sait depuis S751). La console la joue : ni ses réglages, ni son fader, ni ses effets n'y font rien, et l'écran le dit (« The DS plays this sound: these settings aren't heard »).
 
 Une piste qui joue un sample ne se pousse pas : le préréglage qu'on lui trouverait est celui d'oscillateurs qui se taisent.
 

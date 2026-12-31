@@ -2,7 +2,7 @@
 
 L'app TakoTakt (iPhone et Mac) face à la Digitakt II, d'après la comparaison du 30 décembre 2026 (session « A FAIRTE ENSUITE »). Quatorze fiches en onze sessions, trois versions à installer, **150 € de Claude au plus**.
 
-**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien. **Session 3 faite** : la case WHEN, REC au pas ou libre, CLICK et COUNT IN, sur l'iPhone et le Mac ; rien n'est installé. **Session 4 faite** : garder le son d'un pas, le point de retour et SPREAD sur l'iPhone, les coupes d'un sample de fût sur le Mac ; rien n'est installé. **Session 5 faite** : un break coupé à ses coups (CHOP) et plusieurs samples sur le clavier (KEYS), pris sur l'iPhone, joués par les deux ; **installation 1 faite** le 30 décembre 2026 à 22 h 46, sur l'iPhone et le Mac. **Session 6 faite** : le moteur et le format 9 ont 128 pas, 16 scènes, un son et un tempo par scène ; aucun écran ne les montre encore, rien n'est installé. Aucune session ne part sans ton mot. **Session 7 faite** : un sample ou un fût dure jusqu'à une minute, rangé en AAC au-delà de quatre secondes, et un morceau en porte 16 Mo ; rien n'est installé. **Session 8 faite** : les écrans de l'iPhone et du Mac montrent les huit lettres, les seize scènes, leur tempo et leur son ; **installation 2 faite** le 31 décembre 2026, sur l'iPhone et le Mac.
+**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien. **Session 3 faite** : la case WHEN, REC au pas ou libre, CLICK et COUNT IN, sur l'iPhone et le Mac ; rien n'est installé. **Session 4 faite** : garder le son d'un pas, le point de retour et SPREAD sur l'iPhone, les coupes d'un sample de fût sur le Mac ; rien n'est installé. **Session 5 faite** : un break coupé à ses coups (CHOP) et plusieurs samples sur le clavier (KEYS), pris sur l'iPhone, joués par les deux ; **installation 1 faite** le 30 décembre 2026 à 22 h 46, sur l'iPhone et le Mac. **Session 6 faite** : le moteur et le format 9 ont 128 pas, 16 scènes, un son et un tempo par scène ; aucun écran ne les montre encore, rien n'est installé. Aucune session ne part sans ton mot. **Session 7 faite** : un sample ou un fût dure jusqu'à une minute, rangé en AAC au-delà de quatre secondes, et un morceau en porte 16 Mo ; rien n'est installé. **Session 8 faite** : les écrans de l'iPhone et du Mac montrent les huit lettres, les seize scènes, leur tempo et leur son ; **installation 2 faite** le 31 décembre 2026, sur l'iPhone et le Mac. **Session 9 faite** : un sample se lit aussi par grains, ou en table d'ondes, sur l'iPhone et le Mac ; rien n'est installé.
 
 ## Ce que tu as demandé
 
@@ -55,7 +55,7 @@ Les prix sont ceux de l'API, hors taxes, au cours du 30 décembre 2026 (1 € = 
 | 6 | S730 | Opus 5.6, `xhigh` | 19 € | 69 € | 17 € |
 | 7 | S731 | Opus 5.6, `high` | 8 € | 77 € | 8,3 € |
 | 8 | S732, S733 | Sonnet 5.6, `high` | 13 € | **90 €** · installation 2 | 5,5 € |
-| 9 | S751 | Opus 5.6, `xhigh` | 15 € | 105 € | |
+| 9 | S751 | Opus 5.6, `xhigh` | 15 € | 105 € | 12,4 € |
 | 10 | S752 | Sonnet 5.6, `high` | 8 € | 113 € | |
 | 11 | S790 | Sonnet 5.6, `high` | 8 € | **121 €** · installation 3 | |
 
@@ -257,6 +257,17 @@ L'étape 1 ne touche pas au format des morceaux. L'étape 2 le change une seule 
 - **Ouvrir** : `source/coeur/grain.h`, `grain.c` ; `voix/oscillateurs/sample.*`, `tables.*`, `oscillateurs.cpp` ; `modele/importer.ts` (`PAR_GRAINS`, `EN_TABLE`), `sonLab.ts` ; `bras/sound/sample.ts`.
 - **Essayer** : `osc`, `import`, `bras-sound`, RealtimeSanitizer.
 - Fini quand : le même nuage, joué par la DS et par l'app, se ressemble au spectre ; le banc sur ton iPhone reste sous 80 % (14 Pro, huit pistes pleines aujourd'hui : 61 %).
+
+**Ce que laisse la session 9** :
+- *Le son* : `nuage.lecture` (module `nuage`, 17 réglages) dit comment se lit le sample d'un bras : d'un trait, par grains, en table d'ondes. Les grains sont ceux de la DS (`grain.c`, appelé, pas récrit), un nuage par note ; `source/` n'a pas bougé, les ROM non plus.
+- *Contre la DS* : sans hasard, note à note, 0,02 centième et 0,02 dB ; les cinq nuages tout faits, à 0,43 dB près au total et 2,5 dB par tiers d'octave ; une table d'ondes, 0,15 centième et 0,75 dB par harmonique au pire.
+- *Un morceau de la DS* qui lit un son du Lab ainsi n'est plus tenu à la console, et y retourne avec les mêmes octets (seize nuages au hasard). Reste à la console : un nuage qui puise dans deux samples. Un nuage que les notes se partagent devient un nuage par note.
+- *À l'écran* : sur l'iPhone, deux pages de plus sous SAMPLE ; sur le ruban, le doigt y mène PLACE. Sur le Mac, une page GRAINS après BODY. WAVES ne se propose que d'un fichier fait de cycles : un WAV de cycles de 2048 trames se reconnaît à la prise (chaque cycle ressemble au suivant), et un son du Lab le dit.
+- *Le format ne change pas* (version 9 au plus) : au repos, un morceau garde sa version et ses octets. **L'iPhone installé ouvre un morceau à grains et garde ses réglages, mais joue le sample d'un trait** jusqu'à l'installation 3 : `LUE_PAR_L_IPHONE` n'en prévient pas.
+- *Ce que ça coûte*, calculé sur le Mac : un bras qui lit son sample par grains coûte 1,6 fois le même d'un trait, une nappe 2 fois, tout à fond 2,5 fois. Au repos, rien de plus (15,4 s de calcul pour la démo, avant comme après).
+- *Pour S752* : un sample rendu par le Lab entre par `ecrireSonLab` ; `cycle` en fait une table d'ondes. PAD ou TAPE peuvent se régler ensuite par grains sans rien de plus.
+- *Pour S790* : le banc de l'iPhone n'a aucun morceau à grains ; en ajouter un (deux bras en nappe) avant de dire « sous 80 % ». `futs_sample_se_refuse_ou_se_redit` (`echantillon.cpp:168`) échoue depuis qu'un fût dure une minute : il attend encore un refus à quatre secondes. À reprendre dans `mac/CLAUDE.md` : « lus par grains ou en table d'ondes, ils restent à la console » n'est plus vrai ; 595 réglages.
+- *Pas vérifié* : rien n'a été écouté, ni touché sur un téléphone ; la charge sur l'iPhone n'est pas mesurée (il faudrait y installer l'app) ; de vraies tables d'ondes du commerce, seulement des fichiers fabriqués.
 
 ### Session 10 · S752 · Cordes, voix, nappes, bandes (M)
 - Les calculs du Lab dans une bibliothèque pour le Mac aussi. Depuis un sample : MAKE, puis PLUCK, TALK, PAD ou TAPE ; le résultat est un sample comme un autre.

@@ -1,5 +1,5 @@
 // Un morceau de la DS qui joue des samples du Lab, de la carte au son, avec le vrai moteur : il s'ouvre, dit le sample qui
-// manque et la piste que garde la console, chaque piste s'entend, le son en grand montre le sample, et le fichier l'emporte.
+// manque, chaque piste s'entend, le son en grand montre le sample, et le fichier l'emporte.
 // Le morceau et le sample : mac/contrats/vecteurs/import/ ; sans fenêtre : essais/unitaires/samples-ds.test.ts.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -29,10 +29,10 @@ it('s’ouvre avec ses samples, les joue, les montre et les garde', async () => 
   await p.toucher(DEPART.reprendre.titre);
   await p.feuille('importer');
   await p.attendre('le morceau lu', `document.querySelector('[aria-label="Samples"] .nom') !== null`);
-  const { manque, console: ds } = REPRISE.sample;
+  const { manque } = REPRISE.sample;
   // Le départ l'a lu avant que le sample n'arrive sur la carte : revenir le relit.
   await p.attendre('le sample trouvé', `(${PUCES})[0] === ${s(REPRENDRE.telQuel)}`);
-  expect(await p.app.page(PUCES)).toEqual([REPRENDRE.telQuel, ds, manque, REPRENDRE.telQuel, REPRENDRE.telQuel]);
+  expect(await p.app.page(PUCES)).toEqual([REPRENDRE.telQuel, REPRENDRE.telQuel, manque, REPRENDRE.telQuel, REPRENDRE.telQuel]); // prettier-ignore
   await p.photo('import');
   // L'écouter avant de le reprendre : c'est la console, avec ses sons.
   await p.toucher(REPRENDRE.ecouter);

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
-import { chopDuFichier } from '../../src/interface/bras/fichiers/loi';
+import { chopDuFichier, sonDuFichier } from '../../src/interface/bras/fichiers/loi';
 import { chargerSon, prendreUnFut, versBase64, type Projet } from '../../src/modele';
 import { DEUX_SINUS } from './bras-sinus';
 import { BUILD, enTrames, s } from './parcours';
@@ -219,6 +219,37 @@ describe('un fût qui joue un fichier (S724)', () => {
     await b.cliquer('défaire');
     expect(await pistes(b)).toBe(tout);
     expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+  });
+});
+
+describe('un fichier lu par grains (S751)', () => {
+  it('READ, puis PLACE dans la petite fenêtre, à la souris ; un « défaire » chacun', async () => {
+    const b = await ouvrirLeBureau('sound-grains', TAILLES.petite);
+    await dansSound(b, BASSE);
+    const F = 44_100;
+    const v = Float32Array.from(
+      { length: F },
+      (_, i) => 0.6 * Math.sin((2 * Math.PI * 220 * i) / F) * Math.exp(-i / F),
+    );
+    const { son } = sonDuFichier({ frequence: F, voies: [v] }, 'La', 'basse');
+    const p = await b.app.page<Projet>(`${A}.projet`);
+    await b.app.page(`${A}.faire(${JSON.stringify(chargerSon(p, BASSE, 'fichiers/Samples/La.wav', son))})`);
+    await b.image();
+    await b.cliquer('étape osc');
+    await b.cliquer('page 5');
+    const tout = await pistes(b);
+    const dit = (id: string): Promise<number> => b.app.page(`${A}.valeur({ tranche: ${BASSE}, rang: 0, id: '${id}' })`);
+    await b.tirer('réglage nuage.lecture@0', 60, 0);
+    expect(await dit('nuage.lecture')).toBe(1);
+    const enGrains = await pistes(b);
+    await b.tirer('réglage nuage.place@0', 30, 0);
+    expect(await dit('nuage.place')).toBeGreaterThan(5);
+    await photo(b, 'grains');
+    expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+    await b.cliquer('défaire');
+    expect(await pistes(b)).toBe(enGrains);
+    await b.cliquer('défaire');
+    expect(await pistes(b)).toBe(tout);
   });
 });
 
