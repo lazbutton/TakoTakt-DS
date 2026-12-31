@@ -1,0 +1,264 @@
+{
+ "quoi": "Les motifs de PLAN-POSTS.md, session 5 : sept batteries et trois basses, relevés sur les posts Instagram de l'utilisateur (takotakt.json, 31 décembre 2026). Rien n'y est composé. Une mesure de doubles croches, pas de 1 à 16 ; « ecart » : une part de pas, à changer en millisecondes au tempo du morceau ; « quand » : le choix de frappe.condition ; « duree » : en pas. Les forces ne viennent pas des posts : 112 fort, 84 moyen, 52 fantôme.",
+ "futs": ["kick", "snare", "hat", "open", "clap", "tom", "perc", "ride"],
+ "batteries": [
+  {
+   "nom": "ROLLING TECHNO",
+   "tempo": 132,
+   "source": "Deyz4jtieOU",
+   "note": "Le rumble du post est RUMBLE, sur le kit : à monter vers 40 %.",
+   "futs": {
+    "kick": [
+     {"pas": 1, "force": 112},
+     {"pas": 4, "force": 52},
+     {"pas": 5, "force": 112},
+     {"pas": 9, "force": 112},
+     {"pas": 12, "force": 52},
+     {"pas": 13, "force": 112}
+    ],
+    "clap": [{"pas": 5, "force": 96}, {"pas": 13, "force": 96}, {"pas": 16, "force": 52, "quand": "1:2"}],
+    "hat": [
+     {"pas": 1, "force": 60},
+     {"pas": 2, "force": 84},
+     {"pas": 4, "force": 84},
+     {"pas": 5, "force": 60},
+     {"pas": 6, "force": 84},
+     {"pas": 8, "force": 84},
+     {"pas": 9, "force": 60},
+     {"pas": 10, "force": 84},
+     {"pas": 12, "force": 84},
+     {"pas": 13, "force": 60},
+     {"pas": 14, "force": 84},
+     {"pas": 16, "force": 84}
+    ],
+    "open": [{"pas": 3, "force": 92}, {"pas": 7, "force": 92}, {"pas": 11, "force": 92}, {"pas": 15, "force": 92}]
+   }
+  },
+  {
+   "nom": "TAMBORZAO",
+   "tempo": 130,
+   "source": "Df2IYYWOHT7",
+   "note": "Le rim et les percussions tombent une triple croche en avance. Le 808 est une ligne de basse, à part.",
+   "futs": {
+    "kick": [{"pas": 1, "force": 112, "quand": "1:2"}],
+    "snare": [
+     {"pas": 1, "force": 84, "quand": "2:2"},
+     {"pas": 4, "force": 84, "ecart": -0.5, "quand": "2:2"},
+     {"pas": 7, "force": 92, "ecart": -0.5},
+     {"pas": 11, "force": 92, "ecart": -0.5},
+     {"pas": 13, "force": 112}
+    ],
+    "hat": [{"pas": 1, "force": 84}, {"pas": 5, "force": 84}, {"pas": 9, "force": 84}, {"pas": 13, "force": 84}],
+    "tom": [{"pas": 4, "force": 84, "ecart": -0.5, "quand": "1:2"}],
+    "perc": [{"pas": 8, "force": 84, "ecart": -0.5}, {"pas": 9, "force": 84}, {"pas": 16, "force": 84, "ecart": -0.5}]
+   }
+  },
+  {
+   "nom": "R&B 94",
+   "tempo": 94,
+   "source": "DhViYmfOY7d",
+   "note": "Les temps forts sont droits, le reste traîne de 0,2 à 0,4 pas.",
+   "futs": {
+    "kick": [{"pas": 1, "force": 112}, {"pas": 7, "force": 96}, {"pas": 10, "force": 112, "ecart": 0.25}, {"pas": 15, "force": 96, "quand": "2:2"}],
+    "snare": [{"pas": 5, "force": 112}, {"pas": 10, "force": 52, "ecart": 0.25}, {"pas": 13, "force": 112}],
+    "hat": [
+     {"pas": 1, "force": 84},
+     {"pas": 3, "force": 52, "ecart": 0.2},
+     {"pas": 4, "force": 84, "ecart": 0.35},
+     {"pas": 8, "force": 84, "ecart": 0.3},
+     {"pas": 10, "force": 52, "ecart": 0.3},
+     {"pas": 11, "force": 84, "ecart": 0.25},
+     {"pas": 12, "force": 84, "ecart": 0.2},
+     {"pas": 15, "force": 52, "ecart": 0.2}
+    ],
+    "perc": [
+     {"pas": 3, "force": 84, "ecart": 0.25},
+     {"pas": 4, "force": 84, "ecart": 0.4},
+     {"pas": 6, "force": 84, "ecart": 0.3},
+     {"pas": 7, "force": 84, "ecart": 0.4},
+     {"pas": 8, "force": 84, "ecart": 0.35},
+     {"pas": 10, "force": 84, "ecart": 0.25},
+     {"pas": 11, "force": 84, "ecart": 0.35},
+     {"pas": 14, "force": 84, "ecart": 0.4}
+    ]
+   }
+  },
+  {
+   "nom": "R&B 97",
+   "tempo": 97,
+   "source": "DgAnirfOk5q",
+   "note": "Kick et caisse droits, percussions en retard de 0,15 à 0,25 pas.",
+   "futs": {
+    "kick": [{"pas": 1, "force": 112}, {"pas": 8, "force": 96, "quand": "2:2"}, {"pas": 11, "force": 112}, {"pas": 14, "force": 96, "quand": "2:2"}],
+    "snare": [{"pas": 5, "force": 112}, {"pas": 8, "force": 84}, {"pas": 13, "force": 112}, {"pas": 15, "force": 84, "ecart": 0.15, "quand": "2:2"}],
+    "hat": [
+     {"pas": 3, "force": 52, "ecart": 0.2},
+     {"pas": 4, "force": 84, "ecart": 0.2},
+     {"pas": 8, "force": 84},
+     {"pas": 11, "force": 52},
+     {"pas": 12, "force": 84}
+    ],
+    "perc": [
+     {"pas": 3, "force": 52, "ecart": 0.2},
+     {"pas": 4, "force": 84, "ecart": 0.2},
+     {"pas": 6, "force": 52, "ecart": 0.15},
+     {"pas": 9, "force": 84, "ecart": 0.2},
+     {"pas": 12, "force": 52, "ecart": 0.2},
+     {"pas": 14, "force": 52, "ecart": 0.25},
+     {"pas": 15, "force": 84, "ecart": 0.15}
+    ]
+   }
+  },
+  {
+   "nom": "JUNGLE ROLLER",
+   "tempo": 174,
+   "source": "Dfc_jmdFQli",
+   "note": "Le post y superpose un break : CHOP, sur un autre bras.",
+   "futs": {
+    "kick": [{"pas": 1, "force": 112}, {"pas": 11, "force": 112}],
+    "snare": [{"pas": 5, "force": 112}, {"pas": 8, "force": 52}, {"pas": 10, "force": 52}, {"pas": 13, "force": 112}, {"pas": 16, "force": 52}],
+    "hat": [
+     {"pas": 1, "force": 84},
+     {"pas": 3, "force": 84},
+     {"pas": 5, "force": 84},
+     {"pas": 7, "force": 84},
+     {"pas": 9, "force": 84},
+     {"pas": 11, "force": 84},
+     {"pas": 13, "force": 84},
+     {"pas": 15, "force": 84}
+    ],
+    "ride": [{"pas": 3, "force": 72}, {"pas": 7, "force": 72}, {"pas": 11, "force": 72}, {"pas": 15, "force": 72}]
+   }
+  },
+  {
+   "nom": "DANCEHALL",
+   "tempo": 100,
+   "source": "DgdHOU8q9lk",
+   "note": "Huit claps du post réunis sur un fût : plus il y en a au même pas, plus il est fort.",
+   "futs": {
+    "kick": [{"pas": 1, "force": 112}, {"pas": 5, "force": 112}, {"pas": 9, "force": 112}, {"pas": 12, "force": 112}, {"pas": 15, "force": 112}],
+    "snare": [{"pas": 2, "force": 84}, {"pas": 10, "force": 84, "quand": "1:2"}],
+    "hat": [
+     {"pas": 3, "force": 84},
+     {"pas": 7, "force": 84},
+     {"pas": 9, "force": 84},
+     {"pas": 11, "force": 84},
+     {"pas": 12, "force": 84},
+     {"pas": 13, "force": 84},
+     {"pas": 15, "force": 84}
+    ],
+    "open": [{"pas": 1, "force": 84, "quand": "1:2"}],
+    "clap": [
+     {"pas": 1, "force": 64},
+     {"pas": 3, "force": 64},
+     {"pas": 4, "force": 92},
+     {"pas": 5, "force": 64},
+     {"pas": 7, "force": 64},
+     {"pas": 8, "force": 92},
+     {"pas": 9, "force": 64},
+     {"pas": 10, "force": 92},
+     {"pas": 11, "force": 64},
+     {"pas": 13, "force": 112},
+     {"pas": 15, "force": 92},
+     {"pas": 16, "force": 64}
+    ],
+    "tom": [
+     {"pas": 1, "force": 84},
+     {"pas": 2, "force": 84},
+     {"pas": 4, "force": 84},
+     {"pas": 5, "force": 84},
+     {"pas": 6, "force": 84},
+     {"pas": 8, "force": 84},
+     {"pas": 10, "force": 84},
+     {"pas": 12, "force": 84},
+     {"pas": 15, "force": 84},
+     {"pas": 16, "force": 84}
+    ],
+    "perc": [
+     {"pas": 1, "force": 84},
+     {"pas": 2, "force": 84},
+     {"pas": 4, "force": 84},
+     {"pas": 9, "force": 84},
+     {"pas": 10, "force": 84},
+     {"pas": 12, "force": 84},
+     {"pas": 14, "force": 84}
+    ],
+    "ride": [
+     {"pas": 1, "force": 52},
+     {"pas": 3, "force": 52},
+     {"pas": 5, "force": 52},
+     {"pas": 7, "force": 52},
+     {"pas": 9, "force": 52},
+     {"pas": 11, "force": 52},
+     {"pas": 13, "force": 52},
+     {"pas": 15, "force": 52}
+    ]
+   }
+  },
+  {
+   "nom": "TOM GROOVE",
+   "tempo": 138,
+   "source": "DhkSvGzRia0",
+   "note": "Aucun tom ne tombe sur un kick.",
+   "futs": {
+    "kick": [{"pas": 1, "force": 112}, {"pas": 5, "force": 112}, {"pas": 9, "force": 112}, {"pas": 13, "force": 112}],
+    "tom": [{"pas": 3, "force": 92}, {"pas": 6, "force": 92}, {"pas": 11, "force": 92}, {"pas": 14, "force": 92}, {"pas": 16, "force": 84, "quand": "1:2"}],
+    "snare": [{"pas": 15, "force": 96, "quand": "2:2"}]
+   }
+  }
+ ],
+ "basses": [
+  {
+   "nom": "OFFBEAT",
+   "tempo": 144,
+   "source": "DheChJ-sGin",
+   "pas": [
+    {"pas": 3, "demi_tons": 0, "force": 104, "duree": 1},
+    {"pas": 7, "demi_tons": 0, "force": 104, "duree": 1},
+    {"pas": 11, "demi_tons": 0, "force": 104, "duree": 1},
+    {"pas": 15, "demi_tons": 0, "force": 104, "duree": 1}
+   ]
+  },
+  {
+   "nom": "ROLLING",
+   "tempo": 144,
+   "source": "DheChJ-sGin",
+   "pas": [
+    {"pas": 2, "demi_tons": 0, "force": 98, "duree": 1},
+    {"pas": 3, "demi_tons": 0, "force": 78, "duree": 1},
+    {"pas": 4, "demi_tons": 0, "force": 120, "duree": 1},
+    {"pas": 6, "demi_tons": 0, "force": 98, "duree": 1},
+    {"pas": 7, "demi_tons": 0, "force": 78, "duree": 1},
+    {"pas": 8, "demi_tons": 3, "force": 120, "duree": 1},
+    {"pas": 10, "demi_tons": 0, "force": 98, "duree": 1},
+    {"pas": 11, "demi_tons": 0, "force": 78, "duree": 1},
+    {"pas": 12, "demi_tons": 0, "force": 120, "duree": 1},
+    {"pas": 14, "demi_tons": 0, "force": 98, "duree": 1},
+    {"pas": 15, "demi_tons": 0, "force": 78, "duree": 1},
+    {"pas": 16, "demi_tons": -2, "force": 120, "duree": 1}
+   ]
+  },
+  {
+   "nom": "ACID",
+   "tempo": 155,
+   "source": "DhmDbSjBG8A",
+   "pas": [
+    {"pas": 1, "demi_tons": 0, "force": 104, "duree": 0.4},
+    {"pas": 2, "demi_tons": 0, "force": 104, "duree": 0.4},
+    {"pas": 3, "demi_tons": 0, "force": 104, "duree": 0.4, "glisse": true},
+    {"pas": 4, "demi_tons": 0, "force": 104, "duree": 0.4},
+    {"pas": 5, "demi_tons": 0, "force": 104, "duree": 0.4, "glisse": true},
+    {"pas": 7, "demi_tons": 0, "force": 104, "duree": 0.4},
+    {"pas": 8, "demi_tons": 1, "force": 104, "duree": 0.4},
+    {"pas": 9, "demi_tons": 0, "force": 104, "duree": 0.4},
+    {"pas": 10, "demi_tons": 0, "force": 104, "duree": 0.4},
+    {"pas": 11, "demi_tons": 0, "force": 104, "duree": 0.4},
+    {"pas": 12, "demi_tons": 1, "force": 104, "duree": 0.4, "glisse": true},
+    {"pas": 13, "demi_tons": 0, "force": 104, "duree": 0.4},
+    {"pas": 14, "demi_tons": 0, "force": 104, "duree": 0.4},
+    {"pas": 15, "demi_tons": 15, "force": 104, "duree": 0.4, "glisse": true},
+    {"pas": 16, "demi_tons": 0, "force": 104, "duree": 0.4}
+   ]
+  }
+ ]
+}

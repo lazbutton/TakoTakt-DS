@@ -1,0 +1,89 @@
+diff --git a/source/coeur/accords.c b/source/coeur/accords.c
+index 3ac91622..6aa69cee 100644
+--- a/source/coeur/accords.c
++++ b/source/coeur/accords.c
+@@ -39,6 +39,18 @@ const qualite_t QUALITES[] =
+     { "m9",    5, { 0, 3, 7, 10, 14 } },
+     { "mMaj7", 4, { 0, 3, 7, 11 } },
+     { "5",     2, { 0, 7 } },
++    // Celles d'après viennent au bout : un projet garde le rang. Tierce, quinte et septième restent aux rangs 1, 2 et 3
++    // (seq_note_basse) ; pas de barre dans un nom, elle annonce la basse. Une 13e se passe de sa neuvième.
++    { "m11",   5, { 0, 3, 7, 10, 17 } },
++    { "13",    5, { 0, 4, 7, 10, 21 } },
++    { "13sus", 5, { 0, 5, 7, 10, 21 } },
++    { "7b9",   5, { 0, 4, 7, 10, 13 } },
++    { "7#9",   5, { 0, 4, 7, 10, 15 } },
++    { "7alt",  5, { 0, 4, 8, 10, 15 } },
++    { "maj7#11", 5, { 0, 4, 7, 11, 18 } },
++    { "mMaj9", 5, { 0, 3, 7, 11, 14 } },
++    { "69",    5, { 0, 4, 7, 9, 14 } },
++    { "m69",   5, { 0, 3, 7, 9, 14 } },
+ };
+ const int NB_QUALITES = sizeof(QUALITES) / sizeof(QUALITES[0]);
+ 
+@@ -141,6 +153,50 @@ int accord_notes(const accord_t *a, uint8_t notes[NOTES_ACCORD_MAX])
+     return c;
+ }
+ 
++// Ce que bougent les voix du haut d'un accord à l'autre : chacune compte jusqu'à la plus proche d'avant, en demi-tons.
++static int ecart_des_voix(const uint8_t *avant, int na, const uint8_t *n, int c)
++{
++    int total = 0;
++    for (int i = 1; i < c; i++)
++    {
++        int mieux = 127;
++        for (int j = 1; j < na; j++)
++        {
++            int d = n[i] > avant[j] ? n[i] - avant[j] : avant[j] - n[i];
++            if (d < mieux)
++                mieux = d;
++        }
++        total += mieux;
++    }
++    return total;
++}
++
++void accord_lier(const accord_t *avant, accord_t *a)
++{
++    uint8_t la[NOTES_ACCORD_MAX], n[NOTES_ACCORD_MAX];
++    int na = accord_notes(avant, la), mieux = 1 << 20;
++    accord_t choix = *a;
++    for (int octave = avant->octave - 1; octave <= avant->octave + 1; octave++)
++        for (int renv = 0; renv < 4; renv++)
++        {
++            accord_t x = *a;
++            x.voicing = 3;      // « + Basse » : la fondamentale reste dessous
++            x.renv = (uint8_t)renv;
++            x.octave = (int8_t)borner(octave, 0, 6);
++            int c = accord_notes(&x, n);
++            if (renv >= QUALITES[borner(x.qualite, 0, NB_QUALITES - 1)].n)
++                continue;
++            // À égalité, le plus près de l'octave d'avant, puis le premier trouvé.
++            int e = ecart_des_voix(la, na, n, c) * 120 / (c - 1) * 4 + (octave != avant->octave);
++            if (e < mieux)
++            {
++                mieux = e;
++                choix = x;
++            }
++        }
++    *a = choix;
++}
++
+ void accord_nom(const accord_t *a, char *buf)
+ {
+     const qualite_t *q = &QUALITES[borner(a->qualite, 0, NB_QUALITES - 1)];
+diff --git a/source/coeur/accords.h b/source/coeur/accords.h
+index f7b2da9c..e5cdd4a9 100644
+--- a/source/coeur/accords.h
++++ b/source/coeur/accords.h
+@@ -36,6 +36,10 @@ extern const char *const NOMS_MODES[NB_MODES];
+ // Les notes de l'accord, de la plus grave à la plus aiguë. Rend leur nombre.
+ int accord_notes(const accord_t *a, uint8_t notes[NOTES_ACCORD_MAX]);
+ 
++// Place les notes de « a » au plus près de celles de l'accord d'avant : son renversement, son octave et « + Basse », la
++// fondamentale restant dessous. Sa fondamentale, sa qualité et sa durée ne changent pas.
++void accord_lier(const accord_t *avant, accord_t *a);
++
+ // « Dom7 », « Sol7/Si » (renversé : la basse après la barre).
+ void accord_nom(const accord_t *a, char *buf);
+ 
