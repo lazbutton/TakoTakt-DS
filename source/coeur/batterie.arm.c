@@ -18,6 +18,12 @@
 #include "fabrique.h"           // tous les sons après les premiers
 #include "synthe_interne.h"     // T_SINUS
 
+#ifdef ARM9
+// Les seize premiers sons au plus court : 7 Ko de moins, et leur calcul n'est pas le plus long. La fabrique, incluse plus haut,
+// reste au plus vite (ses charleys y perdaient 40 ms).
+#pragma GCC optimize("Os")
+#endif
+
 #define UN_Q30 (1 << 30)
 
 const char *const NOMS_MODELES[NB_FUTS][NB_MODELES_FUT] =

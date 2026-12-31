@@ -355,3 +355,13 @@ efface_reserve:
 
 clean: efface_reserve
 .PHONY: efface_reserve
+
+# La réserve des instruments : des sons du synthé que la ROM n'a pas, à choisir (« ./reserve_instruments voir », « … ecrire <dossier> »).
+reserve_instruments: reserve_instruments.c instruments_reserve.h $(SRC_COEUR) $(wildcard $(COEUR)/*.h)
+	cc $(OPTIONS) -O2 -o $@ reserve_instruments.c $(SRC_COEUR) -lm
+
+efface_reserve_instruments:
+	rm -f reserve_instruments
+
+clean: efface_reserve_instruments
+.PHONY: efface_reserve_instruments

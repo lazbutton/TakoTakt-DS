@@ -60,7 +60,7 @@ static void liste_des_sons(int page)
 {
     toucher(W_ONGLET, 2);
     toucher(W_BOUTON, B_SONS);
-    for (int i = 0; i < 16 && ui_essai_sons() != page; i++)
+    for (int i = 0; i < 40 && ui_essai_sons() != page; i++)
         toucher(W_BOUTON, B_PRE_SUIV);
     attendre(4);
 }
@@ -125,33 +125,33 @@ static void essai_sons(void)
     image(0, false, 0, 0); attendre(200); sons_regard("piano-apres");       // la main attend au-dessus de la dernière note
 
     // La carte, AURORA écouté : son étoile et son •••
-    demarrer(); attendre(92); son_maquette(0); carte_maquette(); liste_des_sons(9); toucher(W_BOUTON, SB(SB_TRI)); toucher(W_PREREGLAGE, 0); attendre(300);
+    demarrer(); attendre(92); son_maquette(0); carte_maquette(); liste_des_sons(20); toucher(W_BOUTON, SB(SB_TRI)); toucher(W_PREREGLAGE, 0); attendre(300);
     sons_regard("carte");
     SONS_BAS_HAUT("son-carte"); SONS_PIED("son-carte");
     compare_carte("son-carte");
     compare("son-carte-bande", "son-carte", HAUT, 0, 143, 256, 34, MOYEN_INTERFACE);
 
     // Ranger : le panneau d'AURORA, étiqueté PAD
-    demarrer(); attendre(92); carte_maquette(); verifier(stockage_son_marquer("aurora", 1, "Voice"), "aurora étiqueté"); liste_des_sons(9);
+    demarrer(); attendre(92); carte_maquette(); verifier(stockage_son_marquer("aurora", 1, "Voice"), "aurora étiqueté"); liste_des_sons(20);
     toucher(W_BOUTON, SB(SB_TRI)); toucher(W_PREREGLAGE, 0); toucher(W_BOUTON, SB_PLUS(0)); toucher(W_BOUTON, SB(SB_ETIQUETTE)); attendre(300);
     sons_regard("range");
     SONS_BAS_HAUT("son-range"); SONS_PIED("son-range");
     compare_carte("son-range");
 
     // Supprimer SOFT GLASS : la question, en ambre
-    demarrer(); attendre(92); carte_maquette(); liste_des_sons(9); toucher(W_BOUTON, SB(SB_TRI)); toucher(W_PREREGLAGE, 6); attendre(200);
+    demarrer(); attendre(92); carte_maquette(); liste_des_sons(20); toucher(W_BOUTON, SB(SB_TRI)); toucher(W_PREREGLAGE, 6); attendre(200);
     toucher(W_BOUTON, SB_PLUS(6)); attendre(200); toucher(W_BOUTON, SB(SB_SUPPRIMER)); attendre(4);
     sons_regard("supprime");
     SONS_BAS_HAUT("son-supprime"); SONS_PIED("son-supprime");
     compare_carte("son-supprime");
 
     // La carte sans un son, puis pas de carte
-    demarrer(); attendre(92); son_maquette(0); faux_carte(true); liste_des_sons(9); attendre(200);
+    demarrer(); attendre(92); son_maquette(0); faux_carte(true); liste_des_sons(20); attendre(200);
     sons_regard("carte-vide");
     SONS_BAS_HAUT("son-carte-vide"); SONS_PIED("son-carte-vide");
     compare("son-carte-vide-bas", "son-carte-vide", BAS, 0, 26, 212, 136, MOYEN_INTERFACE);   // (à droite, la croix : on y est venu par la flèche)
     compare("son-carte-vide-haut", "son-carte-vide", HAUT, 0, 17, 256, 160, MOYEN_DESSIN);
-    demarrer(); attendre(92); son_maquette(0); faux_carte(false); liste_des_sons(9); attendre(200);
+    demarrer(); attendre(92); son_maquette(0); faux_carte(false); liste_des_sons(20); attendre(200);
     sons_regard("carte-absente");
     compare("son-carte-absente-bas", "son-carte-absente", BAS, 0, 26, 212, 136, MOYEN_INTERFACE);
     compare("son-carte-absente-haut", "son-carte-absente", HAUT, 0, 17, 256, 160, MOYEN_DESSIN);
@@ -172,7 +172,7 @@ static void essai_sons(void)
         t[o.octets - 100] ^= 4; stockage_son_supprimer(f); faux_son(f, t, o.octets);
     }
     son_sur_carte("Zéro", true, -1);
-    liste_des_sons(9); attendre(4); sons_regard("carte-noms");
+    liste_des_sons(20); attendre(4); sons_regard("carte-noms");
     toucher(W_PREREGLAGE, 0); attendre(200); sons_regard("carte-ecoute");
     toucher(W_BOUTON, SB_PLUS(0)); attendre(4); sons_regard("carte-panneau-long");
     toucher(W_BOUTON, SB(SB_RETOUR)); toucher(W_PREREGLAGE, 0); toucher(W_PREREGLAGE, 0); attendre(4); sons_regard("carte-illisible");   // donné : refusé

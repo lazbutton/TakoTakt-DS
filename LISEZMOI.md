@@ -26,7 +26,7 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   l'écho passe de l'ancien temps au nouveau par un fondu de 31 ms (un temps
   changé pendant un fondu attend sa fin). Une piste peut aussi jouer un
   **sample** fait dans TakoTakt Lab à la place de ses oscillateurs (voir
-  « Les samples »). 65 préréglages, par familles :
+  « Les samples »). 159 préréglages, par dix familles ; les premiers :
   - nappes : pad chaud, cordes, brume, super scie, pad FM, chœur, pad PWM
     (la largeur qui ondule), aube (le filtre s'ouvre en 3 s), pad octave
     (une scie et un sinus à l'octave, qui battent lentement), pad large (le
@@ -48,7 +48,35 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   - cloches : verre, cloche, cloche FM, métal, gong, bol (bol chantant) ;
   - percussions, à jouer sur une note choisie : kick, caisse, charley, tom,
     conga, clave, cloche vache, laser ;
-  - bruitages : souffle, vagues, robot, oiseau.
+  - bruitages : oiseau.
+
+  Et quatre-vingt-dix-sept depuis le 30 décembre 2026, choisis à l'oreille parmi
+  cent trente-huit écrits pour l'occasion (l'écran les nomme en anglais) :
+  - nappes : Velours, Aurore, Océan, Verre chanté, Cathédrale, Neige, Chaleur,
+    Cordes graves, Cordes vives, Tutti, Nuit, Nappe hachée, Nappe pompée,
+    Balayage, Fantôme, Froid, Éther, Vieille bande, Lever du jour ;
+  - basses : Acide carré, Acide sale, Acide lent, Reese large, Grognement,
+    Wobble croche, Wobble trio, Basse house, Médiator, Fretless, 808 tenue,
+    Basse tek, Basse tribe, Basse psy, Basse dub, Détroit, Sync grave, Basse
+    console, Grenouille ;
+  - claviers et cordes pincées : Piano doux, Wurli, Piano DX, Piano jouet,
+    Bastringue, Piano house, Orgue rock, Célesta, Boîte mus., Nylon, Guitare
+    muet, Koto, Steel drum, Xylophone, Pizzicato, Pluck sombre, Pluck trance,
+    Pluck bulle, Pluck verre ;
+  - accords courts : Rave, Hoover, Orchestre, Accord dub, Cordes disco, Stab
+    house, Orgue house, Stab métal, Stab tek, Stab crié, Cuivres secs ;
+  - solos : Solo acide, Glissé, West coast, Sifflet, Carré doux, Guitare sat.,
+    Mental, Violoncelle, Flûte de pan ;
+  - cloches et métal : Glockenspiel, Cristal, Glas, Gamelan, Harm. verre,
+    Horloge ;
+  - voix : Chœur ah, Chœur oh, Soprano, Moines, Vocodeur, Voix parlée ;
+  - textures : Bourdon, Essaim, Usine ;
+  - bruitages : Montée, Descente, Sirène, Impact, Rembobinage.
+
+  Un son retiré de la liste (Souffle, Vagues, Robot) ne change aucun projet : une
+  piste garde ses réglages, pas un rang ; l'écran l'appelle seulement « Modifié ».
+  Ceux qui ont été écrits et pas pris sont dans `essais/instruments_reserve.h`,
+  hors de la ROM (`essais/reserve_instruments`).
 
   Ils ne demandent aucun calcul de plus : rien que des réglages du synthé
   (l'accordéon, l'aube, le bol, le pad large, le pad pulsé et le stab large
@@ -75,8 +103,10 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
 - **Batterie** : trois fûts dont le son est calculé d'avance, puis rejoué tel
   quel à chaque frappe. Ils ne prennent aucune voix du synthé ; une frappe coûte
   une multiplication et deux additions par trame : 0,8 % du processeur par
-  fût qui sonne (banc, dans melonDS). Des sons au choix pour chaque fût
-  (Son), six pour le kick, cinq pour la caisse et le charley :
+  fût qui sonne (banc, dans melonDS). Soixante et un kicks, cinquante
+  et une caisses et cinquante-quatre charleys au choix (Son), rangés par
+  familles, choisis à l'oreille parmi près de trois cents. Les premiers, la
+  famille Base :
   - Kick : Rond (une sinusoïde qui tombe vers l'Accord), 808 (long, la
     hauteur glisse lentement), Sec (court, un clic à l'attaque), Dur
     (saturé), Tek (le kick de la tekno : une chute brève, puis une note
@@ -90,8 +120,39 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
     s'éteint pas, elle est coupée net) ;
   - Charley : 808 (six carrés métalliques et du bruit), Bruit (du bruit
     seul), Shaker (du bruit en bande, attaque douce), Ride (long, avec une
-    cloche), Tek (du bruit dans une bande, de 2 à 11 kHz, large ou étroite,
+    cloche ; plus au choix, mais un projet qui le joue le garde), Tek (du bruit dans une bande, de 2 à 11 kHz, large ou étroite,
     rien dessous ; net).
+
+  Les autres :
+
+  | Fût | Famille | Ses sons |
+  |---|---|---|
+  | Kick | Boîte | 909, 707, Numérique, 8 bits, DMX, SP-12, Hexagone, Jouet, Salon |
+  | | Grave | Sub, Trap, Plongeon, Boum, 808 sale, 808 brève, Sous-sol |
+  | | Techno | Club, Hangar, Minimal, Électro, Psy, House, Berlin, Dub techno, Peak, Caoutchouc, Moteur, Deep, Verre |
+  | | Tek | Teuf, Mental, Acide, Raggatek, Pompe, Boule, Mur, Acidcore, Tribecore, Laser, Free, Ressort |
+  | | Hard | Gabber, Frenchcore, Hardstyle, Tribe, Broyé, Piep, Millénium, Hurlant |
+  | | Acoustique | Jazz, Rock, Feutre |
+  | | Bruitage | Envers, Double, Bulle |
+  | Caisse | Boîte | 808, 909, 606, 78, 8 bits, Linn, DMX, SP-12, 707, Hexagone, Jouet, Cassette |
+  | | Acoustique | Balai, Rock, Rimshot, Marche, Studio, Funk, Cercle, Break |
+  | | Électro | Trap, Jungle, Crunch, House, Teuf, Mental, DnB |
+  | | Mains | Clap 909, Doigts, Gifle, Clap 808, Clap sec, Clap sale, Clap caisse |
+  | | Percu. | Tom grave, Tom aigu, Conga, Bongo, Claves, Tom médium, Tabla, Bloc grave |
+  | | Bruitage | Envers, Fouet, Radio, Goutte |
+  | Charley | Boîte | 909, 909 ouvert, 808 ouvert, 606, 78, Numérique, 8 bits, Linn, Linn ouv., 707, SP-12, 505, Jouet, Console, Cassette |
+  | | Acoustique | Fermé, Pédale, Serré, Sombre, Balai, Baguette, Au pied |
+  | | Électro | Trap, Pointe, Poussière, Cristal, Techno, House ouv., Teuf, Mental, Ciseaux, Laser, Tube, DnB, Limaille, Écrasé |
+  | | Cymbales | Splash, Crash sec, Crash 909, Cymb. envers |
+  | | Percu. | Tambourin, Maracas, Cabasa, Œuf, Gros shaker, Baguettes |
+  | | Bruitage | Étincelle, Train, Vent, Briquet |
+
+  Ceux-là sortent d'une fabrique commune (`source/coeur/fabrique.h`) : un
+  corps et ses partiels, un bruit, un clic, une saturation, moins de bits,
+  d'après une recette chacun (`fabrique_recettes.h`, qui dit aussi ce que
+  mène son Timbre). Leurs noms disent l'allure qu'on a visée, pas une copie
+  de la machine : ils ont été réglés à la mesure (`essais/fabrique`), pas
+  encore à l'oreille.
 
   Chacun se règle par Accord (la hauteur du kick, de 30 à 120 Hz ; le corps
   de la caisse, la bande du clap, la hauteur du rim ; la coupure du charley,
@@ -131,8 +192,9 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   autour de 6 kHz, l'autre étroit vers 7 kHz, presque sans rien entre 1 et
   2 kHz. Un
   réglage changé
-  recalcule le son : 42 ms pour le plus long (le kick à 0,8 s, banc dans
-  melonDS), moins pour un son plus court ; le flux du son continue pendant ce
+  recalcule le son : au plus long déclin, 53 ms pour un kick simple, 123
+  pour le Tek, 147 pour le plus lourd de tous (le 909 ouvert) ; aux réglages
+  de départ, 114 au plus (banc, dans melonDS) ; le flux du son continue pendant ce
   temps, l'écran attend. Le volume seul ne recalcule rien. Chaque fût a
   aussi son envoi vers l'écho du projet (Écho, 0 à 127 : 0 par défaut, le
   fût reste sec) : 0,3 % de plus par fût envoyé qui sonne. Le volume et
@@ -224,7 +286,9 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   convertis à leur nouvelle course. Une ROM d'avant ne l'ouvre pas. Les frappes d'un pas de batterie et les deux nouveaux sons
   du kick (Tek, Zap) n'ont pas demandé de nouvelle version : les frappes se gardent là où
   un pas de batterie gardait une durée, qui valait toujours 1 ; une ROM
-  d'avant ouvre un tel projet avec une frappe par pas et le kick Dur.
+  d'avant ouvre un tel projet avec une frappe par pas et le kick Dur. Les
+  sons venus après eux non plus : une ROM d'avant joue à leur
+  place le dernier son qu'elle connaît (le Zap au kick, le Tek ailleurs).
 - **Les samples** : un son fait dans TakoTakt Lab (`labo/`) et trop poussé
   pour les réglages du synthé s'enregistre en sample, dans
   `takotakt/sons/` sur la carte (`aurora.son`). Une piste le joue à la place
@@ -350,6 +414,11 @@ make -C essais
   paquet en paquet, des paquets perdus, un miroir dans un émulateur, 20 000
   paquets abîmés ; le processeur léger, normal). Écrit `essais/demo.wav` (16 s du morceau de démonstration) et
   `essais/batterie.wav` (chaque fût seul, puis deux mesures de la démo).
+  `essais/fabrique` essaie les cent cinquante et un sons de la fabrique : aux
+  réglages extrêmes, chacun sonne, culmine et s'éteint ; ses trois réglages se
+  mesurent ; aucun ne ressemble à un autre. `./fabrique voir` écrit leurs
+  mesures, `./fabrique ecouter` chacun en WAV (`essais/fabrique-sons/`). `essais/reserve`
+  garde les sons écrits mais pas pris, hors de la ROM, essayés de même.
   `cd essais && ./essais tekno` n'essaie rien : il écrit quatre projets de
   tekno (`essais/tekno-1.sds` à `tekno-4.sds`, à copier dans
   `takotakt/projets/` de la carte pour les ouvrir sur la console) et huit
@@ -473,11 +542,11 @@ make -C essais
   panneaux, Réseaux, le clavier) ne doit avoir aucune cible sous 24 × 22
   pixels. La ligne de l'app de l'iPhone (Réglages › Écran) : chacun de ses
   états dessiné, Chercher et Installer demandés une fois, jamais pendant une
-  recherche ou une installation ; la DS ne l'a pas. Sur la page Son, › fait le tour des 65 préréglages : chacun
+  recherche ou une installation ; la DS ne l'a pas. Sur la page Son, › fait le tour des 159 préréglages : chacun
   nommé, joué au synthé tel quel, et le tour revient au départ ; L tenu + ‹ ›
   va du premier son d'une famille à celui de la suivante (ou de celle
   d'avant). La vue des sons s'ouvre à la page du son de la piste, montre
-  huit sons par page (la dernière des préréglages, un seul), ‹ › en tournent les pages ; un
+  huit sons par page (vingt pages de préréglages), ‹ › en tournent les pages ; un
   son touché est celui de la piste et sonne tant qu'on le tient ; une autre
   piste montre la page de son son ; la croix y mène du nom, A donne le son
   choisi ; le nom, B ou une autre page la referment. La famille Carte : un
@@ -1804,7 +1873,7 @@ du bas :
   le son entend, derrière), LFO (la forme de celui qu'on règle, ses quatre
   destinations ; l'autre derrière) ; celui du groupe choisi en bas est éclairé de la
   couleur de la piste. Pour la batterie, la forme du son calculé du fût
-  choisi sur toute sa durée, ses sons, et ses cinq valeurs (celle
+  choisi sur toute sa durée, son son entre ses voisins, et ses cinq valeurs (celle
   que règle le curseur en bas éclairée) ;
 - **Réglages** : la chaîne Wi-Fi → Mac → session, un nœud chacun avec son
   état ; l'horloge et le MIDI (compteurs) en cartes, le dernier message MIDI
@@ -1933,11 +2002,15 @@ celles de Live, plus bas.
   la referment. Les voix d'un unisson se prennent dans les 12 (ou 14) : en
   unisson de 3, quatre notes à la fois au plus. La batterie : un fût à la
   fois, comme sa page Pas ; l'afficheur montre le fût choisi (la forme de son
-  son, ses sons, ses cinq valeurs). Les fûts en segments (Kick |
+  son, ses voisins, ses cinq valeurs). Les fûts en segments (Kick |
   Caisse | Charley : toucher, le choisir et l'entendre ; le fût déjà choisi,
-  le couper ou le rétablir ; L tenu : à la mesure suivante), puis ses sons
-  (six pour le kick, cinq pour les autres ; un toucher en choisit un,
-  recalculé puis entendu), son timbre
+  le couper ou le rétablir ; L tenu : à la mesure suivante), puis la ligne
+  de son son, celle des autres pistes : ‹ et › passent à celui d'avant ou
+  d'après, recalculé puis entendu (L tenu : à la famille d'à côté), et le nom
+  ouvre la vue des sons à sa page : quatre pages de huit pour ses modèles,
+  puis celles de la carte, où il prend un sample (le bouton Sample y va tout
+  droit) ; un toucher donne le son et le fait entendre, B ou le nom referme.
+  Puis son timbre
   (Accord, Déclin, Timbre), son volume, son envoi vers l'écho, et Couper
   (rouge, « Coupé », quand il l'est, les jauges en gris ; citron quand il
   attend la mesure ; L tenu : à la mesure suivante). Avec un seul

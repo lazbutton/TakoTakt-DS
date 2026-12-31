@@ -24,6 +24,13 @@
 #include <stdint.h>
 #include <string.h>
 
+// Ce qui ne sert qu'une fois par son, au plus court : sur la DS, 3 Ko de moins.
+#ifdef ARM9
+#define FAB_POSE __attribute__((optimize("Os"), noinline))
+#else
+#define FAB_POSE
+#endif
+
 #define FAB_FREQ 32768                  // FREQ_ECH
 #define FAB_UN (1 << 30)
 
@@ -355,7 +362,7 @@ static void fab_glisser(fabrique_t *f)
 static const double FAB_CARRES[6] = { 205.3, 304.4, 369.6, 522.7, 540.0, 800.0 };
 
 // Le son « r » du fût, aux trois réglages, de n trames ; « graine » : son hasard, toujours le même.
-static void fab_commencer(fabrique_t *f, int fut, const fab_recette_t *r, int accord, int timbre, int n, uint32_t graine,
+static FAB_POSE void fab_commencer(fabrique_t *f, int fut, const fab_recette_t *r, int accord, int timbre, int n, uint32_t graine,
                           const int16_t *sinus, const int16_t *tanhs, int16_t *dest)
 {
     memset(f, 0, sizeof(*f));

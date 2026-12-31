@@ -594,7 +594,7 @@ static bool toucher_en_tenant(uint32_t touches, int genre, int id);
 // Le premier préréglage de chaque famille, dans l'ordre de synthe.c.
 static const char *const DEBUTS_FAMILLES[] =
 {
-    "Pad chaud", "Basse ronde", "Pluck", "Lead carré", "Verre", "Kick", "Souffle",
+    "Pad chaud", "Basse ronde", "Pluck", "Stab quinte", "Lead carré", "Chœur ah", "Verre", "Kick", "Oiseau", "Bourdon",
 };
 #define NB_DEBUTS ((int)(sizeof(DEBUTS_FAMILLES) / sizeof(DEBUTS_FAMILLES[0])))
 
@@ -634,7 +634,7 @@ static void essai_familles(void)
     // ‹ : la famille d'avant, de la première à la dernière. D'un préréglage
     // au milieu d'une famille aussi (Wobble, chez les basses : la nappe).
     toucher_en_tenant(KEY_L, W_BOUTON, B_PRE_PREC);
-    VERIFIER(prereglage_de(t) == prereglage_nomme("Souffle"), "L + ‹ depuis Pad chaud : préréglage %d",
+    VERIFIER(prereglage_de(t) == prereglage_nomme("Bourdon"), "L + ‹ depuis Pad chaud : préréglage %d",
              prereglage_de(t));
     image(0, false, 0, 0);
     VERIFIER(ui_essai_page() == PAGE_SON, "L relâché après ‹ › a changé de page");
@@ -648,6 +648,18 @@ static void essai_familles(void)
     toucher(W_BOUTON, B_PRE_SUIV);
     VERIFIER(prereglage_de(t) == 1, "› sans L après un saut : préréglage %d", prereglage_de(t));
     verifier_ecrans();
+    // Toutes les pages de la liste, l'une après l'autre
+    toucher(W_BOUTON, B_SONS);
+    for (int p = 0; p < (NB_PREREGLAGES + 7) / 8; p++)
+    {
+        VERIFIER(ui_essai_sons() == p, "la page %d de la liste : %d", p, ui_essai_sons());
+        verifier_ecrans();
+        char nom[40];
+        snprintf(nom, sizeof(nom), "sons-page-%02d", p + 1);
+        capture(nom);
+        toucher(W_BOUTON, B_PRE_SUIV);
+    }
+    toucher(W_BOUTON, B_SONS);
 }
 
 // Un son du Lab sur la fausse carte : « trames » trames mono, 16 bits.

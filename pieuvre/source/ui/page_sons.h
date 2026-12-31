@@ -405,7 +405,12 @@ static void haut_sons(void)
                     a = debut_famille(g);
                     break;
                 }
-            E.v[0] = (int16_t)f;
+            // Dans l'ordre de FAMILLES (sons.h). Les accords courts partagent la clé des claviers, à leur nom.
+            static const uint8_t FIGURE[] = { 0, 1, 2, 2, 3, 8, 4, 5, 6, 7 };
+            _Static_assert(sizeof(FIGURE) == FAMILLE_CARTE, "une figure du ciel par famille");
+            E.v[0] = f < 0 ? 0 : FIGURE[f];
+            if (f == 3)
+                E.dits[0] = dire("Stabs");
             E.v[1] = (int16_t)(k - de);
             E.v[2] = (int16_t)(a - de);
         }

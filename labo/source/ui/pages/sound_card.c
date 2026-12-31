@@ -187,7 +187,7 @@ static const char *famille(const char *nom)
     static const char *const FAMILLES[][2] =
     {
         { "Pad chaud", "PADS" }, { "Basse ronde", "BASS" }, { "Pluck", "KEYS" }, { "Lead carré", "LEADS" },
-        { "Verre", "BELLS" }, { "Kick", "PERC" }, { "Souffle", "FX" },
+        { "Verre", "BELLS" }, { "Kick", "PERC" }, { "Oiseau", "FX" },
     };
     const char *f = NULL;
     for (int i = 0; i < NB_PREREGLAGES; i++)

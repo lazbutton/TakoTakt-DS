@@ -352,8 +352,9 @@ static void lister_sons(void (*entre)(void))
 // du préréglage nommé ici. Une de plus après elles : la carte.
 static const char *const FAMILLES[][2] =
 {
-    { "Pad chaud", "Nappe" }, { "Basse ronde", "Basse" }, { "Pluck", "Clavier" }, { "Lead carré", "Solo" },
-    { "Verre", "Cloche" }, { "Kick", "Percu." }, { "Souffle", "Bruitage" },
+    { "Pad chaud", "Nappe" }, { "Basse ronde", "Basse" }, { "Pluck", "Clavier" }, { "Stab quinte", "Stab" },
+    { "Lead carré", "Solo" }, { "Chœur ah", "Voix" }, { "Verre", "Cloche" }, { "Kick", "Percu." },
+    { "Oiseau", "Bruitage" }, { "Bourdon", "Texture" },
 };
 #define FAMILLE_CARTE ((int)(sizeof(FAMILLES) / sizeof(FAMILLES[0])))
 #define NB_FAMILLES (FAMILLE_CARTE + 1)
