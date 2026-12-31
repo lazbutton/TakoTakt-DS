@@ -336,6 +336,14 @@ export interface DemandeDestination {
   changer: boolean;
 }
 
+/** Ce que TakoTakt Lab sait tirer d'un sample (S752). */
+export type TypeCuit = 'pluck' | 'talk' | 'pad' | 'tape';
+/** Le .son qu'il écrit, et ce que le moteur en relit (contrats/IMPORT.md, « Un son du Lab seul »). */
+export interface SonCuit {
+  octets: Uint8Array<ArrayBuffer>;
+  relu: unknown;
+}
+
 export interface Pont {
   moteur: {
     /** L'état du moteur, maintenant. */
@@ -488,6 +496,13 @@ export interface Pont {
     suivre(suite: () => void): () => void;
   };
   /**
+   * Les calculs de TakoTakt Lab (S752), sur le Mac ; absent d'une coque : l'iPhone porte le Lab entier (sons.ouvrirLeLab).
+   * « wav » s'importe sous ce nom, comme dans le Lab ; une prise trop courte échoue avec le détail « short ».
+   */
+  lab?: {
+    cuire(type: TypeCuit, nom: string, wav: Uint8Array): Promise<Resultat<SonCuit>>;
+  };
+  /**
    * Les sons à soi (S710), là où l'app a son dossier : « Samples » et « Loops », que Fichiers montre et où l'on peut aussi en
    * poser soi-même, et ceux du Lab. Absent sur le Mac, où un fichier se pose à la souris.
    */
@@ -580,6 +595,7 @@ export const CANAUX = {
   dsChoisirDossier: 'ds:choisir-dossier',
   dsImporter: 'ds:importer',
   dsApercu: 'ds:apercu',
+  labCuire: 'lab:cuire',
   dsEcouterLeWifi: 'ds:ecouter-le-wifi',
   dsWifiChange: 'ds:wifi-change',
   dsRecus: 'ds:recus',

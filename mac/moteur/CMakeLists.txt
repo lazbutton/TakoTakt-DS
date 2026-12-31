@@ -216,6 +216,20 @@ if(ATELIER_SANITAIRE STREQUAL "adresse")
     target_link_libraries(atelier-apercu PRIVATE atelier-sanitaire)
 endif()
 
+# Les calculs de TakoTakt Lab (S752) : cordes, voix, nappes, bandes. Son code tel quel (labo/source, sans sa DS ni son
+# interface), le cœur compilé pour lui : un programme à part, que l'app lance. Optimisé comme le Lab de l'iPhone
+# (mac/iphone/lab/Makefile), pour les mêmes octets.
+file(GLOB SOURCES_LAB CONFIGURE_DEPENDS ${DS_RACINE}/labo/source/modele/*.c ${DS_RACINE}/labo/source/moteur/*.c)
+add_executable(atelier-lab src/outils/lab.c src/outils/lab_geste.c ${SOURCES_LAB} ${SOURCES_COEUR} ${DS_COEUR}/wav.c)
+set_target_properties(atelier-lab PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
+target_compile_definitions(atelier-lab PRIVATE LABO SAMPLES NB_VOIX_MAX=32)
+target_include_directories(atelier-lab PRIVATE ${DS_RACINE}/labo/source ${DS_RACINE}/source ${DS_COEUR} ${DS_RACINE}/essais/hote)
+target_compile_options(atelier-lab PRIVATE -O2 -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations -fno-common)
+target_link_options(atelier-lab PRIVATE -Wl,-S)
+if(ATELIER_SANITAIRE STREQUAL "adresse")
+    target_link_libraries(atelier-lab PRIVATE atelier-sanitaire)
+endif()
+
 # La fausse DS qui envoie un morceau par le Wi-Fi (« colis ds », essais/colis.c) : pour les essais de l'app, jamais embarquée.
 add_executable(atelier-fausse-ds ${DS_RACINE}/essais/colis.c ${SOURCES_COEUR})
 set_target_properties(atelier-fausse-ds PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)

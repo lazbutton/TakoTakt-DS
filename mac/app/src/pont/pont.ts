@@ -52,6 +52,9 @@ const pont: Pont = {
     jeter: (chemin) => demander(CANAUX.dossierJeter, chemin),
     suivre: (suite) => suivre(CANAUX.dossierChange, () => suite()),
   },
+  lab: {
+    cuire: (type, nom, wav) => demander(CANAUX.labCuire, type, nom, wav),
+  },
   ds: {
     cartes: () => demander(CANAUX.dsCartes),
     suivreCartes: (suite) => suivre(CANAUX.dsCartesChangent, () => suite()),

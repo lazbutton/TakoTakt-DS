@@ -460,6 +460,8 @@ Ce que l'essai d'interface garde, à chaque image : chaque écran égal au pixel
 
 Les captures du socle finissent par `-socle` (`Synth-Filter-socle.png`…) pour ne pas prendre le nom d'une planche.
 
+**Ce que l'Atelier demande au Lab** (`essais/atelier.c`) : TakoTakt Atelier, sur le Mac, compile `source/modele/` et `source/moteur/` dans un programme à part, et refait sans écran IMPORT, le choix du type, MAKE et SAVE (`mac/moteur/src/outils/lab_geste.c`). L'essai fait ces gestes au stylet et compare les deux `.son`, octet pour octet : un geste changé là se reporte dans `lab_geste.c`.
+
 ## Ce qui a été tranché, et qui peut se rediscuter
 
 - **LOOP de REC a trois choix** (la planche montre trois crans, « On » au milieu) : Off, On, Ping (aller et retour, cuit : le lecteur ne sait lire que vers l'avant ; XFADE n'y fait rien).

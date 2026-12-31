@@ -51,7 +51,7 @@ Ce qui n'est pas encore dans `main` et change quelque chose de commun. Une sessi
 | Atelier | iPad mini 2 | une page servie en HTTP, 8420 à 8424 | marche |
 | iPhone, iPad mini 1 | iCloud Drive | une copie du dossier de l'app | iPad : marche ; iPhone : signé et publié, pas encore vu sur le téléphone |
 | Atelier | DS | un `.sds` et ses `.son`, sur la carte branchée au Mac, ou par `colis` : UDP 5009, quand la DS attend (IMPORT) | essayé dans melonDS, un paquet sur cinq perdu ; pas avec une vraie DS ; la ROM de la carte ne sait pas encore attendre |
-| **Un son du Lab, seul** | **Atelier** | sur l'iPhone, le Lab est dans l'app, et ses sons dans la liste (S711, 30 décembre 2026) ; ce qu'on garde d'un sample, l'allure d'une boucle (S712) ; sur le Mac, rien | sur l'iPhone, marche au simulateur, pas écouté ; sur le Mac, il n'entre qu'avec un morceau qui le nomme |
+| **Un son du Lab, seul** | **Atelier** | sur l'iPhone, le Lab est dans l'app, et ses sons dans la liste (S711, 30 décembre 2026) ; ce qu'on garde d'un sample, l'allure d'une boucle (S712) ; sur le Mac, MAKE tire d'un fichier une corde, une voix, une nappe ou une bande (S752) | sur l'iPhone, marche au simulateur, pas écouté ; sur le Mac, MAKE marche dans les essais, pas écouté, et un `.son` d'ailleurs n'entre qu'avec un morceau qui le nomme |
 | **Pupitre** | **Atelier** | rien | manque : le programme de la carte, et son profil dans l'app |
 
 ## Les formats
@@ -84,6 +84,7 @@ Chacune a **une source** ; ailleurs, ce sont des copies faites par un outil, jam
 | Ressource | Sa source | Qui s'en sert | Avant de la changer |
 |---|---|---|---|
 | Le cœur de la DS | `source/coeur/` | les deux ROM, `ios/`, `ipad/`, `3ds/`, `box/`, le moteur de l'Atelier (la console), le synthé du site | `make`, `make -C labo`, les essais de ce qui est touché, l'import de l'Atelier |
+| Les calculs du Lab | `labo/source/modele/`, `labo/source/moteur/` | la ROM du Lab, l'app de l'iPhone et de l'iPad (le Lab entier), l'Atelier sur le Mac (`atelier-lab`, `mac/moteur/src/outils/lab_geste.c`) | `make -C labo`, `make -C labo/essais` : `atelier` compare les octets |
 | L'interface de la DS | `source/ds/ui.c` ; pour la DS seule, `pieuvre/source/` | la ROM d'avant, `ios/`, `ipad/`, `3ds/` ; la nouvelle ROM | deux interfaces, une seule vue du miroir (`ui_ids.h`) : `pieuvre/essais/duel` les fait jouer l'une contre l'autre |
 | Le moteur de l'Atelier | `mac/moteur/` | l'Atelier, et l'app de l'iPhone et de l'iPad (`mac/iphone/`) ; plus tard le Pi et le plugin | onze fichiers sur 270 l'attachent à macOS, plugins à part : ne pas en ajouter |
 | Les contrats | `mac/contrats/` | le moteur, l'app, les contrôleurs | on ajoute, on ne renomme ni ne retire |

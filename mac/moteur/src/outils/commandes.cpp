@@ -80,7 +80,9 @@ int importer(int argc, char** argv) {
         return 2;
     }
     std::vector<std::uint8_t> o;
-    if (!lire_fichier(argv[2], o)) return 1;
+    // Un son du Lab porte ses échantillons : une nappe passe le mégaoctet d'un .sds.
+    const bool son = std::string_view(argv[2]).ends_with(".son");
+    if (!lire_fichier(argv[2], o, son ? SON_MAX_OCTETS : FICHIER_MAX_OCTETS)) return 1;
     std::string json = importer_json(o, sans_dossier(argv[2]));
     if (json.empty()) {
         std::fprintf(stderr, "atelier-moteur : %s : le projet de la DS est illisible\n", argv[2]);

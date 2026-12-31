@@ -16,10 +16,12 @@ module.exports = {
   directories: { app: '../build/app', buildResources: 'ressources' },
   // Sans les cartes de sources : elles redisent le code et pèsent plus que lui.
   files: ['**/*', '!**/*.map'],
-  // Les deux programmes (et une licence), hors de l'archive, côte à côte (principal/apercu.ts cherche le second à côté du premier).
+  // Les trois programmes (et une licence), hors de l'archive, côte à côte (principal/apercu.ts et cuire.ts cherchent le leur à
+  // côté d'atelier-moteur).
   extraResources: [
     { from: '../build/moteur/atelier-moteur', to: 'moteur/atelier-moteur' },
     { from: '../build/moteur/atelier-apercu', to: 'moteur/atelier-apercu' },
+    { from: '../build/moteur/atelier-lab', to: 'moteur/atelier-lab' },
     // Le moteur porte les interfaces VST3 de Steinberg : leur licence (MIT) veut que son texte parte avec elles.
     { from: '../moteur/tiers/vst3/LICENSE.txt', to: 'moteur/LICENCE-VST3.txt' },
   ],

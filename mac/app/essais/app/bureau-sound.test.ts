@@ -253,6 +253,39 @@ describe('un fichier lu par grains (S751)', () => {
   });
 });
 
+describe('ce que le Lab tire d’un fichier (S752)', () => {
+  it('MAKE, puis PLUCK, TALK, PAD ou TAPE : un sample de plus, les effets restent ; un seul « défaire »', async () => {
+    const b = await ouvrirLeBureau('sound-faire', TAILLES.petite);
+    await dansSound(b, BASSE);
+    const F = 44_100;
+    const v = Float32Array.from(
+      { length: 2 * F },
+      (_, i) => 0.6 * Math.sin((2 * Math.PI * 220 * i) / F) * Math.min(1, i / 400) * Math.exp(-i / F),
+    );
+    const { son } = sonDuFichier({ frequence: F, voies: [v] }, 'La', 'basse');
+    const p = await b.app.page<Projet>(`${A}.projet`);
+    await b.app.page(`${A}.faire(${JSON.stringify(chargerSon(p, BASSE, 'fichiers/Samples/La.wav', son))})`);
+    await b.image();
+    await b.cliquer('un effet de plus');
+    await b.cliquer('prendre chorus');
+    await b.cliquer('étape osc');
+    const [tout, avant] = [await pistes(b), await effets(b)];
+    expect(avant).toContain('chorus');
+    const piste = `${A}.projet.pistes[${BASSE}]`;
+    for (const type of ['pluck', 'talk', 'pad', 'tape']) {
+      await b.cliquer(`faire ${type}`);
+      await b.attendre(type, `${piste}.son.sample.nom === 'La ${type}'`, 30_000);
+      expect([await b.app.page(`${piste}.son.origine`), await effets(b)]).toEqual([`lab/${type}`, avant]);
+      await b.image();
+      if (type === 'pluck') await photo(b, 'fait-pluck');
+      expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+      await b.cliquer('défaire');
+      expect(await pistes(b)).toBe(tout);
+    }
+    await photo(b, 'faire');
+  });
+});
+
 describe('un son découpé sur l’iPhone (S725)', () => {
   it('le Mac l’ouvre, choisit une tranche et emmène sa coupe ; un seul « défaire »', async () => {
     const b = await ouvrirLeBureau('sound-decoupe', TAILLES.petite);

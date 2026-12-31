@@ -18,6 +18,7 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 | `consoles.ts`, `prise.ts`      | les DS du réseau qui attendent un morceau, et le leur envoyer ; la prise UDP 5009, que se partagent les deux sens ; sans Electron                                     |
 | `aquarium.ts`, `fil.ts`        | l'écran de l'iPad : la page servie sur le Wi-Fi, l'annonce, la prise WebSocket ; sans Electron                                                                        |
 | `apercu.ts`                    | les écrans de la DS pour un `.sds`, par `atelier-apercu` ; sans Electron                                                                                              |
+| `cuire.ts`                     | MAKE (`lab.cuire`) : un WAV dans une carte d'un instant, `atelier-lab`, puis `atelier-moteur --importer` sur son `.son` ; sans Electron                               |
 | `document.ts`                  | le projet ouvert vu de l'app : le point dans le bouton rouge, la question avant de fermer ; sans Electron                                                             |
 | `dialogues.ts`                 | les boîtes de dialogue de macOS                                                                                                                                       |
 | `menus.ts`, `menus.gabarit.ts` | le menu de macOS : le gabarit (sans Electron, les essais appellent ses « click »), puis sa pose ; chaque commande part à la fenêtre par `menu:commande`.              |

@@ -129,7 +129,11 @@ export function suivreVolumes(volumes: string, change: () => void): () => void {
 export function relireParLeMoteur(
   programme: string,
   fichier: string,
-  { patience = PATIENCE_IMPORT, arret }: { patience?: number | undefined; arret?: AbortSignal | undefined } = {},
+  {
+    patience = PATIENCE_IMPORT,
+    arret,
+    format = 'takotakt-ds',
+  }: { patience?: number | undefined; arret?: AbortSignal | undefined; format?: 'takotakt-ds' | 'takotakt-lab' } = {},
 ): Promise<Resultat<{ projet: unknown }>> {
   return new Promise((ok) => {
     execFile(
@@ -145,8 +149,8 @@ export function relireParLeMoteur(
         }
         try {
           const projet: unknown = JSON.parse(sortie);
-          const format = typeof projet === 'object' && projet !== null ? (projet as { format?: unknown }).format : null;
-          if (format !== 'takotakt-ds') throw new Error('this is not the dump of a DS song');
+          const dit = typeof projet === 'object' && projet !== null ? (projet as { format?: unknown }).format : null;
+          if (dit !== format) throw new Error(`this is not a ${format} dump`);
           ok({ ok: true, projet });
         } catch (erreur) {
           ok(echec('moteur', erreur));

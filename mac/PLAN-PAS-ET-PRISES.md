@@ -2,7 +2,7 @@
 
 L'app TakoTakt (iPhone et Mac) face à la Digitakt II, d'après la comparaison du 30 décembre 2026 (session « A FAIRTE ENSUITE »). Quatorze fiches en onze sessions, trois versions à installer, **150 € de Claude au plus**.
 
-**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien. **Session 3 faite** : la case WHEN, REC au pas ou libre, CLICK et COUNT IN, sur l'iPhone et le Mac ; rien n'est installé. **Session 4 faite** : garder le son d'un pas, le point de retour et SPREAD sur l'iPhone, les coupes d'un sample de fût sur le Mac ; rien n'est installé. **Session 5 faite** : un break coupé à ses coups (CHOP) et plusieurs samples sur le clavier (KEYS), pris sur l'iPhone, joués par les deux ; **installation 1 faite** le 30 décembre 2026 à 22 h 46, sur l'iPhone et le Mac. **Session 6 faite** : le moteur et le format 9 ont 128 pas, 16 scènes, un son et un tempo par scène ; aucun écran ne les montre encore, rien n'est installé. Aucune session ne part sans ton mot. **Session 7 faite** : un sample ou un fût dure jusqu'à une minute, rangé en AAC au-delà de quatre secondes, et un morceau en porte 16 Mo ; rien n'est installé. **Session 8 faite** : les écrans de l'iPhone et du Mac montrent les huit lettres, les seize scènes, leur tempo et leur son ; **installation 2 faite** le 31 décembre 2026, sur l'iPhone et le Mac. **Session 9 faite** : un sample se lit aussi par grains, ou en table d'ondes, sur l'iPhone et le Mac ; rien n'est installé.
+**Session 1 faite** (30 décembre 2026) : les ajouts acid et la version de ton iPhone sont dans une seule branche, rien n'est installé. **Session 2 faite** (sous S721) : le moteur joue les conditions, le métronome bat et compte une mesure, l'app ne perd rien. **Session 3 faite** : la case WHEN, REC au pas ou libre, CLICK et COUNT IN, sur l'iPhone et le Mac ; rien n'est installé. **Session 4 faite** : garder le son d'un pas, le point de retour et SPREAD sur l'iPhone, les coupes d'un sample de fût sur le Mac ; rien n'est installé. **Session 5 faite** : un break coupé à ses coups (CHOP) et plusieurs samples sur le clavier (KEYS), pris sur l'iPhone, joués par les deux ; **installation 1 faite** le 30 décembre 2026 à 22 h 46, sur l'iPhone et le Mac. **Session 6 faite** : le moteur et le format 9 ont 128 pas, 16 scènes, un son et un tempo par scène ; aucun écran ne les montre encore, rien n'est installé. Aucune session ne part sans ton mot. **Session 7 faite** : un sample ou un fût dure jusqu'à une minute, rangé en AAC au-delà de quatre secondes, et un morceau en porte 16 Mo ; rien n'est installé. **Session 8 faite** : les écrans de l'iPhone et du Mac montrent les huit lettres, les seize scènes, leur tempo et leur son ; **installation 2 faite** le 31 décembre 2026, sur l'iPhone et le Mac. **Session 9 faite** : un sample se lit aussi par grains, ou en table d'ondes, sur l'iPhone et le Mac ; rien n'est installé. **Session 10 faite** : sur le Mac, MAKE tire d'un sample une corde, une voix, une nappe ou une bande, par les calculs du Lab ; rien n'est installé.
 
 ## Ce que tu as demandé
 
@@ -56,7 +56,7 @@ Les prix sont ceux de l'API, hors taxes, au cours du 30 décembre 2026 (1 € = 
 | 7 | S731 | Opus 5.6, `high` | 8 € | 77 € | 8,3 € |
 | 8 | S732, S733 | Sonnet 5.6, `high` | 13 € | **90 €** · installation 2 | 5,5 € |
 | 9 | S751 | Opus 5.6, `xhigh` | 15 € | 105 € | 12,4 € |
-| 10 | S752 | Sonnet 5.6, `high` | 8 € | 113 € | |
+| 10 | S752 | Sonnet 5.6, `high` | 8 € | 113 € | 4,5 € |
 | 11 | S790 | Sonnet 5.6, `high` | 8 € | **121 €** · installation 3 | |
 
 Reste 29 € pour ce qui déborde. Avec 20 % de TVA, 121 € en font 145.
@@ -275,6 +275,14 @@ L'étape 1 ne touche pas au format des morceaux. L'étape 2 le change une seule 
 - **Ouvrir** : `mac/iphone/lab/Makefile` (la même bibliothèque, pour macOS), `labo/source/modele/cuire_*.c`, `labo/source/moteur/rendu_sample.c`, `labo/essais/rendu.c`.
 - **Essayer** : le rendu contre celui de `labo/essais`, `bras-fichiers`.
 - Fini quand : le même geste rend les mêmes octets que le Lab.
+
+**Ce que laisse la session 10** :
+- *À l'écran*, sur le Mac seulement : SOUND › OSC, sous les réglages d'un bras qui joue un fichier, MAKE puis PLUCK, TALK, PAD ou TAPE, avec les réglages de départ de chaque type. Un « défaire » rend le fichier. Offert d'un seul son (ni tranches, ni table d'ondes). Ce qui est fait devient le son d'« avant » de COMPARE.
+- *Comment* : un programme à part, `atelier-lab`, à côté du moteur, et non une bibliothèque dans le moteur : les variables globales du Lab n'y croisent rien. Le code du Lab est compilé tel quel ; `source/` et `labo/source/` n'ont pas bougé. Aucun message ni format neuf : le résultat est le `.son` du Lab, relu comme les autres. `--importer` accepte un `.son` de plus d'un mégaoctet.
+- *Les octets* : `labo/essais/atelier.c` compare, pour les quatre types, le geste au stylet dans le Lab et le programme de l'Atelier : identiques quand les deux sont optimisés. Sans optimisation, une nappe diffère d'une unité sur 58 trames des 261 728 : l'essai ordinaire du Lab saute cette comparaison-là.
+- *Essayé* : `labo/essais/atelier` compilé en `-O2`, `essais/unitaires/pas-lab`, `bureau-sound` en entier, `atelier-essais import`, les types et la forme. `bras-fichiers`, que la fiche nomme, n'a pas été passé : rien de l'iPhone n'est touché.
+- *Pour S790* : le paquet du Mac embarque `atelier-lab` (`electron-builder.cjs`, `paquet.mjs`), mais aucun paquet n'a été fait depuis. La CI ne part pas d'un changement de `labo/` seul, qui peut pourtant casser `atelier-lab` : à ajouter à `atelier.yml`. `mac/CLAUDE.md` dit « trois programmes » : ils sont quatre.
+- *Pas vérifié* : rien n'a été écouté ; l'égalité avec le Lab **de l'iPhone**, compilé par Xcode en `-Os` ; un son ainsi fait envoyé à la DS.
 
 ### Session 11 · S790 · La passe (M)
 - La suite entière, une fois. Le banc sur ton iPhone. Les modes d'emploi, `mac/CLAUDE.md`, `PROJETS.md`, `contrats/PROJET.md`.

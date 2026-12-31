@@ -19,6 +19,14 @@ export const SOUND = {
   },
   /** La page de plus d'un bras qui joue un fichier. */
   grains: 'GRAINS',
+  /** Ce que TakoTakt Lab tire de ce fichier : une corde, une voix, une nappe, une bande. */
+  faire: {
+    mot: 'MAKE',
+    types: { pluck: 'PLUCK', talk: 'TALK', pad: 'PAD', tape: 'TAPE' },
+    enRoute: 'MAKING',
+    court: 'TOO SHORT',
+    rate: 'COULD NOT MAKE IT',
+  },
   /** Les effets, par famille. */
   familles: { eq: 'EQ', comp: 'COMP', dirt: 'DIRT', space: 'SPACE', echo: 'ECHO', move: 'MOVE' },
   effets: 'EFFECTS',

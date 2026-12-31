@@ -15,10 +15,17 @@
 - `atelier-moteur --intensites [--fils n]` (S31) : l'intensité de sons donnés à l'entrée, sans rien écrire. Un son par ligne (son JSON sur une ligne) ; à la sortie, une ligne par son, dans le même ordre : `-23.004 -6.120` (LUFS, vraie crête en dB, avec un point), ou « illisible » et pourquoi. Code 1 si l'un d'eux l'est.
 - `atelier-moteur --plugins [dossier…]` (S203) : cherche les plugins VST3 et les écrit, un par ligne, puis ceux qui ne se sont pas présentés. Sans dossier, ceux du Mac : chacun se charge alors dans un programme à part, `atelier-moteur --sonder-plugin <x.vst3>`. À lancer **à la main** : aucun essai ne le fait sans dossier. `src/plugins/LISEZMOI.md`.
 - `atelier-apercu <x.sds> <x.png>` : **un autre programme**, à côté du moteur. Les deux écrans de la DS pour ce projet, à l'arrêt, page Pas : 512 × 780, l'écran du haut, 12 lignes noires, l'écran du bas. Il ne voit pas la carte : il ôte au projet les noms de ses samples, sinon la DS dirait par-dessus la page qu'ils manquent. 0 : écrit ; 1 : projet illisible ou image pas écrite ; 2 : mal appelé.
+- `atelier-lab <carte> <fichier.wav> pluck|talk|pad|tape` : **un autre programme** encore, les calculs de TakoTakt Lab (S752, « Les calculs du Lab » plus bas). Il importe ce WAV de `<carte>/takotakt/import/`, choisit le type, et enregistre dans `<carte>/takotakt/sons/` ; le nom du son sort sur une ligne. 0 : écrit ; 1 : `short`, `full` ou `unreadable` sur la sortie d'erreur ; 2 : mal appelé.
 
 `commandes.*` (la ligne de commande), `rendre_projet.cpp` (l'export), `rendre.cpp` (la console seule), `importer.*`, `wav.*` (écrit à côté, ne prend son nom qu'une fois complet).
 
 `importer_son.*` (S14) : d'un son de la DS à ses réglages de l'Atelier, pour qu'il reste le même. `importer_son(patch, volume)` rend les réglages de l'instrument, ses fils et sa tranche ; `importer_echo` l'écho du projet sur le retour Écho ; `importer_kit` le volume et les envois du kit, et les couches qui refont chacun de ses fûts (`batterie::couches_de_la_ds` : elle rend chaque son deux fois, quelques millisecondes) ; `prereglage_proche` le son d'usine le plus proche ; `champ_atelier` le champ « atelier » de l'import. Chaque conversion refait le calcul en entiers de la console (`cuire`, `source/coeur/synthe.c`) : **un calcul changé là se reporte ici**, un essai compare les deux pour 257 sons. La table des conversions, la mesure contre la console et ce qui ne se traduit pas : `essais/tels_quels/LISEZMOI.md`.
+
+## Les calculs du Lab (S752, `lab.c`, `lab_geste.*`)
+
+`lab_geste.c` refait sans écran le geste du Lab : SOUND › IMPORT, le type à la grille « WHAT IS THIS FILE? », ce que la page du type fait à l'arrivée (MAKE pour un PAD, le WOW d'un TAPE, la phrase d'un TALK calée), puis SAVE. Les réglages sont ceux de départ de chaque type. Le code du Lab (`labo/source/modele/`, `moteur/`) et le cœur sont compilés tels quels, avec ses options (`LABO`, `NB_VOIX_MAX=32`, optimisé) : un programme à part, pour que ses variables globales ne croisent pas celles du moteur. L'app le lance par `app/src/principal/cuire.ts`, qui fait relire le `.son` par `--importer`.
+
+**Les mêmes octets que le Lab** : `labo/essais/atelier.c` fait le geste au stylet sur la vraie interface et compare (`make -C labo/essais atelier`, son en-tête dit comment y joindre ce programme). Un geste du Lab changé (une page de type, ce que MAKE fait) se reporte dans `lab_geste.c`. Sans optimisation, une nappe s'arrondit autrement d'une unité sur quelques trames.
 
 ## Regarder un appareil MIDI (S61, `midi.*`)
 

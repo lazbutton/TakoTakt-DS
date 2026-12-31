@@ -20,6 +20,7 @@ import { BLANC, bouton, coupe, couleurDuBras, MOT, mot, mots, type OptionsDeBout
 import { bougePar, ceQuIlMene, HAUT, onLie, pointsQuiBougent, reglagesALier } from './bouge';
 import { emplacementDe } from './etapes';
 import { montre, son } from './etat.svelte';
+import { fabrique, seFabrique, TYPES } from './faire.svelte';
 import { lesGreffons } from './greffons';
 
 /** D'un rang de réglages à l'autre, au plus : trois se serrent un peu ; une rangée de mots. */
@@ -39,10 +40,13 @@ export function leCote(b: Boite): readonly Zone[] {
   if (i === null) zone('le nom', H_NOM, etape === 'boucle' ? leNomDeLaBoucle : leNom);
   if (etape === 'fut') zone('les fûts', MOTS, lesFuts);
   else if (lesPages.length > 0) zone('les pages', MOTS, lesPagesDeLEtape);
-  // Sa hauteur ne dépend que de l'étape : tourner un réglage ne déplace rien.
-  const dessous = (etape === 'osc' && lesGreffons() !== null ? ACTES : 0) + 8 + HAUT;
+  // Sous le fichier d'un bras : ce que le Lab sait en tirer.
+  const faire = etape === 'osc' && son.page === 0 && lier === null && window.atelier.lab !== undefined && seFabrique(montre(), atelier.piste); // prettier-ignore
+  // Sa hauteur ne dépend que de l'étape et de son fichier : tourner un réglage ne déplace rien.
+  const dessous = (etape === 'osc' && lesGreffons() !== null ? ACTES : 0) + (faire ? ACTES : 0) + 8 + HAUT;
   const rang = Math.min(RANG, Math.floor((b.y + b.h - y - dessous) / son.rangs));
   zone('les réglages', son.rangs * rang + 4, (X) => lesReglages(X, rang));
+  if (faire) zone('fabriquer', ACTES, lesFabriques);
   if (i !== null && lier === null) zone('l’effet', ACTES, (X, _, h) => lesActes(X, h, i));
   else if (etape === 'boucle') zone('attraper', 42, (X) => attraperIci(X, MARGE, 0, 124, 42));
   else if (etape === 'osc' && lesGreffons() !== null && lier === null) zone('un synthé', ACTES, unSynthe);
@@ -109,6 +113,22 @@ function lesActes(X: Contexte, h: number, i: number): void {
       [T.oter, () => son.oter(i), { nom: 'ôter' }],
     ],
     siens.length > 0 ? { ecart: 11, z: 1.3 } : { ecart: 20 },
+  );
+}
+function lesFabriques(X: Contexte, _: number, h: number): void {
+  const { enRoute } = fabrique;
+  mot(X.E, DEBUT, h / 2 - 5, T.faire.mot, { n: MOT });
+  if (enRoute !== null) {
+    mot(X.E, DEBUT + 52, h / 2 - 5, `${T.faire.enRoute} ${T.faire.types[enRoute]}`, { n: BLANC });
+    return;
+  }
+  mots(
+    X,
+    DEBUT + 52,
+    0,
+    h,
+    TYPES.map((t) => [T.faire.types[t], () => void fabrique.faire(t), { nom: `faire ${t}` }]),
+    { ecart: 20 },
   );
 }
 function unSynthe(X: Contexte, _: number, h: number): void {

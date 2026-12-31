@@ -28,6 +28,7 @@ import {
   type ProjetAEcrire,
   type Reponse,
   type Resultat,
+  type SonCuit,
   type SonLu,
   type SorteRecue,
 } from '../pont/api';
@@ -44,6 +45,7 @@ import {
   demanderSamples,
 } from './dialogues';
 import { apercevoir, programmeDApercu } from './apercu';
+import { cuire, nomPourLeLab } from './cuire';
 import { importerSds, listerCartes, listerSds, parPaquets, SDS_MAX, surUneCarte } from './ds';
 import type { DocumentOuvert } from './document';
 import { cheminLibre, echec, lire, PROJET_MAX, ranger, type Recents } from './fichiers';
@@ -93,6 +95,8 @@ export interface OptionsCanaux {
 }
 
 const refus = (detail: string): Echec => echec('refuse', detail);
+/** Une minute en stéréo fait quatre mégaoctets : large. */
+const WAV_MAX = 32 * 1024 * 1024;
 
 export function ouvrirCanaux(o: OptionsCanaux): void {
   // Les chemins que l'app a donnés à la page.
@@ -523,6 +527,13 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
   repondre(CANAUX.dsImporter, async (chemin): Promise<Resultat<ImportSds>> => {
     if (typeof chemin !== 'string' || !sds.has(chemin)) return refus('not a .sds from one of the app’s lists');
     return unParUn(() => importerSds(chemin, { programme: o.programme, travail: o.travail, arret: o.arret }));
+  });
+  // Un son à la fois : le Lab calcule sans compter.
+  const unSon = parPaquets(1);
+  repondre(CANAUX.labCuire, async (type, nom, wav): Promise<Resultat<SonCuit>> => {
+    if (type !== 'pluck' && type !== 'talk' && type !== 'pad' && type !== 'tape') return refus('not a Lab type');
+    if (!nomPourLeLab(nom) || !(wav instanceof Uint8Array) || wav.length > WAV_MAX) return refus('not a sample');
+    return unSon(() => cuire(type, nom, wav, { moteur: o.programme, travail: o.travail, arret: o.arret }));
   });
   // Sa propre file : l'aperçu de celui qu'on regarde n'attend pas que toute la carte soit relue.
   const unSeul = parPaquets(1);
