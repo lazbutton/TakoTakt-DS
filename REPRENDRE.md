@@ -23,14 +23,10 @@ L'utilisateur parle français et veut des réponses courtes, sans jargon. Il sui
 
 | Branche | Sur GitHub | Ce qu'elle porte |
 |---|---|---|
-| `claude/sharp-pike-b7e575` | oui | Le visualiseur de la box, installé sur le téléphone : le reprendre avant de réinstaller la box |
 | `claude/laughing-lovelace-9bf7b1` | oui | Choisir l'écran de l'iPad (Aquarium) depuis l'Atelier |
-| `claude/practical-blackwell-c1d791` | oui | Séquenceur : un accord égrené finit toujours |
-| `claude/quirky-einstein-c6faa4` | oui | Une ligne de `PROJETS.md`, dépassée |
-| `claude/labo-l00-socle-03a6f3` | oui | Un vieil essai du Lab |
 | `claude/moon` | **non, à dessein** | Un morceau et ses sons. Elle contient le rendu audio d'un morceau du commerce : ne pas la pousser (le dépôt est public) |
 
-Les fusionner se décide avec l'utilisateur. Ne supprimer ni branche ni worktree sans sa demande.
+Les autres branches sont dans `main` (le 31 décembre 2026) ; le visualiseur de la box y compile mais la box n'est pas réinstallée. Fusionner ces deux-là se décide avec l'utilisateur. Ne supprimer ni branche ni worktree sans sa demande.
 
 ## Ce qui reste
 

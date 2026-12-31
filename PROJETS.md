@@ -35,7 +35,6 @@ Ce qui n'est pas encore dans `main` et change quelque chose de commun. Une sessi
 | Chantier | Où | Ce qu'il change de commun | À savoir |
 |---|---|---|---|
 | **L'écran de l'iPad, rangé depuis l'Atelier** | branche `claude/laughing-lovelace-9bf7b1`, sur GitHub | trois dessins de plus ; `mac/moteur/src/noyau/atelier.*` et `mac/app/essais/app/coque.test.ts`, que les fiches S402 et S404 touchent aussi | à fusionner avant elles ; répare les essais de la CI |
-| **Le visualiseur de la box** | branche `claude/sharp-pike-b7e575` (`dfad891e`, 21 décembre 2026), sur GitHub | `box/` | installé sur le téléphone, jamais fusionné : le reprendre avant d'installer la box, sinon il s'efface |
 
 ## Qui parle à qui
 
