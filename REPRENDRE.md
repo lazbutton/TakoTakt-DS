@@ -1,6 +1,6 @@
 # Reprendre le travail
 
-Pour une session d'IA qui arrive sans rien savoir. Relevé le 31 décembre 2026, à la fin de `mac/PLAN-PAS-ET-PRISES.md`. Ce fichier dit où on en est : quand une de ses lignes cesse d'être vraie, la corriger ou l'ôter.
+Pour une session d'IA qui arrive sans rien savoir. Relevé le 31 décembre 2026, après la fusion des sons de la DS et la publication 1887. Ce fichier dit où on en est : quand une de ses lignes cesse d'être vraie, la corriger ou l'ôter.
 
 ## Lire dans cet ordre
 
@@ -13,55 +13,35 @@ L'utilisateur parle français et veut des réponses courtes, sans jargon. Il sui
 
 ## Où on en est
 
-- `main` porte tout le plan « des pas et des prises » (S720 à S790) : conditions par pas, métronome, CHOP et KEYS, huit variations de 128 pas, seize scènes avec leur son et leur tempo (`.atelier` version 9), samples d'une minute, grains et tables d'ondes, MAKE sur le Mac.
-- Installés à la main le 31 décembre 2026 : **TakoTakt Atelier** sur le Mac (`/Applications`) et sur l'iPhone 14 Pro de l'utilisateur.
-- Publiés (releases GitHub) : `iphone-1426`, `3ds-1424`, `roms-1264`. Rien n'a été publié depuis.
-
-**Ne pas publier l'app iPhone de la console DS, ni la 3DS, ni les ROM depuis `main`** avant d'avoir fusionné `claude/confident-raman-934de3` : `iphone-1426` en vient, et `main` n'a pas ses sons. La publication ferait reculer l'app que l'utilisateur a. L'utilisateur veut d'ordinaire les deux publications après chaque push vers `main` (`CLAUDE.md`) : celui du 31 décembre n'en a pas eu, pour cette raison.
+- `main` porte le plan « des pas et des prises » (S720 à S790) et, depuis la fusion de `claude/confident-raman-934de3`, les sons de la DS choisis à l'oreille : 159 instruments, 61 kicks, 51 caisses, 54 charleys.
+- Publiés le 31 décembre 2026, du même commit (releases GitHub) : `iphone-1887`, `3ds-1887`, `roms-1887` (la ROM de la DS y est celle de `pieuvre/`).
+- Vérifié avant de publier : essais de la DS, du Lab et de la nouvelle interface à 0 échec ; moteur 915 sur 915 (compilation normale) ; essais de l'app sans fenêtre 3 218, à fenêtre 1 270 (le dernier demande une ROM). Rien n'a été écouté, ni essayé sur une console.
+- **Pas à jour** : TakoTakt Atelier installé sur le Mac et sur l'iPhone (d'avant la fusion), la carte R4 (ROM du 28 décembre), la box.
+- L'Atelier garde ses 65 sons « DS » (dont Souffle, Vagues et Robot, retirés de la DS) ; les nouveaux instruments n'y sont pas ajoutés.
 
 ## Le travail qui n'est pas dans `main`
 
 | Branche | Sur GitHub | Ce qu'elle porte |
 |---|---|---|
-| `claude/confident-raman-934de3` | oui | La DS : 96 sons de batterie, 159 instruments, choisis à l'oreille (2 commits, 30 décembre). Conflits à prévoir : `.gitignore`, `essais/Makefile`, `pieuvre/source/ui/textes.c`, `source/coeur/fabrique.h` |
-| `claude/quirky-einstein-c6faa4` | oui | Une ligne de `PROJETS.md` |
-| `claude/sharp-pike-b7e575` | non | Le visualiseur de la box, installé sur le téléphone : le reprendre avant de réinstaller la box |
-| `claude/practical-blackwell-c1d791` | non | Séquenceur : un accord égrené finit toujours |
-| `claude/laughing-lovelace-9bf7b1` | non | Sauvegarde : l'écran de l'iPad (Aquarium) |
-| `claude/moon` | non | Sauvegarde d'un morceau |
-| `claude/labo-l00-socle-03a6f3` | non | Un vieil essai du Lab |
+| `claude/sharp-pike-b7e575` | oui | Le visualiseur de la box, installé sur le téléphone : le reprendre avant de réinstaller la box |
+| `claude/laughing-lovelace-9bf7b1` | oui | Choisir l'écran de l'iPad (Aquarium) depuis l'Atelier |
+| `claude/practical-blackwell-c1d791` | oui | Séquenceur : un accord égrené finit toujours |
+| `claude/quirky-einstein-c6faa4` | oui | Une ligne de `PROJETS.md`, dépassée |
+| `claude/labo-l00-socle-03a6f3` | oui | Un vieil essai du Lab |
+| `claude/moon` | **non, à dessein** | Un morceau et ses sons. Elle contient le rendu audio d'un morceau du commerce : ne pas la pousser (le dépôt est public) |
 
 Les fusionner se décide avec l'utilisateur. Ne supprimer ni branche ni worktree sans sa demande.
 
 ## Ce qui reste
 
-### 1. 19 essais à fenêtre en échec (sur 1 271)
-
-Tout le reste est à zéro : moteur (normal, AddressSanitizer, RealtimeSanitizer), contrats, types, forme, essais sans fenêtre. Les causes ci-dessous sont des pistes, sauf quand « vu » est écrit. Fichiers dans `mac/app/essais/app/`.
-
-| Essai | Nombre | Ce qu'il dit | Piste |
-|---|---|---|---|
-| `etabli-socle`, `etabli-ipad`, `etabli-bande`, `etabli-kit` | 10 | « lieu … svelte-e5nsfq dépasse » à KIT | La rangée des kits (`interface/etabli/sections/sound/etapes/kit/Etape.svelte`, « les huit kits ») en reçoit 21 depuis le 29 décembre. L'établi est un écran resté aux bornes d'avant (`interface/etendue.ts`) : lui en donner huit, ou laisser la rangée défiler |
-| `sonotheque-moteur` | 1 | 8 kits attendus, 21 reçus | Vu : l'essai date d'avant les 21 kits |
-| `futs-panneau` | 1 | « jamais vu : un mélange » | La carte des fûts compte 640 sons depuis les 29 et 30 décembre : un point glissé tombe autrement |
-| `futs-parcours` | 1 | `'mele'` attendu, `'modele'` ou `'kit'` reçu | Idem |
-| `futs-sample` | 1 | `undefined` au lieu de 45340 | ‹ › ne retrouve pas le sample gardé en vingt touches : sans doute trop de sons à traverser |
-| `parcours-ecrans` | 1 | « jamais vu : les modèles » | Idem |
-| `coque` | 1 | Le pont a `lab` en plus | Vu : ajouté exprès (S752), mettre la liste à jour |
-| `double-clic` | 1 | « The file is too big » jamais dit | Vu : il attend la limite de 8 Mo, c'est `TAILLE_MAX` (`modele/lire.ts`) |
-| `bureau-tour` | 1 | À 1180 × 760, COMPO 2 : le cadre de `pas.degre` passe sur ROOT | Vu : un vrai défaut d'écran. `interface/bureau/compo/reglages.ts` ; relevé dans `mac/build/bureau-tour.txt`, `PHOTOS=1180` pour les captures |
-| `wifi` | 1 | « as is » au lieu de « DS » sur un sample reçu de la console | Pas regardé : peut-être un vrai défaut |
-
-Les quatre essais `futs-*` et `parcours-ecrans` échouaient aussi avec l'ancien `mac/sons/futs.json`.
-
-### 2. Sur l'iPhone, par l'utilisateur
+### 1. Sur l'iPhone, par l'utilisateur
 
 - **Le banc** : appui long sur l'icône, « Bench », « Sound engine only », ligne « Grains ». Visé : moins de 80 %.
 - **Écouter et toucher** : les grains, un sample d'une minute (AAC, boucle, coupes), un morceau plein enregistré en passant derrière, les huit lettres, les seize scènes, le son d'une scène.
 
-Sur le Mac : la page GRAINS, MAKE (SOUND › OSC), la carte des fûts, les scènes à l'APC mini, un morceau aller et retour avec l'iPhone. Rien de tout cela n'a été écouté.
+Sur le Mac : la page GRAINS, MAKE (SOUND › OSC), la carte des fûts, les scènes à l'APC mini, un morceau aller et retour avec l'iPhone. Sur la DS : les nouveaux instruments et sons de batterie. Rien de tout cela n'a été écouté.
 
-### 3. Seulement sur sa demande
+### 2. Seulement sur sa demande
 
 - L'entrée son et les machines externes : S740 à S761, dans le plan.
 - Ce que le Mac n'a pas : `mac/app/src/interface/bureau/RESTE.md`.
@@ -77,7 +57,7 @@ FILS=2 make essais-app-unitaires
 FILS=2 make essais-app-entiere        # près de 2 h
 ```
 
-Sur GitHub, le passage « Atelier » part à chaque push de `main` qui touche `mac/`, le cœur ou les essais. Tant que les 19 échecs restent, ses deux parts « app » ne peuvent pas être vertes ; les deux passages d'avant avaient échoué faute de machines chez GitHub (`gh run rerun <numéro> --failed`).
+Sur GitHub, le passage « Atelier » part à chaque push de `main` qui touche `mac/`, le cœur ou les essais.
 
 Un seul essai à fenêtre :
 
@@ -96,3 +76,6 @@ FILS=2 make moteur app && cd app && ATELIER_ESSAIS=app npx vitest run essais/app
 - La carte des fûts (`outils/futs.cpp`) amplifie le dernier bit de ses mesures : la brillance s'y arrondit au hertz. Après un changement, `build/moteur/atelier-moteur --mesurer-futs sons` refait `sons/futs.json`, et les deux compilations doivent le retrouver (`atelier-essais futs_les_sons`).
 - Les écrans d'avant (`interface/modes/`, `interface/etabli/`) restent à 64 pas, quatre lettres et huit scènes : `interface/etendue.ts`.
 - Le dépôt est public : avant de pousser, chercher équipe, identifiant d'appareil, noms et chemins personnels dans les objets poussés (`git log -p` ne montre pas les fusions).
+- Les essais à fenêtre se figent quand l'écran du Mac s'éteint : les lancer sous `caffeinate -dimu`.
+- La ROM de `pieuvre/` doit garder 2 800 000 octets libres (`CLAUDE.md`, « Batterie ») : il lui reste moins de 2 Ko de marge.
+- Publier : Docker est celui de l'app Kiri (`open -a Kiri`) ; le premier certificat « Apple Development » du trousseau est périmé, prendre celui de `security find-identity -v -p codesigning`.
