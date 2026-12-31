@@ -1,5 +1,6 @@
 // La grille d'une mélodie et d'une basse : une ligne par note de la gamme, ou par degré de l'accord ; une colonne par pas.
 // `grille` de la maquette (outils/maquettes_bureau/source/compo.js). Ce que fait la souris : souris.ts.
+import { rangEnTour, tourDe } from '../../../modele';
 import { nomDeNote } from '../../composants/touches';
 import { enPhrase } from '../../ecrans/pas/phrase';
 import { jouee, luA } from '../../bras/pas/jouee';
@@ -31,7 +32,7 @@ export function tete(X: Contexte, v: Vue): number | null {
   const piste = atelier.projet.pistes[v.tranche];
   if (piste === undefined) return null;
   const w = Math.floor(luA(atelier.projet, v.tranche, enPhrase(piste, 0), X.pasEntier));
-  return (w - v.depart * 16 + 64) % 64;
+  return rangEnTour(v.depart, w, tourDe(piste));
 }
 /** Ce que l'app propose et qui n'est pas écrit : les autres se voient d'un trait plein. */
 export function neuves(v: Vue): (x: Note) => boolean {

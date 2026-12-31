@@ -66,6 +66,13 @@ export function pasEcrit(variation: number, k: number, tour = PAS_PAR_MOITIE): n
   return de - (de % tour) + (((de % tour) + k) % tour);
 }
 
+/** La place du pas écrit dans la boucle (l'inverse de pasEcrit) ; null : elle ne le lit pas. */
+export function rangEnTour(variation: number, ecrit: number, tour = PAS_PAR_MOITIE): number | null {
+  const de = variation * PAS_PAR_VARIATION;
+  const debut = de - (de % tour);
+  return ecrit < debut || ecrit >= debut + tour ? null : (ecrit - de + tour) % tour;
+}
+
 /** Les pas d'une rangée, dans l'ordre où la boucle les lit ; « tour » : tourDe. */
 export function enTour<T>(pas: readonly T[], variation: number, tour = PAS_PAR_MOITIE): readonly T[] {
   if (variation === 0 && pas.length <= tour) return pas;

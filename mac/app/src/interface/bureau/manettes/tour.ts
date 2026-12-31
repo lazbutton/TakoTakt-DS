@@ -3,11 +3,10 @@
 // pads (etat/manettes/grille-de-compo.ts) servent ainsi telles quelles.
 //
 // Dans une boucle, une seule tranche joue à chaque pas : celle qu'on pose fait taire les autres.
-import { reglage } from '../../../gen/registre';
+import { reglage, NOMBRES } from '../../../gen/registre';
 import {
   rangDeFrappe,
   appliquer,
-  enTour,
   estUneBoucle,
   PAS_VIDE,
   pasEcrit,
@@ -16,17 +15,31 @@ import {
   type Pas,
   type Piste,
   type Projet,
+  PAS_PAR_MOITIE,
+  PAS_PAR_VARIATION,
+  tourDe,
 } from '../../../modele';
-import { LETTRES_A_L_ECRAN, PAS_A_L_ECRAN } from '../../etendue';
 
-const P = PAS_A_L_ECRAN;
-
-function tournerLaPiste(piste: Piste, variation: number): Piste {
+/** Le pas écrit qui vient à la place « k » d'une rangée tournée : la boucle d'abord, puis, si elle tient dans une moitié,
+ * l'autre moitié telle quelle. Une permutation des cent vingt-huit pas : on en revient sans rien perdre. */
+const enPlace = (variation: number, k: number, tour: number): number => {
+  if (k < tour) return pasEcrit(variation, k, tour);
+  return variation * PAS_PAR_VARIATION < PAS_PAR_MOITIE ? k : k - PAS_PAR_MOITIE;
+};
+const permuter = (pas: readonly Pas[], variation: number, tour: number): readonly Pas[] =>
+  pas.map((x, k) => pas[enPlace(variation, k, tour)] ?? x);
+const rendus = (pas: readonly Pas[], variation: number, tour: number): readonly Pas[] => {
+  const l = [...pas];
+  for (const [k, x] of pas.entries()) l[enPlace(variation, k, tour)] = x;
+  return l;
+};
+/** Chaque rangée de la piste passée par « f », avec la longueur dans laquelle elle tourne (celle de « de »). */
+function tournerLaPiste(piste: Piste, variation: number, f = permuter, de = piste): Piste {
   if (variation === 0) return piste;
   return {
     ...piste,
-    pas: enTour(piste.pas, variation),
-    futs: piste.futs.map((f) => ({ ...f, frappes: enTour(f.frappes, variation) })),
+    pas: f(piste.pas, variation, tourDe(de)),
+    futs: piste.futs.map((u, i) => ({ ...u, frappes: f(u.frappes, variation, tourDe(de, i)) })),
   };
 }
 const avecLaPiste = (p: Projet, tranche: number, piste: Piste): Projet => ({
@@ -39,9 +52,11 @@ export function tourner(p: Projet, tranche: number, variation: number): Projet {
   const piste = p.pistes[tranche];
   return piste === undefined || variation === 0 ? p : avecLaPiste(p, tranche, tournerLaPiste(piste, variation));
 }
-/** Le rang d'un pas des pads (fût × 64 + pas) dans la piste. */
-export const rangEcrit = (variation: number, rang: number): number =>
-  Math.floor(rang / P) * P + pasEcrit(variation, rang % P);
+/** Le rang d'un pas des pads (fût × 64 + pas, sur les soixante-quatre que montrent les pads) dans la piste. */
+export function rangEcrit(variation: number, rang: number, kit: boolean): number {
+  if (!kit) return pasEcrit(variation, rang);
+  return rangDeFrappe(Math.floor(rang / PAS_PAR_MOITIE), pasEcrit(variation, rang % PAS_PAR_MOITIE));
+}
 
 /** Ce que « o », faite sur le morceau tourné, change aux pas du morceau « ecrit » ; null : rien. */
 export function rendre(
@@ -54,7 +69,7 @@ export function rendre(
   const avant = ecrit.pistes[tranche];
   const apres = appliquer(tourne, o).projet.pistes[tranche];
   if (avant === undefined || apres === undefined) return null;
-  const retour = tournerLaPiste(apres, (LETTRES_A_L_ECRAN - (variation % LETTRES_A_L_ECRAN)) % LETTRES_A_L_ECRAN);
+  const retour = tournerLaPiste(apres, variation, rendus, avant);
   const pose = (rang: number, x: Pas): Operation => ({ op: 'poser_pas', tranche, rang, pas: [x] });
   const l = [
     ...retour.pas.flatMap((x, k) => (x === avant.pas[k] ? [] : [pose(k, x)])),
@@ -70,7 +85,7 @@ const joue = (x: Pas | undefined): boolean => x !== undefined && valeurParmi(x.r
 function uneSeule(avant: Piste, apres: Piste): Piste {
   const posee = (k: number): number =>
     apres.futs.findIndex((f, i) => joue(f.frappes[k]) && f.frappes[k] !== avant.futs[i]?.frappes[k]);
-  const garde = Array.from({ length: P }, (_, k) => posee(k));
+  const garde = Array.from({ length: NOMBRES.pas }, (_, k) => posee(k));
   return {
     ...apres,
     futs: apres.futs.map((f, i) => ({

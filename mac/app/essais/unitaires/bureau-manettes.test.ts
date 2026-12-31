@@ -34,7 +34,9 @@ describe('le motif tourné', () => {
           const apres = faire(P, rendre(P, t, tranche, v, o));
           // Ce qu'on lit depuis la variation est ce que les pads ont posé ; rien d'autre n'a changé.
           expect(tourner(apres, tranche, v).pistes[tranche]).toEqual(faire(t, o).pistes[tranche]);
-          expect(rangEcrit(v, rang)).toBe(Math.floor(rang / 64) * 64 + ((v * 16 + (rang % 64)) % 64));
+          expect(rangEcrit(v, rang, tranche === KIT) % 512).toBe(
+            Math.floor(rang / 64) * 64 + ((v * 16 + (rang % 64)) % 64),
+          );
         }
       }
   });

@@ -4,7 +4,8 @@
 //
 // Les rôles ne changent ni devant un tiroir, ni devant une feuille : les pads tiennent les pas de la piste choisie, les
 // molettes ses macros, les faders ce que dit leur banque. Seule « Nouvelle piste » prend la molette centrale.
-import { auMorceau, BATTERIE, lesPistes, reglageDeScene, sorteDe, type Operation } from '../../../modele';
+import { HUIT, premiereDesHuit } from '../../bras/scenes/feuillet.svelte';
+import { auMorceau, BATTERIE, lesPistes, reglageDeScene, sorteDe, type Operation, futDuRang } from '../../../modele';
 import {
   brancher,
   clavier,
@@ -56,7 +57,6 @@ import { avecSesCouches, ECLAIR, futsDeLaScene, kitMontre, mettreLeFut, viderLeF
 import { Menes } from './menes';
 import { SonsDACote } from './sons.svelte';
 import { SonsDesFuts } from './sons-des-futs';
-import { PAS_A_L_ECRAN } from '../../etendue';
 
 const GENERAL = 7;
 const memes = (a: readonly number[], b: readonly number[]): boolean =>
@@ -132,8 +132,9 @@ export class RolesDeCompo {
   });
   private readonly scene = $derived(live.moment.quoi === 'arret' ? null : live.moment.scene);
   private readonly scenes = $derived.by((): readonly (readonly boolean[])[] =>
-    Array.from({ length: nombreDeScenes() }, (_, scene) =>
+    Array.from({ length: Math.min(nombreDeScenes() - premiereDesHuit(), HUIT) }, (_, k) =>
       this.places.map((p) => {
+        const scene = premiereDesHuit() + k;
         const id = p === null ? null : reglageDeScene(p.tranche);
         return id !== null && atelier.valeur(auMorceau(id, scene)) !== 0;
       }),
@@ -143,7 +144,12 @@ export class RolesDeCompo {
   /** Les scènes par fût, telles que le Live les montre. */
   private readonly scenesDesFuts = $derived.by((): Image['scenesDesFuts'] => {
     const kit = this.ecran.mode === 'live' && futs.scenes ? kitMontre(BATTERIE, this.ecran.onglet) : null;
-    return kit === null ? null : { kit, jouent: Array.from({ length: nombreDeScenes() }, (_, s) => futsDeLaScene(s)) };
+    if (kit === null) return null;
+    const de = premiereDesHuit();
+    return {
+      kit,
+      jouent: Array.from({ length: Math.min(nombreDeScenes() - de, HUIT) }, (_, k) => futsDeLaScene(de + k)),
+    };
   });
   private readonly aGarder = $derived.by(() => this.ouGarder() !== null);
 
@@ -167,8 +173,8 @@ export class RolesDeCompo {
       tonalite: tonaliteDe(atelier.projet),
       lit: atelier.joue,
       scenes: this.scenes,
-      scene: this.scene,
-      demandee: atelier.demandee,
+      scene: this.scene === null ? null : this.scene - premiereDesHuit(),
+      demandee: atelier.demandee === null ? null : atelier.demandee - premiereDesHuit(),
       aGarder: this.aGarder,
       aAnnuler: this.ecran.aAnnuler,
       aRefaire: this.ecran.aRefaire,
@@ -392,7 +398,7 @@ export class RolesDeCompo {
         const duFut = cible.startsWith('fut_huit.');
         const verrou = (rang: number): Operation => {
           const o = { op: 'verrouiller', tranche, pas: rang, cible, valeur } as const;
-          return duFut ? avecSesCouches(tranche, Math.floor(rang / PAS_A_L_ECRAN), o) : o;
+          return duFut ? avecSesCouches(tranche, futDuRang(rang), o) : o;
         };
         this.ecran.verrouiller(tranche, pas, verrou, geste);
         return;
@@ -442,16 +448,16 @@ export class RolesDeCompo {
 
       // Les gestes du Live sont ceux de sa matrice à l'écran : une scène ou une piste qui n'existe pas ne fait rien.
       case 'lancer':
-        lancer(a.scene);
+        lancer(premiereDesHuit() + a.scene);
         return;
       case 'scene':
-        this.ecran.mettre(a.scene, a.tranche, a.joue, this.numero(a.geste));
+        this.ecran.mettre(premiereDesHuit() + a.scene, a.tranche, a.joue, this.numero(a.geste));
         return;
       case 'scenes_des_futs':
         futs.scenes = a.ouvertes;
         return;
       case 'scene_fut':
-        mettreLeFut(a.scene, a.fut, a.joue, this.numero(a.geste));
+        mettreLeFut(premiereDesHuit() + a.scene, a.fut, a.joue, this.numero(a.geste));
         return;
       case 'energie':
         live.energie = a.dose;

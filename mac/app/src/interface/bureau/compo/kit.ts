@@ -35,9 +35,8 @@ import { entendreUnFut } from './entendre';
 import { ecriture } from './etat.svelte';
 import { cadreDeChoix, invite, neuves, teinteDuBras, tete, tue } from './grille';
 import { jeu } from './jeu.svelte';
-import { lue, notes, type Note, type Vue } from './loi';
+import { lue, notes, type Note, type Vue, caseDe, pasDe } from './loi';
 import { commencer, lacher, oterSous, suivre, type Ici, type Surface } from './souris';
-import { PAS_A_L_ECRAN } from '../../etendue';
 
 /** Ce fût s'entend-il ? Coupé, son nom est barré et ses coups s'éteignent. */
 function sEntend(piste: Piste | undefined, f: number): boolean {
@@ -107,7 +106,7 @@ function lesCoups(v: Vue): readonly Coup[] {
       const note = ecrits.get(c);
       const j = jeu.ici === null ? undefined : (jeu.ici.futs[f]?.[k] ?? null);
       if (j === null || (j === undefined && note === undefined)) continue;
-      const redit = c % PAS_A_L_ECRAN !== k;
+      const redit = pasDe(c) !== k;
       if (j !== undefined) l.push({ f, k, c, note, force: j.force, coups: j.coups, genre: j.genre, redit });
       else if (note !== undefined)
         l.push({ f, k, c, note, force: note.velocite, coups: note.roulement, genre: 'ecrit', redit });
@@ -126,12 +125,12 @@ export function grilleDuKit(X: Contexte, l: number, h: number): void {
   for (let k = 0; k <= v.n; k += 4)
     trait(E, [[k * w, 0], [k * w, h]], k % 16 === 0 ? 4 : 2, { gras: 0.6 }); // prettier-ignore
   const coups = lesCoups(v);
-  const pleines = new Set(coups.map((x) => x.f * PAS_A_L_ECRAN + x.k));
+  const pleines = new Set(coups.map((x) => caseDe(x.f, x.k)));
   const fond: Record<'temps' | 'pas' | 'redits', [number, number][]> = { temps: [], pas: [], redits: [] };
   for (let f = 0; f < nb; f++)
     for (let k = 0; k < v.n; k += v.n > 32 ? 2 : 1) {
-      if (pleines.has(f * PAS_A_L_ECRAN + k)) continue;
-      const redit = lue(v, f, k) % PAS_A_L_ECRAN !== k;
+      if (pleines.has(caseDe(f, k))) continue;
+      const redit = pasDe(lue(v, f, k)) !== k;
       fond[redit ? 'redits' : k % 4 === 0 ? 'temps' : 'pas'].push([(k + 0.5) * w, (f + 0.5) * r]);
     }
   semis(E, fond.redits, 1.4);

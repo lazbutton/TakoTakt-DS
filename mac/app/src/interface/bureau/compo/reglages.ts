@@ -1,7 +1,7 @@
 // Les réglages du pas, sous la grille : VEL, LENGTH, CHANCE, WHEN, ROLL, NUDGE, et ce que son bras a en plus. Ils valent pour
 // toutes les notes prises à la fois : un nombre avance chez chacune depuis sa valeur à elle, un choix devient le même
 // partout. Les cases sont celles de l'iPhone (../../bras/sound/case.ts).
-import { NOMBRES, reglage, type IdReglage } from '../../../gen/registre';
+import { NOMBRES, reglage, type IdReglage, deNorme, versNorme } from '../../../gen/registre';
 import { sorteDe } from '../../../modele';
 import { jaugeDesTours, motDeLaCondition } from '../../bras/pas/tours';
 import { dessinerUneCase, LARGEUR } from '../../bras/sound/case';
@@ -36,7 +36,6 @@ import {
   type Motif,
   type Vue,
 } from './loi';
-import { deNorme, versNorme } from '../../etendue';
 
 /** Une case de l'iPhone pose les gestes qu'on lui donne tels quels : ceux de la souris passent. */
 type ActesDUneCase = NonNullable<Parameters<typeof dessinerUneCase>[7]>;

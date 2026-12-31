@@ -3,7 +3,7 @@
 // À la souris : tenir joue, plus bas plus fort, glisser passe de l'une à l'autre. Ce que joue un clavier, celui du Mac ou un
 // autre, s'y allume de la même façon.
 import { FUTS, reglage } from '../../../../gen/registre';
-import { valeurParmi } from '../../../../modele';
+import { valeurParmi, rangEnTour, tourDe } from '../../../../modele';
 import { onde } from '../../../bras/boucle/tranches';
 import { laForme, quiPasse } from '../../../bras/boucle/cases';
 import { jouee, luA } from '../../../bras/pas/jouee';
@@ -94,7 +94,7 @@ function lesFrappes(tranche: number, pas: number): readonly number[] {
   if (piste === undefined) return [];
   const lu = Math.floor(luA(atelier.projet, tranche, piste, pas));
   const { ici } = jeu;
-  const k = (lu - jouee(tranche) * 16 + 64) % 64;
+  const k = rangEnTour(jouee(tranche), lu, tourDe(piste)) ?? 0;
   return piste.futs.flatMap((u, f) => {
     if (ici !== null) {
       const j = ici.futs[f]?.[k];

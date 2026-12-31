@@ -3,7 +3,15 @@
 //
 // Sans lecture il n'y a pas de tour : rien ne s'éteint. Le fill est celui qu'on entend maintenant, pour tous les pas.
 import { reglage, type IdReglage } from '../../../gen/registre';
-import { PAS_PAR_VARIATION, TRANCHES_DE_PISTE, valeurDe, type Adresse, type Projet, tourDe } from '../../../modele';
+import {
+  PAS_PAR_VARIATION,
+  TRANCHES_DE_PISTE,
+  valeurDe,
+  type Adresse,
+  type Projet,
+  tourDe,
+  rangEnTour,
+} from '../../../modele';
 import { CONDITIONS, cycleDe, joueAuPassage, passageDans, type Boucle, type Passage } from '../../../modele/conditions';
 import { longueurDuFut } from '../../../modele/futs/longueur';
 import { arc, finAuCentre, petitAuCentre } from '../../etabli/ecrans/outils.js';
@@ -45,11 +53,8 @@ function passageDe(tranche: number, ecrit: number, pas: number, fut?: number): P
   if (b === null) return null;
   const piste = atelier.projet.pistes[tranche];
   if (piste === undefined) return null;
-  const [tour, de] = [tourDe(piste, fut), jouee(tranche) * PAS_PAR_VARIATION];
-  const debut = de - (de % tour);
-  if (ecrit < debut || ecrit >= debut + tour) return null;
-  const rang = (ecrit - de + tour) % tour;
-  return rang < b.longueur ? passageDans(b, rang) : null;
+  const rang = rangEnTour(jouee(tranche), ecrit, tourDe(piste, fut));
+  return rang !== null && rang < b.longueur ? passageDans(b, rang) : null;
 }
 
 /** Ce n'est pas son tour : il se montre éteint. */

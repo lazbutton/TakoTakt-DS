@@ -1,15 +1,15 @@
 // IDEA : ce que la pieuvre propose pour la mesure où l'on écrit. On l'entend, la grille la montre en pointillé, et rien
 // n'est au morceau : KEEP l'écrit, d'une annulation ; ANOTHER en tire une autre ; BACK la rend. Aller ailleurs la rend aussi.
 // Ce qu'elle propose est la loi de l'iPhone (../../bras/idee-loi.ts), et elle attend où la sienne attend (enAttente).
+import { NOMBRES } from '../../../gen/registre';
 import { untrack } from 'svelte';
 
-import { PAS_PAR_VARIATION, type Operation } from '../../../modele';
+import { PAS_PAR_VARIATION, type Operation, pasEcrit, PAS_PAR_MOITIE } from '../../../modele';
 import { proposer } from './proposer';
 import { attendue, jouee } from '../../bras/pas/jouee';
 import { enAttente } from '../../etabli/sections/compose/attente.svelte';
 import { atelier } from '../../etat/atelier.svelte';
 import { bureau } from '../etat.svelte';
-import { LETTRES_A_L_ECRAN } from '../../etendue';
 
 interface Notre {
   readonly operation: Operation;
@@ -34,7 +34,9 @@ class Idee {
     const tranche = atelier.piste;
     const la = this.tient ? this.notre : null;
     const depart = departDe(tranche);
-    const variation = la?.variation ?? (depart + Math.floor(pas / PAS_PAR_VARIATION)) % LETTRES_A_L_ECRAN;
+    const variation =
+      la?.variation ??
+      Math.floor(pasEcrit(depart, pas, pas < PAS_PAR_MOITIE ? PAS_PAR_MOITIE : NOMBRES.pas) / PAS_PAR_VARIATION);
     const operation = proposer(atelier.projet, tranche, variation, la?.operation ?? null, () => ++graine);
     if (operation !== null) this.poser(tranche, { operation, depart, variation });
   }

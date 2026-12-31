@@ -33,6 +33,8 @@ import {
   valeurParmi,
   type Adresse,
   type Operation,
+  pasDuRang,
+  rangDeFrappe,
 } from '../../../modele';
 import type { MessageDuMoteur } from '../../../pont/api';
 import {
@@ -61,7 +63,6 @@ import { ecran } from '../ecran.svelte';
 import { bureau } from '../etat.svelte';
 import { idee } from '../harmonie/idee.svelte';
 import { greffes } from '../sound/greffons/etat.svelte';
-import { PAS_A_L_ECRAN } from '../../etendue';
 
 const PAR_MESURE = 16;
 const AUCUNE = 255;
@@ -466,11 +467,11 @@ function vaut({ note: { tranche }, kit }: Jouee): boolean {
 function lesAutresTranches({ note: { tranche, rang, note } }: Jouee): readonly Operation[] {
   const p = atelier.projet;
   if (!estUneBoucle(p, tranche)) return [];
-  const pas = rang % PAS_A_L_ECRAN;
+  const pas = pasDuRang(rang);
   return (p.pistes[tranche]?.futs ?? []).flatMap((f, fut): readonly Operation[] =>
     fut === note || valeurParmi(f.frappes[pas]?.reglages ?? {}, reglage('frappe.actif')) === 0
       ? []
-      : [{ op: 'regler', adresse: { tranche, rang: fut * PAS_A_L_ECRAN + pas, id: 'frappe.actif' }, valeur: 0 }],
+      : [{ op: 'regler', adresse: { tranche, rang: rangDeFrappe(fut, pas), id: 'frappe.actif' }, valeur: 0 }],
   );
 }
 export const prise = new PriseDuBureau();

@@ -2,7 +2,7 @@
 // joue la première qu'on voit, Z et X les décalent d'une octave.
 import { untrack } from 'svelte';
 
-import { reglage } from '../../../../gen/registre';
+import { reglage, NOMBRES } from '../../../../gen/registre';
 import { estUneBoucle, sorteDe, valeurParmi, type Reglages } from '../../../../modele';
 import { accordAu, aUneSeptieme, lesDegres, type Degre } from '../../../bras/accords';
 import { NOIRE, Partition } from '../../../ecrans/pas/partition';
@@ -11,7 +11,6 @@ import { rangChoisi } from '../../../etabli/sections/compose/chords/accords';
 import { atelier } from '../../../etat/atelier.svelte';
 import { bureau } from '../../etat.svelte';
 import { cote } from '../../harmonie/cote.svelte';
-import { PAS_A_L_ECRAN } from '../../../etendue';
 
 /** Deux octaves et leur do. */
 export const BLANCHES = 15;
@@ -84,6 +83,6 @@ function notesDuMotif(tranche: number): number[] {
   const piste = atelier.projet.pistes[tranche];
   if (piste === undefined) return [];
   return new Partition(atelier.projet.morceau, piste, tranche)
-    .joues(0, PAS_A_L_ECRAN * NOIRE)
+    .joues(0, NOMBRES.pas * NOIRE)
     .flatMap((x) => [...x.notes]);
 }

@@ -5,8 +5,22 @@
 //   un nom         un clic lance ; deux nomment
 //   une case       en jouant, un clic lance ce bras seul ; à l'arrêt, il écrit la lettre d'après. Le bouton droit écrit toujours
 //   BARS           tirer, la molette ; un clic : 4, 8, 16, 32
+import { retient } from '../../bras/scenes/son.svelte';
+import { feuillet, HUIT, pagesDeHuit, premiereDesHuit } from '../../bras/scenes/feuillet.svelte';
 import { auMorceau, nomDeLaPiste } from '../../../modele';
-import { ajouter, allonger, aRetenir, copier, ecrireLaCase, garder, mesures, oter, plein, sOte } from '../../bras/scenes/ecrire.svelte'; // prettier-ignore
+import {
+  ajouter,
+  allonger,
+  aRetenir,
+  copier,
+  ecrireLaCase,
+  garder,
+  mesures,
+  oter,
+  plein,
+  sOte,
+  ecrite,
+} from '../../bras/scenes/ecrire.svelte'; // prettier-ignore
 import { allumee, ditDe, enAttente, lancer, lancerUn, laScene, quiAttend } from '../../bras/scenes/jeu.svelte';
 import { estEcrite } from '../../bras/pas/ecrite';
 import { atelier } from '../../etat/atelier.svelte';
@@ -39,10 +53,11 @@ import {
   mots,
   plus,
   sous,
+  chevron,
+  rond,
 } from '../traits';
 import { avantLaScene, avantLeBras } from './attente.svelte';
 import { DEPART, suivante } from './loi';
-import { SCENES_A_L_ECRAN } from '../../etendue';
 
 /** BARS, à la souris : de 1 à 64 mesures, une à une. L'iPhone, lui, ne connaît que ses crans (« allonger »). */
 function reglerLesMesures(scene: number, n: number, geste: number): void {
@@ -55,7 +70,7 @@ export const CASES = 92;
 export const APRES = 40;
 export const TETE = 24;
 const [NOM, DIT] = [64, 1.7];
-export const SCENES = SCENES_A_L_ECRAN;
+export const SCENES = HUIT;
 /** La largeur d'une colonne. */
 export const colonne = (l: number): number => (l - CASES - APRES) / BRAS_MAX;
 
@@ -64,21 +79,41 @@ export function grille(X: Contexte, l: number, h: number): void {
   const w = colonne(l);
   const r = (h - TETE) / SCENES;
   lib(E, CASES - 10, 9, T.mesures, { n: FAIBLE, z: 1.2, a: 'd' });
+  const [de, pages] = [premiereDesHuit(), pagesDeHuit()];
+  if (pages > 1) feuilleter(X, de, pages);
   const noms = atelier.places.map((t) => court(nomDeLaPiste(atelier.projet, t), 24));
   // Une taille pour tous : celle du plus long.
   const z = Math.min(1.5, Math.max(1.1, (w - 5) / Math.max(...noms.map((x) => largeurMot(x, 1)), 1)));
   for (const [i, t] of atelier.places.entries()) tete(X, CASES + i * w, w, i, t, coupe(noms[i] ?? '', w - 5, z), z);
   const n = nombreDeScenes();
-  for (const [k, nom] of nomsDesScenes(atelier.projet).entries()) ligne(X, TETE + k * r, r, w, k, nom);
-  for (let k = n; k < SCENES; k++) {
+  const siennes = nomsDesScenes(atelier.projet).slice(de, de + SCENES);
+  for (const [i, nom] of siennes.entries()) ligne(X, TETE + i * r, r, w, de + i, nom);
+  for (let k = siennes.length; k < SCENES; k++) {
     const m = TETE + (k + 0.5) * r;
     for (let i = 0; i < BRAS_MAX; i++) grain(E, CASES + (i + 0.5) * w, m, ETEINT, 0.8);
   }
-  if (plein()) return;
-  const y = TETE + n * r;
+  if (plein() || n - de >= SCENES || n < de) return;
+  const y = TETE + (n - de) * r;
   plus(E, 6, y + r / 2, MOT, 4);
   lib(E, 18, y + r / 2 - 4, T.ajouter, { n: FAIBLE });
   X.cible(-4, y, CASES - 10, r, { nom: 'une scène de plus', faire: ajouter });
+}
+
+/** « 1–8 », « 9–16 » : les autres scènes, en haut à gauche. */
+function feuilleter(X: Contexte, de: number, pages: number): void {
+  const n = nombreDeScenes();
+  const dit = `${de + 1}–${Math.max(Math.min(de + SCENES, n), de + 1)}`;
+  mot(X.E, 0, 3, dit, { n: CLAIR, z: 1.35 });
+  chevron(X.E, largeurMot(dit, 1.35) + 8, 8, 1, CLAIR);
+  X.cible(-4, 0, 56, TETE, {
+    nom: 'les autres scènes',
+    faire: () => feuillet.tourner((de / SCENES + 1) % pages, Math.floor(laScene() / SCENES)),
+  });
+}
+/** Le tempo de cette scène, et le son qu'elle retient : sa feuille. */
+function ouvrirLaScene(k: number): void {
+  ecrite.scene = k;
+  bureau.ouvrir('scene');
 }
 
 function tete(X: Contexte, x: number, w: number, i: number, t: number, nom: string, z: number): void {
@@ -121,6 +156,8 @@ function ligne(X: Contexte, y: number, r: number, w: number, k: number, nom: str
       nommer(k);
     },
   });
+
+  if (atelier.places.some((t) => retient(atelier.projet, k, t))) rond(E, CASES - 5, m, 2, BLANC);
 
   const dans = attend ? avantLaScene() : null;
   if (dans === null) lib(E, CASES - 10, m - 3.8, String(mesures(k)), { n: la ? CLAIR : MOT, z: 1.35, a: 'd' });
@@ -202,6 +239,7 @@ export function actes(X: Contexte, l: number): void {
       [A.monter, k > 0 ? () => bouger(k, k - 1) : null, { nom: 'monter la scène' }],
       [A.descendre, k < n - 1 ? () => bouger(k, k + 1) : null, { nom: 'descendre la scène' }],
       [A.oter, sOte() ? () => oter(k) : null, { nom: 'ôter la scène' }],
+      [A.son, () => ouvrirLaScene(k), { nom: 'le son de la scène' }],
     ],
     { ecart: 14, z: 1.35, n: MOT },
   );
@@ -225,10 +263,11 @@ function bouger(de: number, vers: number): void {
   atelier.partirDe(vers);
 }
 
-/** 1 à 8 : lancer cette scène. */
+/** 1 à 8 : lancer la scène de cette ligne. */
 export function touche(e: KeyboardEvent): boolean {
   const k = Number(/^Digit([1-8])$/.exec(e.code)?.[1] ?? 0) - 1;
   if (k < 0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.repeat) return false;
-  if (k < nombreDeScenes()) lancer(k);
+  const vue = premiereDesHuit() + k;
+  if (vue < nombreDeScenes()) lancer(vue);
   return true;
 }

@@ -10,6 +10,7 @@ import {
   type Projet,
   pasEcrit,
   PAS_PAR_MOITIE,
+  tourDe,
 } from '../../../modele';
 
 const tournees = new WeakMap<Piste, Piste[]>();
@@ -22,8 +23,8 @@ export function enPhrase(piste: Piste, variation: number): Piste {
   if (l === undefined) tournees.set(piste, (l = []));
   return (l[variation] ??= {
     ...piste,
-    pas: enTour(piste.pas, variation),
-    futs: piste.futs.map((f) => ({ ...f, frappes: enTour(f.frappes, variation) })),
+    pas: enTour(piste.pas, variation, tourDe(piste)),
+    futs: piste.futs.map((f, i) => ({ ...f, frappes: enTour(f.frappes, variation, tourDe(piste, i)) })),
   });
 }
 /** Cette piste, comme si elle ne jouait que cette variation : une mesure, qui tourne. */

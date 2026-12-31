@@ -35,6 +35,17 @@ class Ecriture {
   presse = $state.raw<Presse | null>(null);
   /** SELECT : le prochain rectangle prend des notes, sans rien écrire. */
   choisit = $state(false);
+  /** Les lettres qu'on a tournées : celles de l'autre moitié, tant qu'on regarde la même variation. */
+  private tournees = $state.raw('');
+  /** La moitié des lettres que montre la ligne : 0, de A à D ; 1, de E à H. */
+  moitie(tranche: number): number {
+    const depart = this.depart(tranche);
+    return (depart < 4 ? 0 : 1) ^ (this.tournees === `${tranche} ${depart}` ? 1 : 0);
+  }
+  tournerLesLettres(tranche: number): void {
+    const la = `${tranche} ${this.depart(tranche)}`;
+    this.tournees = this.tournees === la ? '' : la;
+  }
   /** On les a prises exprès, une seule comprise : la ligne dit ce qu'on peut en faire. */
   private expres = $state(false);
   cadre = $state.raw<Cadre | null>(null);

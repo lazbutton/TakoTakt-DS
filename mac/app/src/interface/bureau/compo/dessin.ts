@@ -2,7 +2,17 @@
 // accords, la grenouille d'un arpège ; le réglage du pas qu'on tourne s'y allume. Ceux de l'iPhone (../../bras/pas/pas.ts),
 // sur la mesure du dernier pas touché. On y clique un pas pour le choisir.
 import { reglage, type IdReglage } from '../../../gen/registre';
-import { PAS_PAR_VARIATION, PAS_VIDE, sorteDe, valeurParmi, type Projet } from '../../../modele';
+import {
+  PAS_PAR_VARIATION,
+  PAS_VIDE,
+  sorteDe,
+  valeurParmi,
+  type Projet,
+  rangDeFrappe,
+  PAS_PAR_MOITIE,
+  pasEcrit,
+  tourDe,
+} from '../../../modele';
 import { leRuban } from '../../bras/boucle/cases';
 import { jouee, luA } from '../../bras/pas/jouee';
 import { dessinDesTours } from '../../bras/pas/tours';
@@ -18,7 +28,7 @@ import { quiJoueCeBras, type DessinDuHaut } from '../dessin';
 import { bureau } from '../etat.svelte';
 import { futs } from '../../etat/futs.svelte';
 import { ecriture } from './etat.svelte';
-import { auPas, caseDe, ecrit, futJoue, pasDe, rangDe } from './loi';
+import { auPas, ecrit, futJoue, pasDe, rangDe } from './loi';
 
 /** À l'arrêt, et quand la lecture est ailleurs : la tête attend là, passé le dernier temps. */
 const AILLEURS = 14;
@@ -47,7 +57,9 @@ export function leDessin(): DessinDuHaut | null {
   if (ecriture.sorte === 'kit') return leDessinDuKit(tranche);
   const k = ecriture.pas;
   const j = k % PAS_PAR_VARIATION;
-  const variation = (ecriture.depart() + Math.floor(k / PAS_PAR_VARIATION)) % 4;
+  const lue = atelier.projet.pistes[tranche];
+  const tour = lue === undefined ? PAS_PAR_MOITIE : tourDe(lue);
+  const variation = Math.floor(pasEcrit(ecriture.depart(), k, tour) / PAS_PAR_VARIATION);
   /** Le morceau comme si ce bras ne jouait que cette mesure, et où passe la lecture dedans. */
   const mesure = (q: Projet): Projet => {
     const piste = q.pistes[tranche];
@@ -116,7 +128,7 @@ function leDessinDuKit(tranche: number): DessinDuHaut | null {
   }
   const { pas: k } = ecriture;
   const depart = ecriture.depart();
-  const rang = caseDe(futs.choisi, k);
+  const rang = rangDeFrappe(futs.choisi, k);
   // Le motif tourné : le pas k de la phrase y est au rang k, et l'on lit la mesure qui le porte.
   const page = pageDUneFrappe(tranche, rang, COUPS_DU_KIT[croix] ?? -1);
   const tourne = (q: Projet): Projet => {

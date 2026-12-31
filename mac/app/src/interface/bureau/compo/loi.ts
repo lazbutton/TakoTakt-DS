@@ -4,7 +4,7 @@
 // Une phrase se lit depuis la variation qui joue (modele/variations.ts) : son pas k est celui que joue le moteur au pas k de
 // la boucle. Un motif, lui, est les soixante-quatre pas écrits. « ecrit(v, k) » mène de l'un à l'autre.
 //
-// Une « case » nomme un pas à l'écran : pour un kit, 64 par fût (fût × 64 + pas) ; ailleurs, le pas lui-même.
+// Une « case » nomme un pas à l'écran : pour un kit, 128 par fût (fût × 128 + pas) ; ailleurs, le pas lui-même.
 //
 // Cinq sortes, un seul code :
 //   note      une mélodie, une basse qui joue ses notes : une ligne par note de la gamme
@@ -31,11 +31,12 @@ import {
   type Pas,
   type Piste,
   type Projet,
+  rangDeFrappe,
+  PAS_PAR_MOITIE,
 } from '../../../modele';
 import { FORCES } from '../../ecrans/morceau/force';
 import { echelon, gammeDe, noteDeLEchelon, type Gamme } from '../../ecrans/morceau/gamme';
 import { Partition } from '../../ecrans/pas/partition';
-import { LETTRES_A_L_ECRAN, PAS_A_L_ECRAN, montres } from '../../etendue';
 
 export type Sorte = 'note' | 'degre' | 'accord' | 'tranche' | 'kit';
 
@@ -112,7 +113,7 @@ export function voir(p: Projet, tranche: number, depart: number): Vue | null {
     lus,
     motif: boucle
       ? motifDUneBoucle(piste)
-      : (kit ? piste.futs.flatMap((f) => montres(f.frappes)) : montres(piste.pas)).map((x) => ({ p: x, fut: 0 })),
+      : (kit ? piste.futs.flatMap((f) => f.frappes) : piste.pas).map((x) => ({ p: x, fut: 0 })),
     gamme: gammeDe(p),
     plus: part.plus,
     tenue: boucle ? ecartDe(p, tranche) : 1,
@@ -121,12 +122,13 @@ export function voir(p: Projet, tranche: number, depart: number): Vue | null {
 }
 /** À chaque pas, la première de ses tranches qui y joue : elles se coupent l'une l'autre, une seule s'entend. */
 const motifDUneBoucle = (piste: Piste): Motif =>
-  Array.from({ length: PAS_A_L_ECRAN }, (_, w) => {
+  Array.from({ length: PAS_PAR_MOITIE }, (_, w) => {
     const fut = piste.futs.findIndex((f) => lire(f.frappes[w] ?? PAS_VIDE, 'frappe.actif') !== 0);
     return fut < 0 ? RIEN : { p: piste.futs[fut]?.frappes[w] ?? PAS_VIDE, fut };
   });
 
-const P = PAS_A_L_ECRAN;
+/** Une rangée du motif tient ses cent vingt-huit pas. */
+const P = NOMBRES.pas;
 export const futDe = (c: number): number => Math.floor(c / P);
 export const pasDe = (c: number): number => c % P;
 export const caseDe = (fut: number, k: number): number => fut * P + k;
@@ -135,15 +137,21 @@ const lueDe = (v: Vue, fut: number): number => (v.sorte === 'kit' ? Math.min(v.l
 /** La case qu'on lit à ce pas d'un fût : passé sa longueur, une des premières. */
 export const lue = (v: Vue, fut: number, k: number): number => caseDe(fut, k % Math.max(lueDe(v, fut), 1));
 
-export const ecrit = (v: Vue, c: number): number => caseDe(futDe(c), pasEcrit(v.depart, pasDe(c)));
+export const ecrit = (v: Vue, c: number): number =>
+  caseDe(futDe(c), pasEcrit(v.depart, pasDe(c), tourDans(v, futDe(c))));
+const tourDans = (v: Vue, fut: number): number =>
+  Math.max(v.lus, v.longueurs[fut] ?? 0) > PAS_PAR_MOITIE ? NOMBRES.pas : PAS_PAR_MOITIE;
 export const auPas = (v: Vue, c: number): Ecrit => v.motif[ecrit(v, c)] ?? RIEN;
 /** Le fût dont la boucle porte ce pas : celui d'un coup, la tranche d'une boucle ; rien pour un instrument. */
 export const futJoue = (v: Vue, c: number): number | undefined =>
   v.sorte === 'kit' ? futDe(c) : v.sorte === 'tranche' ? auPas(v, c).fut : undefined;
 export const joue = (v: Vue, e: Ecrit): boolean => lire(e.p, idsDe(v.sorte).actif) !== 0;
 /** Le rang de ce pas pour une adresse. */
-export const rangDe = (v: Vue, c: number): number =>
-  (v.sorte === 'tranche' ? caseDe(auPas(v, c).fut, 0) : 0) + ecrit(v, c);
+export const rangDe = (v: Vue, c: number): number => {
+  const e = ecrit(v, c);
+  if (v.sorte === 'tranche') return rangDeFrappe(auPas(v, c).fut, pasDe(e));
+  return v.sorte === 'kit' ? rangDeFrappe(futDe(e), pasDe(e)) : e;
+};
 
 export function notes(v: Vue): readonly Note[] {
   const ids = idsDe(v.sorte);
@@ -349,7 +357,7 @@ export function coller(v: Vue, x: Presse, ou: number): { readonly motif: Motif; 
   return { motif: changer(v, v.motif, cs, (e, c) => la.get(c) ?? e), cs };
 }
 /** À combien de là va la copie : au temps, à la mesure, selon ce qu'on a pris. */
-export const ecartDeDoublage = (long: number): number => [4, 8, 16, 32].find((x) => x >= long) ?? PAS_A_L_ECRAN;
+export const ecartDeDoublage = (long: number): number => [4, 8, 16, 32, 64].find((x) => x >= long) ?? NOMBRES.pas;
 
 // --- Les mesures ------------------------------------------------------------------------------------------------------
 
@@ -372,14 +380,16 @@ export function faireMesures(v: Vue, m: number): { readonly v: Vue; readonly mot
   const apres: Vue = { ...v, n: Math.max(lus, ...longueurs.map((l) => Math.ceil(l / PAS_PAR_VARIATION) * PAS_PAR_VARIATION)), lus, longueurs }; // prettier-ignore
   const avant = Math.max(Math.ceil(v.lus / PAS_PAR_VARIATION), 1);
   let { motif } = v;
-  for (let i = avant; i < m; i++) {
-    if (!vide(apres, i)) continue;
+  // Passé quatre mesures, la boucle tourne dans les huit lettres : une place d'avant peut en lire une autre.
+  const memePlace = (i: number): boolean => i < avant && casesDe(v, i).every((c) => ecrit(v, c) === ecrit(apres, c));
+  for (let i = 0; i < m; i++) {
+    if (memePlace(i) || !vide(apres, i)) continue;
     const boucle = avant * PAS_PAR_VARIATION;
     motif = changer(apres, motif, casesDe(v, i), (_, c) => auPas(v, caseDe(futDe(c), pasDe(c) % boucle)));
   }
   return { v: { ...apres, motif }, motif };
 }
-export const MESURES = [1, 2, LETTRES_A_L_ECRAN] as const;
+export const MESURES = [1, 2, 4, 8] as const;
 
 // --- L'opération du modèle ---------------------------------------------------------------------------------------------
 
@@ -389,8 +399,8 @@ export function versCela(v: Vue, avant: Motif, apres: Motif): Operation[] {
   return apres.flatMap((e, w): Operation[] => {
     const a = avant[w] ?? RIEN;
     if (a.p === e.p && a.fut === e.fut) return [];
-    if (v.sorte !== 'tranche') return [pose(w, e.p)];
-    const [de, vers] = [a.fut * PAS_A_L_ECRAN + w, e.fut * PAS_A_L_ECRAN + w];
+    if (v.sorte !== 'tranche') return [pose(v.sorte === 'kit' ? rangDeFrappe(futDe(w), pasDe(w)) : w, e.p)];
+    const [de, vers] = [rangDeFrappe(a.fut, w), rangDeFrappe(e.fut, w)];
     if (e.p === PAS_VIDE) return [pose(de, PAS_VIDE)];
     // La tranche qu'il ne joue plus se tait.
     return de === vers || a.p === PAS_VIDE ? [pose(vers, e.p)] : [pose(de, PAS_VIDE), pose(vers, e.p)];

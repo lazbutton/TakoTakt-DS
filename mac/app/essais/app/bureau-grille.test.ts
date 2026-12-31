@@ -196,6 +196,29 @@ describe('une mélodie, à la souris seule', () => {
   });
 });
 
+describe('huit lettres, huit mesures', () => {
+  it('128 pas : E à H s’écrivent comme les autres ; et tout se défait', async () => {
+    const b = await ouvrirLeBureau('bureau-huit', TAILLES.petite, { projet: leMorceau() });
+    const tout = await morceau(b);
+    await b.cliquer('ligne 4');
+    await b.cliquer('les autres lettres');
+    await b.cliquer('variation E');
+    await b.attendre('la piste est en E', `${E}.vue.depart === 4`);
+    const nb = await lignes(b);
+    await b.cliquer('grille', { ou: dans(2, 5, 16, nb) });
+    expect(await b.valeur({ tranche: MELODIE, rang: 66, id: 'pas.actif' })).toBe(1);
+    await b.cliquer('8 mesures');
+    expect(await b.valeur({ tranche: MELODIE, rang: 0, id: 'motif.longueur' })).toBe(128);
+    expect(await b.valeur({ tranche: MELODIE, rang: 66, id: 'pas.actif' })).toBe(1);
+    expect(await b.hors()).toEqual([]);
+    expect(await b.petites()).toEqual([]);
+    await photo(b, 'huit');
+    await b.app.page(`(() => { for (let n = 0; n < 60 && ${A}.aAnnuler !== null; n++) ${A}.annuler(); })()`);
+    expect(await morceau(b)).toBe(tout);
+    await b.sansReproche();
+  });
+});
+
 describe('les autres bras', () => {
   it('une basse par degrés, des accords, un arpège, une boucle', async () => {
     const b = await ouvrirLeBureau('bureau-bandes', TAILLES.portable, { projet: leMorceau(true) });

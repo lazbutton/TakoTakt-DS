@@ -30,16 +30,16 @@ import {
   mots,
   sous,
   trait,
+  chevron,
 } from '../traits';
 import { coller, copier, couper, doubler, effacer, mesures, seColle, vider } from './actes';
 import { ecriture } from './etat.svelte';
 import { MESURES } from './loi';
-import { LETTRES_A_L_ECRAN } from '../../etendue';
 
 export const LIGNE = 30;
-const [LETTRE, CHIFFRE] = [26, 21] as const;
+const [LETTRE, CHIFFRE] = [23, 20] as const;
 /** Où est IDEA, après la dernière lettre. */
-const IDEA = 116;
+const IDEA = 112;
 
 export function ligne(X: Contexte, l: number, h: number): void {
   if (idee.tient) return ligneDIdee(X, l, h);
@@ -54,8 +54,10 @@ export function ligne(X: Contexte, l: number, h: number): void {
   const phrase = laPhrase(piste, depart);
   const attend = attendue(tranche);
   const lue = X.joue ? Math.floor(luA(atelier.projet, tranche, piste, X.pasEntier) / 16) : -1;
-  for (const [i, lettre] of PAS.lettres.slice(0, LETTRES_A_L_ECRAN).entries()) {
-    const x = 8 + i * LETTRE;
+  // Quatre des huit lettres ; le chevron montre les autres, sans rien lancer.
+  const moitie = ecriture.moitie(tranche);
+  for (const [j, lettre] of PAS.lettres.slice(moitie * 4, moitie * 4 + 4).entries()) {
+    const [i, x] = [moitie * 4 + j, 8 + j * LETTRE];
     const w = largeurMot(lettre);
     mot(E, x, m, lettre, { a: 'c', n: i === depart ? BLANC : estEcrite(piste, i) ? CLAIR : FAIBLE });
     if (i === depart) sous(E, x - w / 2, x + w / 2, m + 15.5, { n: BLANC, teinte, attend: attend === i });
@@ -64,6 +66,13 @@ export function ligne(X: Contexte, l: number, h: number): void {
     if (lue === i) grain(E, x + 9, m + 1, BLANC, 1, teinte);
     X.cible(x - LETTRE / 2, 0, LETTRE, h, { nom: `variation ${lettre}`, faire: () => envoyer(tranche, i) });
   }
+  const ailleurs = lue >= 0 && Math.floor(lue / 4) !== moitie;
+  chevron(E, 8 + 4 * LETTRE - 4, m + 6, moitie === 0 ? 1 : -1, FAIBLE);
+  if (ailleurs) grain(E, 8 + 4 * LETTRE - 4, m + 16, BLANC, 1, teinte);
+  X.cible(8 + 4 * LETTRE - LETTRE / 2, 0, IDEA - 4 - (8 + 4 * LETTRE - LETTRE / 2), h, {
+    nom: 'les autres lettres',
+    faire: () => ecriture.tournerLesLettres(tranche),
+  });
   const v = ecriture.vue;
   // Une boucle ne s'invente pas : à la place d'une idée, ses tranches dans un autre ordre.
   const boucle = v?.sorte === 'tranche';
@@ -77,11 +86,11 @@ export function ligne(X: Contexte, l: number, h: number): void {
   }
   // PASTE, ou SHUFFLE, prennent la place du mot BARS : à cinq, la corbeille serait dessous.
   const colle = seColle();
-  const serre = colle || boucle;
+  const serre = colle || boucle || l < 440;
   const fin = serre ? u - 6 : u + 4 + lib(E, u + 4, m + 1.5, T.mesures, { n: FAIBLE });
   mots(
     X,
-    fin + (colle && boucle ? 13 : 22),
+    fin + (colle ? 12 : 22),
     0,
     h,
     [
@@ -89,7 +98,7 @@ export function ligne(X: Contexte, l: number, h: number): void {
       [T.choisir, () => (ecriture.choisit = !ecriture.choisit), { la: ecriture.choisit }],
       ...(colle ? ([[T.coller, coller]] as const) : []),
     ],
-    { ecart: colle && boucle ? 10 : serre ? 16 : 20, teinte },
+    { ecart: colle ? 9 : serre ? 14 : 20, teinte },
   );
   const plein = ecriture.notes.length > 0;
   corbeille(E, l - 9, m + 4, plein ? CLAIR : ETEINT);

@@ -3,6 +3,8 @@
 // rien, sauf le panneau de droite, qui suit ce qu'on tourne (suivre.ts).
 //
 // Les pads tiennent la phrase qu'on entend : le pas 1 est le premier de la variation qui joue (tour.ts).
+import { NOMBRES } from '../../../gen/registre';
+import { PAS_PAR_MOITIE } from '../../../modele';
 import type { Json, Operation } from '../../../modele';
 import { ecrireLaCase } from '../../bras/scenes/ecrire.svelte';
 import { ditDe, lancerUn } from '../../bras/scenes/jeu.svelte';
@@ -27,6 +29,7 @@ import {
   versCela,
   voir,
   type Vue,
+  futDe,
 } from '../compo/loi';
 import { bureau } from '../etat.svelte';
 import { idee } from '../harmonie/idee.svelte';
@@ -35,7 +38,6 @@ import { prise } from '../rec/prise.svelte';
 import { neuf } from './neuf.svelte';
 import { suivre } from './suivre';
 import { rangEcrit, rendre, tourner } from './tour';
-import { PAS_A_L_ECRAN } from '../../etendue';
 
 const unEchelon = (v: Json): v is number | null =>
   v === null || (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 74);
@@ -99,14 +101,14 @@ class EcranDuBureau implements EcranDesRoles {
   }
   verrouiller(tranche: number, rang: number, faire: (rang: number) => Operation, geste: number): void {
     const depart = ecriture.depart(tranche);
-    const o = faire(rangEcrit(depart, rang));
+    const o = faire(rangEcrit(depart, rang, atelier.estUnKit(tranche)));
     // Sur ce que l'app propose, le verrou s'ajoute à la proposition.
     if (tranche === atelier.piste && idee.tient)
       this.faire(tranche, rendre(atelier.projet, this.projet, tranche, 0, o), geste); // prettier-ignore
     else atelier.faire(o, geste);
   }
   etendue(tranche: number): number {
-    return this.vue(tranche)?.n ?? PAS_A_L_ECRAN;
+    return Math.min(this.vue(tranche)?.n ?? PAS_PAR_MOITIE, PAS_PAR_MOITIE);
   }
   vide(tranche: number): boolean {
     const v = this.vue(tranche);
@@ -121,9 +123,9 @@ class EcranDuBureau implements EcranDesRoles {
   /** Deux fois plus de mesures : une vide redit la phrase, une écrite se joue. */
   doubler(tranche: number, geste: number): void {
     const v = voir(atelier.projet, tranche, ecriture.depart(tranche));
-    if (v === null || idee.tient || 2 * v.lus > PAS_A_L_ECRAN) return;
+    if (v === null || idee.tient || 2 * v.lus > NOMBRES.pas) return;
     const mesures = Math.max(2, Math.ceil(v.lus / 16) * 2);
-    const { v: apres, motif } = faireMesures(v, Math.min(mesures, 4));
+    const { v: apres, motif } = faireMesures(v, Math.min(mesures, 8));
     const longueur = { op: 'regler', adresse: { tranche, rang: 0, id: 'motif.longueur' }, valeur: apres.lus } as const;
     const o = enUne('mesures', [longueur, ...versCela(v, v.motif, motif)]);
     if (o !== null) atelier.faire(o, geste);
@@ -135,7 +137,7 @@ class EcranDuBureau implements EcranDesRoles {
     return this.pageVoulue % pages;
   }
   allerALaPage(page: number): void {
-    this.pageVoulue = Math.min(Math.max(Math.trunc(page), 0), PAS_A_L_ECRAN / PAGE - 1);
+    this.pageVoulue = Math.min(Math.max(Math.trunc(page), 0), PAS_PAR_MOITIE / PAGE - 1);
   }
   changerOctave(sens: 1 | -1): void {
     const g = this.grille(atelier.piste);
@@ -153,11 +155,18 @@ class EcranDuBureau implements EcranDesRoles {
   }
   get choisis(): readonly number[] {
     const { sel } = ecriture;
-    return this.desPads?.de === this.ou && memes(this.desPads.sel, sel) ? this.desPads.rangs : sel;
+    if (this.desPads?.de === this.ou && memes(this.desPads.sel, sel)) return this.desPads.rangs;
+    // Les pads comptent fût × 64 + pas, sur les soixante-quatre pas qu'ils montrent.
+    const vus = sel.filter((c) => pasDe(c) < PAS_PAR_MOITIE);
+    return ecriture.sorte === 'kit' ? vus.map((c) => futDe(c) * PAS_PAR_MOITIE + pasDe(c)) : vus;
   }
   choisirCeux(rangs: readonly number[]): void {
     // Une boucle n'a qu'une rangée à l'écran.
-    const cs = rangs.map((r) => (ecriture.sorte === 'tranche' ? caseDe(0, pasDe(r)) : r));
+    const cs = rangs.map((r) => {
+      const [fut, k] = [Math.floor(r / PAS_PAR_MOITIE), r % PAS_PAR_MOITIE];
+      if (ecriture.sorte === 'tranche') return caseDe(0, k);
+      return ecriture.sorte === 'kit' ? caseDe(fut, k) : r;
+    });
     ecriture.prendre(cs);
     const dernier = cs.at(-1);
     if (dernier !== undefined) ecriture.toucher(dernier);

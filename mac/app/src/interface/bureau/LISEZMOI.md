@@ -98,7 +98,7 @@ export const lieu: Lieu = {
 | `etat.svelte.ts`                       | `ecriture` : ce qu'on montre, les notes prises, la copie, les lignes qu'on voit ; `ecriture.ecrire(v, motif, numero)`                                             |
 | `souris.ts`, `touches.ts`, `actes.ts`  | la souris, le clavier, ce qu'on fait des notes prises et de la phrase                                                                                             |
 | `grille.ts`, `bande.ts`                | une mélodie et une basse, ligne par ligne ; les accords, l'arpège et une boucle, dont la hauteur est la force                                                     |
-| `ligne.ts`, `reglages.ts`, `dessin.ts` | A B C D et les mesures ; les réglages du pas ; le grand dessin                                                                                                    |
+| `ligne.ts`, `reglages.ts`, `dessin.ts` | quatre des huit lettres et les mesures (1, 2, 4, 8) ; les réglages du pas ; le grand dessin                                                                       |
 
 - **On écrit dans ce qu'on entend** : la phrase part de la variation qui joue, ou de celle qui attend la mesure. Il n'y a pas de lettre « regardée » à part.
 - **Quatre sortes** (`Sorte`) : `note`, `degre`, `accord`, `tranche` (une boucle : un kit dont chaque pas joue une seule de ses huit tranches). Une cinquième, `kit`, est plus bas.
@@ -112,7 +112,8 @@ export const lieu: Lieu = {
 
 Les mêmes lois, une ligne par fût. En plus : `kit.ts` (les noms des fûts, la grille), `jeu.svelte.ts` (ce que le moteur joue, énergie et fill compris), `energie.ts` (ENERGY, FILL EVERY, HOLD FOR A FILL, WRITE IT DOWN, sous la grille).
 
-- **Une note se nomme par sa case** (`c`, `caseDe(fût, pas)` : fût × 64 + pas), dans toutes les sortes : une mélodie n'a que le fût 0. Ce qu'on prend, copie ou pousse est une liste de cases.
+- **Une note se nomme par sa case** (`c`, `caseDe(fût, pas)` : fût × 128 + pas), dans toutes les sortes : une mélodie n'a que le fût 0. Ce qu'on prend, copie ou pousse est une liste de cases.
+- **Huit lettres** (S733) : la ligne montre A à D ou E à H, la moitié de la variation qu’on regarde ; le chevron montre l’autre, sans rien lancer. Les pads ne montrent que soixante-quatre pas (`manettes/tour.ts`).
 - **Un fût plus court que la phrase la redit** (`lue`) : la case qu'on montre et celle qu'on écrit ne sont pas toujours les mêmes ; ce qui est redit est plus pâle.
 - **Les gestes** : cliquer pose ou enlève ; glisser de côté dans le vide peint ; tirer une frappe vers le bas l'adoucit ; la glisser de côté la pousse. Le fût touché devient `futs.choisi`, et le panneau du son le suit.
 - **Ce que joue le kit** se lit dans `jeu`, pas dans `jeuMontre` : celui-ci ne connaît que la variation que le morceau écrit, le moteur compte l'énergie sur celle qui joue. Les essais comparent son rendu, octet pour octet, à celui d'un motif où l'on a écrit à la main ce que montre la grille.
@@ -157,14 +158,15 @@ Un kit dont chaque pas joue une seule de ses huit tranches (`Sorte` : `tranche`)
 
 `lieux/live/lieu.ts` range, `live/` fait. Les lois des scènes sont celles de l'iPhone (`../bras/scenes/`) : une ligne est une scène, une case un bras seul.
 
-| Fichier                  | Quoi                                                                                 |
-| ------------------------ | ------------------------------------------------------------------------------------ |
-| `live/scenes.ts`         | la grille des scènes, les mots du dessous, STARTS NEXT ; 1 à 8 lancent une scène     |
-| `live/attente.svelte.ts` | dans combien de mesures part ce qui attend                                           |
-| `live/colonnes.ts`       | sous chaque colonne, le volume, M et S de MIX (`mix/colonnes.ts`), à d'autres places |
-| `live/loi.ts`            | sans écran : le prochain départ, ce que dit une case après une autre                 |
+| Fichier                  | Quoi                                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------------------- |
+| `live/scenes.ts`         | la grille des scènes, les mots du dessous, STARTS NEXT ; 1 à 8 lancent la scène de la ligne |
+| `live/attente.svelte.ts` | dans combien de mesures part ce qui attend                                                  |
+| `live/colonnes.ts`       | sous chaque colonne, le volume, M et S de MIX (`mix/colonnes.ts`), à d'autres places        |
+| `live/loi.ts`            | sans écran : le prochain départ, ce que dit une case après une autre                        |
 
 - **Lancer n'écrit rien, écrire ne lance rien.** En jouant, un clic sur une case lance ce bras seul ; à l'arrêt, il écrit la lettre d'après. Le bouton droit écrit toujours. Une case passe par les lettres écrites (`estEcrite`), puis se tait ; une lettre où rien n'est écrit est plus pâle.
+- **Seize scènes** (S733) : huit lignes à la fois ; « 9–16 » en haut à gauche tourne la page, qui suit la scène qui joue. L’APC mini montre et lance les huit mêmes (`../bras/scenes/feuillet.svelte.ts`). SOUND, sous la grille, ouvre la feuille de la scène (`feuilles/scene/`) : son tempo et son son à elle ; un rond dit une scène qui en retient.
 - **Deux clics sur un nom** le nomment, et reprennent ce que le premier avait lancé.
 - **RENAME, COPY, UP, DOWN, REMOVE** visent la scène qu'on entend ; à l'arrêt, celle d'où l'on partira : la dernière qu'on a cliquée.
 - **Le chiffre en ambre** : les mesures avant que cela parte, celle qu'on entend comprise. Le moteur le dit, sauf pour une scène lancée pendant qu'une boucle de COMPO tourne : `attente.svelte.ts` refait alors sa loi (`prochain_depart`) ; changée là-bas, elle s'y reporte.

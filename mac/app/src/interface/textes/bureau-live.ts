@@ -3,7 +3,7 @@ export const LIVE = {
   mesures: 'BARS',
   ajouter: 'SCENE',
   garder: 'KEEP',
-  actes: { nommer: 'RENAME', copier: 'COPY', monter: 'UP', descendre: 'DOWN', oter: 'REMOVE' },
+  actes: { nommer: 'RENAME', copier: 'COPY', monter: 'UP', descendre: 'DOWN', oter: 'REMOVE', son: 'SOUND' },
   part: 'STARTS NEXT',
   /** Au rang du choix de « morceau.depart ». */
   departs: ['BAR', '4 BARS', 'SCENE END', '8 BARS'],

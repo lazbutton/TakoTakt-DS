@@ -1,4 +1,5 @@
 // LIVE, sans écran.
+import { VARIATIONS_PAR_PISTE } from '../../../modele';
 import { estEcrite } from '../../bras/pas/ecrite';
 import type { Dit } from '../../bras/scenes/jeu.svelte';
 import type { Piste } from '../../../modele';
@@ -18,7 +19,7 @@ export function avantDePartir(faites: number, depart: number, cycle: number): nu
 /** Ce que dit une case après celle-ci : les lettres qu'on a écrites, dans l'ordre, puis se taire. D'un bras où rien n'est
  * écrit, A. */
 export function suivante(piste: Piste, dit: Dit): Dit {
-  const ecrites = [0, 1, 2, 3].filter((v) => estEcrite(piste, v));
+  const ecrites = Array.from({ length: VARIATIONS_PAR_PISTE }, (_, v) => v).filter((v) => estEcrite(piste, v));
   const lettres = ecrites.length > 0 ? ecrites : [0];
   return ((dit === 'rien' ? lettres[0] : lettres.find((v) => v > dit)) as Dit | undefined) ?? 'rien';
 }

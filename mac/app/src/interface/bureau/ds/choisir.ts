@@ -11,12 +11,14 @@ import {
   type BrasVersDs,
   type ChoixDs,
   type Projet,
+  PAS_PAR_MOITIE,
+  PAS_PAR_VARIATION,
 } from '../../../modele';
 import { NOMBRES } from '../../../gen/registre';
 import { aDesNotes } from '../../bras/pas/ecrite';
-import { LETTRES_A_L_ECRAN } from '../../etendue';
 
-const VARIATIONS = Array.from({ length: LETTRES_A_L_ECRAN }, (_, v) => v);
+/** La DS n'a que les soixante-quatre premiers pas, A à D. */
+const VARIATIONS = Array.from({ length: PAS_PAR_MOITIE / PAS_PAR_VARIATION }, (_, v) => v);
 
 /** Un bras, avec ses voix à lui ou imprimé. */
 export interface Candidat {

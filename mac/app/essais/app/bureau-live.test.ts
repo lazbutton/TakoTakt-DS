@@ -196,6 +196,45 @@ describe('écrire', () => {
   });
 });
 
+describe('seize scènes', () => {
+  it('huit lignes à la fois ; le tempo et le son d’une scène, à elle seule ; et tout se défait', async () => {
+    const b = await ouvrir('live-seize', appliquer(chanson(), { op: 'regler', adresse: auMorceau('morceau.nb_scenes'), valeur: 16 }).projet, TAILLES.petite); // prettier-ignore
+    const tout = await morceau(b);
+    const noms = async (): Promise<string[]> => (await b.cibles()).map((q) => q.nom);
+    expect(await noms()).toContain('scène 1');
+    expect(await noms()).not.toContain('scène 9');
+    await b.cliquer('les autres scènes');
+    expect(await noms()).toContain('scène 16');
+    expect(await noms()).not.toContain('scène 1');
+    await b.cliquer('scène 10');
+    await b.cliquer('le son de la scène');
+    await b.rouler('réglage scene.tempo', 0);
+    await b.tirer('réglage scene.tempo', 0, -90);
+    expect(await b.valeur(auMorceau('scene.tempo', 9))).toBeGreaterThanOrEqual(40);
+    const place = await b.app.page<number>(`${A}.placeDe(${BASSE})`);
+    const basse = await b.valeur({ tranche: BASSE, rang: 0, id: 'filtre1.coupure' });
+    const retenu = (): Promise<number | null> =>
+      b.app.page(`${A}.projet.morceau.scenes[9].sons?.[${BASSE}]?.['filtre1.coupure'] ?? null`);
+    await b.cliquer(`bras ${place}`);
+    await b.cliquer('groupe filtre');
+    await b.tirer('réglage filtre1.coupure@0', 0, 60);
+    expect(await retenu()).not.toBeNull();
+    expect(await b.valeur({ tranche: BASSE, rang: 0, id: 'filtre1.coupure' })).toBe(basse);
+    await photo(b, 'scene-feuille');
+    expect(await b.hors()).toEqual([]);
+    expect(await b.petites()).toEqual([]);
+    await b.cliquer('GIVE BACK');
+    expect(await retenu()).toBeNull();
+    await b.app.page(`${A}.annuler()`);
+    expect(await retenu()).not.toBeNull();
+    await b.cliquer('DONE');
+    await photo(b, 'seize');
+    await b.app.page(`(() => { for (let n = 0; n < 60 && ${A}.aAnnuler !== null; n++) ${A}.annuler(); })()`);
+    expect(await morceau(b)).toBe(tout);
+    await b.sansReproche();
+  });
+});
+
 describe('à toutes les tailles', () => {
   for (const nom of ['petite', 'moyenne', 'grande'] as const)
     it(`${nom} : rien ne sort, rien n’est trop petit, une image tient dans son temps`, async () => {
@@ -220,7 +259,10 @@ describe('à toutes les tailles', () => {
 
 describe('des gestes au hasard', () => {
   it('trois mille dans LIVE, en jouant, sans erreur', async () => {
-    const b = await ouvrir('live-hasard', chanson());
+    const b = await ouvrir(
+      'live-hasard',
+      appliquer(chanson(), { op: 'regler', adresse: auMorceau('morceau.nb_scenes'), valeur: 16 }).projet,
+    );
     await b.cliquer('lecture');
     const r = await b.app.page<Bilan>(hasard(Number(process.env['BUREAU_GRAINE'] ?? 63), 3000));
     expect(r.erreurs).toEqual([]);
