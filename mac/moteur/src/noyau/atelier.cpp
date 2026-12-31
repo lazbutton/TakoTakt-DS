@@ -644,7 +644,10 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
     mene_.tempo = m.tempo;
     mene_.lecture = lisait;
     mene_.noires = noires;
-    if (meneur_ != nullptr) meneur_->tour(mene_, file);
+    if (meneur_ != nullptr) {
+        meneur_->dire_les_pas(std::ranges::any_of(LES_PISTES, [&](int t) { return a_la_console(m, t); }));
+        meneur_->tour(mene_, file);
+    }
     aligner(m);
     // La lecture commence, ou recommence : l'intensité et la vraie crête du morceau aussi, quand on l'entendra.
     if (mene_.lecture && (!lisait || mene_.noires < noires)) mesures_dans_ = alignement_.total();
@@ -678,7 +681,7 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
     }
     for (std::uint32_t i = 0; i < file.nombre; i++) {
         const Evenement& e = evenements_[i];
-        if (e.sorte == Sorte::Scene) {
+        if (e.sorte == Sorte::Scene || e.sorte == Sorte::Pas) {
             a_la_ds(e.quand, e);
         } else if (e.sorte != Sorte::Arret && est_piste(e.tranche) && cote_ds_[e.tranche] && est_note(e.sorte)) {
             a_la_ds(e.quand, e);

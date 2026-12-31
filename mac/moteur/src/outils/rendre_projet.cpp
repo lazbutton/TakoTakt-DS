@@ -52,6 +52,7 @@ public:
     void faire_les_ordres() noexcept [[clang::nonblocking]] override { vrai_.faire_les_ordres(); }
     std::uint32_t jouent() const noexcept [[clang::nonblocking]] override { return vrai_.jouent(); }
     std::uint32_t projet() const noexcept [[clang::nonblocking]] override { return vrai_.projet(); }
+    void dire_les_pas(bool oui) noexcept [[clang::nonblocking]] override { vrai_.dire_les_pas(oui); }
     void tour(Contexte& ctx, FileEvenements& file) noexcept [[clang::nonblocking]] override {
         const std::uint32_t premier = file.nombre;
         vrai_.tour(ctx, file);

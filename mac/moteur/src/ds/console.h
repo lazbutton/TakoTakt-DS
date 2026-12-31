@@ -117,6 +117,8 @@ public:
     void jouer(const Evenement& e, int decalage);
     // Les cibles qui jouent, une par bit (les pistes, puis les fûts) : les autres sont coupées.
     void coupures(std::uint32_t jouent);
+    void pas_commence(std::uint32_t k, int trame);
+    void duree_du_pas(int n);
 
     Place place() const;
     VoixPrises voix() const;

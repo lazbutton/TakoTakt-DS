@@ -68,6 +68,7 @@ public:
     std::uint32_t jouent() const noexcept [[clang::nonblocking]] override { return seq_.jouent(); }
     std::uint32_t forcent() const noexcept [[clang::nonblocking]] override { return seq_.forcent(); }
     std::uint32_t projet() const noexcept [[clang::nonblocking]] override { return commandes_.charges(); }
+    void dire_les_pas(bool oui) noexcept [[clang::nonblocking]] override { seq_.dire_les_pas(oui); }
 
 private:
     static constexpr std::size_t LOT = 4096;

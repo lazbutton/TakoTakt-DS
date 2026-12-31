@@ -59,7 +59,7 @@ $(ROM): $(GAME_ICON)
 $(BUILDDIR)/source/ui/%.c.o $(BUILDDIR)/source/outils/%.c.o $(BUILDDIR)/source/dessins/%.c.o $(BUILDDIR)/source/moments/%.c.o: CFLAGS += -Os
 $(BUILDDIR)/source/ui/dessin.c.o: CFLAGS += -O2
 # Du cœur et du matériel, ce qui ne travaille ni pour le son ni à chaque image : au plus court aussi (la place des instruments).
-AU_PLUS_COURT	:= coeur/projet coeur/accords coeur/colis coeur/envoi coeur/fichier_son coeur/wav ds/stockage ds/samples ds/vers_atelier ds/autre_jeu coeur/rtpmidi ds/reseau
+AU_PLUS_COURT	:= main coeur/sequenceur coeur/ensemble coeur/projet coeur/accords coeur/colis coeur/envoi coeur/fichier_son coeur/wav ds/stockage ds/samples ds/vers_atelier ds/autre_jeu coeur/rtpmidi ds/reseau
 $(foreach f,$(AU_PLUS_COURT),$(BUILDDIR)/../source/$(f).c.o): CFLAGS += -Os
 
 # La mémoire rapide des données : la même que celle de la racine, qui dit pourquoi.

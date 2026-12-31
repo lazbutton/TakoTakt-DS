@@ -23,6 +23,7 @@ static uint32_t empreinte(int prereglage, int proc)
 {
     synthe_init();
     synthe_processeur(proc);
+    S.voix_limite = NB_VOIX;    // le Lab en permet plus : à voix comptées pareil des deux côtés
     synthe_echo(6000, 70, 60);
     synthe_patch(0, &PREREGLAGES[prereglage].patch);
     uint32_t h = 2166136261u;
@@ -267,9 +268,9 @@ static void essai_une_voix(void)
     for (int i = 0; i < NB_PREREGLAGES; i++)
         for (int proc = PROC_NORMAL; proc <= PROC_MAX; proc++)
         {
-            // La pile remplace l'unisson du patch : une voix, c'est lui sans unisson.
+            // La pile remplace l'unisson et la dérive du patch par les siens : une voix, c'est lui sans eux.
             patch_t seul = PREREGLAGES[i].patch;
-            seul.p[P_UNISSON] = 0;
+            seul.p[P_UNISSON] = seul.p[P_DERIVE] = 0;
             bool muet;
             int n = trames_pareilles(&seul, NULL, &PREREGLAGES[i].patch, &une, proc, &muet);
             VERIFIER(n < 0, "%s (processeur %d) : autre son au bloc %d", PREREGLAGES[i].nom, proc, n);

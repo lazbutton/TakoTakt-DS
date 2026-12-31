@@ -60,6 +60,8 @@ public:
     virtual std::uint32_t forcent() const noexcept [[clang::nonblocking]] { return 0; }
     // Le rang du projet qui joue (PourLaDS::projet).
     virtual std::uint32_t projet() const noexcept [[clang::nonblocking]] { return 0; }
+    // Une piste est du côté de la console DS : il lui faut aussi le début de chaque double croche (Sorte::Pas).
+    virtual void dire_les_pas(bool) noexcept [[clang::nonblocking]] {}
 };
 
 // Ce que la console DS doit faire, et la trame du moteur où cela tombe : les notes et les frappes d'une

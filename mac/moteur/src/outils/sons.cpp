@@ -106,10 +106,10 @@ int fabriquer(const std::string& dossier, int fils, const std::vector<std::strin
         f.ds = son_de_la_ds(f.rang);
         f.pousse = pousser(f.ds);
     }, &faits);
-    // Ceux d'avant s'en vont : un son que la DS n'aurait plus ne resterait pas derrière.
+    // Ceux d'avant s'en vont, sauf ceux que la DS n'a plus : ils ne se refabriqueraient pas.
     std::error_code e;
     for (const SonLu& s : avant)
-        if (!s.son.ds.empty() && noms.empty()) fs::remove(fs::path(dossier) / (s.id + ".json"), e);
+        if (!s.son.ds.empty() && est_sur_la_ds(s.son.ds) && noms.empty()) fs::remove(fs::path(dossier) / (s.id + ".json"), e);
     for (const Fait& f : faits) {
         for (const Son* s : {&f.ds, &f.pousse.son}) {
             const fs::path ou = fs::path(dossier) / (identifiant(*s) + ".json");

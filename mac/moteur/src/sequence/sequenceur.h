@@ -136,6 +136,8 @@ public:
     // Le métronome (S721) : un Clic à chaque noire de la lecture, et une mesure comptée avant un départ. « force » : la crête
     // d'un premier temps ; les autres, sept dixièmes. Il n'est à aucun morceau, et vaut jusqu'à ce qu'on le redise.
     void metronome(bool clic, bool decompte, double force) noexcept [[clang::nonblocking]];
+    // Un Sorte::Pas à chaque double croche de la lecture, au swing du morceau : la console DS y cale ses LFO et ses nuages.
+    void dire_les_pas(bool oui) noexcept [[clang::nonblocking]] { pas_ = oui; }
     // Une horloge du dehors donne la durée d'une impulsion, en échantillons, et le tempo à dire. 0 : le tempo du
     // morceau. La place ne saute jamais.
     void mener(double par_impulsion, double tempo) noexcept [[clang::nonblocking]];
@@ -389,6 +391,7 @@ private:
     void compter_une_mesure() noexcept [[clang::nonblocking]];
     // Le métronome bat ; et le décompte, qui rend combien d'échantillons il a pris au bloc.
     bool cliquer(FileEvenements& f, bool premier) noexcept [[clang::nonblocking]];
+    bool dire_le_pas(FileEvenements& f, std::int64_t k) noexcept [[clang::nonblocking]];
     std::uint32_t compter(std::uint32_t n, FileEvenements& f) noexcept [[clang::nonblocking]];
 
     // Un fût qui roule : son prochain coup, compté en pas du roulement depuis le début du morceau, et la place du dernier.
@@ -496,6 +499,7 @@ private:
     // Le métronome. Ce qui reste du décompte, en impulsions, et les clics qu'il a encore à dire. Tant qu'il dure,
     // debut_ ne bouge pas : le morceau attend au premier échantillon de sa lecture.
     bool clic_ = false, decompte_ = false;
+    bool pas_ = false;
     double force_ = 0, reste_a_compter_ = 0;
     int clics_a_compter_ = 0;
     // Les kits (un bit par tranche) dont l'énergie ou un fill peut changer ce qui est écrit ; aucun : rien d'ici ne se lit.

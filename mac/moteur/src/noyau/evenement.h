@@ -22,6 +22,7 @@ enum class Sorte : uint8_t {
     Imprime = 7,       // une piste imprimée, à chaque double croche. rang : la variation qu'elle joue, de 0 à 3 ; au-delà, elle
                        // se tait. valeur : la place du morceau à cet instant, en impulsions depuis son début
     Clic = 8,          // le métronome bat une noire. rang : 0, un premier temps ; valeur : sa crête, de 0 à 1
+    Pas = 9,           // une double croche commence, dite pour la console DS seule. valeur : son rang depuis le début du morceau
 };
 
 struct Evenement {

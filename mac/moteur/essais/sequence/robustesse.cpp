@@ -146,6 +146,7 @@ struct Regles {
                 if (!tenues.empty() || (!sons && !verrous.empty())) return "un arrêt qui laisse quelque chose" + quand;
                 break;
             case Fait::Clic: return "un clic que personne n'a demandé" + quand;
+            case Fait::Pas: return "un pas que personne n'a demandé" + quand;
             case Fait::Imprime: return "une place dite à une piste qui n'est pas imprimée" + quand;
         }
         return "";

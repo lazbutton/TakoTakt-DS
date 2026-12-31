@@ -126,7 +126,7 @@ ESSAI(sons_un_fichier_abime_se_refuse) {
 
 ESSAI(sons_chaque_fichier_est_complet) {
     std::set<std::string> vus;
-    int ds = 0, pousses = 0;
+    int ds = 0, retires = 0, pousses = 0;
     for (const SonLu& s : tous()) {
         const Son& x = s.son;
         VERIFIER_TEXTE(s.id, identifiant(x));
@@ -148,10 +148,11 @@ ESSAI(sons_chaque_fichier_est_complet) {
         if (!x.pousse_de.empty()) {
             VERIFIER(nomme(x.pousse_de) != nullptr);
             pousses++;
-        } else if (!x.ds.empty()) ds++;
+        } else if (!x.ds.empty()) (est_sur_la_ds(x.ds) ? ds : retires)++;
     }
     VERIFIER(ds == nombre_de_sons_ds());
-    VERIFIER(pousses == nombre_de_sons_ds());
+    VERIFIER(retires == 3);
+    VERIFIER(pousses == ds + retires);
 }
 
 ESSAI(sons_l_index_est_celui_des_fichiers) {

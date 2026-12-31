@@ -73,6 +73,7 @@ std::string dire(const std::vector<Evt>& v, const std::string& quoi = "Sx+-=~.")
             case Fait::Arret: mot = "."; break;
             case Fait::Imprime: mot = "#"; break;
             case Fait::Clic: mot = "t"; break;
+            case Fait::Pas: mot = "p"; break;
         }
         if (quoi.find(mot[0]) == std::string::npos) continue;
         const double c = 100 * static_cast<double>(x.t) / static_cast<double>(MESURE);

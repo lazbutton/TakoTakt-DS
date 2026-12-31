@@ -2103,6 +2103,12 @@ void synthe_boucle(int blocs, int32_t (*hauteur)(int piste, int blocs))
         ps->lfo_hasard_depart = ps->lfo_hasard;
         ps->lfo2_depart = ps->lfo2_phase;
         ps->lfo2_hasard_depart = ps->lfo2_hasard;
+        ps->lfo_tenu_depart = ps->lfo_tenu;
+        ps->lfo_quitte_depart = ps->lfo_quitte;
+        ps->lfo2_tenu_depart = ps->lfo2_tenu;
+        ps->lfo2_quitte_depart = ps->lfo2_quitte;
+        if (S.boucle)       // un fondu d'entrée pas fini ne reviendrait pas au tour suivant
+            ps->lfo_monte = ps->lfo2_monte = UN_Q24;
         cuire(ps);
     }
     for (int i = 0; i < VOIX_MAX; i++)

@@ -77,6 +77,7 @@ std::vector<std::int16_t> par_l_atelier(const projet_t& p, std::size_t lue, std:
     seq::remplir_depuis_ds(p, *a.morceau);
     if (tempo_de_ds) a.morceau->tempo = tempo_de_la_ds(p.tempo);
     a.charger();
+    a.s->dire_les_pas(true);        // comme le moteur, dès qu'une piste est à la console
     a.s->lire(0);
     // Ce qui vient d'un autre projet ne se joue pas.
     Evenement intrus;
@@ -155,9 +156,28 @@ void des_projets_au_hasard() {
 
 }  // namespace
 
+// Les instruments dont un LFO est calé sur le tempo : le séquenceur Atelier dit à la console où tombent les pas.
+void les_lfo_cales() {
+    for (int swing : {SWING_DROIT, SWING_MAX}) {
+        projet_t p;
+        projet_defaut(&p);
+        p.swing = static_cast<std::uint8_t>(swing);
+        p = sans_chances(p, true);
+        for (int i = 0; i < NB_PREREGLAGES; i++) {
+            if (PREREGLAGES[i].patch.p[P_LFO_TEMPO] == 0 || PREREGLAGES[i].patch.p[P_LFO_DEPART] != 0) continue;
+            p.pistes[PISTE_ACCORDS].patch = PREREGLAGES[i].patch;
+            const std::size_t lue = blocs_de(4, p.tempo);
+            const long ecart = premier_ecart(par_elle_meme(p, lue, 200), par_l_atelier(p, lue, 200, 48000));
+            if (ecart != -1) std::printf("    %s, swing %d : la trame %ld diffère\n", PREREGLAGES[i].nom, swing, ecart);
+            VERIFIER(ecart == -1);
+        }
+    }
+}
+
 // La promesse de la fiche.
 ESSAI(ds_menee_la_demo_est_la_sienne) { la_demo(); }
 ESSAI(ds_menee_des_projets_au_hasard) { des_projets_au_hasard(); }
+ESSAI(ds_menee_les_lfo_cales) { les_lfo_cales(); }
 BANC(ds_menee_mesures) {
     au_banc = true;
     la_demo();

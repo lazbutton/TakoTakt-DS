@@ -31,6 +31,11 @@ std::atomic<bool> une_console{false};
 
 constexpr int IMPULSIONS_MESURE = PPQN * 4;
 
+// Ce que dure une impulsion à la console, en trames × 65536, coupé à l'entier comme dans seq_appliquer.
+std::uint64_t impulsion_de_la_ds(double bpm) {
+    return static_cast<std::uint64_t>(static_cast<double>(HORLOGE_DS) * 60 * (65536 / DIVISEUR_DS) / (bpm * PPQN));
+}
+
 int arrondi(double v, int bas, int haut) {
     if (!(v > bas)) return bas;         // un « pas un nombre » compris
     if (v >= haut) return haut;
@@ -50,6 +55,7 @@ struct ConsoleDS::Etat {
     std::array<bool, PISTES_DS> atelier{};
     std::array<bool, PISTES_DS> otees{};
     bool menee = false;
+    bool lit_menee = false;       // menée, des pas lui sont dits : l'Atelier lit
     double juste = 0;               // le tempo demandé, avec ses décimales (0 : celui du projet)
     SonsDuLab sons;                 // ceux que lit le synthé : ils vivent autant que lui sur ce projet
     // Où l'on est entre deux impulsions du séquenceur : la dernière vue, et les trames rendues depuis.
@@ -86,6 +92,7 @@ void ConsoleDS::remettre_a_neuf(SonsDuLab sons) {
     e_->atelier = {};
     e_->otees = {};
     e_->menee = false;
+    e_->lit_menee = false;
     e_->juste = 0;
     e_->impulsion = 0;
     e_->depuis = 0;
@@ -307,10 +314,19 @@ void ConsoleDS::jouer(const Evenement& e, int decalage) {
             break;
         case Sorte::Arret:
             // Comme l'arrêt de la DS : les notes tenues à la main aussi.
-            if (piste >= PISTES_DS) tout_relacher();
-            else relacher(piste);
+            if (piste >= PISTES_DS) {
+                tout_relacher();
+                // Comme la DS à l'arrêt : sans pas pour le dire, les LFO calés vont au tempo, sans swing.
+                e_->lit_menee = false;
+                if (e_->menee) duree_du_pas(TICKS_PAS * 25);
+            } else {
+                relacher(piste);
+            }
             break;
         case Sorte::Scene: coupures(static_cast<std::uint32_t>(std::max(e.valeur, 0.0))); break;
+        case Sorte::Pas:
+            if (e_->menee) pas_commence(static_cast<std::uint32_t>(std::max(e.valeur, 0.0)), decalage);
+            break;
         case Sorte::Reglage:
         case Sorte::ReglageRendu:
         case Sorte::Imprime:
@@ -345,8 +361,25 @@ void ConsoleDS::tempo(double bpm) {
     }
     // Menée, seul son écho suit le tempo : au dixième, comme les notes. Le calcul de seq_appliquer.
     const double juste = std::isfinite(bpm) ? std::clamp(bpm, 40.0, 240.0) : p.tempo;
-    const auto impulsion = static_cast<std::uint64_t>(static_cast<double>(HORLOGE_DS) * 60 * (65536 / DIVISEUR_DS) / (juste * PPQN));
-    synthe_echo(static_cast<int>((impulsion * TICKS_PAS) >> 16) * p.echo_temps, p.echo_retour, p.echo_niveau);
+    synthe_echo(static_cast<int>((impulsion_de_la_ds(juste) * TICKS_PAS) >> 16) * p.echo_temps, p.echo_retour, p.echo_niveau);
+    if (!e_->lit_menee) duree_du_pas(TICKS_PAS * 25);        // en lecture, le pas suivant le dira
+}
+
+// Ce que dure le pas en cours, en vingt-cinquièmes d'impulsion : les nuages et les LFO calés y vont.
+void ConsoleDS::duree_du_pas(int n) {
+    const double bpm = e_->juste > 0 ? std::clamp(e_->juste, 40.0, 240.0) : e_->p.tempo;
+    synthe_grain_tempo(static_cast<int>((impulsion_de_la_ds(bpm) * static_cast<std::uint64_t>(n) / 25) >> 16));
+}
+
+// Ce que fait la DS au début d'un pas (pas_commence, sequenceur.c) : les nuages et les LFO calés tombent dessus. Le swing
+// fait durer un pas pair plus qu'un pas impair, et les LFO vont à la durée du pas en cours.
+void ConsoleDS::pas_commence(std::uint32_t k, int trame) {
+    const projet_t& p = e_->p;
+    const int decal = (p.swing - SWING_DROIT) * 3;
+    e_->lit_menee = true;
+    duree_du_pas(TICKS_PAS * 25 + ((k & 1) != 0 ? -decal : decal));
+    synthe_grain_pas(static_cast<int>(k & 15), trame);
+    synthe_lfo_pas(k, trame);
 }
 
 void ConsoleDS::swing(double pour_cent) {

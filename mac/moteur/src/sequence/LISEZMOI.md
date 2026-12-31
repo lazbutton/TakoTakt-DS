@@ -72,6 +72,8 @@ Les cent vingt-huit pas d'une piste, ou de chaque fût d'un kit, font huit varia
 
 ## Le métronome (S721)
 
+`dire_les_pas` : un `Sorte::Pas` par double croche, au swing du morceau, pour la console DS seule (le moteur le demande dès qu'une piste est de son côté) ; éteint, rien n'est dit.
+
 `metronome` : un `Sorte::Clic` par noire (rang 0 : un premier temps), après tout ce qui tombe au même échantillon ; éteint, rien n'est dit. Il est différé comme le reste, attend le retard des pistes, des retours et du général, et s'ajoute à la sortie après le fondu (`noyau/clics.h`) : ni les niveaux, ni attraper ne l'entendent, et l'export a son propre conducteur.
 
 **Le décompte** ne vaut que pour `lire` et `lire_deroule` demandés à l'arrêt, sans horloge reçue. `compter` prend les blocs avant tout le monde : `debut_` ne bouge pas, si bien que rien d'autre ici ne sait qu'on compte. La mesure s'allonge de moins d'un tour, avant son premier clic, pour que le départ tombe au bord d'un tour. `Place::lecture` est vrai, `Place::decompte` dit les impulsions qui restent, et `Place::avance()` si le morceau avance : c'est elle que lisent les effets, l'horloge envoyée et l'horloge suivie. Une note jouée moins d'un pas avant le départ est du départ.

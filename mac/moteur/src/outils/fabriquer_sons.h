@@ -21,7 +21,10 @@ namespace atelier::outils {
 // de marge pour les tenir encore une fois les nombres arrondis.
 inline constexpr double VISEE_HAUTEUR_C = 2, VISEE_NIVEAU_DB = 0.5, VISEE_ENVELOPPE_DB = 1, VISEE_INTENSITE_LU = 1;
 
+// Les sons de la DS qui ont leur fiche, numérotés entre eux.
 int nombre_de_sons_ds();
+// Faux pour ceux que la DS n'a plus (Souffle, Vagues, Robot) : l'Atelier les garde tels quels.
+bool est_sur_la_ds(const std::string& nom);
 // « mesure » faux : sans chercher son niveau, ni ce qui le garde quand on tourne une molette (aucun rendu).
 Son son_de_la_ds(int rang, bool mesure = true);
 // Leur identifiant : « nappes/choeur », « nappes/choeur_pousse ».

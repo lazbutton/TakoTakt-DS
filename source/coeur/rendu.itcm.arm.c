@@ -833,6 +833,10 @@ static void boucle_suivre(void)
         S.pistes[p].lfo_hasard = S.pistes[p].lfo_hasard_depart;
         S.pistes[p].lfo2_phase = S.pistes[p].lfo2_depart;
         S.pistes[p].lfo2_hasard = S.pistes[p].lfo2_hasard_depart;
+        S.pistes[p].lfo_tenu = S.pistes[p].lfo_tenu_depart;
+        S.pistes[p].lfo_quitte = S.pistes[p].lfo_quitte_depart;
+        S.pistes[p].lfo2_tenu = S.pistes[p].lfo2_tenu_depart;
+        S.pistes[p].lfo2_quitte = S.pistes[p].lfo2_quitte_depart;
     }
     for (int i = 0; i < VOIX_MAX; i++)
     {

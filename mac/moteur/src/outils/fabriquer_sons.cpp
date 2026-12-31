@@ -103,6 +103,17 @@ const Fiche* fiche_de(const std::string& nom) {
     return f == std::end(FICHES) ? nullptr : f;
 }
 
+// La DS a des instruments que l'Atelier n'a pas : ses sons « de la DS » sont ceux qui ont une fiche.
+const std::vector<int>& rangs_de_la_ds() {
+    static const std::vector<int> rangs = [] {
+        std::vector<int> r;
+        for (int i = 0; i < NB_PREREGLAGES; i++)
+            if (fiche_de(PREREGLAGES[i].nom) != nullptr) r.push_back(i);
+        return r;
+    }();
+    return rangs;
+}
+
 std::vector<std::string> mots(const char* texte) {
     std::vector<std::string> r;
     for (const char* p = texte; *p != 0;) {
@@ -369,7 +380,11 @@ void suivre_son_volume(std::vector<Valeur>& f) {
 
 }  // namespace
 
-int nombre_de_sons_ds() { return NB_PREREGLAGES; }
+int nombre_de_sons_ds() { return static_cast<int>(rangs_de_la_ds().size()); }
+
+bool est_sur_la_ds(const std::string& nom) {
+    return std::any_of(PREREGLAGES, PREREGLAGES + NB_PREREGLAGES, [&](const prereglage_t& p) { return nom == p.nom; });
+}
 
 std::string identifiant(const Son& s) { return s.famille + "/" + nom_de_fichier(s.nom) + (s.pousse_de.empty() ? "" : "_pousse"); }
 
@@ -417,7 +432,7 @@ double niveler(Son& s) {
 }
 
 Son son_de_la_ds(int rang, bool mesure) {
-    const prereglage_t& p = PREREGLAGES[rang];
+    const prereglage_t& p = PREREGLAGES[rangs_de_la_ds()[static_cast<std::size_t>(rang)]];
     SonAtelier a = importer_son(p.patch.p);
     // Son écho est celui de la console, qui y envoie chaque voix de l'unisson entière (S46).
     envoyer_les_voix_entieres(a, p.patch.p);

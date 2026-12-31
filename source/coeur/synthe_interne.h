@@ -300,6 +300,7 @@ typedef struct
     int32_t pile_largeur, pile_largeur_avant, pile_grave, pile_aigu;
     uint32_t lfo_depart, lfo_hasard_depart;     // les LFO au début de la boucle fermée
     uint32_t lfo2_depart, lfo2_hasard_depart;
+    int32_t lfo_tenu_depart, lfo_quitte_depart, lfo2_tenu_depart, lfo2_quitte_depart;   // et ce qu'ils tenaient
 #endif
     int32_t mix[NB_COTES][3];   // gauche, droite, écho entendus, sur 16 384 : glissent vers mix_cible() << 7
     uint8_t pile[8];        // notes tenues, la dernière jouée à la fin (lue en mono et en legato)

@@ -1263,10 +1263,15 @@ void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::n
     const auto noire_a = [this](std::int64_t k) noexcept [[clang::nonblocking]] { return instant(static_cast<double>(k * IMPULSIONS_NOIRE), 0).ech; };
     auto noire = static_cast<std::int64_t>(std::floor(place_a(static_cast<double>(debut_)) / IMPULSIONS_NOIRE));
     while (clic_ && noire_a(noire) < debut_) noire++;
+    // Les doubles croches dites à la console DS, comptées de la même façon : un pas impair tombe où le swing le met.
+    const auto pas_a = [this](std::int64_t k) noexcept [[clang::nonblocking]] { return instant(swinguer(Motif{}, static_cast<double>(k * futs::DOUBLE_CROCHE)), 0); };
+    auto a_dire = static_cast<std::int64_t>(std::floor(place_a(static_cast<double>(debut_)) / futs::DOUBLE_CROCHE));
+    if (a_dire > 0) a_dire--;
+    while (pas_ && pas_a(a_dire).ech < debut_) a_dire++;
     const std::int64_t fin = debut_ + n;
     while (bon && lit_) {
         // Ce qui vient en premier ; au même échantillon, le plus petit genre, puis l'ordre où c'est venu.
-        enum Genre { TENUE, ACTIF, MESURE, VERROUS, NOTE, DECISION, ROULE, FUT_ROULE, IMPRIMEES, CLIC };
+        enum Genre { TENUE, ACTIF, MESURE, PAS_DIT, VERROUS, NOTE, DECISION, ROULE, FUT_ROULE, IMPRIMEES, CLIC };
         std::int64_t ech = ech_mesure_;
         Genre genre = MESURE;
         int qui = 0;
@@ -1292,6 +1297,7 @@ void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::n
             if (m_->vit(rouleaux_[z(i)].voie)) comparer(instant_du_rouleau(rouleaux_[z(i)]).ech, FUT_ROULE, i, static_cast<std::uint32_t>(i));
         if (imprimees) comparer(croche_ < 0 ? debut_ : instant(static_cast<double>(croche_ * CROCHE_IMPRIMEE), 0).ech, IMPRIMEES, 0, 0);
         if (clic_) comparer(noire_a(noire), CLIC, 0, 0);
+        if (pas_) comparer(pas_a(a_dire).ech, PAS_DIT, 0, 0);
         if (ech >= fin) break;
         curseur_ = std::max(curseur_, ech);
         switch (genre) {
@@ -1301,6 +1307,7 @@ void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::n
             case VERROUS:
             case NOTE: dater(attente_[z(qui)].quand); break;
             case DECISION: break;
+            case PAS_DIT: dater(pas_a(a_dire)); break;
             case ROULE: dater(instant_du_roulement()); break;
             case FUT_ROULE: dater(instant_du_rouleau(rouleaux_[z(qui)])); break;
             case IMPRIMEES:
@@ -1316,6 +1323,7 @@ void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::n
             case ROULE: bon = rouler(f); break;
             case FUT_ROULE: bon = rouler(f, rouleaux_[z(qui)]); break;
             case IMPRIMEES: bon = dire_les_imprimees(f); break;
+            case PAS_DIT: bon = dire_le_pas(f, a_dire++); break;
             case CLIC: bon = cliquer(f, noire++ % (IMPULSIONS_MESURE / IMPULSIONS_NOIRE) == 0); break;
         }
     }
@@ -1329,6 +1337,16 @@ void Sequenceur::metronome(bool clic, bool decompte, double force) noexcept [[cl
     clic_ = clic;
     decompte_ = decompte;
     force_ = std::clamp(force, 0.0, 1.0);
+}
+
+// Comme un clic : file pleine, il se perd, le suivant recale.
+bool Sequenceur::dire_le_pas(FileEvenements& f, std::int64_t k) noexcept [[clang::nonblocking]] {
+    Evenement e;
+    e.sorte = Sorte::Pas;
+    e.tranche = reg::tranche::morceau;
+    e.valeur = static_cast<double>(k);
+    dire(f, e);
+    return true;
 }
 
 // File pleine, un clic se perd plutôt que de retenir ce qui joue.
