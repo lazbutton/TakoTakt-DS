@@ -18,6 +18,7 @@ import { DOSE_TENUE, live } from '../../etat/live.svelte';
 import { magasin } from '../../etat/magasin.svelte';
 import { vibration } from '../../etabli/bande/vibration.svelte';
 import { bras } from '../etat.svelte';
+import { knobs } from './knobs.svelte';
 import { volumes } from './volumes.svelte';
 import { demander, EFFET, type GesteDuDoigt, type Place } from './loi';
 
@@ -73,6 +74,8 @@ class Surface {
 
   /** Les bras qu'on vise ; aucun : tout ce qui sort. */
   readonly vises = $derived(this.choisies.filter((t) => atelier.places.includes(t) && seVise(t)));
+  /** Ceux qu'on touche, un à un : les visés, sinon tous ceux qui se visent. */
+  readonly touches = $derived(this.vises.length > 0 ? this.vises : atelier.places.filter(seVise));
   /** Vise ce bras, ou y renonce. Un doigt posé passe des uns aux autres. */
   viser(tranche: number): void {
     const la = this.vises.includes(tranche);
@@ -80,6 +83,7 @@ class Surface {
     if (this.place !== null) this.dire(this.place);
   }
   choisir(geste: GesteDuDoigt): void {
+    knobs.fermer();
     if (geste === this.geste) return;
     const { place } = this;
     this.taire();
@@ -141,6 +145,14 @@ class Surface {
 }
 export const surface = new Surface();
 
+/** Tant que la page des KNOBS est là : BACK rend ce qu'on avait en y arrivant, et un autre morceau repart du sien. */
+export function suivreKnobs(): () => void {
+  knobs.repartir();
+  return magasin.suivreEnvois((m) => {
+    if (m.type === 'projet_debut') queueMicrotask(() => knobs.repartir());
+  });
+}
+
 // --- Tout rendre -----------------------------------------------------------------------------------------------
 
 export function toutRendre(): void {
@@ -150,6 +162,7 @@ export function toutRendre(): void {
     combien[q] = 0;
   }
   surface.lacher();
+  knobs.finir();
   volumes.finir();
 }
 
@@ -173,5 +186,10 @@ export const suivreLeLive = (): (() => void) =>
       void magasin.moteur;
       untrack(() => surface.chauffer());
       return () => untrack(() => surface.ranger());
+    });
+    $effect(() => {
+      // KNOBS resté choisi : revenir à la page, ou ouvrir un autre morceau, c'est l'ouvrir de nouveau.
+      if (bras.onglet !== 'touch') return;
+      return untrack(suivreKnobs);
     });
   });
