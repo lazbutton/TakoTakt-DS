@@ -9,6 +9,7 @@ import {
   aUnKit,
   estUneBoucle,
   joueTelQuel,
+  joueUneMachine,
   sampleDeLaPiste,
   SYNTHE,
   valeurDe,
@@ -19,6 +20,7 @@ import {
 import { reglageDuNiveau } from '../../../modele/futs/niveau';
 import { casesDeLaVoix, casesDeLOsc, casesDuFiltre, lesHuitCases } from '../../bras/sound/instrument';
 import { casesDuGrondement, casesDuJeu } from '../../bras/sound/kit';
+import { leCanal, lesControles } from '../../bras/sound/machine';
 import { casesDeLaCouche, COUCHES_DU_FUT, type CoucheDuFut } from '../../bras/sound/couches';
 import {
   AVANT_LES_GRAINS,
@@ -54,17 +56,21 @@ export const pris = (p: Projet, tranche: number): readonly number[] =>
 const D_UN_INSTRUMENT: readonly DuSon[] = ['osc', 'filtre', 'env', 'lfo'];
 /** Un synthé en plugin joue à la place de nos voix : il ne reste d'elles que ce qui bouge tout seul. */
 const D_UN_SYNTHE: readonly DuSon[] = ['synthe', 'lfo'];
+/** Une machine joue, au bout d'un câble MIDI : il ne reste ici que ce qu'on lui envoie, et les effets de ce qui en revient. */
+const D_UNE_MACHINE: readonly DuSon[] = ['machine'];
 export function etapesDe(p: Projet, tranche: number): readonly Etape[] {
   if (estUnBus(tranche)) return ['bus', ...pris(p, tranche).map(etapeDe)];
   const piste = p.pistes[tranche];
   if (piste === undefined) return [];
-  const debut: readonly DuSon[] = estUneBoucle(p, tranche)
-    ? ['boucle']
-    : aUnKit(p, tranche)
-      ? ['kit', 'fut']
-      : piste.synthe !== undefined
-        ? D_UN_SYNTHE
-        : D_UN_INSTRUMENT;
+  const debut: readonly DuSon[] = joueUneMachine(p, tranche)
+    ? D_UNE_MACHINE
+    : estUneBoucle(p, tranche)
+      ? ['boucle']
+      : aUnKit(p, tranche)
+        ? ['kit', 'fut']
+        : piste.synthe !== undefined
+          ? D_UN_SYNTHE
+          : D_UN_INSTRUMENT;
   return [...debut, ...pris(p, tranche).map(etapeDe)];
 }
 /** Où l'on arrive : un kit, sur un fût. */
@@ -91,7 +97,7 @@ export function pagesDe(p: Projet, tranche: number, e: Etape, fut = 0): readonly
   // Un fichier à la place du premier oscillateur : une page de plus, comment il se lit (S751).
   if (e === 'osc' && sampleDeLaPiste(p, tranche) !== undefined) return [...T.pages.osc, T.grains];
   if (e === 'fut') return futJoueUnSample(p, tranche, fut) ? [...T.pages.fut, T.fichier] : T.pages.fut;
-  return e === 'osc' || e === 'filtre' || e === 'env' || e === 'lfo' ? T.pages[e] : [];
+  return e === 'osc' || e === 'filtre' || e === 'env' || e === 'lfo' || e === 'machine' ? T.pages[e] : [];
 }
 
 // --- Les réglages d'une page --------------------------------------------------------------------------
@@ -225,6 +231,12 @@ const auDepart = (m: Montre): Operation | null => {
   return valeurDe(m.projet, adresse) === reglage(adresse.id).defaut ? null : { op: 'regler', adresse, valeur: null };
 };
 
+/** Ses huit molettes et son canal ; puis, à leurs noms, le contrôle qu'envoie chacune. */
+function deLaMachine(p: Projet, tranche: number, page: number): readonly Case[] {
+  const kit = aUnKit(p, tranche);
+  return page === 1 ? lesControles(p, tranche, kit) : [...lesHuitCases(p, tranche, kit), leCanal(p, tranche)];
+}
+
 /** Le rang de GRAINS, après BODY. */
 const GRAINS = 4;
 /** Où l'on est dans SOUND. */
@@ -245,6 +257,13 @@ export function groupeDe({ tranche, etape, page, fut }: Ici, p: Projet): Groupe 
   switch (etape) {
     case 'bus':
       return { lire: (q) => duBus(q, tranche) };
+    case 'machine':
+      return {
+        ...lesHuitDuSon(tranche),
+        lire: (q) => deLaMachine(q, tranche, page),
+        remettre: (q, m) =>
+          m.adresse.id.startsWith('piste.') ? auDepart(m) : (lesHuitDuSon(tranche).remettre?.(q, m) ?? null),
+      };
     case 'filtre':
       return { lire: (q) => duFiltre(q, tranche, page === 1 ? 2 : 1) };
     case 'env':

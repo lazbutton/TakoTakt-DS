@@ -5,12 +5,14 @@ import { mesuresDeLaBoucle, SYNTHE } from '../../../modele';
 import { estAllume } from '../../etabli/pieces/chaine/loi';
 import { faireLeGeste, GESTES, laDecoupe, sePeut } from '../../bras/sound/decoupe.svelte';
 import { accorderAuMorceau, COUCHES_DU_FUT, laTonique } from '../../bras/sound/couches';
+import { brancher, lesSorties, ouJoue } from '../../bras/sound/machine';
 import { redireLeSample } from '../../bras/sound/mener';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
 import { SAMPLE } from '../../textes/bras-sample';
 import { BOUCLE } from '../../textes/bureau-boucle';
 import { SOUND as T } from '../../textes/bureau-sound';
+import { MACHINE } from '../../textes/machine';
 import { attraperIci, lesChoix } from '../boucle/attraper.svelte';
 import { entendreUnFut } from '../compo/entendre';
 import { nomDuFut } from '../compo/kit';
@@ -23,7 +25,7 @@ import { LARGE, MARGE } from '../panneaux/reglage/place';
 import { H_NOM, leNom } from '../panneaux/son/panneau';
 import { BLANC, bouton, coupe, ETEINT, largeurMot, MOT, mot, mots, type OptionsDeBouton } from '../traits';
 import { bougePar, ceQuIlMene, HAUT, onLie, pointsQuiBougent, reglagesALier } from './bouge';
-import { emplacementDe, nomDuBus } from './etapes';
+import { emplacementDe, nomDuBus, type Etape } from './etapes';
 import { montre, son } from './etat.svelte';
 import { fabrique, seFabrique, TYPES } from './faire.svelte';
 import { lesGreffons } from './greffons';
@@ -43,7 +45,9 @@ export function leCote(b: Boite): readonly Zone[] {
     y += h;
   };
   if (son.bus !== null) zone('le bus', H_NOM, leNomDuBus);
-  else if (i === null) zone('le nom', H_NOM, etape === 'boucle' ? leNomDeLaBoucle : leNom);
+  else if (i === null)
+    zone('le nom', H_NOM, etape === 'machine' ? leNomDeLaMachine : etape === 'boucle' ? leNomDeLaBoucle : leNom);
+  if (etape === 'machine') zone('la sortie', MOTS, laSortie);
   if (etape === 'fut') zone('les fûts', MOTS, lesFuts);
   if (lesPages.length > 0) zone('les pages', MOTS, lesPagesDeLEtape);
   // Sous le fichier d'un bras : ce que le Lab sait en tirer.
@@ -52,18 +56,20 @@ export function leCote(b: Boite): readonly Zone[] {
   const coupes = etape === 'osc' && son.page === 0 && lier === null && laDecoupe(montre(), son.tranche) !== null;
   // Sa hauteur ne dépend que de l'étape et de son fichier : tourner un réglage ne déplace rien.
   const dessous =
-    (etape === 'osc' && lesGreffons() !== null ? ACTES : 0) + (faire ? ACTES : 0) + (coupes ? ACTES : 0) + 8 + HAUT; // prettier-ignore
+    (sesVoix(etape) || etape === 'machine' ? ACTES : 0) + (faire ? ACTES : 0) + (coupes ? ACTES : 0) + 8 + (etape === 'machine' ? 0 : HAUT); // prettier-ignore
   const rang = Math.min(RANG, Math.floor((b.y + b.h - y - dessous) / son.rangs));
   zone('les réglages', son.rangs * rang + 4, (X) => lesReglages(X, rang));
   if (coupes) zone('les coupes', ACTES, lesCoupes);
   if (faire) zone('fabriquer', ACTES, lesFabriques);
   if (i !== null && lier === null) zone('l’effet', ACTES, (X, _, h) => lesActes(X, h, i));
   else if (etape === 'boucle') zone('attraper', 42, lAttraper);
-  else if (etape === 'osc' && lesGreffons() !== null && lier === null) zone('un synthé', ACTES, unSynthe);
+  else if (etape === 'machine' && lier === null) zone('jouer ici', ACTES, jouerIci);
+  else if (sesVoix(etape) && lier === null) zone('un synthé', ACTES, unSynthe);
   y += 4;
   if (lier !== null) zone('relier', HAUT, (X, l) => onLie(X, l, lier));
   else if (etape === 'lfo') zone('ce qu’il mène', b.y + b.h - y, ceQuIlMene);
-  else if (son.bus === null) zone('bougé par', HAUT, bougePar);
+  // Rien d'ici ne mène une molette jusqu'à la machine, ni un LFO ni une enveloppe ; un retour et ALL n'en ont pas.
+  else if (etape !== 'machine' && son.bus === null) zone('bougé par', HAUT, bougePar);
   return zones;
 }
 function lesReglages(X: Contexte, rang: number): void {
@@ -203,6 +209,46 @@ function lesFabriques(X: Contexte, _: number, h: number): void {
     { ecart: 20 },
   );
 }
+/** Là où naît le son d'un bras : ce qui peut jouer à sa place se choisit dessous. */
+const sesVoix = (e: Etape): boolean => e === 'osc' || e === 'kit';
 function unSynthe(X: Contexte, _: number, h: number): void {
-  mots(X, DEBUT, 0, h, [[T.unSynthe, () => son.choisir('synthe'), { nom: 'un synthé' }]]);
+  const synthe = son.etape === 'osc' && lesGreffons() !== null;
+  const machine = (): void => {
+    brancher(atelier.piste, true);
+    son.aller('machine');
+  };
+  mots(
+    X,
+    DEBUT,
+    0,
+    h,
+    [
+      ...(synthe ? ([[T.unSynthe, () => son.choisir('synthe'), { nom: 'un synthé' }]] as const) : []),
+      [lettres(MACHINE.brancher), machine, { nom: 'une machine' }] as const,
+    ],
+    { ecart: 20, z: synthe ? 1.35 : 2 },
+  );
+}
+
+// --- Un bras qui joue une machine -----------------------------------------------------------------------
+
+const lettres = (s: string): string => s.toUpperCase();
+function leNomDeLaMachine(X: Contexte, _: number, h: number): void {
+  mot(X.E, 128, h / 2 - 5, lettres(ouJoue(montre(), atelier.piste)), { n: BLANC, a: 'c' });
+}
+/** Les sorties MIDI, en numéros : ceux de la page de l'horloge. */
+function laSortie(X: Contexte, _: number, h: number): void {
+  const l = lesSorties(atelier.piste);
+  if (l.length === 0) return void mot(X.E, DEBUT, h / 2 - 4, lettres(MACHINE.brancherLa), { n: MOT, z: 1.5 });
+  mots(
+    X,
+    DEBUT,
+    0,
+    h,
+    l.slice(0, 6).map((s, k) => [lettres(s.mot), s.choisir, { la: s.la, nom: `sortie ${k + 1}` }] as const),
+    { ecart: 16, z: l.length > 4 ? 1.3 : 1.6, teinte: couleurDuBras(bureau.place), n: MOT },
+  );
+}
+function jouerIci(X: Contexte, _: number, h: number): void {
+  mots(X, DEBUT, 0, h, [[lettres(MACHINE.ici), () => brancher(atelier.piste, false), { nom: 'jouer ici' }]]);
 }

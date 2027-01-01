@@ -1406,7 +1406,8 @@ bool Sequenceur::dire_les_imprimees(FileEvenements& f) noexcept [[clang::nonbloc
         Evenement e;
         e.sorte = Sorte::Imprime;
         e.tranche = t;
-        e.rang = voie_joue(voie_de(t), place_) ? static_cast<std::uint16_t>(variation_a(t, place_)) : IMPRIMEE_MUETTE;
+        // Celle qui joue une machine se tait ici : ses notes partent par le MIDI.
+        e.rang = voie_joue(voie_de(t), place_) && !m_->est_une_machine(t) ? static_cast<std::uint16_t>(variation_a(t, place_)) : IMPRIMEE_MUETTE;
         e.valeur = ici;
         if (!dire(f, e)) return false;
     }

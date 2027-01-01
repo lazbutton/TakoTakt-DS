@@ -168,6 +168,11 @@ public:
     // notes ; leurs verrous restent. Et les variations dont chacun a la boucle, un bit chacune : les autres jouent leurs notes.
     std::uint16_t imprimees = 0;
     std::array<std::uint8_t, TRANCHES> variations_imprimees{};
+    // piste.machine : les pistes qui jouent une machine par le MIDI, un bit par tranche ; piste.canal, de 0 à 15 ; et piste.cc1 à
+    // cc8, le contrôle qu'envoie chaque molette (0 : aucun). Ce qu'on en fait : dehors.h.
+    std::uint16_t machines = 0;
+    std::array<std::uint8_t, TRANCHES> canaux{};
+    std::array<std::array<std::uint8_t, reg::nb::macros>, TRANCHES> controles{};
     // fut_jeu.muet et fut_jeu.solo des autres kits, par tranche. Aucune scène ne les change : ils n'ont pas de cible.
     std::array<std::uint8_t, TRANCHES> futs_muets{}, futs_seuls{};
     // fut_jeu.longueur : la boucle de chaque fût, en pas ; 0 : celle de son motif. Et fut_huit.accord, sa hauteur : un fill
@@ -204,9 +209,10 @@ public:
     }
 
     bool est_un_kit(int tranche) const noexcept [[clang::nonblocking]] { return (kits >> tranche & 1) != 0; }
+    bool est_une_machine(int tranche) const noexcept [[clang::nonblocking]] { return (machines >> tranche & 1) != 0; }
     bool est_imprimee(int tranche) const noexcept [[clang::nonblocking]] { return (imprimees & ~kits) >> tranche & 1; }
     bool joue_sa_boucle(int tranche, int variation) const noexcept [[clang::nonblocking]] {
-        return est_imprimee(tranche) && (variations_imprimees[static_cast<std::size_t>(tranche)] >> variation & 1) != 0;
+        return est_imprimee(tranche) && !est_une_machine(tranche) && (variations_imprimees[static_cast<std::size_t>(tranche)] >> variation & 1) != 0;
     }
     // Cette variation a une boucle, ou n'en a plus.
     void imprimer(int tranche, int variation, bool oui) noexcept [[clang::nonblocking]] {

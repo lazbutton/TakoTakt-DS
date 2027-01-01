@@ -145,6 +145,16 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
         case id::piste_imprime:
             poser_bit(imprimees, tranche, v != 0);
             return true;
+        case id::piste_machine: poser_bit(machines, tranche, v != 0); return true;
+        case id::piste_canal: canaux[tranche] = octet(v - 1); return true;
+        case id::piste_cc1:
+        case id::piste_cc2:
+        case id::piste_cc3:
+        case id::piste_cc4:
+        case id::piste_cc5:
+        case id::piste_cc6:
+        case id::piste_cc7:
+        case id::piste_cc8: controles[tranche][static_cast<std::size_t>(i - id::piste_cc1)] = octet(v); return true;
         case id::tranche_muet:
         case id::tranche_solo:
             // Celles des retours et du général ne regardent que le mixage.

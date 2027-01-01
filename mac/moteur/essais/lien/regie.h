@@ -57,6 +57,9 @@ public:
 // message par message.
 class MidiALaMain final : public materiel::Midi {
 public:
+    ~MidiALaMain() override {
+        if (a_la_fin) a_la_fin(*this);
+    }
     bool ouvrir(materiel::Reception& r) override {
         vers = &r;
         return true;
@@ -99,6 +102,7 @@ public:
     std::vector<std::pair<std::string, materiel::MessageMidi>> partis;
     std::vector<materiel::PortMidi> vers_ou{{"sortie", "Sortie", false}};
     std::vector<std::pair<std::string, std::vector<std::uint8_t>>> envois;
+    std::function<void(const MidiALaMain&)> a_la_fin;       // le moteur s'en va : ce qu'il a envoyé en dernier
     std::function<void()> a_chaque_envoi;       // de quoi débrancher l'appareil au milieu
     bool dans_le_son = false;                   // la carte prend un bloc : rien ne doit partir d'ici
     materiel::Reception* vers = nullptr;
@@ -159,7 +163,7 @@ struct Regie {
     ~Regie() {
         fabrique::exemples_seulement(false);
         // Le garde-fou (noyau/garde.h) cache ce que le moteur rend de travers : ici, il le dit.
-        if (!ecarts_permis && moteur->atelier().ecartes() > 0) echec(__FILE__, __LINE__, std::to_string(moteur->atelier().ecartes()) + " lots n'étaient pas du son");
+        if (moteur && !ecarts_permis && moteur->atelier().ecartes() > 0) echec(__FILE__, __LINE__, std::to_string(moteur->atelier().ecartes()) + " lots n'étaient pas du son");
     }
     Regie(const Regie&) = delete;
     Regie& operator=(const Regie&) = delete;

@@ -116,6 +116,8 @@
     "57244": "entree_prise(u32,u8,u32,u32,u8,f64,f64,f32)",
     "57245": "entree_prise_son(u32,octets)",
     "57260": "attraper_piste(u32,u8,u8)",
+    "57270": "piste_port(u8,chaine)",
+    "57280": "machine_joue(u8,u8,u8)",
     "64000": "plugin_tenir(u8,u8,PluginPlace[])",
     "64001": "plugin_boutons_lire(u8,u8)",
     "64002": "plugin_valeur_lire(u8,u8,u32,f64)",

@@ -8,6 +8,7 @@
 - `journal.*` : ce que le moteur reçoit, message par message, avec la trame (`atelier-moteur --journal <fichier>`, S49). Pour rejouer une panne sans l'app : `essais/garde/LISEZMOI.md`. Une option du programme, pas un message : l'app ne la demande jamais.
 - `verrous.h` : les verrous que le séquenceur a la place de garder, et ceux qui attendent.
 - `claviers.*` : les claviers MIDI branchés, ce que joue chacun, sa pédale, ses notes tenues. Ses messages arrivent dans le fil de Core MIDI ; les notes et l'horloge partent droit au fil du son, le reste (molettes, boutons, un clavier qui arrive) attend la ronde, qu'un tuyau réveille.
+- Les bras qui jouent une machine, plus bas : `claviers.*` tient leur port et ce qui y sonne.
 - `moteur_midi.cpp` : la part du MIDI dans `Moteur` : ses messages, et ce que la ronde en porte.
 - `export.*` : l'export, dans un autre processus (`--rendre --messages`) : la musique continue. Dans l'app d'un téléphone, c'est `embarque/export_ici.*` (S400), qui prend la console du moteur quand le morceau a une piste du côté de la DS.
 
@@ -28,6 +29,18 @@
 - **Deux horloges à la fois** : la première garde la main, tant qu'elle ne se tait pas une seconde.
 - **Une limite** : quand on suit une horloge, les effets de l'Atelier prennent son tempo ; l'écho de la console DS garde celui du morceau.
 - **Pendant l'écoute d'un `.sds`**, la console mène : les notes y vont par le fil des ordres, l'horloge ne fait rien.
+
+## Un bras qui joue une machine (fil G)
+
+`piste.machine` fait partir les notes d'une piste par le MIDI, sur `piste.canal`, au port que dit `piste_port` (57270). Ses voix se taisent, ou la console si elle la jouait ; un kit joue les notes General MIDI de ses fûts.
+
+- **Deux étages.** Au fil du son, `sequence/dehors.*` change en messages ce que le séquenceur, un clavier ou l'app font jouer, et les date de l'heure où on l'entendrait ici : la même règle que l'horloge, donc les deux ensemble. Au fil des ordres, `Claviers::porter` les donne au port. La ronde passe alors toutes les deux millisecondes, dès que la carte s'ouvre (la première note ne s'annonce pas) : une note n'est décidée qu'un bloc et le retard du moteur avant son heure, l'horloge quarante millisecondes. Sur la sortie muette, qui n'ajoute aucun retard, elle part 9 ms avant son heure d'ordinaire, 2,5 au pire (`atelier-essais --banc dehors_l_avance`) ; une vraie carte en donne plusieurs de plus.
+- **Aucune note ne reste tenue.** Chaque étage note ce qui sonne dehors. Le premier finit tout quand le bras se tait (coupé, une autre écoutée seule, sa scène ne le joue plus, arrêt, un autre morceau), change de canal, devient un kit ou reprend ses voix ; une fin que la file n'a pas prise se redit au tour d'après. Le second finit ce qui reste quand le fil du son ne tourne plus (la carte se ferme, l'app s'endort), quand le port change et quand le moteur s'en va, toujours après la dernière note partie, même datée plus tard.
+- **Le câble retiré**, rien ne peut plus finir : au retour du port, et la première fois qu'un moteur parle à un port sur un canal (le précédent est peut-être tombé), tout s'y relâche d'abord : la pédale, le contrôle 123, puis les 128 notes, pour les machines qui n'écoutent qu'elles.
+- **À une même place** : la fin de la note d'avant une milliseconde plus tôt, les contrôles une demie, la note à l'heure ; et pour un pas qui glisse, la fin de celle d'avant une demie après. Deux notes liées, c'est ce qui fait glisser une machine à une voix.
+- **Les molettes** (`macro.valeur`) partent en contrôles (`piste.cc1` à `cc8`, 0 : aucun) quand elles tournent, qu'un pas ou une scène les retienne ou les rende. Ouvrir un morceau n'en envoie aucune : le son de la machine reste celui qu'on lui a fait.
+- **`machine_joue`** (57280) dit à l'app chaque note partie, port branché ou pas : ses voix se taisent, et rien d'autre ne ferait vivre son dessin.
+- **Hors ligne** (l'export, PRINT), rien ne part, et ce bras est muet.
 
 ## Les surfaces de contrôle (S61)
 

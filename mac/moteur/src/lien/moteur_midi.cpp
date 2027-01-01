@@ -14,7 +14,8 @@ namespace atelier::lien {
 namespace {
 
 constexpr int RONDE_MS = 33;            // celle de tout le reste (CADENCE)
-constexpr int RONDE_NOTE_MS = 2;         // un pad relâché attend la note d'avant lui, au bloc suivant
+constexpr int RONDE_NOTE_MS = 2;         // un pad relâché attend la note d'avant lui, au bloc suivant ; ou une note part pour une
+                                         // machine, décidée à peine plus tôt qu'on ne l'entend
 constexpr int RONDE_HORLOGE_MS = 5;     // l'horloge envoyée part quarante millisecondes d'avance, son départ bien moins
 
 std::uint8_t oui(bool v) { return v ? 1 : 0; }
@@ -29,6 +30,9 @@ bool Moteur::recu_midi(const msg::Message& m) {
         claviers_.regler(*e);
     } else if (const auto* s = std::get_if<msg::MidiSortie>(&m)) {
         claviers_.sortie(s->id);
+    } else if (const auto* po = std::get_if<msg::PistePort>(&m)) {
+        if (est_piste(po->tranche)) claviers_.port(po->tranche, po->id);
+        else serveur_.envoyer(msg::Erreur{msg::erreur::adresse, "hors de sa portée : piste_port"});
     } else if (const auto* p = std::get_if<msg::MidiPiste>(&m)) {
         claviers_.piste(p->tranche);
     } else if (const auto* su = std::get_if<msg::MidiSurface>(&m)) {
@@ -50,6 +54,13 @@ void Moteur::accorder_la_gamme(std::uint16_t id, double valeur) {
     else if (id == reg::id::morceau_mode) g.mode = static_cast<std::uint8_t>(valeur);
     else return;
     if (!chantier_) claviers_.gamme(gamme_);
+}
+
+void Moteur::tourner(std::uint8_t tranche, std::uint8_t rang, double valeur) {
+    sequence::Dehors& dehors = conducteur_.direct().dehors();
+    if (chantier_) return dehors.molette_du_morceau(tranche, rang, valeur);
+    dehors.molette(tranche, rang, valeur);
+    if (!est_ouverte_ && claviers_.est_une_machine(tranche)) claviers_.molette(tranche, conducteur_.controle(tranche, rang), valeur);
 }
 
 // Une note que l'app fait jouer : le moteur la date pour la capture. Quand la console mène seule, rien ne la
@@ -105,14 +116,15 @@ int Moteur::porter_le_midi() {
     }
     while (dire_une_note()) {}
     claviers_.porter();
-    // Tant qu'une horloge bat, la carte reste ouverte : son départ ne s'annonce pas.
-    if (direct.horloge() != sequence::Horloge::aucune) derniere_vie_ = std::chrono::steady_clock::now();
+    for (msg::MachineJoue j; claviers_.tirer(j);) serveur_.envoyer(j);
+    // Tant qu'une horloge bat, la carte reste ouverte : son départ ne s'annonce pas. Tant qu'une machine sonne aussi.
+    if (direct.horloge() != sequence::Horloge::aucune || (est_ouverte_ && claviers_.sonne_dehors())) derniere_vie_ = std::chrono::steady_clock::now();
 
     msg::HorlogeMidi h;
     h.etat = est_ouverte_ ? static_cast<std::uint8_t>(direct.horloge()) : 0;
     h.tempo = h.etat == 0 ? 0 : static_cast<float>(std::round(direct.tempo() * 100) / 100);
     if (h != horloge_midi_ && serveur_.envoyer_si_libre(h)) horloge_midi_ = h;
-    if (retenu_) return RONDE_NOTE_MS;
+    if (retenu_ || (est_ouverte_ && claviers_.une_machine())) return RONDE_NOTE_MS;
     return direct.envoie() ? RONDE_HORLOGE_MS : RONDE_MS;
 }
 
