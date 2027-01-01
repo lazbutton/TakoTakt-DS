@@ -75,6 +75,11 @@ const etats: Etat[] = [
   ...[1, 2, 3, 4].map((k) => ({ nom: `SOUND HIT, sa couche ${k}`, faire: `${B}.aller('sound'); ${choisir(4)}; ${ICI}.son.aller('fut', ${k})` })), // prettier-ignore
   { nom: 'SOUND + un effet', faire: `${B}.aller('sound'); ${choisir(0)}; ${ICI}.son.aller('osc', 0); ${ICI}.son.choisir('ajouter')` }, // prettier-ignore
   ...EFFETS.map((e) => ({ nom: `SOUND ${e}`, faire: `${B}.aller('sound'); ${choisir(1)}; ${A}.faire({ op: 'poser_effet', tranche: ${A}.places[1], emplacement: 0, effet: ${s(neuf(1, e))} }, 7); ${ICI}.son.aller('fx0')` })), // prettier-ignore
+  ...[5, 6, 7].map((t) => ({
+    nom: `SOUND du bus ${t}`,
+    faire: `${ICI}.son.ouvrirLeBus(${t}); ${ICI}.son.aller('bus')`,
+  })),
+  { nom: 'SOUND du bus 7, + un effet', faire: `${ICI}.son.ouvrirLeBus(7); ${ICI}.son.choisir('ajouter')` },
   ...[0, 5, 6, 7].map((t) => ({ nom: `MIX ${t}`, faire: `${B}.aller('mix'); ${ICI}.mix.choisir(${t})` })),
   {
     nom: 'LIVE, une scène attend',

@@ -79,4 +79,6 @@ export const SOUND = {
   lire: 'PRESS PLAY TO SEE IT',
   tout: 'ALL SETTINGS',
   ajouter: 'ADD AN EFFECT',
+  /** Depuis l'écho, la réverbe ou ALL. */
+  retourAMix: 'BACK TO MIX',
 } as const;

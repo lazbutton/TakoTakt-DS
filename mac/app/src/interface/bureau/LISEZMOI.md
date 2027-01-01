@@ -80,6 +80,7 @@ export const lieu: Lieu = {
 ## À savoir
 
 - **La barre** est centrée sur les trois feux de macOS, et le nom du morceau commence après eux. Ses vides déplacent la fenêtre (`ecran.prises`) : une cible de plus dans la zone « barre » s'en ôte d'elle-même.
+- **Un fichier de son lâché du Finder sur un bras** de la colonne (`depot.svelte.ts`) : il le prend en SAMPLE, et la ligne dit ce que fera le lâcher. Un kit le donne à son fût choisi, une boucle redevient une mélodie. De plusieurs fichiers, un instrument ne prend que le premier.
 - **Le point de retour** (`barre.ts`, le drapeau de `../bras/drapeau.ts`, à gauche de « défaire ») : un clic le pose, puis y ramène tout le morceau, en jouant, d'un seul « défaire » ; le bouton droit le repose. Les mêmes au menu Edit. Il n'est pas écrit dans le fichier.
 - **Le menu** suit la fenêtre que la page dit montrer (`menu.montrer` du pont) : ⌘1 à ⌘4 sont COMPO, SOUND, MIX, LIVE dans la nouvelle ; un lieu pas fait y est éteint.
 - **La taille de l'interface** (⌘+) grossit la page, comme dans l'autre fenêtre : `place.ts` n'en sait rien.

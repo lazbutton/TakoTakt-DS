@@ -7,7 +7,18 @@ import { nouveauGeste } from '../../composants/gestes';
 import { futs } from '../../etat/futs.svelte';
 import { SOUND as T } from '../../textes/bureau-sound';
 import { ecriture } from '../compo/etat.svelte';
-import { courseDUnFut, courseDUnLfo, ditEn, enPart, hauteurDe, peindre, sien, valeurEn, type Peint } from './peindre';
+import {
+  courseDUnFut,
+  courseDUnLfo,
+  deQui,
+  ditEn,
+  enPart,
+  hauteurDe,
+  peindre,
+  sien,
+  valeurEn,
+  type Peint,
+} from './peindre';
 import { tete } from '../compo/grille';
 import { nomDuFut } from '../compo/kit';
 import { auPas, futDe, idsDe, type Note, type Vue } from '../compo/loi';
@@ -53,8 +64,8 @@ export function titreDuRuban(X: Contexte, l: number, h: number): void {
   if (v === null) return;
   const x = quoiPeindre(v);
   const m = h / 2 - 3.5;
-  const fut = v.sorte === 'kit' ? `${nomDuFut(montre().pistes[v.tranche], futs.choisi)} ` : '';
-  const titre = `${fut}${x.nom}`;
+  const qui = v.sorte === 'kit' ? `${deQui(x, nomDuFut(montre().pistes[v.tranche], futs.choisi))} ` : '';
+  const titre = `${qui}${x.nom}`;
   const w = lib(X.E, 0, m, titre, { n: BLANC });
   lib(X.E, w + 8, m, T.pasAPas, { n: FAIBLE });
   // Ce qu'on est en train de peindre, tant qu'on peint.

@@ -4,6 +4,7 @@ import { HUIT_DU_FUT, LFOS, valeurParmi, type Pas, type RangDesHuit, type Reglag
 import { ecartPourLaPlace, placeDesHuit } from '../../../modele/futs/huit';
 import { dire, placeDuReglage, valeurALaPlace } from '../../bras/sound/montre';
 import { RAPIDE } from '../../ecrans/modulation/lois';
+import { SOUND as T } from '../../textes/bureau-sound';
 import { ecrit, lire, mettre, type Motif, type Vue } from '../compo/loi';
 
 /** Ce qu'on peint : un réglage de la chaîne, par un verrou du pas, ou la force. */
@@ -20,6 +21,9 @@ export interface Peint {
    * autour de son son. */
   readonly course?: Course;
 }
+/** De qui il est, devant son nom : un fût, ou le kit entier (RUMBLE, les huit du kit). La force est celle des notes du fût. */
+export const deQui = (x: Pick<Peint, 'id' | 'cible'>, fut: string): string =>
+  x.cible === null || x.id.startsWith('fut') ? fut : T.etapes.kit;
 export interface Course {
   readonly part: (valeur: number) => number;
   readonly valeur: (part: number) => number;

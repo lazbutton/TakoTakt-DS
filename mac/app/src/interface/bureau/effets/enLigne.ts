@@ -12,12 +12,12 @@ import { MIX as T } from '../../textes/bureau-mix';
 import { uneLigne } from '../mix/colonnes';
 import type { Contexte } from '../page';
 import type { Groupe } from '../panneaux/reglage/groupe';
-import { CLAIR, coupe, court, ETEINT, FAIBLE, lib, MOT, plus, voyant, type Teinte } from '../traits';
+import { CLAIR, coupe, court, FAIBLE, lib, MOT, plus, voyant, type Teinte } from '../traits';
 
 export interface OptionsDesEffets {
   readonly teinte: Teinte | null;
-  /** Ce qu'on fait de son nom (sa place), et du + (null) ; sans rien, ils ne se touchent pas. */
-  readonly ouvrir: ((place: number | null) => void) | null;
+  /** Ce qu'on fait de son nom (sa place), et du + (null). */
+  readonly ouvrir: (place: number | null) => void;
   /** Ceux qu'on ne montre pas : MIX tait les siens, qui ont déjà leur réglage au-dessus. */
   readonly sauf?: (e: Effet) => boolean;
 }
@@ -45,17 +45,15 @@ export function effetsEnLigne(X: Contexte, tranche: number, l: number, h: number
     X.cible(0, k * r, 24, r, { nom: `allumer l’effet ${i + 1}`, faire: () => basculer(tranche, i) });
     const nom = coupe(court(EFFETS_COURTS[e.sorte]?.[0] ?? nomDe(e), 24), l - NOM - DOSE - 16, 1.5);
     lib(E, NOM, m - 4, nom, { n: allume ? CLAIR : FAIBLE });
-    const { ouvrir } = o;
-    if (ouvrir !== null) X.cible(NOM - 4, k * r, l - NOM - DOSE - 8, r, { nom: `ouvrir l’effet ${i + 1}`, faire: () => ouvrir(i) }); // prettier-ignore
+    X.cible(NOM - 4, k * r, l - NOM - DOSE - 8, r, { nom: `ouvrir l’effet ${i + 1}`, faire: () => o.ouvrir(i) }); // prettier-ignore
     // Un plugin a ses huit réglages, pas une dose.
     if (!estUnPlugin(e)) uneLigne(X, laDose(tranche, i, e.sorte), `dose ${i}`, `dose de l’effet ${i + 1}`, l - DOSE - 5, k * r, DOSE, r, allume ? o.teinte : null, false); // prettier-ignore
   }
-  const { ouvrir } = o;
   if (place < 0) return;
   const m = (la.length + 0.5) * r;
-  plus(E, 12, m, ouvrir === null ? ETEINT : CLAIR, 4);
-  lib(E, NOM, m - 4, T.ajouterUnEffet, { n: ouvrir === null ? ETEINT : MOT });
-  if (ouvrir !== null) X.cible(0, la.length * r, 150, r, { nom: 'ajouter un effet', faire: () => ouvrir(null) });
+  plus(E, 12, m, CLAIR, 4);
+  lib(E, NOM, m - 4, T.ajouterUnEffet, { n: MOT });
+  X.cible(0, la.length * r, 150, r, { nom: 'ajouter un effet', faire: () => o.ouvrir(null) });
 }
 function basculer(tranche: number, place: number): void {
   const p = atelier.projet;

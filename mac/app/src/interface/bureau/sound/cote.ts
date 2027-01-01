@@ -21,20 +21,9 @@ import { ouVa } from '../panneaux/reglage/groupe';
 import { LARGEUR, poserLesLignes } from '../panneaux/reglage/ligne';
 import { LARGE, MARGE } from '../panneaux/reglage/place';
 import { H_NOM, leNom } from '../panneaux/son/panneau';
-import {
-  BLANC,
-  bouton,
-  coupe,
-  couleurDuBras,
-  ETEINT,
-  largeurMot,
-  MOT,
-  mot,
-  mots,
-  type OptionsDeBouton,
-} from '../traits';
+import { BLANC, bouton, coupe, ETEINT, largeurMot, MOT, mot, mots, type OptionsDeBouton } from '../traits';
 import { bougePar, ceQuIlMene, HAUT, onLie, pointsQuiBougent, reglagesALier } from './bouge';
-import { emplacementDe } from './etapes';
+import { emplacementDe, nomDuBus } from './etapes';
 import { montre, son } from './etat.svelte';
 import { fabrique, seFabrique, TYPES } from './faire.svelte';
 import { lesGreffons } from './greffons';
@@ -53,13 +42,14 @@ export function leCote(b: Boite): readonly Zone[] {
     zones.push({ nom: `sound, ${nom}`, x: b.x, y, l: b.l, h, dessiner });
     y += h;
   };
-  if (i === null) zone('le nom', H_NOM, etape === 'boucle' ? leNomDeLaBoucle : leNom);
+  if (son.bus !== null) zone('le bus', H_NOM, leNomDuBus);
+  else if (i === null) zone('le nom', H_NOM, etape === 'boucle' ? leNomDeLaBoucle : leNom);
   if (etape === 'fut') zone('les fûts', MOTS, lesFuts);
   if (lesPages.length > 0) zone('les pages', MOTS, lesPagesDeLEtape);
   // Sous le fichier d'un bras : ce que le Lab sait en tirer.
-  const faire = etape === 'osc' && son.page === 0 && lier === null && window.atelier.lab !== undefined && seFabrique(montre(), atelier.piste); // prettier-ignore
+  const faire = etape === 'osc' && son.page === 0 && lier === null && window.atelier.lab !== undefined && seFabrique(montre(), son.tranche); // prettier-ignore
   // Sous un fichier coupé (CHOP) : ce qu'on fait de ses coupes, à côté de SLICE et CUT.
-  const coupes = etape === 'osc' && son.page === 0 && lier === null && laDecoupe(montre(), atelier.piste) !== null;
+  const coupes = etape === 'osc' && son.page === 0 && lier === null && laDecoupe(montre(), son.tranche) !== null;
   // Sa hauteur ne dépend que de l'étape et de son fichier : tourner un réglage ne déplace rien.
   const dessous =
     (etape === 'osc' && lesGreffons() !== null ? ACTES : 0) + (faire ? ACTES : 0) + (coupes ? ACTES : 0) + 8 + HAUT; // prettier-ignore
@@ -73,14 +63,14 @@ export function leCote(b: Boite): readonly Zone[] {
   y += 4;
   if (lier !== null) zone('relier', HAUT, (X, l) => onLie(X, l, lier));
   else if (etape === 'lfo') zone('ce qu’il mène', b.y + b.h - y, ceQuIlMene);
-  else zone('bougé par', HAUT, bougePar);
+  else if (son.bus === null) zone('bougé par', HAUT, bougePar);
   return zones;
 }
 function lesReglages(X: Contexte, rang: number): void {
   const g = son.groupe;
   const cases = g.lire(montre());
   if (son.lier !== null) return reglagesALier(X, cases, rang, son.lier);
-  poserLesLignes(X, MARGE, 0, cases, g, { teinte: couleurDuBras(bureau.place), h: rang });
+  poserLesLignes(X, MARGE, 0, cases, g, { teinte: son.teinte, h: rang });
   // Le corps d'un fût : au bout de son dernier rang, l'accorder au morceau.
   if (son.etape === 'fut' && COUCHES_DU_FUT[son.page - 1] === 'corps') {
     const { rang: r, colonne, part } = ouVa(cases.length, g.cinq);
@@ -90,7 +80,12 @@ function lesReglages(X: Contexte, rang: number): void {
   pointsQuiBougent(X, cases, rang);
 }
 function leNomDeLaBoucle(X: Contexte, _: number, h: number): void {
-  mot(X.E, 128, h / 2 - 5, BOUCLE.mesures(mesuresDeLaBoucle(atelier.projet, atelier.piste)), { n: BLANC, a: 'c' });
+  mot(X.E, 128, h / 2 - 5, BOUCLE.mesures(mesuresDeLaBoucle(atelier.projet, son.tranche)), { n: BLANC, a: 'c' });
+}
+/** ECHO, REVERB ou ALL, et le chemin du retour. */
+function leNomDuBus(X: Contexte, l: number, h: number): void {
+  mot(X.E, DEBUT, h / 2 - 5, nomDuBus(son.tranche), { n: BLANC });
+  bouton(X, l - 110, 0, 102, h, T.retourAMix, () => bureau.aller('mix'), { a: 'd', n: MOT });
 }
 function lesPagesDeLEtape(X: Contexte, l: number, h: number): void {
   const { etape, lesPages, page } = son;
@@ -100,15 +95,15 @@ function lesPagesDeLEtape(X: Contexte, l: number, h: number): void {
     0,
     h,
     lesPages.map((nom, k) => [nom, () => son.aller(etape, k), { la: k === page, nom: `page ${k + 1}` }]),
-    { ecart: Math.min(26, Math.max(20 + (4 - lesPages.length) * 3, 14)), teinte: couleurDuBras(bureau.place), n: MOT },
+    { ecart: Math.min(26, Math.max(20 + (4 - lesPages.length) * 3, 14)), teinte: son.teinte, n: MOT },
   );
   void l;
 }
 /** Les huit fûts : la grille de COMPO n'est pas là pour en choisir un. Toucher son nom le fait entendre. */
 function lesFuts(X: Contexte, l: number, h: number): void {
   const w = (l - 2 * MARGE) / NOMBRES.futs;
-  const teinte = couleurDuBras(bureau.place);
-  const piste = montre().pistes[atelier.piste];
+  const teinte = son.teinte;
+  const piste = montre().pistes[son.tranche];
   for (let f = 0; f < NOMBRES.futs; f++) {
     const o: OptionsDeBouton = { nom: `fût ${FUTS[f]?.[0] ?? f}`, la: f === futs.choisi, teinte, z: 1.2, n: MOT };
     bouton(X, MARGE + f * w, 0, w, h, coupe(nomDuFut(piste, f), w - 5, 1.2), () => prendreLeFut(f), o);
@@ -118,7 +113,7 @@ function lesFuts(X: Contexte, l: number, h: number): void {
 const Z = 1.35;
 /** TUNE TO KEY, et la note où il va ; souligné quand il y est, éteint pour un fût dont on ne sait pas la note. */
 function accorder(X: Contexte, x: number, y: number, l: number, h: number): void {
-  const tranche = atelier.piste;
+  const tranche = son.tranche;
   const a = accorderAuMorceau(montre(), tranche, futs.choisi);
   const faire = (): void => {
     const o = accorderAuMorceau(montre(), tranche, futs.choisi)?.operation ?? null;
@@ -135,7 +130,7 @@ function accorder(X: Contexte, x: number, y: number, l: number, h: number): void
   const o: OptionsDeBouton = {
     nom: 'accorder au morceau',
     la,
-    teinte: couleurDuBras(bureau.place),
+    teinte: son.teinte,
     a: 'g',
     z: Z,
     marge: 5,
@@ -148,10 +143,10 @@ function prendreLeFut(f: number): void {
   futs.choisir(f);
   // Le même réglage, sur l'autre fût.
   if (croix !== null) bureau.croix = croix.replace(/@\d+$/, `@${f}`);
-  if (atelier.essai === null) entendreUnFut(atelier.piste, f);
+  if (atelier.essai === null) entendreUnFut(son.tranche, f);
 }
 function lesActes(X: Contexte, h: number, i: number): void {
-  const [p, { piste: tranche }] = [montre(), atelier];
+  const [p, { tranche }] = [montre(), son];
   const siens = lesGreffons()?.actes?.(tranche, i) ?? [];
   const synthe = i === SYNTHE;
   mots(
@@ -172,7 +167,7 @@ function lesActes(X: Contexte, h: number, i: number): void {
 }
 /** SPLIT, JOIN, EVEN, HITS, SHUFFLE : les gestes de l'iPhone sur la tranche que SLICE montre. */
 function lesCoupes(X: Contexte, _: number, h: number): void {
-  const tranche = atelier.piste;
+  const tranche = son.tranche;
   mots(
     X,
     DEBUT,
