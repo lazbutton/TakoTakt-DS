@@ -11,7 +11,7 @@ export const FICHE = {
   molettes: [
     { nom: 'STEP', de: 1, a: 16, app: 'le pas choisi ; après 16, la mesure suivante ; s’il porte plusieurs notes, un cran pour chacune, de la plus grave à la plus aiguë', clic: 'pose une note, ou la retire' },
     { nom: 'NOTE', de: 0, a: 127, app: 'note.hauteur', clic: 'la fait entendre' },
-    { nom: 'LENGTH', de: 1, a: 16, app: 'note.duree, en pas', clic: 'revient à 1 pas' },
+    { nom: 'LENGTH', de: 0.05, a: 16, app: 'note.duree, en pas', clic: 'revient à 1 pas' },
     { nom: 'VELOCITY', de: 1, a: 127, app: 'note.velocite', clic: 'revient à 100' },
   ],
   donnees: [

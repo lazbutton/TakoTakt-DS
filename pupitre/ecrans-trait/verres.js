@@ -11,7 +11,7 @@ const KITS = ['TEK', '808', '909', 'BETON', 'FORGE', 'ACID', 'DUST', 'GLASS'];
 export const FICHE = {
   titre: 'DRUMS · PICK', figure: 'huit verres sur une tablette',
   molettes: [
-    { nom: 'DRUM', choix: FUTS, app: 'futs.choisi', clic: 'le faire sonner' },
+    { nom: 'DRUM', choix: FUTS, app: 'futs.choisi ; −1 : tout le kit', clic: 'le faire sonner' },
     { nom: 'KIT', choix: KITS, app: 'le modèle de ce fût, pris dans un autre kit', clic: 'reprendre celui du kit' },
     { nom: 'LEVEL', de: -60, a: 6, app: 'le niveau du fût, en dB', clic: 'le couper, le rendre' },
     { nom: 'PAN', de: -100, a: 100, app: 'le panoramique du fût', clic: 'revient au milieu' },
@@ -57,12 +57,12 @@ export function dessiner(T, { v, actif, futs, kits }, t) {
   const libre = actif < 0, [choisi, kit, niveau, pan] = v, eau = (dB) => borne((dB + 60) / 66) ** 1.5;
   T.trait([[0, SOL], [127, SOL]], 5);
   FUTS.forEach((_, f) => {
-    const moi = f === choisi, [k, dB] = moi ? [kit, niveau] : futs[f], { age, force } = frappe(f, t), coup = force * Math.exp(-age * 0.8);
-    const n = moi ? 15 : mel(5, 11, coup) * (libre || actif === 0 ? 1 : 0.7);
+    const moi = f === choisi, tous = choisi < 0, [k, dB] = moi ? [kit, niveau] : futs[f], { age, force } = frappe(f, t), coup = force * Math.exp(-age * 0.8);
+    const n = moi ? 15 : mel(tous ? 9 : 5, tous ? 15 : 11, coup) * (libre || actif === 0 || tous ? 1 : 0.7);
     verre(T, 11 + f * 15, k % 8, eau(dB), moi ? pan : 0, n, moi ? 15 : n, age, force, moi ? 15 : 11 * (libre ? 1 : 0.6));
   });
 
-  fin(T, 1, 1, FUTS[choisi], 4, libre || actif === 0 ? 15 : 7);
+  fin(T, 1, 1, FUTS[choisi] ?? 'ALL', 4, libre || actif === 0 ? 15 : 7);
   petitAuCentre(T, 80, 1, 'LEVEL', grisMot(actif, 2)); finAuCentre(T, 80, 7, (niveau > 0 ? '+' : '') + niveau, 3, grisNombre(actif, 2));
   petitAuCentre(T, 112, 1, 'PAN', grisMot(actif, 3));
   const m = String(Math.abs(pan)), l = largeurFin(m, 3), x = grille(112 - (l - 1) / 2) + (pan ? 3 : 0); fin(T, x, 7, m, 3, grisNombre(actif, 3)); if (pan) petitADroite(T, x - 3, 7, pan < 0 ? 'L' : 'R', grisNombre(actif, 3));

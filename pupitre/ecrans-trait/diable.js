@@ -24,7 +24,7 @@ export const FICHE = {
 };
 const X = 101, SOL = 55;
 
-export function dessiner(T, { v, actif, entree, retenu }, t) {
+export function dessiner(T, { v, actif, entree, retenu, titre }, t) {
   const [seuil, taux, attaque, gain] = v, libre = actif < 0, part = (i) => (libre || actif === i ? 1 : 0.45), k = libre ? 1 : 0.6;
   // l'entrée, de 0 à 1 (−60 à 0 dB) ; ce qui dépasse le seuil est divisé par le taux, une fois l'attaque passée
   const l = (entree ?? Math.max(niveau(4, t), niveau(1, t) * 0.75)) ** 0.6, db = -60 + 60 * l, age = (pas(t) % 4) * secondes(1) * 1000, prise = 1 - Math.exp(-age / attaque);
@@ -67,7 +67,7 @@ export function dessiner(T, { v, actif, entree, retenu }, t) {
   T.trait(serre ? [[X - 2, oy + 3], [X + 2, oy + 3]] : [[X - 4, oy + 3], [X - 2, oy + 5], [X + 2, oy + 5], [X + 4, oy + 3]], n);
   }
 
-  fin(T, 1, 1, 'COMPRESSOR', 2, libre ? 15 : 6, 2);
+  fin(T, 1, 1, titre ?? 'COMPRESSOR', 2, libre ? 15 : 6, 2);
   const V = libre ? (moins < 0.5 ? '0' : `-${Math.round(moins)}`) : [String(seuil), String(taux), attaque < 10 ? attaque.toFixed(1) : String(Math.round(attaque)), `${gain ? '+' : ''}${gain}`][actif];
   fin(T, 1, 23, V, 5, 15); petit(T, 1 + largeurFin(V, 5) + 4, 39, actif === 1 ? ': 1' : actif === 2 ? 'MS' : 'DB', 7);
   FICHE.molettes.forEach(({ nom }, i) => petitAuCentre(T, 16 + i * 32, 59, nom, grisMot(actif, i)));

@@ -11,7 +11,7 @@ export const FICHE = {
   titre: 'DRUM · HIT', figure: 'une goutte et sa couronne',
   molettes: [{ nom: 'TUNE', de: -24, a: 24, app: 'l’accord du fût choisi, en demi-tons', clic: 'revient à 0' }, macro('TONE', 'timbre'), macro('DRIVE', 'mordant'), macro('NOISE', 'bruit')],
   donnees: [
-    { cle: 'fut', quoi: 'le rang du fût choisi (son nom : FUTS)', quand: 'quand il change' },
+    { cle: 'fut', quoi: 'le rang du fût choisi (son nom : FUTS) ; −1 : tout le kit, et la goutte suit le kick', quand: 'quand il change' },
     { cle: 'coups', quoi: 'les coups de ce fût, leur force : le dernier et le prochain', quand: 'quand le motif change, puis la position' },
     { cle: 't', quoi: 'la position du morceau', quand: 'message position' },
   ],
@@ -26,7 +26,8 @@ function goutte(T, x, y, r, n) {
   T.cacher(P); T.trait(P, n);
 }
 
-export function dessiner(T, { v, actif, fut }, t) {
+export function dessiner(T, { v, actif, fut: choisi }, t) {
+  const fut = Math.max(0, choisi);
   const libre = actif < 0, part = (...q) => (libre || q.includes(actif) ? 1 : 0.5), [, timbre, mordant, bruit] = v.map((x) => x / 100), grosse = (24 - v[0]) / 48;
   const { age, force } = frappe(fut, t), suite = prochaine(fut, t), r = mel(1.6, 5.4, grosse);
 
@@ -65,12 +66,13 @@ export function dessiner(T, { v, actif, fut }, t) {
   const neuve = lisse(age / 0.9), chute = borne(1 - suite.dans / 1.1);
   if (neuve > 0.2) { const y = mel(r * 2.3 + 1, Y, chute * chute); if (chute > 0) T.trait([[CX, 0], [CX, y - r * 2.3 - 2]], (u) => mel(0, 7, u) * chute); goutte(T, CX, y, r * neuve, 15 * part(0)); }
 
-  fin(T, 1, 1, FUTS[fut], 4, libre ? 15 : 8);
+  fin(T, 1, 1, FUTS[choisi] ?? 'KIT', 4, libre ? 15 : 8);
   FICHE.molettes.forEach(({ nom }, i) => { petitAuCentre(T, 16 + i * 32, 45, nom, grisMot(actif, i)); finAuCentre(T, 16 + i * 32, 51, (i ? '' : v[0] > 0 ? '+' : '') + v[i], 3, grisNombre(actif, i)); });
 }
 
 /** La pieuvre cachée : elle prend son bain à côté. Elle suit la goutte des yeux, plonge au coup, et les ronds la soulèvent. */
-export function cachette(T, { fut }, t, vie) {
+export function cachette(T, { fut: choisi }, t, vie) {
+  const fut = Math.max(0, choisi);
   if (!vie) return;
   const { age } = frappe(fut, t), suite = prochaine(fut, t), chute = borne(1 - suite.dans / 1.1), plonge = age < 0.9 ? Math.sin(borne(age / 0.9) * Math.PI) : 0, houle = grille(1.5 * Math.sin(borne((age - 1.8) / 1.6) * Math.PI));
   const x = 47, y = 38 - houle, h = mel(8, 0, vie) + 8 * plonge;

@@ -12,7 +12,7 @@ export const FICHE = {
     { nom: 'TEMPO', de: 40, a: 240, app: 'morceau.tempo', clic: 'taper le tempo' },
     { nom: 'SWING', de: 50, a: 75, app: 'morceau.swing', clic: 'revient à 50, droit' },
     { nom: 'KEY', choix: ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], app: 'morceau.tonique', clic: 'revient à C' },
-    { nom: 'SCALE', choix: ['MAJOR', 'MINOR', 'DORIAN', 'PHRYGIAN', 'LYDIAN', 'MIXOLYD.', 'HARM. MIN.'], app: 'morceau.gamme', clic: 'majeur, mineur' },
+    { nom: 'SCALE', choix: ['MAJOR', 'MINOR', 'DORIAN', 'PHRYGIAN', 'LYDIAN', 'MIXOLYD.', 'HARM. MIN.', 'PHRYG. DOM.'], app: 'morceau.gamme', clic: 'majeur, mineur' },
   ],
   donnees: [
     { cle: 'v', quoi: 'le tempo, le swing, la tonique, la gamme', quand: 'quand ils changent' },
@@ -22,7 +22,7 @@ export const FICHE = {
   tourne: { actif: 1, v: [140, 71, 6, 1], t: secondes(100.8) },
   boucle: 32,
 };
-const GAMMES = [[0, 2, 4, 5, 7, 9, 11], [0, 2, 3, 5, 7, 8, 10], [0, 2, 3, 5, 7, 9, 10], [0, 1, 3, 5, 7, 8, 10], [0, 2, 4, 6, 7, 9, 11], [0, 2, 4, 5, 7, 9, 10], [0, 2, 3, 5, 7, 8, 11]];
+const GAMMES = [[0, 2, 4, 5, 7, 9, 11], [0, 2, 3, 5, 7, 8, 10], [0, 2, 3, 5, 7, 9, 10], [0, 1, 3, 5, 7, 8, 10], [0, 2, 4, 6, 7, 9, 11], [0, 2, 4, 5, 7, 9, 10], [0, 2, 3, 5, 7, 8, 11], [0, 1, 4, 5, 7, 8, 10]];
 const PX = 32, PY = 48, BRAS = 39, NOTES = 45;
 
 export function dessiner(T, { v, actif }, t) {

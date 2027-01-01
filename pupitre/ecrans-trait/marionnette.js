@@ -12,7 +12,7 @@ export const FICHE = {
     { nom: 'FROM', choix: DE, app: 'la source du fil', clic: 'le fil d’après' }, { nom: 'TO', choix: VERS, app: 'le réglage que vise le fil', clic: 'le fil d’avant' },
     { nom: 'AMOUNT', de: -100, a: 100, app: 'fil.quantite', clic: 'revient à 0' }, { nom: 'CURVE', choix: COURBES, app: 'fil.courbe', clic: 'le retirer' },
   ],
-  donnees: [{ cle: 'source', quoi: 'la valeur du moment de la source, de −1 à 1', quand: 'message modulations' }, { cle: 'fils', quoi: 'les fils du son : source, réglage, quantité, courbe', quand: 'quand l’un change' }],
+  donnees: [{ cle: 'source', quoi: 'la valeur du moment de la source, de −1 à 1', quand: 'message modulations' }, { cle: 'fils', quoi: 'les fils du son : source, réglage, quantité, courbe', quand: 'quand l’un change' }, { cle: 'mot', quoi: 'le nom de sa cible, si ce n’est pas une des dix', quand: 'quand elle change' }],
   repos: { v: [0, 0, 60, 0], t: secondes(3) }, tourne: { actif: 2, v: [0, 0, 100, 0], t: secondes(3) }, boucle: 32,
 };
 /** Ce que fait la source : de −1 à 1. */
@@ -25,7 +25,7 @@ function source(i, t) {
 /** Le coude d'un bras de deux segments de longueur `l`, plié du côté `s`. */
 function coude([xa, ya], [xb, yb], l, s) { const dx = xb - xa, dy = yb - ya, d = Math.min(2 * l - 0.01, Math.hypot(dx, dy) || 1), h = Math.sqrt(Math.max(0, l * l - (d * d) / 4)); return [(xa + xb) / 2 + (s * h * dy) / d, (ya + yb) / 2 - (s * h * dx) / d]; }
 
-export function dessiner(T, { v, actif }, t) {
+export function dessiner(T, { v, actif, mot }, t) {
   const [de, vers, q, courbe] = v, libre = actif < 0, m0 = source(de, t), g = [1, 2.2, 0.45][courbe], geste = Math.sign(m0) * Math.abs(m0) ** g * (q / 100), X = 106, tire = vers % 5, danse = (k) => 1.2 * Math.sin((pas(t) / 8) * 2 * Math.PI + k);
   // cinq fils, bien droits : les deux mains, la pointe du bonnet, les deux genoux. Celui de ce qui est commandé est blanc
   const x = [X + 14, X - 14, X, X + 7, X - 7], repos = [32, 32, 13, 45, 45], course = [12, 12, 3, 6, 6], y = repos.map((r, i) => (i === tire ? r - geste * course[i] : r - danse(i * 2))), croix = (u) => 5 + ((u - X) / 18) * m0 * 3;
@@ -40,7 +40,7 @@ export function dessiner(T, { v, actif }, t) {
   T.cacher(arc(X, h + 10, 4)); T.rond(X, h + 10, 4, corps(2)); const bonnet = [[X, h], [X + 4, h + 7], [X - 4, h + 7], [X, h]]; T.cacher(bonnet); T.trait(bonnet, corps(2));
   // les mots, en escalier : de quoi, vers quoi, combien, comment
   petit(T, 1, 1, 'FROM', grisMot(actif, 0)); fin(T, 1, 8, DE[de], 2, grisNombre(actif, 0));
-  petit(T, 27, 22, 'TO', grisMot(actif, 1)); fin(T, 27, 29, VERS[vers], 2, grisNombre(actif, 1));
+  petit(T, 27, 22, 'TO', grisMot(actif, 1)); fin(T, 27, 29, mot ?? VERS[vers], 2, grisNombre(actif, 1));
   petitADroite(T, 84, 43, 'AMOUNT', grisMot(actif, 2)); finADroite(T, 84, 50, (q > 0 ? '+' : '') + q, 3, grisNombre(actif, 2));
   petitAuCentre(T, 112, 59, COURBES[courbe], actif === 3 ? 15 : libre ? 11 : 4);
 }

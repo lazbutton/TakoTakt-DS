@@ -16,6 +16,7 @@ export const FICHE = {
   ],
   donnees: [
     { cle: 'pistes', quoi: 'le nom des huit pistes, et lesquelles sont des kits', quand: 'quand l’une change' },
+    { cle: 'fut', quoi: 'le nom du fût choisi dans le kit, s’il y en a un', quand: 'quand il change' },
     { cle: 'page', quoi: 'la dernière page de chaque mode : on y revient en changeant de ligne', quand: 'à elle' },
     { cle: 't', quoi: 'la position du morceau', quand: 'message position' },
   ],
@@ -32,8 +33,8 @@ function place(P, u) { for (let i = 1; i < P.length; i++) { const [a, b] = P[i -
 /** Les stations, à pas égal, la dernière au terminus. */
 const gares = (P, n) => { const l = long(P), de = Math.min(9, l / n); return Array.from({ length: n }, (_, k) => place(P, n < 2 ? de : de + ((l - de) * k) / (n - 1))); };
 
-export function dessiner(T, { v, actif, pages }, t) {
-  const [mode, page, piste, tempo] = v, P = PISTES[piste] ?? PISTES[0], libre = actif < 0, p = pas(t, tempo), bat = Math.exp(-(p % 4) * 0.9);
+export function dessiner(T, { v, actif, pages, fut }, t) {
+  const [mode, page, piste, tempo] = v, Q = PISTES[piste] ?? PISTES[0], P = fut ? { nom: fut, kit: Q.kit } : Q, libre = actif < 0, p = pas(t, tempo), bat = Math.exp(-(p % 4) * 0.9);
   const lignes = MODES.map((m) => (P.kit && m.kit ? m.kit : m.pages)), ici = Math.min(page, lignes[mode].length - 1);
   lignes.forEach((stations, i) => {
     const la = i === mode, C = trace(i), G = gares(C, stations.length);

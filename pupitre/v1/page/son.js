@@ -3,7 +3,7 @@
 // qui donne l'heure à l'écran, pour que l'image tombe avec le coup.
 const boutonSon = document.getElementById('bouton-son'); let sortieSon = null, oreille = null, ouSon = null, ditSon = '', muet = true;
 const generalDuSon = () => (muet ? 0 : 1);
-window.entendre = () => { if (!oreille) return; const e = { ...pourLeSon(), general: generalDuSon() }, q = JSON.stringify(e); if (q !== ditSon) { ditSon = q; oreille.port.postMessage({ etat: e }); } if (S.coup) { oreille.port.postMessage({ coup: S.coup - 1 }); S.coup = 0; } };
+window.entendre = () => { if (!oreille) return; const e = { ...pourLeSon(), general: generalDuSon() }, q = JSON.stringify(e); if (q !== ditSon) { ditSon = q; oreille.port.postMessage({ etat: e }); } if (S.coup) { oreille.port.postMessage({ coup: S.coup - 1 }); S.coup = 0; } if (S.jouer) { oreille.port.postMessage({ note: S.jouer }); S.jouer = null; } };
 /** L'heure du morceau, telle qu'on l'entend. */
 window.horloge = () => { if (!ouSon || !sortieSon || sortieSon.state !== 'running') return undefined; const d = Math.min(0.25, sortieSon.currentTime - ouSon.t - (sortieSon.outputLatency || sortieSon.baseLatency || 0)); return ((ouSon.pos + (ouSon.joue ? (d * D.tempo) / 15 : 0)) * 15) / 140; };
 async function ouvrirSon() {

@@ -10,8 +10,8 @@ export const FICHE = {
   titre: 'STEPS · STEP', figure: 'un oiseau, de près',
   molettes: [
     { nom: 'CHANCE', de: 0, a: 100, app: 'note.chance', clic: 'revient à 100' },
-    { nom: 'REPEAT', de: 1, a: 4, app: 'note.repetitions', clic: 'revient à 1' },
-    { nom: 'TIMING', de: -50, a: 50, app: 'note.decalage, en centièmes de pas', clic: 'revient à 0' },
+    { nom: 'REPEAT', de: 1, a: 8, app: 'note.repetitions', clic: 'revient à 1' },
+    { nom: 'TIMING', de: -125, a: 125, app: 'note.decalage, en centièmes de pas', clic: 'revient à 0' },
     { nom: 'GLIDE', choix: ['OFF', 'ON'], app: 'note.glisse', clic: 'l’allume, l’éteint' },
   ],
   donnees: [
@@ -51,7 +51,7 @@ function oiseau(T, x, y, n, chance = 1, saut = 0) {
   for (const a of [-1, 3]) semer(T, [[x + a, Y - (T.hd ? 3.9 : 3)], [x + a, Y - (saut ? 1 : -pied)]], n, chance);
 }
 
-export function dessiner(T, { v, actif, step, n, l, suivante, joue = true }, t) {
+export function dessiner(T, { v, actif, step, n, l, suivante, nom, joue = true }, t) {
   const [chance, fois, retard, glisse] = v, libre = actif < 0, c = chance / 100, part = (i, a = 15, b = 6) => (libre || actif === i ? a : b);
   const age = (((pas(t) - (step - 1) - retard / 100) % 16) + 16) % 16, x = POTEAU + grille(retard / 6);
   const monte = suivante - n, haut = monte ? grille(borne(monte > 0 ? 34 - monte * 1.1 : 40 - monte / 4, 24, 42)) : FIL, xs = 116;
@@ -66,7 +66,7 @@ export function dessiner(T, { v, actif, step, n, l, suivante, joue = true }, t) 
   // la file, du dernier au premier ; chacun sautille à son tour
   for (let k = fois - 1; k >= 0; k--) {
     const a = age * fois - k, saut = joue && a > 0 && a < 1 ? grille(4 * Math.sin(a * Math.PI)) : 0;
-    const g = k ? [0, 9, 7, 5][k] * (libre || actif === 1 ? (actif === 1 ? 1.5 : 1) : 0.6) : libre || actif <= 2 ? 15 : 8;
+    const g = k ? [0, 9, 7, 5, 4, 3, 3, 2][k] * (libre || actif === 1 ? (actif === 1 ? 1.5 : 1) : 0.6) : libre || actif <= 2 ? 15 : 8;
     oiseau(T, x - k * 9, FIL, g, c, saut);
   }
   // l'oiseau d'après, et le vol qui y mène
@@ -76,7 +76,7 @@ export function dessiner(T, { v, actif, step, n, l, suivante, joue = true }, t) 
     semer(T, vol, part(3, 10), 0.5); if (joue && u > 0 && u < 1) { const [a, b] = vol[Math.round(u * 40)]; if (T.hd) { for (const [q, w, r] of [[1, 0, 2], [0, 1, 2], [0.7, 0.7, 1], [0.7, -0.7, 1]]) T.trait([[a - q * r, b - w * r], [a + q * r, b + w * r]], (z) => 15 * (1 - 0.75 * Math.abs(1 - 2 * z))); } else { T.trait([[a - 1, b], [a + 1, b]], 15); T.pt(a, b - 1, 15); T.pt(a, b + 1, 15); } }
   }
 
-  const qui = `${step} ${nomDeNote(n)}`, q = 16 - Math.floor((largeurPetit(qui) + 5) / 2); T.trait(cadre(q, 54, largeurPetit(qui) + 6, 9), 7); petit(T, q + 3, 56, qui, 7);
+  const qui = `${step} ${nom ?? nomDeNote(n)}`, q = 16 - Math.floor((largeurPetit(qui) + 5) / 2); T.trait(cadre(q, 54, largeurPetit(qui) + 6, 9), 7); petit(T, q + 3, 56, qui, 7);
   petitAuCentre(T, 16, 5, 'CHANCE', grisMot(actif, 0)); finAuCentre(T, 16, 12, String(chance), 3, grisNombre(actif, 0));
   [[1, String(fois)], [2, (retard > 0 ? '+' : '') + retard], [3, FICHE.molettes[3].choix[glisse]]].forEach(([i, m]) => { petitAuCentre(T, 16 + i * 32, 45, FICHE.molettes[i].nom, grisMot(actif, i)); finAuCentre(T, 16 + i * 32, 51, m, 3, grisNombre(actif, i)); });
 }

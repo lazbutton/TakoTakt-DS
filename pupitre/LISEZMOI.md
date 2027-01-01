@@ -16,6 +16,6 @@ Pas encore dans git : le site entier, les boîtes à imprimer, la version avec u
 
 - **La carte** : son logiciel est écrit, essayé sur le Mac et installé. Jamais vu avec le vrai écran ni les vraies molettes.
 - **L'app** : elle choisit déjà le bon dessin et ses vraies valeurs, pour sa mini-fenêtre et l'iPad. Elle n'envoie encore rien au Pupitre et n'écoute pas ses molettes. Le protocole est prêt : `v1/logiciel/PROTOCOLE.md`.
-- **Les gestes** : ce que fait chaque molette est dans la maquette (`v1/page/coeur.js`), à valider.
+- **Les gestes** : ce que fait chaque molette est dans la maquette (`v1/page/gestes.js`), à valider.
 
 Ce dossier a été reconstitué le 1er janvier 2027 : il vivait hors de git, dans une copie de travail qui a été recyclée. Le contrôle : la maquette identique à celle en ligne, octet pour octet (onze fichiers), le modèle 3D aussi (vingt-quatre), les six pages du plan point pour point, et les essais du logiciel aux mêmes comptes.

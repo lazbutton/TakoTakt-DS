@@ -12,7 +12,7 @@ export const FICHE = {
     { nom: 'STEP', de: 1, a: 16, app: 'le pas choisi ; plus loin, la mesure d’après', clic: 'pose le coup, ou le retire' },
     { nom: 'DRUM', choix: FUTS, app: 'futs.choisi', clic: 'le faire sonner' },
     { nom: 'VELOCITY', de: 1, a: 127, app: 'la force du coup choisi', clic: 'revient à 100' },
-    { nom: 'ROLLS', de: 1, a: 4, app: 'les coups de cette frappe', clic: 'revient à 1' },
+    { nom: 'ROLLS', de: 1, a: 8, app: 'les coups de cette frappe', clic: 'revient à 1' },
   ],
   donnees: [
     { cle: 'motif', quoi: 'la mesure montrée : huit fûts, seize pas, une force de 1 à 9 ou un point', quand: 'quand le motif change, ou la mesure montrée' },
@@ -29,7 +29,7 @@ const X = (s) => 4 + 8 * s, Y = (f) => 61 - 5 * f; // une case : huit points sur
 /** En haute définition : un vrai rond couché sur l'eau, ou autant de bulles que de roulements, côte à côte. */
 function bulles(T, x, y, r, h, rolls, n) { const l = r / rolls; for (let i = 0; i < rolls; i++) { const P = arc(x - r + l * (2 * i + 1), y, l, h); T.cacher(P); T.trait(P, n); } }
 /** Un coup, vu de loin : un rond de trois points de haut, de trois à sept de large ; ses roulements, autant de bulles à la file. */
-const CLOISONS = [[], [], [0], [-1, 1], [-2, 0, 2]];
+const CLOISONS = [[], [], [0], [-1, 1], [-2, 0, 2], [-3, -1, 1, 3], [-3, -2, 0, 2, 3], [-3, -2, -1, 1, 2, 3], [-3, -2, -1, 0, 1, 2, 3]]; // au-delà de quatre, de plus en plus serré
 function rond(T, x, y, q, rolls, n) {
   if (T.hd) { const r = rolls > 3 ? 4 : rolls > 1 ? 3 : 1 + q * 2; bulles(T, x, y, r + 0.2, 1.45, rolls, n); return; }
   const r = rolls > 3 ? 4 : rolls > 1 ? 3 : 1 + Math.round(q * 2);

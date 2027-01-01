@@ -8,10 +8,8 @@ const ICI = import.meta.dirname, TRAIT = `${ICI}/../ecrans-trait`, SITE = `${ICI
 const chemin = (n) => (n === 'pages' ? `${ICI}/pages.js` : existsSync(`${ICI}/dessins/${n}.js`) ? `${ICI}/dessins/${n}.js` : `${TRAIT}/${n}.js`), module = (n) => import(pathToFileURL(chemin(n)));
 /** Quelques lignes changées, à l'emballage seulement : les fichiers des dessins ne bougent pas. */
 const RETOUCHES = {
-  // une piste qui se tait se tait aussi à l'écran
-  musique: (s) => { for (const [a, b] of [['function frappe(f, t) {', 'if (!JEU.pistes[4]) return { age: 99, force: 0 };'], ['function prochaine(f, t) {', 'if (!JEU.pistes[4]) return { dans: 99, force: 0 };'], ['function note(piste, t) {', 'if (JEU.pistes[PISTES.findIndex((q) => q.nom === piste)] === 0) return { age: 99, n: 60, f: 0, l: 0, tenue: false };'], ['function niveau(i, t) {', 'if (JEU.pistes[i] === 0) return 0;']]) s = remplacer(s, a, `${a} ${b}`); return `const JEU = { pistes: [1, 1, 1, 1, 1] };\n${s}`; },
-  // la marionnette dit le vrai nom du réglage qu'elle bouge
-  marionnette: (s) => remplacer(remplacer(s, 'function dessiner(T, { v, actif }, t)', 'function dessiner(T, { v, actif, mot }, t)'), 'fin(T, 27, 29, VERS[vers], 2', 'fin(T, 27, 29, mot ?? VERS[vers], 2'),
+  // une piste qui se tait se tait aussi à l'écran ; un motif a sa longueur
+  musique: (s) => { for (const [a, b, c] of [['function frappe(f, t) {', 'if (!JEU.pistes[4]) return { age: 99, force: 0 };'], ['function prochaine(f, t) {', 'if (!JEU.pistes[4]) return { dans: 99, force: 0 };'], ['const age = mod(p - q.p, 16); if (age < r.age) r = { age, n: q.n', 'const age = mod(p - q.p, JEU.longs[piste] ?? 16); if (age < r.age) r = { age, n: q.n', 1], ['function note(piste, t) {', 'if (JEU.pistes[PISTES.findIndex((q) => q.nom === piste)] === 0) return { age: 99, n: 60, f: 0, l: 0, tenue: false };'], ['function niveau(i, t) {', 'if (JEU.pistes[i] === 0) return 0;']]) s = remplacer(s, a, c ? b : `${a} ${b}`); return `const JEU = { pistes: [1, 1, 1, 1, 1], longs: {} };\n${s}`; },
 };
 function remplacer(s, a, b) { if (!s.includes(a)) throw new Error(`introuvable : ${a}`); return s.replace(a, () => b); }
 const code = [], faits = new Set();
@@ -22,12 +20,20 @@ async function poser(n) {
   s = s.replace(/^export (?=const|let|function|class)/gm, ''); if (RETOUCHES[n]) s = RETOUCHES[n](s); if (/^(import|export) /m.test(s)) throw new Error(`${n}.js : un import que la page ne sait pas lire`);
   code.push(`M['${n}'] = (() => {\n${s}\nreturn { ${[...Object.keys(await module(n)), ...(n === 'musique' ? ['JEU'] : [])].join(', ')} };\n})();`);
 }
-const { MODES, EFFETS, VUES, CARTONS, MOMENTS, PIEUVRE, CHAINE } = await module('pages');
-const tous = [...new Set([...MODES.flatMap((m) => [...m.pages, ...(m.kit ?? [])].map((p) => p.f)), ...EFFETS, ...CHAINE.filter(Boolean).map((c) => c.f), ...VUES, ...CARTONS, ...MOMENTS, ...Object.values(PIEUVRE).flat(), 'metro', 'pieuvre', 'ficelle', 'veille', 'lance-yeux', 'veille-suit', 'veille-toc', 'veille-buee', 'yoyo', 'bocal'])].filter((n) => existsSync(chemin(n)));
+const { MODES, EFFETS, VUES, CARTONS, MOMENTS, PIEUVRE, CHAINE, SAMPLE, EN_COURS, BREFS } = await module('pages');
+const tous = [...new Set([...[...MODES.flatMap((m) => [...m.pages, ...(m.kit ?? [])]), SAMPLE].flatMap((p) => [p.f, ...(p.derriere ?? []).map((q) => q.f)]), ...EFFETS, ...CHAINE.filter(Boolean).map((c) => c.f), ...VUES, ...CARTONS, ...MOMENTS, ...Object.values(PIEUVRE).flat(), 'metro', 'pieuvre', 'ficelle', 'veille', 'lance-yeux', 'veille-suit', 'veille-toc', 'veille-buee', 'yoyo', 'bocal'])].filter((n) => existsSync(chemin(n)));
 for (const n of ['pages', 'toile-hd', ...tous]) await poser(n);
 rmSync(SORTIE, { recursive: true, force: true }); mkdirSync(SORTIE, { recursive: true });
 writeFileSync(`${SORTIE}/ecrans.js`, `'use strict';\n// Les ${tous.length} dessins du Pupitre, tels quels : assemblés par construire.mjs.\nconst M = {}, SONS = ${lire(`${SITE}/source/patches.json`)};\n${code.join('\n')}\n`);
-const OREILLE = `${moteur().replace(/^export /gm, '')}\n${lire(`${ICI}/page/moteur-v1.js`)}\n${remplacer(lire(`${SITE}/source/oreille.js`), 'new Moteur(', 'new MoteurV1(').replace('if (data.etat)', 'if (data.coup !== undefined) this.m.frapper(data.coup, 1); if (data.etat)')}`;
+/** Les réglages de l'app, lus dans ses contrats (mac/contrats/reglages) : leur nom, leur course ou leurs choix, leur départ. `c` : la famille. */
+const CONTRATS = `${ICI}/../../mac/contrats/reglages`, majuscule = (s) => String(s).replace('−', '-').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(), bref = (s) => BREFS[s] ?? s;
+function reglages() {
+  const R = Object.fromEntries(Object.entries(EN_COURS).map(([id, r]) => [id, { ...r, enCours: true }])); for (const d of ['', 'effets/']) for (const f of readdirSync(`${CONTRATS}/${d}`).filter((n) => n.endsWith('.json')).sort()) for (const m of JSON.parse(lire(`${CONTRATS}/${d}${f}`)).modules) for (const e of m.instances ?? [{ prefixe: m.module, nom: m.nom }]) for (const r of m.reglages) {
+    const c = r.genre === 'bascule' ? ['OFF', 'ON'] : r.choix?.map((x) => majuscule(x.nom ?? x)); R[`${e.prefixe}.${r.id}`] = { nom: bref(majuscule(r.nom).replace(/\.$/, '')), n: r.nom, dans: d ? `${m.nom}, effect` : m.module === 'enveloppe' ? `${e.nom} envelope` : /^fut_(corps|claque|bruit|couleur)$/.test(m.module) ? `Drum, ${e.nom.toLowerCase()}` : e.nom, ...(c ? { choix: c } : { de: r.min, a: r.max, ...(r.unite ? { u: r.unite } : {}) }), repos: r.defauts?.[e.prefixe] ?? r.defaut ?? 0 };
+  } return R;
+}
+const REGLAGES = reglages(); writeFileSync(`${SORTIE}/reglages.js`, `'use strict';\n// Les ${Object.keys(REGLAGES).length} réglages de l'app, tels que ses contrats les disent : lus par construire.mjs.\nconst REGLAGES = ${JSON.stringify(REGLAGES)};\n`);
+const OREILLE = `${moteur().replace(/^export /gm, '')}\n${lire(`${ICI}/page/moteur-v1.js`)}\n${remplacer(lire(`${SITE}/source/oreille.js`), 'new Moteur(', 'new MoteurV1(').replace('if (data.etat)', 'if (data.coup !== undefined) this.m.frapper(data.coup, 1); if (data.note) this.m.entendre(data.note); if (data.etat)')}`;
 writeFileSync(`${SORTIE}/oreille.js`, OREILLE);
 writeFileSync(`${SORTIE}/synthe.js`, `// Le synthé de la DS (source/coeur) en WebAssembly, en toutes lettres.\nconst SYNTHE = '${readFileSync(`${SITE}/source/fixe/synthe.wasm`).toString('base64')}';\n// Le fil du son, en toutes lettres aussi : pour une page ouverte sans serveur.\nconst OREILLE = ${JSON.stringify(OREILLE)};\n`);
 // la façade, en millimètres, d'après les cotes
@@ -41,5 +47,8 @@ const FACADE = `<div class="facade" role="group" aria-label="La façade du Pupit
         ${MOLETTES.map((x, i) => molette(i, x, RANGEE, `Molette ${i + 1}`)).join('\n        ')}
         ${SIGNE.map(signe).join('\n        ')}
       </div>`;
-for (const f of readdirSync(`${ICI}/page`)) if (f !== 'moteur-v1.js') { if (f === 'vrai.js') writeFileSync(`${SORTIE}/vrai.js`, `'use strict';\n(() => { // à part : les noms d'ici ne gênent pas ceux de la page\n${lire(`${ICI}/logiciel/outils/suites.mjs`).replace(/^export /gm, '')}\n${lire(`${ICI}/page/vrai.js`)}})();\n`); else if (f === 'index.html') writeFileSync(`${SORTIE}/index.html`, lire(`${ICI}/page/index.html`).replaceAll('{{facade}}', FACADE).replaceAll('{{pieuvre}}', pieuvre).replaceAll('{{nb}}', String(tous.length))); else cpSync(`${ICI}/page/${f}`, `${SORTIE}/${f}`); }
+const signal = (s) => `<svg class="signal" viewBox="-4 -4 8 8" aria-hidden="true">${s.trait ? `<path d="${s.trait}"/>` : ''}${s.plein ? `<path class="plein" d="${s.plein}"/>` : ''}</svg>`;
+// les fichiers de la page partagent leurs noms : une fonction écrite deux fois remplacerait l'autre sans rien dire
+{ const vues = {}; for (const f of readdirSync(`${ICI}/page`)) if (f.endsWith('.js') && !['moteur-v1.js', 'vrai.js'].includes(f)) for (const [, n] of lire(`${ICI}/page/${f}`).matchAll(/^(?:async )?function (\w+)/gm)) { if (vues[n]) throw new Error(`${n} : écrite dans ${vues[n]} et dans ${f}`); vues[n] = f; } }
+for (const f of readdirSync(`${ICI}/page`)) if (f !== 'moteur-v1.js') { if (f === 'vrai.js') writeFileSync(`${SORTIE}/vrai.js`, `'use strict';\n(() => { // à part : les noms d'ici ne gênent pas ceux de la page\n${lire(`${ICI}/logiciel/outils/suites.mjs`).replace(/^export /gm, '')}\n${lire(`${ICI}/page/vrai.js`)}})();\n`); else if (f === 'index.html') writeFileSync(`${SORTIE}/index.html`, lire(`${ICI}/page/index.html`).replaceAll('{{facade}}', FACADE).replaceAll('{{pieuvre}}', pieuvre).replaceAll('{{nb}}', String(tous.length)).replace(/\{\{signe(\d)\}\}/g, (_, i) => signal(SIGNE[i])).replaceAll('{{reglages}}', String(Object.keys(REGLAGES).length))); else cpSync(`${ICI}/page/${f}`, `${SORTIE}/${f}`); }
 console.log(`${tous.length} dessins ; ${readdirSync(SORTIE).join(', ')} ; façade ${COUVERCLE.l} × ${COUVERCLE.p}, bac ${BAC.l} × ${BAC.p}`);

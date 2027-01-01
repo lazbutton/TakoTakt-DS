@@ -6,9 +6,11 @@ import { bref, finAuCentre, grisMot, grisNombre, largeurPetit, petit, petitAuCen
 import { place, regard, souple, tete } from './poulpe.js';
 import { niveau, pas, secondes } from './musique.js';
 
-const EFFETS = ['EMPTY', 'ECHO', 'GRAINS', 'REVERB', 'CHORUS', 'FLANGER', 'PHASER', 'EQ', 'FILTER', 'COMPRESSOR', 'GATE', 'PUMP', 'DISTORTION', 'BITS'];
+const EFFETS = ['EMPTY', 'ECHO', 'GRAINS', 'REVERB', 'CHORUS', 'FLANGER', 'PHASER', 'EQ', 'FILTER', 'COMPRESSOR', 'GATE', 'PUMP', 'DISTORTION', 'BITS',
+  'TREMOLO', 'VIBRATO', 'ROTARY', 'RING', 'RESONATOR', 'FREEZE', 'EXCITER', 'SATURATION', 'FOLD', 'WIDTH', 'CHOP', 'LIMITER', 'PLUGIN', 'MULTI'];
 /** La forme de chacun : rond, le temps ; long, l'espace ; plissé, ce qui ondule ; lanterne, le timbre ; losange, le niveau ; étoile, la saleté. */
-const FAMILLE = ['', 'rond', 'rond', 'long', 'plisse', 'plisse', 'plisse', 'lanterne', 'lanterne', 'losange', 'losange', 'losange', 'etoile', 'etoile'];
+const FAMILLE = ['', 'rond', 'rond', 'long', 'plisse', 'plisse', 'plisse', 'lanterne', 'lanterne', 'losange', 'losange', 'losange', 'etoile', 'etoile',
+  'plisse', 'plisse', 'plisse', 'lanterne', 'lanterne', 'rond', 'lanterne', 'etoile', 'etoile', 'long', 'losange', 'losange', 'rond', 'losange'];
 
 export const FICHE = {
   titre: 'SOUND · EFFECTS', figure: 'une guirlande de huit lampions',
