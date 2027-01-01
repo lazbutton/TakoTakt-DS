@@ -22,6 +22,8 @@ import { lesHuitDuFut, lesHuitDuSon } from './huit';
 const [NOM, LIGNES] = [SOUS, SOUS + 34];
 const APRES = LIGNES + 2 * RANG;
 export const H_NOM = 30;
+/** Le nom du son, au plus : lui et sa flèche tiennent dans ce qui ouvre la banque, filet compris. */
+const NOM_LARGE = 138;
 
 /** Ce qu'on montre : le son qu'on essaie, sinon le morceau. */
 const montre = () => atelier.essai ?? atelier.projet;
@@ -61,7 +63,8 @@ function lesHuit(X: Contexte): void {
 export function leNom(X: Contexte): void {
   const { E } = X;
   const m = H_NOM / 2;
-  const s = coupe(court(nomCourt(montre(), atelier.piste), 20), 150, 2);
+  // Coupé entre deux noms de fûts, il ne garde pas le point qui les séparait.
+  const s = coupe(court(nomCourt(montre(), atelier.piste), 20), NOM_LARGE, 2).replace(/[ ·]+$/, '');
   const w = mot(E, 128, m - 5, s, { n: BLANC, a: 'c' });
   chevron(E, 14, m, -1);
   chevron(E, 242, m, 1);
