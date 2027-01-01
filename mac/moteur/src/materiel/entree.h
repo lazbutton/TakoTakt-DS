@@ -10,15 +10,17 @@
 // Tant que personne n'ouvre d'entrée, rien de tout cela ne prend de mémoire, et le son du moteur est celui d'avant, à l'octet.
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
 
-namespace atelier::materiel {
+#include "materiel/ruban.h"
+#include "materiel/sortie.h"
 
-class Sortie;
+namespace atelier::materiel {
 
 struct DescriptionEntree {
     std::string id;                     // ne change pas d'un branchement à l'autre (l'UID de Core Audio)
@@ -62,8 +64,27 @@ public:
 
     // ---- Le fil de l'entrée.
     // n trames, l'une toutes les « saut » valeurs ; un seul canal : « droite » est « gauche ». « heure » : celle où la première
-    // est entrée dans la carte, en tops de l'horloge de Mach.
-    void recevoir(const float* gauche, const float* droite, std::size_t saut, std::size_t n, std::uint64_t heure) noexcept [[clang::nonblocking]];
+    // est entrée dans la carte, en tops de l'horloge de Mach. « arrive » : celle où ce tampon arrive ici (0 : maintenant) ; un essai
+    // donne la sienne.
+    void recevoir(const float* gauche, const float* droite, std::size_t saut, std::size_t n, std::uint64_t heure, std::uint64_t arrive = 0) noexcept
+        [[clang::nonblocking]];
+
+    // ---- Le moteur.
+    // Le fil du son de la sortie : la carte demande n trames, à cette heure. Avant les lectures de cet appel. « sort » : l'heure où
+    // la première sortira, si la carte le dit (Rappel::sortira) : elle ne tremble pas, celle d'un réveil si.
+    void demande(std::uint64_t heure, std::size_t n, std::uint64_t sort = 0) noexcept [[clang::nonblocking]];
+    // Le fil des ordres. Une entrée va tourner : prend sa mémoire (ruban.h). Elle s'est fermée : la rend, quand plus personne n'y lit.
+    void ouvrir(const EntreeOuverte& entree);
+    void fermer();
+    // Une sortie s'ouvre : aucun fil du son ne tourne.
+    void sortie(const Ouverte& sortie);
+    // Le son gardé, à relire ; nul : fermée.
+    const Ruban* ruban() const noexcept;
+    const EntreeOuverte& entree() const noexcept;
+    // La crête de chaque côté depuis la dernière fois.
+    std::array<float, 2> prendre_la_crete() noexcept;
+    // Les fois où la lecture en direct a manqué de son : l'entrée a hoqueté.
+    std::uint32_t manques() const noexcept;
 
 private:
     struct Dedans;

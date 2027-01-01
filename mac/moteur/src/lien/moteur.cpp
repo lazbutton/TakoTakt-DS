@@ -136,6 +136,7 @@ Moteur::Moteur(Serveur& serveur, const OptionsMoteur& options, std::unique_ptr<m
       passage_(atelier_, fil_, conducteur_.direct()),
       claviers_(std::move(midi), conducteur_.direct()),
       sortie_(std::move(sortie)),
+      entree_(materiel::creer_entree(options.avec_son, *sortie_)),
       export_(std::move(exporte)),
       lieux_(options.plugins ? plugins::lieux(options.avec_son) : plugins::Lieux{}) {
     if (options.plugins) plugins::dire_a_l_export(lieux_);
@@ -143,6 +144,7 @@ Moteur::Moteur(Serveur& serveur, const OptionsMoteur& options, std::unique_ptr<m
     atelier_.mener(&conducteur_);
     fil_.charger_menee(ds::ConsoleDS::projet_neuf(), {}, rang_);
     fil_.rappel().apport(&passage_);
+    passage_.entree(arrivee_);
     fil_.rappel().a_zero(options.a_zero);
     serveur_.surveiller_aussi(claviers_.reveil(), [this] { claviers_.vider(); });     // la ronde fait le reste
     // La boucle de Cocoa, seulement tant qu'une fenêtre de plugin la demande ; et de quoi nous servir quand il la retient.
@@ -179,6 +181,7 @@ Moteur::~Moteur() {
     plugins_.fermer_les_fenetres(sans_le_dire);
     serveur_.surveiller_aussi(-1, {});
     serveur_.reveiller_pour(-1);
+    ne_plus_ecouter();
     fermer();
     // Avant le fil de la console, qui attend peut-être qu'on la lui rende.
     export_->abandonner();
@@ -774,7 +777,8 @@ bool Moteur::ouvrir(const materiel::Choix& choix) {
     conducteur_.frequence(ouverte_.frequence);
     jouent_ = conducteur_.jouent();
     coupures_.clear();
-    passage_.repartir();
+    passage_.repartir(ouverte_);
+    arrivee_.sortie(ouverte_);
     conducteur_.direct().repartir(ouverte_.frequence, ouverte_.retard + static_cast<std::uint32_t>(atelier_.retard()));
     atelier_.equipe().rejoindre(sortie_->groupe(), avec_son_ ? ouverte_.bloc / ouverte_.frequence : 0);
     // Un fil resté hors du groupe calcule quand même, mais sans que le système le sache au service de la carte :
@@ -812,6 +816,8 @@ void Moteur::veiller(bool dort) {
         au_reveil_ = est_ouverte_ && std::chrono::steady_clock::now() - derniere_vie_ < VIENT_DE_SONNER;
         fermer();
         claviers_.carte(false);
+        // Endormi, rien n'écoute non plus : l'app le sait, et le rouvrira si elle en veut encore.
+        if (ecoute_) fermer_l_entree(materiel::RefusEntree::aucun);
     } else if (std::exchange(au_reveil_, false)) {
         sonner();
     }
@@ -986,7 +992,7 @@ void Moteur::dire_sorties() {
 
 int Moteur::ronde() {
     dire_les_ondes();
-    return donner_les_ranges(donner_la_boucle(suivre_les_plugins(ronde_du_son())));
+    return suivre_l_entree(donner_les_ranges(donner_la_boucle(suivre_les_plugins(ronde_du_son()))));
 }
 
 // Les ondes des fûts qui sont prêtes. Rien n'en presse : leur fil réveille la prise.
