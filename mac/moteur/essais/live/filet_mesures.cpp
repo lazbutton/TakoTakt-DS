@@ -1,6 +1,10 @@
 // TakoTakt Atelier : ce que coûte d'attraper, et ce qu'on y perd (atelier-essais --banc attraper). Rien ne s'y juge : les
 // tableaux sont dans src/live/LISEZMOI.md, « Attraper ».
+#include <libproc.h>
+#include <unistd.h>
+
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -132,7 +136,44 @@ BANC(attraper_poids) {
     for (const double f : {48000.0, 96000.0}) {
         live::Filet filet;
         filet.preparer(f);
-        std::printf("    le filet, à %.0f Hz : %.1f Mo\n", f, static_cast<double>(filet.octets()) / 1e6);
+        std::printf("    le filet, à %.0f Hz : %.0f Mo réservés\n", f, static_cast<double>(filet.reserves()) / 1e6);
+    }
+}
+
+// Huit mesures, et chaque piste : ce que le filet prend pour de vrai à la machine, et ce qu'il coûte au fil du son.
+BANC(attraper_huit_mesures) {
+    constexpr double F = 48000;
+    const auto occupe = [] {
+        rusage_info_v4 r{};
+        proc_pid_rusage(getpid(), RUSAGE_INFO_V4, reinterpret_cast<rusage_info_t*>(&r));
+        return std::pair{static_cast<double>(r.ri_phys_footprint) / 1e6, static_cast<double>(r.ri_instructions)};
+    };
+    std::array<std::array<double, TOUR>, 2> x{};
+    for (std::size_t i = 0; i < TOUR; i++) x[0][i] = 0.1 * static_cast<double>(i % 7), x[1][i] = -0.05 * static_cast<double>(i % 5);
+    for (const int pistes : {0, 4, 8}) {
+        for (const double tempo : {174.0, 120.0, 60.0, 40.0}) {
+            live::Filet filet;
+            const double avant = occupe().first;
+            filet.preparer(F);
+            const double prepare = occupe().first;
+            const int tours = static_cast<int>(live::Filet::MESURES * 4 * 60 / tempo * F / TOUR) + 1500;
+            double noires = 0;
+            const double debut = occupe().second;
+            for (int i = 0; i < tours; i++) {
+                for (int k = 0; k < pistes; k++) filet.une_piste(k, x[0].data(), x[1].data());
+                filet.a_l_entree(x[0].data(), x[1].data(), 0);
+                filet.apres_les_gestes(0, x[0].data(), x[1].data(), TOUR);
+                filet.ecrire(true, noires, tempo, 1, false);
+                noires += TOUR * tempo / (60 * F);
+                if (i % 24 == 0) filet.devancer();
+            }
+            const double milliards = (occupe().second - debut) / (tours * TOUR / F) * 1e-9;
+            const auto maintenant = std::chrono::steady_clock::now();
+            const live::Attrapee a = filet.attraper(8, pistes > 0 ? 0 : -1);
+            const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - maintenant).count();
+            std::printf("    %d pistes, à %3.0f : %5.1f Mo pris à la machine (%.1f au lancement), %.3f milliard d'instructions par seconde ; huit mesures %s en %.1f ms\n", pistes, tempo,
+                        occupe().first - avant, prepare - avant, milliards, a.suite == live::Attrapee::Suite::faite ? "attrapées" : "MANQUÉES", ms);
+        }
     }
 }
 

@@ -24,6 +24,7 @@ import {
   trancheEnSorte,
   tranchePour,
   valeurDe,
+  valeurParmi,
   variationDeScene,
   type Boucle,
   type Echantillon,
@@ -36,6 +37,7 @@ import {
 import { reglage, type IdReglage } from '../../../gen/registre';
 import type { SonAMoi, SorteDeSonAMoi } from '../../../pont/api';
 import { decoder, SampleRefuse, type Sons } from '../../ecrans/batterie/sample';
+import { estTelle } from '../../ecrans/prise/telles';
 import { operationCharger } from '../../ecrans/sonotheque/charger';
 import { briques } from '../../etabli/briques.svelte';
 import { avant } from '../../etabli/sections/sound/garde.svelte';
@@ -395,7 +397,7 @@ class Fichiers {
     if (pour === 'boucle') return {};
     if (typeof pour === 'number') {
       if (m.sons === null) throw new Refus('pas_du_son');
-      const chop = chopDuFichier(m.sons, x.nom, pour, ceQuIlDit(x.nom, m.octets));
+      const chop = chopDuFichier(m.sons, x.nom, pour, ceQuIlDit(x.nom, m.octets), estTelle(x));
       return { chop: { ...chop, son: await serrerLeSon(chop.son, CROISE) } };
     }
     if (pour === 'fut') {
@@ -407,7 +409,7 @@ class Fichiers {
       const { echantillon, coupe } = futDuFichier(m.sons, x.nom);
       return { fut: { echantillon: await serrerLeFut(echantillon), coupe } };
     }
-    const lu = m.lab !== null ? { son: m.lab.son, coupe: false } : m.sons === null ? null : sonDuFichier(m.sons, x.nom, pour); // prettier-ignore
+    const lu = m.lab !== null ? { son: m.lab.son, coupe: false } : m.sons === null ? null : sonDuFichier(m.sons, x.nom, pour, estTelle(x)); // prettier-ignore
     if (lu === null) throw new Refus('pas_du_son');
     return { instrument: { son: await serrerLeSon(lu.son), coupe: lu.coupe } };
   }
@@ -422,7 +424,15 @@ class Fichiers {
     const rien = { note: null, boucle: null, fut: null, coupe: null } as const;
     if (x.sorte === 'boucle') {
       if (m.sons === null) throw new Refus('pas_du_son');
-      const b = boucleDuFichier(m.sons, x.nom, x.chemin, tempoDe(p), ceQuIlDit(x.nom, m.octets));
+      const b = boucleDuFichier(
+        m.sons,
+        x.nom,
+        x.chemin,
+        tempoDe(p),
+        ceQuIlDit(x.nom, m.octets),
+        undefined,
+        estTelle(x),
+      );
       const ou = !neuf && aUnePiste(p, t) && (!kit || enBoucle) && capture.prendrait(t) ? { tranche: t } : {};
       const vers = trancheDeLaBoucle(p, ou);
       if (vers === null) throw new Refus('pistes');
@@ -719,9 +729,12 @@ class Fichiers {
     const dit = ceQuIlDit(x.nom, octets);
     const duree = (sons.voies[0]?.length ?? 0) / sons.frequence;
     const tempo = tempoDe(atelier.projet);
+    // Une prise se reconnaît au gain de ses fûts, qui lui rend son niveau : une boucle de la liste n'en a pas.
+    const futs = atelier.projet.pistes[tranche]?.futs ?? [];
+    const telle = valeurParmi(futs[0]?.reglages ?? {}, reglage('fut_echantillon.gain')) > 0;
     return {
-      lecture: o.lecture ?? { temps: tempsDe(duree, mesuresDe(duree, tempo, dit)), depart: 0 },
-      refaire: (l) => boucleDuFichier(sons, x.nom, x.chemin, tempo, dit, l),
+      lecture: o.lecture ?? { temps: tempsDe(duree, mesuresDe(duree, tempo, dit, telle ? 8 : 4)), depart: 0 },
+      refaire: (l) => boucleDuFichier(sons, x.nom, x.chemin, tempo, dit, l, telle),
     };
   }
   /** À l'arrêt, la boucle qu'on vient de changer s'entend une fois. */

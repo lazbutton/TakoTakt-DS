@@ -55,6 +55,9 @@ export const fiche = (nom: string, note: number, reglages: Reglages, octets: Uin
 
 /** Il se laisse finir quand on lâche la touche : un coup de charley, un stab. En ms. */
 const relacher = (ms: number): number => Math.round(Math.min(Math.max(ms / 2, 80), 1500));
+/** Le volume d'un son ramené à sa crête : celui des sons de l'app, ou, « telle », celui qu'il avait. */
+const leVolume = (avant: Sons, pret: Sons, vise: number, telle: boolean): number =>
+  enPourCent(telle ? enDb(crete(avant)) - enDb(crete(pret)) : vise - force(pret));
 export const aLaCrete = (s: Sons): Sons => doser(s, Math.min(HAUT - enDb(crete(s)), MONTE));
 
 /** Une table d'ondes, comme les synthés les rangent : des cycles de 2048 trames bout à bout, 256 au plus. */
@@ -97,12 +100,14 @@ export function sonDuFichier(
   sons: Sons,
   nom: string,
   sorte: Sorte = 'accords',
+  telle = false,
 ): { readonly son: FichierSon; readonly coupe: boolean } {
   if (crete(sons) > 0.0003 && estUneTable(sons))
     return { coupe: false, son: tableDuFichier(sons, nom, REGISTRES[sorte]) };
   // Du silence avant, une minute après : on n'en refait que ce qui peut servir.
   const court = trancher(sons, 0, Math.min(sons.voies[0]?.length ?? 0, Math.round((SECONDES + 20) * sons.frequence)));
-  const pret = aLaCrete(refaire(court, FREQUENCE_VRAIE));
+  const refait = refaire(court, FREQUENCE_VRAIE);
+  const pret = aLaCrete(refait);
   const { son, coupe } = tailler(pret, SECONDES);
   const octets = deBase64(son.octets);
   const trames = octets.length / 2 / son.canaux;
@@ -119,7 +124,7 @@ export function sonDuFichier(
         // Le fichier a son attaque à lui.
         'env_ampli.attaque': 0,
         'env_ampli.relache': relacher((1000 * trames) / FREQUENCE_VRAIE),
-        'ampli.volume': enPourCent(UNE_NOTE - force(pret)),
+        'ampli.volume': leVolume(refait, pret, UNE_NOTE, telle),
         'ampli.velocite': 50,
       },
       ecrireSonLab({ nom, canaux: son.canaux, zones: [zone] }),
@@ -136,7 +141,7 @@ export interface Chop {
 }
 /** Une, deux ou quatre mesures du fichier, à sa vitesse à lui, coupées à ses coups. Les pas, eux, suivent le tempo du morceau :
  * au même tempo, on retrouve le fichier ; plus vite, chaque tranche coupe la précédente. */
-export function chopDuFichier(sons: Sons, nom: string, tempo: number, dit: Dit): Chop {
+export function chopDuFichier(sons: Sons, nom: string, tempo: number, dit: Dit, telle = false): Chop {
   const duree = (sons.voies[0]?.length ?? 0) / sons.frequence;
   if (duree < 0.05) throw new SampleRefuse('vide');
   const m = mesuresDe(duree, tempo, dit);
@@ -144,7 +149,8 @@ export function chopDuFichier(sons: Sons, nom: string, tempo: number, dit: Dit):
   while (secondes > SECONDES && n > 1) [n, secondes] = [n / 2, secondes / 2];
   const garde = trancher(sons, 0, Math.round(Math.min(secondes, SECONDES) * sons.frequence));
   if (crete(garde) < 0.0003) throw new SampleRefuse('vide');
-  const pret = aLaCrete(refaire(garde, FREQUENCE_VRAIE));
+  const refait = refaire(garde, FREQUENCE_VRAIE);
+  const pret = aLaCrete(refait);
   const entier = enEntiers(pret);
   const d = { ...entier, coupes: auxCoups(entier, n, tempo) };
   return {
@@ -159,7 +165,7 @@ export function chopDuFichier(sons: Sons, nom: string, tempo: number, dit: Dit):
         'env_ampli.relache': 1500,
         'melange.jeu': 1,
         'sample.suivi': 0,
-        'ampli.volume': enPourCent(UNE_BOUCLE - force(pret)),
+        'ampli.volume': leVolume(refait, pret, UNE_BOUCLE, telle),
         'ampli.velocite': 50,
       },
       ecrireDecoupe(d, nom),
@@ -246,18 +252,18 @@ export interface Mesures {
   readonly fois: number;
 }
 /** Combien de mesures dure cette boucle. Elle le dit elle-même ; sinon, celles qui la mettent le plus près du tempo du
- * morceau. Trois mesures en font deux, huit en font quatre : un bras n'a que soixante-quatre pas. */
-export function mesuresDe(secondes: number, tempo: number, dit: Dit): Mesures {
+ * morceau. Trois mesures en font deux, huit en font quatre (« plus » : huit, pour une prise). */
+export function mesuresDe(secondes: number, tempo: number, dit: Dit, plus: 4 | 8 = 4): Mesures {
   const parTempo = dit.tempo === null ? null : (secondes * dit.tempo) / 60;
   // Un tempo écrit ne vaut que s'il tombe juste, à un huitième de temps près, ou si la boucle traîne une queue.
   const temps = parTempo !== null && parTempo > 0.9 ? parTempo : dit.temps;
   if (temps !== null && plausible((60 * temps) / secondes)) {
     const juste = Math.abs(temps - Math.round(temps)) < 0.13 ? Math.round(temps) : temps;
-    const garde = [16, 8, 4, 2, 1].find((x) => juste >= x) ?? 1;
+    const garde = [32, 16, 8, 4, 2, 1].find((x) => x <= 4 * plus && juste >= x) ?? 1;
     const s = (garde * secondes) / juste;
     return garde < 4
       ? { mesures: 1, secondes: s, fois: 4 / garde }
-      : { mesures: (garde / 4) as 1 | 2 | 4, secondes: s, fois: 1 };
+      : { mesures: (garde / 4) as Mesures['mesures'], secondes: s, fois: 1 };
   }
   const ecart = (x: number): number => Math.abs(Math.log2((60 * x) / secondes / tempo));
   const pres = [1, 2, 4, 8, 16, 32].toSorted((a, b) => ecart(a) - ecart(b))[0] ?? 4;
@@ -286,7 +292,8 @@ const COUTURE = 0.001;
 const POIDS = 1.5e6;
 const doux = (x: number): number => x * x * (3 - 2 * x);
 
-/** Ses huit tranches, au tempo du morceau et à sa hauteur à elle : elle s'étire au lieu de monter ou de descendre. */
+/** Ses huit tranches, au tempo du morceau et à sa hauteur à elle : elle s'étire au lieu de monter ou de descendre. « telle » :
+ * à son niveau à elle, que rend le gain de ses fûts. */
 export function boucleDuFichier(
   sons: Sons,
   nom: string,
@@ -294,12 +301,14 @@ export function boucleDuFichier(
   tempo: number,
   dit: Dit,
   lecture?: Lecture,
+  telle = false,
 ): Boucle {
   const duree = (sons.voies[0]?.length ?? 0) / sons.frequence;
   if (duree < 0.05) throw new SampleRefuse('vide');
-  const m = lecture === undefined ? mesuresDe(duree, tempo, dit) : mesuresPour(duree, lecture.temps);
+  const plus = telle ? 8 : 4;
+  const m = lecture === undefined ? mesuresDe(duree, tempo, dit, plus) : mesuresPour(duree, lecture.temps, plus);
   const depart = lecture === undefined ? 0 : (lecture.depart * duree) / lecture.temps / 4;
-  return enTranches(sons, m, tempo, { depart, fichier: { nom, origine: origineDe(chemin, lecture) } });
+  return enTranches(sons, m, tempo, { depart, telle, fichier: { nom, origine: origineDe(chemin, lecture) } });
 }
 interface EnPlus {
   /** D'où l'on part, en secondes : ce qui dépasse la fin reprend au début. */
@@ -307,12 +316,16 @@ interface EnPlus {
   readonly fichier?: Boucle['fichier'];
   /** Elle garde le niveau qu'elle a, et celui que lui rend son gain ; rien : elle prend celui d'une boucle de l'app. */
   readonly gain?: number;
+  /** Elle s'entend au niveau qu'a le fichier. */
+  readonly telle?: boolean;
 }
+/** À la vélocité 127, un fût rend son sample à cette part de lui-même (batterie::PLEIN du moteur). */
+const PLEIN = 0.7;
 function enTranches(
   sons: Sons,
   { mesures, secondes, fois }: Mesures,
   tempo: number,
-  { depart = 0, fichier, gain }: EnPlus,
+  { depart = 0, fichier, gain, telle = false }: EnPlus,
 ): Boucle {
   const cible = (mesures * 240) / tempo;
   const [g, d] = sons.voies;
@@ -329,7 +342,9 @@ function enTranches(
   const total = Math.round(cible * frequence);
   const une = Math.round(total / fois);
   const tiree = etirer(refaire(gardee, frequence), une);
-  const niveau = Math.min(UNE_BOUCLE - force(tiree), HAUT - enDb(crete(tiree)), MONTE);
+  // Telle quelle, on ne la baisse que si elle déborde des seize bits ; son gain le lui rend.
+  const deborde = HAUT - enDb(crete(tiree));
+  const niveau = telle ? Math.min(deborde, 0) : Math.min(UNE_BOUCLE - force(tiree), deborde, MONTE);
   const { voies: l } = gain === undefined ? doser(tiree, niveau) : tiree;
   const c = Math.round(COUTURE * frequence);
   const coupes = Array.from({ length: TRANCHES + 1 }, (_, k) => Math.round((k * total) / TRANCHES));
@@ -354,7 +369,7 @@ function enTranches(
     tempo,
     frequence,
     canaux: l.length === 2 ? 2 : 1,
-    gain: gain ?? 0,
+    gain: gain ?? (telle ? Math.min(-enDb(PLEIN) - niveau, 24) : 0),
     tranches,
     ...(fichier === undefined ? {} : { fichier }),
   };
