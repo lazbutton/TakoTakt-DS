@@ -8,7 +8,7 @@ import { EntreeDuSon } from '../../src/interface/etat/entree.svelte';
 import { Magasin } from '../../src/interface/etat/magasin.svelte';
 import { compiler, projetNeuf, appliquer } from '../../src/modele';
 import { Moteur } from '../../src/principal/moteur';
-import type { EtatMoteur, MessageDuMoteur, Pont } from '../../src/pont/api';
+import type { EtatMoteur, MessageDeLInterface, MessageDuMoteur, Pont } from '../../src/pont/api';
 import { BUILD } from './dossier';
 
 let moteur: Moteur | null = null;
@@ -37,7 +37,7 @@ async function relier(): Promise<Magasin> {
   });
   moteur = vrai;
   const m = new Magasin();
-  m.brancher({
+  const pont: Pick<Pont, 'moteur'> = {
     moteur: {
       etat: () => Promise.resolve(vrai.etat),
       suivre: (f) => (etats.push(f), () => undefined),
@@ -45,7 +45,8 @@ async function relier(): Promise<Magasin> {
       recevoir: (f) => (oreilles.push(f), () => undefined),
       relancer: () => undefined,
     },
-  } as unknown as Pont);
+  };
+  m.brancher(pont as Pont);
   vrai.lancer();
   await quand(() => m.pret, 'le moteur');
   return m;
@@ -62,7 +63,7 @@ it('deux mesures de ce qui joue reviennent à leur place, et un WAV les range', 
     [{ tranche: 4, rang: 0, id: 'frappe.actif' }, 1],
   ] as const)
     p = appliquer(p, { op: 'regler', adresse, valeur }).projet;
-  m.envoyer(...compiler(p));
+  m.envoyer(...(compiler(p) as MessageDeLInterface[]));
   e.lire();
   await quand(() => e.choix.length > 0, 'les entrées');
   expect(e.choix.map((x) => x.id)).toEqual(['cable', 'cable-mono']);

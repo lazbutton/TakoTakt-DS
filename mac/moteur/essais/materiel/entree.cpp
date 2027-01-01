@@ -293,3 +293,28 @@ ESSAI(entree_poussee_par_une_coque) {
     VERIFIER(e.ouvrir("micro", o, pourquoi) == RefusEntree::ne_s_ouvre_pas && !pourquoi.empty());
     VERIFIER(e.ouvrir("autre", o, pourquoi) == RefusEntree::absente);
 }
+
+BANC(entree_ce_que_coute_la_lecture_en_direct) {
+    // Une entrée ouverte et un bras qui la joue : la part d'un cœur, pour chacun des deux fils du son.
+    EnDirect e;
+    e.ouvrir();
+    e.passer(1, [](double) { return 0.1; });
+    const std::vector<float> t(256, 0.1f);
+    double x[2][64];
+    const double top = secondes_par_top();
+    const std::uint64_t a = tops_horloge();
+    for (int k = 0; k < 750 * 20; k++) e.a.lire(x[0], x[1], 64);        // vingt secondes ; passé ce qui est entré, rien à lire
+    const std::uint64_t b = tops_horloge();
+    for (int k = 0; k < 188 * 20; k++) e.a.recevoir(t.data(), t.data(), 1, 256, tops(e.entre + k * 256 / 48000.0), tops(e.entre + k * 256 / 48000.0));
+    const std::uint64_t c = tops_horloge();
+    double lus = 0;
+    for (int tour = 0; tour < 20; tour++) {
+        EnDirect f;
+        f.ouvrir();
+        const std::uint64_t d = tops_horloge();
+        f.passer(1, [](double) { return 0.1; });
+        lus += static_cast<double>(tops_horloge() - d) * top;
+    }
+    std::printf("    sans rien à lire : %.3f %% ; recevoir : %.3f %% ; les deux ensemble, l'essai compris : %.2f %%\n", 100 * static_cast<double>(b - a) * top / 20,
+                100 * static_cast<double>(c - b) * top / 20, 100 * lus / 20);
+}
