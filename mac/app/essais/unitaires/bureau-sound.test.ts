@@ -23,6 +23,7 @@ import { cibleDe, delier, doserLeLien, enPlace, enQuantite, filVers, menes, plac
 import {
   courseDUnFut,
   courseDUnLfo,
+  deQui,
   hauteurDe,
   peindre,
   sien,
@@ -337,6 +338,12 @@ describe('pas à pas', () => {
     expect(courseDUnLfo('filtre1.coupure', { 'lfo2.rapide': 1 })).toBeUndefined();
   });
 
+  it('le ruban dit de qui est le réglage : RUMBLE et les huit du kit sont à tout le kit', () => {
+    expect(deQui({ id: 'grondement.creux', cible: 'grondement.creux' }, 'HAT')).toBe('KIT');
+    expect(deQui({ id: 'fut_corps.declin', cible: 'fut_corps.declin@2' }, 'HAT')).toBe('HAT');
+    expect(deQui({ id: 'fut_huit.accord', cible: 'fut_huit.accord@2' }, 'HAT')).toBe('HAT');
+    expect(deQui({ id: 'frappe.velocite', cible: null }, 'HAT')).toBe('HAT');
+  });
   it('un fût a les siens, nommés à lui ; la force se peint aussi', () => {
     const v = vue(DEPART, KIT);
     const coup = notes(v).find((n) => n.hauteur === 2);
