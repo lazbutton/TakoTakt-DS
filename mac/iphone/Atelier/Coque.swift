@@ -82,6 +82,12 @@ final class Coque: NSObject, WKScriptMessageHandler {
             }
         case "systeme.vibrer":
             vibration.coup()
+        case "systeme.micro":
+            let ici = page
+            Micro.permission(demander: demande["demander"] as? Bool ?? false) { [weak self] dite in
+                guard let self, page == ici else { return }
+                repondre(n, ["permission": dite])
+            }
         case "systeme.lab":
             let ici = page
             let ouvert = Lab.ouvrir(depuis: vue) { [weak self] in

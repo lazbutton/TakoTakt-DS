@@ -10,7 +10,7 @@
 	</array>
 	<!-- Le micro n'est qu'au Lab (Atelier/Lab, S711), dans sa page Record : iOS le demande la première fois qu'on l'ouvre. -->
 	<key>NSMicrophoneUsageDescription</key>
-	<string>TakoTakt Lab records the sounds you sample.</string>
+	<string>TakoTakt records the sounds and the machines you sample.</string>
 	<!-- L'appui long sur l'icône : le banc (Atelier/Banc), la mise à jour (Atelier/Maj). -->
 	<key>UIApplicationShortcutItems</key>
 	<array>
