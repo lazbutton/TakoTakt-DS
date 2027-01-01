@@ -58,13 +58,14 @@ std::string comparer_aux_vus(const Espion& e, std::size_t premier, std::uint64_t
 
 // Un projet de l'Atelier au hasard : chaque réglage que lit le séquenceur, où il veut dans ses bornes, et des
 // verrous. « dire » reçoit les messages ; le morceau est rempli à la main, sans passer par eux. Un fût écouté seul ferait
-// taire presque tout : il n'est pas tiré ici.
+// taire presque tout : il n'est pas tiré ici. Un bras qui joue une machine non plus : ses notes partent dehors, pas aux voix
+// (essais/sequence/dehors.cpp et lien/dehors.cpp le jugent).
 template <typename F>
 void projet_atelier_au_hasard(std::uint32_t graine, seq::Morceau& m, F dire) {
     Suite s(graine);
     auto unite = [&s] { return s.entre(0, 10000) / 10000.0; };
     for (const reg::Reglage& r : reg::REGLAGES) {
-        if (r.retire || r.code == reg::id::fut_jeu_solo) continue;
+        if (r.retire || r.code == reg::id::fut_jeu_solo || r.code == reg::id::piste_machine) continue;
         for (int t : {0, 1, 2, 3, 4, 8, 9, 10, 255}) {
             const auto tranche = static_cast<std::uint8_t>(t);
             msg::Reglages lot{tranche, {}};
