@@ -98,6 +98,9 @@ export interface FichierLu {
 }
 /** Ce que pèse au plus un fichier de son qu'on pose sur un fût : trois minutes de WAV, dont on garde une minute. */
 export const SON_OCTETS_MAX = 32 * 1024 * 1024;
+/** Sur le Mac, le sous-dossier de SAMPLES où sont les prises : « Samples/.takotakt/Take.wav ». Un point devant : aucun dossier de
+ * l'utilisateur ne porte ce nom-là dans la liste, qui laisse de côté ce qui est caché. */
+export const DOSSIER_DES_PRISES = '.takotakt';
 /** Un fichier de son : ses octets et son nom, sans dossier. La page n'apprend jamais où il est. */
 export interface SonLu {
   nom: string;
