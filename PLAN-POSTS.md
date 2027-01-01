@@ -28,7 +28,7 @@
 | 7 | Les motifs prêts : sept batteries, trois basses | Sonnet 5.6 · `high` | 4 $ | 6 | 9 | à faire |
 | 8 | Le kick : ses couches à l'écran, accordé au morceau | **Opus 5.6** · `high` | 10 $ | 6 | | à faire |
 | 9 | La compression multibande | **Opus 5.6** · `xhigh` | 12 $ | | 7 ou 10 | à faire |
-| 10 | Régler tous les bras d'un geste | **Opus 5.6** · `high` | 10 $ | | 9 | à faire |
+| 10 | Régler tous les bras d'un geste | **Opus 5.6** · `high` | 10 $ | | 9 | fait le 1er janvier · 5,8 $ · `be5b2d56`, `dbcb1c47`, `d3db2f14` |
 | 11 | Les finitions du Mac | **Opus 5.6** · `high` | 12 $ | 2 | 12 | à faire |
 | 12 | L'entrée son | **Fable 5.2** · `high` | 22 $ | | 11 | à faire |
 | 13 | Reprendre huit mesures ; enregistrer, sur l'iPhone | **Opus 5.6** · `high` | 10 $ | 12 | | à faire |
@@ -320,6 +320,14 @@ Le « Control All » de la Digitakt II : on tourne un bouton, toutes les pistes 
 
 **Vérifier** : `bras-live`, `bureau-live`, `bureau-live-tenus`, sans puis avec fenêtre ; un essai neuf : huit bras, un tour jusqu'au bout et retour, les huit écarts intacts, un « défaire » rend tout.
 **Fini quand** : on étouffe tout le morceau d'un geste et on le rend d'un autre, sur les deux apps.
+
+### Ce que laisse la session 10
+
+- **Fait** : KNOBS sur les deux apps ; `bras/live/knobs.ts` (la loi), `knobs.svelte.ts` (les doigts), `molettes.ts` (les huit cases, communes). Au Mac en plus, la molette de la souris, et le double clic qui en rend une à tous. Le moteur n'a pas bougé.
+- **Décidé en route** : une molette dit de combien elle a bougé (−54), un trait par bras sur sa jauge dit où il en est. Les écarts tiennent d'un geste à l'autre, pas seulement dans le même : sans cela, étouffer puis rendre aurait mis tous les bras à égalité. Un « défaire » les oublie. Une molette réassignée (un autre nom) ne suit pas.
+- **Mesuré** sur la démo à huit bras : CUTOFF à fond vers le bas, 4,6 dB de moins en tout (le grave du kick reste : TONE ne le coupe pas), et 0,4 dB d'écart une fois rendu. L'essai de `bras-live` au hasard écrit désormais au morceau par KNOBS : il défait tout avant de comparer.
+- **Reste** : deux doigts à la fois, dont l'un pose ses macros à un bras qui n'en a pas, peuvent laisser un « défaire » de trop.
+- **Pas vérifié** : le toucher sur un vrai iPhone, l'écoute, un bras à plug-in, REC pendant qu'on tourne. Captures : `mac/build/bras-photos/knobs-*.png`, `mac/build/bureau-photos/live-knobs-*.png`.
 
 ## Session 11 · Les finitions du Mac (Opus 5.6, `high`)
 

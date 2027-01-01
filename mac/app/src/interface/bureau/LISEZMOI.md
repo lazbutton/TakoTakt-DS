@@ -168,6 +168,7 @@ Un kit dont chaque pas joue une seule de ses huit tranches (`Sorte` : `tranche`)
 | `live/colonnes.ts`       | sous chaque colonne, le volume, M et S de MIX (`mix/colonnes.ts`), à d'autres places        |
 | `live/loi.ts`            | sans écran : le prochain départ, ce que dit une case après une autre                        |
 
+- **KNOBS**, le cinquième mot du pavé : les huit molettes de tous les bras, celles de l'iPhone (`../bras/live/`, son `LISEZMOI.md`). Ici en plus : la molette de la souris, et le double clic, qui rend une molette à tous. Elles écrivent au morceau, à mesure, un « défaire » par geste.
 - **Lancer n'écrit rien, écrire ne lance rien.** En jouant, un clic sur une case lance ce bras seul ; à l'arrêt, il écrit la lettre d'après. Le bouton droit écrit toujours. Une case passe par les lettres écrites (`estEcrite`), puis se tait ; une lettre où rien n'est écrit est plus pâle.
 - **Seize scènes** (S733) : huit lignes à la fois ; « 9–16 » en haut à gauche tourne la page, qui suit la scène qui joue. L’APC mini montre et lance les huit mêmes (`../bras/scenes/feuillet.svelte.ts`). SOUND, sous la grille, ouvre la feuille de la scène (`feuilles/scene/`) : son tempo et son son à elle ; un rond dit une scène qui en retient.
 - **Deux clics sur un nom** le nomment, et reprennent ce que le premier avait lancé.
