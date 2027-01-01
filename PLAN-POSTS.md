@@ -7,13 +7,13 @@
 | Étape | Sessions | Ce que tu y gagnes | Prévu |
 |---|---|---|---|
 | **1 · Le Mac au niveau de l'iPhone** | 1, 2 | Garder un pas, le point de retour, SPREAD ; tes fichiers, CHOP et KEYS | 10 $ |
-| **2 · Ce que disent tes posts** | 3 à 9 | Dix sortes d'accords et LINK ; notes courtes, retard par fût, cycles impairs, écho à deux côtés ; dix motifs ; les couches du kick ; la compression multibande | 39 $ |
-| **3 · Tout ensemble** | 10, 11 | Une molette pour tous les bras à la fois ; les finitions du Mac | 11 $ |
-| **4 · Enregistrer** | 12 à 14 | Le micro et l'entrée son dans l'app, au tempo ; reprendre huit mesures | 30 $ |
-| **5 · Tes machines** | 15, 16 | Un bras joue un synthé en MIDI ; le son d'une machine passe dans les effets | 18 $ |
-| **La passe** | 17 | Tout essayer, une fois, après la dernière session que tu lances | 10 $ |
+| **2 · Ce que disent tes posts** | 3 à 9 | Dix sortes d'accords et LINK ; notes courtes, retard par fût, cycles impairs, écho à deux côtés ; dix motifs ; les couches du kick ; la compression multibande | 58 $ |
+| **3 · Tout ensemble** | 10, 11 | Une molette pour tous les bras à la fois ; les finitions du Mac | 22 $ |
+| **4 · Enregistrer** | 12 à 14 | Le micro et l'entrée son dans l'app, au tempo ; reprendre huit mesures | 42 $ |
+| **5 · Tes machines** | 15, 16 | Un bras joue un synthé en MIDI ; le son d'une machine passe dans les effets | 24 $ |
+| **La passe** | 17 | Tout essayer, une fois, après la dernière session que tu lances | 20 $ |
 
-118 $ en tout ; 70 en s'arrêtant après l'étape 3, passe comprise. S'arrêter à la fin d'une étape laisse l'app entière. Les étapes 4 et 5 étaient mises de côté depuis le 30 décembre : lancer leur première session, c'est dire oui.
+176 $ en tout ; 110 en s'arrêtant après l'étape 3, passe comprise. S'arrêter à la fin d'une étape laisse l'app entière. Les étapes 4 et 5 étaient mises de côté depuis le 30 décembre : lancer leur première session, c'est dire oui.
 
 ## Où on en est
 
@@ -22,20 +22,20 @@
 | 1 | Garder un pas, le point de retour, SPREAD, sur le Mac | Sonnet 5.6 · `high` | 3 $ | | 3 | fait le 1er janvier · 4,0 $ · `7f84000b`, `9a589158`, `c7d3f4ed` |
 | 2 | Tes fichiers, CHOP et KEYS, sur le Mac | Sonnet 5.6 · `high` | 7 $ | | 3 ou 5 | en cours : le pont est fait (point 1) · 2,1 $ · `670b2b27`, `e99c5e98` |
 | 3 | La DS : dix sortes d'accords, LINK | Sonnet 5.6 · `high` | 4 $ | | 1 ou 2 | fait le 1er janvier · 2,7 $ · `826ca8d1` à `87a1fd96` |
-| 4 | Les mêmes accords et LINK, iPhone et Mac | Sonnet 5.6 · `medium` | 3 $ | 3 | | à faire |
-| 5 | Le moteur : note courte, retard par fût, cycles impairs, écho à deux côtés | **Opus 5.6** · `high` | 8 $ | | 2 | à faire |
-| 6 | Les écrans de la 5, Rumble, une longueur au pas près | Sonnet 5.6 · `high` | 6 $ | 5 | | à faire |
+| 4 | Les mêmes accords et LINK, iPhone et Mac | Sonnet 5.6 · `high` | 4 $ | 3 | | à faire |
+| 5 | Le moteur : note courte, retard par fût, cycles impairs, écho à deux côtés | **Opus 5.6** · `xhigh` | 12 $ | | 2 | à faire |
+| 6 | Les écrans de la 5, Rumble, une longueur au pas près | **Opus 5.6** · `high` | 12 $ | 5 | | à faire |
 | 7 | Les motifs prêts : sept batteries, trois basses | Sonnet 5.6 · `high` | 4 $ | 6 | 9 | à faire |
-| 8 | Le kick : ses couches à l'écran, accordé au morceau | Sonnet 5.6 · `high` | 5 $ | 6 | | à faire |
-| 9 | La compression multibande | **Opus 5.6** · `high` | 9 $ | | 7 ou 10 | à faire |
-| 10 | Régler tous les bras d'un geste | Sonnet 5.6 · `high` | 5 $ | | 9 | à faire |
-| 11 | Les finitions du Mac | Sonnet 5.6 · `high` | 6 $ | 2 | 12 | à faire |
-| 12 | L'entrée son | **Opus 5.6** · `xhigh` | 15 $ | | 11 | à faire |
+| 8 | Le kick : ses couches à l'écran, accordé au morceau | **Opus 5.6** · `high` | 10 $ | 6 | | à faire |
+| 9 | La compression multibande | **Opus 5.6** · `xhigh` | 12 $ | | 7 ou 10 | à faire |
+| 10 | Régler tous les bras d'un geste | **Opus 5.6** · `high` | 10 $ | | 9 | à faire |
+| 11 | Les finitions du Mac | **Opus 5.6** · `high` | 12 $ | 2 | 12 | à faire |
+| 12 | L'entrée son | **Fable 5.2** · `high` | 22 $ | | 11 | à faire |
 | 13 | Reprendre huit mesures ; enregistrer, sur l'iPhone | **Opus 5.6** · `high` | 10 $ | 12 | | à faire |
-| 14 | Enregistrer, sur le Mac | Sonnet 5.6 · `high` | 5 $ | 2, 13 | | à faire |
-| 15 | Un bras joue une machine | **Opus 5.6** · `high` | 9 $ | | | à faire |
-| 16 | Une machine dans les effets | **Opus 5.6** · `high` | 9 $ | 12 | | à faire |
-| 17 | La passe finale | Sonnet 5.6 · `high` | 10 $ | la dernière | | à faire |
+| 14 | Enregistrer, sur le Mac | **Opus 5.6** · `high` | 10 $ | 2, 13 | | à faire |
+| 15 | Un bras joue une machine | **Opus 5.6** · `xhigh` | 12 $ | | | à faire |
+| 16 | Une machine dans les effets | **Opus 5.6** · `xhigh` | 12 $ | 12 | | à faire |
+| 17 | La passe finale | **Opus 5.6** · `high` | 20 $ | la dernière | | à faire |
 
 L'ordre est une proposition ; seule la colonne « Après » oblige. Pour enregistrer d'abord, par exemple : 12, puis 13.
 
@@ -61,14 +61,18 @@ L'ordre est une proposition ; seule la colonne « Après » oblige. Pour enregis
 
 ## Les modèles et les efforts
 
-- **Sonnet 5.6, `high`** : les écrans, la DS, la passe. Moitié prix d'Opus, et c'est ce qui a fait les écrans du plan d'avant, pour 3 à 9 € la session.
-- **Opus 5.6, `high`** : le moteur et le MIDI. Un défaut du fil du son s'entend, et ne se voit pas toujours dans un essai.
-- **Opus 5.6, `xhigh`** : la 12 seulement (deux horloges, le fil du son, deux systèmes). Les trois fiches de ce genre, S721, S730 et S751, ont été faites ainsi.
-- **Sonnet 5.6, `medium`** : la 4. Des listes à recopier, que des essais comptent. C'est l'effort qu'Anthropic conseille pour commencer ; il n'a pas encore servi sur ce dépôt.
-- **Deux échecs au même endroit** : monter d'un cran, `medium` à `high`, puis Sonnet à Opus.
-- **Pas `max`** : beaucoup plus de jetons, rarement mieux. **Pas Haiku** : jamais essayé ici. **Pas Fable** : deux fois le prix d'Opus ; à garder pour la 12, si Opus y cale.
+Montés d'un cran le 1er janvier 2027, sur un mot de l'utilisateur : la qualité d'abord.
 
-**« Prévu »** : au prix de l'API, hors taxes, d'après ce qu'ont coûté les sessions du même genre (S720 à S790). Par million de jetons, lus et écrits : Sonnet 2 et 10 $, Opus 4 et 20, Fable 8 et 40. Avec un abonnement, c'est la limite d'usage qui baisse d'autant.
+- **Opus 5.6, `high`** : tout ce qui se touche (6, 8, 10, 11, 13, 14), et la passe (17). Un geste mal choisi coûte plus à reprendre qu'à bien poser ; la passe d'avant, en Sonnet, s'était arrêtée à 19 échecs.
+- **Opus 5.6, `xhigh`** : le moteur et le MIDI (5, 9, 15, 16). Un défaut du fil du son s'entend, et ne se voit pas toujours dans un essai. Les fiches du moteur du plan d'avant (S721, S730, S751) ont été faites ainsi.
+- **Fable 5.2, `high`** : la 12 seulement, la plus risquée (deux horloges, le fil du son, deux systèmes). C'est le modèle le plus capable, et `high` est l'effort qu'Anthropic lui conseille. S'il n'est pas dans la liste de l'app : Opus 5.6, `xhigh`.
+- **Sonnet 5.6, `high`** : la 4 et la 7, des listes et des motifs à recopier, que des essais comptent ; les 1 à 3, lancées ainsi.
+- **Deux échecs au même endroit** : monter d'un cran, dans une session neuve. **Ne pas changer de modèle en route** : tout le contexte se repaie.
+- **Pas `max`** : beaucoup plus de jetons, rarement mieux. **Pas Haiku** : jamais essayé ici.
+
+**Pour dépenser moins** sans toucher au son ni aux gestes neufs : la 11 et la 17 en Sonnet 5.6, `high`. 16 $ de moins.
+
+**« Prévu »** : au prix de l'API, hors taxes, d'après ce qu'ont coûté les sessions du même genre (S720 à S790, puis les 1 et 3 de ce plan). À jetons égaux, Opus coûte deux fois Sonnet, et Fable 1,6 fois Opus (mesuré sur la 1 et la 3). Par million de jetons, lus et écrits : Sonnet 2 et 10 $, Opus 4 et 20, Fable 8 et 40. Avec un abonnement, c'est la limite d'usage qui baisse d'autant.
 
 ## Les règles
 
@@ -182,7 +186,7 @@ Pas de « / » dans un nom : la page s'en sert pour la basse (`C/E`), d'où « 6
 - Une ROM ou une app d'avant lit une sorte neuve comme un accord « 5 » (la session 4 met à jour l'iPhone et le Mac).
 - Vu en passant, pas touché : la vieille interface nomme mal les intervalles des grands accords (« b5 » pour #11), `INTERVALLES` de `source/ds/ui.c`.
 
-## Session 4 · Les mêmes accords sur iPhone et Mac (Sonnet 5.6, `medium`)
+## Session 4 · Les mêmes accords sur iPhone et Mac (Sonnet 5.6, `high`)
 
 **1. Le registre** : `mac/contrats/reglages/morceau.json:30`, les dix noms à la fin de `accord.qualite`, **dans l'ordre du cœur**. `make -C mac figer`. Le moteur n'a rien à apprendre : il compile `accords.c`.
 
@@ -204,7 +208,7 @@ Pas de « / » dans un nom : la page s'en sert pour la basse (`C/E`), d'où « 6
 **Vérifier**, depuis `mac/` : `FILS=2 make moteur app`, puis dans `app/` : `npx vitest run accords bras-grille bras-socle composer grille-retouches grille-accords oreille bureau-harmonie --maxWorkers=2` ; `npm run verifier` ; les deux captures regardées ; un morceau aller et retour avec la DS (`vers-ds-moteur`).
 **Fini quand** : un morceau avec les 31 sortes passe de la DS au Mac et en revient, les mêmes notes.
 
-## Session 5 · Le moteur (Opus 5.6, `high`)
+## Session 5 · Le moteur (Opus 5.6, `xhigh`)
 
 Aucun écran : la session 6 les fait. Quatre points indépendants, un commit chacun.
 
@@ -223,7 +227,7 @@ Aucun écran : la session 6 les fait. Quatre points indépendants, un commit cha
 **Vérifier** : `FILS=2 make -C mac moteur`, puis `mac/build/moteur/atelier-essais sequence`, `atelier-essais espace`, `atelier-essais effets`, en arrière-plan si c'est long. Un essai neuf par point, sur le modèle de `moteur/essais/sequence/conditions.cpp` : l'instant de fin mesuré ; les frappes en retard à l'échantillon ; les cycles ; les deux temps de l'écho par une impulsion. Les vôtres une fois sous RealtimeSanitizer (`make -C mac moteur-temps-reel`). `demo.sds` rendu avant et après : les mêmes octets.
 **Fini quand** : les quatre points sont dans le moteur, `make -C mac contrats` et `npm run verifier` passent, les réglages neufs notés dans `MANQUE` / `LAISSES` en attendant la session 6.
 
-## Session 6 · Les écrans (Sonnet 5.6, `high`)
+## Session 6 · Les écrans (Opus 5.6, `high`)
 
 **1. LENGTH descend sous un pas**, sans case de plus. `modele/tenue.ts` : tenue = `duree − 1 + part / 100` ; en écrivant, `duree` est l'entier au-dessus. Crans : 0.1 à 0.9 par dixième, puis 1, 2, 3… Une valeur entre deux (2,75) se montre telle quelle et reste tant qu'on ne tourne pas.
 - iPhone : `bras/pas/panneau.ts:99`. Mac : `bureau/compo/reglages.ts:79` et `allonger` (`bureau/compo/loi.ts:284`) ; sur plusieurs notes choisies, chacune depuis la sienne.
@@ -255,7 +259,7 @@ Les suites d'accords du fichier ne vont pas dans le dépôt, qui est public : ce
 **Vérifier** : un essai pose chaque motif et relit le JSON, au tempo 94 puis 174 ; `bras-pas`, `bras-grille`, `bureau-harmonie`, `bureau-grille`, sans puis avec fenêtre.
 **Fini quand** : les dix s'entendent et se gardent sur les deux apps, d'un seul « défaire ».
 
-## Session 8 · Le kick (Sonnet 5.6, `high`)
+## Session 8 · Le kick (Opus 5.6, `high`)
 
 **1. Ses couches à l'écran.** Corps, claque, bruit, couleur : une cinquantaine de réglages que le moteur a et que les deux apps neuves ne montrent presque pas (`bureau/RESTE.md`, « Les couches d'un fût »). Quatre pages de plus au fût : BODY, SNAP, NOISE, COLOR.
 - iPhone : `bras/sound/groupes.ts`, après la page LOOPS / LATE, huit cases chacune. BODY : `accord, chute, vitesse, declin, courbe, fm, onde, niveau`. SNAP : `sorte, hauteur, duree, durete, retard, coupe_bas, velocite, niveau`. NOISE : `sorte, filtre, coupure, reso, declin, attaque, eclats, niveau`. COLOR : `genre, saturation, ecrase, graves, aigus, velocite`.
@@ -270,7 +274,7 @@ Les suites d'accords du fichier ne vont pas dans le dépôt, qui est public : ce
 
 La queue séparée du post (un sub qui entre à 60 ms) demande un étage de plus dans `coup.cpp` : après ce plan.
 
-## Session 9 · La compression multibande (Opus 5.6, `high`)
+## Session 9 · La compression multibande (Opus 5.6, `xhigh`)
 
 Un vingt-sixième effet, `multibande`, « Multi », famille `Dynamics`, code 90 (libre). Quatre posts s'en servent (OTT, Multiband Dynamics).
 
@@ -288,7 +292,7 @@ Un vingt-sixième effet, `multibande`, « Multi », famille `Dynamics`, code 90 
 **Fini quand** : on le pose sur les deux apps, et l'utilisateur a de quoi l'écouter avant et après.
 **Puis l'installation**, la ROM de la session 3 comprise, sur un mot de l'utilisateur.
 
-## Session 10 · Régler tous les bras d'un geste (Sonnet 5.6, `high`)
+## Session 10 · Régler tous les bras d'un geste (Opus 5.6, `high`)
 
 Le « Control All » de la Digitakt II : on tourne un bouton, toutes les pistes suivent. Nos 294 sons portent les mêmes huit molettes, dans le même ordre (`modele/huit.ts`) : c'est elles qu'on tourne.
 
@@ -300,7 +304,7 @@ Le « Control All » de la Digitakt II : on tourne un bouton, toutes les pistes 
 **Vérifier** : `bras-live`, `bureau-live`, `bureau-live-tenus`, sans puis avec fenêtre ; un essai neuf : huit bras, un tour jusqu'au bout et retour, les huit écarts intacts, un « défaire » rend tout.
 **Fini quand** : on étouffe tout le morceau d'un geste et on le rend d'un autre, sur les deux apps.
 
-## Session 11 · Les finitions du Mac (Sonnet 5.6, `high`)
+## Session 11 · Les finitions du Mac (Opus 5.6, `high`)
 
 Ce que `bureau/RESTE.md` marque « je le ferais », du plus utile au moins utile. Un commit chacun ; s'arrêter où l'on veut. Sa ligne quitte le tableau de `RESTE.md` avec chaque point fait.
 
@@ -315,7 +319,7 @@ Ce que `bureau/RESTE.md` marque « je le ferais », du plus utile au moins utile
 **Fini quand** : `RESTE.md` ne dit plus que ce que l'utilisateur a choisi de laisser.
 **Puis l'installation**, sur un mot de l'utilisateur.
 
-## Session 12 · L'entrée son (S740) (Opus 5.6, `xhigh`)
+## Session 12 · L'entrée son (S740) (Fable 5.2, `high`)
 
 Aucun écran : la 13 et la 14 les font. Le moteur apprend à écouter.
 
@@ -339,7 +343,7 @@ Aucun écran : la 13 et la 14 les font. Le moteur apprend à écouter.
 **Vérifier** : `atelier-essais live` ; `bras-fichiers`, `bras-boucle`, `bureau-boucle`, sans puis avec fenêtre ; la boucle d'un bras, rejouée, redonne ce bras à la jointure près.
 **Fini quand** : du micro à un bras qui joue, sans arrêter le morceau.
 
-## Session 14 · Enregistrer sur le Mac (S743) (Sonnet 5.6, `high`)
+## Session 14 · Enregistrer sur le Mac (S743) (Opus 5.6, `high`)
 
 Le même écran à la souris, dans FILES (session 2).
 - Les dossiers de l'utilisateur ne s'écrivent pas : une prise va dans `Musique/TakoTakt/Samples`, à côté des exports (`principal/canaux.ts:111`), et FILES montre ce dossier en premier.
@@ -350,7 +354,7 @@ Le même écran à la souris, dans FILES (session 2).
 **Fini quand** : une prise faite sur l'iPhone s'ouvre sur le Mac avec son morceau, et l'inverse.
 **Puis l'installation**, sur un mot de l'utilisateur.
 
-## Session 15 · Un bras joue une machine (S760) (Opus 5.6, `high`)
+## Session 15 · Un bras joue une machine (S760) (Opus 5.6, `xhigh`)
 
 **1. Un bras envoie ses notes** : un port, un canal, et ses huit molettes en CC. Le port de sortie existe et ne porte que l'horloge (`midi_sortie`, code 4002 ; `Claviers::porter`, `moteur/src/lien/claviers.h:101`) : les notes partent par le même chemin, datées comme elle. Mac, et iPhone par un câble.
 **2. Ce qu'attend une TD-3** : un pas qui glisse envoie deux notes liées, un accent une note forte. À vérifier sur la sienne.
@@ -361,7 +365,7 @@ Le même écran à la souris, dans FILES (session 2).
 **Vérifier** : sur un port d'essai (`midi_essai.cpp`), dix minutes de notes et d'horloge ensemble à 1 ms près ; chaque cas du point 3 ; RealtimeSanitizer.
 **Fini quand** : un synthé branché joue le motif du bras, les conditions et les roulements compris.
 
-## Session 16 · Une machine dans les effets (S761) (Opus 5.6, `high`)
+## Session 16 · Une machine dans les effets (S761) (Opus 5.6, `xhigh`)
 
 Un bras dont le son vient de l'entrée (session 12), avec ses effets, sa place au mixage et dans les scènes.
 - Le retard, de l'entrée à la sortie, est mesuré et dit à l'écran. Le bras qui joue cette machine (session 15) envoie ses notes en avance d'autant, si le moteur peut les décider assez tôt ; sinon, le dire.
@@ -373,7 +377,7 @@ Un bras dont le son vient de l'entrée (session 12), avec ses effets, sa place a
 **Fini quand** : la machine se joue dans le morceau, avec l'écho et le filtre de son bras.
 **Puis l'installation**, sur un mot de l'utilisateur.
 
-## Session 17 · La passe (Sonnet 5.6, `high`)
+## Session 17 · La passe (Opus 5.6, `high`)
 
 Une seule fois, après la dernière session lancée ; une seconde, plus tard, si les étapes 4 et 5 viennent après.
 
