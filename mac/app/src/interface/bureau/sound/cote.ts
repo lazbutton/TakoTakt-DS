@@ -246,7 +246,7 @@ function laSortie(X: Contexte, _: number, h: number): void {
     0,
     h,
     l.slice(0, 6).map((s, k) => [lettres(s.mot), s.choisir, { la: s.la, nom: `sortie ${k + 1}` }] as const),
-    { ecart: 16, z: l.length > 4 ? 1.3 : 1.6, teinte: couleurDuBras(bureau.place), n: MOT },
+    { ecart: 16, z: l.length > 4 ? 1.3 : 1.6, teinte: son.teinte, n: MOT },
   );
 }
 function jouerIci(X: Contexte, _: number, h: number): void {
