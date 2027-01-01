@@ -7,6 +7,8 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { coder, decoder } from '../../src/gen/protocole';
+import { reglage, type IdReglage } from '../../src/gen/registre';
+import { notesDe } from '../../src/interface/etat/accords';
 import {
   appliquer,
   attraper,
@@ -94,6 +96,31 @@ describe('ce que la DS sait en revient à l’octet près', () => {
       expect(e.reponse).toMatchObject({ pareil: 1, corrige: 0, baisse: 0 });
       if (sds.readUInt16LE(4) === 10) expect(e.sds.equals(sds)).toBe(true);
       expect(Object.keys(e.sons).sort()).toEqual(Object.keys(sons).sort());
+    }
+  });
+
+  it('les trente et une sortes d’accord vont à la DS et en reviennent, les mêmes notes', () => {
+    const sortes = reglage('accord.qualite').choix.length;
+    const demo = readFileSync(join(IMPORT, 'demo.sds'));
+    // Seize accords par morceau : deux morceaux les portent toutes.
+    for (const premiere of [0, sortes - 16]) {
+      let p = avecLesMacrosDOffice(ouvrir(demo));
+      const regler = (id: IdReglage, valeur: number, rang = 0): void => {
+        p = appliquer(p, { op: 'regler', adresse: { tranche: 255, rang, id }, valeur }).projet;
+      };
+      regler('morceau.nb_accords', 16);
+      for (let k = 0; k < 16; k++) {
+        const valeurs = [(k * 5) % 12, premiere + k, k % 4, k % 4, (k % 3) - 1, 4];
+        const ids = ['fondamentale', 'qualite', 'renversement', 'voicing', 'octave', 'duree'] as const;
+        for (const [i, id] of ids.entries()) regler(`accord.${id}`, valeurs[i] ?? 0, k);
+      }
+      const e = ecrire(p);
+      expect(e.reponse).toMatchObject({ corrige: 0 });
+      expect([versDs(p).morceau, versDs(p).bras.flatMap((b) => b.pertes)]).toEqual([[], []]);
+      const revenu = ouvrir(e.sds);
+      expect(revenu.morceau.accords.slice(0, 16).map(notesDe)).toEqual(p.morceau.accords.slice(0, 16).map(notesDe));
+      const encore = ecrire(avecLesMacrosDOffice(revenu));
+      expect([encore.reponse.pareil, encore.sds.equals(e.sds)]).toEqual([1, true]);
     }
   });
 

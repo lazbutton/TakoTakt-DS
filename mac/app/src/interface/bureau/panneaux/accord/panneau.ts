@@ -230,6 +230,6 @@ function lesActes(X: Contexte, _l: number, h: number): void {
       [T.oter, n > 1 ? oter : null],
       [T.fini, () => cote.montrer('son'), { n: BLANC }],
     ],
-    { ecart: 24 },
+    { ecart: 16 },
   );
 }

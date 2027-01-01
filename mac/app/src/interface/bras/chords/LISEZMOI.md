@@ -6,8 +6,8 @@ L'onglet CHORDS de l'iPhone debout : la suite, un accord large de ce qu'il dure 
 | ---------------- | ------------------------------------------------------------------------------------------------------------ |
 | `loi.ts`         | sans écran : les degrés, les couleurs, ceux qui iraient bien, la tonalité qu'on change, la largeur de chacun |
 | `cases.ts`       | les réglages en `Montre`, comme ceux de SOUND ; `actesDe` mène une case                                      |
-| `lier.ts`        | sans écran : la loi de LINK, celle d'`accord_lier` de la DS                                                   |
-| `enchainer.ts`   | le geste de LINK, le même sur le Mac : relier, faire entendre, passer au suivant                              |
+| `lier.ts`        | sans écran : la loi de LINK, celle d'`accord_lier` de la DS                                                  |
+| `enchainer.ts`   | le geste de LINK, le même sur le Mac : relier, faire entendre, passer au suivant                             |
 | `poteau.ts`      | le poteau indicateur de la maquette : l'accord posé, et où aller ensuite                                     |
 | `dire.ts`        | l'accord qu'on change s'entend, à l'arrêt seulement                                                          |
 | `etat.svelte.ts` | le poteau levé ou non, le premier des huit accords qu'on voit ; rien ne s'en garde avec le morceau           |

@@ -25,4 +25,4 @@ Les panneaux : `../panneaux/accord/`, `motif/`, `morceau/`. Chacun n'a que son `
 - **Pas de RATE** sur un arpège : c'est SPEED, le même réglage. **ORDER** n'a que ses quatre premiers sens : les deux autres changeraient le bras de type.
 - **TAP** compte dès l'appui, à partir de trois ; deux secondes de pause en recommencent une série. Toute la série ne fait qu'un « défaire ».
 
-Essais : `essais/unitaires/bureau-harmonie.test.ts` ; `essais/app/bureau-harmonie.test.ts` (les vingt et une sortes relevées en notes dans le son rendu : `mac/build/bureau-accords.txt`).
+Essais : `essais/unitaires/bureau-harmonie.test.ts` ; `essais/app/bureau-harmonie.test.ts` (les trente et une sortes relevées en notes dans le son rendu : `mac/build/bureau-accords.txt`).

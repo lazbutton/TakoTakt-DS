@@ -220,7 +220,7 @@ describe('la suite d’accords', () => {
       }
     }
   });
-  it('mène à chacune des vingt et une qualités', () => {
+  it('mène à chacune des trente et une qualités', () => {
     expect(COULEURS.flat().sort((a, b) => a - b)).toEqual(reglage('accord.qualite').choix.map((_, i) => i));
     let p = DEPART;
     for (const [c, l] of COULEURS.entries()) {

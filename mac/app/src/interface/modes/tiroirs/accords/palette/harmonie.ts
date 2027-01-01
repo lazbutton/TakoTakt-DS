@@ -51,7 +51,10 @@ const HORS_GAMME: readonly { readonly de: readonly number[]; readonly vers: read
   { de: ['7', '9', '7sus4', '13', '13sus', '7b9', '7#9', '7alt'], vers: ['maj', '7', '9', '7sus4'] },
   { de: ['dim', 'dim7', 'm7b5'], vers: ['dim', 'm7b5', null, null] },
   { de: ['aug'], vers: ['aug', null, null, null] },
-  { de: ['maj', 'maj7', '6', 'add9', 'maj9', 'sus2', 'sus4', '5', 'maj7#11', '69'], vers: ['maj', 'maj7', 'maj9', 'sus4'] },
+  {
+    de: ['maj', 'maj7', '6', 'add9', 'maj9', 'sus2', 'sus4', '5', 'maj7#11', '69'],
+    vers: ['maj', 'maj7', 'maj9', 'sus4'],
+  },
 ].map(({ de, vers }) => ({ de: de.map(rang), vers: vers.map((n) => (n === null ? null : rang(n))) }));
 
 /** Les rangées de « Tous les accords » : les majeurs, les mineurs, les autres, puis les grands. */
@@ -231,6 +234,9 @@ export function premiereTouche(tonique: number, notes: readonly number[]): numbe
   const tient = (premiere: number): boolean =>
     bas >= premiere && haut <= (touchesDepuis(premiere).blanches.at(-1) ?? 0);
   for (const octaves of [0, -1, 1, -2, 2, -3, 3, -4, 4]) if (tient(depart + 12 * octaves)) return depart + 12 * octaves;
+  // Les grands accords (une treizième) ne tiennent pas toujours depuis une tonique : depuis la blanche sous le bas.
+  const sous = estBlanche(bas) ? bas : bas - 1;
+  if (tient(sous)) return sous;
   // Trop large pour le clavier : on voit au moins le bas.
   return depart + 12 * Math.floor((bas - depart) / 12);
 }

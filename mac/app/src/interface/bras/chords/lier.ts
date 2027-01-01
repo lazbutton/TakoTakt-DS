@@ -27,7 +27,8 @@ export function accordLie(avant: Reglages, accord: Reglages): Reglages {
       const x = { ...accord, [VOICING]: PLUS_BASSE, [RENV]: renv, [OCTAVE]: Math.min(Math.max(octave, min), max) };
       const notes = notesDe(x);
       // À égalité, le plus près de l'octave d'avant, puis le premier trouvé.
-      const ecart = Math.trunc((ecartDesVoix(depuis, notes) * 120) / (notes.length - 1)) * 4 + Number(octave !== dAvant);
+      const ecart =
+        Math.trunc((ecartDesVoix(depuis, notes) * 120) / (notes.length - 1)) * 4 + Number(octave !== dAvant);
       if (ecart < mieux) [choix, mieux] = [x, ecart];
     }
   }

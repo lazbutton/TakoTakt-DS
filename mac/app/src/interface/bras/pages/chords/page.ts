@@ -226,16 +226,24 @@ function lesActes(X: Contexte, y: number, h: number): void {
     bras.croix = null;
     chords.poteau = false;
   };
+  // La colonne de chacun est à la taille de son mot : quatre égales collaient MOVE LEFT à MOVE RIGHT.
   const actes = [
-    [T.lier, n > 1 ? lier : null],
-    [T.gauche, rang > 0 ? deplacer(rang - 1) : null],
-    [T.droite, rang < n - 1 ? deplacer(rang + 1) : null],
-    [T.oter, n > 1 ? () => (atelier.faire({ op: 'retirer_accord', rang }), regarder(Math.min(rang, n - 2))) : null],
+    [T.lier, 0.7, n > 1 ? lier : null],
+    [T.gauche, 1.15, rang > 0 ? deplacer(rang - 1) : null],
+    [T.droite, 1.25, rang < n - 1 ? deplacer(rang + 1) : null],
+    [
+      T.oter,
+      0.9,
+      n > 1 ? () => (atelier.faire({ op: 'retirer_accord', rang }), regarder(Math.min(rang, n - 2))) : null,
+    ],
   ] as const;
-  const l = LARGE / actes.length;
-  for (const [i, [nom, faire]] of actes.entries()) {
-    lib(X.E, MARGE + (i + 0.5) * l, y + h / 2 - 5, nom, { n: faire === null ? ETEINT : CLAIR, a: 'c' });
-    if (faire !== null) X.cible(MARGE + i * l, y, l, h, { nom, faire });
+  const part = LARGE / actes.reduce((s, [, p]) => s + p, 0);
+  let x = MARGE;
+  for (const [nom, p, faire] of actes) {
+    const l = p * part;
+    lib(X.E, x + l / 2, y + h / 2 - 5, nom, { n: faire === null ? ETEINT : CLAIR, a: 'c' });
+    if (faire !== null) X.cible(x, y, l, h, { nom, faire });
+    x += l;
   }
 }
 

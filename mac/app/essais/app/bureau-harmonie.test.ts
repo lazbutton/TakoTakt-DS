@@ -49,6 +49,16 @@ const SELON_SON_NOM: Readonly<Record<string, readonly number[]>> = {
   sus4: [0, 5, 7],
   '7sus4': [0, 5, 7, 10],
   '5': [0, 7],
+  m11: [0, 3, 7, 10, 17],
+  '13': [0, 4, 7, 10, 21],
+  '13sus': [0, 5, 7, 10, 21],
+  '7b9': [0, 4, 7, 10, 13],
+  '7#9': [0, 4, 7, 10, 15],
+  '7alt': [0, 4, 8, 10, 15],
+  'maj7#11': [0, 4, 7, 11, 18],
+  mMaj9: [0, 3, 7, 11, 14],
+  '69': [0, 4, 7, 9, 14],
+  m69: [0, 3, 7, 9, 14],
 };
 const DOSSIER = join(BUILD, `bureau-harmonie-${process.pid}`);
 const [TAUX, LONG] = [48_000, 24_000];
@@ -93,7 +103,7 @@ function lesNotes(x: Float32Array): number[] {
   return forces.flatMap((f, i) => (f > haut / 10 ? [36 + i] : []));
 }
 
-it('les vingt et une sortes d’accord sonnent comme leur nom', { timeout: 300_000 }, async () => {
+it('les trente et une sortes d’accord sonnent comme leur nom', { timeout: 300_000 }, async () => {
   const sortes = reglage('accord.qualite').choix;
   expect([...sortes].sort()).toEqual(Object.keys(SELON_SON_NOM).sort());
   const vus: string[] = [];
@@ -177,6 +187,7 @@ describe('la suite et l’accord', () => {
     await b.cliquer('sorte mMaj7');
     expect((await accords(b))[1]).toEqual([7, reglage('accord.qualite').choix.indexOf('mMaj7')]);
     await rienDeTravers(b);
+    await photo(b, 'toutes');
     for (let i = 0; i < 4; i++) await b.cliquer('défaire');
     expect(await morceau(b)).toBe(tout);
 
@@ -193,6 +204,16 @@ describe('la suite et l’accord', () => {
     await b.tirer('accord 1', 60, 0);
     expect(await b.valeur(beats)).toBeGreaterThan(t0);
     await b.cliquer('défaire');
+
+    // LINK : le deuxième rejoint le premier, la basse dessous ; on passe au troisième ; un seul « défaire ».
+    // (Retoucher l'accord déjà choisi refermerait son panneau.)
+    await b.cliquer('accord 3');
+    await b.cliquer('accord 2');
+    await b.cliquer('LINK');
+    expect(await b.valeur(auMorceau('accord.voicing', 1))).toBe(3);
+    await photo(b, 'link');
+    await b.cliquer('défaire');
+    expect(await morceau(b)).toBe(tout);
 
     await b.cliquer('accord 1');
     await b.cliquer('LATER');
