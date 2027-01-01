@@ -3,6 +3,9 @@
 export const PAS = {
   lettres: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
   idee: 'IDEA',
+  motifAvant: 'previous pattern',
+  motifApres: 'next pattern',
+  bpm: (n: number): string => `${n} BPM`,
   propose: 'LIKE THIS ?',
   encore: 'AGAIN',
   garder: 'KEEP',

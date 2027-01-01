@@ -11,6 +11,8 @@
 import { reglage, NOMBRES } from '../../../gen/registre';
 import {
   estUneBoucle,
+  motifsPour,
+  type Motif,
   PAS_PAR_VARIATION,
   PAS_VIDE,
   pasEcrit,
@@ -36,6 +38,7 @@ import type { Contexte } from '../page';
 import { montre } from '../sound/etat.svelte';
 import {
   BLANC,
+  chevron,
   choix,
   CLAIR,
   couleurDuBras,
@@ -256,6 +259,9 @@ const MARGE = 4;
 
 /** Ce qu'elle propose s'entend sans être écrit : une autre, la garder, la rendre. */
 function laProposition(X: Contexte, y: number, h: number, tranche: number): void {
+  const motifs = motifsPour(atelier.projet, tranche);
+  const place = idee.place(tranche);
+  if (motifs.length > 0 && place !== null) return lesMotifs(X, y, h, tranche, motifs[place]);
   const m = y + h / 2 - 4;
   lib(X.E, 8, m, T.propose, { n: CLAIR });
   const mots = [
@@ -266,6 +272,31 @@ function laProposition(X: Contexte, y: number, h: number, tranche: number): void
   for (const [nom, x, faire, peut] of mots) {
     choix(X.E, x, m, nom, false, { n: !peut ? ETEINT : nom === T.garder ? BLANC : CLAIR });
     if (peut) X.cible(x - 25, y, 50, h, { nom, faire });
+  }
+}
+
+/** Sur un kit ou un bras qui joue ses notes : ‹ le motif ›, KEEP, BACK. « motif » absent : l'idée tirée au sort, qu'on
+ * touche pour en avoir une autre. */
+function lesMotifs(X: Contexte, y: number, h: number, tranche: number, motif: Motif | undefined): void {
+  const { E } = X;
+  const m = y + h / 2 - 5;
+  const [c, nom] = [89, motif?.nom ?? T.idee];
+  lib(E, c, m - 3, nom, { n: BLANC, a: 'c', z: dans(nom, 112) });
+  lib(E, c, m + 10, motif === undefined ? T.encore : T.bpm(motif.tempo), { n: MOT, a: 'c', z: 1.1 });
+  if (motif === undefined) X.cible(30, y, 118, h, { nom: T.encore, faire: () => idee.demander(tranche) });
+  for (const [sens, x, quoi] of [
+    [-1, 0, T.motifAvant],
+    [1, 148, T.motifApres],
+  ] as const) {
+    chevron(E, x + 15, m + 5, sens);
+    X.cible(x, y, 30, h, { nom: quoi, faire: () => idee.tourner(tranche, sens) });
+  }
+  for (const [dit, x, faire] of [
+    [T.garder, 197, () => enAttente.garder()],
+    [T.revenir, 237, () => enAttente.revenir()],
+  ] as const) {
+    choix(E, x, m + 1, dit, false, { n: dit === T.garder ? BLANC : CLAIR });
+    X.cible(x - 19, y, 38, h, { nom: dit, faire });
   }
 }
 

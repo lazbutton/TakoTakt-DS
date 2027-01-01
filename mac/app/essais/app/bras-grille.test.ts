@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { PAS as T } from '../../src/interface/textes/bras-pas';
+import { appliquer, motifsPour, poserLeMotif, type Projet } from '../../src/modele';
 import { ETAT, IPHONES, ouvrirLesBras, toutFermerLesCoques, type BrasOuverts, type IPhone } from './bras';
 import { auHasard, morceau } from './bras-hasard';
 
@@ -157,6 +158,55 @@ describe('la grille, debout', () => {
     expect((await joues(b, MELODIE)).some((k) => k >= 16 && k < 32)).toBe(true);
     await b.toucher('défaire');
     expect(await morceau(b)).toBe(enB);
+  });
+
+  it('les motifs prêts, par IDEA : ‹ › les font entendre sans rien écrire, KEEP en écrit un d’un seul « défaire »', async () => {
+    const b = await ouvrir('grille-motifs', KIT);
+    for (const [tranche, combien] of [
+      [KIT, 7],
+      [MELODIE, 3],
+    ] as const) {
+      await choisir(b, tranche);
+      const avant = await morceau(b);
+      const projet = await b.page<Projet>(`${ETAT}.atelier.projet`);
+      const motifs = motifsPour(projet, tranche);
+      expect(motifs).toHaveLength(combien);
+      const notes = tranche === KIT ? '.futs.map((f) => f.frappes)' : '.pas';
+      const entendu = (): Promise<string> =>
+        b.page(`JSON.stringify(${ETAT}.atelier.essai?.pistes[${tranche}]${notes})`);
+      const attendu = (rang: number): string => {
+        const piste = appliquer(projet, poserLeMotif(projet, tranche, 0, rang)).projet.pistes[tranche];
+        return JSON.stringify(tranche === KIT ? piste?.futs.map((f) => f.frappes) : piste?.pas);
+      };
+      await b.toucher(T.idee);
+      for (const rang of motifs.keys()) {
+        await b.toucher(T.motifApres);
+        expect(JSON.parse(await entendu()), motifs[rang]?.nom).toEqual(JSON.parse(attendu(rang)));
+        expect(await morceau(b)).toBe(avant);
+        if (rang === 0) {
+          await photographier(b, tranche === KIT ? 'motif-kit' : 'motif-basse');
+          expect(await b.petites()).toEqual([]);
+        }
+      }
+      // Après le dernier, l'idée tirée au sort ; avant elle, le dernier.
+      await b.toucher(T.motifApres);
+      expect(JSON.parse(await entendu())).not.toEqual(JSON.parse(attendu(combien - 1)));
+      await photographier(b, tranche === KIT ? 'motif-kit-idee' : 'motif-basse-idee');
+      await b.toucher(T.motifAvant);
+      expect(JSON.parse(await entendu())).toEqual(JSON.parse(attendu(combien - 1)));
+      // On dessine par-dessus : la barre garde son nom, et rien n'est encore écrit.
+      await b.doigts('touchStart', [await laCase(b, 1, 6, tranche === KIT ? 8 : 10)]);
+      await b.doigts('touchEnd', []);
+      await b.image();
+      await b.toucher(T.motifAvant);
+      expect(JSON.parse(await entendu())).toEqual(JSON.parse(attendu(combien - 2)));
+      expect(await morceau(b)).toBe(avant);
+      await b.toucher(T.garder);
+      const ecrit = await b.page<string>(`JSON.stringify(${ETAT}.atelier.projet.pistes[${tranche}]${notes})`);
+      expect(JSON.parse(ecrit)).toEqual(JSON.parse(attendu(combien - 2)));
+      await b.toucher('défaire');
+      expect(await morceau(b)).toBe(avant);
+    }
   });
 
   for (const [nom, iphone] of [

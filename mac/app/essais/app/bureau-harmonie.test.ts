@@ -10,7 +10,16 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { reglage, type IdReglage } from '../../src/gen/registre';
 import { nomDe, poser } from '../../src/interface/bras/chords/loi';
 import { leMotif } from '../../src/interface/bureau/panneaux/motif/motif';
-import { appliquer, auMorceau, lesPistes, type Operation, type Projet } from '../../src/modele';
+import { PAS } from '../../src/interface/textes/bras-pas';
+import {
+  appliquer,
+  auMorceau,
+  lesPistes,
+  motifsPour,
+  poserLeMotif,
+  type Operation,
+  type Projet,
+} from '../../src/modele';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { MOTEUR } from './lancer';
 import { auMorceauDe, BUILD, enTrames, laDemoReprise, projetNu, regle, s } from './parcours';
@@ -286,6 +295,45 @@ describe('la suite et l’accord', () => {
 
 describe('l’idée', () => {
   const essai = (b: BureauOuvert): Promise<boolean> => b.app.page(`${A}.essai !== null`);
+  it('les motifs prêts : ‹ › les font entendre sans rien écrire, KEEP en écrit un d’un seul « défaire »', async () => {
+    const b = await ouvrirLeBureau('harmonie-motifs');
+    for (const [t, combien] of [
+      [KIT, 7],
+      [MELODIE, 3],
+    ] as const) {
+      await choisir(b, t);
+      const tout = await morceau(b);
+      const projet = await b.app.page<Projet>(`${A}.projet`);
+      const motifs = motifsPour(projet, t);
+      expect(motifs).toHaveLength(combien);
+      const notes = t === KIT ? '.futs.map((f) => f.frappes)' : '.pas';
+      const lire = async (ou: 'essai' | 'projet'): Promise<unknown> =>
+        JSON.parse(await b.app.page<string>(`JSON.stringify(${A}.${ou}?.pistes[${t}]${notes})`));
+      const attendu = (rang: number): unknown => {
+        const piste = appliquer(projet, poserLeMotif(projet, t, 0, rang)).projet.pistes[t];
+        return JSON.parse(JSON.stringify(t === KIT ? piste?.futs.map((f) => f.frappes) : piste?.pas));
+      };
+      await b.cliquer('IDEA');
+      for (const rang of motifs.keys()) {
+        await b.cliquer(PAS.motifApres);
+        expect(await lire('essai'), motifs[rang]?.nom).toEqual(attendu(rang));
+        expect(await morceau(b)).toBe(tout);
+        if (rang === 0) await photo(b, t === KIT ? 'motif-kit' : 'motif-basse');
+      }
+      await b.cliquer(PAS.motifApres);
+      expect(await lire('essai')).not.toEqual(attendu(combien - 1));
+      await photo(b, t === KIT ? 'motif-kit-idee' : 'motif-basse-idee');
+      await b.cliquer(PAS.motifAvant);
+      expect(await lire('essai')).toEqual(attendu(combien - 1));
+      await b.cliquer('KEEP');
+      expect(await lire('projet')).toEqual(attendu(combien - 1));
+      await b.cliquer('défaire');
+      expect(await morceau(b)).toBe(tout);
+    }
+    expect(await b.petites()).toEqual([]);
+    expect(await b.plaintes()).toEqual([]);
+  });
+
   it('rien n’est écrit avant KEEP, même en dessinant dessus ; BACK, Échap, ailleurs la rendent', async () => {
     const b = await ouvrirLeBureau('harmonie-idee');
     for (const t of [BASSE, MELODIE, ACCORDS, KIT]) {
