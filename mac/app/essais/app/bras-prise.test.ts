@@ -37,9 +37,9 @@ const rienDeTravers = async (b: BrasOuverts): Promise<void> => {
   expect(await b.petites()).toEqual([]);
   expect(plaintes(b)).toEqual([]);
 };
-async function ouvrir(nom: string, tranche: number): Promise<BrasOuverts> {
+async function ouvrir(nom: string, tranche: number, fausse = true): Promise<BrasOuverts> {
   const b = await ouvrirLesBras(nom, IPHONES.pro);
-  await b.page(fausseCarte(`${ETAT}.entree`));
+  if (fausse) await b.page(fausseCarte(`${ETAT}.entree`));
   // La coque d'essai n'a pas de micro : la permission est donnée.
   await b.page(`void (${ETAT}.entree.pont = () => ({ sons: window.atelier.sons }))`);
   await b.page(`${A}.choisirPiste(${tranche})`);
@@ -112,6 +112,28 @@ describe('du micro', () => {
     await rienDeTravers(b);
   });
 
+  it('par la vraie entrée du moteur, un câble qui ramène ce qu’il joue : une mesure, à la barre, en boucle', async () => {
+    const b = await ouvrir('prise-cable', BASSE, false);
+    await joue(b);
+    await b.attendre('elle écoute', `${ETAT}.entree.ouverte !== null`);
+    await b.attendre('le niveau bouge', `${ETAT}.entree.niveau > 0.01`);
+    await b.toucher('mesures 1');
+    await b.toucher('départ bar');
+    await b.toucher('le rond');
+    await b.attendre('elle est là', `${ETAT}.prise.faite !== null`);
+    const f = await b.page<[number, number, number]>(
+      `((f) => [f.mesures, f.sons.voies[0].length / f.sons.frequence, f.tempo])(${ETAT}.prise.faite)`,
+    );
+    expect(f[0]).toBe(1);
+    expect(f[1]).toBeCloseTo(240 / f[2], 3);
+    await photo(b, 'cable');
+    await en(b, 'boucle');
+    await b.attendre('une boucle', `${A}.projet.pistes[${A}.piste]?.futs.length === 8`);
+    expect(mesuresDeLaBoucle(await projet(b), await b.page<number>(`${A}.piste`))).toBe(1);
+    expect(await b.page(`${A}.joue`)).toBe(true);
+    await rienDeTravers(b);
+  });
+
   it('débranché en route, ce qui était entré reste ; refusé, il le dit ; sur un kit, elle va au fût choisi', async () => {
     const b = await ouvrir('prise-refus', KIT);
     await b.attendre('le micro écoute', `${ETAT}.entree.ouverte !== null`);
@@ -155,6 +177,9 @@ describe('de ce qui joue', () => {
     await b.attendre('elle vient', `${ETAT}.prise.faite !== null`);
     expect(await b.page(`[${ETAT}.prise.faite.mesures, ${ETAT}.prise.faite.origine]`)).toEqual([8, BASSE]);
     await photo(b, 'huit');
+    await en(b, 'boucle');
+    await b.attendre('huit mesures au bras', `${A}.projet.pistes[${A}.piste]?.futs.length === 8`);
+    expect(mesuresDeLaBoucle(await projet(b), await b.page<number>(`${A}.piste`))).toBe(8);
     expect(await b.page(`${A}.joue`)).toBe(true);
     await rienDeTravers(b);
   });
