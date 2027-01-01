@@ -8,6 +8,7 @@ import { reglage } from '../../../gen/registre';
 import {
   appliquer,
   ecrireCible,
+  joueUneMachine,
   lireCible,
   valeurDe,
   type Adresse,
@@ -61,6 +62,11 @@ export function leReglage(p: Projet, tranche: number, pas: number, id: string | 
   const q = entendu(p, tranche, pas);
   const m = casesDe(q, { ...sound.lieu, tranche }).find((c) => c?.id === id) ?? null;
   if (m !== null && !m.vain && verrouillable(m)) return m;
+  // Une machine n'entend que les molettes : la première, à la place de la coupure.
+  const molette = joueUneMachine(q, tranche)
+    ? casesDe(q, { ...sound.lieu, tranche, groupe: 'main', page: 0 })[0]
+    : null;
+  if (molette) return molette;
   const coupure = { tranche, rang: 0, id: 'filtre1.coupure' } as const;
   // La case de FILTER sait déjà écrire ses hertz.
   const cases = casesDe(q, { ...sound.lieu, tranche, groupe: 'filtre', page: 0 });

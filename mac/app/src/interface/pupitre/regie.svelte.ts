@@ -13,7 +13,7 @@
 // (../etat/aquarium.svelte.ts) ont chacun le leur, et lui demandent à chaque image ce qui passe.
 import { untrack } from 'svelte';
 
-import { MODULES, NOMBRES, reglage } from '../../gen/registre';
+import { MODULES, NOMBRES, reglage, TRANCHES } from '../../gen/registre';
 import {
   auMorceau,
   aUnKit,
@@ -700,9 +700,11 @@ export class Regie {
     }
     const m = live.moment;
     const notre = atelier.ecoute === null;
-    const niveaux = atelier.niveaux.tranches.map(([g, d]) => {
-      const db = Math.max(g, d);
-      return db <= SILENCE ? 0 : enForce(db);
+    const { tranches } = atelier.niveaux;
+    const niveaux = Array.from({ length: TRANCHES.length }, (_, t) => {
+      const db = Math.max(...(tranches[t] ?? [SILENCE]));
+      // Un bras qui joue une machine se tait ici : son dessin suit les notes qui partent.
+      return Math.max(db <= SILENCE ? 0 : enForce(db), atelier.claviers.force(t));
     });
     const entendues = notre ? atelier.entendues : p.pistes.map(() => true);
     this.instant = {

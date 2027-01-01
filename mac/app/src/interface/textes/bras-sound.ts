@@ -13,6 +13,7 @@ export const GROUPES_DU_SON = {
   kit: 'Kit',
   tout: 'All',
   fut: 'Drum',
+  machine: 'Machine',
 } as const;
 
 /** Le mot d'une case, quand celui du registre est trop long ou dit autre chose ici. Un réglage d'un module qui a

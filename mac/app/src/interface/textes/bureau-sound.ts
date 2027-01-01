@@ -2,6 +2,7 @@
 export const SOUND = {
   etapes: {
     synthe: 'SYNTH',
+    machine: 'MACHINE',
     osc: 'OSC',
     filtre: 'FILTER',
     env: 'ENV',
@@ -11,6 +12,7 @@ export const SOUND = {
     boucle: 'LOOP',
   },
   pages: {
+    machine: ['KNOBS', 'CC THEY SEND'],
     osc: ['OSC 1', 'OSC 2', 'OSC 3', 'BODY'],
     filtre: ['FILTER 1', 'FILTER 2'],
     env: ['VOLUME', 'FILTER', 'MOD'],
