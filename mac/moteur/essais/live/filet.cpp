@@ -94,9 +94,10 @@ ESSAI(attraper_une_seule_piste) {
     // rend le même morceau quand on n'écoute qu'elle, ses envois coupés : ses effets, son volume et son côté y sont.
     for (const int piste : {0, 1, 3, 4}) {
         for (const int mesures : {2, 8}) {
-            constexpr double TEMPO = 124;
-            const auto poser = [piste](Regie& r) {
-                poser_les_maquettes(r, TEMPO);
+            // Huit mesures à 120 font un nombre rond de trames : le second tour tombe pile sur le premier.
+            const double tempo = mesures == 8 ? 120 : 124;
+            const auto poser = [piste, tempo](Regie& r) {
+                poser_les_maquettes(r, tempo);
                 const auto t = static_cast<std::uint8_t>(piste);
                 r.dire(msg::Effet{t, 0, reg::code_module::limiteur});
                 r.dire(msg::Reglage{t, 0, id::tranche_volume, -5});
@@ -111,16 +112,19 @@ ESSAI(attraper_une_seule_piste) {
                 poser(r);
                 r.dire(msg::Effet{GENERAL, 0, reg::code_module::limiteur});     // il retarde le général, pas la piste
                 r.dire(msg::LiveDose{geste::filtre, 0.6f});
-                lire_jusqu_a(r, TEMPO, joue + 0.5);
+                r.rendre(8);        // le kit est posé : son tout premier coup a déjà ses réglages
+                lire_jusqu_a(r, tempo, joue + 0.5);
                 p = attraper(r, static_cast<std::uint8_t>(mesures), 0, piste);
             }
             VERIFIER(p.faite() && p.dite.mesures == mesures);
             if (!p.faite()) return;
-            const auto rendre = [&](auto preparer) {
+            // « tours » : la boucle se juge une fois qu'elle tourne. Au premier, rien ne se croise encore avec son début.
+            const auto rendre = [&](auto preparer, int tours = 0) {
                 Regie r;
                 preparer(r);
-                const std::size_t la = lire_jusqu_a(r, TEMPO, joue + 0.5);
-                return extrait(r, la + duree(TEMPO, joue - mesures), duree(TEMPO, mesures));
+                const int fin = joue + tours * mesures;
+                const std::size_t la = lire_jusqu_a(r, tempo, fin + 0.5);
+                return extrait(r, la + duree(tempo, fin - mesures), duree(tempo, mesures));
             };
             const banc::Son seule = rendre([&](Regie& r) {
                 poser(r);
@@ -128,10 +132,11 @@ ESSAI(attraper_une_seule_piste) {
                 r.rendre(8);
             });
             const banc::Son rejouee = rendre([&](Regie& r) {
-                poser_la_boucle(r, p, TEMPO);
+                poser_la_boucle(r, p, tempo);
                 baisser(r);
-            });
-            const Ecart e = comparer(seule, rejouee, coupes(TEMPO, mesures));
+                r.rendre(8);        // comme l'autre : le volume du général est descendu avant la première note
+            }, mesures == 8 ? 1 : 0);
+            const Ecart e = comparer(seule, rejouee, coupes(tempo, mesures));
             std::printf("    la piste %d, %d mesures : écart %.0f dB, %.0f dB sur les coutures, %.0f dB où elle se referme\n", piste, mesures, e.loin, e.dessus, e.fermeture);
             VERIFIER(e.loin < -55 && e.dessus < -30);
         }
