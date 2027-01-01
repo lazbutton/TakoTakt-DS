@@ -6,7 +6,7 @@ import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
 import { bras } from '../etat.svelte';
 import { PLACES } from './chaine';
-import { deSonFichier, groupeDe, type Groupe, type IdGroupe, type Lieu } from './groupes';
+import { deSonFichier, groupeDe, PAGE_DES_COUPES, type Groupe, type IdGroupe, type Lieu } from './groupes';
 
 class Sound {
   /** Le groupe de chaque sorte : revenir d'un kit à un instrument retrouve le sien. */
@@ -45,7 +45,7 @@ class Sound {
   /** Va à ce qu'on règle d'un fichier : celui du bras, à cette page, ou de son fût. */
   auSample(page = 0): void {
     this.choisis = this.kit ? { ...this.choisis, kit: 'fut' } : { ...this.choisis, inst: 'osc' };
-    this.pages = { ...this.pages, ...(this.kit ? { fut: 1 } : { osc: page }) };
+    this.pages = { ...this.pages, ...(this.kit ? { fut: PAGE_DES_COUPES } : { osc: page }) };
     bras.croix = null;
   }
   /** Va à ce groupe ; on y est déjà : sa page suivante, et la première après la dernière. */

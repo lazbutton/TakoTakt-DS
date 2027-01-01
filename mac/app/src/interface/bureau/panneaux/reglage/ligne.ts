@@ -18,7 +18,7 @@ import {
   type Teinte,
 } from '../../traits';
 import { bureau } from '../../etat.svelte';
-import { COLONNES, type Case, type Groupe, type Montre } from './groupe';
+import { ouVa, type Case, type Groupe, type Montre } from './groupe';
 import { cliquer, remettre, tirer } from './mener';
 
 /** Une ligne : quatre font la largeur du panneau, une marge de chaque côté comprise. */
@@ -55,7 +55,7 @@ export function poserUneLigne(X: Contexte, x: number, y: number, m: Montre, g: G
     glisser: (d, _, a) => tirer(g, id, d, a.numero),
   });
 }
-/** Des réglages par rangs de quatre, « rang » unités l'un sous l'autre. */
+/** Des réglages par rangs de quatre (un de cinq : Groupe.cinq), « rang » unités l'un sous l'autre. */
 export function poserLesLignes(
   X: Contexte,
   x: number,
@@ -65,8 +65,10 @@ export function poserLesLignes(
   o: OptionsDeLigne,
 ): void {
   const { l = LARGEUR, h = RANG } = o;
-  for (const [i, m] of cases.entries())
-    if (m !== null) poserUneLigne(X, x + (i % COLONNES) * l, y + Math.floor(i / COLONNES) * h, m, g, o);
+  for (const [i, m] of cases.entries()) {
+    const { rang, colonne, part } = ouVa(i, g.cinq);
+    if (m !== null) poserUneLigne(X, x + colonne * l * part, y + rang * h, m, g, { ...o, l: l * part });
+  }
 }
 
 /** Ce qu'il en faut pour le dessiner : un réglage qui n'est pas du morceau (VARY, dans la banque) a sa ligne aussi. */

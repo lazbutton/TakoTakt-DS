@@ -85,7 +85,8 @@ export function dessinerUneCase(
     return;
   }
   // Une case se règle plus vite que le dessin : sur elle, on vise ; sur lui, on cherche.
-  const parUnite = m.choix === null ? 1 / (m.course ?? COURSE) / PAR_TRAVERSEE : 1 / CRAN / CHOIX_PAR_TRAVERSEE;
+  const parUnite =
+    m.choix === null ? 1 / (m.auPas ?? m.course ?? COURSE) / PAR_TRAVERSEE : 1 / CRAN / CHOIX_PAR_TRAVERSEE;
   X.cible(x, y, LARGEUR, h, {
     nom: `réglage ${m.id}`,
     faire: () => (la ? avancer(lieu, m.id) : (bras.croix = m.id)),

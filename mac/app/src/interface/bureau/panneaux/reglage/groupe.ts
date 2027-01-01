@@ -19,12 +19,26 @@ export interface Groupe {
   readonly remettre?: (p: Projet, m: Montre) => Operation | null;
   /** Ce qu'il faut au projet avant qu'un geste y écrive, du même « défaire » ; null : rien. */
   readonly avant?: (p: Projet) => Operation | null;
+  /** Le rang qui en tient cinq, serrés, au lieu de quatre. */
+  readonly cinq?: number;
   /** Une fois écrit : à l'arrêt, faire entendre le fût qu'on règle. */
   readonly apres?: () => void;
 }
 
 /** Combien de réglages par rang, et de colonnes sur un dessin. */
 export const COLONNES = 4;
+/** Où va le réglage i : son rang, sa colonne, et la part de la largeur que lui laisse son rang. */
+export function ouVa(
+  i: number,
+  cinq = Infinity,
+): { readonly rang: number; readonly colonne: number; readonly part: number } {
+  const debut = cinq * COLONNES;
+  if (i >= debut && i <= debut + COLONNES) return { rang: cinq, colonne: i - debut, part: COLONNES / (COLONNES + 1) };
+  const k = i > debut ? i - 1 : i;
+  return { rang: Math.floor(k / COLONNES), colonne: k % COLONNES, part: 1 };
+}
+export const rangsDe = (combien: number, cinq?: number): number =>
+  combien === 0 ? 0 : ouVa(combien - 1, cinq).rang + 1;
 
 export const nomme = (g: Groupe, p: Projet, id: string | null): Montre | null =>
   id === null ? null : (g.lire(p).find((m) => m?.id === id) ?? null);

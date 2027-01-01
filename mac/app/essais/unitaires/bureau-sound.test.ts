@@ -1,5 +1,6 @@
 // SOUND, sans écran (S620) : les étapes d'un bras et leurs pages ; ce que chaque réglage écrit et relit ; poser, ranger,
 // ôter un effet dans une chaîne à trous ; où va chaque chose à toutes les tailles.
+import { rangsDe } from '../../src/interface/bureau/panneaux/reglage/groupe';
 import { describe, expect, it } from 'vitest';
 
 import type { IdReglage } from '../../src/gen/registre';
@@ -75,7 +76,8 @@ describe('les étapes', () => {
     const les = (p: Projet): readonly Montre[] => g.lire(p).filter((m) => m !== null);
     const ids = les(p0).map((m) => m.id);
     expect(ids.length).toBeGreaterThan(2);
-    expect(ids.length).toBeLessThanOrEqual(12);
+    // Trois rangs au plus : le panneau n'en a pas davantage dans la plus petite fenêtre.
+    expect(rangsDe(ids.length, g.cinq)).toBeLessThanOrEqual(3);
     expect(new Set(ids).size).toBe(ids.length);
     expect(phareDe(etape, g.lire(p0))?.vain).toBe(false);
     for (const id of ids) {
@@ -328,8 +330,10 @@ describe('un fût qui joue un fichier (S724)', () => {
       .flatMap((m) => (m === null ? [] : [m.adresse.id]));
   const coupes = ['fut_echantillon.debut', 'fut_echantillon.fin', 'fut_echantillon.sens', 'fut_echantillon.niveau'];
   it('son début, sa fin, son sens, son niveau sont sous les autres ; un fût sans fichier n’en a pas', () => {
-    expect(ids(p, 2).slice(12)).toEqual(coupes);
-    expect(ids(p, 1)).toHaveLength(12);
+    expect(ids(p, 2).slice(13)).toEqual(coupes);
+    expect(ids(p, 1)).toHaveLength(13);
+    // Ses coupes n'ajoutent qu'un rang.
+    expect([rangsDe(13, 2), rangsDe(17, 2)]).toEqual([3, 4]);
   });
   it('les deux coupes ne se croisent pas', () => {
     const g = groupeDe({ tranche: KIT, etape: 'fut', page: 0, fut: 2 }, p);

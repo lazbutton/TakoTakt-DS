@@ -5,7 +5,7 @@ import { SOUND as T } from '../../textes/bureau-sound';
 import { bureau } from '../etat.svelte';
 import type { Contexte } from '../page';
 import { dessinerUneLigne, LARGEUR } from '../panneaux/reglage/ligne';
-import { COLONNES, nomme, type Case } from '../panneaux/reglage/groupe';
+import { nomme, ouVa, type Case } from '../panneaux/reglage/groupe';
 import { MARGE } from '../panneaux/reglage/place';
 import {
   BLANC,
@@ -146,14 +146,16 @@ export function reglagesALier(X: Contexte, cases: readonly Case[], rang: number,
   const { piste: tranche } = atelier;
   for (const [i, m] of cases.entries()) {
     if (m === null) continue;
-    const [x, y] = [MARGE + (i % COLONNES) * LARGEUR, Math.floor(i / COLONNES) * rang + 4];
+    const ou = ouVa(i, son.groupe.cinq);
+    const w = LARGEUR * ou.part;
+    const [x, y] = [MARGE + ou.colonne * w, ou.rang * rang + 4];
     const cible = m.vain ? null : cibleDe(p, m.adresse);
     const deja = cible !== null && filVers(p, tranche, source, cible) !== null;
     const oui = cible !== null && !deja && relier(p, tranche, source, cible) !== null;
-    dessinerUneLigne(X, x, y, LARGEUR, { ...m, vain: !oui }, null);
+    dessinerUneLigne(X, x, y, w, { ...m, vain: !oui }, null);
     if (!oui) continue;
-    trait(X.E, [[x + 9, y + 36], [x + LARGEUR - 9, y + 36]], BLANC, { gras: 1, tirets: [3, 2.4] }); // prettier-ignore
-    X.cible(x, y - 4, LARGEUR, rang, {
+    trait(X.E, [[x + 9, y + 36], [x + w - 9, y + 36]], BLANC, { gras: 1, tirets: [3, 2.4] }); // prettier-ignore
+    X.cible(x, y - 4, w, rang, {
       nom: `lier ${m.id}`,
       faire: () => {
         const o = relier(atelier.projet, atelier.piste, source, cible);
@@ -180,8 +182,9 @@ export function pointsQuiBougent(X: Contexte, cases: readonly Case[], rang: numb
     if (m === null || m.vain || m.choix !== null) continue;
     const place = placeMenee(p, m.adresse, vaut);
     if (place === null) continue;
-    const x = MARGE + (i % COLONNES) * LARGEUR + 9;
-    const y = Math.floor(i / COLONNES) * rang + (rang - 39) / 2 + 36;
-    grain(X.E, x + (LARGEUR - 18) * place, y, BLANC, 1.7, couleurDuBras(bureau.place));
+    const ou = ouVa(i, son.groupe.cinq);
+    const w = LARGEUR * ou.part;
+    const [x, y] = [MARGE + ou.colonne * w + 9, ou.rang * rang + (rang - 39) / 2 + 36];
+    grain(X.E, x + (w - 18) * place, y, BLANC, 1.7, couleurDuBras(bureau.place));
   }
 }

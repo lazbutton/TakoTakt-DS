@@ -55,7 +55,8 @@ export function tirer(g: Groupe, id: string, d: number, numero: number): void {
     mene = { numero, g, depart, prise: saisir(depart.place), fait: 0 };
   }
   const { depart } = mene;
-  const parUnite = depart.choix === null ? 1 / COURSE / PAR_TRAVERSEE : 1 / CRAN / CHOIX_PAR_TRAVERSEE;
+  const parUnite =
+    depart.choix === null ? 1 / (depart.auPas ?? COURSE) / PAR_TRAVERSEE : 1 / CRAN / CHOIX_PAR_TRAVERSEE;
   mene.prise = glisser(depart, mene.prise, (d - mene.fait) * parUnite);
   mene.fait = d;
   const place = placeDe(depart, mene.prise);

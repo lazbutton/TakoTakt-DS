@@ -17,7 +17,8 @@ import { auMilieu, ecartPourLaPlace, placeDesHuit, sansEffet } from '../../../mo
 import { passerEnCouches } from '../../ecrans/batterie/fut';
 import { pageDUnFut } from '../../pupitre/pages';
 import type { Case } from './instrument';
-import { ensemble, montrer, regler, type Montre } from './montre';
+import { sansCadre } from './epure';
+import { dessinDe, ensemble, montrer, regler, surLaMolette, type Dessin, type Montre } from './montre';
 
 /** VOLUME, PAN, ENERGY, FILL : sous les kits, une seule rangée. */
 export const casesDuKit = (p: Projet, tranche: number): readonly Case[] =>
@@ -61,6 +62,20 @@ export function casesDuFut(p: Projet, tranche: number, fut: number): readonly Ca
       },
     };
   });
+}
+/** Trois unités pour chacun des cent vingt-huit pas : sept contre onze se visent. */
+const AU_PAS = 384;
+/** Ce qu'un fût a dans le jeu du kit : le tour qu'il fait à lui, son retard, ceux qui le coupent. */
+export function casesDuJeu(p: Projet, tranche: number, fut: number, sous?: Dessin): readonly Montre[] {
+  const dessin = sous ?? { page: pageDUnFut(tranche, fut, -1) };
+  // Les vagues du kit : elles montrent le tour, sans écrire sa longueur.
+  const tour = surLaMolette(dessinDe(p, { tranche, rang: fut, id: 'fut_jeu.longueur' }), -1);
+  const une = (id: IdReglage, d: Dessin): Montre => montrer(p, { tranche, rang: fut, id }, { dessin: d });
+  return [
+    { ...une('fut_jeu.longueur', sous ?? { ...tour, dessin: sansCadre(tour.page.ecran) }), auPas: AU_PAS },
+    une('fut_jeu.decalage', dessin),
+    une('fut.groupe', dessin),
+  ];
 }
 /** Tout ce fût tel qu'il était : les couches s'en vont avec la molette. */
 function rendre(p: Projet, avant: Projet, tranche: number, fut: number): Operation | null {

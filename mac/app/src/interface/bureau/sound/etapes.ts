@@ -18,6 +18,7 @@ import {
 } from '../../../modele';
 import { reglageDuNiveau } from '../../../modele/futs/niveau';
 import { casesDeLaVoix, casesDeLOsc, casesDuFiltre, lesHuitCases } from '../../bras/sound/instrument';
+import { casesDuJeu } from '../../bras/sound/kit';
 import { AVANT_LES_GRAINS, casesDesCoupes, casesDuSample, PAGES_DU_SAMPLE } from '../../bras/sound/sample';
 import { dessinDe, montrer, surLaMolette, type Montre } from '../../bras/sound/montre';
 import { casesDuLfo, casesDuMod } from '../../bras/sound/mouvement';
@@ -150,13 +151,17 @@ const duKit = (p: Projet, tranche: number): readonly Case[] => [
   montrer(p, { tranche, rang: 0, id: 'grondement.quantite' }, { dessin: { page: pageDUnFut(tranche, 0, -1) } }),
 ];
 
-/** Les huit d'un fût, puis son niveau et sa place dans le kit, les fûts qui le coupent, le tour qu'il fait à lui ; et,
+/** Les huit d'un fût, puis son niveau et sa place dans le kit, le tour qu'il fait à lui, son retard, les fûts qui le
+ * coupent ; et,
  * quand il joue un fichier, le début, la fin, le sens et le niveau de ce qu'il en garde (GAIN : LEVEL est déjà là-haut). */
 function duFut(tranche: number, fut: number): Groupe {
   const huit = lesHuitDuFut(tranche, fut);
-  const sien = (id: string): boolean => /^fut(_couleur|_jeu)?\.(ds_volume|volume|pano|groupe|longueur)@/.test(id);
+  const sien = (id: string): boolean =>
+    /^fut(_couleur|_jeu)?\.(ds_volume|volume|pano|groupe|longueur|decalage)@/.test(id);
   return {
     ...huit,
+    // Sous les huit : son niveau, sa place, son tour, son retard, ceux qui le coupent.
+    cinq: 2,
     lire(p) {
       const r = p.pistes[tranche]?.futs[fut]?.reglages ?? VIDE;
       const dessin = dessinDe(p, { tranche, rang: fut, id: 'fut_couleur.volume' });
@@ -165,8 +170,7 @@ function duFut(tranche: number, fut: number): Groupe {
         montrer(p, { tranche, rang: fut, id: reglageDuNiveau(r) }, { nom: T.niveau, dessin }),
         // Un son de la DS joué tel quel n'a pas de côté.
         montrer(p, { tranche, rang: fut, id: 'fut_couleur.pano' }, { nom: T.pano, vain: joueTelQuel(r) }),
-        montrer(p, { tranche, rang: fut, id: 'fut.groupe' }, { dessin }),
-        montrer(p, { tranche, rang: fut, id: 'fut_jeu.longueur' }, { dessin }),
+        ...casesDuJeu(p, tranche, fut, dessin),
         ...casesDesCoupes(p, tranche, fut).map((m) =>
           m.adresse.id === 'fut_echantillon.niveau' ? { ...m, nom: T.gain } : m,
         ),

@@ -1,9 +1,19 @@
 // Le son d'un seul fût, dans SOUND de l'iPhone : ses modèles et les kits, ‹ › qui en font le tour, prendre et retrouver.
 import { describe, expect, it } from 'vitest';
 
-import { FUTS, NOMS_MODELES } from '../../src/gen/registre';
+import { FUTS, NOMS_MODELES, reglage } from '../../src/gen/registre';
 import { aCote, nomDansLaListe, ouEstIl, sonsDuRayon } from '../../src/interface/bras/sound/fut.svelte';
-import { appliquer, chargerSon, prendreUnFut, projetNeuf, type Projet } from '../../src/modele';
+import { casesDe, deSonFichier, groupeDe, surUnRuban, type Lieu } from '../../src/interface/bras/sound/groupes';
+import type { Montre } from '../../src/interface/bras/sound/montre';
+import {
+  appliquer,
+  chargerSon,
+  prendreUnFut,
+  projetNeuf,
+  valeurParmi,
+  versBase64,
+  type Projet,
+} from '../../src/modele';
 import { sonDUsine } from '../../src/modele/essais/sons';
 
 const KIT = 4;
@@ -11,6 +21,7 @@ const beton = (): Projet => {
   const p = projetNeuf('');
   return appliquer(p, chargerSon(p, KIT, 'kits/beton', sonDUsine('kits/beton'))).projet;
 };
+const longueurDe = (r: Parameters<typeof valeurParmi>[0]): number => valeurParmi(r, reglage('fut_jeu.longueur'));
 const TOUS_LES_FUTS = FUTS.map((_, f) => f);
 
 describe('le son d’un seul fût', () => {
@@ -44,6 +55,38 @@ describe('le son d’un seul fût', () => {
     const p = beton();
     expect(ouEstIl(p, KIT, 0)).toEqual({ rayon: 1, rang: 0 });
     expect(aCote(p, KIT, 0, 1)?.de).toBe(sonsDuRayon(0, 1)[1]?.de);
+  });
+  it('une seconde page : sept pas contre onze, un retard à lui, ceux qui le coupent ; les coupes d’un fichier après', () => {
+    const lieu = (fut: number, page: number): Lieu => ({ tranche: KIT, groupe: 'fut', page, fut, place: 0 });
+    const la = (p: Projet, fut: number, i: number): Montre => {
+      const m = casesDe(p, lieu(fut, 1))[i];
+      if (!m) throw new Error('case vide');
+      return m;
+    };
+    let p = beton();
+    expect(casesDe(p, lieu(0, 1)).map((m) => m?.nom)).toEqual(['Loops', 'Late', 'Choke']);
+    const mener = (fut: number, i: number, place: number): void => {
+      const o = la(p, fut, i).ecrire(place);
+      if (o !== null) p = appliquer(p, o).projet;
+    };
+    mener(0, 0, 7 / 128);
+    mener(1, 0, 11 / 128);
+    mener(1, 1, 0.75);
+    expect([la(p, 0, 0).dit, la(p, 1, 0).dit, la(p, 1, 1).dit, la(p, 0, 1).dit]).toEqual(['7', '11', '+25', '0']);
+    expect(p.pistes[KIT]?.futs.map((f) => longueurDe(f.reglages)).slice(0, 3)).toEqual([7, 11, 0]);
+
+    const echantillon = {
+      nom: 'clac',
+      frequence: 44_100,
+      canaux: 1,
+      octets: versBase64(new Uint8Array(8820)),
+    } as const;
+    const reglages = { 'fut.couches': 1, 'fut_echantillon.actif': 1 };
+    p = appliquer(p, prendreUnFut(p, KIT, 0, { nom: 'clac', sorte: 'sample', de: '', reglages, echantillon })).projet;
+    expect([groupeDe(true, 'fut').pages, groupeDe(true, 'fut', deSonFichier(p, KIT, 0)).pages]).toEqual([2, 3]);
+    expect([0, 1, 2].map((page) => surUnRuban(p, lieu(0, page)))).toEqual([false, false, true]);
+    expect(casesDe(p, lieu(0, 1))[0]?.nom).toBe('Loops');
+    expect(casesDe(p, lieu(0, 2))[0]?.adresse.id).toBe('fut_echantillon.debut');
   });
   it('prendre un son ne change que ce fût', () => {
     const p = beton();

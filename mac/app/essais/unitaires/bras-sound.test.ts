@@ -102,10 +102,14 @@ const mot = (s: string): string => s.toUpperCase();
 /** Tous les endroits de SOUND pour cette piste. */
 function lieuxDe(p: Projet, tranche: number): readonly Lieu[] {
   return groupesDe(aUnKit(p, tranche), deSonFichier(p, tranche, 0)).flatMap((g) => {
-    if (g.id === 'fut' && g.pages > 1) return [0, 1].map((page) => lieu({ tranche, groupe: g.id, page }));
-    const combien = g.id === 'fut' ? 8 : g.id === 'fx' ? PLACES : g.pages;
+    // Chaque fût a toutes ses pages.
+    if (g.id === 'fut')
+      return Array.from({ length: 8 * g.pages }, (_, i) =>
+        lieu({ tranche, groupe: g.id, fut: i % 8, page: Math.floor(i / 8) }),
+      );
+    const combien = g.id === 'fx' ? PLACES : g.pages;
     return Array.from({ length: combien }, (_, i) =>
-      lieu({ tranche, groupe: g.id, ...(g.id === 'fut' ? { fut: i } : g.id === 'fx' ? { place: i } : { page: i }) }),
+      lieu({ tranche, groupe: g.id, ...(g.id === 'fx' ? { place: i } : { page: i }) }),
     );
   });
 }

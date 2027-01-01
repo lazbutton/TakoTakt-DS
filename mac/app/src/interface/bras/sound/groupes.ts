@@ -4,7 +4,7 @@
 import { aUnKit, sampleDeLaPiste, type Projet } from '../../../modele';
 import { casesDeLEffet, dessinDeLaPlace } from './chaine';
 import { casesDeLaVoix, casesDeLEnveloppe, casesDeLOsc, casesDuFiltre, lesHuitCases, type Case } from './instrument';
-import { casesDuFut, casesDuKit } from './kit';
+import { casesDuFut, casesDuJeu, casesDuKit } from './kit';
 import { laDecoupe } from './decoupe.svelte';
 import type { Dessin, Montre } from './montre';
 import { casesDuLfo } from './mouvement';
@@ -32,14 +32,18 @@ const D_UN_INSTRUMENT: readonly Groupe[] = [
   groupe('lfo', 4, 1),
   groupe('fx'),
 ];
-const D_UN_KIT: readonly Groupe[] = [groupe('kit'), groupe('tout'), groupe('fut'), groupe('fx')];
+/** D'un fût : ses huit molettes, ce qu'il a dans le jeu du kit, puis les coupes de son fichier, s'il en joue un. */
+export const PAGE_DES_COUPES = 2;
+const D_UN_KIT: readonly Groupe[] = [groupe('kit'), groupe('tout'), groupe('fut', 2), groupe('fx')];
 
 /** Un fichier prend la place du premier oscillateur : le groupe prend son nom, et ses quatre pages à lui. Un fût qui en joue un
  * a une page de plus, ses coupes. */
 const D_UN_SAMPLE: readonly Groupe[] = D_UN_INSTRUMENT.map((g) =>
   g.id === 'osc' ? { ...g, nom: SAMPLE.groupe, pages: g.pages - 1 + PAGES_DU_SAMPLE } : g,
 );
-const D_UN_FUT_A_SOI: readonly Groupe[] = D_UN_KIT.map((g) => (g.id === 'fut' ? { ...g, pages: 2 } : g));
+const D_UN_FUT_A_SOI: readonly Groupe[] = D_UN_KIT.map((g) =>
+  g.id === 'fut' ? { ...g, pages: PAGE_DES_COUPES + 1 } : g,
+);
 
 /** Ce que joue ce bras, ou son fût choisi, vient-il d'un fichier (ou du Lab) ? */
 export const deSonFichier = (p: Projet, tranche: number, fut: number): boolean =>
@@ -87,7 +91,8 @@ export function casesDe(p: Projet, l: Lieu): readonly Case[] {
     case 'kit':
       return casesDuKit(p, tranche);
     case 'fut':
-      if (l.page === 1 && futJoueUnSample(p, tranche, l.fut)) return casesDesCoupes(p, tranche, l.fut);
+      if (l.page === PAGE_DES_COUPES && futJoueUnSample(p, tranche, l.fut)) return casesDesCoupes(p, tranche, l.fut);
+      if (l.page === 1) return casesDuJeu(p, tranche, l.fut);
       return casesDuFut(p, tranche, l.fut);
   }
 }
@@ -108,7 +113,7 @@ export function dessinDuHaut(p: Projet, l: Lieu, choisi: string | null, dePres: 
 /** Montre-t-on le ruban d'un fichier ? On y prend alors les coupes elles-mêmes. */
 export const surUnRuban = (p: Projet, l: Lieu): boolean =>
   deSonFichier(p, l.tranche, l.fut) &&
-  ((l.groupe === 'osc' && l.page < PAGES_DU_SAMPLE) || (l.groupe === 'fut' && l.page === 1));
+  ((l.groupe === 'osc' && l.page < PAGES_DU_SAMPLE) || (l.groupe === 'fut' && l.page === PAGE_DES_COUPES));
 /** Montre-t-on les coupes d'un son découpé ? */
 export const surUneDecoupe = (p: Projet, l: Lieu): boolean =>
   l.groupe === 'osc' && l.page < PAGES_DU_SAMPLE && laDecoupe(p, l.tranche) !== null;

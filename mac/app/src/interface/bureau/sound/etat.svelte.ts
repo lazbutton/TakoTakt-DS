@@ -16,7 +16,7 @@ import { deplacer, neuf } from '../../etabli/pieces/chaine/loi';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
 import { bureau } from '../etat.svelte';
-import { COLONNES, nomme, remise, type Groupe, type Montre } from '../panneaux/reglage/groupe';
+import { nomme, rangsDe, remise, type Groupe, type Montre } from '../panneaux/reglage/groupe';
 import type { Source } from './liens';
 import { basculer, inserer, oter, remplacer } from './effets';
 import {
@@ -92,7 +92,7 @@ class Son {
   });
 
   /** Combien de rangs de réglages. */
-  readonly rangs: number = $derived(Math.max(1, Math.ceil(this.groupe.lire(montre()).length / COLONNES)));
+  readonly rangs: number = $derived(Math.max(1, rangsDe(this.groupe.lire(montre()).length, this.groupe.cinq)));
 
   aller(e: Etape, page?: number): void {
     const la = this.etape === e && (page === undefined || page === this.page);
