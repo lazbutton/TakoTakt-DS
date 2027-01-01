@@ -6,8 +6,9 @@ import { cote, touche } from '../../harmonie/cote.svelte';
 import type { Panneau } from '../../page';
 import { BLANC, couleurDuBras, mots } from '../../traits';
 import { poserLeDessin } from '../reglage/dessin';
-import { poserLesLignes, RANG } from '../reglage/ligne';
+import { LARGEUR, poserLesLignes, RANG } from '../reglage/ligne';
 import { DESSIN, MARGE, SOUS, ZOOM } from '../reglage/place';
+import { poserLEtalement } from './etaler';
 import { leMotif } from './motif';
 
 const LIGNES = SOUS + 6;
@@ -33,6 +34,8 @@ export const panneau: Panneau = {
       dessiner(X) {
         const g = leMotif(atelier.piste);
         poserLesLignes(X, MARGE, 0, g.lire(montre()), g, { teinte: couleurDuBras(bureau.place) });
+        // HITS et OVER (SPREAD), au bout du second rang : la même place pour tous les bras.
+        poserLEtalement(X, MARGE + 2 * LARGEUR, RANG, couleurDuBras(bureau.place));
       },
     },
     {

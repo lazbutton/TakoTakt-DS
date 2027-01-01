@@ -40,6 +40,10 @@ class Idee {
     const operation = proposer(atelier.projet, tranche, variation, la?.operation ?? null, () => ++graine);
     if (operation !== null) this.poser(tranche, { operation, depart, variation });
   }
+  /** Une proposition faite ailleurs (SPREAD), sur cette mesure de la phrase qu'on montre : elle attend au même endroit. */
+  proposer(tranche: number, variation: number, operation: Operation): void {
+    this.poser(tranche, { operation, depart: departDe(tranche), variation });
+  }
   garder(): void {
     if (this.tient) enAttente.garder();
     this.notre = null;

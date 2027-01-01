@@ -52,7 +52,7 @@ import {
 } from '../traits';
 import type { Toile } from '../toile';
 import { estEcrite } from './ecrite';
-import { changer, enCours, ouvrir } from './etaler';
+import { changer, enCours, ouvrir } from './etaler-ici';
 import { aSonSon, garderLeSon } from './garder';
 import { ici } from './ici.svelte';
 import { attendue, jouee, luA } from './jouee';
@@ -198,7 +198,10 @@ export function ligne(X: Contexte, y: number, h: number): void {
     X.cible(IDEE, y, ETALE - IDEE, h, { nom: LOOP.melanger, faire: () => melangerLesTranches(tranche) });
   } else demande(X, y, h, IDEE, ETALE - IDEE, T.idee, idee.possible(tranche) ? () => idee.demander(tranche) : null);
   const rang = pasAGarder(tranche);
-  if (rang === null) demande(X, y, h, ETALE, LONGUEUR - ETALE, T.etaler, () => ouvrir(tranche));
+  if (rang === null)
+    demande(X, y, h, ETALE, LONGUEUR - ETALE, T.etaler, () =>
+      ouvrir(tranche, ici.variationDe(tranche), atelier.kit ? ici.fut : undefined),
+    );
   else {
     // Le rond d'un pas qui a ses réglages, puis KEEP.
     const l = largeurMot(T.garder, 1.5);

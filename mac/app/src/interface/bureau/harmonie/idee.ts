@@ -6,6 +6,7 @@ import { ecriture } from '../compo/etat.svelte';
 import type { Contexte } from '../page';
 import { BLANC, CLAIR, largeurMot, lib, mots, trait, type OptionsDeBouton } from '../traits';
 import { cote } from './cote.svelte';
+import { etalement } from './etaler';
 import { idee } from './idee.svelte';
 
 export { idee } from './idee.svelte';
@@ -33,9 +34,10 @@ export const motPattern = (): readonly (readonly [string, () => void, OptionsDeB
     ? []
     : [[T.motif, () => cote.basculer('motif'), { la: cote.nom === 'motif' }]];
 
-/** La ligne, tant que l'idée n'est ni gardée ni rendue. */
+/** La ligne, tant que l'idée, ou SPREAD, n'est ni gardée ni rendue. SPREAD n'en a pas d'autre : ses cases la changent. */
 export function ligneDIdee(X: Contexte, _l: number, h: number): void {
-  const w = lib(X.E, 2, h / 2 - 3.5, T.gardeOnElle, { n: CLAIR });
+  const spread = etalement.enCours() !== null;
+  const w = lib(X.E, 2, h / 2 - 3.5, spread ? PAS.etaler : T.gardeOnElle, { n: CLAIR });
   mots(
     X,
     w + 30,
@@ -43,7 +45,7 @@ export function ligneDIdee(X: Contexte, _l: number, h: number): void {
     h,
     [
       [T.garder, () => idee.garder(), { n: BLANC }],
-      [T.autre, () => idee.demander()],
+      ...(spread ? [] : ([[T.autre, () => idee.demander()]] as const)),
       [T.revenir, () => idee.revenir()],
     ],
     { ecart: 26, z: 1.7 },
