@@ -16,7 +16,7 @@ import { atelier } from '../etat/atelier.svelte';
 import { TAPER } from '../textes/bureau-taper';
 import { bureau } from './etat.svelte';
 import type { Groupe } from './panneaux/reglage/groupe';
-import { champ, coupe, FAIBLE, largeurMot, lib, MOT, mot } from './traits';
+import { champ, coupe, largeurMot, lib, MOT, mot } from './traits';
 import type { Toile } from '../bras/toile';
 
 /** Ce que montre le champ : le nombre, son unité à côté, ses bornes dessous. */
@@ -176,7 +176,7 @@ export function taperCela(
   };
 }
 
-const TAILLES = [2, 1.75, 1.5, 1.25, 1] as const;
+const TAILLES = [2.4, 2, 1.75, 1.5, 1.25, 1] as const;
 /** Le champ, à la place de la valeur et de la jauge d'une ligne : « y », le haut de la ligne, « l » sa largeur. */
 export function poserLeChamp(E: Toile, x: number, y: number, l: number): void {
   const s = bureau.saisie;
@@ -187,7 +187,8 @@ export function poserLeChamp(E: Toile, x: number, y: number, l: number): void {
   const large = (z: number): number => largeurMot(texte, z) + (unite === '' ? 0 : 5 + largeurMot(unite, 1.25));
   const z = TAILLES.find((k) => large(k) <= place) ?? 1;
   const x0 = cx - large(z) / 2;
-  champ(E, x0, y + 21 - 2.5 * z, { ...s, texte }, z);
-  if (unite !== '') lib(E, x0 + largeurMot(texte, z) + 5, y + 26 - 6.25 - 2.5 + 2.5 * (z - 1.25), unite, { n: MOT, z: 1.25 }); // prettier-ignore
-  mot(E, cx, y + 32, coupe(bornes, l - 4, 1.1), { n: FAIBLE, a: 'c', z: 1.1 });
+  const pied = y + 20 + 2.5 * z;
+  champ(E, x0, pied - 5 * z, { ...s, texte }, z);
+  if (unite !== '') lib(E, x0 + largeurMot(texte, z) + 5, pied - 6.25, unite, { n: MOT, z: 1.25 });
+  mot(E, cx, y + 31, coupe(bornes, l - 6, 1.1), { n: MOT, a: 'c', z: 1.1 });
 }
