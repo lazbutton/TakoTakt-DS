@@ -239,10 +239,13 @@ describe('PICK, la carte du ciel', () => {
       const [arpege, melodie] = await origines();
       expect([ms, melodie, arpege?.startsWith(i % 2 === 0 ? 'claviers/' : 'basses/')]).toEqual([ms, elle, true]);
     }
-    // Une flèche part du son de la piste qu'on regarde : elle n'a plus lieu.
+    // Une flèche part du son de la piste qu'on regarde : elle n'a plus lieu. D'abord son fichier n'est pas encore lu, et l'on
+    // change de piste pendant ce temps ; ensuite il l'est, et c'est pendant que la piste se tait.
     const [avant] = await origines();
-    await puis(T.dire.apres, 5);
-    expect(await origines()).toEqual([avant, elle]);
+    for (const ms of [0, 5]) {
+      await puis(T.dire.apres, ms);
+      expect([ms, ...(await origines())]).toEqual([ms, avant, elle]);
+    }
   });
 
   it('les familles, les molettes, les flèches et ALL NAMES prennent chacun le son attendu, et tout tient', async () => {

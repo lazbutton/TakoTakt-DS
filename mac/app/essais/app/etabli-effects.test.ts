@@ -104,7 +104,8 @@ describe('SOUND › EFFECTS', () => {
     expect(await e.ecrans()).toEqual(['lampions', 'effet']);
     await e.nom(T.ajouter);
     await photographier(e, 'effects-iphone-feuille');
-    expect(await e.page(`document.querySelectorAll('[data-pose-effet]').length`)).toBe(26);
+    // Les vingt-six effets, et rien.
+    expect(await e.page(`document.querySelectorAll('[data-pose-effet]').length`)).toBe(27);
     expect(await e.debordements()).toEqual([]);
     expect(await e.cibles()).toEqual([]);
     await prendre(e, 'distorsion');

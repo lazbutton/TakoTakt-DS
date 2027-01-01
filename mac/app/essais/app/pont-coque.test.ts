@@ -20,6 +20,7 @@ import { ouvrirCoque, toutFermerLesCoques, type CoqueDEssai } from './coque-essa
 import { ouvrirEtabli } from './etabli';
 import { ACCORDS, BASSE, BATTERIE, laDemoReprise, OUTILS, partir, projetFait, s, SONNE, toutFermer } from './parcours';
 import { attendreLaFin, vivant } from './processus';
+import { ETALON, lenteur } from './vitesse';
 
 afterEach(async () => {
   await toutFermerLesCoques();
@@ -530,18 +531,20 @@ describe('les morceaux dans une coque (S411)', () => {
     // Le projet entier est parti au moteur en un lot, une écriture.
     const lot = Math.max(...c.debit().arrivees.map((a) => a.octets));
     // Lu, puis écrit : le temps que prend le dossier, fil compris, vu de la page.
-    const mesure = await c.page<{ lire: number; ecrire: number; octets: number }>(`(async () => {
+    const mesure = await c.page<{ lire: number; ecrire: number; octets: number; etalons: number[] }>(`(async () => {
+      const etalons = Array.from({ length: 9 }, ${ETALON});
       let t = performance.now();
       const lu = await window.atelier.fichiers.regarder('Lourd.atelier');
       const lire = performance.now() - t;
       t = performance.now();
       const ecrit = await window.atelier.fichiers.enregistrer('Lourd.atelier', lu.texte);
-      return { lire, ecrire: performance.now() - t, octets: ecrit.ok ? lu.texte.length : -1 };
+      return { lire, ecrire: performance.now() - t, octets: ecrit.ok ? lu.texte.length : -1, etalons };
     })()`);
     expect(mesure.octets).toBe(texte.length);
     expect(texteDe(c, 'Lourd.atelier')).toBe(texte);
     expect(lot).toBeGreaterThan(9_000_000);
-    expect(mesure.ecrire).toBeLessThan(2000);
+    // Deux secondes sur le Mac ; une machine plus lente en a d'autant plus.
+    expect(mesure.ecrire).toBeLessThan(2000 * lenteur(mesure.etalons));
     await lire(c);
     await c.attendre('la lecture qui avance', 'window.ici.pas_morceau > 4');
     const lignes = [

@@ -160,8 +160,10 @@ export class LeSonDAvant {
   }
   /** Prend celui d'à côté dans sa famille : ‹ et ›. */
   async voisin(sens: -1 | 1): Promise<void> {
+    const la = atelier.piste;
     const e = sonotheque.aCote(sens);
-    if (e === null || (await sonotheque.fichier(idDe(e))) === null) return;
+    // Lu trop tard, il n'a plus lieu : la flèche partait du son de cette piste-là, et l'on en regarde une autre.
+    if (e === null || (await sonotheque.fichier(idDe(e))) === null || atelier.piste !== la) return;
     await this.changer(async (tranche) => {
       const avant = atelier.projet;
       await sonotheque.voisin(sens);

@@ -143,11 +143,14 @@ describe('le pont', () => {
       'fichiers',
       'lab',
       'menu',
+      'micro',
       'moteur',
       'prete',
       'sons',
       'versDs',
     ]);
+    // Le micro : ce que le système en dit, et le demander. Le son, lui, n'y passe pas : c'est le moteur qui écoute.
+    expect(await app.page(`Object.keys(window.atelier.micro).sort()`)).toEqual(['demander', 'permission']);
     // Les sons à soi : aucun dossier choisi, rien à montrer ; et rien ne s'en retire.
     expect(await app.page(`window.atelier.sons.lister()`)).toEqual([]);
     expect(await app.page(`window.atelier.sons.retirer('Samples/a.wav').then((r) => r.raison)`)).toBe('refuse');

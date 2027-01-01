@@ -338,12 +338,13 @@ export class Sonotheque {
     return atelier.essai === null ? null : this.dernier;
   }
 
-  /** Fait entendre ce son de la liste, sur la piste qu'on regarde. */
+  /** Fait entendre ce son de la liste, sur la piste qu'on regarde. Lu trop tard, quand on en regarde une autre, il ne fait
+   * rien ; « charger » de même. */
   async ecouter(e: Entree): Promise<void> {
-    const tour = ++this.tour;
+    const [tour, la] = [++this.tour, atelier.piste];
     const sorte = this.sorteChoisie(e);
     const son = await this.fichier(sorte.id);
-    if (son !== null && tour === this.tour)
+    if (son !== null && tour === this.tour && atelier.piste === la)
       this.essayer({ id: sorte.id, son, nom: son.nom, invente: false, garderLeFader: false });
   }
 
@@ -554,10 +555,10 @@ export class Sonotheque {
 
   /** Charge ce son de la liste sur la piste. « geste » : ceux d'un même geste s'annulent d'un coup. */
   async charger(e: Entree, geste?: number): Promise<void> {
-    const tour = ++this.tour;
+    const [tour, la] = [++this.tour, atelier.piste];
     const sorte = this.sorteChoisie(e);
     const son = await this.fichier(sorte.id);
-    if (son !== null && tour === this.tour) this.poser(sorte.id, son, false, geste);
+    if (son !== null && tour === this.tour && atelier.piste === la) this.poser(sorte.id, son, false, geste);
   }
   /** Charge ce qu'on écoute : un son, une variation (la piste en prend le nom), un croisement. */
   chargerEcoute(): void {

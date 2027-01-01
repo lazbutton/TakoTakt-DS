@@ -129,7 +129,9 @@ describe('la barre et les bras', () => {
     const b = await ouvrirLeBureau('bureau-pistes');
     const combien = (n: number): Promise<unknown> => b.attendre(`${n} bras`, `${A}.places.length === ${n}`);
     await b.cliquer('ajouter un bras');
-    expect((await noms(b)).filter((n) => n.startsWith('type '))).toHaveLength(6);
+    // Les six types, et INPUT dessous.
+    const types = (await noms(b)).filter((n) => n.startsWith('type ')).map((n) => n.slice(5));
+    expect(types).toEqual(['accords', 'basse', 'arpege', 'melodie', 'batterie', 'boucle', 'entree']);
     await b.cliquer('type melodie');
     await combien(6);
     await b.attendre('la feuille se referme', `${ICI}.bureau.feuille === null`);

@@ -87,7 +87,8 @@ it('les kits en huit par huit, devant le vrai moteur', async () => {
   // La page tient : les lignes défilent, rien ne dépasse à droite.
   for (const [l, h] of [PORTABLE, [1180, 760], MOYEN, GRAND] as const) {
     await f.aLaTaille(l, h);
-    await f.releves(2);
+    // Le temps de s'y disposer. Pas des relevés du moteur : au repos, il ne redit pas des niveaux qui n'ont pas changé.
+    await page('new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(true))))');
     const deborde = await page<number[]>(
       `((e, b) => [e.scrollWidth - e.clientWidth, b.scrollWidth - b.clientWidth])(document.querySelector('${PIECE} .lignes'), document.querySelector('${PIECE}'))`,
     );

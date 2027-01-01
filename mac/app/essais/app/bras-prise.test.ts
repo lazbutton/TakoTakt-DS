@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { aUnKit, estUneBoucle, mesuresDeLaBoucle, sonDuFut, sorteDe, valeurDe, type Projet } from '../../src/modele';
-import { ETAT, IPHONES, ouvrirLesBras, toutFermerLesCoques, type BrasOuverts } from './bras';
+import { ETAT, IPHONES, ouvrirLesBras, plaintes, toutFermerLesCoques, type BrasOuverts } from './bras';
 import { morceau } from './bras-hasard';
 import { fausseCarte } from './fausse-carte';
 
@@ -19,7 +19,6 @@ const photo = async (b: BrasOuverts, nom: string): Promise<void> => {
   await b.image();
   copyFileSync(await b.photo(`prise-${nom}`), join(PHOTOS, `prise-${nom}.png`));
 };
-const plaintes = (b: BrasOuverts): string[] => b.journal().split('\n').filter((l) => /bras, |Error|erreur/i.test(l)); // prettier-ignore
 /** Ce que Fichiers montrerait dans Samples. */
 const ranges = (b: BrasOuverts): string[] => {
   const d = join(b.fichiers, 'Samples');

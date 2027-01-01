@@ -199,11 +199,13 @@ describe('la cellule', () => {
 
   it('ouvre la liste de ses choix, au double clic ou par Entrée', async () => {
     const D = 'lfo2.division';
+    // Seize, et les trois d'après : 16 bars, 5/16, 7/16.
+    const COMBIEN = 19;
     const choix = `[data-reglage="${D}"] [role=option]`;
     await poser(D, 3);
     const [x, y] = await g.milieu(cellule(D));
     await g.cliquer(x, y, 2);
-    expect(await compter(choix)).toBe(16);
+    expect(await compter(choix)).toBe(COMBIEN);
     await g.touche('ArrowDown');
     await g.touche('ArrowDown');
     await g.touche('Enter');
@@ -211,7 +213,7 @@ describe('la cellule', () => {
     expect(await texte(cellule(D))).toContain('1/4');
     expect(await compter(choix)).toBe(0);
     await g.touche('Enter');
-    expect(await compter(choix)).toBe(16);
+    expect(await compter(choix)).toBe(COMBIEN);
     await g.touche('Escape');
     expect(await compter(choix)).toBe(0);
     expect(await valeur(D)).toBe(5);

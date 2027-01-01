@@ -57,10 +57,12 @@ describe('un instrument', () => {
     const sons = await sonsVus(b);
     expect(sons.length).toBeGreaterThan(20);
     await rienDeTravers(b);
-    for (const partir of ['BACK', 'Escape', 'ligne 4', 'la banque', 'COMPO', 'défaire']) {
+    for (const [i, partir] of ['BACK', 'Escape', 'ligne 4', 'la banque', 'COMPO', 'défaire'].entries()) {
       await b.app.page(`${ICI}.bureau.choisir(${BASSE}); void (${ICI}.bureau.feuille === 'banque' || ${ICI}.bureau.ouvrir('banque'))`); // prettier-ignore
       await b.image();
-      await b.cliquer(sons[3] ?? '');
+      // Jamais deux fois de suite le même : Échap et le raccourci ne cliquent pas entre les deux, et ce serait un double clic,
+      // qui prend.
+      await b.cliquer(sons[3 + (i % 2)] ?? '');
       await attendreLEssai(b);
       expect(await pistes(b), partir).toBe(tout);
       if (partir === 'Escape') await b.frapper('Escape');
