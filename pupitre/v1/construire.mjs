@@ -8,6 +8,8 @@ const ICI = import.meta.dirname, TRAIT = `${ICI}/../ecrans-trait`, SITE = `${ICI
 const chemin = (n) => (n === 'pages' ? `${ICI}/pages.js` : existsSync(`${ICI}/dessins/${n}.js`) ? `${ICI}/dessins/${n}.js` : `${TRAIT}/${n}.js`), module = (n) => import(pathToFileURL(chemin(n)));
 /** Quelques lignes changées, à l'emballage seulement : les fichiers des dessins ne bougent pas. */
 const RETOUCHES = {
+  // la marge du prototype (page/marge.js) : un mot se pose d'un bloc
+  lettres: (s) => { for (const [f, d, l, h] of [['petit', 'T, x, y, s, n = 15, e = 1', 'largeurPetit(s, e)', '5'], ['fin', 'T, x, y, s, r = 4, n = 15, q = espace(r)', 'largeurFin(s, r, q)', '4 * r + 1']]) s = remplacer(s, `function ${f}(${d}) {`, `function ${f}(${d}) { if (T.marge && !T.ancre) { T.ancrer(x, y, ${l}, ${h}); try { return ${f}(${d.replace(/ = [^,]+(?:\([^)]*\))?/g, '')}); } finally { T.ancre = null; } }`); return s; },
   // une piste qui se tait se tait aussi à l'écran ; un motif a sa longueur
   musique: (s) => { for (const [a, b, c] of [['function frappe(f, t) {', 'if (!JEU.pistes[4]) return { age: 99, force: 0 };'], ['function prochaine(f, t) {', 'if (!JEU.pistes[4]) return { dans: 99, force: 0 };'], ['const age = mod(p - q.p, 16); if (age < r.age) r = { age, n: q.n', 'const age = mod(p - q.p, JEU.longs[piste] ?? 16); if (age < r.age) r = { age, n: q.n', 1], ['function note(piste, t) {', 'if (JEU.pistes[PISTES.findIndex((q) => q.nom === piste)] === 0) return { age: 99, n: 60, f: 0, l: 0, tenue: false };'], ['function niveau(i, t) {', 'if (JEU.pistes[i] === 0) return 0;']]) s = remplacer(s, a, c ? b : `${a} ${b}`); return `const JEU = { pistes: [1, 1, 1, 1, 1], longs: {} };\n${s}`; },
 };

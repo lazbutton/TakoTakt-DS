@@ -1,7 +1,7 @@
 'use strict';
 // L'appareil dans la page : la façade, les doigts, l'image. Ce que font les molettes est dans gestes.js.
 const { Toile, L, H } = M.toile, dalle = document.getElementById('dalle'), encre = dalle.getContext('2d', { alpha: false }), facade = document.querySelector('.facade'), boutonLecture = document.getElementById('lecture'), sous = [...document.querySelectorAll('#sous li')], ligneOu = document.getElementById('ou'), ligneTako = document.getElementById('tako');
-const boutons = [0, 1, 2, 3, 4].map((i) => document.getElementById(`m${i}`)), angles = [20, -35, 60, -80, 0], toile = new Toile(), GRIS = Array.from({ length: 16 }, (_, i) => `rgb(${Math.round(i * 16.4)},${Math.round(i * 16.75)},${i * 17})`), heureMur = () => performance.now() / 1000;
+const boutons = [0, 1, 2, 3, 4].map((i) => document.getElementById(`m${i}`)), angles = [20, -35, 60, -80, 0], toile = new ToileRentree(), GRIS = Array.from({ length: 16 }, (_, i) => `rgb(${Math.round(i * 16.4)},${Math.round(i * 16.75)},${i * 17})`), heureMur = () => performance.now() / 1000;
 const appareil = document.querySelector('.appareil'), etroit = matchMedia('(max-width: 620px)'); let point = 4;
 /** La plus grande taille où chaque point de la dalle couvre un nombre entier de points de ton écran ; la façade suit, à l'échelle. */
 function mesurer() {
@@ -49,6 +49,8 @@ function dire() {
   sous.forEach((li, k) => { const d = D_[k]; li.classList.toggle('vide', !d); li.classList.toggle('muet', !!d?.[3]); const [a, b, c] = li.children; a.textContent = d?.[0] ?? ''; b.textContent = d?.[1] ?? ''; c.textContent = d?.[2] ?? ''; b.hidden = !d?.[1]; c.hidden = !d?.[2]; });
   ligneOu.innerHTML = texte !== null ? '' : `<b>${t.ou}</b> ${t.quoi}`; if (texte !== null) ligneOu.textContent = texte; ligneTako.innerHTML = [t.derriere && `Tako cliquée <b>${t.derriere}</b>`, t.deux && `deux clics <b>${t.deux}</b>`].filter(Boolean).join('<i></i>'); boutonLecture.dataset.joue = S.joue; boutonLecture.setAttribute('aria-label', S.joue ? 'Arrêter' : 'Lire'); facade.classList.toggle('plan', auPlan()); facade.classList.toggle('rec', S.rec);
 }
+// la marge du prototype, réglée en regardant le vrai écran ; la page s'en souvient
+{ const p = document.getElementById('marge'), dite = () => { p.querySelector('output').textContent = toile.marge ? `${toile.marge} points` : 'aucune'; }, garder_ = (x) => { try { if (x === undefined) return localStorage.getItem('marge'); localStorage.setItem('marge', x); } catch { /* la page n'a pas le droit de se souvenir */ } return null; }; const la = garder_(); toile.marge = la === null ? MARGE_DU_PROTOTYPE : borne(+la || 0, 0, 12); dite(); p.addEventListener('click', (e) => { const n = +e.target.dataset?.pas; if (!n) return; toile.marge = borne(toile.marge + n, 0, 12); dite(); garder_(toile.marge); }); }
 let dernier = 0;
 function battre() {
   requestAnimationFrame(battre); const n = heureMur(); if (n - dernier < 0.03) return; dernier = n; avancer(n, window.horloge?.()); window.entendre?.(); composer(toile); const g = toile.gris(); peindre(encre, g, point); window.auVrai?.(g); dire();
