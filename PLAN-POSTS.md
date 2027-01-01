@@ -46,7 +46,7 @@ L'ordre est une proposition ; seule la colonne « Après » oblige. Pour enregis
 3. Coller, avec le bon numéro : `Fais la session 1 de PLAN-POSTS.md, puis arrête-toi.`
 4. Elle finie, une session neuve pour la suivante. À la fin d'une étape, lui répondre « installe » pour l'avoir en main.
 
-**Deux à la fois, au plus**, et seulement une paire de la colonne « À côté de ». La seconde va dans un worktree neuf : `Fais la session 3 de PLAN-POSTS.md à côté de la 1, en partant de la branche claude/loving-swirles-489b9d, puis arrête-toi.` Celle qui vient après, dans le dossier du plan, commence par fusionner sa branche. Leurs essais à fenêtre, chacune son tour.
+**Deux à la fois, au plus**, et seulement une paire de la colonne « À côté de ». La seconde va dans un worktree neuf, qui part de `main` : `Fusionne d'abord la branche claude/loving-swirles-489b9d, puis fais la session 3 de PLAN-POSTS.md à côté de la 1, et arrête-toi.` **Sans cette fusion, elle lirait l'ancien plan de `main`, dont les numéros disent autre chose.** Celle qui vient après, dans le dossier du plan, commence par fusionner sa branche. Leurs essais à fenêtre, chacune son tour.
 
 **Ne pas archiver la session d'où vient ce dossier** (« Takotakt, fonctionnalités à ajouter ») tant que le plan tourne : le dossier partirait avec elle.
 
