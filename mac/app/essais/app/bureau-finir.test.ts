@@ -208,3 +208,29 @@ it('LIVE : l’énergie de la scène, celle de la main, un fill tenu ; le bouton
   expect((await b.cibles()).some((q) => /energie|tenir un fill/.test(q.nom))).toBe(false);
   expect(await b.plaintes()).toEqual([]);
 });
+
+it('REC sur huit mesures : ce qu’on joue et ce qu’on tourne dans la cinquième s’écrit dans la cinquième', async () => {
+  const b = await ouvrirLeBureau('finir-rec-long');
+  await choisir(b, MELODIE);
+  await b.app.page(`void ${A}.faire({ op: 'vider_motif', tranche: ${MELODIE} })`);
+  await b.app.page(`void ${A}.regler({ tranche: ${MELODIE}, rang: 0, id: 'motif.longueur' }, 128)`);
+  await b.app.page(`void ${A}.regler({ tranche: 255, rang: 0, id: 'morceau.tempo' }, 240)`);
+  await b.cliquer('lecture');
+  await b.attendre('la cinquième mesure', `${ICI}.magasin.position?.pas_morceau > 65`);
+  await b.cliquer('REC');
+  await b.app.page(`(async () => {
+    const { atelier } = ${ICI}, attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    atelier.jeu.jouer(${MELODIE}, 67, 90); await attendre(100); atelier.jeu.lever(67); await attendre(200);
+    for (let i = 0; i < 12; i++) { atelier.regler({ tranche: ${MELODIE}, rang: 0, id: 'macro.valeur' }, 20 + i, 9e7); await attendre(50); }
+    await attendre(600);
+  })()`);
+  await b.cliquer('REC');
+  const ecrits = await b.app.page<[number, boolean, boolean][]>(`${A}.projet.pistes[${MELODIE}].pas.flatMap((p, i) => {
+    const [note, verrou] = [(p.reglages['pas.actif'] ?? 0) === 1, Object.keys(p.verrous).length > 0];
+    return note || verrou ? [[i, note, verrou]] : []; })`);
+  expect(ecrits.filter(([, note]) => note)).toHaveLength(1);
+  expect(ecrits.filter(([, , verrou]) => verrou).length).toBeGreaterThan(3);
+  // Rien dans les quatre premières : c'est là que tout tombait.
+  expect(ecrits.filter(([i]) => i < 64)).toEqual([]);
+  expect(await b.plaintes()).toEqual([]);
+});

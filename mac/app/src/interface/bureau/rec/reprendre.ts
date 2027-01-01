@@ -4,9 +4,9 @@
 // Les notes sont gardées d'office (../../etat/prises.svelte.ts). Comme dans la capture de l'autre fenêtre
 // (../../etat/capture.ts), on en reprend le dernier tour de la boucle, compté depuis la dernière note ; chacune s'écrit
 // ensuite comme l'aurait fait REC (../../bras/rec/lois.ts) : au pas le plus proche, ou là où on l'a jouée si REC est FREE.
-import { estUnKit, pasEcrit, rangDeFrappe, tourDe, type Operation, type Projet } from '../../../modele';
+import { estUnKit, type Operation, type Projet } from '../../../modele';
 import { jouee } from '../../bras/pas/jouee';
-import { duree, ecartAuPas, ecrireLaNote, lePlusProche, partitionDe } from '../../bras/rec/lois';
+import { duree, ecartAuPas, ecrireLaNote, lePlusProche, partitionDe, rangDe } from '../../bras/rec/lois';
 import { annoncer } from '../../etabli/annonces/annoncer';
 import { atelier } from '../../etat/atelier.svelte';
 import type { NotePrise } from '../../etat/capture';
@@ -47,8 +47,7 @@ export function reprise(
     const fut = kit ? x.n.note : undefined;
     const tour = fut === undefined ? part.longueur : part.longueurDe(fut);
     if (x.k <= dernier - tour) continue;
-    const pas = pasEcrit(variation, x.k % tour, tourDe(piste, fut));
-    const rang = fut === undefined ? pas : rangDeFrappe(fut, pas);
+    const rang = rangDe(p, tranche, x.k, variation, fut ?? null);
     const autre = gardees.get(rang);
     if (autre === undefined || x.n.note >= autre.n.note) gardees.set(rang, x);
   }
