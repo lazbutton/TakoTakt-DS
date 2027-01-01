@@ -17,6 +17,10 @@ const prefixe = (m: Module): string => m.instances[0]?.prefixe ?? m.module;
 const complet = (m: Module, court: string): IdReglage => `${prefixe(m)}.${court}` as IdReglage;
 const defaut = (id: IdReglage): number => reglage(id).defaut;
 
+/** Ce qu'une façade de l'ancienne fenêtre n'a pas la place de montrer : les huit cases de l'écho restent ce qu'elles étaient, la
+ * nouvelle fenêtre montre son côté droit (PLAN-POSTS.md, session 5). */
+const SANS_CASE: Readonly<Record<string, readonly IdReglage[]>> = { Echo: ['echo.droite', 'echo.ecart'] };
+
 describe('les effets du registre', () => {
   it('se rangent en quatre familles, dans l’ordre des codes', () => {
     expect(FAMILLES.map((f) => [f.nom, f.effets.length])).toEqual([
@@ -35,7 +39,7 @@ describe('les effets du registre', () => {
       expect(cases).toHaveLength(8);
       for (const c of cases) if (c.sorte === 'reglage') expect(reglage(c.id).retire).toBeFalsy();
     }
-    expect(inatteignables(m)).toEqual([]);
+    expect(inatteignables(m)).toEqual(SANS_CASE[m.nom] ?? []);
   });
 
   it('la division remplace le temps quand il se cale, sous son nom', () => {
