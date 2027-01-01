@@ -74,6 +74,39 @@ describe('les seize pas', () => {
     expect(plaintes(b)).toEqual([]);
   });
 
+  it('LENGTH descend sous un pas : 0.4 se règle et se lit ; 2.75 se montre tel quel', async () => {
+    const b = await ouvrirLaBasse('steps-longueur-courte');
+    const neuf = await projet(b);
+    await b.toucher('pas 5');
+    const tenue = async (): Promise<number> => {
+      const { reglages: r } = await lePas(b, 4);
+      return (r['pas.duree'] ?? 1) - 1 + (r['pas.part'] ?? 100) / 100;
+    };
+    expect(await tenue()).toBe(2);
+    for (let i = 0; i < 12 && Math.abs((await tenue()) - 0.4) > 0.01; i++) {
+      const crans = (await tenue()) > 1 ? 7 : Math.round((0.4 - (await tenue())) * 10);
+      await b.glisser('réglage pas.duree', (await tenue()) > 1 ? -12 : Math.sign(crans) * (5 + 4 * Math.abs(crans)));
+    }
+    expect(await tenue()).toBeCloseTo(0.4, 5);
+    await photo(b, 'longueur-0.4');
+    expect([await b.hors(), await b.petites(/^touche/)]).toEqual([[], []]);
+    // Entre deux crans, elle se lit telle quelle.
+    await b.page(
+      `[['pas.duree', 3], ['pas.part', 75]].forEach(([id, v]) => ${A}.regler({ tranche: ${BASSE}, rang: 4, id }, v))`,
+    );
+    await b.image();
+    await photo(b, 'longueur-2.75');
+    // Sur la grille de la mélodie, le trait d'une note très courte, à côté d'un pas entier et de deux et demi.
+    await b.page(`[[0, 1, 10], [2, 1, 40], [4, 1, 100], [6, 3, 50]].forEach(([rang, duree, part]) =>
+      Object.entries({ 'pas.actif': 1, 'pas.note': 60 + rang, 'pas.duree': duree, 'pas.part': part }).forEach(([id, v]) => ${A}.regler({ tranche: 3, rang, id }, v)))`);
+    await b.page(`${ETAT}.bras.choisir(3)`);
+    await b.image();
+    await photo(b, 'longueur-grille');
+    await b.page(`(() => { for (let n = 0; n < 60 && ${A}.aAnnuler !== null; n++) ${A}.annuler(); })()`);
+    expect(await projet(b)).toBe(neuf);
+    expect(plaintes(b)).toEqual([]);
+  });
+
   it('un pas tenu, le dessin tourné : le réglage n’est qu’à lui, et il s’entend là seulement', async () => {
     const b = await ouvrirLaBasse('steps-verrou');
     const neuf = await projet(b);

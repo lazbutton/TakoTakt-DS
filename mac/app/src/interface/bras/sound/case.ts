@@ -15,7 +15,7 @@ import {
   lib,
   MOT,
   mot,
-  nombre,
+  nombreDansSaCase,
   trait,
 } from '../traits';
 import { CHOIX_PAR_TRAVERSEE, PAR_TRAVERSEE } from './course';
@@ -59,7 +59,7 @@ export function dessinerUneCase(
   const place = large - (large < LARGEUR ? 4 : 8);
   const nom = coupe(m.nom, place, 1.5);
   lib(E, cx, y0 + 3, nom, { n: la ? BLANC : m.vain ? ETEINT : MOT, a: 'c' });
-  if (largeurNombre(m.dit) <= place) nombre(E, cx, y0 + 12, m.dit, { n: encre, a: 'c' });
+  if (largeurNombre(m.dit) <= place) nombreDansSaCase(E, cx, y0 + 12, m.dit, large, encre);
   else {
     const z = largeurMot(m.dit) <= place ? 2 : 1.5;
     mot(E, cx, y0 + 17, coupe(m.dit, place, z), { n: encre, a: 'c', z });

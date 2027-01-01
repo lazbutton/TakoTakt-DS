@@ -6,6 +6,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { reglage, type IdReglage } from '../../src/gen/registre';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { chopDuFichier, sonDuFichier } from '../../src/interface/bras/fichiers/loi';
 import { chargerSon, prendreUnFut, versBase64, type Projet } from '../../src/modele';
@@ -186,6 +187,82 @@ describe('un kit', () => {
     expect(await pistes(b)).not.toBe(tout);
     await b.cliquer('défaire');
     expect(await pistes(b)).toBe(tout);
+    expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+  });
+});
+
+describe('le jeu d’un fût, et RUMBLE', () => {
+  it('sept pas contre onze à deux fûts, LATE, CHOKE, les quatre de RUMBLE, dans la petite fenêtre', async () => {
+    const b = await ouvrirLeBureau('sound-jeu-du-fut', TAILLES.petite);
+    await dansSound(b, KIT);
+    const tout = await pistes(b);
+    const de = (rang: number, id: IdReglage): Promise<number> => b.valeur({ tranche: KIT, rang, id });
+    for (const [f, nom, pas] of [
+      [0, 'Kick', 7],
+      [2, 'Hat', 11],
+    ] as const) {
+      await b.cliquer(`fût ${nom}`);
+      const loops = `réglage fut_jeu.longueur@${f}`;
+      for (let i = 0; i < 12 && (await de(f, 'fut_jeu.longueur')) !== pas; i++) {
+        const ecart = pas - (await de(f, 'fut_jeu.longueur'));
+        await b.tirer(loops, Math.sign(ecart) * (3 + 4 * Math.abs(ecart)), 0);
+      }
+      await photo(b, `loops-${nom}`);
+    }
+    expect([await de(0, 'fut_jeu.longueur'), await de(2, 'fut_jeu.longueur')]).toEqual([7, 11]);
+    await b.tirer('réglage fut_jeu.decalage@2', 40, 0);
+    expect(await de(2, 'fut_jeu.decalage')).toBeGreaterThan(0);
+    const groupe = await de(2, 'fut.groupe');
+    await b.tirer('réglage fut.groupe@2', groupe === 0 ? 60 : -60, 0);
+    expect(await de(2, 'fut.groupe')).not.toBe(groupe);
+    await photo(b, 'late-choke');
+    expect([await b.hors(), await b.petites()]).toEqual([[], []]);
+
+    await b.cliquer('étape kit');
+    await photo(b, 'rumble-muet');
+    await b.tirer('réglage grondement.quantite@0', 60, 0);
+    for (const nom of ['coupure', 'duree', 'creux'] as const) {
+      const avant = await de(0, `grondement.${nom}`);
+      await b.tirer(`réglage grondement.${nom}@0`, -30, 0);
+      expect(await de(0, `grondement.${nom}`), nom).toBeLessThan(avant);
+    }
+    await photo(b, 'rumble');
+    // Deux clics le rendent à son départ.
+    await b.cliquer('réglage grondement.creux@0', { fois: 2 });
+    expect(await de(0, 'grondement.creux')).toBe(100);
+    expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+    // Tout défaire rend le kit tel qu'on l'a trouvé.
+    for (let i = 0; i < 60 && (await pistes(b)) !== tout; i++) await b.app.page(`${A}.annuler()`);
+    expect(await pistes(b)).toBe(tout);
+  });
+
+  it('RATE d’un LFO calé : ses dix-neuf divisions, un clic chacune ; les deux côtés de l’écho', async () => {
+    const b = await ouvrirLeBureau('sound-rate', TAILLES.petite);
+    await dansSound(b, BASSE);
+    await b.cliquer('étape lfo');
+    await b.cliquer('page 1');
+    const a = { tranche: BASSE, rang: 0, id: 'lfo1.synchro' } as const;
+    await b.app.page(`${A}.regler(${s(a)}, 1)`);
+    await b.image();
+    const { choix } = reglage('lfo1.division');
+    const lues = new Set<string>();
+    await b.cliquer('réglage lfo1.division@0');
+    for (let i = 0; i < choix.length; i++) {
+      await b.cliquer('réglage lfo1.division@0');
+      const ici = choix[await b.valeur({ ...a, id: 'lfo1.division' })] ?? '';
+      lues.add(ici);
+      if (['16 bars', '5/16', '1/8 T'].includes(ici)) await photo(b, `rate-${ici.replace(/\W/g, '-')}`);
+    }
+    expect([...lues].toSorted()).toEqual([...choix].toSorted());
+    await b.cliquer('un effet de plus');
+    await b.cliquer('prendre echo');
+    await b.cliquer('étape fx0');
+    await b.cliquer('réglage echo.droite@0');
+    await b.cliquer('réglage echo.droite@0');
+    expect(await b.valeur({ tranche: BASSE, rang: 0, id: 'echo.droite' })).toBe(1);
+    await b.tirer('réglage echo.ecart@0', 40, 0);
+    expect(await b.valeur({ tranche: BASSE, rang: 0, id: 'echo.ecart' })).toBeGreaterThan(0);
+    await photo(b, 'echo-deux-cotes');
     expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
   });
 });

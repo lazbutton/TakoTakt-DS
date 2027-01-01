@@ -86,6 +86,40 @@ describe('une mélodie, à la souris seule', () => {
     await b.sansReproche();
   });
 
+  it('LENGTH sous un pas : par sa case, et par le bout de la note', async () => {
+    const b = await ouvrirLeBureau('bureau-note-courte', TAILLES.petite, { projet: leMorceau() });
+    await b.cliquer('ligne 4');
+    const nb = await lignes(b);
+    const w = (await b.ou('grille')).l / 16;
+    await b.cliquer('grille', { ou: dans(2, 5, 16, nb) });
+    const posee = await notes(b);
+    const tenue = async (): Promise<number> => Number((await notes(b)).split('×')[1]);
+    for (let i = 0; i < 12 && (await tenue()) !== 0.4; i++) {
+      const crans = Math.round((0.4 - (await tenue())) * 10);
+      await b.tirer('réglage pas.duree', Math.sign(crans) * (3 + 3 * Math.abs(crans)), 0);
+    }
+    expect(await tenue()).toBe(0.4);
+    await photo(b, 'note-0.4');
+    // Deux clics la rendent à un pas ; puis le bout de la note, tiré vers la gauche.
+    await b.cliquer('réglage pas.duree', { fois: 2 });
+    expect(await notes(b)).toBe(posee);
+    await b.tirer('grille', -0.5 * w, 0, { ou: [(3 - 0.06) / 16, 5.5 / nb] });
+    expect(await tenue()).toBeGreaterThan(0.2);
+    expect(await tenue()).toBeLessThan(0.8);
+    await b.app.page(
+      `[['pas.duree', 3], ['pas.part', 75]].forEach(([id, v]) => ${A}.regler({ tranche: ${MELODIE}, rang: 2, id }, v))`,
+    );
+    await b.image();
+    expect(await tenue()).toBe(2.75);
+    await photo(b, 'note-2.75');
+    await b.app.page(
+      `[['pas.duree', 1], ['pas.part', 10]].forEach(([id, v]) => ${A}.regler({ tranche: ${MELODIE}, rang: 2, id }, v))`,
+    );
+    await b.cliquer('8 mesures');
+    await photo(b, 'note-0.1-huit-mesures');
+    expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+  });
+
   it('quand joue une note : la case WHEN à la souris la pose, la change, l’ôte et la défait', async () => {
     const b = await ouvrirLeBureau('bureau-quand', TAILLES.portable, { projet: leMorceau() });
     await b.cliquer('ligne 4');
