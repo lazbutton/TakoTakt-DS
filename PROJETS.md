@@ -26,7 +26,7 @@ Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code e
 
 Tout ce qui est dans ce dépôt vit sur **`main`, le tronc**, depuis le 27 décembre 2026 : `atelier`, l'app de l'iPad mini 1, iCloud et le passage d'un jeu à l'autre y sont réunis. L'app iPhone, la version 3DS et les ROM publiées en viennent, du même commit (2064, le 1er janvier 2027).
 
-depuis le 28 décembre 2026, la nouvelle page Son (un son passe de 40 à 68 réglages) a monté le `.sds` en version 10, le `.son` en 3 et le miroir en 4. **Une seule interface, dans `pieuvre/`**, pour la DS, l'app iPhone, l'iPad mini et la 3DS : celle d'avant (`source/ds/ui.c`) a été retirée du code le 1er janvier 2027. La 3DS l'a depuis `3ds-2064` ; l'app de l'iPad mini installée a encore celle d'avant, jusqu'à sa prochaine version. La R4 de l'utilisateur porte la version 1887 depuis le 1er janvier 2027, les ROM d'avant à côté, en `…-avant.nds` (`pieuvre/outils/carte.sh`). Une ROM ou un Atelier d'avant n'ouvre pas un morceau en version 10, et la box ne se réinstalle pas seule.
+depuis le 28 décembre 2026, la nouvelle page Son (un son passe de 40 à 68 réglages) a monté le `.sds` en version 10, le `.son` en 3 et le miroir en 4. **Une seule interface, dans `pieuvre/`**, pour la DS, l'app iPhone, l'iPad mini et la 3DS : celle d'avant (`source/ds/ui.c`) a été retirée du code le 1er janvier 2027. La 3DS l'a depuis `3ds-2064` ; l'app de l'iPad mini installée a encore celle d'avant, jusqu'à sa prochaine version. La R4 de l'utilisateur porte la version 2064 depuis le 2 janvier 2027, les ROM d'avant à côté, en `…-avant.nds` (`pieuvre/outils/carte.sh`). Une ROM ou un Atelier d'avant n'ouvre pas un morceau en version 10, et la box ne se réinstalle pas seule.
 
 ## En chantier
 
