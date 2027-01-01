@@ -3,6 +3,7 @@
 import { fichiers } from '../../../bras/fichiers/fichiers.svelte';
 import { FICHIERS } from '../../../textes/bras-fichiers';
 import { BUREAU_FICHIERS as T } from '../../../textes/bureau-fichiers';
+import { banque } from '../../banque/etat.svelte';
 import { bureau } from '../../etat.svelte';
 import type { Contexte, Panneau } from '../../page';
 import { BLANC, CLAIR, coupe, couleurDuBras, court, FAIBLE, mot, MOT, trait } from '../../traits';
@@ -18,7 +19,7 @@ function dessiner(X: Contexte, l: number): void {
   // Ce qu'un clic essaie est ce que « enHaut » montre ; sinon, le fichier que le bras joue.
   const ici = fichiers.enHaut;
   if (ici === null) {
-    mot(E, 12, 16, T.cliquer, { n: MOT, z: 1.5 });
+    if (!banque.enregistre) mot(E, 12, 16, T.cliquer, { n: MOT, z: 1.5 });
     return;
   }
   const { x, lu } = ici;

@@ -16,7 +16,7 @@ import { enregistreur, TRACE, type Devenir } from './enregistrer.svelte';
 import { lesFuts } from './kits';
 import { TETE } from './sons';
 
-const [LIGNES, ROND, BAS, BARRES] = [130, 62, 34, 120] as const;
+const [LIGNES, ROND, BAS, BARRES] = [164, 62, 34, 120] as const;
 /** La force à l'écran, de 0 à 1 : en décibels, pour qu'un son doux se voie, et qu'il n'ait pas l'air fort. */
 const haute = (x: number): number => Math.min(Math.max((20 * Math.log10(Math.max(x, 1e-6)) + 54) / 54, 0.01), 1);
 
@@ -89,7 +89,7 @@ function ceQuiEntre(X: Contexte, l: number, h: number): void {
   if (ouverte !== null) lib(E, 0, h - 12, court(ouverte.nom, 40), { n: FAIBLE });
 }
 
-function leRond(X: Contexte, l: number, h: number): void {
+function leRond(X: Contexte, _: number, h: number): void {
   const { E } = X;
   const { etat, origine, mesures } = prise;
   const [x, y] = [22, h / 2];
@@ -153,7 +153,10 @@ function leRuban(X: Contexte, l: number, h: number): void {
     const d = haute(v) * demie;
     trait(E, [[ou * l, m - d], [ou * l, m + d]], la ? CLAIR : ETEINT, { teinte: la ? teinte : null, gras: 1.8 }); // prettier-ignore
   }
-  for (const [bout, ou] of [['de', de], ['a', a]] as const) {
+  for (const [bout, ou] of [
+    ['de', de],
+    ['a', a],
+  ] as const) {
     const x = ou * l;
     const s = bout === 'de' ? 6 : -6;
     trait(E, [[x + s, m - demie], [x, m - demie], [x, m + demie], [x + s, m + demie]], BLANC, { gras: 1.4 }); // prettier-ignore

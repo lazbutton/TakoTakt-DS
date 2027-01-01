@@ -7,6 +7,7 @@
   import { onMount, untrack } from 'svelte';
 
   import { atelier } from '../etat/atelier.svelte';
+  import { entree } from '../etat/entree.svelte';
   import { futs } from '../etat/futs.svelte';
   import { lieux } from '../etat/lieux.svelte';
   import { live } from '../etat/live.svelte';
@@ -20,6 +21,7 @@
   import { AnnoncesDeLApp } from '../etabli/vie.svelte';
   import { BUREAU } from '../textes/bureau-socle';
   import { touches as lesTouches } from './bandes/jouer/touches.svelte';
+  import { enregistreur } from './banque/enregistrer.svelte';
   import { clavier } from './clavier';
   import { prise } from './rec/prise.svelte';
   import { metronome } from '../etat/metronome.svelte';
@@ -173,6 +175,8 @@
         clavier,
         touches: lesTouches,
         prise,
+        entree,
+        enregistreur,
         metronome,
         mix,
         sortie,

@@ -26,7 +26,8 @@ export const PRISE = {
   secondes: (s: number): string => `${s.toFixed(1)} S`,
   combien: (n: number): string => (n === 1 ? '1 BAR' : `${n} BARS`),
   /** La force du plus fort, de 0 à 1. */
-  crete: (x: number): string => (x >= 0.999 ? 'TOO LOUD' : x < 0.0003 ? 'SILENT' : `PEAK ${(20 * Math.log10(x)).toFixed(0)} DB`),
+  crete: (x: number): string =>
+    x >= 0.999 ? 'TOO LOUD' : x < 0.0003 ? 'SILENT' : `PEAK ${(20 * Math.log10(x)).toFixed(0)} DB`,
   /** Ce que le bras en fait. */
   faire: { son: 'SAMPLE', fut: 'DRUM', boucle: 'LOOP', decoupe: 'CHOP' },
   encore: 'AGAIN',
