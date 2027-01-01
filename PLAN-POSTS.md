@@ -44,7 +44,7 @@ L'ordre est une proposition ; seule la colonne « Après » oblige. Pour enregis
 1. Dans Claude, une session neuve dans **le dossier de cette branche** (`.claude/worktrees/loving-swirles-489b9d`), sans nouveau worktree.
 2. Choisir le modèle et l'effort du tableau **avant** d'écrire.
 3. Coller, avec le bon numéro : `Fais la session 1 de PLAN-POSTS.md, puis arrête-toi.`
-4. Elle finie, une session neuve pour la suivante. À la fin d'une étape, lui répondre « installe » pour l'avoir en main.
+4. Elle finie, une session neuve pour la suivante. À la fin d'une étape, lui répondre « installe » pour l'avoir en main. **Jamais pendant qu'une autre session écrit dans ce dossier** : l'app prendrait son travail à moitié fait (c'est arrivé le 1er janvier).
 
 **Deux à la fois, au plus**, et seulement une paire de la colonne « À côté de ». La seconde va dans un worktree neuf, qui part de `main` : `Fusionne d'abord la branche claude/loving-swirles-489b9d, puis fais la session 3 de PLAN-POSTS.md à côté de la 1, et arrête-toi.` **Sans cette fusion, elle lirait l'ancien plan de `main`, dont les numéros disent autre chose.** Celle qui vient après, dans le dossier du plan, commence par fusionner sa branche. Leurs essais à fenêtre, chacune son tour.
 
@@ -79,7 +79,7 @@ Montés d'un cran le 1er janvier 2027, sur un mot de l'utilisateur : la qualité
 1. **Lire cette partie et sa session**, rien d'autre du plan. Ouvrir les fichiers qu'elle nomme, aux lignes dites. `CLAUDE.md` et `mac/CLAUDE.md` se chargent seuls : ne pas les relire.
 2. **N'essayer que ce qu'on a touché.** Deux fils (`FILS=2`, `-j2`, `--maxWorkers=2`) ; un seul essai à fenêtre à la fois, sous `caffeinate -dimu`. La suite entière est à la session 17.
 3. **La sortie d'un essai va dans un fichier**, on en lit la fin. Plus de deux minutes : en arrière-plan.
-4. **Contexte sous 400 000 jetons.** Une session en tient déjà 125 000 en s'ouvrant (mesuré sur les trois premières), et `mac/CLAUDE.md`, 100 Ko, en ajoute environ 30 000 au premier fichier lu sous `mac/` : lire les gros fichiers par plages. Au-delà : committer, écrire sous la fiche ce qui reste, s'arrêter ; une session neuve reprend. Ne pas réveiller une session après une heure de pause : tout son contexte se repaie.
+4. **Contexte : pas de nouveau point au-delà de 400 000 jetons**, mais finir celui qu'on tient et ses vérifications (essais, captures), jusqu'à 550 000. Une session en tient déjà 125 000 en s'ouvrant, et `mac/CLAUDE.md`, 100 Ko, en ajoute environ 30 000 au premier fichier lu sous `mac/` : lire les gros fichiers par plages. Ensuite : committer, écrire sous la fiche ce qui reste, s'arrêter ; une session neuve reprend, et rouvrir coûte environ 2 $. Ne pas réveiller une session après une heure de pause : tout son contexte se repaie.
 5. Pas de sous-agent, pas de recherche web.
 6. **Un commit par point**, en français, sur la branche. Jamais de `push`, de fusion dans `main`, d'installation ni de publication sans un mot de l'utilisateur dans la session.
 7. **À la fin** : sa ligne du tableau (fait, coût réel, commit) et, sous sa fiche, « Ce que laisse la session N », cinq lignes au plus, ce qui n'est pas vérifié compris (l'écoute, le toucher). Une session lancée à côté d'une autre ne touche pas au tableau : la suivante le fait en fusionnant.
