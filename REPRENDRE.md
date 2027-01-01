@@ -7,7 +7,8 @@ Pour une session d'IA qui arrive sans rien savoir. Relevé le 31 décembre 2026,
 1. `CLAUDE.md` : les règles, les commandes, la carte du code. La machine passe avant « fini ».
 2. `PROJETS.md` : les projets, ce qu'ils partagent (formats, ports, noms).
 3. Les règles de la zone touchée : `mac/CLAUDE.md` (l'Atelier, Mac et iPhone), `labo/CLAUDE.md` (le Lab), `pieuvre/CLAUDE.md` (l'interface de la DS).
-4. Le dernier plan, `mac/PLAN-PAS-ET-PRISES.md` : ses notes « Ce que laisse la session N » disent ce qui a été fait, mesuré et pas vérifié.
+4. **Le plan en cours, `PLAN-POSTS.md`** : dix-sept sessions, leur modèle, leur effort, où on en est. En faire une : lire ses règles et sa fiche, rien d'autre.
+5. Le plan d'avant, `mac/PLAN-PAS-ET-PRISES.md` : ses notes « Ce que laisse la session N » disent ce qui a été fait, mesuré et pas vérifié.
 
 L'utilisateur parle français et veut des réponses courtes, sans jargon. Il suit le coût de chaque session.
 
@@ -34,10 +35,10 @@ Ne supprimer ni branche ni worktree sans la demande de l'utilisateur.
 
 Sur le Mac : la page GRAINS, MAKE (SOUND › OSC), la carte des fûts, les scènes à l'APC mini, un morceau aller et retour avec l'iPhone. Sur la DS : les nouveaux instruments et sons de batterie. Rien de tout cela n'a été écouté.
 
-### 2. Seulement sur sa demande
+### 2. Le plan `PLAN-POSTS.md`, session par session, quand il les lance
 
-- L'entrée son et les machines externes : S740 à S761, dans le plan.
-- Ce que le Mac n'a pas : `mac/app/src/interface/bureau/RESTE.md`.
+- Le Mac au niveau de l'iPhone, ce que disent ses posts, une molette pour tous les bras, puis l'entrée son et les machines externes (S740 à S761, sessions 12 à 16).
+- Ce que le Mac n'a pas : `mac/app/src/interface/bureau/RESTE.md`, repris à la session 11.
 
 ## Vérifier
 
