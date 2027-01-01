@@ -137,6 +137,17 @@ static void changer_page(int page)
     U.touche = -1;
 }
 
+// L'accord choisi prend les notes les plus proches de celui d'avant (le premier : du dernier), on l'entend, puis le suivant est
+// choisi : des appuis répétés parcourent la suite.
+static void lier_accord(void)
+{
+    const int n = P->nb_accords, i = borner(U.accord, 0, n - 1);
+    if (n > 1)
+        accord_lier(&P->accords[(i + n - 1) % n], &P->accords[i]);
+    seq_ecouter_accord(&P->accords[i]);
+    U.accord = (i + 1) % n;
+}
+
 static void inserer_accord(void)
 {
     if (P->nb_accords >= NB_ACCORDS)
@@ -479,6 +490,10 @@ static void appuyer(int id)
             message(U.apprendre ? MSG_ATTENTE : MSG_OK, U.apprendre ? "Joue un accord au clavier MIDI" : "Apprentissage fini");
             if (U.apprendre)
                 passer(ENREGISTRE, NULL, NULL, duree_du_morceau() / 4);
+            break;
+        case B_LIER:
+            if (!du_chef("Accords"))
+                lier_accord();
             break;
         case B_INSERER:
             if (!du_chef("Accords"))

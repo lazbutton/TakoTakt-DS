@@ -36,7 +36,7 @@ static void bouton_tonalite(void)
 // (dans l'ordre de QUALITES, coeur/accords.c)
 static const char *const COURTES[] = { "", "MI", "7", "MA7", "MI7", "-7B5", "DIM", "DIM7", "AUG", "SUS2", "SUS4", "7SUS", "6", "MI6",
                                        "ADD9", "MI+9", "9", "MA9", "MI9", "-MA7", "5",
-                                       "MI11", "13", "13SU", "7B9", "7#9", "7ALT", "MA#11", "-MA9", "69", "MI69" };
+                                       "MI11", "13", "13SU", "7B9", "7#9", "7ALT", "M#11", "-MA9", "69", "MI69" };
 
 // Un accord de la progression : sa fondamentale, puis le reste de son nom ; dessous, un trait : celui qui joue (de la teinte des
 // accords), celui qu'on a choisi quand la croix est ailleurs. Le toucher le choisit et le fait entendre ; glisser dessus change son
@@ -134,6 +134,19 @@ static void bouton_septiemes(void)
         dessous(&R, PX(x + 5), PX(x + 24), PX(103.5), BLANC);
 }
 
+// LINK : son mot occupe toute la case (« bouton » le couperait).
+static void bouton_lier(void)
+{
+    ajouter(W_BOUTON, B_LIER, 146, 2, 28, 22);
+    const bool f = focus(W_BOUTON, B_LIER);
+    if (!zone(cle(W_BOUTON, B_LIER), sig(1, f)))
+        return;
+    const vue_t V = place_neuve(BAS, 146, 2, 28, 22);
+    if (f)
+        croix_cadre(&V, 146, 2, 28, 22);
+    mot(&V, MOT_7, PX(160), PX(9), dire("Lier"), CLAIR, MILIEU);
+}
+
 // La tonalité ouverte, à la place de l'accord choisi : son nom en grand et les notes de sa gamme. Deux cases y sont, qu'on touche ou
 // règle comme les autres ; elles ne se montrent que quand la croix y est.
 static void panneau_tonalite(void)
@@ -172,11 +185,12 @@ static void page_accords(void)
     bouton_tonalite();
     if (zone(cle(W_DECOR, 20), sig(1, P->nb_accords)))
     {
-        const vue_t V = place_neuve(BAS, 98, 2, 76, 22);
-        char info[24];
-        snprintf(info, sizeof(info), "%d CHORD%s", P->nb_accords, P->nb_accords > 1 ? "S" : "");
+        const vue_t V = place_neuve(BAS, 98, 2, 48, 22);
+        char info[8];       // le nombre seul : « 8 CHORDS » irait sous LINK
+        snprintf(info, sizeof(info), "%d", P->nb_accords);
         lib(&V, PX(102), PX(9), info, FAIBLE, GAUCHE);
     }
+    bouton_lier();
     bouton(B_APPRENDRE, 176, 2, 24, 22, ICONE_ROND, NULL, U.apprendre ? STYLE_ALLUME : STYLE_DISCRET);
     bouton(B_INSERER, 202, 2, 24, 22, ICONE_PLUS, NULL, STYLE_DISCRET);
     bouton(B_SUPPRIMER, 228, 2, 24, 22, ICONE_CORBEILLE, NULL, STYLE_DISCRET);

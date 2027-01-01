@@ -2443,14 +2443,15 @@ static void page_accords(void)
     {
         char info[40];
         snprintf(info, sizeof(info), "%d accord%s · %d temps", P->nb_accords, s, temps);
-        if (d_largeur(&POLICE_PETITE, info) > 72)
-            snprintf(info, sizeof(info), "%d accord%s · %d t.", P->nb_accords, s, temps);
-        if (d_largeur(&POLICE_PETITE, info) > 72)
+        if (d_largeur(&POLICE_PETITE, info) > 49)
             snprintf(info, sizeof(info), "%d accord%s", P->nb_accords, s);
-        sous(98, 2, 76, 22);
-        tx(102, 16, &POLICE_PETITE, C_LEGENDE, info);
+        if (d_largeur(&POLICE_PETITE, info) > 49)
+            snprintf(info, sizeof(info), "%d acc.", P->nb_accords);
+        sous(98, 2, 50, 22);
+        tx(99, 16, &POLICE_PETITE, C_LEGENDE, info);
         d_clip_tout();
     }
+    bouton(B_LIER, 150, 2, 24, 22, -1, "Lier", STYLE_DISCRET);
     bouton(B_APPRENDRE, 176, 2, 24, 22, ICONE_ROND, NULL, U.apprendre ? STYLE_ALLUME : STYLE_DISCRET);
     bouton(B_INSERER, 202, 2, 24, 22, ICONE_PLUS, NULL, STYLE_DISCRET);
     bouton(B_SUPPRIMER, 228, 2, 24, 22, ICONE_CORBEILLE, NULL, STYLE_DISCRET);
@@ -7835,6 +7836,17 @@ static void changer_page(int page)
     U.touche = -1;
 }
 
+// L'accord choisi prend les notes les plus proches de celui d'avant (le premier : du dernier), on l'entend, puis le suivant est
+// choisi : des appuis répétés parcourent la suite.
+static void lier_accord(void)
+{
+    const int n = P->nb_accords, i = borner(U.accord, 0, n - 1);
+    if (n > 1)
+        accord_lier(&P->accords[(i + n - 1) % n], &P->accords[i]);
+    seq_ecouter_accord(&P->accords[i]);
+    U.accord = (i + 1) % n;
+}
+
 static void inserer_accord(void)
 {
     if (P->nb_accords >= NB_ACCORDS)
@@ -8164,6 +8176,10 @@ static void appuyer(int id)
                 break;
             U.apprendre = !U.apprendre;
             message(U.apprendre ? MSG_ATTENTE : MSG_OK, U.apprendre ? "Joue un accord au clavier MIDI" : "Apprentissage fini");
+            break;
+        case B_LIER:
+            if (!du_chef("Accords"))
+                lier_accord();
             break;
         case B_INSERER:
             if (!du_chef("Accords"))
