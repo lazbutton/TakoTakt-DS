@@ -45,6 +45,7 @@ La grille de pads d'un kit a disparu, en Expert aussi. Un morceau d'avant s'ouvr
 - **Un sample se lit aussi par grains ou en table d'ondes** (SOUND, page GRAINS).
 - **Sur l'iPhone** : garder le son d'un pas, le point de retour, SPREAD ; un break coupé à ses coups (CHOP) ou plusieurs samples sur le clavier (KEYS), que le Mac joue.
 - **Sur le Mac** : MAKE tire d'un sample une corde, une voix, une nappe ou une bande, par les calculs du Lab.
+- **Sur le Mac** : tes samples et tes boucles, lus dans les dossiers que tu choisis (FILES, dans les sons d'un bras ou sous un fût) ; CHOP et KEYS, et la découpe retouchée à la souris dans SOUND.
 
 Un double-clic sur un `.atelier` l'ouvre dans l'app, et mène un `.sds` à la reprise. À la reprise, la feuille montre les deux écrans de la DS du projet regardé, tels que la console les rend.
 

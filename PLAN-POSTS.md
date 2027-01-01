@@ -20,7 +20,7 @@
 | # | Quoi | Modèle · effort | Prévu | Après | À côté de | État, coût réel, commit |
 |---|---|---|---|---|---|---|
 | 1 | Garder un pas, le point de retour, SPREAD, sur le Mac | Sonnet 5.6 · `high` | 3 $ | | 3 | fait le 1er janvier · 4,0 $ · `7f84000b`, `9a589158`, `c7d3f4ed` |
-| 2 | Tes fichiers, CHOP et KEYS, sur le Mac | Sonnet 5.6 · `high` | 7 $ | | 3 ou 5 | en cours : le pont est fait (point 1) · 2,1 $ · `670b2b27`, `e99c5e98` |
+| 2 | Tes fichiers, CHOP et KEYS, sur le Mac | Sonnet 5.6 · `high` | 7 $ | | 3 ou 5 | fait le 1er janvier (points 1 à 4) · 6,0 $ · `670b2b27`, `e99c5e98`, `6fcdf4a5`, `b4badc50` |
 | 3 | La DS : dix sortes d'accords, LINK | Sonnet 5.6 · `high` | 4 $ | | 1 ou 2 | fait le 1er janvier · 2,7 $ · `826ca8d1` à `87a1fd96` |
 | 4 | Les mêmes accords et LINK, iPhone et Mac | Sonnet 5.6 · `high` | 4 $ | 3 | | à faire |
 | 5 | Le moteur : note courte, retard par fût, cycles impairs, écho à deux côtés | **Opus 5.6** · `xhigh` | 12 $ | | 2 | à faire |
@@ -138,11 +138,13 @@ L'iPhone a les trois depuis S724, leurs lois sont sans écran : il ne manque au 
 **Fini quand** : un break d'un dossier se coupe, se joue, se recoupe, et le morceau s'ouvre sur l'iPhone au même octet.
 **Puis l'installation**, sur un mot de l'utilisateur (`REPRENDRE.md`, « Installer »).
 
-**Ce que laisse la session 2 (arrêtée après le point 1, contexte au-delà de la règle 4)**
-- Fait : `principal/sons.ts` et ses canaux ; sur le Mac, `sons.importer(sorte)` choisit le dossier (`sample`, `boucle` ou `lab`). `bureau-sons` et le pont dans l'app à 0 échec, `npm run verifier` passé avant le dernier essai.
-- Restent : les points 2, 3, 4 et 5. Ne pas passer par `fichiers.importer()` (loi de l'iPhone) : `sons.importer` puis `fichiers.relire()`.
-- `fichiers.entendre` est privé et attend un doigt : il faut un `essayer(x)` et un `rendre()` publics pour « un clic fait entendre ».
-- Pas vu : la vraie boîte de choix de dossier, ni rien à l'écran. Moteur de `mac/build` pas refait depuis la fusion de la session 3.
+**Ce que laisse la session 2**
+- Points 1 à 4 faits : FILES dans la banque (bras et fûts, sous-dossiers, la forme à droite), CHOP et KEYS, SPLIT JOIN EVEN HITS SHUFFLE dans SOUND › OSC 1. SPLIT est éteint à seize tranches, JOIN sur la première.
+- Reste le point 5 : un fichier lâché depuis le Finder sur un bras.
+- `bureau-fichiers` (un dossier fabriqué, 500 fichiers, le dossier au même octet après) ; le morceau relu et réécrit est au même octet et d'une version que l'iPhone lit : pas ouvert sur l'iPhone lui-même. Ces écrans ne sont pas dans `bureau-tour`.
+- Pas vérifié : l'écoute, la main sur l'app, la vraie boîte de choix de dossier, un vrai dossier à lui. Rien d'installé, de poussé ni de fusionné.
+
+---
 
 ## Session 3 · La DS : dix sortes d'accords et LINK (Sonnet 5.6, `high`)
 
