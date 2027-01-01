@@ -8,7 +8,18 @@ import { borner, reglage, type IdReglage } from '../gen/registre';
 import type { Operation } from './operations';
 import { parPasDe } from './oreille/passage';
 import { aUnKit } from './pistes';
-import { auMorceau, PAS_VIDE, rangDeFrappe, valeurDe, VIDE, type Pas, type Piste, type Projet } from './projet';
+import {
+  auMorceau,
+  PAS_VIDE,
+  rangDeFrappe,
+  valeurDe,
+  valeurParmi,
+  VIDE,
+  type Pas,
+  type Piste,
+  type Projet,
+} from './projet';
+import { deLaTenue } from './tenue';
 import { PAS_PAR_VARIATION, pasEcrit } from './variations';
 
 /** Les fûts, dans l'ordre du registre : leur rang dans un kit. */
@@ -349,9 +360,13 @@ export const BASSES: readonly MotifDeBasse[] = [
   },
 ];
 
-/** Ceux qu'on peut poser sur cette piste : les batteries sur un kit ; aucun ailleurs. */
+/** Ceux qu'on peut poser sur cette piste : les batteries sur un kit, les basses sur un bras qui joue ses propres notes
+ * (il ne suit pas les accords : « Partition(…).hauteur » vaut « note ») ; aucun ailleurs. */
 export function motifsPour(p: Projet, tranche: number): readonly Motif[] {
-  return p.pistes[tranche] !== undefined && aUnKit(p, tranche) ? BATTERIES : [];
+  const piste = p.pistes[tranche];
+  if (piste === undefined) return [];
+  if (aUnKit(p, tranche)) return BATTERIES;
+  return valeurParmi(piste.motif, reglage('motif.suit')) === 0 ? BASSES : [];
 }
 
 const CONDITIONS: readonly string[] = reglage('frappe.condition').choix;
@@ -387,13 +402,53 @@ function poserLaBatterie(p: Projet, piste: Piste, tranche: number, variation: nu
   }));
 }
 
+/** La tonique grave des basses : celle du morceau, deux octaves sous le C3. */
+const GRAVE = 36;
+const mod = (a: number, n: number): number => ((a % n) + n) % n;
+const lu = (x: Pas, id: IdReglage): number => valeurParmi(x.reglages, reglage(id));
+/** Ce que le motif de la piste ajoute à la note écrite pour faire celle qu'on entend. */
+const plusDe = (piste: Piste): number =>
+  12 * valeurParmi(piste.motif, reglage('motif.octave')) + valeurParmi(piste.motif, reglage('motif.transposition'));
+
+/** La tonique qu'on entend sous la basse : à l'octave des notes de la phrase (la plus proche de leur note du milieu) ;
+ * une piste sans note la prend grave. */
+function toniqueDeLaPhrase(p: Projet, piste: Piste): number {
+  const tonique = valeurDe(p, auMorceau('morceau.tonique'));
+  const notes = piste.pas
+    .filter((x) => lu(x, 'pas.actif') !== 0)
+    .map((x) => lu(x, 'pas.note') + plusDe(piste))
+    .sort((a, b) => a - b);
+  const milieu = notes[Math.floor(notes.length / 2)];
+  return milieu === undefined ? GRAVE + tonique : milieu - mod(milieu - tonique + 6, 12) + 6;
+}
+
+function poserLaBasse(p: Projet, piste: Piste, tranche: number, variation: number, m: MotifDeBasse): Operation[] {
+  const base = toniqueDeLaPhrase(p, piste) - plusDe(piste);
+  const pose = m.notes.map(([pas, demiTons, force, duree, glisse]): [number, Pas] => [
+    pas,
+    {
+      verrous: VIDE,
+      reglages: {
+        'pas.actif': 1,
+        'pas.note': borne('pas.note', base + demiTons),
+        'pas.velocite': force,
+        ...deLaTenue(duree),
+        ...(glisse === true ? { 'pas.glisse': 1 } : {}),
+      },
+    },
+  ]);
+  return [{ op: 'poser_pas', tranche, rang: pasEcrit(variation, 0), pas: rangee(new Map(pose)) }];
+}
+
 /** Le motif « rang » de motifsPour, dans cette variation : une seule annulation. Une piste qui n'en a pas : rien. */
 export function poserLeMotif(p: Projet, tranche: number, variation: number, rang: number): Operation {
   const piste = p.pistes[tranche];
   const motif = motifsPour(p, tranche)[rang];
   const operations =
-    piste === undefined || motif === undefined || !('futs' in motif)
+    piste === undefined || motif === undefined
       ? []
-      : poserLaBatterie(p, piste, tranche, variation, motif);
+      : 'futs' in motif
+        ? poserLaBatterie(p, piste, tranche, variation, motif)
+        : poserLaBasse(p, piste, tranche, variation, motif);
   return { op: 'ensemble', nom: 'pas', operations };
 }
