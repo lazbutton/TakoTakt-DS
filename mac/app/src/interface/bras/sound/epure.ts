@@ -78,7 +78,10 @@ function moletteDe(noms: readonly string[], mot: string): number {
   const i = noms.indexOf(mot);
   return i >= 0 || !/^[A-Z]{3,}$/.test(mot) ? i : noms.findIndex((nom) => nom.startsWith(mot));
 }
-/** « ecrits » : par molette, ce qui s'écrit à la place du nombre ; dans l'état, sous ce nom. */
+/** La hauteur d'un titre : le nom d'un effet, en haut de son dessin. */
+const TITRE = 13;
+/** « ecrits » : par molette, ce qui s'écrit à la place du nombre ; dans l'état, sous ce nom. Un dessin
+ * prêté à un autre a aussi « titre », à la place du sien, et « corps », la taille de ses nombres s'ils sont plus longs. */
 export function epure(nom: string): Ecran {
   const e = leDessin(nom);
   const noms = e.FICHE.molettes.map((m) => m.nom ?? '');
@@ -87,19 +90,26 @@ export function epure(nom: string): Ecran {
     dessiner(T, etat, t) {
       const siens = (etat['noms'] as readonly string[] | undefined) ?? [];
       const ecrits = (etat['ecrits'] as readonly (string | undefined)[] | undefined) ?? [];
+      const corps = (etat['corps'] as number | undefined) ?? Infinity;
       nu(e, T, etat, t, false);
       // Un nombre suit toujours le nom de sa molette.
       let ici = -1;
+      // Celle dont on vient d'écrire le nombre : récrit, il porte déjà ses secondes.
+      let dite = -1;
+      let sous = 0;
       for (const m of [...motsDe(T)]) {
-        if (m.s === '' || dansLeCartouche(m)) continue;
+        if (m.s === '' || dansLeCartouche(m) || (m.s === 'S' && ecrits[dite] !== undefined)) continue;
         // Les oiseaux écrivent leur note d'abord, en grand et sans la nommer.
         if (nom === 'oiseaux' && m.h === 17) ici = 1;
         const i = m.h === 5 ? moletteDe(noms, m.s) : -1;
         if (i >= 0) ici = i;
-        const s = i >= 0 ? siens[i] || m.s : ici >= 0 ? (ecrits[ici] ?? m.s) : m.s;
+        const nomme = ici < 0 && m.h === TITRE ? String(etat['titre'] ?? m.s) : m.s;
+        const s = i >= 0 ? siens[i] || m.s : ici >= 0 ? (ecrits[ici] ?? m.s) : nomme;
         const gris = ici >= 0 ? grisDe(etat.actif, ici, i < 0) : etat.actif < 0 ? 15 : 8;
-        poser(T, m, s, gris);
-        if (i < 0) ici = -1;
+        // D'un dessin prêté, un nombre se met sous son mot : il n'a plus d'unité à côté de lui.
+        poser(T, m, s, gris, corps, corps < Infinity && i < 0 && ici >= 0 ? sous : undefined);
+        if (i >= 0) sous = milieuDe(m);
+        else [ici, dite] = [-1, ici];
       }
     },
   };
@@ -117,16 +127,17 @@ export function dessinDUnPas(nom: string): Ecran {
 /** L'écart entre deux grandes lettres d'un nom, et de quoi le dire : le type de « fin » ne le connaît pas. */
 const SERRE = 2;
 const enGrand = fin as (T: Fine, x: number, y: number, s: string, r: number, gris: number, ecart?: number) => void;
-/** Écrit ce mot au milieu de la place qu'avait l'autre. */
-function poser(T: Fine, m: MotEcrit, s: string, gris: number): void {
-  const milieu = m.x + (m.l - 1) / 2;
+const milieuDe = (m: MotEcrit): number => m.x + (m.l - 1) / 2;
+/** Écrit ce mot au milieu de la place qu'avait l'autre, ou de celle qu'on dit ; « corps » : pas plus grand que ça. */
+function poser(T: Fine, m: MotEcrit, s: string, gris: number, corps = Infinity, milieu = milieuDe(m)): void {
   if (m.h === 5) {
     petit(T, s === m.s ? m.x : Math.max(Math.round(milieu - (largeurPetit(s) - 1) / 2), 0), m.y, s, gris);
     return;
   }
-  const r = (m.h - 1) / 4;
+  const r = Math.min((m.h - 1) / 4, corps);
+  const y = m.y + Math.round((m.h - 1 - 4 * r) / 2);
   // Un nom en haut d'un dessin serre ses lettres : le même écart qu'il avait.
   const ecart = largeurFin(m.s, r) === m.l ? undefined : SERRE;
-  const x = s === m.s ? m.x : Math.max(Math.round(milieu - (largeurFin(s, r) - 1) / 2), 0);
-  enGrand(T, x, m.y, s, r, gris, ecart);
+  const x = s === m.s && y === m.y ? m.x : Math.max(Math.round(milieu - (largeurFin(s, r) - 1) / 2), 0);
+  enGrand(T, x, y, s, r, gris, ecart);
 }

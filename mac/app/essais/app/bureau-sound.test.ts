@@ -267,6 +267,70 @@ describe('le jeu d’un fût, et RUMBLE', () => {
   });
 });
 
+describe('les couches d’un fût, et TUNE TO KEY', () => {
+  it('un kick de la DS, couche par couche, dans la petite fenêtre ; « défaire » le rend tel quel', async () => {
+    const b = await ouvrirLeBureau('sound-couches', TAILLES.petite);
+    await dansSound(b, KIT);
+    await b.cliquer('fût Kick');
+    const tout = await pistes(b);
+    const de = (id: IdReglage): Promise<number> => b.valeur({ tranche: KIT, rang: 0, id });
+    expect(await de('fut.couches')).toBe(0);
+    // Par page : ce qui monte sa couche, puis un autre de ses réglages. Un « défaire » par geste.
+    const gestes: [page: number, nom: string, id: IdReglage, d: number][] = [
+      [2, 'body', 'fut_corps.chute', -25],
+      [2, 'body', 'fut_corps.declin', 30],
+      [3, 'snap', 'fut_claque.niveau', 40],
+      [3, 'snap', 'fut_claque.hauteur', -20],
+      [4, 'noise', 'fut_bruit.niveau', 35],
+      [4, 'noise', 'fut_bruit.coupure', 20],
+      [5, 'color', 'fut_couleur.saturation', 30],
+      [5, 'color', 'fut_couleur.graves', 20],
+    ];
+    const etats = [tout];
+    for (const [page, nom, id, d] of gestes) {
+      await b.cliquer(`page ${page}`);
+      if (/niveau|chute|saturation/.test(id)) await photo(b, `couches-${nom}-avant`);
+      const avant = await de(id);
+      await b.tirer(`réglage ${id}@0`, d, 0);
+      expect(Math.sign((await de(id)) - avant), id).toBe(id === 'fut_corps.chute' || d > 0 ? Math.sign(d) : -1);
+      etats.push(await pistes(b));
+      await photo(b, `couches-${nom}`);
+      expect([await b.hors(), await b.petites()], nom).toEqual([[], []]);
+    }
+    expect(await de('fut.couches')).toBe(1);
+    // Un double clic rend ce que le son avait.
+    await b.cliquer('page 2');
+    await b.cliquer('réglage fut_corps.declin@0', { fois: 2 });
+    expect(await de('fut_corps.declin')).toBeCloseTo(285, 0);
+    await b.cliquer('défaire');
+    for (const etat of etats.toReversed()) {
+      expect(await pistes(b)).toBe(etat);
+      if (etat !== tout) await b.cliquer('défaire');
+    }
+    expect(await b.plaintes()).toEqual([]);
+  });
+
+  it('TUNE TO KEY : en fa, 43,65 Hz, d’un clic et d’un « défaire » ; éteint pour un charley', async () => {
+    const b = await ouvrirLeBureau('sound-accorder', TAILLES.petite);
+    await dansSound(b, KIT);
+    await b.app.page(`${A}.regler({ tranche: 255, rang: 0, id: 'morceau.tonique' }, 5)`);
+    await b.cliquer('fût Kick');
+    await b.cliquer('page 2');
+    const tout = await pistes(b);
+    await photo(b, 'accorder-avant');
+    await b.cliquer('accorder au morceau');
+    expect(await b.valeur({ tranche: KIT, rang: 0, id: 'fut_corps.accord' })).toBeCloseTo(43.654, 2);
+    await photo(b, 'accorder');
+    expect([await b.hors(), await b.petites()]).toEqual([[], []]);
+    await b.cliquer('défaire');
+    expect(await pistes(b)).toBe(tout);
+    await b.cliquer('fût Hat');
+    expect(await noms(b)).not.toContain('accorder au morceau');
+    await photo(b, 'accorder-charley');
+    expect(await b.plaintes()).toEqual([]);
+  });
+});
+
 describe('un fût qui joue un fichier (S724)', () => {
   it('START, END, WAY dans la petite fenêtre : ils se règlent à la souris, un « défaire » chacun', async () => {
     const b = await ouvrirLeBureau('sound-coupes', TAILLES.petite);
@@ -283,6 +347,8 @@ describe('un fût qui joue un fichier (S724)', () => {
     });
     await b.app.page(`${A}.faire(${JSON.stringify(op)})`);
     await b.image();
+    // Ses coupes ont leur page, la dernière.
+    await b.cliquer('page 6');
     const tout = await pistes(b);
     const v = (id: string): Promise<number> =>
       b.app.page(`${A}.valeur({ tranche: ${KIT}, rang: 1, id: 'fut_echantillon.${id}' })`);

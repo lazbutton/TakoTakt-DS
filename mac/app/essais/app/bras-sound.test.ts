@@ -210,6 +210,44 @@ describe('SOUND, debout', () => {
     expect(await projet(b)).toBe(tout);
   });
 
+  it('les couches d’un kick de la DS : quatre pages, TUNE TO KEY, et « défaire » le rend tel quel', async () => {
+    const b = await ouvrir('sound-couches');
+    await b.page(`${ETAT}.bras.choisir(${KIT})`);
+    await b.page(`${ETAT}.atelier.regler({ tranche: 255, rang: 0, id: 'morceau.tonique' }, 5)`);
+    const tout = await projet(b);
+    const de = (id: IdReglage): Promise<number> => b.valeur({ tranche: KIT, rang: 0, id });
+    await b.toucher('groupe fut');
+    await b.toucher('groupe fut');
+    const gestes = [
+      ['body', [['fut_corps.chute', -25], ['fut_corps.declin', 25]]],
+      ['snap', [['fut_claque.niveau', 40], ['fut_claque.hauteur', -25]]],
+      ['noise', [['fut_bruit.niveau', 40], ['fut_bruit.coupure', 25]]],
+      ['color', [['fut_couleur.saturation', 30], ['fut_couleur.graves', 20]]],
+    ] as const; // prettier-ignore
+    const etats = [tout];
+    for (const [nom, l] of gestes) {
+      await b.toucher('groupe fut');
+      await photographier(b, `couche-${nom}-avant`);
+      for (const [id, d] of l) {
+        const avant = await de(id);
+        await b.glisser(`réglage ${id}@0`, d);
+        expect(await de(id), id).not.toBe(avant);
+        etats.push(await projet(b));
+      }
+      await photographier(b, `couche-${nom}`);
+      expect([await b.hors(), await b.petites(/^touche/)], nom).toEqual([[], []]);
+      if (nom !== 'body') continue;
+      await b.toucher('accorder au morceau');
+      expect(await de('fut_corps.accord')).toBeCloseTo(43.654, 2);
+      etats.push(await projet(b));
+      await photographier(b, 'accorder');
+    }
+    for (const etat of etats.toReversed()) {
+      expect(await projet(b)).toBe(etat);
+      if (etat !== tout) await b.toucher('défaire');
+    }
+  });
+
   it('LOOPS, LATE, CHOKE et RUMBLE : sept pas contre onze à deux fûts, un « défaire » par geste', async () => {
     const b = await ouvrir('sound-jeu-du-fut');
     await b.page(`${ETAT}.bras.choisir(${KIT})`);
@@ -224,7 +262,8 @@ describe('SOUND, debout', () => {
       // Jouer un fût le choisit.
       await b.toucher(`jouer ${nom.toUpperCase()}`);
       await b.toucher('groupe fut');
-      if (!(await regles()).includes(`fut_jeu.longueur@${fut}`)) await b.toucher('groupe fut');
+      // Un toucher de plus sur son mot passe à la page suivante, et fait le tour.
+      for (let i = 0; i < 6 && !(await regles()).includes(`fut_jeu.longueur@${fut}`); i++) await b.toucher('groupe fut'); // prettier-ignore
       expect(await regles()).toEqual([`fut_jeu.longueur@${fut}`, `fut_jeu.decalage@${fut}`, `fut.groupe@${fut}`]);
       await viser(b, `réglage fut_jeu.longueur@${fut}`, pas, () => de(fut, 'fut_jeu.longueur'));
       await photographier(b, `loops-${nom}`);
@@ -254,6 +293,9 @@ describe('SOUND, debout', () => {
     await photographier(b, 'rumble');
     await b.toucher('défaire');
     expect(await de(0, 'grondement.creux')).toBe(100);
+    // Les nombres les plus longs, côte à côte.
+    await b.page(`['quantite', 'duree'].forEach((n, i) => ${ETAT}.atelier.regler({ tranche: ${KIT}, rang: 0, id: 'grondement.' + n }, [100, 2400][i]))`); // prettier-ignore
+    await photographier(b, 'rumble-plein');
     expect([await b.hors(), await b.petites(/^touche/)]).toEqual([[], []]);
     await b.page(
       `(() => { const a = ${ETAT}.atelier; for (let n = 0; n < 60 && a.aAnnuler !== null; n++) a.annuler(); })()`,

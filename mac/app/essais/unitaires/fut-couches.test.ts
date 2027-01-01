@@ -5,6 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { reglage, type IdReglage } from '../../src/gen/registre';
 import { accorderAuMorceau, casesDeLaCouche, COUCHES_DU_FUT, type CoucheDuFut } from '../../src/interface/bras/sound/couches'; // prettier-ignore
 import { casesDe, laCouche, mene, type Lieu } from '../../src/interface/bras/sound/groupes';
+import { casesDuGrondement } from '../../src/interface/bras/sound/kit';
+import { motsDe } from '../../src/interface/etabli/toile';
+import { Fine } from '../../src/interface/pupitre/ecrans/toile-hd.js';
+import type { Direct } from '../../src/interface/pupitre/pages';
 import type { Montre } from '../../src/interface/bras/sound/montre';
 import { groupeDe, pagesDe } from '../../src/interface/bureau/sound/etapes';
 import { couchesEcrites } from '../../src/interface/ecrans/batterie/fut';
@@ -26,6 +30,7 @@ import { DEMO, DEMO_SDS } from './demo';
 const KIT = 4;
 const [KICK, CAISSE, CHARLEY] = [0, 1, 2];
 const DEPART = importerProjet(DEMO, DEMO_SDS);
+const D = { montre: 0, pas: 0, niveaux: [], baisses: [], entendues: [], scene: 0, suivante: null, faites: 0, reste: 0, doses: {} as Direct['doses'], energie: 0 } satisfies Direct; // prettier-ignore
 const faire = (p: Projet, o: Operation | null): Projet => (o === null ? p : appliquer(p, o).projet);
 const fut = (p: Projet, f = KICK): Reglages => p.pistes[KIT]?.futs[f]?.reglages ?? {};
 const v = (p: Projet, id: IdReglage, f = KICK): number => valeurDe(p, { tranche: KIT, rang: f, id });
@@ -108,6 +113,40 @@ describe('les quatre couches d’un fût', () => {
     const q = faire(p, g.remettre?.(p, la(p, 'corps', 'declin'), DEPART) ?? null);
     expect(la(q, 'corps', 'declin').dit).toBe(la(DEPART, 'corps', 'declin').dit);
     expect(g.remettre?.(q, la(q, 'corps', 'declin'), DEPART)).toBe(null);
+  });
+});
+
+/** Une toile sans écran : on n'y lit que les mots. */
+class Retient extends Fine {
+  protected override _ligne(): void {}
+  protected override _grain(): void {}
+  protected override _pave(): void {}
+  protected override _cache(): void {}
+  protected override _voile(): void {}
+  protected override _fenetre(): void {}
+}
+describe('RUMBLE', () => {
+  it('a la nef de la réverbe, avec ses quatre mots et ses valeurs ; chacun allume le sien', () => {
+    const regler =
+      (nom: string, valeur: number) =>
+      (p: Projet): Projet =>
+        faire(p, { op: 'regler', adresse: { tranche: KIT, rang: 0, id: `grondement.${nom}` as IdReglage }, valeur });
+    const p = regler('creux', 62)(regler('duree', 1500)(regler('coupure', 120)(regler('quantite', 45)(DEPART))));
+    const cases = casesDuGrondement(p, KIT);
+    expect(cases.map((m) => [m.nom, m.dessin.page.molette])).toEqual([['Rumble', 3], ['Cutoff', 1], ['Length', 2], ['Duck', 0]]); // prettier-ignore
+    for (const m of cases) {
+      const T = new Retient();
+      const e = m.dessin.dessin;
+      if (e === undefined) throw new Error('pas de dessin');
+      e.dessiner(T, { ...e.FICHE.repos, ...m.dessin.page.etat(p, D), actif: m.dessin.page.molette } as never, 0);
+      const mots = motsDe(T)
+        .map((x) => x.s)
+        .filter((x) => x !== '');
+      // La toile garde aussi ceux que le dessin voulait écrire : les siens viennent après.
+      expect(mots.slice(-9)).toEqual(['RUMBLE', 'DUCK', '62', 'CUTOFF', '120', 'LENGTH', '1.5S', 'RUMBLE', '45']);
+    }
+    // À zéro, il n'y a que lui à tourner.
+    expect(casesDuGrondement(DEPART, KIT).map((m) => m.vain)).toEqual([false, true, true, true]);
   });
 });
 
