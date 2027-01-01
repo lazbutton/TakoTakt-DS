@@ -459,8 +459,8 @@ describe('à l’œil', () => {
         expect(await b.petites(/^touche .*#/)).toEqual([]);
         // Un seul cadre par écran : celui du pas, ou celui d'une case.
         await b.toucher('réglage pas.velocite');
-        await b.page(`(() => { ${ETAT}.ecran.posee = ''; ${ETAT}.ecran.image(); })()`);
-        expect(await b.page(`${ETAT}.ecran.cadres`)).toBe(1);
+        // Compté dans l'image même : en lecture, celle d'après n'en refait qu'une part.
+        expect(await b.page(`(() => { ${ETAT}.ecran.posee = ''; ${ETAT}.ecran.image(); return ${ETAT}.ecran.cadres; })()`)).toBe(1); // prettier-ignore
       }
       expect(plaintes(b)).toEqual([]);
     });
