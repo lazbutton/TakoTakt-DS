@@ -21,8 +21,8 @@ const PHOTOS = join(BUILD, 'bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
 /** Celles de la maquette, moins la plus petite, qu'une fenêtre ne prend pas ; et l'écran de l'utilisateur. */
 const TAILLES: readonly (readonly [number, number])[] = [[1180, 760], [1280, 800], [1440, 900], [1531, 800], [1920, 1080], [2560, 1300]]; // prettier-ignore
-/** Ce que prend l'étalon (bureau-mots.ts) sur le Mac de l'utilisateur, au milieu des 372 mesures du tour : de 4,7 à 4,9 ms. */
-const ETALON = 4.8;
+/** Ce que prend l'étalon (bureau-mots.ts) sur le Mac de l'utilisateur, au milieu des 372 mesures du tour : 3,7 ms, à un dixième près. */
+const ETALON = 3.7;
 const A = `${ICI}.atelier`;
 const B = `${ICI}.bureau`;
 
