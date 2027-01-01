@@ -63,6 +63,14 @@ export function casesDuFut(p: Projet, tranche: number, fut: number): readonly Ca
     };
   });
 }
+/** RUMBLE : la traîne du kick dans une grande pièce. Sans elle, ses trois autres réglages ne feraient rien. */
+export function casesDuGrondement(p: Projet, tranche: number): readonly Montre[] {
+  const dessin = { page: pageDUnFut(tranche, 0, -1) };
+  const muet = valeurDe(p, { tranche, rang: 0, id: 'grondement.quantite' }) === 0;
+  return (['quantite', 'coupure', 'duree', 'creux'] as const).map((nom) =>
+    montrer(p, { tranche, rang: 0, id: `grondement.${nom}` }, { dessin, vain: muet && nom !== 'quantite' }),
+  );
+}
 /** Trois unités pour chacun des cent vingt-huit pas : sept contre onze se visent. */
 const AU_PAS = 384;
 /** Ce qu'un fût a dans le jeu du kit : le tour qu'il fait à lui, son retard, ceux qui le coupent. */

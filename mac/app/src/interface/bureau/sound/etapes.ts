@@ -18,12 +18,11 @@ import {
 } from '../../../modele';
 import { reglageDuNiveau } from '../../../modele/futs/niveau';
 import { casesDeLaVoix, casesDeLOsc, casesDuFiltre, lesHuitCases } from '../../bras/sound/instrument';
-import { casesDuJeu } from '../../bras/sound/kit';
+import { casesDuGrondement, casesDuJeu } from '../../bras/sound/kit';
 import { AVANT_LES_GRAINS, casesDesCoupes, casesDuSample, PAGES_DU_SAMPLE } from '../../bras/sound/sample';
 import { dessinDe, montrer, surLaMolette, type Montre } from '../../bras/sound/montre';
 import { casesDuLfo, casesDuMod } from '../../bras/sound/mouvement';
 import { effetDe, nomDe, PLACES } from '../../etabli/pieces/chaine/loi';
-import { pageDUnFut } from '../../pupitre/pages';
 import { EFFETS_COURTS } from '../../textes/bras-sound';
 import { SOUND as T } from '../../textes/bureau-sound';
 import { laBoucleEntiere } from '../boucle/tranches';
@@ -148,7 +147,7 @@ function duFiltre(p: Projet, tranche: number, n: 1 | 2): readonly Case[] {
 /** Les huit du kit, et la traîne de son kick dans une grande pièce. */
 const duKit = (p: Projet, tranche: number): readonly Case[] => [
   ...lesHuitCases(p, tranche, true),
-  montrer(p, { tranche, rang: 0, id: 'grondement.quantite' }, { dessin: { page: pageDUnFut(tranche, 0, -1) } }),
+  ...casesDuGrondement(p, tranche),
 ];
 
 /** Les huit d'un fût, puis son niveau et sa place dans le kit, le tour qu'il fait à lui, son retard, les fûts qui le
@@ -209,7 +208,13 @@ export function groupeDe({ tranche, etape, page, fut }: Ici, p: Projet): Groupe 
     case 'lfo':
       return { lire: (q) => casesDuLfo(q, tranche, page) };
     case 'kit':
-      return { ...lesHuitDuSon(tranche), lire: (q) => duKit(q, tranche) };
+      return {
+        ...lesHuitDuSon(tranche),
+        lire: (q) => duKit(q, tranche),
+        // Ceux de RUMBLE ne sont pas des macros : leur départ est celui du registre.
+        remettre: (q, m) =>
+          m.adresse.id.startsWith('grondement.') ? auDepart(m) : (lesHuitDuSon(tranche).remettre?.(q, m) ?? null),
+      };
     case 'fut':
       return duFut(tranche, fut);
     case 'boucle':

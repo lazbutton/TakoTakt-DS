@@ -4,7 +4,7 @@
 import { aUnKit, sampleDeLaPiste, type Projet } from '../../../modele';
 import { casesDeLEffet, dessinDeLaPlace } from './chaine';
 import { casesDeLaVoix, casesDeLEnveloppe, casesDeLOsc, casesDuFiltre, lesHuitCases, type Case } from './instrument';
-import { casesDuFut, casesDuJeu, casesDuKit } from './kit';
+import { casesDuFut, casesDuGrondement, casesDuJeu, casesDuKit } from './kit';
 import { laDecoupe } from './decoupe.svelte';
 import type { Dessin, Montre } from './montre';
 import { casesDuLfo } from './mouvement';
@@ -34,7 +34,7 @@ const D_UN_INSTRUMENT: readonly Groupe[] = [
 ];
 /** D'un fût : ses huit molettes, ce qu'il a dans le jeu du kit, puis les coupes de son fichier, s'il en joue un. */
 export const PAGE_DES_COUPES = 2;
-const D_UN_KIT: readonly Groupe[] = [groupe('kit'), groupe('tout'), groupe('fut', 2), groupe('fx')];
+const D_UN_KIT: readonly Groupe[] = [groupe('kit'), groupe('tout', 2), groupe('fut', 2), groupe('fx')];
 
 /** Un fichier prend la place du premier oscillateur : le groupe prend son nom, et ses quatre pages à lui. Un fût qui en joue un
  * a une page de plus, ses coupes. */
@@ -71,8 +71,9 @@ export function casesDe(p: Projet, l: Lieu): readonly Case[] {
   const { tranche } = l;
   const kit = aUnKit(p, tranche);
   switch (groupeDe(kit, l.groupe).id) {
-    case 'main':
     case 'tout':
+      return l.page === 1 ? casesDuGrondement(p, tranche) : lesHuitCases(p, tranche, kit);
+    case 'main':
       return lesHuitCases(p, tranche, kit);
     case 'osc': {
       const plus = sampleDeLaPiste(p, tranche) === undefined ? 0 : PAGES_DU_SAMPLE - 1;
