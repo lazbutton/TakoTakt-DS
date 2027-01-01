@@ -10,7 +10,7 @@ enum { FILM_ALLUMAGE, FILM_FICELLE, FILM_FICELLE_MAC, FILM_FICELLE_APP, FILM_PON
 typedef struct { uint16_t debut, nb, ms; uint8_t fini; } film_t;    // sa première image, combien, la durée de chacune ; fini : il s'arrête sur la dernière
 extern const film_t FILMS[NB_FILMS];
 extern const uint32_t FILMS_OU[449];
-extern const uint8_t FILMS_OCTETS[213614];     // par image : la première ligne qui change, combien, puis les suites
+extern const uint8_t FILMS_OCTETS[186675];     // par image : la première ligne qui change, combien, puis les suites
 
 #define ROND_COTE 24
 #define ROND_ANGLES 24

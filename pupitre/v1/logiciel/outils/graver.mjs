@@ -1,11 +1,16 @@
 // Ce que la carte montre sans le Mac, gravé dans son logiciel : node outils/graver.mjs. Ses dessins viennent du Pupitre tels
 // quels (../../ecrans-trait) ; chaque film ne garde que les lignes qui changent. Et ses lettres, pour écrire un nom ou un nombre.
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { Toile, L, TOUR } from '../../../ecrans-trait/toile.js';
 import { fin, largeurFin, largeurPetit, petit } from '../../../ecrans-trait/lettres.js';
 import { secondes } from '../../../ecrans-trait/musique.js';
 import { change, suites } from './suites.mjs';
-const ICI = import.meta.dirname, dessin = (n) => import(`../../../ecrans-trait/${n}.js`);
+const ICI = import.meta.dirname;
+// la marge du prototype (MARGE, dans ecran.h) : les films se dessinent sur la toile rentrée de la maquette, dont les dessins sont ceux de
+// sortie/ (node construire.mjs d'abord) ; à 0, sur la toile d'origine
+const MARGE = +/#define MARGE (\d+)/.exec(readFileSync(`${ICI}/../pupitre/src/coeur/ecran.h`, 'utf8'))[1], V1 = `${ICI}/../..`, boite = MARGE ? vm.runInNewContext(`${readFileSync(`${V1}/sortie/ecrans.js`, 'utf8')}\n${readFileSync(`${V1}/page/marge.js`, 'utf8')}\n({ M, ToileRentree })`, { performance }) : null;
+const dessin = (n) => (boite ? boite.M[n] : import(`../../../ecrans-trait/${n}.js`)), toileDeFilm = () => { if (!boite) return new Toile(); const T = new boite.ToileRentree(); T.marge = MARGE; return T.effacer(); };
 
 // --- Les films : le dessin, son état, sa durée en doubles croches, ses images par seconde ; `muet` : sans ses mots, la carte écrit les siens
 const FILMS = [
@@ -18,7 +23,7 @@ const octets = [], films = [], images = [];
 for (const [nom, f, etat, duree, cadence, o = {}] of FILMS) {
   const { FICHE: F, dessiner } = await dessin(f), n = Math.max(1, Math.round(secondes(duree) * cadence)), debut = images.length; let avant = null, clair = 0;
   for (let i = 0; i < n; i++) {
-    const T = new Toile(); T.sansTexte = !!o.muet; dessiner(T, { ...F.repos, actif: -1, ...etat }, duree ? (i / n) * secondes(duree) : (F.repos.t ?? 0)); const g = T.gris(); if (o.h) g.fill(0, o.h * L);
+    const T = toileDeFilm(); T.sansTexte = !!o.muet; dessiner(T, { ...F.repos, actif: -1, ...etat }, duree ? (i / n) * secondes(duree) : (F.repos.t ?? 0)); const g = T.gris(); if (o.h) g.fill(0, (boite ? Math.round(T.y(o.h)) : o.h) * L);
     const [y, h] = avant ? change(g, avant) : [0, 64]; images.push(octets.length); octets.push(y, h, ...suites(g, y * L, (y + h) * L)); avant = g; clair = Math.max(clair, g.reduce((s, v) => s + v, 0) / 15 / 8192);
   }
   films.push({ nom, debut, n, ms: Math.round(1000 / cadence), fini: !!o.fini, f, clair });

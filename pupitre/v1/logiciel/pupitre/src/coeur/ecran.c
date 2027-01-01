@@ -104,8 +104,23 @@ int texte_large(int police, const char *s)
     return l ? l - POLICES[police].ecart : 0;
 }
 
+// La marge du prototype : ce qui est long de `l` et commence à `x`, sur `tout` points, garde sa taille et se rapproche du milieu.
+static int rentrer(int x, int l, int tout)
+{
+    const int c = 2 * x + l - 1, d = 2 * (tout - 1);         // en demi-points : son milieu, et le bout
+    if (!MARGE || c < 0 || c > d)
+        return x;
+    const int n = 2 * MARGE * d + c * (d - 4 * MARGE) - (l - 1) * d;
+    int r = n < 0 ? 0 : (n + d) / (2 * d);
+    if (r + l > tout - MARGE)
+        r = tout - MARGE - l;
+    return r < MARGE ? MARGE : r;
+}
+
 int texte(uint8_t *toile, int police, int x, int y, const char *s, int gris)
 {
+    x = rentrer(x, texte_large(police, s), ECRAN_L);
+    y = rentrer(y, POLICES[police].haut, ECRAN_H_);
     const int debut = x, haut = POLICES[police].haut + 2;
     for (; *s; s++)
     {
@@ -135,6 +150,8 @@ int texte_droite(uint8_t *toile, int police, int x, int y, const char *s, int gr
 void rond(uint8_t *toile, int x, int y, int angle, bool plein, int gris)
 {
     uint8_t r[ROND_COTE * ROND_COTE];
+    x = rentrer(x, ROND_COTE, ECRAN_L);
+    y = rentrer(y, ROND_COTE, ECRAN_H_);
     angle %= ROND_ANGLES;
     poser(RONDS_OCTETS + RONDS_OU[(angle < 0 ? angle + ROND_ANGLES : angle) + (plein ? ROND_ANGLES : 0)], r, sizeof(r));
     for (int j = 0; j < ROND_COTE; j++)
@@ -148,6 +165,11 @@ void rond(uint8_t *toile, int x, int y, int angle, bool plein, int gris)
 
 void effacer(uint8_t *toile, int x, int y, int l, int h)
 {
+    if (MARGE)      // ses mots ont pu se décaler d'autant
+    {
+        l += MARGE;
+        h += MARGE / 2;             // pas plus : la ligne d'après commence là
+    }
     for (int j = y < 0 ? 0 : y; j < y + h && j < ECRAN_H_; j++)
         for (int i = x < 0 ? 0 : x; i < x + l && i < ECRAN_L; i++)
             toile[j * ECRAN_L + i] = 0;

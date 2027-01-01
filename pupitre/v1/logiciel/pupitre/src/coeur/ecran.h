@@ -12,6 +12,10 @@ extern "C" {
 #define ECRAN_H_ 64
 #define ECRAN_POINTS (ECRAN_L * ECRAN_H_)
 
+// À ENLEVER POUR LA VRAIE VERSION : la fenêtre du prototype mange les bords. Les pages de la carte se tiennent à tant de points de
+// chaque bord ; l'image de l'app, elle, arrive avec sa propre marge. À 0 : comme avant. Après l'avoir changée : node outils/graver.mjs.
+#define MARGE 4
+
 // Un décodeur de suites (outils/suites.mjs) qu'on nourrit octet par octet : il n'écrit jamais plus de `reste` points.
 typedef struct { uint8_t *ou; int reste; uint8_t attend; } suites_t;
 void suites_debut(suites_t *s, uint8_t *ou, int points);

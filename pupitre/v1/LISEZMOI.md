@@ -40,7 +40,7 @@ Refait le 1er janvier 2027 d'après l'app et ses branches en cours. Les lieux so
 
 ## La marge du prototype (à enlever pour la vraie version)
 
-La fenêtre découpée dans le carton mange les bords de l'écran. La page rentre donc l'image de quatre points de chaque côté (2 mm), du noir autour ; « Marge noire du prototype », sous l'appareil, la règle de 0 à 12 en regardant le vrai écran. Les pages que la carte dessine seule (Wi-Fi, attente) ne l'ont pas.
+La fenêtre découpée dans le carton mange les bords de l'écran. La page rentre donc l'image de quatre points de chaque côté (2 mm), du noir autour ; « Marge noire du prototype », sous l'appareil, la règle de 0 à 12 en regardant le vrai écran. Les pages que la carte dessine seule (Wi-Fi, attente) ont la leur : `MARGE`, dans `logiciel/pupitre/src/coeur/ecran.h`.
 
 Pour s'en défaire : mettre la marge à 0. Pour l'ôter du code : `page/marge.js`, sa ligne et `#marge` dans `index.html`, `#marge` dans `style.css`, le bloc « la marge du prototype » et `ToileRentree` (redevient `Toile`) dans `appareil.js`, la retouche `lettres` de `construire.mjs`.
 

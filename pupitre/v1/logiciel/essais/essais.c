@@ -342,7 +342,9 @@ static void essai_hasard_pages(void)
     for (int k = 0; k < 120000; k++)
     {
         const int q = au_hasard(100); if (q < 45) geste(GESTE_TOURNE, au_hasard(5), au_hasard(2) ? 1 : -1); else if (q < 70) geste(au_hasard(2) ? GESTE_APPUIE : GESTE_LACHE, au_hasard(5), 0); else if (q < 74) app(BONJOUR, sizeof(BONJOUR)); else if (q < 78) image_grise(1 + au_hasard(15)); else if (q < 84) attendre((uint32_t)au_hasard(900)); else if (q < 85) attendre((uint32_t)au_hasard(5000)); else if (q < 88) pont_arrive(p, qui[au_hasard(3)], 1 + au_hasard(8), T_); else if (q < 90) pont_part(p, qui[au_hasard(3)], 8, 0); else if (q < 92) pont_chasser(p, T_); else if (q < 93) P.radio = (uint8_t)au_hasard(4); else if (q < 94) { MS = T_; int ip; dhcp(p, COTE_AIR, qui[au_hasard(3)], 1 + 2 * au_hasard(2), 0, 10 + au_hasard(3), 0, NULL, NULL, false, &ip); }
-        if (k % 50 == 0) { for (int i = 0; i < ECRAN_POINTS; i++) max = P.vue[i] > max ? P.vue[i] : max; VRAI(reglages_justes(&P.r) && P.page < NB_PAGES && P.etape <= 5, "les réglages tiennent"); }
+        if (k % 50 == 0) { for (int i = 0; i < ECRAN_POINTS; i++) max = P.vue[i] > max ? P.vue[i] : max; VRAI(reglages_justes(&P.r) && P.page < NB_PAGES && P.etape <= 5, "les réglages tiennent");
+            // la marge du prototype : rien de ce que la carte dessine n'y entre ; l'image de l'app, si
+            if (P.film_la >= 0 || P.moment == MOMENT_TOURNE || P.moment == MOMENT_CLIQUE) { int dehors = 0; for (int i = 0; i < ECRAN_POINTS; i++) { const int x = i % ECRAN_L, y = i / ECRAN_L; if (P.vue[i] && (x < MARGE || y < MARGE || x >= ECRAN_L - MARGE || y >= ECRAN_H_ - MARGE)) dehors++; } VRAI(!dehors, "%d points dans la marge, page %d, moment %d", dehors, P.page, P.moment); } }
     }
     VRAI(max <= 15, "un gris de %d", max);
 }
