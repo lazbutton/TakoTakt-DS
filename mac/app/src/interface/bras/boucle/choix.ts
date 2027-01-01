@@ -3,7 +3,7 @@
 import { atelier } from '../../etat/atelier.svelte';
 import { BOUCLE as T } from '../../textes/bras-boucle';
 import type { Contexte } from '../page';
-import { CLAIR, couleurDuBras, FAIBLE, lib, mot } from '../traits';
+import { CLAIR, couleurDuBras, FAIBLE, largeurMot, lib, mot } from '../traits';
 import { capture, DUREES } from './capture.svelte';
 
 /** Ce qu'il faut glisser pour passer au suivant, en unités. */
@@ -17,6 +17,8 @@ const laPlace = (): number | null => {
 /** Ce que CATCH prendra, en un mot. */
 export const quoi = (): string => T.quoi(capture.mesures, laPlace());
 
+/** « TRACK 8 » ne touche pas la case d'à côté. */
+export const tailleDe = (l: number): number => Math.min((l - 8) / largeurMot(T.bras(8), 1), 2);
 export const glisserLaDuree = () => ({
   valeur: (): number => DUREES.indexOf(capture.mesures),
   glisser: (d: number, v0: number): void =>
@@ -24,7 +26,8 @@ export const glisserLaDuree = () => ({
 });
 export function laDuree(X: Contexte, x: number, y: number, l: number, h: number): void {
   const m = y + h / 2;
-  mot(X.E, x + l / 2, m - 9, T.dure(capture.mesures), { a: 'c', n: CLAIR });
+  const z = tailleDe(l);
+  mot(X.E, x + l / 2, m - 4 - 2.5 * z, T.dure(capture.mesures), { a: 'c', n: CLAIR, z });
   lib(X.E, x + l / 2, m + 5, T.derniere, { a: 'c', n: FAIBLE, z: 1.1 });
   X.cible(x, y, l, h, {
     nom: 'combien de mesures',
@@ -36,7 +39,8 @@ export function dOu(X: Contexte, x: number, y: number, l: number, h: number): vo
   const m = y + h / 2;
   const place = laPlace();
   const teinte = place === null ? null : couleurDuBras(place);
-  mot(X.E, x + l / 2, m - 9, place === null ? T.tout : T.bras(place), { a: 'c', n: CLAIR, teinte });
+  const z = tailleDe(l);
+  mot(X.E, x + l / 2, m - 4 - 2.5 * z, place === null ? T.tout : T.bras(place), { a: 'c', n: CLAIR, teinte, z });
   lib(X.E, x + l / 2, m + 5, T.dOu, { a: 'c', n: FAIBLE, z: 1.1 });
   X.cible(x, y, l, h, {
     nom: 'd’où l’attraper',

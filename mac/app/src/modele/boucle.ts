@@ -92,13 +92,15 @@ function boutABout(l: readonly Uint8Array[]): Uint8Array {
   return o;
 }
 
+/** Au-delà, elle passe à 32 kHz : un mégaoctet et demi pour deux mesures, et de quoi sonner pareil pour quatre et huit. */
+export const poidsPour = (mesures: number): number => 1.5e6 * Math.max(mesures / 2, 1);
 /** Ce que pèsera une boucle dans le morceau, en base 64, au plus : stéréo, à 48 kHz, ou à 32 quand elle est longue. La même
  * règle que le moteur (POIDS, moteur/src/lien/boucle.h). */
 export function poidsDUneBoucle(tempo: number, mesures = 2): number {
   const trame = (4 * 4) / 3;
   const secondes = (mesures * 4 * 60) / tempo;
   const couture = NOMBRES.futs * (trame * 48 + 4);
-  return Math.ceil(secondes * (secondes * 48_000 * trame > 1.5e6 ? 32_000 : 48_000) * trame + couture);
+  return Math.ceil(secondes * (secondes * 48_000 * trame > poidsPour(mesures) ? 32_000 : 48_000) * trame + couture);
 }
 
 /** Le nom d'où viennent ses fûts (Fut.son.de). */

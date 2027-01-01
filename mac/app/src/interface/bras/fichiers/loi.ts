@@ -331,7 +331,8 @@ function enTranches(
   const [g, d] = sons.voies;
   const mono = d === undefined || (g?.every((x, i) => Math.abs(x - (d[i] ?? 0)) < 1 / 65_536) ?? true);
   const voies = mono ? sons.voies.slice(0, 1) : sons.voies.slice(0, 2);
-  const lourde = (cible * 48_000 * 2 * voies.length * 4) / 3 > POIDS;
+  // Attrapée, ou une prise : la règle de CATCH, qui laisse le même son à huit mesures qu'à deux.
+  const lourde = (cible * 48_000 * 2 * voies.length * 4) / 3 > (telle || gain !== undefined ? poidsPour(mesures) : POIDS);
   const frequence = lourde ? 32_000 : Math.min(Math.max(Math.round(sons.frequence), 32_000), 48_000);
   const gardee = tourner(
     { ...sons, voies },

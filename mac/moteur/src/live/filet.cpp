@@ -1,6 +1,8 @@
 // TakoTakt Atelier : le filet (voir filet.h).
 #include "live/filet.h"
 
+#include <sys/mman.h>
+
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -24,6 +26,13 @@ constexpr std::size_t z(int i) noexcept { return static_cast<std::size_t>(i); }
 
 }  // namespace
 
+void Filet::Rendre::operator()(Echantillon* t) const noexcept { ::munmap(static_cast<void*>(t), octets); }
+Filet::Anneau Filet::anneau(std::size_t taille) {
+    const std::size_t octets = 2 * taille * sizeof(Echantillon);
+    void* p = octets > 0 ? ::mmap(nullptr, octets, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0) : MAP_FAILED;
+    return p == MAP_FAILED ? Anneau{} : Anneau(static_cast<Echantillon*>(p), Rendre{octets});
+}
+
 void Filet::preparer(double frequence) {
     frequence_ = frequence;
     pas_ = 1 / (FONDU_S * frequence);
@@ -32,7 +41,7 @@ void Filet::preparer(double frequence) {
         // Ce qui a servi se rend ; le reste est encore à zéro.
         if (taille != taille_ || sonne_[k].load(std::memory_order_relaxed)) {
             t_[k].reset();
-            t_[k].reset(static_cast<Echantillon*>(std::calloc(2 * taille, sizeof(Echantillon))));
+            t_[k] = anneau(taille);
         }
         sonne_[k].store(false, std::memory_order_relaxed);
     }

@@ -40,6 +40,8 @@ const rienDeTravers = async (b: BrasOuverts): Promise<void> => {
 async function ouvrir(nom: string, tranche: number): Promise<BrasOuverts> {
   const b = await ouvrirLesBras(nom, IPHONES.pro);
   await b.page(fausseCarte(`${ETAT}.entree`));
+  // La coque d'essai n'a pas de micro : la permission est donnée.
+  await b.page(`void (${ETAT}.entree.pont = () => ({ sons: window.atelier.sons }))`);
   await b.page(`${A}.choisirPiste(${tranche})`);
   await b.page(`${ETAT}.fichiers.ouvrir()`);
   await b.toucher('enregistrer');
@@ -181,6 +183,8 @@ describe('de ce qui joue', () => {
     expect(lu(t, 'tranche.envoi_echo')).toBe(40);
     await b.attendre('elle sonne', `${ETAT}.battement.direct.niveaux[${t}] > 0.02`);
     await b.page(`${ETAT}.bras.aller('steps')`);
+    // Les ondes viennent du moteur, une à une.
+    await b.page('new Promise((ok) => setTimeout(ok, 1500))');
     await photo(b, 'loop-steps');
     await rienDeTravers(b);
     await b.page(`${ETAT}.bras.aller('sound')`);

@@ -53,7 +53,7 @@ Boucle::Boucle(live::Attrapee&& a, std::uint32_t jeton) : a_(std::move(a)) {
     double frequence = a_.frequence;
     while (frequence > 50000) frequence /= 2;
     const double secondes = static_cast<double>(a_.coupes[TRANCHES] - a_.coupes[0]) / a_.frequence;
-    if (secondes * frequence * 2 * annonce_.canaux * 4 / 3 > POIDS) frequence = std::min(frequence, 32000.0);
+    if (secondes * frequence * 2 * annonce_.canaux * 4 / 3 > POIDS * std::max(a_.mesures / 2.0, 1.0)) frequence = std::min(frequence, 32000.0);
     annonce_.frequence = static_cast<std::uint32_t>(std::lround(frequence));
     pas_ = a_.frequence / annonce_.frequence;
     couture_ = static_cast<int>(std::lround(COUTURE_S * annonce_.frequence));

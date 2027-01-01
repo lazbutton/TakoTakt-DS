@@ -23,7 +23,6 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
 #include <memory>
 #include <vector>
 
@@ -93,10 +92,13 @@ private:
     using Echantillon = std::atomic<float>;
     static_assert(sizeof(Echantillon) == sizeof(float) && Echantillon::is_always_lock_free);
     struct Rendre {
-        void operator()(Echantillon* t) const noexcept { std::free(t); }
+        std::size_t octets = 0;
+        void operator()(Echantillon* t) const noexcept;
     };
-    // Des zéros que la machine ne donne qu'à la première écriture.
+    // Des zéros que la machine ne donne qu'à la première écriture (pris à elle, et non à malloc, qui reprend d'anciennes pages
+    // et les efface toutes).
     using Anneau = std::unique_ptr<Echantillon[], Rendre>;
+    static Anneau anneau(std::size_t taille);
     static constexpr int TOUT = PISTES, ANNEAUX = PISTES + 1;
 
     // Où tombe une croche ; et de combien une piste y est en avance sur le général.

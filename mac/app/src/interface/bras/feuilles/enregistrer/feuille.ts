@@ -30,7 +30,8 @@ export const feuille: Page = {
   dessin() {
     const f = prise.faite;
     const { de, a } = prise.bouts;
-    const dit = f === null ? (prise.etat === 'enregistre' ? T.secondes(entree.secondes) : '') : duree();
+    const entiere = de <= 0 && a >= 1;
+    const dit = f === null ? (prise.etat === 'enregistre' ? T.secondes(entree.secondes) : '') : entiere ? duree() : '';
     return {
       ecran: 'ciseaux',
       molette: -1,
@@ -40,7 +41,8 @@ export const feuille: Page = {
         v: [de * 100, a * 100, 0, 100],
         forme: enregistreur.forme,
         lecture: -1,
-        nom: f === null ? T.ouvrir : T.crete(f),
+        // Taillée, les ciseaux sont là où l'on dirait sa durée : elle passe dessous, à la place de sa crête.
+        nom: f === null ? T.ouvrir : entiere ? T.crete(f) : duree(),
         dit,
       }),
       sien: RUBAN,
@@ -85,11 +87,11 @@ interface Mot {
 /** Une rangée : ce qu'on y choisit, et le mot dessous la dit. */
 function rangee(X: Contexte, y: number, h: number, titre: string, l: readonly Mot[]): void {
   const parts = l.reduce((n, m) => n + (m.part ?? 1), 0);
-  lib(X.E, 128, y + 1, titre, { n: FAIBLE, a: 'c', z: 1.1 });
+  lib(X.E, 128, y + 4, titre, { n: FAIBLE, a: 'c', z: 1.1 });
   let x = MARGE;
   for (const m of l) {
     const w = (LARGE * (m.part ?? 1)) / parts;
-    choix(X.E, x + w / 2, y + h / 2 - 1, m.mot, m.la, { teinte: m.teinte ?? null, n: m.faire === null ? ETEINT : MOT, z: 1.8 }); // prettier-ignore
+    choix(X.E, x + w / 2, y + h / 2 + 1, m.mot, m.la, { teinte: m.teinte ?? null, n: m.faire === null ? ETEINT : MOT, z: 1.8 }); // prettier-ignore
     if (m.faire !== null) X.cible(x, y, w, h, { nom: m.nom, faire: m.faire });
     x += w;
   }
@@ -133,7 +135,7 @@ function avantLaPrise(X: Contexte, y: number, h: number): void {
       y + 2 * r,
       r,
       T.depart,
-      DEPARTS.map((d) => ({ mot: T.departs[d], nom: `départ ${d}`, la: entree.depart === d, faire: si(() => (entree.depart = d)) })), // prettier-ignore
+      DEPARTS.map((d) => ({ part: d === 'now' ? 0.7 : 1.15, mot: T.departs[d], nom: `départ ${d}`, la: entree.depart === d, faire: si(() => (entree.depart = d)) })), // prettier-ignore
     );
   leRond(X, y + 3 * r, h - 3 * r);
 }

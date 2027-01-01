@@ -4,7 +4,7 @@ export const BOUCLE = {
   attraper: 'CATCH',
   /** Ce que prendrait CATCH : combien, et de qui quand ce n'est pas de tout. */
   quoi: (n: number, place: number | null): string =>
-    place === null ? `LAST ${barres(n)}` : `${barres(n)} OF #${place}`,
+    place === null ? `LAST ${barres(n)}` : `${barres(n)} OF T${place}`,
   /** Ses deux choix : le mot, et ce qu'il dit dessous. */
   dure: (n: number): string => barres(n),
   derniere: 'LAST',
