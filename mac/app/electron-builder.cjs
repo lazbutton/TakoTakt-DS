@@ -39,6 +39,8 @@ module.exports = {
         'TakoTakt Atelier reads the songs on the DS card, to import them. It never writes to it.',
       NSLocalNetworkUsageDescription:
         'TakoTakt Atelier receives the songs your DS sends over Wi-Fi, and shows on your iPad what plays.',
+      NSMicrophoneUsageDescription:
+        'TakoTakt Atelier records the microphone, or the machine you plugged in, when you ask it to.',
       // Cette clé remplace celle d'Electron en entier : MallocNanoZone est à lui, et se redit. L'autre : Node lit sinon un
       // dossier de code compilé d'avance (NODE_COMPILE_CACHE) sans savoir d'où il vient, et aucun fusible ne le ferme. Un
       // cache retouché ferait exécuter autre chose que l'app. macOS pose ces valeurs après celles de « open --env ».

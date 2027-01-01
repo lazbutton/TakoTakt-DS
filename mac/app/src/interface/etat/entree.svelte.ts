@@ -70,13 +70,15 @@ export class EntreeDuSon {
 
   private jeton = 0;
   private arrive: PriseRassemblee | null = null;
-  /** On la veut ouverte : un moteur neuf la rouvrira. */
+  /** On la veut ouverte : un moteur neuf la rouvrira, et l'app qui revient devant aussi. */
   private voulue = false;
+  /** Les fermetures demandées dont la réponse n'est pas encore là : elle n'est pas celle d'une ouverture d'après. */
+  private seFerme = 0;
   private attendent: ((ouverte: boolean) => void)[] = [];
 
   constructor(
     private readonly m: Magasin = magasin,
-    private readonly pont: () => Pick<Pont, 'micro' | 'sons'> = () => window.atelier,
+    private readonly pont: () => Pick<Pont, 'micro' | 'sons' | 'vie'> = () => window.atelier,
   ) {}
 
   /** Écoute ce que le moteur en dit ; rend de quoi arrêter. Une fois par app : celle qui monte l'interface le fait. */
@@ -117,6 +119,14 @@ export class EntreeDuSon {
       }),
       this.m.auChangement(() => this.moteurNeuf()),
     ];
+    // Un téléphone : derrière, le moteur s'endort et le micro se ferme. (La galerie n'a pas de pont du tout.)
+    const { vie } = (this.pont() as Pick<Pont, 'vie'> | undefined) ?? {};
+    if (vie !== undefined)
+      fins.push(
+        vie.suivre((moment) => {
+          if (moment === 'devant' && this.voulue && this.ouverte === null) void this.demander();
+        }),
+      );
     return () => {
       for (const f of fins) f();
     };
@@ -154,7 +164,7 @@ export class EntreeDuSon {
     this.ouverte = null;
     if (this.etat === 'refusee') this.etat = 'repos';
     this.pourquoi = null;
-    this.m.envoyer({ type: 'entree_fermer' });
+    if (this.m.envoyer({ type: 'entree_fermer' })) this.seFerme++;
     this.m.presser();
   }
 
@@ -214,6 +224,10 @@ export class EntreeDuSon {
       this.repondre(true);
       return;
     }
+    if (x.pourquoi === 0 && this.seFerme > 0) {
+      this.seFerme--;
+      return;
+    }
     this.ouverte = null;
     this.niveau = 0;
     const pourquoi = POURQUOI[x.pourquoi] ?? (x.pourquoi === 0 ? null : 'materiel');
@@ -224,6 +238,7 @@ export class EntreeDuSon {
   }
 
   private moteurNeuf(): void {
+    this.seFerme = 0;
     this.ouverte = null;
     this.niveau = 0;
     this.arrive = null;

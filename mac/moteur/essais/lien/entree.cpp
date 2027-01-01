@@ -342,6 +342,23 @@ ESSAI(entree_attend_la_lecture_puis_prend_la_premiere_barre) {
     VERIFIER(std::fabs(retard) < 0.0005);
 }
 
+ESSAI(entree_a_l_arret_compte_au_tempo_du_morceau) {
+    // Rien ne joue et rien n'a joué : une mesure dure ce que dit le morceau, tempo changé depuis compris.
+    Banc b({});
+    poser_les_maquettes(b.r, 90);
+    b.r.dire(msg::EntreeOuvrir{""});
+    for (const double tempo : {90.0, 150.0}) {
+        b.r.dire(msg::Reglage{MORCEAU, 0, reg::id::morceau_tempo, tempo});
+        b.jouer_s(0.2);
+        b.prendre(0, 1);
+        VERIFIER(b.attendre(4));
+        if (!b.finie()) return;
+        VERIFIER_PROCHE(b.prises.back().tempo, tempo, 1e-9);
+        VERIFIER_PROCHE(b.prises.back().trames, 240 / tempo * 48000, 1);
+        VERIFIER(b.prises.back().mesures == 1 && b.prises.back().noire == -1);
+    }
+}
+
 ESSAI(entree_part_au_premier_son) {
     // Un coup de 200 Hz qui monte en deux millisecondes, à une seconde et des poussières : tout le coup y est, et rien avant.
     Banc b({});

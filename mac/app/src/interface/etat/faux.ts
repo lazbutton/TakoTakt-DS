@@ -37,6 +37,8 @@ export class FauxPont implements Pont {
 
   /** L'entrée son : elle répond seule, et l'essai y fait passer le temps (fausse-entree.ts). */
   readonly entree = new FausseEntree((lot) => this.dire(lot));
+  /** La vie d'un téléphone : aucune, sauf celle qu'un essai y met. */
+  vie?: NonNullable<Pont['vie']>;
   /** Le système laisse écouter le micro. */
   micro: NonNullable<Pont['micro']> = {
     permission: () => Promise.resolve('accordee'),

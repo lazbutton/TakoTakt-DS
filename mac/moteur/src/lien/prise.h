@@ -61,8 +61,9 @@ public:
     // Le doigt peut être en retard de tant sur la barre, ou s'arrêter à tant d'elle.
     static constexpr double DOIGT_S = 0.1;
 
-    // « maintenant » : l'heure du geste, en secondes de la machine. « retard » : ce que l'entrée met à arriver jusqu'à son heure, en secondes.
-    Prise(const msg::EntreePrendre& demande, const materiel::Ruban& ruban, double retard, const live::Reperes& reperes, double maintenant);
+    // « maintenant » : l'heure du geste, en secondes de la machine. « retard » : ce que l'entrée met à arriver jusqu'à son heure, en
+    // secondes. « tempo » : celui du morceau, à l'arrêt ; ce qui joue dit le sien.
+    Prise(const msg::EntreePrendre& demande, const materiel::Ruban& ruban, double retard, const live::Reperes& reperes, double tempo, double maintenant);
 
     // Une ronde : elle part si c'est l'heure, elle finit si c'est fait. Rend ce qu'il faut en dire à l'app.
     msg::EntreeSuite suivre(double maintenant);
