@@ -1,6 +1,7 @@
 // La liste des sons d'un instrument, au milieu : ce qu'on cherche, les familles, les noms. `banque` de la maquette
 // (outils/maquettes_bureau/source/compo.js). Cliquer un nom le fait entendre ; le double-cliquer le prend.
 import { CONSTELLATIONS } from '../../etabli/sections/sound/ciel';
+import { FICHIERS } from '../../textes/bras-fichiers';
 import { BANQUE as T } from '../../textes/bureau-banque';
 import { ETABLI_PICK } from '../../textes/etabli-sound';
 import { bureau } from '../etat.svelte';
@@ -23,6 +24,7 @@ const RAYONS: readonly { readonly nom: string; readonly rayon: Rayon }[] = [
     rayon: { quoi: 'famille', famille } as const,
   })),
   { nom: T.miens, rayon: { quoi: 'miens' } },
+  { nom: FICHIERS.ouvrir, rayon: { quoi: 'fichiers' } },
 ];
 const pareil = (a: Rayon, b: Rayon): boolean =>
   a.quoi === b.quoi && (a.quoi !== 'famille' || (b.quoi === 'famille' && a.famille === b.famille));
@@ -45,34 +47,45 @@ export function laFin(X: Contexte, l: number, h: number): void {
   mots(X, l - a - b - 30, 0, h, [[T.revenir, () => banque.revenir()], [T.fini, () => void banque.prendre(), { n: BLANC }]], { ecart: 26 }); // prettier-ignore
 }
 
-export function lesSons(b: Boite): readonly Zone[] {
+/** La rangée des familles, sous la tête ; « y » : où finit ce qu'elle prend. */
+export function lesFamilles(b: Boite): { readonly zone: Zone; readonly y: number } {
   const familles = placer(b.l);
-  const hf = ((familles.at(-1)?.rang ?? 0) + 1) * RANG_DE_FAMILLES;
-  const y = b.y + 8 + TETE + hf + 8;
-  return [
-    { nom: 'banque, la tête', x: b.x, y: b.y + 8, l: b.l, h: TETE, air: [6, 0, 14, 0], dessiner: laTete },
-    {
-      nom: 'banque, les familles',
-      x: b.x,
-      y: b.y + 8 + TETE,
-      l: b.l,
-      h: hf,
-      air: [10, 0, 4, 0],
-      dessiner(X) {
-        const ici = banque.recherche === '' ? banque.rayon : null;
-        for (const [i, { nom, rayon }] of RAYONS.entries()) {
-          const p = familles[i];
-          if (p === undefined) continue;
-          const [cx, yy] = [p.x + (p.l - ECART) / 2, p.rang * RANG_DE_FAMILLES];
-          const la = ici !== null && pareil(ici, rayon);
-          choix(X.E, cx, yy + 5, nom, la, { teinte: couleurDuBras(bureau.place), n: MOT });
-          X.cible(p.x - ECART / 2, yy, p.l, RANG_DE_FAMILLES, {
-            nom: `famille ${nom}`,
-            faire: () => banque.aller(rayon),
-          });
-        }
-      },
+  const h = ((familles.at(-1)?.rang ?? 0) + 1) * RANG_DE_FAMILLES;
+  const zone: Zone = {
+    nom: 'banque, les familles',
+    x: b.x,
+    y: b.y + 8 + TETE,
+    l: b.l,
+    h,
+    air: [10, 0, 4, 0],
+    dessiner(X) {
+      // Dans ses fichiers, ce qu'on tape les cherche eux : FILES reste allumé.
+      const ici = banque.recherche === '' || banque.desFichiers ? banque.rayon : null;
+      for (const [i, { nom, rayon }] of RAYONS.entries()) {
+        const p = familles[i];
+        if (p === undefined) continue;
+        const [cx, yy] = [p.x + (p.l - ECART) / 2, p.rang * RANG_DE_FAMILLES];
+        const la = ici !== null && pareil(ici, rayon);
+        choix(X.E, cx, yy + 5, nom, la, { teinte: couleurDuBras(bureau.place), n: MOT });
+        X.cible(p.x - ECART / 2, yy, p.l, RANG_DE_FAMILLES, {
+          nom: `famille ${nom}`,
+          faire: () => banque.aller(rayon),
+        });
+      }
     },
+  };
+  return { zone, y: b.y + 8 + TETE + h + 8 };
+}
+
+export function laZoneDeTete(b: Boite): Zone {
+  return { nom: 'banque, la tête', x: b.x, y: b.y + 8, l: b.l, h: TETE, air: [6, 0, 14, 0], dessiner: laTete };
+}
+
+export function lesSons(b: Boite): readonly Zone[] {
+  const { zone, y } = lesFamilles(b);
+  return [
+    laZoneDeTete(b),
+    zone,
     { nom: 'banque, les noms', x: b.x, y, l: b.l, h: b.y + b.h - y, air: [6, 0, 6, 0], dessiner: lesNoms },
   ];
 }
@@ -128,7 +141,7 @@ function lesNoms(X: Contexte, l: number, h: number): void {
   if (x.rangees > x.vues) laReglette(X, l, h, x, haut);
 }
 /** Il y en a d'autres : où l'on en est, au bord ; la tirer fait défiler. */
-function laReglette(X: Contexte, l: number, h: number, x: Rangement, haut: number): void {
+export function laReglette(X: Contexte, l: number, h: number, x: Rangement, haut: number): void {
   const [y0, part] = [(h * haut) / x.rangees, (h * x.vues) / x.rangees];
   trait(X.E, [[l + 2, y0 + 2], [l + 2, y0 + part - 2]], MOT, { gras: 1.1 }); // prettier-ignore
   X.cible(l - 14, 0, 20, h, {

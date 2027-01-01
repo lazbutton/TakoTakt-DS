@@ -8,8 +8,15 @@ Le nom du son, à droite de COMPO, ouvre la feuille `banque` : les sons du bras 
 | `liste.ts`       | chercher, ranger en colonnes, défiler, ce qu'une touche écrit ; sans écran           |
 | `sons.ts`        | la tête (ce qu'on tape, BACK, DONE), les familles, les noms                          |
 | `kits.ts`        | une ligne par kit, une case par fût                                                  |
+| `fichiers.ts`    | FILES : les fichiers à soi, leurs sous-dossiers, CHOP et KEYS                        |
 
 La feuille est `../feuilles/banque/`, le panneau du son qu'on essaie `../panneaux/banque/`. Pour un kit, le panneau reste celui de COMPO : les réglages du fût choisi.
+
+## FILES, les fichiers à soi
+
+La dernière famille d'un bras ; sur un kit, le mot FILES à côté de KITS, et le fichier va au fût choisi. La loi est celle de la banque : un clic fait entendre, DONE, Entrée ou un double clic prennent, BACK rend, les lettres cherchent. SAMPLES, LOOPS et LAB ont chacun leur dossier, que CHOOSE FOLDER choisit ou change ; ses sous-dossiers font une rangée de mots. Sous la liste, CHOP (le fichier se coupe à ses coups) et KEYS (un clic coche, TAKE fait un instrument de ceux qu'on a pris). À droite, la forme du son (`../panneaux/fichiers/`).
+
+Ce qu'un fichier devient est à l'iPhone (`../../bras/fichiers/`) : `essayer` et `rendre` y sont pour la souris. Les dossiers sont à l'utilisateur : rien n'y est écrit. Un bras qui joue un de ses fichiers rouvre la banque sur FILES. Essais : `essais/app/bureau-fichiers.test.ts` (cinq cents fichiers : 17 ms au pire entre une lettre et l'image).
 
 ## À savoir
 

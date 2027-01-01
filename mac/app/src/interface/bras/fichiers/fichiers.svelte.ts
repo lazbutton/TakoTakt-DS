@@ -124,6 +124,8 @@ class Fichiers {
   private tous = $state.raw<readonly SonAMoi[]>([]);
   private choisi = $state<SorteDeSonAMoi>('sample');
   private pages = $state.raw<Readonly<Partial<Record<SorteDeSonAMoi, number>>>>({});
+  /** L'écran où passe ce qui s'annonce : celui de l'iPhone, ou celui que la banque du Mac dit. */
+  ou = ICI;
   /** On lit un fichier, ou le sélecteur est ouvert. */
   occupe = $state(false);
   /** Ce qu'on a lu, par fichier : le dessin du haut le montre. */
@@ -200,19 +202,28 @@ class Fichiers {
 
   /** Ouvre la feuille ; « neuf » : ce qu'on prendra fera un bras de plus. */
   ouvrir(neuf = false): void {
+    void this.arriver(neuf);
+    if (bras.feuille !== 'fichiers') bras.ouvrir('fichiers');
+  }
+  /** On vient regarder ses fichiers, de l'iPhone ou de la banque du Mac : où l'on en est, et la liste relue. */
+  arriver(neuf = false): Promise<void> {
     this.depuis = neuf ? atelier.piste : null;
     this.montre = null;
     this.coches = [];
     const t = atelier.piste;
     this.voulu = !neuf && laDecoupe(atelier.projet, t) !== null ? 'decoupe' : 'entier';
-    if (!neuf && atelier.projet.pistes[t] !== undefined) {
+    const saSorte = (): void => {
+      if (neuf || atelier.projet.pistes[t] === undefined) return;
       const { origine } = atelier.projet.pistes[t].son;
       const sorte = this.tous.find((x) => x.chemin === lireOrigine(origine)?.chemin)?.sorte;
       if (sorte !== undefined) this.choisi = sorte;
       else if (estUneBoucle(atelier.projet, t)) this.choisi = 'boucle';
-    }
-    if (bras.feuille !== 'fichiers') bras.ouvrir('fichiers');
-    void this.relire().then(() => {
+    };
+    saSorte();
+    const neuve = this.tous.length === 0;
+    return this.relire().then(() => {
+      // La première fois, la liste n'y était pas encore pour le dire.
+      if (neuve) saSorte();
       const ici = this.sien;
       if (ici === null) return;
       this.pages = { ...this.pages, [this.choisi]: Math.floor(this.liste.indexOf(ici) / PAR_PAGE) };
@@ -256,6 +267,24 @@ class Fichiers {
       this.occupe = false;
     }
   }
+  /** Sur le Mac : le dossier de ce rayon, choisi (ou changé) par l'utilisateur, lu sur place. */
+  async choisirLeDossier(): Promise<void> {
+    const { sons } = window.atelier;
+    if (sons === undefined || this.occupe) return;
+    this.rendre();
+    this.occupe = true;
+    try {
+      const r = await sons.importer(this.choisi);
+      if (!r.ok) {
+        if (r.raison !== 'annule') this.dire('fichier');
+        return;
+      }
+      this.coches = [];
+      await this.relire();
+    } finally {
+      this.occupe = false;
+    }
+  }
   /** Le Lab prend l'écran et le son ; au retour, ce qu'on y a gardé est dans la liste. */
   async ouvrirLeLab(): Promise<void> {
     if (this.occupe) return;
@@ -277,7 +306,7 @@ class Fichiers {
     }
   }
   private dire(mot: Mot): void {
-    briques.passer('annonce-oups', { quoi: T.rate[mot] }, 1.8, ICI);
+    briques.passer('annonce-oups', { quoi: T.rate[mot] }, 1.8, this.ou);
   }
 
   // --- Un fichier -------------------------------------------------------------------------------------------------------------
@@ -508,17 +537,58 @@ class Fichiers {
     } else if (!annule && d.vise !== null) void this.prendre(d.vise, d.tranche, d.neuf);
     else if (d.entendu) this.rendre();
   }
-  private rendre(): void {
+  /** Le bras retrouve son son : ce qu'on essayait n'est pas écrit. */
+  rendre(): void {
     this.tour++;
+    this.essayee = null;
     this.montre = null;
     this.taire();
     avant.rendre();
   }
+  /** Un autre essai va prendre la place de celui-ci (un son de la banque) : on n'en rend rien, mais ce qui se lit encore ne
+   * vient plus. */
+  oublier(): void {
+    this.tour++;
+    this.essayee = null;
+    this.montre = null;
+    this.taire();
+  }
+
+  // --- La souris (la banque du Mac) ----------------------------------------------------------------------------------------
+
+  /** Ce qu'un clic a fait entendre ; « essai » null : il se lit encore. */
+  private essayee = $state.raw<{
+    readonly x: SonAMoi;
+    readonly tranche: number;
+    readonly neuf: boolean;
+    readonly facon: Facon;
+    readonly essai: Projet | null;
+  } | null>(null);
+  /** Ce que DONE prendrait : le fichier cliqué, tant que rien n'a pris sa place. */
+  get vise() {
+    const e = this.essayee;
+    if (e === null || atelier.piste !== e.tranche) return null;
+    return e.essai === null || atelier.essai === e.essai ? e : null;
+  }
+  /** Celui qu'on entend sans qu'il soit écrit. */
+  get essaye(): SonAMoi | null {
+    const e = this.vise;
+    return e === null || e.essai === null ? null : e.x;
+  }
+  /** Un clic : on l'entend sur le bras, rien n'est écrit. Avec KEYS allumé, il se coche aussi. */
+  async essayer(x: SonAMoi): Promise<void> {
+    const [tranche, neuf, facon] = [atelier.piste, this.neuf, this.facon];
+    if (facon === 'touches') this.cocher(x);
+    const demande = { x, tranche, neuf, facon, essai: null };
+    this.essayee = demande;
+    await this.entendre(x, { tranche, neuf, vise: x, entendu: false });
+    // Pas un son, ou plus de place : il n'y a rien à prendre.
+    if (this.essayee === demande) this.essayee = null;
+  }
   private taire(): void {
     for (const c of this.coups.splice(0)) clearTimeout(c);
   }
-  private async entendre(x: SonAMoi): Promise<void> {
-    const d = this.doigt;
+  private async entendre(x: SonAMoi, d = this.doigt): Promise<void> {
     if (d === null) return;
     d.entendu = true;
     this.montre = x;
@@ -535,13 +605,16 @@ class Fichiers {
         pret = this.preparer(x, m, fait, d.tranche, d.neuf);
         atelier.essayer(pret.operation);
       });
-      if (encore() && pret !== null && atelier.essai !== null) this.jouer(pret);
+      if (!encore() || pret === null || atelier.essai === null) return;
+      if (this.essayee !== null) this.essayee = { ...this.essayee, essai: atelier.essai };
+      this.jouer(pret);
     } catch (e) {
       if (encore()) this.refuser(e);
     }
   }
   /** Prend ce son : au bras où était le doigt, d'un seul « défaire ». */
   prendre(x: SonAMoi, tranche = atelier.piste, neuf = this.neuf, facon = this.facon): Promise<void> {
+    this.essayee = null;
     this.montre = x;
     return this.poser(tranche, neuf, async () => {
       const m = await this.matiere(x);
@@ -555,6 +628,7 @@ class Fichiers {
     const [premier] = l;
     if (premier === undefined || this.occupe) return;
     const [tranche, neuf] = [atelier.piste, this.neuf];
+    this.essayee = null;
     await this.poser(tranche, neuf, async () => {
       const lus: { readonly nom: string; readonly sons: Sons }[] = [];
       for (const x of l) {
@@ -600,7 +674,7 @@ class Fichiers {
         choisie.prendre(pret.vers, 0);
         this.jouer(pret);
       }
-      if (pret.coupe !== null) briques.passer('annonce-tampon', { quoi: T.coupe(pret.coupe) }, 1.4, ICI);
+      if (pret.coupe !== null) briques.passer('annonce-tampon', { quoi: T.coupe(pret.coupe) }, 1.4, this.ou);
     } catch (e) {
       if (atelier.essai !== null) avant.rendre();
       this.refuser(e);

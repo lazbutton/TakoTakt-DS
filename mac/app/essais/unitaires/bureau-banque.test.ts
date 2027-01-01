@@ -1,7 +1,17 @@
 // La banque de sons du Mac, sans écran (S613) : ce qu'on cherche, comment la liste se range et défile, ce qu'on tape.
 import { describe, expect, it } from 'vitest';
 
-import { borner, chercher, nomDe, pourVoir, ranger, taper, type Rayon } from '../../src/interface/bureau/banque/liste';
+import {
+  borner,
+  chercher,
+  chercherDesFichiers,
+  dossiersDe,
+  nomDe,
+  pourVoir,
+  ranger,
+  taper,
+  type Rayon,
+} from '../../src/interface/bureau/banque/liste';
 import { entreesDe } from '../../src/interface/ecrans/sonotheque/catalogue';
 import { INDEX } from '../../src/interface/ecrans/sonotheque/sources';
 
@@ -53,5 +63,22 @@ describe('la liste', () => {
   it('ce qu’on tape s’écrit ; une espace seule reste la lecture', () => {
     expect(['r', 'E', 'é', '8', ' ', 'Backspace'].map((t) => taper('ree', t))).toEqual(['reer', 'reeE', 'reeé', 'ree8', 'ree ', 're']); // prettier-ignore
     expect([taper('', ' '), taper('', 'Backspace'), taper('a', 'Shift'), taper('a', 'F5')]).toEqual([null, null, null, null]); // prettier-ignore
+  });
+});
+
+describe('les fichiers à soi', () => {
+  const f = (chemin: string) => ({ chemin, nom: chemin.split('/').at(-1)?.replace('.wav', '') ?? '' });
+  const l = [f('Samples/Kicks 10/Gros_kick-01.wav'), f('Samples/Kicks 2/Boum.wav'), f('Samples/kick sec.wav'), f('Samples/Clap.wav')]; // prettier-ignore
+  const noms = (x: readonly { nom: string }[]): string[] => x.map((y) => y.nom);
+
+  it('ses sous-dossiers, rangés comme des nombres ; la racine n’en est pas un', () => {
+    expect(dossiersDe(l)).toEqual(['Kicks 2', 'Kicks 10']);
+    expect(noms(chercherDesFichiers(l, 'Kicks 2', ''))).toEqual(['Boum']);
+    expect(chercherDesFichiers(l, null, '')).toHaveLength(4);
+  });
+  it('dès qu’on tape, partout : le début du nom, puis le nom, puis le dossier ; ses traits ne comptent pas', () => {
+    expect(noms(chercherDesFichiers(l, 'Kicks 2', 'kick'))).toEqual(['kick sec', 'Gros_kick-01', 'Boum']);
+    expect(noms(chercherDesFichiers(l, null, 'gros kick 01'))).toEqual(['Gros_kick-01']);
+    expect(chercherDesFichiers(l, null, 'zzz')).toEqual([]);
   });
 });

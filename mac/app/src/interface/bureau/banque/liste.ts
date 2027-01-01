@@ -3,13 +3,17 @@
 import { filtrer, ORIGINES, simplifier, type Entree } from '../../ecrans/sonotheque/catalogue';
 import { nomSansVariation } from '../../ecrans/sonotheque/charger';
 
-/** Une famille de sons, tous, ou les miens. */
+/** Une famille de sons, tous, les miens, ou les fichiers à soi. */
 export type Rayon =
-  { readonly quoi: 'tous' } | { readonly quoi: 'miens' } | { readonly quoi: 'famille'; readonly famille: string };
+  | { readonly quoi: 'tous' }
+  | { readonly quoi: 'miens' }
+  | { readonly quoi: 'fichiers' }
+  | { readonly quoi: 'famille'; readonly famille: string };
 
 /** Les sons de ce rayon ; dès qu'on tape, ceux qu'on cherche, partout : d'abord ceux dont le nom commence ainsi, puis
  * ceux dont le nom le contient, puis ce qu'on en dit (sa famille, son caractère). */
 export function chercher(l: readonly Entree[], rayon: Rayon, recherche: string): readonly Entree[] {
+  if (rayon.quoi === 'fichiers') return [];
   const mot = simplifier(recherche).trim();
   if (mot === '') {
     if (rayon.quoi === 'tous') return l;
@@ -24,6 +28,33 @@ export function chercher(l: readonly Entree[], rayon: Rayon, recherche: string):
   return filtrer(l, { famille: null, origines: ORIGINES, caracteres: [], recherche, kits: false }).toSorted(
     (a, b) => rang(a) - rang(b),
   );
+}
+
+/** Le sous-dossier d'un fichier, dans celui qu'on a choisi : « Samples/Kicks/a.wav » est dans « Kicks ». */
+export const dossierDe = (chemin: string): string => chemin.split('/').slice(1, -1).join('/');
+export const dossiersDe = (l: readonly { readonly chemin: string }[]): readonly string[] =>
+  [...new Set(l.map((x) => dossierDe(x.chemin)).filter((d) => d !== ''))].toSorted((a, b) =>
+    a.localeCompare(b, 'en', { numeric: true, sensitivity: 'base' }),
+  );
+/** Un nom de fichier se cherche sans ses traits ni ses points. */
+const mots = (s: string): string => simplifier(s).replace(/[-_.]+/g, ' ').trim(); // prettier-ignore
+/** Les fichiers de ce sous-dossier (null : tous) ; dès qu'on tape, partout, rangés comme les sons. */
+export function chercherDesFichiers<T extends { readonly nom: string; readonly chemin: string }>(
+  l: readonly T[],
+  dossier: string | null,
+  recherche: string,
+): readonly T[] {
+  const mot = mots(recherche);
+  if (mot === '') return dossier === null ? l : l.filter((x) => dossierDe(x.chemin) === dossier);
+  const rang = (x: T): number => {
+    const nom = mots(x.nom);
+    return nom.startsWith(mot) ? 0 : nom.includes(mot) ? 1 : mots(dossierDe(x.chemin)).includes(mot) ? 2 : 3;
+  };
+  return l
+    .map((x) => ({ x, r: rang(x) }))
+    .filter(({ r }) => r < 3)
+    .toSorted((a, b) => a.r - b.r)
+    .map(({ x }) => x);
 }
 
 export interface Rangement {

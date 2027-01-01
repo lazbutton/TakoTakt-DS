@@ -2,6 +2,7 @@
 // l'autre ; Entrée prend ; Échap efface ce qu'on cherche, puis rend le son d'avant.
 import { atelier } from '../../../etat/atelier.svelte';
 import { BANQUE, banque } from '../../banque/etat.svelte';
+import { lesFichiers, voisinDeFichier } from '../../banque/fichiers';
 import { lesKits } from '../../banque/kits';
 import { taper } from '../../banque/liste';
 import { lesSons, voisin } from '../../banque/sons';
@@ -20,8 +21,13 @@ let noms: Boite | null = null;
 
 export const feuille: Lieu = {
   besoins: () => ({ bras: true, droite: true, bas: 0 }),
-  droite: () => (atelier.kit ? 'son' : BANQUE),
+  droite: () => (banque.desFichiers ? 'fichiers' : atelier.kit ? 'son' : BANQUE),
   zones(b) {
+    if (banque.desFichiers) {
+      const l = lesFichiers(b, atelier.kit);
+      noms = l.find((z) => z.nom === 'banque, les fichiers') ?? null;
+      return l;
+    }
     if (atelier.kit) return lesKits(b);
     const l = lesSons(b);
     noms = l.at(-1) ?? null;
@@ -39,11 +45,11 @@ export const feuille: Lieu = {
       else banque.ecrire('');
       return true;
     }
-    // Sur un kit, les lettres sont les fûts : on les joue pour l'entendre.
-    if (atelier.kit) return false;
+    // Sur un kit, les lettres sont les fûts : on les joue pour l'entendre. Dans ses fichiers, elles les cherchent.
+    if (atelier.kit && !banque.desFichiers) return false;
     const f = FLECHES[e.key];
     if (f !== undefined && noms !== null) {
-      voisin(...f, noms);
+      (banque.desFichiers ? voisinDeFichier : voisin)(...f, noms);
       return true;
     }
     const s = taper(banque.recherche, e.key);
