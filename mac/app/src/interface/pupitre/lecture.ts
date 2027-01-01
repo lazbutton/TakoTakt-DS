@@ -73,6 +73,23 @@ export interface Lu {
   /** Les fûts de la batterie : s'entendent-ils ? */
   readonly futs: readonly boolean[];
 }
+/** Le motif de la piste choisie, tel que la tablette le montre (motifDe, morceau.ts). */
+export interface MotifDessine {
+  readonly nom: string;
+  readonly kit: boolean;
+  /** Sa longueur, en pas, et ce que dure un pas, en doubles croches. */
+  readonly pas: number;
+  readonly d: number;
+  /** Le premier pas qu'on voit, et combien. */
+  readonly de: number;
+  readonly vus: number;
+  /** Son étendue ; d'un kit : ses lignes, le nom des fûts qu'il frappe. */
+  readonly bas: number;
+  readonly haut: number;
+  readonly lignes: readonly string[];
+  /** Le pas, depuis « de » ; la hauteur, ou la ligne ; la durée, en pas ; la force, de 0 à 1. */
+  readonly notes: readonly (readonly [k: number, n: number, l: number, f: number])[];
+}
 export interface Moment {
   /** Où en est la lecture, en doubles croches, avec la fraction. */
   readonly pas: number;
@@ -90,6 +107,7 @@ export let PISTES = DEMO.PISTES;
 /** Seize pas par fût : une force de 1 à 9, ou un point. */
 export let RYTHME = DEMO.RYTHME;
 export let NOTES = DEMO.NOTES;
+export let MOTIF: MotifDessine = DEMO.MOTIF;
 
 /** Une mesure, en pas ; ce que la fenêtre de notes montre derrière la lecture, et devant. */
 export const PAS = 16;
@@ -172,6 +190,12 @@ export function lire(l: Lu): void {
   futsEntendus = l.futs;
   range = null;
 }
+
+/** Ce qu'on écrit a changé, ou la page a tourné. */
+export function lireLeMotif(m: MotifDessine): void {
+  MOTIF = m;
+}
+export const leMotif = (): MotifDessine => MOTIF;
 
 /** Une image de plus : où l'on en est. « horloge » : la montre, en secondes. */
 export function avancer(m: Moment, horloge: number): void {

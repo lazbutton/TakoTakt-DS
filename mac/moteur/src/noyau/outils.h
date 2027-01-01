@@ -133,6 +133,13 @@ public:
         ecrites_.store(e + 1, std::memory_order_release);
         return true;
     }
+    // La prochaine, qui reste dans la file ; à celui qui tire.
+    bool regarder(T& v) const noexcept [[clang::nonblocking]] {
+        const std::uint64_t l = lues_.load(std::memory_order_relaxed);
+        if (l == ecrites_.load(std::memory_order_acquire)) return false;
+        v = cases_[l & masque_];
+        return true;
+    }
     bool tirer(T& v) noexcept [[clang::nonblocking]] {
         const std::uint64_t l = lues_.load(std::memory_order_relaxed);
         if (l == ecrites_.load(std::memory_order_acquire)) return false;

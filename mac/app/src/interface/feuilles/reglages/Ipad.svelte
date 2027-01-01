@@ -1,10 +1,12 @@
 <script lang="ts">
   // L'écran de l'iPad (etat/aquarium.svelte.ts) : l'allumer, et de quoi y venir avec un iPad. L'app de l'iPad trouve ce Mac
-  // toute seule ; sans elle, son appareil photo lit le code, et l'écran s'ouvre dans Safari.
+  // toute seule ; sans elle, son appareil photo lit le code, et l'écran s'ouvre dans Safari. Puis ce qu'il montre, qu'on range
+  // soi-même (EcranDeLIPad.svelte). Un iPad regarde : le code n'a plus à passer devant.
   import { Bouton, Cap } from '../../composants/grille';
   import { qr, traceDuQr } from '../../composants/qr';
   import { aquarium } from '../../etat/aquarium.svelte';
   import { AQUARIUM as T } from '../../textes/aquarium';
+  import EcranDeLIPad from './EcranDeLIPad.svelte';
 
   const { ecoute, adresses, ecrans } = $derived(aquarium.etat);
   const allume = $derived(ecoute === 'oui');
@@ -33,7 +35,7 @@
 </section>
 
 {#if allume && code !== null}
-  <section class="venir">
+  <section class={{ venir: true, apres: ecrans > 0 }}>
     <svg viewBox="-3 -3 {code.length + 6} {code.length + 6}" role="img" aria-label={T.code(T.adresse(adresse))}>
       <rect x="-3" y="-3" width={code.length + 6} height={code.length + 6} rx="2" fill="var(--qr-papier)" />
       <path d={traceDuQr(code)} fill="var(--qr-encre)" shape-rendering="crispEdges" />
@@ -50,6 +52,8 @@
     </div>
   </section>
 {/if}
+
+<EcranDeLIPad />
 
 <style>
   section {
@@ -89,6 +93,9 @@
     flex: none;
     width: 196px;
     height: 196px;
+  }
+  .apres {
+    order: 1;
   }
   .venir div {
     display: flex;

@@ -422,7 +422,10 @@ describe('un fil, sous une note tenue', () => {
     await p.attendre('des spectres', `${aigus}.length > 10`);
     const calme = Math.max(...(await p.app.page<number[]>(aigus)).slice(5));
 
-    // Cinq fois, et le pire : ce qu'un geste laisse dépend de l'endroit du sinus et du LFO où il tombe.
+    // Cinq fois, et le pire : ce qu'un geste laisse dépend de l'endroit du sinus et du LFO où il tombe. Posé quand le LFO
+    // passe par zéro, un fil ne laisse presque rien : de −66 à −128 dB, cinq fois sur douze sous « ENTENDU ». Cinq gestes
+    // de suite peuvent donc tous tomber là ; on continue alors jusqu'à en entendre un. Une mesure sourde n'en entend aucun.
+    const [GESTES, AU_PLUS, ENTENDU] = [5, 20, -110];
     const table = '.sculpter .page .fils';
     const option = (motif: string): string =>
       `[...document.querySelectorAll('[role=option]')].find((o) => ${motif}.test(o.innerText.trim()))`;
@@ -432,7 +435,7 @@ describe('un fil, sous une note tenue', () => {
     };
     const ligne = `${table} [data-fil]`;
     let [pose, retire] = [-200, -200];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < GESTES || (pose <= ENTENDU && i < AU_PLUS); i++) {
       await p.app.page(`${q(`${table} [aria-haspopup=listbox]`)}.click()`);
       await choisir('/^LFO 1$/');
       await p.oublier();
@@ -449,9 +452,9 @@ describe('un fil, sous une note tenue', () => {
       retire = Math.max(retire, ...(await p.app.page<number[]>(aigus)));
     }
     expect(calme).toBeLessThan(-120);
-    // Posé, il monte en 3 ms, exprès (moteur/src/voix/modulation/) : cela se voit là-haut (de −59 à −82), donc la
+    // Posé, il monte en 3 ms, exprès (moteur/src/voix/modulation/) : cela se voit là-haut (au pire, de −59 à −82), donc la
     // mesure n'est pas sourde, et un clic s'y verrait (un saut franc d'un cinquième du son : −50 dB).
-    expect(pose).toBeGreaterThan(-110);
+    expect(pose).toBeGreaterThan(ENTENDU);
     expect(pose).toBeLessThan(-50);
     expect(retire).toBeLessThan(-80);
   });

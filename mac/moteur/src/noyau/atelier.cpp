@@ -438,7 +438,7 @@ void Atelier::ramasser() {
 
 void Atelier::a_l_arret() {
     do {
-        servir();
+        servir(false);
         if (montage_suivant_ != nullptr) changer_de_projet();
     } while (commandes_.attente() > 0);
     fondu_ = 1;
@@ -479,7 +479,10 @@ void Atelier::appliquer(Montage& m, const Commande& c, bool a_cote, Dechet* rend
         case Commande::Quoi::fil: {
             ReglagesFil& f = t.fil(c.rang);
             switch (c.id) {
-                case reg::id::fil_quantite: f.quantite = c.valeur; break;
+                case reg::id::fil_quantite:
+                    if (c.valeur == 0 && f.quantite != 0 && !a_cote) t.ramener_un_fil(ctx_);
+                    f.quantite = c.valeur;
+                    break;
                 case reg::id::fil_courbe: f.courbe = static_cast<int>(c.valeur); break;
                 case reg::id::fil_sens: f.sens = static_cast<int>(c.valeur); break;
                 case reg::id::fil_via: f.via = static_cast<int>(c.valeur); break;
@@ -539,15 +542,20 @@ void Atelier::jeter(const Dechet& d) noexcept [[clang::nonblocking]] {
     if (d.objet != nullptr && !poubelle_.pousser(d)) perdus_.fetch_add(1, std::memory_order_relaxed);
 }
 
-void Atelier::servir() noexcept [[clang::nonblocking]] {
+bool Atelier::servir(bool ca_tourne) noexcept [[clang::nonblocking]] {
     Commande c;
     // Un projet attend de prendre la place : les ordres qui le suivent sont pour lui, ils attendent aussi.
-    while (montage_suivant_ == nullptr && commandes_.tirer(c)) {
+    while (montage_suivant_ == nullptr && commandes_.regarder(c)) {
+        // Un fil qu'on retire finit d'abord de glisser vers zéro : l'app laisse passer ce temps entre ses deux ordres, mais
+        // une machine chargée les livre parfois ensemble, et le réglage sauterait. Ceux d'après attendent aussi, 30 ms au plus.
+        if (ca_tourne && c.quoi == Commande::Quoi::plan && c.tranche < TRANCHES && montage_->tranches[c.tranche]->un_fil_descend(ctx_)) return false;
+        commandes_.tirer(c);
         Dechet rendus[DECHETS_MAX];
         int nb = 0;
         appliquer(*montage_, c, false, rendus, nb);
         for (int i = 0; i < nb; i++) jeter(rendus[i]);
     }
+    return true;
 }
 
 void Atelier::changer_de_projet() noexcept [[clang::nonblocking]] {
@@ -626,8 +634,8 @@ void Atelier::rendre_piste(void* moi, int k) noexcept [[clang::nonblocking]] {
 void Atelier::tour(const double* entree_g, const double* entree_d, double* sortie_g, double* sortie_d) noexcept [[clang::nonblocking]] {
     const SansDenormaux sans(!ctx_.denormaux_gardes);
     if (meneur_ != nullptr) meneur_->voir_les_ordres();
-    servir();
-    if (meneur_ != nullptr && montage_suivant_ == nullptr) meneur_->faire_les_ordres();
+    const bool servis = servir(true);
+    if (meneur_ != nullptr && montage_suivant_ == nullptr && servis) meneur_->faire_les_ordres();
     Montage& m = *montage_;
     for (const int t : LES_PISTES) m.tranches[t]->suivre_le_synthe(ctx_, &ecoutes_);
     reserve_.ramasser();

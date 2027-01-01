@@ -86,3 +86,32 @@ ESSAI(modulation_un_effet_garde_son_lfo_entre_les_notes) {
     }
     fabrique::remplacer_effet(reg::code_module::saturation, avant);
 }
+
+// L'app retire un fil en deux ordres : sa quantité à zéro, puis lui, cinquante millisecondes après. Sur une machine
+// chargée, les deux arrivent ensemble : le fil finit quand même de glisser avant de partir.
+ESSAI(modulation_un_fil_retire_ne_claque_pas_meme_si_ses_deux_ordres_arrivent_ensemble) {
+    auto retirer = [](double entre, double lissage, bool ramener) {
+        Etabli e;
+        voix_nue(e, 0);
+        e.regler(0, "ampli.velocite", 0);
+        e.regler(0, "ampli.volume", 20);
+        e.regler(0, "macro.valeur", 100, 0);
+        e.fil(0, 0, reg::source::macro1, "ampli.volume", 40);
+        e.moteur().regler(0, 0, reg::id::fil_lissage, lissage);
+        e.note(0, 45, 127);
+        const double avant = niveaux(e.rendre(0.6).depuis(0.4).g).rms_db;
+        if (ramener) e.moteur().regler(0, 0, reg::id::fil_quantite, 0);
+        Signal tout = entre > 0 ? e.rendre(entre).g : Signal();
+        e.moteur().poser_fil(0, 0, reg::source::aucune, 0, 0);
+        const Signal fin = e.rendre(0.4).g;
+        tout.insert(tout.end(), fin.begin(), fin.end());
+        // Le fil est bien parti : le volume est revenu où le réglage le met, de 60 % à 20 %.
+        VERIFIER(niveaux(Signal(tout.end() - 4800, tout.end())).rms_db < avant - 6);
+        return cassure_db(tout);
+    };
+    const double espaces = retirer(0.05, 0, true), ensemble = retirer(0, 0, true), d_un_coup = retirer(0, 0, false);
+    std::printf("    retirer un fil : ordres espacés %.0f dB, ensemble %.0f dB, sans ramener la quantité %.0f dB\n", espaces, ensemble, d_un_coup);
+    VERIFIER(espaces < -65 && ensemble < -65);
+    // La mesure n'est pas sourde : d'un coup, cela s'entend.
+    VERIFIER(d_un_coup > -50);
+}

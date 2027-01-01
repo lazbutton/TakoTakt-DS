@@ -432,12 +432,22 @@ describe('dans la galerie, devant un faux moteur', () => {
 describe('avec le vrai moteur', () => {
   afterEach(toutFermer);
 
-  /** parcours.ts ne relève que les huit premières tranches : ici, les onze, chacune à son rang, ses deux voies. */
+  /** parcours.ts ne relève que les huit premières tranches : ici, les onze, chacune à son rang, ses deux voies. Et leur
+   * énergie, de quelle place à quelle place du morceau. */
   const TOUTES = `(() => {
     window.toutes = [];
     let [premieres, suite] = [Array(8).fill([-200, -200]), Array(3).fill([-200, -200])];
     const voies = (t) => [t.crete_g, t.crete_d];
+    window.energies = [];
+    let [ici, avant] = [null, null];
+    const energie = (t) => (10 ** (t.rms_g / 10) + 10 ** (t.rms_d / 10)) / 2;
     window.atelier.moteur.recevoir((lot) => {
+      for (const m of lot) {
+        if (m.type === 'position') ici = m.lecture === 1 ? m.pas_morceau : null;
+        if (m.type !== 'niveaux') continue;
+        if (avant !== null && ici > avant) window.energies.push({ de: avant, a: ici, e: m.tranches.map(energie) });
+        avant = ici;
+      }
       for (const m of lot) if (m.type === 'niveaux_suite') suite = m.tranches.map(voies);
       for (const m of lot) if (m.type === 'niveaux') window.toutes.push([...(premieres = m.tranches.map(voies)), ...suite]);
     });
@@ -453,9 +463,8 @@ describe('avec le vrai moteur', () => {
   }
   /** Sous ce niveau, une porte fermée : ce que laisse passer sa plage. */
   const SILENCE = Math.max(MUETTE, -100);
-  /** La plus haute crête d'une tranche sur les premières secondes du morceau, reparti du début : deux mesures se
-   * comparent, note pour note. */
-  async function crete(p: Compo, t: number): Promise<number> {
+  /** Repart du début du morceau, une fois le silence fait sur cette tranche. */
+  async function repartir(p: Compo, t: number): Promise<void> {
     await p.arreter();
     // Ce qui sonnait avant s'est tu : la queue d'un écho se mêlerait à la mesure. Muet, le moteur ne redit rien : on
     // attend le silence, puis on le revoit après le temps d'une répétition.
@@ -463,10 +472,32 @@ describe('avec le vrai moteur', () => {
     await p.attendre('le silence', muette, 60_000);
     await p.app.page('new Promise((r) => setTimeout(r, 2000))');
     await p.attendre('le silence qui dure', muette, 60_000);
+    await p.app.page('window.energies.length = 0');
     await p.lire();
     await p.app.page('window.toutes.length = 0');
+  }
+  /** La plus haute crête d'une tranche sur les premières secondes du morceau. D'une lecture à l'autre, elle bouge de plus
+   * d'un décibel sans qu'on ait rien changé : chaque note tire ses phases au hasard (osc.phase, « Free »). */
+  async function crete(p: Compo, t: number): Promise<number> {
+    await repartir(p, t);
     await p.attendre('un tour', 'window.toutes.length >= 150', 60_000);
     return p.app.page<number>(`Math.max(...window.toutes.flatMap((l) => l[${t}]))`);
+  }
+  /** L'énergie moyenne d'une des huit premières tranches sur les quatre premières mesures, en dB : deux lectures du même
+   * morceau s'y comparent, à moins d'un demi-décibel près (mesuré : 0,42 au plus sur neuf lectures), quelle que soit la
+   * vitesse de la machine. */
+  async function energie(p: Compo, t: number): Promise<number> {
+    const PAS = 64;
+    await repartir(p, t);
+    await p.attendre('quatre mesures', `(window.energies.at(-1)?.a ?? 0) >= ${PAS}`, 60_000);
+    return p.app.page<number>(`(() => {
+      let [somme, pas] = [0, 0];
+      for (const { de, a, e } of window.energies) {
+        const l = Math.min(a, ${PAS}) - de;
+        if (l > 0) [somme, pas] = [somme + e[${t}] * l, pas + l];
+      }
+      return 10 * Math.log10(somme / pas);
+    })()`);
   }
   async function partir(nom: string, projet: Projet = morceauCompo()): Promise<Compo> {
     // La banque des faders, les chaînes, la largeur et les volets ne sont qu'à Expert (mac/PLAN-SIMPLE.md, S214).
@@ -603,15 +634,15 @@ describe('avec le vrai moteur', () => {
 
     // Posé depuis la tranche, sur une piste, un retour et le général : la distorsion change le niveau.
     for (const t of [BASSE, ECHO, GENERAL]) {
-      const avant = await crete(p, t);
+      const avant = await energie(p, t);
       await clic(p, ajouter(TIROIR, t));
       const ligne = `[...document.querySelectorAll('[role=option]')].find((o) => o.innerText.trim() === 'Distortion')`;
       await p.attendre('la distorsion', `${ligne} !== undefined`);
       await p.app.page(`${ligne}.click()`);
-      const apres = await crete(p, t);
+      const apres = await energie(p, t);
       expect(Math.abs(apres - avant), `tranche ${t} : ${avant} dB puis ${apres} dB`).toBeGreaterThan(1);
       await p.annuler();
-      expect(Math.abs((await crete(p, t)) - avant), `tranche ${t} annulée`).toBeLessThan(1);
+      expect(Math.abs((await energie(p, t)) - avant), `tranche ${t} annulée`).toBeLessThan(1);
     }
     await p.sansReproche();
   }, 240_000);

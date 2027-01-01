@@ -3,7 +3,16 @@
 import type { Nature, Sujet } from '../interface/pupitre/dessin';
 import { MODES, VUES, PIEUVRE } from '../interface/pupitre/ecrans/pages.js';
 import { ECRANS } from '../interface/pupitre/ecrans/tous.js';
-import { CLES, secondes, TEMPO, type Coup, type Lu, type SceneDessinee } from '../interface/pupitre/lecture';
+import {
+  CLES,
+  secondes,
+  TEMPO,
+  type Coup,
+  type Lu,
+  type MotifDessine,
+  type SceneDessinee,
+} from '../interface/pupitre/lecture';
+import { D_OFFICE, placesDe, type Contenu, type EcranDe } from './disposition';
 import type { Nouvelle } from './nouvelle';
 
 const PAS = 16;
@@ -38,6 +47,31 @@ const SCENES: readonly (readonly [nom: string, mesures: number, energie: number,
   ['RISE', 8, 5, '.1.1.11.'],
   ['PEAK', 16, 25, '11111111'],
   ['OUTRO', 8, -10, '11......'],
+];
+/** La phrase de l'ACID, telle que la montre la tablette, et les huit molettes de son son. */
+const ACID = PISTES[3] ?? PISTES[0];
+const NOTES = [...(ACID?.pas ?? '')].flatMap((c, k) => (c === '.' ? [] : [[k, Number(c) / 9] as const]));
+const MOTIF: MotifDessine = {
+  nom: ACID?.nom ?? '',
+  kit: false,
+  pas: PAS,
+  d: 1,
+  de: 0,
+  vus: PAS,
+  bas: 66,
+  haut: 78,
+  lignes: [],
+  notes: NOTES.map(([k, f], i) => [k, ACID?.n?.[i % (ACID.n.length || 1)] ?? 66, 1, f] as const),
+};
+const HUIT: readonly (readonly [string, number])[] = [
+  ['CUTOFF', 58],
+  ['RESO', 72],
+  ['DRIVE', 60],
+  ['NOISE', 12],
+  ['VIBRATO', 20],
+  ['DECAY', 45],
+  ['WIDTH', 35],
+  ['SPACE', 50],
 ];
 const CARTONS = [
   'carton-intro',
@@ -117,6 +151,9 @@ export class Demo {
       return 0.85 * Math.exp((-age * 0.3) / (x.l ?? 1));
     });
     const sujet = this.sujet(n, pas, rang, faites, mesures, entendues);
+    // On écrit pendant les calmes, on joue pendant les forts : l'écran change avec.
+    const de: EcranDe = (SCENES[rang]?.[2] ?? 0) > 0 ? 'live' : 'compo';
+    const { forme, cases } = D_OFFICE[de];
     return {
       h: n,
       pas,
@@ -124,7 +161,11 @@ export class Demo {
       joue: true,
       niveaux,
       sujet,
-      cotes: this.cotes(pas, rang, faites, mesures, entendues),
+      forme,
+      cases: cases
+        .slice(0, placesDe(forme).length)
+        .map((c) => this.contenu(c, n, pas, rang, faites, mesures, entendues)),
+      motif: MOTIF,
       ...(lu === undefined ? {} : { lu }),
     };
   }
@@ -204,11 +245,60 @@ export class Demo {
     const l = k % 2 === 0 ? (PIEUVRE['vues'] ?? VUES) : VUES;
     return this.vue(l[Math.floor(k / 2) % l.length] ?? 'vue-danse', pas, rang, entendues);
   }
-  /** Dessous : qui joue, et où l'on en est. */
-  private cotes(pas: number, rang: number, faites: number, mesures: number, entendues: readonly number[]): Sujet[] {
-    const suit = rang + 1 < SCENES.length ? rang + 1 : -1;
-    const ou = { ici: rang, avance: faites / mesures, reste: Math.ceil(mesures - faites), suit, sinon: 'END', joue: 1 };
-    const qui = { noms: PISTES.map((x) => x.nom), coupees: entendues.map((e) => 1 - e), choisie: 3, joue: 1 };
-    return [this.poser('tablette-joue', 'vue', pas, qui), this.poser('tablette-chemin', 'vue', pas, ou)];
+  /** Ce que montre une case ; null : ce qui passe. */
+  private contenu(
+    c: Contenu,
+    n: number,
+    pas: number,
+    rang: number,
+    faites: number,
+    mesures: number,
+    entendues: readonly number[],
+  ): Sujet | null {
+    const poser = (ecran: string, etat: object): Sujet => this.poser(ecran, 'vue', pas, etat);
+    switch (c) {
+      case 'suit':
+        return null;
+      case 'joue':
+        return poser('tablette-joue', {
+          noms: PISTES.map((x) => x.nom),
+          coupees: entendues.map((e) => 1 - e),
+          choisie: 3,
+        });
+      case 'chemin': {
+        const suit = rang + 1 < SCENES.length ? rang + 1 : -1;
+        return poser('tablette-chemin', {
+          ici: rang,
+          avance: faites / mesures,
+          reste: Math.ceil(mesures - faites),
+          suit,
+        });
+      }
+      case 'notes':
+        return poser('tablette-notes', { pose: -1, age: 99 });
+      case 'son': {
+        const tenue = n % 6 < 3 ? Math.floor(n / 6) % 8 : -1;
+        const huit = HUIT.map(([, v], i) => Math.round(v + (i === tenue ? 26 * Math.sin((n % 3) * 2.1) : 0)));
+        const quoi = HUIT[tenue]?.[0] ?? '';
+        const place = 3;
+        return poser('tablette-son', {
+          nom: '303',
+          noms: HUIT.map(([x]) => x),
+          huit,
+          tenue,
+          quoi,
+          combien: `${huit[tenue] ?? ''}`,
+          place,
+        });
+      }
+      case 'accords': {
+        const k = Math.floor(pas / 16) % 4;
+        return poser('tablette-accords', { ici: k, avance: (pas % 16) / 16 });
+      }
+      case 'effets':
+        return poser('mobile', { scene: SCENES[rang]?.[0] ?? '', reste: Math.ceil(mesures - faites) });
+      case 'paysage':
+        return this.vue('ville', pas, rang, entendues);
+    }
   }
 }

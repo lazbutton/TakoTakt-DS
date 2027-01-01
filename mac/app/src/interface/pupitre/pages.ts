@@ -4,11 +4,20 @@
 // Un dessin a quatre molettes, dans les unités où il a été dessiné ; leurs bornes et leurs choix sont dans sa fiche
 // (ecrans/). Un réglage de l'app s'y range par son nom de choix, ou dans ses bornes. Celui qu'aucune des quatre ne porte
 // montre le dessin quand même, sans molette allumée.
-import { FUTS as LES_FUTS, NOMBRES, reglage, reglageDeCode, type IdReglage, type Reglage } from '../../gen/registre';
+import {
+  ecrire,
+  FUTS as LES_FUTS,
+  NOMBRES,
+  reglage,
+  reglageDeCode,
+  type IdReglage,
+  type Reglage,
+} from '../../gen/registre';
 import {
   auMorceau,
   BATTERIE,
   estUnKit,
+  lesHuit,
   lesPistes,
   lireCible,
   nomDeLaPiste,
@@ -28,9 +37,9 @@ import {
   pasDuRang,
   rangDeFrappe,
 } from '../../modele';
-import { montrePar, type RangDesHuit } from '../../modele/futs/huit';
+import { HUIT_DU_FUT, montrePar, type RangDesHuit } from '../../modele/futs/huit';
 import type { Effet as EffetDuLive, Moment } from '../etat/live.svelte';
-import { notesDe } from '../etat/accords';
+import { notesDe, progression } from '../etat/accords';
 import { echantillonsDuFut } from '../etat/serre.svelte';
 import { nomDuSon } from '../etat/vues';
 import { gammeDe } from '../ecrans/morceau/gamme';
@@ -617,6 +626,56 @@ export const ouOnEnEst = (m: Moment, joue: boolean): Readonly<Record<string, unk
   sinon: m.quoi === 'boucle' ? 'LOOP' : 'END',
   joue: joue ? 1 : 0,
 });
+
+/** Le dernier réglage qu'on a touché, pour l'écran du son. */
+export interface Touche {
+  readonly adresse: Adresse;
+  readonly valeur: number;
+}
+/** Ce qui se règle sur un son : ni ses notes, ni sa place dans le morceau. */
+const PAS_DU_SON = /^(pas|frappe|motif|scene|accord|morceau|arrangement)\./;
+/** Une valeur et son unité, avec les seuls signes que ces lettres connaissent. */
+const enMots = (r: Reglage, v: number): string => {
+  const { texte, unite } = ecrire(r, v);
+  return `${texte} ${unite}`.trim();
+};
+/** Le son choisi et ses huit molettes ; d'un kit, celles du fût choisi, ou du kit quand c'est lui qu'on règle. */
+export function leSon(p: Projet, tranche: number, fut: number, t: Touche | null): Readonly<Record<string, unknown>> {
+  const ici = t !== null && t.adresse.tranche === tranche && !PAS_DU_SON.test(t.adresse.id) ? t : null;
+  const macro = ici?.adresse.id === 'macro.valeur';
+  const duFut = kitDe(p, tranche) && !macro;
+  const reglages = p.pistes[tranche]?.futs[fut]?.reglages ?? {};
+  const huit = Array.from({ length: NOMBRES.macros }, (_, i) =>
+    duFut
+      ? Math.round(placeDesHuit(reglages, i as RangDesHuit) * 100)
+      : Math.round(valeurDe(p, { tranche, rang: i, id: 'macro.valeur' })),
+  );
+  const noms = lesHuit(kitDe(p, tranche)).map((n, i) =>
+    court((duFut ? '' : p.pistes[tranche]?.son.macros[i]?.nom) || n, 8),
+  );
+  const rangDuFut = ici === null ? -1 : HUIT_DU_FUT.findIndex((id) => id === ici.adresse.id);
+  const tenue = ici === null ? -1 : macro ? ici.adresse.rang : duFut && ici.adresse.rang === fut ? rangDuFut : -1;
+  const r = ici === null ? null : reglage(ici.adresse.id);
+  return {
+    nom: duFut ? court(`${nomDuFut(fut)} ${sonDuFut(p, tranche, fut).nom}`) : court(nomDuSon(p, tranche)),
+    noms,
+    huit,
+    tenue,
+    quoi: r === null ? '' : tenue >= 0 ? (noms[tenue] ?? '') : court(r.nom),
+    // Une des huit se dit comme elle se voit, de 0 à 100 ; un autre réglage, dans son unité.
+    combien: r === null || ici === null ? '' : tenue >= 0 ? String(huit[tenue] ?? 0) : enMots(r, ici.valeur),
+    place: Math.max((placeDeLaTranche(p, tranche) ?? 1) - 1, 0),
+  };
+}
+/** Les accords, et où l'on en est. « pas » : en doubles croches. */
+export function lHarmonie(p: Projet, pas: number, joue: boolean): Readonly<Record<string, unknown>> {
+  const suite = progression(p).map((a) => [a.nom, a.duree] as const);
+  const total = suite.reduce((s, [, d]) => s + d, 0);
+  let reste = total > 0 ? (pas / 4) % total : 0;
+  let ici = 0;
+  while (ici < suite.length - 1 && reste >= (suite[ici]?.[1] ?? 0)) reste -= suite[ici++]?.[1] ?? 0;
+  return { suite, ici, avance: Math.min(reste / Math.max(suite[ici]?.[1] ?? 1, 0.25), 1), joue: joue ? 1 : 0 };
+}
 
 // --- Les effets d'une piste -------------------------------------------------------------------------
 

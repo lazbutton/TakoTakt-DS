@@ -2,7 +2,7 @@
 
 - `lois.ts` : les lois du moteur (formes, segments, courbes et sens d'un fil, suiveur), la grille, les gestes sur les points. `essais/unitaires/modulation-lois.test.ts`.
 - `sources.ts` : où en sont les sources (les LFO et le suiveur selon le moteur, les macros selon le projet), la place du réglage qu'elles mènent, la tête d'un LFO. `essais/unitaires/regards.test.ts`.
-- `fils.ts` : poser, doser, retirer, dessiner, par `atelier`. **Retirer un fil pendant qu'une note sonne** ramène d'abord sa quantité à zéro, attend que le moteur y glisse (le lissage du fil plus 30 ms, 50 au moins), puis l'ôte, du même geste. `essais/unitaires/modulation.test.ts`.
+- `fils.ts` : poser, doser, retirer, dessiner, par `atelier`. **Retirer un fil pendant qu'une note sonne** ramène d'abord sa quantité à zéro, attend que le moteur y glisse (le lissage du fil plus 30 ms, 50 au moins), puis l'ôte, du même geste. Livrés ensemble par une machine chargée, le moteur laisse quand même au premier ordre le temps de glisser (`moteur/src/voix/modulation/LISEZMOI.md`). `essais/unitaires/modulation.test.ts`.
 - `ecoute.ts` : les frappes que le suiveur écoute, tirées du projet.
 
 ## Ce que ces lois montrent, et ne montrent pas

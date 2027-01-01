@@ -1,7 +1,5 @@
-// L'écran de l'iPad : trois dessins du Pupitre, tels quels. En grand, ce qui passe dans la mini-fenêtre : le réglage qu'on
-// touche, une vue, une annonce, le carton d'une scène. Dessous, à moitié taille, toujours les deux mêmes : qui joue (elle joue
-// toutes les pistes, un bras sur chaque nom), et où l'on en est (elle marche sur le relief du morceau). Deux fois plus larges
-// que hauts, ils remplissent à eux trois un écran de quatre sur trois.
+// L'écran de l'iPad : des dessins du Pupitre dans des cases, un écran pour Compo, un pour Live. Lesquels et où, l'Atelier le dit
+// (disposition.ts, Réglages › iPad) : ce qu'on touche, la phrase qu'on écrit, le son qu'on règle, qui joue, où l'on en est…
 //
 // Le trait et la pieuvre sont ceux du Pupitre. Un dessin prend la place d'un autre d'un coup, sans
 // les passages de la mini-fenêtre : l'utilisateur les a fait retirer (27 décembre 2026).
@@ -10,8 +8,9 @@
 // l'heure du Mac ; entre deux, le morceau avance ici tout seul, au tempo.
 import { dessiner, type Sujet } from '../interface/pupitre/dessin';
 import { ECRANS } from '../interface/pupitre/ecrans/tous.js';
-import { avancer, jouerALaMain, lire } from '../interface/pupitre/lecture';
+import { avancer, jouerALaMain, lire, lireLeMotif } from '../interface/pupitre/lecture';
 import { Suivi, SUIT } from '../interface/pupitre/suivi';
+import { cadrer, CASES, placesDe } from './disposition';
 import type { Nouvelle, Reponse } from './nouvelle';
 import { ToileLumiere } from './toile-lumiere';
 
@@ -19,9 +18,6 @@ import { ToileLumiere } from './toile-lumiere';
 const LARGE = 128;
 /** Un dessin qui a des mots les met à ras bord : ici, il prend un peu d'air. */
 const MARGE = 0.96;
-/** Autour des trois, et entre le grand et les deux autres : une part de la largeur. */
-const BORD = 0.015;
-const ENTRE = 0.02;
 /** Sans nouvelle pendant ce temps, en secondes, l'Atelier est parti. */
 export const SILENCE = 2.5;
 /** Sur combien de nouvelles se cherche la plus rapide. */
@@ -90,7 +86,7 @@ class Case {
 export class Ecran {
   repondre: (r: Reponse) => void = () => undefined;
   readonly toile: ToileLumiere;
-  /** Trois dessins, ou un seul. */
+  /** Toutes les cases, ou la première seule. */
   seul = false;
   private readonly refuses = new Set<string>();
   private readonly cases: readonly Case[];
@@ -101,13 +97,16 @@ export class Ecran {
   private ecarts: number[] = [];
   private decalage = 0;
   private pas = 0;
-  /** Le doigt, que la pieuvre suit quand rien ne joue ; et la place du grand dessin, pour savoir où il est. */
+  /** Le doigt, que la pieuvre suit quand rien ne joue ; et la place de son dessin, pour savoir où il est. */
   private readonly suivi = new Suivi();
   private grand: readonly [gauche: number, haut: number, large: number] = [0, 0, 1];
 
   constructor(canvas: HTMLCanvasElement) {
     this.toile = new ToileLumiere(canvas);
-    this.cases = [0, 1, 2].map(() => new Case(this.toile, (ecran, raison) => this.refuser(ecran, raison)));
+    this.cases = Array.from(
+      { length: CASES },
+      () => new Case(this.toile, (ecran, raison) => this.refuser(ecran, raison)),
+    );
   }
 
   /** Une nouvelle de l'Atelier ; « ms » : l'heure d'ici, celle que donne performance.now(). */
@@ -121,6 +120,7 @@ export class Ecran {
     this.nouvelle = x;
     this.recue = n;
     if (x.lu !== undefined) lire(x.lu);
+    if (x.motif !== undefined) lireLeMotif(x.motif);
     for (const [tranche, note, velocite] of x.mains ?? []) jouerALaMain(tranche, note, velocite, n);
   }
   /** L'Atelier est parti. */
@@ -168,15 +168,16 @@ export class Ecran {
     const ici = this.pas + (x.joue ? (dt * x.tempo) / 15 : 0);
     this.pas = !x.joue || Math.abs(cible - ici) > 0.75 ? cible : ici + (cible - ici) * 0.15;
     avancer({ pas: this.pas, joue: x.joue, niveaux: x.niveaux }, n);
-    // Le grand sur la largeur, les deux autres dessous : quatre sur trois, tout juste.
-    const large = Math.floor(Math.min(l * (1 - 2 * BORD), this.seul ? h * 2 : h / (0.75 + ENTRE)) / 4) * 4;
-    const dessous = Math.round(large * (0.5 + ENTRE));
-    const tout = this.seul ? large / 2 : dessous + large / 4;
-    const [gauche, haut] = [Math.round((l - large) / 2), Math.round((h - tout) / 2)];
-    this.grand = [gauche, haut, large];
-    const places: Place[] = [[this.suivre(x.sujet, dt), gauche, haut, large]];
-    if (!this.seul)
-      x.cotes.slice(0, 2).forEach((s, i) => places.push([s, gauche + (i * large) / 2, haut + dessous, large / 2]));
+    const forme = this.seul ? 'un' : x.forme;
+    const { gauche, haut, large } = cadrer(forme, l, h);
+    const places = placesDe(forme).flatMap(([cx, cy, cl], i): Place[] => {
+      const s = x.cases[i];
+      if (s === undefined) return [];
+      const place = [gauche + Math.round(cx * large), haut + Math.round(cy * large), cl * large] as const;
+      if (s !== null) return [[s, ...place]];
+      this.grand = place;
+      return [[this.suivre(x.sujet, dt), ...place]];
+    });
     this.peindre(places, dt, depuis);
   }
   /** L'écran, d'un trait. */
