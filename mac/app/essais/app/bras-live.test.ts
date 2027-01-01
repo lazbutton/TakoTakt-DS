@@ -196,9 +196,23 @@ describe('le doigt sur le son', () => {
       expect(bilan.erreurs).toEqual([]);
       expect(b.journal()).not.toMatch(/Erreur|TypeError/);
       expect([await b.hors(), await b.petites()]).toEqual([[], []]);
-      // Rien n'est au morceau que ce qu'y ont écrit les KNOBS, qui se défait ; rien n'est tenu, et rien ne sonne plus.
+      // Rien n'est au morceau que les molettes qu'y ont tournées les KNOBS, et tout se défait ; les quatre autres mots n'y
+      // écrivent jamais. Rien n'est tenu, et rien ne sonne plus.
       expect(await b.page(`${ETAT}.atelier.essai`)).toBeNull();
-      await b.page(`(() => { const a = ${ETAT}.atelier; while (a.aAnnuler !== null) a.annuler(); })()`);
+      const ecrit = await b.page<string[]>(`(() => {
+        const a = ${ETAT}.atelier, vus = new Set();
+        const voir = (o) => {
+          if (o.op === 'ensemble') for (const x of o.operations) voir(x);
+          else if (o.op === 'remettre') for (const n of o.noeuds) vus.add(n.chemin.filter(isNaN).join(' '));
+          else vus.add(o.adresse?.id ?? o.cible?.split('@')[0] ?? o.op);
+        };
+        while (a.aAnnuler !== null) {
+          voir(a.aAnnuler);
+          a.annuler();
+        }
+        return [...vus].sort();
+      })()`);
+      expect(ecrit).toEqual(['macro.valeur', 'pistes son macros reglages macro.valeur']);
       expect(await morceau(b)).toBe(avant);
       expect(await b.page(`${DOSES}.every((d) => d === 0)`)).toBe(true);
       await ecouter(b);

@@ -325,7 +325,7 @@ Le « Control All » de la Digitakt II : on tourne un bouton, toutes les pistes 
 
 - **Fait** : KNOBS sur les deux apps ; `bras/live/knobs.ts` (la loi), `knobs.svelte.ts` (les doigts), `molettes.ts` (les huit cases, communes). Au Mac en plus, la molette de la souris, et le double clic qui en rend une à tous. Le moteur n'a pas bougé.
 - **Décidé en route** : une molette dit de combien elle a bougé (−54), un trait par bras sur sa jauge dit où il en est. Les écarts tiennent d'un geste à l'autre, pas seulement dans le même : sans cela, étouffer puis rendre aurait mis tous les bras à égalité. Un « défaire » les oublie. Une molette réassignée (un autre nom) ne suit pas.
-- **Mesuré** sur la démo à huit bras : CUTOFF à fond vers le bas, 4,6 dB de moins en tout (le grave du kick reste : TONE ne le coupe pas), et 0,4 dB d'écart une fois rendu. L'essai de `bras-live` au hasard écrit désormais au morceau par KNOBS : il défait tout avant de comparer.
+- **Mesuré** sur la démo à huit bras : CUTOFF à fond vers le bas, 4,6 dB de moins en tout (le grave du kick reste : TONE ne le coupe pas), et 0,4 dB d'écart une fois rendu. L'essai de `bras-live` au hasard écrit désormais au morceau par KNOBS : il vérifie que seules des molettes y sont écrites, puis défait tout.
 - **Reste** : deux doigts à la fois, dont l'un pose ses macros à un bras qui n'en a pas, peuvent laisser un « défaire » de trop.
 - **Pas vérifié** : le toucher sur un vrai iPhone, l'écoute, un bras à plug-in, REC pendant qu'on tourne. Captures : `mac/build/bras-photos/knobs-*.png`, `mac/build/bureau-photos/live-knobs-*.png`.
 
