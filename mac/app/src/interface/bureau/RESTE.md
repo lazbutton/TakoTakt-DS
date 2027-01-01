@@ -105,7 +105,7 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 | changer de kit, prendre un fût d'un autre                                   | la banque                                                                 |
 | un fichier de son sur un fût                                                | COMPO : le glisser depuis le Finder                                       |
 | niveau et place d'un fût                                                    | SOUND, HIT                                                                |
-| ses couches : corps, claque, bruit, couleur                                 | **ajouté** : SOUND, HIT, BODY, SNAP, NOISE, COLOR ; TUNE TO KEY sous BODY |
+| ses couches : corps, claque, bruit, couleur                                 | **ajouté** : SOUND, HIT, BODY, SNAP, NOISE, COLOR ; TUNE TO KEY dans BODY |
 | ce qui l'étouffe                                                            | **ajouté** : SOUND, HIT, CHOKE (les fûts du même numéro se coupent)       |
 | Rumble, la traîne du kick : sa quantité, sa coupure, sa longueur, son creux | **ajouté** : SOUND, KIT                                                   |
 | Glue du kit                                                                 | SOUND, un effet COMP sur le kit ; GLUE sur ALL, dans MIX                  |

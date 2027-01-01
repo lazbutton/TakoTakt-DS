@@ -248,6 +248,17 @@ describe('SOUND, debout', () => {
     }
   });
 
+  it('BODY et TUNE TO KEY tiennent sur le plus petit téléphone', async () => {
+    const b = await ouvrirLesBras('sound-body-petit', IPHONES.petit);
+    await b.toucher('onglet sound');
+    await b.page(`${ETAT}.bras.choisir(${KIT})`);
+    for (let i = 0; i < 3; i++) await b.toucher('groupe fut');
+    await b.toucher('accorder au morceau');
+    await b.toucher('réglage fut_corps.onde@0');
+    await photographier(b, 'body-petit');
+    expect([await b.hors(), await b.petites(/^touche/)]).toEqual([[], []]);
+  });
+
   it('LOOPS, LATE, CHOKE et RUMBLE : sept pas contre onze à deux fûts, un « défaire » par geste', async () => {
     const b = await ouvrir('sound-jeu-du-fut');
     await b.page(`${ETAT}.bras.choisir(${KIT})`);

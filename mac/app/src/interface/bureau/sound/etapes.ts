@@ -195,8 +195,8 @@ const deLaCouche = (tranche: number, fut: number, couche: CoucheDuFut): Groupe =
   const lire = (p: Projet): readonly Montre[] => casesDeLaCouche(p, tranche, fut, couche, true);
   return {
     ...lesHuitDuFut(tranche, fut),
-    // Le bruit en a quatorze, sur trois rangs.
-    ...(couche === 'bruit' ? { cinq: 1 } : {}),
+    // Le bruit en a quatorze, sur trois rangs ; le corps laisse deux places à TUNE TO KEY au bout du sien.
+    ...(couche === 'bruit' || couche === 'corps' ? { cinq: 1 } : {}),
     lire,
     remettre(_, m, repere = null) {
       const la = repere === null ? undefined : lire(repere).find((x) => x.id === m.id);

@@ -17,10 +17,22 @@ import { nomDuFut } from '../compo/kit';
 import { bureau } from '../etat.svelte';
 import type { Contexte, Zone } from '../page';
 import type { Boite } from '../place';
-import { poserLesLignes } from '../panneaux/reglage/ligne';
-import { MARGE } from '../panneaux/reglage/place';
+import { ouVa } from '../panneaux/reglage/groupe';
+import { LARGEUR, poserLesLignes } from '../panneaux/reglage/ligne';
+import { LARGE, MARGE } from '../panneaux/reglage/place';
 import { H_NOM, leNom } from '../panneaux/son/panneau';
-import { BLANC, bouton, coupe, couleurDuBras, ETEINT, MOT, mot, mots, type OptionsDeBouton } from '../traits';
+import {
+  BLANC,
+  bouton,
+  coupe,
+  couleurDuBras,
+  ETEINT,
+  largeurMot,
+  MOT,
+  mot,
+  mots,
+  type OptionsDeBouton,
+} from '../traits';
 import { bougePar, ceQuIlMene, HAUT, onLie, pointsQuiBougent, reglagesALier } from './bouge';
 import { emplacementDe } from './etapes';
 import { montre, son } from './etat.svelte';
@@ -48,14 +60,11 @@ export function leCote(b: Boite): readonly Zone[] {
   const faire = etape === 'osc' && son.page === 0 && lier === null && window.atelier.lab !== undefined && seFabrique(montre(), atelier.piste); // prettier-ignore
   // Sous un fichier coupé (CHOP) : ce qu'on fait de ses coupes, à côté de SLICE et CUT.
   const coupes = etape === 'osc' && son.page === 0 && lier === null && laDecoupe(montre(), atelier.piste) !== null;
-  // Sous le corps d'un fût : l'accorder au morceau.
-  const corps = etape === 'fut' && COUCHES_DU_FUT[son.page - 1] === 'corps' && lier === null;
   // Sa hauteur ne dépend que de l'étape et de son fichier : tourner un réglage ne déplace rien.
   const dessous =
-    (etape === 'osc' && lesGreffons() !== null ? ACTES : 0) + (faire ? ACTES : 0) + (coupes ? ACTES : 0) + (corps ? ACTES : 0) + 8 + HAUT; // prettier-ignore
+    (etape === 'osc' && lesGreffons() !== null ? ACTES : 0) + (faire ? ACTES : 0) + (coupes ? ACTES : 0) + 8 + HAUT; // prettier-ignore
   const rang = Math.min(RANG, Math.floor((b.y + b.h - y - dessous) / son.rangs));
   zone('les réglages', son.rangs * rang + 4, (X) => lesReglages(X, rang));
-  if (corps) zone('accorder', ACTES, accorder);
   if (coupes) zone('les coupes', ACTES, lesCoupes);
   if (faire) zone('fabriquer', ACTES, lesFabriques);
   if (i !== null && lier === null) zone('l’effet', ACTES, (X, _, h) => lesActes(X, h, i));
@@ -72,6 +81,12 @@ function lesReglages(X: Contexte, rang: number): void {
   const cases = g.lire(montre());
   if (son.lier !== null) return reglagesALier(X, cases, rang, son.lier);
   poserLesLignes(X, MARGE, 0, cases, g, { teinte: couleurDuBras(bureau.place), h: rang });
+  // Le corps d'un fût : au bout de son dernier rang, l'accorder au morceau.
+  if (son.etape === 'fut' && COUCHES_DU_FUT[son.page - 1] === 'corps') {
+    const { rang: r, colonne, part } = ouVa(cases.length, g.cinq);
+    const x = MARGE + colonne * LARGEUR * part;
+    accorder(X, x, r * rang, MARGE + LARGE - x, rang);
+  }
   pointsQuiBougent(X, cases, rang);
 }
 function leNomDeLaBoucle(X: Contexte, _: number, h: number): void {
@@ -99,8 +114,10 @@ function lesFuts(X: Contexte, l: number, h: number): void {
     bouton(X, MARGE + f * w, 0, w, h, coupe(nomDuFut(piste, f), w - 5, 1.2), () => prendreLeFut(f), o);
   }
 }
+/** La taille de ses lettres : le mot et la note tiennent en deux places. */
+const Z = 1.35;
 /** TUNE TO KEY, et la note où il va ; souligné quand il y est, éteint pour un fût dont on ne sait pas la note. */
-function accorder(X: Contexte, _: number, h: number): void {
+function accorder(X: Contexte, x: number, y: number, l: number, h: number): void {
   const tranche = atelier.piste;
   const a = accorderAuMorceau(montre(), tranche, futs.choisi);
   const faire = (): void => {
@@ -112,8 +129,19 @@ function accorder(X: Contexte, _: number, h: number): void {
     son.groupe.apres?.();
   };
   const la = a !== null && a.operation === null;
-  const x = mots(X, DEBUT, 0, h, [[T.accorder, a === null ? null : faire, { nom: 'accorder au morceau', la, teinte: couleurDuBras(bureau.place) }]]); // prettier-ignore
-  mot(X.E, x + 8, h / 2 - 3.75, laTonique(montre()), { n: a === null ? ETEINT : MOT, z: 1.5 });
+  const note = laTonique(montre());
+  const [w, ecart] = [largeurMot(T.accorder, Z), 10];
+  const debut = x + (l - w - ecart - largeurMot(note, Z)) / 2;
+  const o: OptionsDeBouton = {
+    nom: 'accorder au morceau',
+    la,
+    teinte: couleurDuBras(bureau.place),
+    a: 'g',
+    z: Z,
+    marge: 5,
+  };
+  bouton(X, debut, y, l, h, T.accorder, a === null ? null : faire, o);
+  mot(X.E, debut + w + ecart, y + h / 2 - 2.5 * Z, note, { n: a === null ? ETEINT : MOT, z: Z });
 }
 function prendreLeFut(f: number): void {
   const { croix } = bureau;
