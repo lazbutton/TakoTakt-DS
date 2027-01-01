@@ -3,8 +3,16 @@
 // source vers un même but. Ici, un lien se dose et se dirige ; il ne s'ôte pas : à zéro, il se tait.
 import { reglage, reglageNomme, type IdReglage } from '../../../gen/registre';
 import { dessinDe as traceDe, lireCible, type Fil, type Operation, type Projet } from '../../../modele';
-import { ALLURES, allureDe, FORME, hertzLibres, ordreDesFormes, quantiteDePose } from '../../ecrans/modulation/lois';
-import { allerA, DIVISIONS, rangDeLaVitesse, tempsDe } from '../../etabli/sections/sound/etapes/motion/lfo';
+import {
+  ALLURES,
+  allureDe,
+  CYCLES,
+  FORME,
+  hertzLibres,
+  ordreDesFormes,
+  quantiteDePose,
+} from '../../ecrans/modulation/lois';
+import { allerA, tempsDe } from '../../etabli/sections/sound/etapes/motion/lfo';
 import {
   BUTS,
   changerDeBut,
@@ -203,6 +211,11 @@ function forme(p: Projet, tranche: number, lfo: Lfo, dessin: Dessin): Montre {
     },
   };
 }
+/** Toutes les divisions, de la plus lente à la plus rapide : les droites, les pointées, les triolets, 5/16 et 7/16 chacune à
+ * sa place. Le registre, lui, les garde dans l'ordre où elles sont venues. */
+export const DIVISIONS: readonly number[] = reglage('lfo1.division')
+  .choix.map((_, i) => i)
+  .toSorted((a, b) => (CYCLES[b] ?? 0) - (CYCLES[a] ?? 0));
 /** Calée sur le morceau, des divisions ; libre, des hertz : ceux qu'on entend, seize fois plus quand il est rapide. */
 function vitesse(p: Projet, tranche: number, lfo: Lfo, dessin: Dessin): Montre {
   const t = tempsDe(p, tranche, lfo);
@@ -211,14 +224,15 @@ function vitesse(p: Projet, tranche: number, lfo: Lfo, dessin: Dessin): Montre {
     return t.rapide ? { ...m, dit: dire(reglage(`${lfo}.vitesse`), hertzLibres(t)) } : m;
   }
   const adresse = { tranche, rang: 0, id: `${lfo}.division` } as const;
-  const place = rangDeLaVitesse(t);
   return {
     ...montrer(p, adresse, { nom: T.vitesse, dessin }),
-    choix: DIVISIONS,
-    place,
-    // Un triolet posé sur le Mac garde son nom, et sa valeur tant qu'on n'a pas quitté sa place.
-    ecrire: (vers_, depart) =>
-      vers_ === depart?.place ? remettre(p, depart.projet, [adresse]) : vers_ === place ? null : regler(adresse, vers_),
+    choix: DIVISIONS.length,
+    place: DIVISIONS.indexOf(t.division),
+    ecrire(place, depart) {
+      if (place === depart?.place) return remettre(p, depart.projet, [adresse]);
+      const vers = DIVISIONS[place];
+      return vers === undefined || vers === t.division ? null : regler(adresse, vers);
+    },
   };
 }
 /** Libre, calé, ou libre et rapide. Se caler ou se libérer garde la vitesse ; « Fast » la fait seize fois plus vite. */

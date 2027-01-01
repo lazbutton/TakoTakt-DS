@@ -449,6 +449,25 @@ describe('SYNC, RATE et START d’un LFO', () => {
     expect(vaut(vite, 'vitesse')).toBeGreaterThan(1.9);
     expect(vaut(vite, 'vitesse')).toBeLessThan(4.1);
   });
+  it('RATE calé a toutes ses divisions, de la plus lente à la plus rapide ; chacune se lit, et s’écrit à son rang', () => {
+    const cale = faire(libre, sync(libre).ecrire(1));
+    const { choix } = reglage('lfo2.division');
+    const m = rate(cale);
+    expect(m.choix).toBe(choix.length);
+    const lues = choix.map((_, place) => {
+      const o = m.ecrire(place);
+      const p = o === null ? cale : faire(cale, o);
+      expect([rate(p).place, choix[vaut(p, 'division')]]).toEqual([place, rate(p).dit]);
+      return rate(p).dit;
+    });
+    expect(lues).toEqual([
+      ...['16 bars', '8 bars', '4 bars', '2 bars', '1 bar', '1/2', '7/16', '1/4 D', '1/2 T', '5/16'],
+      ...['1/4', '1/8 D', '1/4 T', '1/8', '1/16 D', '1/8 T', '1/16', '1/16 T', '1/32'],
+    ]);
+    // Un geste qui passe par un triolet et revient rend la division d'avant.
+    const triolet = faire(cale, m.ecrire(lues.indexOf('1/8 T'), m));
+    expect(faire(triolet, rate(triolet).ecrire(m.place, m)).pistes[BASSE]?.son).toEqual(cale.pistes[BASSE]?.son);
+  });
   it('START sait ne passer qu’une fois', () => {
     const start = trouver(libre, l, 'lfo2.depart');
     expect(start.choix).toBe(4);
