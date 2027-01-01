@@ -11,7 +11,7 @@
     "morceau.depart": {"code": 264, "genre": "choix", "unite": "", "choix": 4},
     "morceau.nb_scenes": {"code": 265, "genre": "entier", "unite": "", "choix": 0},
     "accord.fondamentale": {"code": 512, "genre": "choix", "unite": "", "choix": 12},
-    "accord.qualite": {"code": 513, "genre": "choix", "unite": "", "choix": 21},
+    "accord.qualite": {"code": 513, "genre": "choix", "unite": "", "choix": 31},
     "accord.renversement": {"code": 514, "genre": "entier", "unite": "", "choix": 0},
     "accord.voicing": {"code": 515, "genre": "choix", "unite": "", "choix": 4},
     "accord.octave": {"code": 516, "genre": "entier", "unite": "", "choix": 0},
