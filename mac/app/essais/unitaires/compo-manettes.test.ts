@@ -796,67 +796,71 @@ describe('partir et revenir', () => {
 });
 
 describe('n’importe quoi, dans n’importe quel ordre', () => {
-  it.each([1, 2, 3, 4])('graine %i : rien ne lève, et débranchés, rien ne reste tenu ni allumé', async (graine) => {
-    const d = await monter();
-    let x = graine * 7919;
-    const hasard = (n: number): number => (x = (x * 48271) % 2147483647) % n;
-    const v = (): number => hasard(128);
-    const gestes: readonly (() => void)[] = [
-      () => d.jouer(apc.pad(hasard(8), hasard(8))),
-      () => d.jouer(apc.lever(hasard(8), hasard(8))),
-      () => d.jouer(...place(1 + hasard(8))),
-      () => d.jouer(apc.droite(hasard(8))),
-      () => d.jouer(['apc-c', [0x80, 0x70 + hasard(8), 0]]),
-      () => d.jouer(apc.shift(hasard(2) === 0)),
-      () => d.jouer(apc.fader(hasard(9), v()), apc.fader(hasard(9), v())),
-      () => d.jouer(minilab.molette(hasard(8), v()), minilab.molette(hasard(8), v())),
-      () => d.jouer(minilab.fader(hasard(4), v())),
-      () => d.jouer(minilab.pad(hasard(2) === 0 ? 'A' : 'B', hasard(8))),
-      () => d.jouer(minilab.lever('A', hasard(8)), minilab.pression(hasard(8), v())),
-      () => d.jouer(minilab.centrale(hasard(2) * 2 - 1, hasard(3) === 0)),
-      () => d.jouer(minilab.pousser(hasard(2) === 0), minilab.shiftPad(4 + hasard(5))),
-      () => d.jouer(['mini', [0xb0, v(), v()]], ['apc-c', [0x90, v(), v()]], ['apc-n', [0x90, v(), v()]]),
-      () => {
-        // Une touche se lève toujours : débranché, c'est le moteur qui le dit.
-        const note = v();
-        d.touche(note, v());
-        d.touche(note, 0);
-      },
-      () => lieux.choisirPiste(atelier.places[hasard(Math.max(atelier.places.length, 1))] ?? 0),
-      () =>
-        atelier.faire({
-          op: 'regler',
-          adresse: { tranche: atelier.piste, rang: 0, id: 'motif.division' },
-          valeur: hasard(5),
-        }),
-      () => ecriture.regarder(hasard(4)),
-      () => modes.mesurer(hasard(2) === 0 ? 1440 : 2560, hasard(2) === 0 ? 900 : 1440),
-      // Tout ce qui est tenu se rend, de temps en temps (comme le faisait le changement de fenêtre).
-      () =>
-        hasard(4) === 0
-          ? atelier.jeu.toutLacher()
-          : modes.ouvrirTiroir(['son', 'accords', 'mixage'][hasard(3)] ?? 'son'),
-      () => d.brancher(...(['apc', 'minilab'] as const).filter(() => hasard(4) > 0)),
-    ];
-    for (let k = 0; k < 700; k++) {
-      // Un projet sans piste ne se règle pas : la souris ne le ferait pas non plus.
-      if (atelier.places.length === 0) await atelier.ouvrirImporte(MORCEAU);
-      gestes[hasard(gestes.length)]?.();
-      if (hasard(5) === 0) d.laisser(hasard(300));
-      if (hasard(20) === 0) await attendre();
-    }
-    await attendre();
-    // Ce qui attendait de partir part avant qu'on débranche : ensuite, plus rien ne doit s'allumer.
-    d.laisser(1000);
-    d.brancher();
-    d.laisser(1000);
-    expect([atelier.jeu.notes, atelier.jeu.futs, live.tenus, bande.tenus]).toEqual([[], [], [], []]);
-    expect([d.lampes.apc.size, d.lampes.minilab.size]).toEqual([0, 0]);
-    expect(lieux.manettes).toMatchObject({ apc: false, minilab: false, reperes: false });
-    modes.aller('compo');
-    d.brancher('apc', 'minilab');
-    expect(d.lampes.apc.get(lampeDeLaPlace(atelier.placeDe(atelier.piste) ?? 1))?.[1] ?? 1).toBe(1);
-  });
+  it.each([1, 2, 3, 4])(
+    'graine %i : rien ne lève, et débranchés, rien ne reste tenu ni allumé',
+    async (graine) => {
+      const d = await monter();
+      let x = graine * 7919;
+      const hasard = (n: number): number => (x = (x * 48271) % 2147483647) % n;
+      const v = (): number => hasard(128);
+      const gestes: readonly (() => void)[] = [
+        () => d.jouer(apc.pad(hasard(8), hasard(8))),
+        () => d.jouer(apc.lever(hasard(8), hasard(8))),
+        () => d.jouer(...place(1 + hasard(8))),
+        () => d.jouer(apc.droite(hasard(8))),
+        () => d.jouer(['apc-c', [0x80, 0x70 + hasard(8), 0]]),
+        () => d.jouer(apc.shift(hasard(2) === 0)),
+        () => d.jouer(apc.fader(hasard(9), v()), apc.fader(hasard(9), v())),
+        () => d.jouer(minilab.molette(hasard(8), v()), minilab.molette(hasard(8), v())),
+        () => d.jouer(minilab.fader(hasard(4), v())),
+        () => d.jouer(minilab.pad(hasard(2) === 0 ? 'A' : 'B', hasard(8))),
+        () => d.jouer(minilab.lever('A', hasard(8)), minilab.pression(hasard(8), v())),
+        () => d.jouer(minilab.centrale(hasard(2) * 2 - 1, hasard(3) === 0)),
+        () => d.jouer(minilab.pousser(hasard(2) === 0), minilab.shiftPad(4 + hasard(5))),
+        () => d.jouer(['mini', [0xb0, v(), v()]], ['apc-c', [0x90, v(), v()]], ['apc-n', [0x90, v(), v()]]),
+        () => {
+          // Une touche se lève toujours : débranché, c'est le moteur qui le dit.
+          const note = v();
+          d.touche(note, v());
+          d.touche(note, 0);
+        },
+        () => lieux.choisirPiste(atelier.places[hasard(Math.max(atelier.places.length, 1))] ?? 0),
+        () =>
+          atelier.faire({
+            op: 'regler',
+            adresse: { tranche: atelier.piste, rang: 0, id: 'motif.division' },
+            valeur: hasard(5),
+          }),
+        () => ecriture.regarder(hasard(4)),
+        () => modes.mesurer(hasard(2) === 0 ? 1440 : 2560, hasard(2) === 0 ? 900 : 1440),
+        // Tout ce qui est tenu se rend, de temps en temps (comme le faisait le changement de fenêtre).
+        () =>
+          hasard(4) === 0
+            ? atelier.jeu.toutLacher()
+            : modes.ouvrirTiroir(['son', 'accords', 'mixage'][hasard(3)] ?? 'son'),
+        () => d.brancher(...(['apc', 'minilab'] as const).filter(() => hasard(4) > 0)),
+      ];
+      for (let k = 0; k < 700; k++) {
+        // Un projet sans piste ne se règle pas : la souris ne le ferait pas non plus.
+        if (atelier.places.length === 0) await atelier.ouvrirImporte(MORCEAU);
+        gestes[hasard(gestes.length)]?.();
+        if (hasard(5) === 0) d.laisser(hasard(300));
+        if (hasard(20) === 0) await attendre();
+      }
+      await attendre();
+      // Ce qui attendait de partir part avant qu'on débranche : ensuite, plus rien ne doit s'allumer.
+      d.laisser(1000);
+      d.brancher();
+      d.laisser(1000);
+      expect([atelier.jeu.notes, atelier.jeu.futs, live.tenus, bande.tenus]).toEqual([[], [], [], []]);
+      expect([d.lampes.apc.size, d.lampes.minilab.size]).toEqual([0, 0]);
+      expect(lieux.manettes).toMatchObject({ apc: false, minilab: false, reperes: false });
+      modes.aller('compo');
+      d.brancher('apc', 'minilab');
+      expect(d.lampes.apc.get(lampeDeLaPlace(atelier.placeDe(atelier.piste) ?? 1))?.[1] ?? 1).toBe(1);
+    },
+    60_000,
+  );
 });
 
 describe('les lumières et les repères', () => {

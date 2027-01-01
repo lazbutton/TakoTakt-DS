@@ -102,7 +102,7 @@ describe('un morceau envoyé par la DS', () => {
     const m = await monter('illisible', { juger: () => Promise.resolve(false) });
     expect(await envoyer(m.port, DEMO_SDS)).toMatch(/^refusé/);
     expect((await m.quand((e) => e.fini !== null)).fini?.comment).toBe('illisible');
-    expect(readdirSync(m.ou)).toEqual([]);
+    await expect.poll(() => readdirSync(m.ou)).toEqual([]); // le dossier temporaire part juste après la réponse
   });
 
   it('long à vérifier : la DS attend', async () => {

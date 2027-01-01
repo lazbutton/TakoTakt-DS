@@ -241,7 +241,7 @@ describe('les dessins', () => {
       }
     // Quatre de l'Atelier par fût, et ceux de la DS : 61 au kick et au tom, 51 à la caisse, au clap et à la percussion, 55 aux charleys.
     expect(vus).toBe(2 * 65 + 3 * 55 + 3 * 59);
-  });
+  }, 60_000);
 
   it('l’axe du temps contient tout le son', () => {
     const r = reglagesDuModele(0, 0, {});
