@@ -3,8 +3,11 @@
 import { FUTS, NOMBRES } from '../../../gen/registre';
 import { mesuresDeLaBoucle, SYNTHE } from '../../../modele';
 import { estAllume } from '../../etabli/pieces/chaine/loi';
+import { faireLeGeste, GESTES, laDecoupe, sePeut } from '../../bras/sound/decoupe.svelte';
+import { redireLeSample } from '../../bras/sound/mener';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
+import { SAMPLE } from '../../textes/bras-sample';
 import { BOUCLE } from '../../textes/bureau-boucle';
 import { SOUND as T } from '../../textes/bureau-sound';
 import { attraperIci } from '../boucle/attraper.svelte';
@@ -42,10 +45,14 @@ export function leCote(b: Boite): readonly Zone[] {
   else if (lesPages.length > 0) zone('les pages', MOTS, lesPagesDeLEtape);
   // Sous le fichier d'un bras : ce que le Lab sait en tirer.
   const faire = etape === 'osc' && son.page === 0 && lier === null && window.atelier.lab !== undefined && seFabrique(montre(), atelier.piste); // prettier-ignore
+  // Sous un fichier coupé (CHOP) : ce qu'on fait de ses coupes, à côté de SLICE et CUT.
+  const coupes = etape === 'osc' && son.page === 0 && lier === null && laDecoupe(montre(), atelier.piste) !== null;
   // Sa hauteur ne dépend que de l'étape et de son fichier : tourner un réglage ne déplace rien.
-  const dessous = (etape === 'osc' && lesGreffons() !== null ? ACTES : 0) + (faire ? ACTES : 0) + 8 + HAUT;
+  const dessous =
+    (etape === 'osc' && lesGreffons() !== null ? ACTES : 0) + (faire ? ACTES : 0) + (coupes ? ACTES : 0) + 8 + HAUT;
   const rang = Math.min(RANG, Math.floor((b.y + b.h - y - dessous) / son.rangs));
   zone('les réglages', son.rangs * rang + 4, (X) => lesReglages(X, rang));
+  if (coupes) zone('les coupes', ACTES, lesCoupes);
   if (faire) zone('fabriquer', ACTES, lesFabriques);
   if (i !== null && lier === null) zone('l’effet', ACTES, (X, _, h) => lesActes(X, h, i));
   else if (etape === 'boucle') zone('attraper', 42, (X) => attraperIci(X, MARGE, 0, 124, 42));
@@ -113,6 +120,24 @@ function lesActes(X: Contexte, h: number, i: number): void {
       [T.oter, () => son.oter(i), { nom: 'ôter' }],
     ],
     siens.length > 0 ? { ecart: 11, z: 1.3 } : { ecart: 20 },
+  );
+}
+/** SPLIT, JOIN, EVEN, HITS, SHUFFLE : les gestes de l'iPhone sur la tranche que SLICE montre. */
+function lesCoupes(X: Contexte, _: number, h: number): void {
+  const tranche = atelier.piste;
+  mots(
+    X,
+    DEBUT,
+    0,
+    h,
+    GESTES.map((g) => {
+      const faire = (): void => {
+        faireLeGeste(tranche, g);
+        redireLeSample(tranche);
+      };
+      return [SAMPLE.gestes[g], sePeut(montre(), tranche, g) ? faire : null, { nom: `geste ${g}` }] as const;
+    }),
+    { ecart: 20 },
   );
 }
 function lesFabriques(X: Contexte, _: number, h: number): void {
