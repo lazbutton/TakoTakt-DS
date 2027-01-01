@@ -107,6 +107,26 @@ describe('les seize pas', () => {
     expect(plaintes(b)).toEqual([]);
   });
 
+  it('une piste de sept pas : un trait dit où elle finit, ce qui vient après s’éteint sans s’effacer', async () => {
+    const b = await ouvrirLaBasse('steps-fin');
+    const tout = await projet(b);
+    for (const [tranche, pas] of [
+      [BASSE, 7],
+      [3, 7],
+      [3, 20],
+    ] as const) {
+      await b.page(`${ETAT}.bras.choisir(${tranche})`);
+      await b.page(`[0, 4, 9].forEach((rang) => ${A}.regler({ tranche: ${tranche}, rang, id: 'pas.actif' }, 1))`);
+      await b.page(`${A}.regler({ tranche: ${tranche}, rang: 0, id: 'motif.longueur' }, ${pas})`);
+      await b.image();
+      await photo(b, `fin-${tranche}-${pas}`);
+      expect((await lePas(b, 9, tranche)).reglages['pas.actif']).toBe(1);
+    }
+    await b.page(`(() => { for (let n = 0; n < 60 && ${A}.aAnnuler !== null; n++) ${A}.annuler(); })()`);
+    expect(await projet(b)).toBe(tout);
+    expect(plaintes(b)).toEqual([]);
+  });
+
   it('un pas tenu, le dessin tourné : le réglage n’est qu’à lui, et il s’entend là seulement', async () => {
     const b = await ouvrirLaBasse('steps-verrou');
     const neuf = await projet(b);
@@ -439,8 +459,8 @@ describe('à l’œil', () => {
         expect(await b.petites(/^touche .*#/)).toEqual([]);
         // Un seul cadre par écran : celui du pas, ou celui d'une case.
         await b.toucher('réglage pas.velocite');
-        await b.page(`(() => { ${ETAT}.ecran.posee = ''; ${ETAT}.ecran.image(); })()`);
-        expect(await b.page(`${ETAT}.ecran.cadres`)).toBe(1);
+        // Compté dans l'image même : en lecture, celle d'après n'en refait qu'une part.
+        expect(await b.page(`(() => { ${ETAT}.ecran.posee = ''; ${ETAT}.ecran.image(); return ${ETAT}.ecran.cadres; })()`)).toBe(1); // prettier-ignore
       }
       expect(plaintes(b)).toEqual([]);
     });

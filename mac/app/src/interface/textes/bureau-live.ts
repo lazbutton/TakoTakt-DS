@@ -4,6 +4,9 @@ export const LIVE = {
   ajouter: 'SCENE',
   garder: 'KEEP',
   actes: { nommer: 'RENAME', copier: 'COPY', monter: 'UP', descendre: 'DOWN', oter: 'REMOVE', son: 'SOUND' },
+  /** L'énergie de la batterie : ce que la scène y ajoute, ce que la main y ajoute. */
+  deLaScene: 'SCENE ENERGY',
+  alaMain: 'ENERGY NOW',
   part: 'STARTS NEXT',
   /** Au rang du choix de « morceau.depart ». */
   departs: ['BAR', '4 BARS', 'SCENE END', '8 BARS'],

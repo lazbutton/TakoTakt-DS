@@ -3,6 +3,8 @@
 // qu'il soit écrit (atelier.essayer) ; levé, il s'écrit, d'un seul « défaire ».
 //
 //   sousLeDoigt.ecrire(o, numero)    ce que veut ce geste, depuis le morceau écrit ; null : plus rien (il est revenu)
+//                                    une fonction : ce qu'il veut du morceau qu'on lui donne, où ceux des autres doigts
+//                                    sont déjà (KNOBS pose les molettes d'un bras qui n'en a pas : un seul doigt le fait)
 //   sousLeDoigt.lever()              ceux dont le doigt n'est plus là s'écrivent (ecran.svelte.ts l'appelle à chaque lever)
 //   sousLeDoigt.finir()              tous s'écrivent, le doigt encore posé ou non
 //   sousLeDoigt.pendant(faire)       autre chose, pendant qu'on en tient : ils ne retombent pas
@@ -11,13 +13,16 @@
 // lois) ; pendant une prise de REC aussi, qui suit chaque réglage écrit et n'est elle-même qu'un « défaire ».
 import { untrack } from 'svelte';
 
-import { ErreurOperation, type Operation, type Projet } from '../../modele';
+import { appliquer, ErreurOperation, type Operation, type Projet } from '../../modele';
 import { atelier } from '../etat/atelier.svelte';
 
+/** Ce que veut un doigt : une opération, ou ce qu'elle serait dans ce morceau-là. */
+export type Voulu = Operation | ((p: Projet) => Operation | null);
 interface Tenu {
   readonly numero: number;
-  readonly operation: Operation;
+  readonly voulu: Voulu;
 }
+const dans = (p: Projet, voulu: Voulu): Operation | null => (typeof voulu === 'function' ? voulu(p) : voulu);
 
 class SousLeDoigt {
   /** Ce geste est-il celui d'un doigt posé ? et : écrit-on tout de suite ? L'écran le dit (poser.ts). */
@@ -31,15 +36,16 @@ class SousLeDoigt {
     return this.tenus.length;
   }
 
-  ecrire(o: Operation | null, numero?: number): void {
+  ecrire(voulu: Voulu | null, numero?: number): void {
     if (this.direct()) this.finir();
+    const o = voulu === null ? null : dans(atelier.projet, voulu);
     if (numero === undefined || !this.tient(numero) || this.direct()) {
       if (o !== null) this.pendant(() => atelier.faire(o, numero));
       return;
     }
     const autres = this.tenus.filter((x) => x.numero !== numero);
     if (o === null && autres.length === this.tenus.length) return;
-    this.tenus = o === null ? autres : [...autres, { numero, operation: o }];
+    this.tenus = o === null || voulu === null ? autres : [...autres, { numero, voulu }];
     this.essayer();
   }
   lever(): void {
@@ -69,7 +75,11 @@ class SousLeDoigt {
     const l = this.tenus.filter(finis);
     if (l.length === 0) return;
     this.tenus = this.tenus.filter((x) => !finis(x));
-    for (const x of l) this.tenter(() => atelier.faire(x.operation, x.numero));
+    for (const x of l)
+      this.tenter(() => {
+        const o = dans(atelier.projet, x.voulu);
+        if (o !== null) atelier.faire(o, x.numero);
+      });
     if (this.tenus.length > 0) this.essayer();
   }
   private essayer(): void {
@@ -79,14 +89,25 @@ class SousLeDoigt {
       return;
     }
     const tous = (): void => {
-      const operations = this.tenus.map((x) => x.operation);
+      let p = atelier.projet;
+      const operations = this.tenus.flatMap(({ voulu }): Operation[] => {
+        const o = dans(p, voulu);
+        if (o === null) return [];
+        if (this.tenus.length > 1) p = appliquer(p, o).projet;
+        return [o];
+      });
       const [une] = operations;
       if (une !== undefined)
         atelier.essayer(operations.length === 1 ? une : { op: 'ensemble', nom: 'réglages', operations });
     };
     if (!this.tenter(tous)) {
       // L'un d'eux vise un bras ou un effet qui n'est plus là : les autres continuent.
-      this.tenus = this.tenus.filter((x) => this.tenter(() => atelier.essayer(x.operation)));
+      this.tenus = this.tenus.filter((x) =>
+        this.tenter(() => {
+          const o = dans(atelier.projet, x.voulu);
+          if (o !== null) atelier.essayer(o);
+        }),
+      );
       if (this.tenus.length === 0) atelier.finirEssai();
       else tous();
     }

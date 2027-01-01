@@ -11,6 +11,7 @@
 //   suivre     suivie dès l'appui, point par point : une grille qu'on peint, un pavé, un fader
 //   tenir      elle joue : la note part à l'appui et s'arrête au lever. En glissant, elle prend la cible suivante AVANT de
 //              lâcher la sienne, comme sur un clavier
+//   taper      Entrée, tant que son réglage est encadré : un champ où taper sa valeur (taper.ts)
 //   molette    la molette : « true », elle règle comme « glisser » ; une fonction, elle reçoit des crans. Sans rien, elle ne
 //              fait rien : une page qu'on fait défiler ne dérègle pas ce qu'elle survole
 //   lacher     appelée quand elle s'en va, quoi qu'elle ait fait ; « annule » : on la lui a prise
@@ -58,6 +59,7 @@ export interface Actes {
   /** « force » : de 1 à 127, plus bas sur la cible, plus fort. Rend de quoi la lâcher. */
   readonly tenir?: (force: number) => () => void;
   readonly molette?: true | ((crans: number, g: Geste) => void);
+  readonly taper?: () => void;
   readonly lacher?: (annule: boolean) => void;
   /** Des fichiers du Finder au-dessus d'elle : où, et combien ; null : ils s'en vont. Puis lâchés là. */
   readonly viser?: (p: Point | null, combien: number) => void;

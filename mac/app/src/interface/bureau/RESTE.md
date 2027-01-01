@@ -10,9 +10,7 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 
 | Quoi                                                                                                                  | Avis                                                                                  |
 | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| **Taper une valeur** au clavier (deux clics sur un réglage, qui le remettent aujourd'hui)                             | je le ferais : Entrée sur le réglage encadré, les deux clics gardent leur sens        |
 | **Les effets de l'écho, de la réverbe et de ALL** : en ajouter un, ouvrir ses réglages. MIX ne sait qu'allumer, doser | je le ferais : SOUND saurait montrer leur chaîne                                      |
-| **Récupérer ce qu'on vient de jouer** sans avoir allumé REC (« Capture »)                                             | je le ferais : un mot à côté de REC, quand il y a quelque chose à reprendre           |
 | **Choisir par une fenêtre** le sample d'un fût au lieu de le glisser                                                  | je le ferais                                                                          |
 | **Dessiner la forme d'un LFO** (« Drawn »), point par point                                                           | je le ferais, plus tard : le grand dessin de l'étape LFO s'y prête                    |
 | **DS ORIGINAL** : la console joue un morceau repris de la DS                                                          | je le ferais : un mot dans la feuille des morceaux                                    |
@@ -20,8 +18,6 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 | **Le détail d'un lien** : sa courbe, ses bornes, son décalage, son lissage, une source par-dessus une autre           | je le laisserais : la quantité suffit presque toujours                                |
 | **Le suiveur** : écouter autre chose que le kick, son attaque, sa tenue, sa relâche, son seuil                        | je le laisserais                                                                      |
 | **La molette, la pression, le hasard, la hauteur** comme sources d'un lien                                            | la molette et la pression, si un clavier branché sert ; le reste, je le laisserais    |
-| **L'énergie d'une scène**, et l'énergie à la main en LIVE                                                             | je le ferais : une ligne sous les scènes, quand il y a un kit                         |
-| **Tenir un fill en LIVE** (il est dans COMPO, HOLD FOR A FILL)                                                        | je le ferais avec elle                                                                |
 | **Une scène fût par fût** : le kick joue dans celle-ci, pas dans celle-là                                             | je le laisserais : une variation du kit le fait                                       |
 | **La frise du morceau** : ses scènes à leur longueur                                                                  | je la laisserais : la grille de LIVE la dit                                           |
 | **Les notes hors de la gamme** dans la grille                                                                         | à demander                                                                            |
@@ -30,7 +26,6 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 | **Écouter un fût seul**, le couper seulement par le bouton droit                                                      | je laisserais SOLO                                                                    |
 | **Garder un fût dans ses sons**, le varier, la carte des fûts, une épingle qui le retient quand le kit change         | je le laisserais : la banque prend un fût d'un autre kit                              |
 | **Trier les sons à l'oreille**, en croiser quatre ; ôter un des siens                                                 | ôter un des siens, oui ; le reste, je le laisserais : VARY, BLEND et le ciel y sont   |
-| **Tout rendre** d'un clic quand des bras sont coupés                                                                  | je le ferais : le bouton droit sur un M                                               |
 | **La distorsion au doigt** en LIVE ; les faders d'une autre chose que le volume                                       | je le laisserais : CRUSH, et les lignes de MIX                                        |
 | **Le limiteur éteint, les envois avant le fader**                                                                     | je le laisserais                                                                      |
 | **Choisir la couleur d'un bras**                                                                                      | décidé : une teinte par place                                                         |
@@ -60,6 +55,7 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 | couper un fût                                         | **ajouté** : COMPO, le bouton droit sur son nom                                        |
 | le tour qu'un fût fait à lui, son retard (« Late »)   | **ajouté** : SOUND, HIT, LOOPS et LATE                                                 |
 | REC                                                   | la barre                                                                               |
+| reprendre ce qu'on vient de jouer (« Capture »)       | **ajouté** : CAPTURE, à gauche de REC, quand il y a de quoi                            |
 
 ## Accords
 
@@ -77,6 +73,7 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 | L'ancienne                                                                        | La nouvelle                                                                                                        |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | les huit molettes                                                                 | COMPO, à droite ; SOUND, KIT et HIT                                                                                |
+| taper une valeur au clavier                                                       | **ajouté** : Entrée sur le réglage encadré ; un nombre, avec ou sans son unité                                     |
 | choisir un son, chercher, par famille, les siens                                  | la banque ; ‹ et › autour du nom                                                                                   |
 | Vary, Keep, tel quel ou poussé                                                    | la banque : VARY, KEEP IN YOUR SOUNDS, ORIGINAL et PUSHED                                                          |
 | la carte des sons, croiser                                                        | la banque : le ciel, BLEND avec le son d'avant                                                                     |
@@ -113,25 +110,27 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 
 ## Les pistes et le mixage
 
-| L'ancienne                                             | La nouvelle                                   |
-| ------------------------------------------------------ | --------------------------------------------- |
-| ajouter, nommer, dupliquer, déplacer, ôter une piste   | la colonne de gauche ; TYPE change la sorte   |
-| couper, écouter seule                                  | la colonne ; MIX ; LIVE                       |
-| volumes, panos, envois, largeur                        | MIX                                           |
-| l'écho et la réverbe communs                           | MIX, les deux colonnes de droite              |
-| l'égaliseur, le compresseur, le plafond de ce qui sort | MIX, ALL : quatre bandes, GLUE, PUSH, CEILING |
-| le spectre, l'intensité, la baisse du limiteur         | MIX, en haut                                  |
+| L'ancienne                                             | La nouvelle                                             |
+| ------------------------------------------------------ | ------------------------------------------------------- |
+| ajouter, nommer, dupliquer, déplacer, ôter une piste   | la colonne de gauche ; TYPE change la sorte             |
+| couper, écouter seule                                  | la colonne ; MIX ; LIVE                                 |
+| tout rendre                                            | **ajouté** : le bouton droit sur un M, dans MIX et LIVE |
+| volumes, panos, envois, largeur                        | MIX                                                     |
+| l'écho et la réverbe communs                           | MIX, les deux colonnes de droite                        |
+| l'égaliseur, le compresseur, le plafond de ce qui sort | MIX, ALL : quatre bandes, GLUE, PUSH, CEILING           |
+| le spectre, l'intensité, la baisse du limiteur         | MIX, en haut                                            |
 
 ## Le live
 
-| L'ancienne                                          | La nouvelle                             |
-| --------------------------------------------------- | --------------------------------------- |
-| lancer une scène, à la mesure, à 4, à la fin        | LIVE ; 8 BARS est nouveau               |
-| une piste dans une scène, ou non                    | LIVE, une case, qui dit aussi sa lettre |
-| nommer, dupliquer, ranger, ôter, garder ce qui joue | LIVE ; KEEP                             |
-| les huit effets tenus                               | LIVE                                    |
-| filtre, écho, réverbe au fader                      | LIVE, le pavé                           |
-| choisir la scène de la boucle depuis Compo          | LIVE : la boucle continue en y venant   |
+| L'ancienne                                               | La nouvelle                                                                    |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| lancer une scène, à la mesure, à 4, à la fin             | LIVE ; 8 BARS est nouveau                                                      |
+| une piste dans une scène, ou non                         | LIVE, une case, qui dit aussi sa lettre                                        |
+| nommer, dupliquer, ranger, ôter, garder ce qui joue      | LIVE ; KEEP                                                                    |
+| les huit effets tenus                                    | LIVE                                                                           |
+| l'énergie d'une scène, l'énergie à la main, un fill tenu | **ajouté** : LIVE, sous les scènes : SCENE ENERGY, ENERGY NOW, HOLD FOR A FILL |
+| filtre, écho, réverbe au fader                           | LIVE, le pavé                                                                  |
+| choisir la scène de la boucle depuis Compo               | LIVE : la boucle continue en y venant                                          |
 
 ## Le morceau, l'app
 

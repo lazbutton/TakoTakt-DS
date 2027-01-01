@@ -95,4 +95,7 @@ export interface Rec {
   /** Il est allumé, à l'arrêt : il attend la lecture. */
   readonly attend: boolean;
   basculer(): void;
+  /** On vient de jouer, et rien ne l'a écrit ; « reprendre » l'écrit. */
+  readonly aReprendre: boolean;
+  reprendre(): void;
 }

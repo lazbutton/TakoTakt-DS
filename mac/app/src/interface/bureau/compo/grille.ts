@@ -9,7 +9,21 @@ import { atelier } from '../../etat/atelier.svelte';
 import { GRILLE as T } from '../../textes/bureau-grille';
 import { bureau } from '../etat.svelte';
 import type { Contexte } from '../page';
-import { BLANC, CLAIR, couleurDuBras, FAIBLE, grain, lib, MOT, mot, pave, semis, trait, type Teinte } from '../traits';
+import {
+  BLANC,
+  CLAIR,
+  couleurDuBras,
+  FAIBLE,
+  FOND,
+  grain,
+  lib,
+  MOT,
+  mot,
+  pave,
+  semis,
+  trait,
+  type Teinte,
+} from '../traits';
 import { entendreUneNote } from './entendre';
 import { ecriture } from './etat.svelte';
 import { DEGRES, ecrit, estLaTonique, futJoue, hauteurDeLaLigne, ligneDe, notes, pasDe, type Note, type Vue } from './loi'; // prettier-ignore
@@ -101,11 +115,12 @@ export function grille(X: Contexte, l: number, h: number): void {
   const prises = new Set(ecriture.sel);
   const neuve = neuves(v);
   const teinte = teinteDuBras(v.tranche);
+  finDeLaPhrase(X, v, w, 0, h, v.lus, teinte);
   const toutes = notes(v);
   for (const x of toutes) {
     const y = ligneDe(v, haut, x.hauteur);
     if (y < -0.5 || y > nb - 0.5) auBord(X, (x.k + 0.5) * w, y < 0 ? 1.5 : h - 1.5, y < 0 ? 1 : -1, teinte);
-    else uneNote(X, x, (y + 0.5) * r, w, r, x.k >= v.lus || tue(X, v, x) ? null : teinte, prises.has(x.c), neuve(x));
+    else uneNote(X, x, (y + 0.5) * r, w, r, tue(X, v, x) ? null : teinte, prises.has(x.c), neuve(x), x.k >= v.lus);
   }
   if (toutes.length === 0) invite(X, l, h);
   cadreDeChoix(X, w, r);
@@ -123,6 +138,22 @@ export function grille(X: Contexte, l: number, h: number): void {
   });
 }
 
+/** La boucle finit avant ce qu'on voit : un trait dit où ; ce qui vient après ne joue pas, et s'éteint. */
+export function finDeLaPhrase(
+  { E }: Contexte,
+  v: Vue,
+  w: number,
+  haut: number,
+  bas: number,
+  lus: number,
+  teinte: Teinte | null,
+): void {
+  if (lus >= v.n) return;
+  trait(E, [[lus * w, haut], [lus * w, bas]], teinte === null ? FAIBLE : MOT + 2, { gras: 1.1, teinte }); // prettier-ignore
+}
+/** L'encre de ce qui est écrit après la fin ; choisi, il se voit encore. */
+export const apresLaFin = (prise: boolean): number => (prise ? MOT : FOND);
+
 /** Ce n'est pas son tour : la note s'éteint, le temps de ce passage. */
 export const tue = (X: Contexte, v: Vue, x: Note): boolean =>
   X.joue && seTait(x.condition, v.tranche, pasDe(ecrit(v, x.c)), X.pasEntier, futJoue(v, x.c));
@@ -137,22 +168,24 @@ function uneNote(
   teinte: Teinte | null,
   prise: boolean,
   neuve: boolean,
+  apres: boolean,
 ): void {
   const e = Math.min(5.4, r / 2 - 1.8);
   const [a, long] = [x.k * w + 1, Math.max(e * 1.2, x.duree * w - 2)];
   const rayon = Math.min(e, long / 2);
-  const n = prise ? BLANC : teinte === null ? FAIBLE : 7 + (8 * x.velocite) / 127;
+  const n = apres ? apresLaFin(prise) : prise ? BLANC : teinte === null ? FAIBLE : 7 + (8 * x.velocite) / 127;
+  const sienne = apres ? null : teinte;
   trait(E, pave(a, m - e, long, 2 * e, rayon), n, {
-    teinte: prise ? null : teinte,
+    teinte: prise ? null : sienne,
     gras: prise ? 1.3 : 0.9,
     tirets: neuve || x.chance < 100 || x.condition !== 0 ? [2.4, 2.4] : null,
   });
-  if (prise) trait(E, [[a + rayon, m], [a + long - rayon, m]], BLANC, { teinte, gras: 1.4 }); // prettier-ignore
+  if (prise) trait(E, [[a + rayon, m], [a + long - rayon, m]], n, { teinte: sienne, gras: 1.4 }); // prettier-ignore
   for (let i = 1; i < x.roulement; i++) {
     const xx = a + (long * i) / x.roulement;
-    trait(E, [[xx, m - e + 1.5], [xx, m + e - 1.5]], n, { teinte, gras: 0.8 }); // prettier-ignore
+    trait(E, [[xx, m - e + 1.5], [xx, m + e - 1.5]], n, { teinte: sienne, gras: 0.8 }); // prettier-ignore
   }
-  if (x.verrou) grain(E, a + rayon, m, BLANC, 1.1);
+  if (x.verrou) grain(E, a + rayon, m, apres ? n : BLANC, 1.1);
 }
 /** Au-delà des lignes qu'on voit : une flèche au bord, dans sa colonne. */
 const auBord = ({ E }: Contexte, x: number, y: number, s: 1 | -1, teinte: Teinte | null): void =>

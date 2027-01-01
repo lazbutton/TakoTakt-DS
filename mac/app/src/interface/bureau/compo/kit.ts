@@ -33,7 +33,7 @@ import {
 } from '../traits';
 import { entendreUnFut } from './entendre';
 import { ecriture } from './etat.svelte';
-import { cadreDeChoix, invite, neuves, teinteDuBras, tete, tue } from './grille';
+import { cadreDeChoix, finDeLaPhrase, invite, neuves, teinteDuBras, tete, tue } from './grille';
 import { jeu } from './jeu.svelte';
 import { lue, notes, type Note, type Vue, caseDe, pasDe } from './loi';
 import { commencer, lacher, oterSous, suivre, type Ici, type Surface } from './souris';
@@ -144,6 +144,8 @@ export function grilleDuKit(X: Contexte, l: number, h: number): void {
   const teinte = teinteDuBras(v.tranche);
   const large = Math.min(7.8, r / 2 - 1.6, w / 2 - 0.6);
   const entendus = Array.from({ length: nb }, (_, f) => sEntend(piste, f));
+  // Chaque fût a sa fin, où il se redit.
+  for (const [f, lus] of v.longueurs.entries()) finDeLaPhrase(X, v, w, f * r + 1, (f + 1) * r - 1, lus, teinte);
   for (const x of coups)
     unCoup(X, x, (x.k + 0.5) * w, (x.f + 0.5) * r, large, {
       teinte: entendus[x.f] === true && !(x.note !== undefined && tue(X, v, x.note)) ? teinte : null,

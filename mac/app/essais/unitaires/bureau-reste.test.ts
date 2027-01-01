@@ -22,7 +22,7 @@ import { laDemoReprise } from '../app/parcours';
 const AILLEURS: readonly (readonly [RegExp, string])[] = [
   [/^(pas|frappe)\./, 'COMPO : la grille, et sous elle'],
   [/^motif\.(longueur|energie|relance|depart)$/, 'COMPO : BARS, ENERGY, FILL EVERY, A à D'],
-  [/^scene\.(cycle|accords|basse|arpege|melodie|batterie|piste\d|variation_\w+)$/, 'LIVE'],
+  [/^scene\.(cycle|energie|accords|basse|arpege|melodie|batterie|piste\d|variation_\w+)$/, 'LIVE'],
   [/^morceau\.(depart|nb_scenes|nb_accords)$/, 'LIVE, la suite des accords'],
   [/^morceau\.(horloge|envoi_horloge)$/, 'MIDI'],
   [/^piste\.(sorte|imprime)$/, 'TYPE, PRINT'],
@@ -44,7 +44,7 @@ const MANQUE: readonly RegExp[] = [
   /^piste\.cote$/,
   /^morceau\.septiemes$/,
   /^motif\.(suit|transposition)$/,
-  /^scene\.(energie|tempo|fut\d)$/,
+  /^scene\.(tempo|fut\d)$/,
   /^lfo\d\.phase$/,
   /^fil\./,
   /^suiveur\./,

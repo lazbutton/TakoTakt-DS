@@ -11,6 +11,7 @@ import {
   PAS_VIDE,
   pasDeLaPiste,
   pasEcrit,
+  tourDe,
   valeurParmi,
   type Operation,
   type Pas,
@@ -84,9 +85,11 @@ const SURETE = 25;
 /** Le rang, parmi les pas de la piste (ou les frappes de son kit), du pas k quand elle jouait cette variation. */
 export function rangDe(p: Projet, tranche: number, k: number, variation: number, fut: number | null): number {
   const part = partitionDe(p, tranche);
-  if (part === null) return 0;
-  if (fut === null) return pasEcrit(variation, part.rang(k));
-  return rangDeFrappe(fut, pasEcrit(variation, part.rangDuFut(k, fut)));
+  const piste = p.pistes[tranche];
+  if (part === null || piste === undefined) return 0;
+  // Passé quatre mesures, la boucle tourne dans les huit lettres (tourDe).
+  if (fut === null) return pasEcrit(variation, part.rang(k), tourDe(piste));
+  return rangDeFrappe(fut, pasEcrit(variation, part.rangDuFut(k, fut), tourDe(piste, fut)));
 }
 
 export interface NoteAEcrire {

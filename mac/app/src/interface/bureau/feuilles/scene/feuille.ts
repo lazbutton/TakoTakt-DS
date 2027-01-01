@@ -6,13 +6,14 @@ import { avancer, mener, type Meneur } from '../../../bras/pas/mener';
 import { actesDeLaCase, casesDeLaScene } from '../../../bras/scenes/cases';
 import { ecrite } from '../../../bras/scenes/ecrire.svelte';
 import { ecrireEnScene, groupesDeScene, retenusDe, retient, sonDeScene } from '../../../bras/scenes/son.svelte';
-import { dessinerUneCase, LARGEUR } from '../../../bras/sound/case';
+import { dessinerUneCase, HAUTEUR, LARGEUR } from '../../../bras/sound/case';
 import type { Montre } from '../../../bras/sound/montre';
 import { atelier } from '../../../etat/atelier.svelte';
 import { nomsDesScenes } from '../../../pupitre/morceau';
 import { SCENES as T } from '../../../textes/bras-scenes';
 import { bureau } from '../../etat.svelte';
 import type { Contexte, Lieu } from '../../page';
+import { onTape, poserLeChamp, taperCela } from '../../taper';
 import { BLANC, bouton, CLAIR, couleurDuBras, coupe, court, ETEINT, lib, MOT, mot, rond, sous, largeurMot, trait } from '../../traits'; // prettier-ignore
 
 const LARGE = 560;
@@ -75,6 +76,7 @@ const actes = (m: Montre) => ({
     bras.croix = m.id;
     mener(meneur, g.numero, m.id, d / (m.choix === null ? COURSE : CRAN));
   },
+  ...taperCela({ lire: () => cases() }, m, ecrireEnScene),
 });
 
 function aDroite(X: Contexte, l: number): void {
@@ -86,7 +88,9 @@ function aDroite(X: Contexte, l: number): void {
   for (const [i, m] of cases().slice(0, 8).entries()) {
     if (m === null) continue;
     const [x, y] = [(i % 4) * LARGEUR, TETE - 14 + GROUPES + Math.floor(i / 4) * CASE];
-    dessinerUneCase(X, x, y, CASE, m, LIEU, teinte, actes(m));
+    const tape = onTape(m.id);
+    dessinerUneCase(X, x, y, CASE, tape ? { ...m, dit: '', jauge: () => undefined } : m, LIEU, teinte, actes(m));
+    if (tape) poserLeChamp(E, x, y + (CASE - HAUTEUR) / 2, LARGEUR);
     if (retenue(m)) rond(E, x + LARGEUR - 7, y + CASE / 2 - 16, 2, BLANC);
   }
   const y = TETE - 14 + GROUPES + 2 * CASE + 12;

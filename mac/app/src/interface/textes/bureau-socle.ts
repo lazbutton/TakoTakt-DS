@@ -6,6 +6,8 @@ export const BUREAU = {
   nom: 'Name',
   lieux: { compo: 'COMPO', sound: 'SOUND', mix: 'MIX', live: 'LIVE' },
   rec: 'REC',
+  /** Écrire ce qu'on vient de jouer sans lui. */
+  reprendre: 'CAPTURE',
   bpm: (tempo: string): string => `${tempo} BPM`,
   ajouter: 'ADD A TRACK',
   actes: { type: 'TYPE', nommer: 'NAME', seule: 'SOLO', copier: 'COPY', oter: 'REMOVE' },

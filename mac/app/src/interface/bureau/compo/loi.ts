@@ -296,6 +296,9 @@ const tenir = (v: Vue, cs: readonly number[], f: (t: number) => number): Motif =
 /** LENGTH avance de « d » crans, chacune depuis la sienne : des pas, et sous un pas des dixièmes (modele/tenue.ts). */
 export const cranter = (v: Vue, cs: readonly number[], d: number): Motif =>
   d === 0 ? v.motif : tenir(v, cs, (t) => plusLoin(t, d));
+/** Elles tiennent toutes tant de pas ; sous un pas, des dixièmes. */
+export const tenirCela = (v: Vue, cs: readonly number[], t: number): Motif =>
+  tenir(v, cs, () => (t < 1 ? Math.max(Math.round(t * 10), 1) / 10 : Math.round(t)));
 /** Leur bout va « d » colonnes plus loin : elles tiennent des pas entiers, un au moins. « exact » : ce que la souris a fait
  * du chemin ; ramené dans son premier pas, le bout s'y arrête au dixième. */
 export const allonger = (v: Vue, cs: readonly number[], d: number, exact: number | null = null): Motif =>
