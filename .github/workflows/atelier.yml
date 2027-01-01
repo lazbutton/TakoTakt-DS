@@ -98,7 +98,9 @@ jobs:
       - name: Les types, la forme, les essais unitaires
         if: matrix.part == 1
         run: make -C mac essais-app-unitaires
+      # Même après un rouge dans les essais unitaires : sans cela, tout un tiers de l'app restait sans verdict.
       - name: L'app entière
+        if: success() || failure()
         run: make -C mac essais-app-entiere PART=${{ matrix.part }}/3
       # Ce que Chromium et macOS écrivent pour eux-mêmes sur ces machines : les essais ne le jugent pas
       # (essais/app/coque-essai.ts, « dits »), mais une panne s'y explique.

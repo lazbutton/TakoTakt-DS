@@ -11,6 +11,10 @@ const app = process.env.ATELIER_ESSAIS === 'app';
 // « npm run essai:paquet » : l'app empaquetée (essais/paquet/), le paquet d'essai seulement. Lui seul ouvre une app :
 // celui à publier n'est jamais lancé.
 const paquet = process.env.ATELIER_ESSAIS === 'paquet';
+const github = process.env.GITHUB_ACTIONS === 'true';
+// Cette limite n'arrête qu'un essai figé. Ceux qui ne font que calculer (mille tirages, un morceau rendu) prennent deux
+// fois plus longtemps sur les machines de GitHub qu'ici : quatre y frôlaient les dix secondes le 1er janvier 2027.
+const LIMITE = app || paquet ? 120_000 : github ? 60_000 : 10_000;
 const PAQUET_D_ESSAI = fileURLToPath(new URL('../build/paquet/essai/mac-arm64/TakoTakt Atelier.app', import.meta.url));
 
 export default defineConfig({
@@ -26,10 +30,10 @@ export default defineConfig({
     // En partant, faire oublier à macOS les formes d'essai : il les ouvrirait à la place de l'app installée.
     globalSetup: paquet ? ['essais/paquet/oublier.ts'] : [],
     // Sur GitHub, ses rapports de toujours, et la raison d'un échec dès qu'il arrive.
-    ...(process.env.GITHUB_ACTIONS === 'true' ? { reporters: ['default', 'github-actions', new AuFil()] } : {}),
+    ...(github ? { reporters: ['default', 'github-actions', new AuFil()] } : {}),
     environment: 'node',
     fileParallelism: !app && !paquet,
-    testTimeout: app || paquet ? 120_000 : 10_000,
-    hookTimeout: app || paquet ? 120_000 : 10_000,
+    testTimeout: LIMITE,
+    hookTimeout: LIMITE,
   },
 });
