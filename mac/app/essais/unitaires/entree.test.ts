@@ -7,7 +7,7 @@ import { FauxPont } from '../../src/interface/etat/faux';
 import { Magasin } from '../../src/interface/etat/magasin.svelte';
 import { frequenceDuFichier } from '../../src/interface/ecrans/batterie/sample';
 import { tempsDeLEnTete } from '../../src/interface/bras/fichiers/loi';
-import type { Pont } from '../../src/pont/api';
+import type { MomentDeVie, Pont } from '../../src/pont/api';
 
 let pont: FauxPont;
 let m: Magasin;
@@ -136,6 +136,29 @@ describe('une entrée son', () => {
     expect(ranges).toEqual([['sample', 'Bass', prise().wav]]);
     e.jeter();
     expect([e.etat, e.prise]).toEqual(['repos', null]);
+  });
+
+  it('se ferme et se rouvre d’un même geste', async () => {
+    await e.ouvrir();
+    e.fermer();
+    expect(await e.ouvrir()).toBe(true);
+    expect([e.etat, e.ouverte?.nom]).toEqual(['repos', 'Microphone']);
+  });
+
+  it('fermée par un téléphone qui passe derrière, se rouvre quand il revient ; pas si on l’avait quittée', async () => {
+    fin();
+    const moments: ((m: MomentDeVie) => void)[] = [];
+    pont.vie = { suivre: (f) => (moments.push(f), () => undefined) };
+    fin = e.brancher();
+    await e.ouvrir();
+    pont.entree.endormir();
+    expect(e.ouverte).toBeNull();
+    for (const f of moments) f('devant');
+    await vi.waitFor(() => expect(e.ouverte?.nom).toBe('Microphone'));
+    e.fermer();
+    for (const f of moments) f('devant');
+    await new Promise((suite) => setTimeout(suite, 40));
+    expect(e.ouverte).toBeNull();
   });
 
   it('un moteur neuf la rouvre ; la prise qu’il faisait est perdue', async () => {

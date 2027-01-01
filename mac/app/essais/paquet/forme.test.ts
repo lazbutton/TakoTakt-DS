@@ -161,11 +161,7 @@ describe('le paquet', () => {
       Object.keys(p)
         .filter((k) => k.endsWith('UsageDescription'))
         .sort(),
-    ).toEqual([
-      'NSLocalNetworkUsageDescription',
-      'NSMicrophoneUsageDescription',
-      'NSRemovableVolumesUsageDescription',
-    ]);
+    ).toEqual(['NSLocalNetworkUsageDescription', 'NSMicrophoneUsageDescription', 'NSRemovableVolumesUsageDescription']);
     expect(p['NSRemovableVolumesUsageDescription']).toContain('DS card');
     expect(p['NSLocalNetworkUsageDescription']).toContain('your DS sends');
     expect(p['NSLocalNetworkUsageDescription']).toContain('your iPad');

@@ -232,6 +232,7 @@ private:
     void dire_l_entree(materiel::RefusEntree pourquoi, const std::string& texte = {});
     void suivre_la_prise(bool a_dire);
     double maintenant_s() const;
+    double tempo_du_morceau();
 
     // Les plugins (plugins/LISEZMOI.md). Un message qui change ce que porte un emplacement ; l'état d'un plugin ; la liste
     // de ceux du Mac. Une ronde : ce que la recherche a trouvé, ce que les plugins ont fait ; rend les millisecondes d'ici

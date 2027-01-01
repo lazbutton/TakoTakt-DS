@@ -14,6 +14,7 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 | `morceaux.ts`, `dossier.ts`    | les morceaux et leur dossier (S650) : les lire, les écrire sans écraser ce qu'un autre appareil y a mis, la version d'avant ; `dossier.ts` : ce qu'il demande à macOS |
 | `recus.ts`                     | le fichier que macOS donne à l'app (un double-clic dans le Finder) : gardé, jugé ; sans Electron                                                                      |
 | `sons.ts`                      | les sons à soi : les dossiers qu'on choisit, lus sur place et jamais écrits ; la page n'a que des chemins relatifs ; sans Electron                                    |
+| `micro.ts`                     | la permission d'écouter une entrée son (`Pont.micro`) ; à l'essai, toujours accordée : le moteur n'ouvre alors aucune entrée                                          |
 | `vers-ds.ts`                   | envoyer un morceau à la DS (S652) : l'écrire par `atelier-moteur --vers-ds`, puis le poser sur sa carte, ou l'envoyer par le Wi-Fi ; sans Electron                    |
 | `wifi.ts`, `colis.ts`          | les morceaux qu'une DS envoie par le Wi-Fi : le rangement, puis le protocole, dans les deux sens ; sans Electron                                                      |
 | `consoles.ts`, `prise.ts`      | les DS du réseau qui attendent un morceau, et le leur envoyer ; la prise UDP 5009, que se partagent les deux sens ; sans Electron                                     |

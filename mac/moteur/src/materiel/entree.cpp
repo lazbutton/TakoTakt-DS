@@ -259,8 +259,8 @@ void Arrivee::demande(std::uint64_t heure, std::size_t n, std::uint64_t sort) no
     Dedans& d = *d_;
     // Entre l'appel et la sortie, la carte met toujours le même temps : celui du premier appel. L'heure de l'appel s'en déduit, sans
     // le retard du réveil.
-    if (sort > heure) {
-        if (d.avance == 0) d.avance = sort - heure;
+    if (sort != 0) {
+        if (d.avance == 0) d.avance = sort > heure ? sort - heure : 1;
         heure = sort - d.avance;
     }
     d.ancre.bloc(heure, d.demandees, static_cast<std::uint32_t>(n));
