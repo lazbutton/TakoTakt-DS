@@ -170,7 +170,6 @@ describe('les prises, dans le dossier de l’app', () => {
   it('refuse ce qui n’est pas une prise, et un lien posé à la place de son dossier', async () => {
     const s = avec();
     for (const [sorte, nom, o] of [
-      ['boucle', 'x', wav(1)],
       ['lab', 'x', wav(1)],
       ['sample', 3, wav(1)],
       ['sample', 'x', new Uint8Array(80)],

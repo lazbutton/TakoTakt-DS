@@ -10,7 +10,10 @@ import { BUREAU_FICHIERS as T } from '../../textes/bureau-fichiers';
 import { bureau } from '../etat.svelte';
 import type { Contexte, Zone } from '../page';
 import type { Boite } from '../place';
-import { BLANC, CLAIR, couleurDuBras, ETEINT, largeurMot, mot, MOT, mots, trait } from '../traits';
+import { BLANC, bouton, CLAIR, couleurDuBras, ETEINT, largeurMot, mot, MOT, mots, rond, ROUGE, trait } from '../traits'; // prettier-ignore
+import { PRISE } from '../../textes/prise';
+import { lEnregistreur } from './enregistrer';
+import { enregistreur } from './enregistrer.svelte';
 import { banque } from './etat.svelte';
 import { lesFuts } from './kits';
 import { borner, dossiersDe, pourVoir, ranger, type Rangement } from './liste';
@@ -36,6 +39,7 @@ function placerLesDossiers(noms: readonly string[], l: number) {
 
 /** « kit » : le bras est un kit, le fichier va à son fût choisi. */
 export function lesFichiers(b: Boite, kit: boolean): readonly Zone[] {
+  if (enregistreur.ouvert) return lEnregistreur(b, kit);
   // D'un kit, les fûts, et KITS pour revenir ; d'un instrument, les familles, FILES allumé.
   const dessus = kit ? null : lesFamilles(b);
   let y = kit ? b.y + 8 + TETE : (dessus?.y ?? 0);
@@ -170,6 +174,9 @@ function lesFacons(X: Contexte, l: number, h: number): void {
   const teinte = couleurDuBras(bureau.place);
   trait(X.E, [[0, 1], [l, 1]], ETEINT, { gras: 0.7 }); // prettier-ignore
   if (fichiers.rayon === 'lab') return;
+  const rec = largeurMot(PRISE.ouvrir, 1.5);
+  rond(X.E, l - rec - 26, 4 + (h - 4) / 2, 4, CLAIR, { teinte: ROUGE });
+  bouton(X, l - rec - 38, 4, rec + 38, h - 4, PRISE.ouvrir, () => enregistreur.ouvrir(), { n: CLAIR, a: 'd', marge: 0 });
   const liste: Parameters<typeof mots>[4][number][] = [
     [FICHIERS.decouper, () => banque.vouloir('decoupe'), { la: fichiers.facon === 'decoupe', teinte, n: MOT }],
   ];

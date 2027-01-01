@@ -187,7 +187,7 @@ export class SonsAMoi {
    */
   async ranger(sorte: unknown, nom: unknown, wav: unknown): Promise<Resultat<{ son: SonAMoi }>> {
     const { prises } = this.o;
-    if (prises === undefined || sorte !== 'sample') return refus('not a folder of the app');
+    if (prises === undefined || (sorte !== 'sample' && sorte !== 'boucle')) return refus('not a folder of the app');
     if (typeof nom !== 'string' || !(wav instanceof Uint8Array) || !estUnWav(wav)) return refus('not a take');
     if (wav.length > SON_OCTETS_MAX) return echec('trop_grand', `${wav.length} bytes, ${SON_OCTETS_MAX} at most`);
     let provisoire: string | null = null;
@@ -207,7 +207,7 @@ export class SonsAMoi {
       const vrai = await realpath(chemin);
       const relatif = `${DOSSIERS.sample}/${DOSSIER_DES_PRISES}/${basename(chemin)}`;
       this.connus.set(relatif, { vrai, racine: await realpath(prises) });
-      return { ok: true, son: { chemin: relatif, nom: nomDe(chemin), sorte, modifie: (await stat(vrai)).mtimeMs } };
+      return { ok: true, son: { chemin: relatif, nom: nomDe(chemin), sorte: 'sample', modifie: (await stat(vrai)).mtimeMs } };
     } catch (e) {
       return echec(raisonDe(e, 'ecriture'), e);
     } finally {
