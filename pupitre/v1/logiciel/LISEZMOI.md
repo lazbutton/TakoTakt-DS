@@ -48,4 +48,5 @@ N'installer une autre version sur la carte que si son propriétaire le demande.
 
 - Sur le Mac : 1 336 000 contrôles par passage, sous les gardiens de mémoire du compilateur, 0 échec ; 565 images de dessins relues point par point ; les trames relues par `tcpdump` ; la radio, 36 contrôles ; onze sabotages, tous vus. Compilé sans avertissement.
 - Sur la vraie carte, le 29 décembre 2026 : écrite sans un bouton en quinze secondes ; un bonjour MIDI revient en 2 ms, 250 images de la maquette en 8 s ; la carte réseau du Mac à 1 ms, sa route et Internet inchangés ; une vraie DS entrée, connectée, jointe en 5 ms.
-- Pas vérifié : l'écran, les molettes, un envoi de la DS au Mac par ce réseau, un iPhone, le passage par une vraie box, le MIDI après un débranchement (corrigé, pas constaté), le courant que demandent ensemble l'écran et la radio.
+- Les cinq molettes, tournées et cliquées sur la vraie carte le 1er janvier 2027 (`../../essai-molettes.html`).
+- Pas vérifié : l'écran, un envoi de la DS au Mac par ce réseau, un iPhone, le passage par une vraie box, le MIDI après un débranchement (corrigé, pas constaté), le courant que demandent ensemble l'écran et la radio.

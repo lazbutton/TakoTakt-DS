@@ -5,6 +5,7 @@ Le contrôleur MIDI maison de TakoTakt : cinq molettes à poussoir et un petit �
 | Dossier | Quoi |
 |---|---|
 | `v1/` | la première version, dans une boîte en carton : le logiciel de la carte, la maquette jouable, le plan de montage, le modèle 3D du montage |
+| `essai-molettes.html` | essayer les molettes de la vraie carte, branchée en USB : à ouvrir dans Chrome |
 | `ecrans-trait/` | les 194 dessins au trait fin, leurs règles (`REGLES.md`), ce que règle chaque molette (`DONNEES.md`), ce que l'écran sait montrer (`FAISABLE.md`) |
 | `site/` | seulement ce que la maquette prend au site du Pupitre : le synthé de la DS en WebAssembly et ses effets |
 
@@ -14,7 +15,7 @@ Pas encore dans git : le site entier, les boîtes à imprimer, la version avec u
 
 ## Où on en est
 
-- **La carte** : son logiciel est écrit, essayé sur le Mac et installé. Jamais vu avec le vrai écran ni les vraies molettes.
+- **La carte** : son logiciel est écrit, essayé sur le Mac et installé. Les cinq vraies molettes marchent (1er janvier 2027) ; jamais vu avec le vrai écran.
 - **L'app** : elle choisit déjà le bon dessin et ses vraies valeurs, pour sa mini-fenêtre et l'iPad. Elle n'envoie encore rien au Pupitre et n'écoute pas ses molettes. Le protocole est prêt : `v1/logiciel/PROTOCOLE.md`.
 - **Les gestes** : ce que fait chaque molette est dans la maquette (`v1/page/gestes.js`), à valider.
 
