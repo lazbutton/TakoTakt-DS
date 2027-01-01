@@ -10,7 +10,7 @@
  *     atelier_moteur *m = atelier_lancer(bouts[1], &o, pourquoi, sizeof pourquoi);
  *     // puis, sur bouts[0] : « bonjour » (son secret peut être vide), « projet_debut »…
  *
- * Aucune de ces fonctions n'est pour le fil du son. Un seul moteur à la fois dans une app. Comment lier la bibliothèque, ce
+ * Aucune de ces fonctions n'est pour le fil du son, sauf atelier_entree. Un seul moteur à la fois dans une app. Comment lier la bibliothèque, ce
  * qu'elle a de moins que le programme du Mac : src/embarque/LISEZMOI.md.
  *
  * Du C, pour que toute coque sache l'appeler. Une fonction ne change jamais de sens ; une option, un champ de plus vont à la
@@ -47,11 +47,17 @@ typedef struct atelier_options {
      * nulle. « pour » lui revient tel quel. */
     void (*lecture)(void *pour, int joue);
     void *pour;
+    /* Appelée quand le moteur veut le micro (ouvrir : 1), et quand il n'en veut plus (0). La coque l'ouvre avec un moteur de
+     * son À ELLE, jamais l'unité qui joue, puis donne chaque tampon à atelier_entree ; elle le jette en le fermant. La session
+     * est déjà celle qu'il faut (« play and record ») : elle n'y touche pas. Rend 1 si c'est fait ; 0, le micro ne s'ouvre pas.
+     * D'un fil du moteur, et on l'attend : elle répond vite. Au retour d'une fermeture, plus aucun atelier_entree n'est en
+     * cours. Nulle : cette app n'écoute rien. */
+    int (*micro)(void *pour, int ouvrir);
 } atelier_options;
 
 /* Tout au choix du moteur. */
 static inline atelier_options atelier_options_neuves(void) {
-    atelier_options o = {(uint32_t)sizeof(atelier_options), 0, 0, 0, 0, 0};
+    atelier_options o = {(uint32_t)sizeof(atelier_options), 0, 0, 0, 0, 0, 0};
     return o;
 }
 
@@ -90,6 +96,12 @@ void atelier_veille(atelier_moteur *moteur, int dort);
  * figée. Lire refait ce que l'app a lu en dernier (la boucle, ou le morceau d'où il s'est arrêté), et réveille un moteur
  * endormi. Déjà ainsi : rien. Revient aussitôt ; la dernière demande compte. */
 void atelier_lecture(atelier_moteur *moteur, int lire);
+
+/* Ce que le micro vient d'entendre, entre micro(1) et micro(0) : « trames » a « canaux » pointeurs (1 ou 2 ; d'un micro qui en
+ * a plus, les deux premiers), chacun vers n échantillons à « frequence ». « heure » : celle où le premier est entré, en tops de
+ * l'horloge de Mach (le mHostTime de la carte). Seule de ces fonctions à être pour un fil du son, celui du micro : elle
+ * n'attend personne et ne prend pas de mémoire. */
+void atelier_entree(atelier_moteur *moteur, const float *const *trames, uint32_t n, uint32_t canaux, double frequence, uint64_t heure);
 
 /* Où il en est. */
 typedef struct atelier_etat {
