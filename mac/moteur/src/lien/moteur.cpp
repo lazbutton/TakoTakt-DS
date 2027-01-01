@@ -136,13 +136,16 @@ Moteur::Moteur(Serveur& serveur, const OptionsMoteur& options, std::unique_ptr<m
       passage_(atelier_, fil_, conducteur_.direct()),
       claviers_(std::move(midi), conducteur_.direct()),
       sortie_(std::move(sortie)),
+      entree_(materiel::creer_entree(options.avec_son, *sortie_)),
       export_(std::move(exporte)),
       lieux_(options.plugins ? plugins::lieux(options.avec_son) : plugins::Lieux{}) {
     if (options.plugins) plugins::dire_a_l_export(lieux_);
     // Un moteur neuf : le projet par défaut, vide, que mène déjà le séquenceur Atelier.
     atelier_.mener(&conducteur_);
+    atelier_.brancher(&vers_les_bras_);
     fil_.charger_menee(ds::ConsoleDS::projet_neuf(), {}, rang_);
     fil_.rappel().apport(&passage_);
+    passage_.entree(arrivee_);
     fil_.rappel().a_zero(options.a_zero);
     serveur_.surveiller_aussi(claviers_.reveil(), [this] { claviers_.vider(); });     // la ronde fait le reste
     // La boucle de Cocoa, seulement tant qu'une fenêtre de plugin la demande ; et de quoi nous servir quand il la retient.
@@ -179,6 +182,7 @@ Moteur::~Moteur() {
     plugins_.fermer_les_fenetres(sans_le_dire);
     serveur_.surveiller_aussi(-1, {});
     serveur_.reveiller_pour(-1);
+    ne_plus_ecouter();
     fermer();
     // Avant le fil de la console, qui attend peut-être qu'on la lui rende.
     export_->abandonner();
@@ -302,8 +306,10 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         if (n->velocite > 0 && !sonner()) return;
         if (!est_piste(n->tranche) || n->note > 127) return;
         noter(n->tranche, n->note, n->velocite);
-        if (atelier_.cote_ds(n->tranche)) fil_.faire([x = *n](ds::ConsoleDS& c) { c.note(x.tranche, x.note, x.velocite); });
-        else jouer(n->tranche, n->velocite > 0 ? Sorte::NoteJouee : Sorte::NoteRelachee, n->note, 0, n->velocite);
+        // Une machine la joue, de quelque côté que soit sa piste ; sa fin va aussi à la console, où elle a pu commencer.
+        const bool machine = claviers_.est_une_machine(n->tranche);
+        if (atelier_.cote_ds(n->tranche) && (!machine || n->velocite == 0)) fil_.faire([x = *n](ds::ConsoleDS& c) { c.note(x.tranche, x.note, x.velocite); });
+        if (!atelier_.cote_ds(n->tranche) || machine) jouer(n->tranche, n->velocite > 0 ? Sorte::NoteJouee : Sorte::NoteRelachee, n->note, 0, n->velocite);
     } else if (const auto* f = std::get_if<msg::Frappe>(&m)) {
         frapper(PISTE_BATTERIE, f->fut, f->velocite);
     } else if (const auto* fp = std::get_if<msg::FrappePiste>(&m)) {
@@ -378,7 +384,9 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
     } else if (const auto* ax = std::get_if<msg::LiveAxe>(&m)) {
         incliner(*ax, code);
     } else if (const auto* at = std::get_if<msg::Attraper>(&m)) {
-        attraper(*at);
+        attraper(at->jeton, at->mesures, -1);
+    } else if (const auto* ap = std::get_if<msg::AttraperPiste>(&m)) {
+        attraper(ap->jeton, ap->mesures, ap->tranche);
     } else if (const auto* fr = std::get_if<msg::FutRouler>(&m)) {
         // Le lâcher passe toujours ; le prendre ouvre la carte, comme une frappe.
         if (!est_piste(fr->tranche) || fr->fut >= FUTS) return;
@@ -411,7 +419,7 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         lancer_export({xd->chemin, xd->quoi, xd->format, xd->frequence, 0}, true);
     } else if (const auto* ip = std::get_if<msg::Imprimer>(&m)) {
         imprimer(*ip);
-    } else if (!recu_midi(m)) {
+    } else if (!recu_midi(m) && !recu_entree(m)) {
         // Un message d'une fiche à venir, ou d'un code inconnu : noté, jamais une erreur.
         serveur_.envoyer(msg::Ignore{1, 0, 0, code});
     }
@@ -481,7 +489,7 @@ void Moteur::frapper(std::uint8_t tranche, std::uint8_t fut, std::uint8_t veloci
     if (!est_piste(tranche) || (futs_.kits() >> tranche & 1) == 0) return;
     if (velocite > 0 && !sonner()) return;
     noter(tranche, fut, velocite);
-    if (atelier_.cote_ds(tranche)) fil_.faire([fut, velocite](ds::ConsoleDS& c) { c.frapper(fut, velocite); });
+    if (atelier_.cote_ds(tranche) && !claviers_.est_une_machine(tranche)) fil_.faire([fut, velocite](ds::ConsoleDS& c) { c.frapper(fut, velocite); });
     else if (velocite > 0 && fut < FUTS) jouer(tranche, Sorte::Frappe, 0, fut, velocite);
 }
 
@@ -533,6 +541,9 @@ void Moteur::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, 
     const EcouteDesFuts::Prises prises = (chantier_ ? chantier_->futs : futs_).pour_les_pistes(tranche, rang, id, v);
     for (const msg::Valeur& p : prises) atelier_.regler(tranche, p.rang, p.id, p.valeur);
     if (id == reg::id::piste_sorte && !chantier_) claviers_.kits(futs_.kits());
+    if (id == reg::id::macro_valeur) tourner(tranche, static_cast<std::uint8_t>(rang), v);
+    if (!chantier_ && id == reg::id::piste_machine) claviers_.machine(tranche, v != 0, claviers_.canal(tranche));
+    if (!chantier_ && id == reg::id::piste_canal) claviers_.machine(tranche, claviers_.est_une_machine(tranche), static_cast<std::uint8_t>(v - 1));
     if (const int place = place_du_reglage(id); place >= 0) (chantier_ ? chantier_->plugins : plugins_).regler(tranche, static_cast<std::uint8_t>(rang), place, v);
     if (chantier_) chantier_->morceau->regler(tranche, rang, id, v);
     else if (id == reg::id::morceau_horloge) claviers_.suivre(v != 0);
@@ -576,9 +587,9 @@ void Moteur::incliner(const msg::LiveAxe& a, std::uint16_t code) {
 }
 
 // Ce qui vient de passer (S511). La réponse part tout de suite, et le son après elle, un morceau à chaque ronde.
-void Moteur::attraper(const msg::Attraper& a) {
+void Moteur::attraper(std::uint32_t jeton, int mesures, int tranche) {
     const live::Filet* filet = atelier_.filet();
-    boucle_.emplace(filet != nullptr ? filet->attraper(a.mesures) : live::Attrapee{}, a.jeton);
+    boucle_.emplace(filet != nullptr ? filet->attraper(mesures, tranche) : live::Attrapee{}, jeton);
     serveur_.envoyer(boucle_->annonce());
     if (const auto mesure = boucle_->mesure()) serveur_.envoyer(*mesure);
 }
@@ -723,6 +734,8 @@ void Moteur::finir_projet() {
     claviers_.suivre(c.morceau->externe);
     claviers_.gamme(gamme_ = c.gamme);
     claviers_.kits(futs_.kits());
+    for (const std::uint8_t t : LES_PISTES) claviers_.machine(t, c.morceau->est_une_machine(t), c.morceau->canaux[t]);
+    conducteur_.direct().dehors().morceau_neuf();
     sequence::Place place;
     place.tempo = tempo;
     for (std::size_t i = 0; i < LES_PISTES.size(); i++) place.variations[i].joue = static_cast<std::int8_t>(c.morceau->variation_de(LES_PISTES[i], 0));
@@ -772,8 +785,9 @@ bool Moteur::ouvrir(const materiel::Choix& choix) {
     conducteur_.frequence(ouverte_.frequence);
     jouent_ = conducteur_.jouent();
     coupures_.clear();
-    passage_.repartir();
-    conducteur_.direct().repartir(ouverte_.frequence, ouverte_.retard + static_cast<std::uint32_t>(atelier_.retard()));
+    passage_.repartir(ouverte_);
+    arrivee_.sortie(ouverte_);
+    conducteur_.direct().repartir(ouverte_.frequence, ouverte_.retard, static_cast<std::uint32_t>(atelier_.retard()));
     atelier_.equipe().rejoindre(sortie_->groupe(), avec_son_ ? ouverte_.bloc / ouverte_.frequence : 0);
     // Un fil resté hors du groupe calcule quand même, mais sans que le système le sache au service de la carte :
     // l'app le dit, plutôt que de laisser un décrochage sans explication.
@@ -810,6 +824,8 @@ void Moteur::veiller(bool dort) {
         au_reveil_ = est_ouverte_ && std::chrono::steady_clock::now() - derniere_vie_ < VIENT_DE_SONNER;
         fermer();
         claviers_.carte(false);
+        // Endormi, rien n'écoute non plus : l'app le sait, et le rouvrira si elle en veut encore.
+        if (ecoute_) fermer_l_entree(materiel::RefusEntree::aucun);
     } else if (std::exchange(au_reveil_, false)) {
         sonner();
     }
@@ -984,7 +1000,9 @@ void Moteur::dire_sorties() {
 
 int Moteur::ronde() {
     dire_les_ondes();
-    return donner_les_ranges(donner_la_boucle(suivre_les_plugins(ronde_du_son())));
+    if (const live::Filet* filet = atelier_.filet()) filet->devancer();
+    suivre_les_machines();
+    return suivre_l_entree(donner_les_ranges(donner_la_boucle(suivre_les_plugins(ronde_du_son()))));
 }
 
 // Les ondes des fûts qui sont prêtes. Rien n'en presse : leur fil réveille la prise.

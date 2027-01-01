@@ -70,6 +70,7 @@ describe('la suite d’accords, debout', () => {
     expect(g).toBeGreaterThan(2);
     const gestes: readonly (readonly [string, () => Promise<void>])[] = [
       ['un autre degré', async () => b.toucher(`degré ${(await autreDegre(b, ici)) + 1}`)],
+      ['relier', () => b.toucher(T.lier)],
       ['une couleur', () => b.toucher(`couleur ${T.couleurs[3] ?? ''}`)],
       ['un accord de plus', () => b.toucher('un accord de plus')],
       ['le déplacer', () => b.toucher(T.droite)],

@@ -4,6 +4,19 @@ Les oscillateurs (S10, `oscillateurs/`), les filtres (S11, `filtres/`), les enve
 
 Une piste peut aussi être jouée par un synthé en plugin (S641) : `plugin.*`, l'autre `Instrument`, qui passe ses notes à `../plugins/`. Le mode d'emploi : `../plugins/LISEZMOI.md`, « Un synthé ».
 
+Ou par **une machine branchée à l'entrée** (`piste.entree`) : `machine.*`, le troisième. Une voix tenue pour toujours, dont les oscillateurs sont ce qui entre ; elle ne prend aucune des 32.
+
+- **Ce qu'elle traverse** : le côté et le gain qu'on lui a choisis, une porte de 5 ms, l'aller vers la fréquence haute, les deux filtres de la piste avec leurs fils, l'ampli sans enveloppe ni vélocité, le retour. Puis les effets, le fader, les envois, comme une autre piste. Aux réglages par défaut, elle ressort à son niveau.
+- **Ses notes ne font aucun son** : elles relancent l'enveloppe du filtre, MOD et les LFO calés, et donnent leur force et leur hauteur aux fils. Tant qu'aucune n'est venue, ses enveloppes sont au repos.
+- **Qui la fait taire** (`Atelier::ecouter_le_dehors`, à chaque tour) : en lecture, la scène, les coupures et Break ; à l'arrêt, personne : on règle sa machine. Le larsen (`materiel/larsen.h`), toujours. C'est la porte qui se ferme, avant les effets : un écho finit sa queue.
+- **Du silence exact** quand rien n'entre : la piste dort, un morceau qui n'en a pas ne lit même pas l'entrée. Ce qui n'est pas du son (`noyau/garde.h`) n'entre pas.
+- **L'entrée se lit une fois par tour**, pour toutes les pistes branchées (`Dehors`, `SonDuDehors`) : deux machines sur les deux côtés d'une même entrée sont deux pistes.
+- **Son retard** : `Arrivee::retard` (les deux cartes, l'anneau) plus `Atelier::retard_du_dehors` (ce que le moteur attend déjà, et l'aller vers la fréquence haute). Le même pour toutes. La piste s'aligne sur les autres comme si elle jouait ses voix : rien d'autre ne bouge quand on la branche.
+- **Un kit la garde sans la jouer** ; elle passe avant le synthé en plugin. Remplacée en plein son, elle finit en 5 ms en relisant son dernier tour à l'envers : ce qui suit n'est pas encore entré.
+- **À l'export**, rien n'entre : elle se tait.
+
+Le coût : `atelier-essais --banc machine_ce_qu_elle_coute`.
+
 ## Ce que fait une voix, dans l'ordre (`synthe.cpp`, `Voix::rendre`)
 
 1. Sa hauteur : la note, le glissé (`melange.glisse`, tout droit ou en exponentielle : `melange.glisse_loi`), la molette (`ampli.molette`) → `lot.hauteur[i]`, en demi-tons (60 = C3, 69 = 440 Hz).

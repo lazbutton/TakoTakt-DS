@@ -8,6 +8,7 @@
 - `journal.*` : ce que le moteur reçoit, message par message, avec la trame (`atelier-moteur --journal <fichier>`, S49). Pour rejouer une panne sans l'app : `essais/garde/LISEZMOI.md`. Une option du programme, pas un message : l'app ne la demande jamais.
 - `verrous.h` : les verrous que le séquenceur a la place de garder, et ceux qui attendent.
 - `claviers.*` : les claviers MIDI branchés, ce que joue chacun, sa pédale, ses notes tenues. Ses messages arrivent dans le fil de Core MIDI ; les notes et l'horloge partent droit au fil du son, le reste (molettes, boutons, un clavier qui arrive) attend la ronde, qu'un tuyau réveille.
+- Les bras qui jouent une machine, plus bas : `claviers.*` tient leur port et ce qui y sonne.
 - `moteur_midi.cpp` : la part du MIDI dans `Moteur` : ses messages, et ce que la ronde en porte.
 - `export.*` : l'export, dans un autre processus (`--rendre --messages`) : la musique continue. Dans l'app d'un téléphone, c'est `embarque/export_ici.*` (S400), qui prend la console du moteur quand le morceau a une piste du côté de la DS.
 
@@ -28,6 +29,21 @@
 - **Deux horloges à la fois** : la première garde la main, tant qu'elle ne se tait pas une seconde.
 - **Une limite** : quand on suit une horloge, les effets de l'Atelier prennent son tempo ; l'écho de la console DS garde celui du morceau.
 - **Pendant l'écoute d'un `.sds`**, la console mène : les notes y vont par le fil des ordres, l'horloge ne fait rien.
+
+## Un bras qui joue une machine (fil G)
+
+`piste.machine` fait partir les notes d'une piste par le MIDI, sur `piste.canal`, au port que dit `piste_port` (57270). Ses voix se taisent, ou la console si elle la jouait ; un kit joue les notes General MIDI de ses fûts.
+
+- **Deux étages.** Au fil du son, `sequence/dehors.*` change en messages ce que le séquenceur, un clavier ou l'app font jouer, et les date de l'heure où on l'entendrait ici : la même règle que l'horloge, donc les deux ensemble. Au fil des ordres, `Claviers::porter` les donne au port. La ronde passe alors toutes les deux millisecondes, dès que la carte s'ouvre (la première note ne s'annonce pas) : une note n'est décidée qu'un bloc et le retard du moteur avant son heure, l'horloge quarante millisecondes. Sur la sortie muette, qui n'ajoute aucun retard, elle part 9 ms avant son heure d'ordinaire, 2,5 au pire (`atelier-essais --banc dehors_l_avance`) ; une vraie carte en donne plusieurs de plus.
+- **Aucune note ne reste tenue.** Chaque étage note ce qui sonne dehors. Le premier finit tout quand le bras se tait (coupé, une autre écoutée seule, sa scène ne le joue plus, arrêt, un autre morceau), change de canal, devient un kit ou reprend ses voix ; une fin que la file n'a pas prise se redit au tour d'après. Le second finit ce qui reste quand le fil du son ne tourne plus (la carte se ferme, l'app s'endort), quand le port change et quand le moteur s'en va, toujours après la dernière note partie, même datée plus tard.
+- **Le câble retiré**, rien ne peut plus finir : au retour du port, et la première fois qu'un moteur parle à un port sur un canal (le précédent est peut-être tombé), tout s'y relâche d'abord : la pédale, le contrôle 123, puis les 128 notes, pour les machines qui n'écoutent qu'elles.
+- **À une même place** : la fin de la note d'avant une milliseconde plus tôt, les contrôles une demie, la note à l'heure ; et pour un pas qui glisse, la fin de celle d'avant une demie après. Deux notes liées, c'est ce qui fait glisser une machine à une voix.
+- **Les molettes** (`macro.valeur`) partent en contrôles (`piste.cc1` à `cc8`, 0 : aucun) quand elles tournent, qu'un pas ou une scène les retienne ou les rende. Ouvrir un morceau n'en envoie aucune : le son de la machine reste celui qu'on lui a fait.
+- **`machine_joue`** (57280) dit à l'app chaque note partie, port branché ou pas : ses voix se taisent, et rien d'autre ne ferait vivre son dessin.
+- **Hors ligne** (l'export, PRINT), rien ne part, et ce bras est muet.
+- **Il l'entend aussi par l'entrée** (`piste.machine` et `piste.entree` ensemble). L'heure d'une note est celle où on l'entendrait ici ; son son refait ce chemin, et celui de l'entrée en plus. Ses messages partent donc plus tôt d'autant (`sequence::Dehors::revenir`, d'après `Arrivee::retard_d_entree`), et le séquenceur les décide assez tôt pour cela : `Atelier::devancer` fait attendre tout le reste (`../mixage/LISEZMOI.md`), plus six millisecondes pour le fil des ordres. Mesuré sur le câble simulé, à 44,1, 48 et 96 kHz, l'entrée à une autre fréquence que la sortie ou non : le coup de la machine ressort à 0,05 ms au plus de la place de sa note, de 30 à 79 ms de chemin (`essais/lien/bras_entree.cpp`). Ce que la machine met elle-même à répondre n'y est pas : il ne se mesure pas ici. La sortie s'annule dans ce compte : une carte qui se trompe sur elle-même ne décale rien, une entrée qui se trompe, si.
+- **Cette avance se prend à l'arrêt** : en pleine lecture, elle ferait un trou. Branché en jouant, le bras est en retard, `tard` dit de combien, et l'arrêt suivant le remet à sa place.
+- **Ce qu'on joue à la main** n'attend pas l'avance, ni sur ce bras ni sur un autre ; sa machine, elle, s'entend après tout le chemin.
 
 ## Les surfaces de contrôle (S61)
 
@@ -80,6 +96,7 @@ Un plugin VST3 dans un emplacement : `../plugins/LISEZMOI.md`. Les messages se s
 | Message | Ce qu'il fait |
 |---|---|
 | `plugin` (20300) | Charge ce plugin et le met là. Répond `plugin_dit` : « attend » d'abord (charger peut être long), puis ce qu'il en est. Inconnu : une recherche part, si aucune n'a eu lieu, et le plugin arrive quand elle le trouve |
+| `entree_des_bras` (57290, vers l'app) | Les bras dont le son vient de l'entrée (`piste.entree`) : s'entendent-ils, de combien ce qui entre tarde à sortir, et, pour un bras qui joue aussi une machine, de combien elle arrive encore après sa place (`tard`) (`moteur_machine.cpp`). Part quand cela change, à 0,1 ms près ; un morceau qui n'en a aucun n'en dit rien |
 | `piste_synthe` (64100, S641) | Un synthé en plugin joue cette piste à la place de ses voix, ou n'en joue plus. Les messages ci-dessous le nomment par l'emplacement 8 |
 | `piste_imprimee` (64200, S642) | Une boucle imprimée d'une piste, décodée ici (6 ms pour huit secondes) : elle joue quand `piste.imprime` vaut 1 (`impression/LISEZMOI.md`). Illisible : `erreur` 11, et celle d'avant reste |
 | `imprimer` (64210, S642) | Rend un bras en boucles, d'un projet donné tout prêt, dans un processus à part (`atelier-moteur --imprimer`), à la place d'un export : un seul à la fois. Répond `impression_avance`, une `imprimee` par variation où quelque chose sonne, `impression_finie`. Un projet vide l'arrête. Sur un téléphone : `impression_finie` à 0 |
@@ -98,6 +115,16 @@ Un plugin VST3 dans un emplacement : `../plugins/LISEZMOI.md`. Les messages se s
 | `plugin_dit` (20310), vers l'app | Quand cela change : il arrive, il manque, il se refuse, il est écarté, son retard a changé |
 
 Tant qu'un plugin est là, une ronde a lieu dix fois par seconde au moins, même la carte fermée. Charger un plugin occupe le fil des ordres : la musique continue, les messages attendent.
+
+## Une prise de l'entrée
+
+`moteur_entree.cpp` (les messages 57230 à 57245), `prise.h` (la place, la longueur, la relecture), `materiel/LISEZMOI.md`, « L'entrée » (ce qui entre).
+
+- **Sa place.** On joue sur ce qu'on entend : la barre sort du moteur à telle trame (`live/reperes.h`), arrive à l'oreille à telle heure, et ce qu'on joue à cette heure est à telle trame du ruban. Les retards des deux cartes sont ôtés par construction.
+- **Son départ.** Sous le doigt ; au premier son (remonté jusqu'où il sort du silence, dix millisecondes au plus) ; à la barre qui vient. Un doigt en retard d'un dixième de seconde prend celle qui vient de passer : elle est déjà sur le ruban. À l'arrêt, la barre attend la lecture.
+- **Sa longueur.** Comptée en mesures au tempo de son départ, à l'horloge de la carte qui joue ; une minute au plus, sinon deux fois moins de mesures. Libre et partie d'une barre, elle se referme sur la barre la plus proche si le doigt n'en est qu'à un dixième de seconde.
+- **Son son.** Copié au bit près quand les deux horloges s'écartent de moins d'un quart de milliseconde sur toute la prise ; sinon relu par un sinus cardinal sur 96 trames. Son niveau n'est jamais touché. En 24 bits, à la fréquence de l'entrée ; à la moitié quand le fichier dépasserait ce que l'app relit (32 Mo : une minute de stéréo à 96 kHz).
+- **Ce qui l'arrête** (débranchée, endormi, une autre entrée) la laisse avec ce qu'elle avait, sans compte de mesures.
 
 ## Ce que fait chaque message
 
@@ -141,7 +168,7 @@ Deux côtés jouent : la console DS, et le moteur Atelier (`noyau/atelier.h`). `
 | `live_dose` (6300, S63) | La dose d'un geste du live (`../live/LISEZMOI.md`), de 0 à 1 (Energy, de −1 à 1) : Break, Roulement, Fill et Energy au séquenceur, les autres à l'étage du général. Ni au projet, ni à l'export ; n'ouvre pas la carte. Un geste inconnu : `ignore` (quoi 1, `rang` le geste). Pendant l'écoute d'un `.sds`, Break et Roulement ne font rien : la console mène |
 | `live_viser` (51300, S513) | Les pistes que prend un geste du live, un bit chacune ; 255 : tout, comme au départ (`../live/LISEZMOI.md`, « Viser des pistes »). Break et Roulement au séquenceur, les autres à l'étage. Fill, Energy, un geste inconnu : `ignore` (quoi 1, `rang` le geste). Reste d'un projet à l'autre, comme la dose |
 | `live_axe` (51301, S513) | Le doigt d'un geste : 0 en travers, 1 en hauteur, de −1 à 1. Filtre, Écho, Bits, Réverbe ; un autre geste, un autre axe : `ignore` |
-| `attraper` (51100, S511) | Ce qui vient de passer, coupé en huit samples (`../live/LISEZMOI.md`, « Attraper »). `attrapee` (51110) répond tout de suite, même à l'arrêt ou carte fermée : la boucle qui vient, ou pourquoi il n'y en a pas ; `attrapee_mesure` (51112), juste après elle, la mesure du morceau d'où elle vient. Puis `attrapee_son` (51111), un morceau de 64 Ko à la fois, quand l'app a lu ce qui précède et assez tôt avant la télémétrie suivante : elle ne l'attend jamais. Redemandé, ce qui partait encore s'arrête. Le calcul (`boucle.*`) se fait à mesure, dans ce fil-ci |
+| `attraper` (51100, S511) | Ce qui vient de passer, coupé en huit samples (`../live/LISEZMOI.md`, « Attraper »). `attrapee` (51110) répond tout de suite, même à l'arrêt ou carte fermée : la boucle qui vient, ou pourquoi il n'y en a pas ; `attrapee_mesure` (51112), juste après elle, la mesure du morceau d'où elle vient. Puis `attrapee_son` (51111), un morceau de 64 Ko à la fois, quand l'app a lu ce qui précède et assez tôt avant la télémétrie suivante : elle ne l'attend jamais. Redemandé, ce qui partait encore s'arrête. `attraper_piste` (57260) : de même, pour une seule piste. Le calcul (`boucle.*`) se fait à mesure, dans ce fil-ci |
 | `fut_rouler` (30100, S301) | Un fût d'un kit roule (`../sequence/LISEZMOI.md`, « Les fûts d'un kit »). Le prendre ouvre la carte, comme une frappe ; une piste qui n'est pas un kit n'en fait rien ; lâcher passe toujours |
 
 Ce qu'il dit, trente fois par seconde au plus, et seulement s'il y a du neuf : au repos il se tait. `position`, `niveaux` et `voix` sont ceux de ce qu'on **entend**, le retard de la carte compris.

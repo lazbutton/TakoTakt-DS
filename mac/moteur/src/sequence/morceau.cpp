@@ -124,6 +124,7 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
         case id::scene_energie: scenes[rang].energie = v; return true;
         case id::scene_tempo: scenes[rang].tempo = v; return true;
         case id::fut_jeu_longueur: boucles[tranche][rang] = octet(v); return true;
+        case id::fut_jeu_decalage: retards[tranche][rang] = v; return true;
         case id::fut_huit_accord:
             // À la batterie, qui en fait le son : ici, on ne fait que le savoir.
             accords_des_futs[tranche][rang] = v;
@@ -144,6 +145,17 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
         case id::piste_imprime:
             poser_bit(imprimees, tranche, v != 0);
             return true;
+        case id::piste_machine: poser_bit(machines, tranche, v != 0); return true;
+        case id::piste_entree: poser_bit(branchees, tranche, v != 0); return true;
+        case id::piste_canal: canaux[tranche] = octet(v - 1); return true;
+        case id::piste_cc1:
+        case id::piste_cc2:
+        case id::piste_cc3:
+        case id::piste_cc4:
+        case id::piste_cc5:
+        case id::piste_cc6:
+        case id::piste_cc7:
+        case id::piste_cc8: controles[tranche][static_cast<std::size_t>(i - id::piste_cc1)] = octet(v); return true;
         case id::tranche_muet:
         case id::tranche_solo:
             // Celles des retours et du général ne regardent que le mixage.
@@ -192,6 +204,7 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
         case id::frappe_condition: p.condition = octet(v); return true;
         case id::pas_note: p.note = octet(v); return true;
         case id::pas_duree: p.duree = octet(v); return true;
+        case id::pas_part: p.part = v; return true;
         case id::pas_glisse: p.glisse = v != 0; return true;
         case id::pas_degre: p.degre = octet(v); return true;
         default: return false;

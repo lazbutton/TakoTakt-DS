@@ -65,6 +65,17 @@ export const demanderDossierSds = (f: BrowserWindow): Promise<string | null> =>
     return r.filePaths[0];
   });
 
+/** Un dossier de sons à soi : on n'y fait que lire. */
+export const demanderDossierSons = (f: BrowserWindow): Promise<string | null> =>
+  choisir(async () => {
+    const r = await dialog.showOpenDialog(f, {
+      message: T.dossierSons,
+      buttonLabel: T.choisir,
+      properties: ['openDirectory'],
+    });
+    return r.filePaths[0];
+  });
+
 export const demanderDossierProjets = (f: BrowserWindow): Promise<string | null> =>
   choisir(async () => {
     const r = await dialog.showOpenDialog(f, {

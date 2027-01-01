@@ -6,9 +6,14 @@ export const BUREAU = {
   nom: 'Name',
   lieux: { compo: 'COMPO', sound: 'SOUND', mix: 'MIX', live: 'LIVE' },
   rec: 'REC',
+  /** Écrire ce qu'on vient de jouer sans lui. */
+  reprendre: 'CAPTURE',
   bpm: (tempo: string): string => `${tempo} BPM`,
   ajouter: 'ADD A TRACK',
   actes: { type: 'TYPE', nommer: 'NAME', seule: 'SOLO', copier: 'COPY', oter: 'REMOVE' },
+  /** Un fichier de son au-dessus d'un bras : ce que fera le lâcher. */
+  surLeBras: 'PLAY THIS',
+  surLeFut: (nom: string): string => `ON ${nom}`,
   annuler: 'CANCEL',
   fini: 'DONE',
   lettres: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],

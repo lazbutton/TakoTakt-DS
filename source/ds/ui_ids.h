@@ -1,5 +1,5 @@
 // TakoTakt DS : les identifiants de l'interface (pages, éléments, champs,
-// boutons), partagés avec le banc d'essai (essais/interface.c).
+// boutons), partagés avec le banc d'essai (pieuvre/essais/interface.c).
 
 #ifndef UI_IDS_H
 #define UI_IDS_H
@@ -22,7 +22,7 @@ enum
 };
 
 enum { SECTION_LECTURE, SECTION_PISTES, SECTION_MIDI, SECTION_PROJET, SECTION_ECRAN, SECTION_ENSEMBLE, NB_SECTIONS };
-// Une septième, après elles, quand le fragment des rendus la donne (rendus_section, ui_rendus.h) : Rendus.
+// Une septième, après elles, quand le fragment des rendus la donne (rendus_section, lot_rendus.h) : Rendus.
 #define SECTION_RENDUS NB_SECTIONS
 
 // Genres d'éléments. Un pas (W_PAS) se nomme par sa place dans la page de
@@ -45,10 +45,10 @@ enum
     // Compo
     W_PREREGLAGE,   // Son, la vue des sons : un préréglage, par sa place dans la page (0 à 7)
     // Live
-    W_XY2,      // Gestes : le second carré, celui du nuage (ui_nuage_live.h)
+    W_XY2,      // Gestes : le second carré, celui du nuage (lot_nuage.h)
 };
 // Les gestes de Live : les trois d'avant, que Y, X et B tiennent aussi ; puis
-// ceux du nuage (ui_nuage_live.h), au doigt seulement.
+// ceux du nuage (lot_nuage.h), au doigt seulement.
 enum { GESTE_BREAK, GESTE_ROULEMENT, GESTE_ECHO, NB_GESTES, GESTE_GEL = NB_GESTES, GESTE_BEGAIEMENT, NB_GESTES_TOUS };
 
 // Les lots du sampler (PLAN-SAMPLER.md) : chacun écrit sa part de l'interface
@@ -110,7 +110,7 @@ enum { GROUPE_OSC, GROUPE_FILTRE, GROUPE_ENV, GROUPE_LFO, GROUPE_PLUS };
 // groupes de réglages)
 #define GROUPE_PIANO NB_GROUPES
 // Et celui du nuage d'une piste à sample (l'onglet Grain, après le premier :
-// grain_onglet de ui_grain.h), quand elle en a un
+// grain_onglet de lot_grain.h), quand elle en a un
 #define GROUPE_GRAIN (NB_GROUPES + 1)
 
 // Boutons
@@ -155,6 +155,7 @@ enum
     B_SOUS_PAGE,    // Son : les sous-pages d'un groupe (SOUS_PAGES_MAX)
     // (Après les autres : le miroir d'une ROM d'avant garde les numéros qu'il connaît.)
     B_DU_MAC = B_SOUS_PAGE + SOUS_PAGES_MAX,    // Réglages › Projet, ••• : attendre un morceau de l'Atelier
+    B_LIER,         // Accords : relier l'accord choisi à celui d'avant, puis passer au suivant
     B_FIN,
     // Les boutons des lots, une plage chacun (lot_du_bouton de ui.c). Le
     // clavier ouvert pour l'un d'eux (ouvrir_clavier) revient à son fragment.

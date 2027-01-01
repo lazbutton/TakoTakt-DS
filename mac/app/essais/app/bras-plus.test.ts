@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { IdReglage } from '../../src/gen/registre';
 import { TIRAGE } from '../tirage';
-import { ETAT, IPHONES, ouvrirLesBras, toutFermerLesCoques, type BrasOuverts } from './bras';
+import { ETAT, IPHONES, ouvrirLesBras, plaintes, toutFermerLesCoques, type BrasOuverts } from './bras';
 import { morceau } from './bras-hasard';
 import { BASSE, BATTERIE, s } from './parcours';
 
@@ -18,7 +18,6 @@ const PHOTOS = join(import.meta.dirname, '..', '..', '..', 'build', 'bras-photos
 mkdirSync(PHOTOS, { recursive: true });
 const photo = async (b: BrasOuverts, nom: string): Promise<void> =>
   copyFileSync(await b.photo(nom), join(PHOTOS, `plus-${nom}.png`));
-const plaintes = (b: BrasOuverts): string[] => b.journal().split('\n').filter((l) => /bras, |Error|erreur/i.test(l)); // prettier-ignore
 const A = `${ETAT}.atelier`;
 async function ouvrir(b: BrasOuverts, tranche: number): Promise<void> {
   await b.page(`${ETAT}.bras.choisir(${tranche})`);

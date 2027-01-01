@@ -20,8 +20,10 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "lien/gamme.h"
@@ -97,8 +99,21 @@ public:
     bool ports_ont_change() noexcept { return ports_changes_.exchange(false); }
     // Branche ce qui est arrivé, oublie ce qui est parti (ses notes tenues se relâchent).
     void accorder();
-    // L'horloge envoyée, à sa sortie.
+    // L'horloge envoyée, à sa sortie ; les notes de chaque bras qui joue une machine, à la sienne.
     void porter();
+    // Un bras joue une machine, ou n'en joue plus (piste.machine, piste.canal : de 0 à 15) ; et par quelle sortie.
+    void machine(std::uint8_t tranche, bool oui, std::uint8_t canal);
+    // Une molette du bras a tourné pendant que la carte est fermée : le fil du son ne le dirait pas.
+    void molette(std::uint8_t tranche, std::uint8_t controle, double valeur);
+    void port(std::uint8_t tranche, const std::string& sortie);
+    // Une note y sonne : tenue à la main, elle garde la carte ouverte, bien qu'ici rien ne s'entende.
+    bool sonne_dehors() const;
+    // Un bras joue une machine : ses notes attendent d'être portées, la première comprise, que rien n'annonce.
+    bool une_machine() const;
+    // Ce qu'un bras vient d'y jouer, à dire à l'app. Faux : rien de neuf.
+    bool tirer(msg::MachineJoue& m);
+    bool est_une_machine(std::uint8_t tranche) const { return tranche < machines_.size() && machines_[tranche].joue; }
+    std::uint8_t canal(std::uint8_t tranche) const { return machines_[tranche].canal; }
     // Se lit quand il y a quelque chose à prendre ; « vider » avant de le prendre.
     int reveil() const noexcept { return tuyau_[0]; }
     void vider() noexcept;
@@ -140,6 +155,26 @@ private:
         std::array<std::array<bool, 128>, 16> gardees{};
         std::array<bool, 16> pedale{};
     };
+
+    // Un bras qui joue une machine. Ce qui y sonne est noté une seconde fois ici, tel qu'il est parti : le fil du son peut
+    // s'être arrêté, le port avoir changé. Ces notes-là finissent alors d'ici (finir_dehors).
+    struct Machine {
+        bool joue = false;
+        std::uint8_t canal = 0;
+        std::string port;
+        std::bitset<128> sonnent;
+        std::uint8_t canal_qui_sonne = 0;
+        std::uint64_t derniere = 0;     // l'heure de son dernier message, en tops : elle peut être à venir
+        // Ce que l'app en montre, port branché ou pas : les notes qu'elle joue, et ce qu'il y a de neuf à dire.
+        std::bitset<128> jouees;
+        msg::MachineJoue neuf;
+        bool a_dire = false;
+    };
+    bool la(const std::string& sortie) const;
+    static void noter(Machine& x, const sequence::VersUneMachine& v);
+    void finir_dehors(Machine& x);
+    // Ce qu'un moteur d'avant, ou un câble retiré, a pu y laisser sonner : à chaque machine qu'on n'a pas encore relâchée.
+    void relacher_les_machines();
 
     Choix choix_de(const materiel::PortMidi& p) const;
     std::uint8_t piste_de(const Entree& e, int canal) const;
@@ -183,6 +218,9 @@ private:
     // Au fil des ordres.
     bool midi_ouvert_ = false;
     std::string sortie_;
+    std::array<Machine, TRANCHES> machines_;
+    std::vector<std::string> sorties_la_;                       // les sorties branchées
+    std::set<std::pair<std::string, std::uint8_t>> relachees_;  // un port et un canal
     std::uint64_t seconde_;                     // en tops
     // En dernier : à sa mort, plus aucun message n'arrive.
     std::unique_ptr<materiel::Midi> midi_;

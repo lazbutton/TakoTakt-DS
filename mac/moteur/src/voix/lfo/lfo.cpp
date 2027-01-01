@@ -29,8 +29,9 @@ constexpr double RATTRAPAGE_S = 0.005;      // un saut qui n'est pas de sa forme
 constexpr double RAPIDE = 16;               // ce que « Fast » multiplie : de 0,8 à 320 Hz
 constexpr double FIN = 1 - 1e-9;            // où s'arrête celui qui ne passe qu'une fois : au bout de son cycle, pas au suivant
 
-// Un cycle de chaque division, en noires (lfo.division) : droites, triolets, pointées.
-constexpr double CYCLES[] = {32, 16, 8, 4, 2, 1, 0.5, 0.25, 0.125, 4.0 / 3, 2.0 / 3, 1.0 / 3, 1.0 / 6, 1.5, 0.75, 0.375};
+// Un cycle de chaque division, en noires (lfo.division) : droites, triolets, pointées ; puis seize mesures, et deux qui ne
+// retombent pas sur la mesure, cinq et sept doubles croches.
+constexpr double CYCLES[] = {32, 16, 8, 4, 2, 1, 0.5, 0.25, 0.125, 4.0 / 3, 2.0 / 3, 1.0 / 3, 1.0 / 6, 1.5, 0.75, 0.375, 64, 1.25, 1.75};
 
 class Lfo : public SourceModulation {
 public:

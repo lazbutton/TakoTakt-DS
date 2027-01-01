@@ -484,6 +484,8 @@ Sequenceur::Instant Sequenceur::depart_du_pas(int voie, std::int64_t k) const no
     double ms = 0;
     if (p.actif || p.verrous != AUCUN_VERROU) {
         ms = p.decalage;
+        // Le retard de son fût s'y ajoute ; « prevoir » compte que les deux ensemble ne passent pas la borne.
+        if (est_un_fut(voie)) ms = std::clamp(ms + m_->retards[z(piste_de(voie))][z(fut_de(voie))], -DECALAGE_MS, DECALAGE_MS);
         if (mo.humain > 0) ms += (2 * tirage(T_INSTANT, voie, k) - 1) * HUMAIN_MS * mo.humain / 100;
     }
     return instant(swinguer(mo, static_cast<double>(k * DIVISIONS[mo.division])), ms * frequence_ / 1000);
@@ -659,6 +661,10 @@ void Sequenceur::jouer_notes(int voie, std::int64_t k, const Pas& p, const Insta
     const bool entier = egrene && std::round(impulsions) >= 1 && std::fabs(impulsions - std::round(impulsions)) < 1e-6;
     const double suivante = std::ceil(depart.place - RIEN);
 
+    // Une note dont la suivante glisse tient jusqu'à elle, quelle que soit sa part.
+    const Pas suivant = p.part < 100 && !fut ? pas_de(voie, k + p.duree) : Pas{};
+    const bool entiere = p.part >= 100 || (suivant.actif && suivant.glisse && pas_agit(voie, k + p.duree));
+
     for (int h = 0; h < frappes; h++) {
         // L'élan : chaque frappe monte vers la dernière, ou descend depuis la première.
         const double e = p.elan / 100;
@@ -696,10 +702,15 @@ void Sequenceur::jouer_notes(int voie, std::int64_t k, const Pas& p, const Insta
             // Au moins une impulsion après le début : une note que l'égrenage fait partir après la
             // fin de son pas n'a plus de durée, et en prend une (la DS aussi, depuis sa correction :
             // « jouer » de sequenceur.c).
-            double fin = std::floor(depart.place + 0.5) + p.duree * d;
-            if (j > 0 && entier) fin = base + p.duree * d - j * std::round(impulsions);
+            // Une part de son dernier pas (pas.part) : comptée du vrai départ, elle ne s'arrondit pas.
+            const double tient = entiere ? p.duree * d : (p.duree - 1 + p.part / 100) * d;
+            double fin = (entiere ? std::floor(depart.place + 0.5) : depart.place) + tient;
+            if (j > 0 && entier) fin = base + tient - j * std::round(impulsions);
             const double debut = a.quand.place + retard / par_impulsion_;
-            a.fin = instant(std::max(fin, debut + 1), depart.ecart);
+            // D'un roulement dans un seul pas, c'est la part de son dernier coup.
+            if (!entiere && frappes > 1 && p.duree == 1) fin = debut + (fin - tient + d - debut) * p.part / 100;
+            const double au_moins = entiere ? 1 : std::min(1.0, p.part / 100 * d / frappes);
+            a.fin = instant(std::max(fin, debut + au_moins), depart.ecart);
             a.duree = p.duree;
         }
     }
@@ -1180,6 +1191,13 @@ std::uint32_t Sequenceur::forcent() const noexcept [[clang::nonblocking]] {
     return qui;
 }
 
+std::uint32_t Sequenceur::taisent() const noexcept [[clang::nonblocking]] {
+    std::uint32_t qui = 0;
+    for (const std::uint8_t t : LES_PISTES)
+        if (est_instrument(t) && live_.tait(voie_de(t))) qui |= 1u << cible_de_piste(t);
+    return qui;
+}
+
 Sequenceur::Instant Sequenceur::instant_du_rouleau(const Rouleau& r) const noexcept [[clang::nonblocking]] {
     return instant(swinguer(m_->motifs[z(piste_de(r.voie))], static_cast<double>(r.n) * futs::PAS_DU_ROULEAU[r.pas]), 0);
 }
@@ -1395,7 +1413,8 @@ bool Sequenceur::dire_les_imprimees(FileEvenements& f) noexcept [[clang::nonbloc
         Evenement e;
         e.sorte = Sorte::Imprime;
         e.tranche = t;
-        e.rang = voie_joue(voie_de(t), place_) ? static_cast<std::uint16_t>(variation_a(t, place_)) : IMPRIMEE_MUETTE;
+        // Celle qui joue une machine se tait ici : ses notes partent par le MIDI.
+        e.rang = voie_joue(voie_de(t), place_) && !m_->est_une_machine(t) ? static_cast<std::uint16_t>(variation_a(t, place_)) : IMPRIMEE_MUETTE;
         e.valeur = ici;
         if (!dire(f, e)) return false;
     }

@@ -19,7 +19,9 @@
         {"n": 6, "id": "efface", "nom": "Duck", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Ducks under the signal", "se_module": true, "se_verrouille": true, "note": "What you hear of the echo drops while the input is there, and comes back in 0.3 s; the loop itself goes on."},
         {"n": 7, "id": "melange", "nom": "Mix", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true},
         {"n": 8, "id": "synchro", "nom": "Sync", "genre": "bascule", "defaut": 1},
-        {"n": 9, "id": "temps_pas", "nom": "Time", "genre": "entier", "min": 1, "max": 16, "defaut": 6, "ecriture": "fraction", "diviseur": 16, "nom_long": "Time in steps", "ds": "echo_temps", "note": "Beyond 4 s (sixteen steps below 60 BPM), the time is halved."}
+        {"n": 9, "id": "temps_pas", "nom": "Time", "genre": "entier", "min": 1, "max": 16, "defaut": 6, "ecriture": "fraction", "diviseur": 16, "nom_long": "Time in steps", "ds": "echo_temps", "note": "Beyond 4 s (sixteen steps below 60 BPM), the time is halved."},
+        {"n": 10, "id": "droite", "nom": "Right", "genre": "choix", "choix": ["Same", "x1/4", "x1/3", "x1/2", "x2/3", "x3/4", "x4/3", "x3/2", "x2"], "defaut": 0, "nom_long": "Right side time", "note": "The time of the right side, out of the left one: 6 steps and x1/4 give 6 against 1.5. Beyond 4 s, it is halved too. With Ping-pong, the two times alternate."},
+        {"n": 11, "id": "ecart", "nom": "Offset", "genre": "continu", "unite": "%", "min": -5, "max": 5, "defaut": 0, "decimales": 1, "signe": true, "centre": 0, "nom_long": "Right side offset", "se_verrouille": true, "note": "The right side a little longer, or shorter, than the left one: its repeats slowly leave the others."}
       ]
     }
   ]

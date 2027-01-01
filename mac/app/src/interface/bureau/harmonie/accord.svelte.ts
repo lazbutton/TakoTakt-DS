@@ -1,6 +1,7 @@
 // L'accord qu'on règle : lequel (celui de l'établi et de l'iPhone, gardé avec le morceau), s'il se choisit dans la tonalité
 // ou parmi tous, et le poteau qui dit où aller ensuite. À l'arrêt, ce qu'on choisit s'entend.
 import { dire } from '../../bras/chords/dire';
+import { enchainer } from '../../bras/chords/enchainer';
 import { couleurDe, degreDe, fondamentaleDe, lAccord, lesDegres, poser, qualiteDe } from '../../bras/chords/loi';
 import { choisir, rangChoisi } from '../../etabli/sections/compose/chords/accords';
 import { atelier } from '../../etat/atelier.svelte';
@@ -13,7 +14,7 @@ class Accord {
   /** Ce qu'on a demandé pour cet accord-là ; ailleurs, d'après ce qu'il est. */
   private demande = $state.raw<{ readonly rang: number; readonly tous: boolean } | null>(null);
 
-  /** ANY CHORD : les douze fondamentales, les vingt et une sortes. D'office pour un accord que la tonalité n'a pas. */
+  /** ANY CHORD : les douze fondamentales, les trente et une sortes. D'office pour un accord que la tonalité n'a pas. */
   get tous(): boolean {
     const rang = rangChoisi();
     if (this.demande?.rang === rang) return this.demande.tous;
@@ -41,6 +42,13 @@ class Accord {
     if (!deja) atelier.faire(poser(rang, fondamentale, qualite));
     this.choisir(rang, poteau);
     this.demande = { rang, tous };
+  }
+  /** LINK : l'accord choisi rejoint celui d'avant, et l'on passe au suivant. */
+  lier(): void {
+    enchainer();
+    bureau.croix = null;
+    this.poteau = false;
+    this.demande = null;
   }
   deplacer(vers: number): void {
     const o: Operation = { op: 'deplacer_accord', de: rangChoisi(), vers };

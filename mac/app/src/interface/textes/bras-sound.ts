@@ -1,11 +1,13 @@
 // TakoTakt sur iPhone, debout : les textes de SOUND (S502). En anglais ; ce sont les dessins qui les mettent en
 // capitales. Une case fait un quart de l'écran : huit lettres au plus.
 import type { IdReglage } from '../../gen/registre';
+import { ENTREE } from './bras-entree';
 
 /** Les groupes, dans l'ordre de leurs mots : ceux d'un instrument, puis ceux qu'un kit a de plus. */
 export const GROUPES_DU_SON = {
   main: 'Main',
   osc: 'Osc',
+  entree: ENTREE.groupe,
   filtre: 'Filter',
   env: 'Env',
   lfo: 'LFO',
@@ -13,6 +15,7 @@ export const GROUPES_DU_SON = {
   kit: 'Kit',
   tout: 'All',
   fut: 'Drum',
+  machine: 'Machine',
 } as const;
 
 /** Le mot d'une case, quand celui du registre est trop long ou dit autre chose ici. Un réglage d'un module qui a
@@ -26,6 +29,7 @@ export const NOMS_COURTS: Readonly<Record<string, string>> = {
   'melange.osc3': 'Level',
   'lfo.synchro': 'Sync',
   'lfo.montee': 'Fade',
+  'fut_claque.durete': 'Hard',
   'motif.energie': 'Energy',
   'motif.relance': 'Fill',
 } satisfies Readonly<Record<string, string>>;
@@ -58,11 +62,15 @@ export const SOUND = {
   plugin: 'Plugin',
   pluginBref: 'Plug',
   surLeMac: 'On Mac only',
+  /** Les couches d'un fût : le mot de leur page. */
+  couches: { corps: 'Body', claque: 'Snap', bruit: 'Noise', couleur: 'Color' },
+  /** Le corps du fût va à la tonique du morceau. */
+  accorder: 'Tune to key',
   /** La liste des sons d'un fût : ses modèles, puis le sien dans chaque kit. */
   duFut: { modeles: 'Sounds', kits: 'From kits' },
 } as const;
 
-/** Les vingt-cinq effets, dans l'ordre où l'on cherche : l'espace, le mouvement, le grain, la force. Leur nom à la liste,
+/** Les vingt-six effets, dans l'ordre où l'on cherche : l'espace, le mouvement, le grain, la force. Leur nom à la liste,
  * et en quatre lettres sur la chaîne, où une place fait la largeur d'un bras. */
 export const EFFETS_COURTS: Readonly<Record<string, readonly [nom: string, bref: string]>> = {
   echo: ['Echo', 'Echo'],
@@ -88,6 +96,7 @@ export const EFFETS_COURTS: Readonly<Record<string, readonly [nom: string, bref:
   pli: ['Fold', 'Fold'],
   bits: ['Bits', 'Bits'],
   compresseur: ['Comp', 'Comp'],
+  multibande: ['Multi', 'Mult'],
   limiteur: ['Limit', 'Limt'],
   largeur: ['Width', 'Wide'],
 };

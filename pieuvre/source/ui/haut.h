@@ -377,7 +377,7 @@ static void pied(void)
     if (zone(cle(W_DECOR, 164), sig(sig(sig(voix, permises), du_mode), 2)))
     {
         const vue_t V = place_neuve(HAUT, 58, y - 1, 32, haut_), T = vue_teinte(&V, permises < du_mode ? AMBRE : ENCRE);
-        char n[12];
+        char n[24];
         snprintf(n, sizeof(n), "%d/%d", voix, permises);
         // En ambre, moins que le mode n'en permet : le garde-fou du processeur en a retiré
         lib(&T, PX(59), PX(y), n, voix || permises < du_mode ? CLAIR : GRIS_MOT, GAUCHE);

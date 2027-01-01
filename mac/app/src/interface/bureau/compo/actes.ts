@@ -11,6 +11,7 @@ import {
   coller as collerDans,
   copier as copierDe,
   ecartDeDoublage,
+  enPas,
   enUne,
   faireMesures,
   idsDe,
@@ -100,6 +101,12 @@ export function mesures(m: number): void {
   if (v === null || v.lus === m * PAS_PAR_VARIATION) return;
   const { v: apres, motif } = faireMesures(v, m);
   changerLaPhrase(v, apres, motif);
+}
+/** Sa longueur au pas près, tant qu'on tire : elle seule change, rien ne s'écrit ni ne s'efface. */
+export function longueur(pas: number, numero: number): void {
+  const a = { tranche: atelier.piste, rang: 0, id: 'motif.longueur' } as const;
+  const vers = enPas(pas);
+  if (!idee.tient && atelier.valeur(a) !== vers) atelier.regler(a, vers, numero);
 }
 export function vider(mot: string): void {
   const v = ecriture.vue;

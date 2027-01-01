@@ -96,3 +96,8 @@ export function uneAutreIdee(
   }
   return null;
 }
+
+/** La barre d'une idée, sur un kit ou un bras qui joue ses notes, tourne en rond : -1, l'idée tirée au sort, puis les
+ * motifs prêts de la piste, à leur rang (motifsPour). « sens » : 1 le suivant, -1 le précédent. */
+export const autourDe = (rang: number, sens: 1 | -1, motifs: number): number =>
+  ((rang + 1 + sens + motifs + 1) % (motifs + 1)) - 1;

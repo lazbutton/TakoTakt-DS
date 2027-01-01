@@ -28,6 +28,7 @@ import {
 import { coups, crete, etirer, force, hauteur, refaire } from '../../src/interface/bras/fichiers/onde';
 import { ecartDe, horsTempo, lesCases, ouEst, refaireLesTranches } from '../../src/interface/bras/boucle/loi';
 import type { Sons } from '../../src/interface/ecrans/batterie/sample';
+import { enWav } from '../../src/interface/ecrans/prise/loi';
 import {
   appliquer,
   attraper,
@@ -420,6 +421,37 @@ describe.runIf(existsSync(MOTEUR))('devant le moteur', () => {
   });
 });
 
+describe('une prise, donnée à un bras', () => {
+  // Faible, à −30 dB de la pleine échelle : tout autre fichier serait remonté.
+  const bas = (t: number): number => 0.0316 * Math.sin(2 * Math.PI * 220 * t) * Math.exp(-(t % 0.5) * 6);
+  const prise = son(48_000, 16, bas);
+  const dit = { tempo: null, temps: 32 };
+  it('en boucle : huit mesures, et le niveau où elle est entrée, que rend le gain de ses fûts', () => {
+    const b = boucleDuFichier(prise, 'Take', 'Samples/Take.wav', 120, dit, undefined, true);
+    expect(b.mesures).toBe(8);
+    // Ce qu'en rend un fût : 0,7 fois son sample, et son gain.
+    const e = b.tranches.map((octets): Echantillon => ({ nom: '', frequence: b.frequence, canaux: b.canaux, octets }));
+    const r = recoller(e, b.mesures, b.gain)?.sons;
+    const rendu = crete(r ?? prise) * 0.7 * 10 ** (b.gain / 20);
+    expect(20 * Math.log10(rendu / crete(prise))).toBeCloseTo(0, 1);
+    // À 240 comme à 45, et même si le nom du bras ressemble à un tempo.
+    for (const secondes of [8, 42.667]) expect(mesuresDe(secondes, 120, { tempo: 90, temps: 32 }, 8).mesures).toBe(8);
+    // Un fichier de la liste : quatre mesures, à hauteur des autres.
+    const f = boucleDuFichier(prise, 'Take', 'Samples/Take.wav', 120, dit);
+    expect([f.mesures, f.gain]).toEqual([4, 0]);
+  });
+  it('en instrument, le volume défait ce dont son fichier a monté', () => {
+    const note = son(48_000, 1, bas);
+    const { son: s } = sonDuFichier(note, 'Take', 'basse', true);
+    const lu = lireSonLab(deBase64(s.son.sample?.octets ?? ''));
+    const o = new DataView(Uint8Array.from(lu?.zones[0]?.octets ?? []).buffer);
+    let haut = 0;
+    for (let i = 0; i < o.byteLength; i += 2) haut = Math.max(haut, Math.abs(o.getInt16(i, true)) / 32_768);
+    const db = 20 * Math.log10((haut * Number(s.son.reglages['ampli.volume'] ?? 100)) / 100 / crete(note));
+    expect(Math.abs(db)).toBeLessThan(0.15);
+  });
+});
+
 describe('le dossier des sons à soi', () => {
   const o = (n: number): Uint8Array => new Uint8Array(n).fill(7);
   it('trois rayons, un dossier de plus dans les deux premiers, et rien d’autre que du son', async () => {
@@ -462,6 +494,22 @@ describe('le dossier des sons à soi', () => {
     expect((await sons.retirer('Song.atelier')).ok).toBe(false);
     // Rien hors de ses trois dossiers.
     for (const c of ['Song.atelier', 'Samples/../Song.wav', 'x.wav']) expect((await sons.lire(c)).ok).toBe(false);
+  });
+  it('ranger une prise : dans Samples, sous un nom libre, telle quelle ; jamais par-dessus un fichier', async () => {
+    const coque = new FausseCoque();
+    const sons = sonsDeCoque(coque);
+    const wav = enWav(son(48_000, 0.2, sinus(220)), 1, 120);
+    // Deux à la fois ne visent pas le même nom.
+    const deux = await Promise.all([sons.ranger('sample', 'Take', wav), sons.ranger('sample', 'take', wav)]);
+    expect(deux.map((r) => r.ok && r.son.chemin)).toEqual(['Samples/Take.wav', 'Samples/take 2.wav']);
+    expect(await sons.ranger('sample', 'Samples/../a:b', wav)).toMatchObject({ ok: true });
+    for (const s of await sons.lister()) expect(s.chemin.split('/')).toHaveLength(2);
+    const lu = await sons.lire('Samples/Take.wav');
+    expect(lu.ok && lu.octets).toEqual(wav);
+    expect(ceQuIlDit('Take', wav).temps).toBe(1);
+    expect(await sons.ranger('sample', 'x', o(100))).toMatchObject({ ok: false, raison: 'illisible' });
+    expect(await sons.ranger('lab', 'x', wav)).toMatchObject({ ok: false, raison: 'refuse' });
+    expect((await sons.lister()).length).toBe(3);
   });
   it('le Lab : une coque qui ne le porte pas le dit', async () => {
     const coque = new FausseCoque();

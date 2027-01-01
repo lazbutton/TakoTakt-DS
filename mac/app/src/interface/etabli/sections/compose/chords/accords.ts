@@ -23,10 +23,10 @@ function faireEntendre(): void {
   const accord = atelier.projet.morceau.accords[rangChoisi()];
   if (!atelier.joue && accord !== undefined) ecouter(accord);
 }
-export function choisir(rang: number): void {
+export function choisir(rang: number, { muet = false } = {}): void {
   const vers = borne(rang, 0, nombreDAccords(atelier.projet) - 1);
   if (vers !== rangChoisi()) etabli.regler(CLE, vers);
-  faireEntendre();
+  if (!muet) faireEntendre();
 }
 
 /** Le rang de l'accord qui joue à ce pas du morceau (des doubles croches) ; la progression tourne. */
@@ -76,7 +76,7 @@ function duReglage(id: IdReglage): MoletteLibre {
     toucher: (_deux, geste) => ecrire(ici() >= r.max ? r.min : ici() + 1, geste),
   };
 }
-/** TYPE : le dessin en a douze, l'app vingt et une ; un accord d'un type que le dessin confond garde le sien tant qu'on n'y
+/** TYPE : le dessin en a douze, l'app trente et une ; un accord d'un type que le dessin confond garde le sien tant qu'on n'y
  * touche pas. */
 function duType(): MoletteLibre {
   const mener = (crans: number, tour: boolean, geste: number): void => {

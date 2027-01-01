@@ -255,7 +255,7 @@ class Rec {
     const k = lePlusProche(p, tranche, debut);
     const kit = atelier.estUnKit(tranche);
     const rang = rangDe(p, tranche, k, this.variationA(tranche, k), kit ? note : null);
-    const decalage = metronome.libre ? ecartAuPas(p, tranche, k, debut, this.tempo) : 0;
+    const decalage = metronome.libre ? ecartAuPas(p, tranche, k, debut, this.tempo, kit ? note : null) : 0;
     const n: NotePrise = { debut, note: { tranche, note, velocite, k, rang, decalage }, kit, duree: 1, ecrite: false };
     this.tenues.push(n);
     this.attente.push(n);

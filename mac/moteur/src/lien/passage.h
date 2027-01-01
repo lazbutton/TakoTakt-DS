@@ -11,7 +11,9 @@
 #include <cstdint>
 
 #include "ds/fil_console.h"
+#include "materiel/entree.h"
 #include "materiel/rappel.h"
+#include "materiel/sortie.h"
 #include "noyau/atelier.h"
 #include "sequence/direct.h"
 
@@ -21,7 +23,9 @@ class Passage final : public materiel::Apport {
 public:
     Passage(Atelier& a, ds::FilConsole& f, sequence::Direct& d) : atelier_(a), fil_(f), direct_(d) {}
     // Une sortie s'ouvre, le fil du son ne tourne pas encore.
-    void repartir() { lues_ = fil_.lues(); }
+    void repartir(const materiel::Ouverte& ouverte);
+    // Ce qui entre : chaque appel de la carte lui dit l'heure.
+    void entree(materiel::Arrivee& a) { arrivee_ = &a; }
     // L'heure de ce bloc : ce qui arrive des claviers y trouve sa trame.
     void demande(std::uint64_t heure, std::size_t n) noexcept [[clang::nonblocking]] override;
     void ajouter(double* entrelace, std::size_t n) noexcept [[clang::nonblocking]] override;
@@ -34,6 +38,8 @@ private:
     sequence::Direct& direct_;
     std::uint64_t lues_ = 0;            // les trames de l'anneau lues avant ce lot
     std::atomic<std::uint64_t> tops_{0};
+    materiel::Arrivee* arrivee_ = nullptr;
+    std::uint64_t retard_ = 0, apres_ = 0, loin_ = 0;       // en tops : Ouverte::retard, Ouverte::apres, dix millisecondes
 };
 
 }  // namespace atelier::lien

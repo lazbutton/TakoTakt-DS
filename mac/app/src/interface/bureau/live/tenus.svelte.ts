@@ -13,7 +13,8 @@ import { untrack } from 'svelte';
 
 import { aUnePiste, BATTERIE } from '../../../modele';
 import { EFFETS_TENUS, type EffetTenu } from '../../../modele/manettes/types';
-import { surface } from '../../bras/live/tenus.svelte';
+import { knobs } from '../../bras/live/knobs.svelte';
+import { surface, suivreKnobs } from '../../bras/live/tenus.svelte';
 import { atelier } from '../../etat/atelier.svelte';
 import { DOSE_TENUE, live } from '../../etat/live.svelte';
 import { magasin } from '../../etat/magasin.svelte';
@@ -48,6 +49,7 @@ export function toutRendre(): void {
   for (const e of [...miens.keys()]) doser(e, 0);
   miens.clear();
   surface.lacher();
+  knobs.finir();
 }
 
 /** Celui que montre le dessin : le dernier pris, d'où qu'il vienne ; null : aucun. */
@@ -58,6 +60,8 @@ export function vivre(): () => void {
   const finir = magasin.suivreEnvois((m) => {
     if (m.type === 'projet_debut') queueMicrotask(toutRendre);
   });
+  // KNOBS resté choisi : revenir à LIVE, c'est l'ouvrir de nouveau.
+  const finKnobs = suivreKnobs();
   const fin = $effect.root(() => {
     $effect(() => {
       void magasin.moteur;
@@ -66,6 +70,7 @@ export function vivre(): () => void {
   });
   return () => {
     finir();
+    finKnobs();
     fin();
     toutRendre();
     surface.ranger();

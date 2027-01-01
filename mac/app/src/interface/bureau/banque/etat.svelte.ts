@@ -6,6 +6,8 @@
 import { untrack } from 'svelte';
 
 import { aUnKit, estUneBoucle, type FichierSon, type Operation, type Projet } from '../../../modele';
+import type { SonAMoi } from '../../../pont/api';
+import { estAMoi, fichiers } from '../../bras/fichiers/fichiers.svelte';
 import { prendre } from '../../bras/sound/prendre';
 import { epingles } from '../../ecrans/batterie/choix';
 import { entreeDe, type Entree } from '../../ecrans/sonotheque/catalogue';
@@ -17,8 +19,9 @@ import { futs } from '../../etat/futs.svelte';
 import { lignesDesKits, prendreLaCase, type LigneDeKit } from '../../modes/zones/futs/kits/kits';
 import { SONOTHEQUE } from '../../textes/sonotheque';
 import { BANQUE as T } from '../../textes/bureau-banque';
+import { ICI } from '../dessin';
 import { bureau } from '../etat.svelte';
-import { chercher, type Rayon } from './liste';
+import { chercher, chercherDesFichiers, type Rayon } from './liste';
 
 /** Le nom de sa feuille, et de son panneau. */
 export const BANQUE = 'banque';
@@ -50,9 +53,13 @@ const SANS = { tranche: -1, varie: 0, mele: 0 } as const;
 
 class Banque {
   recherche = $state('');
+  /** REC SAMPLE est ouvert, à la place de la liste de ses fichiers (enregistrer.svelte.ts). */
+  enregistre = $state(false);
   private va = $state.raw<{ readonly tranche: number; readonly rayon: Rayon } | null>(null);
   /** La première rangée qu'on voit ; null : on n'a pas fait défiler, celle du son du bras se voit. */
   haut = $state<number | null>(null);
+  /** Dans ses fichiers : le sous-dossier qu'on regarde ; null : tous. */
+  dossier = $state<string | null>(null);
   private melange = $state.raw<Melange>(SANS);
   /** Un mélange se fait : ses réglages se lisent déjà. */
   private enRoute = $state(false);
@@ -66,7 +73,12 @@ class Banque {
   // --- Ce qu'on regarde ------------------------------------------------------------------------------------------
 
   get rayon(): Rayon {
+    // On enregistre, quel que soit le bras qu'on choisit pendant ce temps.
+    if (this.enregistre) return { quoi: 'fichiers' };
     if (this.va?.tranche === atelier.piste) return this.va.rayon;
+    // Le son du bras vient d'un de ses fichiers : c'est là qu'on ouvre.
+    if (atelier.projet.pistes[atelier.piste] !== undefined && estAMoi(atelier.projet, atelier.piste))
+      return { quoi: 'fichiers' };
     const { famille } = auCiel(atelier.projet, atelier.piste);
     return { quoi: 'famille', famille: CONSTELLATIONS[famille] ?? '' };
   }
@@ -74,6 +86,49 @@ class Banque {
     this.va = { tranche: atelier.piste, rayon };
     this.recherche = '';
     this.haut = null;
+    this.dossier = null;
+  }
+  /** On regarde ses fichiers, pour un bras comme sous un fût. */
+  readonly desFichiers = $derived.by((): boolean => this.rayon.quoi === 'fichiers');
+  readonly fichiersMontres = $derived.by((): readonly SonAMoi[] =>
+    chercherDesFichiers(fichiers.liste, this.dossier, this.recherche),
+  );
+  voirLeDossier(dossier: string | null): void {
+    this.dossier = dossier;
+    this.recherche = '';
+    this.haut = null;
+  }
+  /** SAMPLES, LOOPS, LAB. */
+  voirLaSorte(sorte: SonAMoi['sorte']): void {
+    if (fichiers.rayon === sorte) return;
+    this.lacherLesFichiers();
+    fichiers.rayon = sorte;
+    this.dossier = null;
+    this.haut = null;
+  }
+  /** Un fichier : on l'entend sur le bras. Le son de la banque qu'on lisait encore ne vient plus. */
+  essayerUnFichier(x: SonAMoi): Promise<void> {
+    clearTimeout(this.attente);
+    this.tour++;
+    this.enRoute = false;
+    this.melange = SANS;
+    return fichiers.essayer(x);
+  }
+  /** CHOP, KEYS : ce qu'on entend se refait aussitôt à sa nouvelle façon. */
+  vouloir(facon: 'decoupe' | 'touches'): void {
+    const x = fichiers.essaye;
+    fichiers.vouloir(facon);
+    if (x === null) return;
+    if (fichiers.facon === 'touches') fichiers.rendre();
+    else void this.essayerUnFichier(x);
+  }
+  /** Double clic, TAKE : ce fichier (ou ceux qu'on a cochés) s'écrit, et la banque se referme. */
+  async prendreUnFichier(x: SonAMoi): Promise<void> {
+    await this.finir(() => fichiers.prendre(x));
+  }
+  /** Rend au bras son son, s'il en essaie un des fichiers. */
+  lacherLesFichiers(): void {
+    if (fichiers.vise !== null) fichiers.rendre();
   }
   ecrire(recherche: string): void {
     this.recherche = recherche;
@@ -124,6 +179,7 @@ class Banque {
   }
   /** Fait entendre ce son ; rien n'est écrit. Celui du bras rend le bras comme il est. */
   async essayer(e: Entree): Promise<void> {
+    fichiers.oublier();
     this.melange = SANS;
     const d = this.demander(false);
     if ((await sonotheque.fichier(this.idDe(e))) === null) return;
@@ -211,6 +267,7 @@ class Banque {
 
   /** Le kit entier ; « fut » : ce fût seul, le reste de ce qu'on essaie ne bouge pas. */
   async essayerUnKit(l: LigneDeKit, fut: number | null = null): Promise<void> {
+    fichiers.oublier();
     const id = this.idDe(l.entree);
     const d = this.demander(true);
     const { tranche } = d;
@@ -238,14 +295,28 @@ class Banque {
 
   /** DONE : ce qu'on entend s'écrit, et la banque se referme. */
   async prendre(): Promise<void> {
+    await this.finir(async () => {
+      // KEYS : les fichiers cochés font un instrument ; rien de coché, rien à prendre.
+      if (this.desFichiers && fichiers.facon === 'touches') {
+        if (fichiers.coches.length > 0) await fichiers.prendreLesTouches();
+        else this.lacherLesFichiers();
+        return;
+      }
+      const v = fichiers.vise;
+      if (v !== null) await fichiers.prendre(v.x, v.tranche, v.neuf, v.facon);
+      else await this.ecrireLEssai();
+    });
+  }
+  private async finir(ecrire: () => Promise<void>): Promise<void> {
     if (this.prend) return;
     this.prend = true;
     clearTimeout(this.attente);
     try {
-      await this.ecrireLEssai();
+      await ecrire();
     } finally {
       this.prend = false;
       this.x = null;
+      this.enregistre = false;
       if (bureau.feuille === BANQUE) bureau.fermer();
       else this.fermee();
     }
@@ -279,6 +350,7 @@ class Banque {
     this.tour++;
     this.enRoute = false;
     this.melange = SANS;
+    this.lacherLesFichiers();
     if (!this.tient) return;
     const essai = atelier.essai;
     void atelier.enSourdine(atelier.piste, () => {
@@ -289,9 +361,11 @@ class Banque {
   fermee(): void {
     if (this.prend) return;
     this.rendre();
+    this.enregistre = false;
     this.va = null;
     this.recherche = '';
     this.haut = null;
+    this.dossier = null;
   }
 
   // --- KEEP IN YOUR SOUNDS ------------------------------------------------------------------------------------------
@@ -311,9 +385,17 @@ class Banque {
   }
 }
 export const banque = new Banque();
+// Ce que les fichiers annoncent (pas un son, coupé à une minute) passe sur la pieuvre de la fenêtre.
+fichiers.ou = ICI;
 
 $effect.root(() => {
   $effect(() => {
     if (bureau.feuille !== BANQUE) untrack(() => banque.fermee());
+  });
+  // On arrive dans ses fichiers, ou l'on change de bras pendant qu'on y est : la liste se relit.
+  $effect(() => {
+    if (bureau.feuille !== BANQUE || !banque.desFichiers) return;
+    void atelier.piste;
+    untrack(() => void fichiers.arriver());
   });
 });

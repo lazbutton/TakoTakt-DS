@@ -3,9 +3,8 @@
 Un synthétiseur, un éditeur d'accords et un séquenceur pour Nintendo DS,
 synchronisé en MIDI avec le Mac par le Wi-Fi (le « MIDI réseau » intégré à
 macOS, sans logiciel à installer). La ROM s'appelle **TakoTakt** (`takotakt.nds`),
-avec le logo de TakoTakt : en icône dans le menu de la R4 (`icon.gif`, 32 × 32,
-le T en rose, redessiné au pixel par `python3 outils/icone.py`), et en grand à
-l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session sous le nom
+avec le logo de TakoTakt, la pieuvre : en icône dans le menu de la R4
+(`pieuvre/icon.gif`), et en grand à l'écran du haut au démarrage. Le Mac voit la DS dans sa session sous le nom
 « TakoTakt DS ».
 
 ![TakoTakt DS en lecture, page Pas (capture de l'essai d'interface : les pixels que dessine la DS)](docs/capture-lecture.jpg)
@@ -203,8 +202,8 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   notes General MIDI) ; au clavier MIDI, C et C# frappent le kick, de D à F la
   caisse, de F# à B le charley.
 - **Accords** : une progression de 16 accords au plus, chacun avec sa durée ;
-  21 qualités (maj, m, 7, maj7, m7, m7b5, dim7, sus2, sus4, 9, add9…),
-  renversements, voicings (serré, drop 2, ouvert, + basse), tonalité et mode
+  31 qualités (maj, m, 7, maj7, m7, m7b5, dim7, sus2, sus4, 9, add9, m11, 13,
+  7#9, 7alt, maj7#11, 69…), renversements, voicings (serré, drop 2, ouvert, + basse), tonalité et mode
   (majeur, mineur, dorien…), boutons de degrés (I, ii, iii… avec ou sans
   septième) et **apprentissage** : joue un accord sur ton clavier MIDI, la DS le
   reconnaît et l'écrit.
@@ -359,14 +358,16 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
 - **Sur la 3DS** (prototype) : la même app, native elle aussi (`3ds/`), pour
   toutes les 3DS et 2DS avec le Homebrew Launcher. Voir « Sur la 3DS ».
 
-## La nouvelle interface de la DS
+## L'interface
 
-La ROM de la DS a une seconde interface : la même, page par page et geste par geste,
-dessinée au trait fin avec la pieuvre, et en anglais. Elle est dans `pieuvre/`
-(`make -C pieuvre` : `pieuvre/takotakt.nds`) et compile tout le reste d'ici. Son mode
-d'emploi, ses mots et comment la mettre sur la carte sans perdre l'ancienne :
-[`pieuvre/LISEZMOI.md`](pieuvre/LISEZMOI.md). L'iPhone, l'iPad et la 3DS gardent celle
-que décrit ce document.
+Dessinée au trait fin, avec la pieuvre, en anglais. Elle est dans `pieuvre/`, et c'est
+la même sur la DS, l'iPhone, l'iPad mini et la 3DS. Ses dessins, ses mots et comment
+la mettre sur la carte : [`pieuvre/LISEZMOI.md`](pieuvre/LISEZMOI.md).
+
+Ce document dit ce que fait chaque page et chaque touche, avec les noms français du
+code (« Réglages › Écran » s'affiche SETUP › SCREEN : la table des mots est là-bas).
+Quand il décrit une couleur ou un panneau de l'interface d'avant, retirée le 1er
+janvier 2027, c'est `pieuvre/LISEZMOI.md` qui fait foi.
 
 ## Compiler et essayer
 
@@ -529,12 +530,12 @@ make -C essais
   grains sur ce Mac.
 - `essais/wav` : le WAV écrit et relu par blocs, abîmé, coupé, sous toutes les
   formes qu'on peut importer.
-- `essais/interface_32` et `essais/liste_32` : l'essai d'interface et sa liste,
-  compilés comme l'app iPhone, pour ce qui ne vit que là (l'onglet Grain, le
-  nuage au doigt, les rendus). Ils passent les essais du sampler, les cibles et
-  les gestes au hasard ; leurs captures commencent par « 32- ». Après
-  `interface`, dont ils relisent les écrans du miroir.
-- `essais/interface` : l'interface entière sur une fausse DS (`essais/hote/`),
+- `pieuvre/essais/interface_32` : l'essai d'interface, compilé comme l'app
+  iPhone, pour ce qui ne vit que là (l'onglet Grain, le nuage au doigt, les
+  rendus). Il passe les essais du sampler, les cibles et les gestes au hasard ;
+  ses captures commencent par « 32- ». Après `interface`, dont il relit les
+  écrans du miroir.
+- `pieuvre/essais/interface` : l'interface entière sur une fausse DS (`essais/hote/`),
   par des parcours écrits puis des milliers de gestes au hasard (stylet,
   touches, MIDI reçu, lecture). Après chaque image, l'écran dessiné par
   morceaux doit être celui d'un dessin complet, et la mémoire vidéo celle du
@@ -561,12 +562,12 @@ make -C essais
   DS ; deux pages, un nom long, aucun son, pas de carte ; le
   miroir, dont la carte a d'autres sons, montre ceux du chef, l'onde et les
   zones de son sample comprises. Les écrans
-  des parcours sont dans `essais/captures/`, ceux d'un échec dans
+  des parcours sont dans `pieuvre/essais/captures/interface/captures/`, ceux d'un échec dans
   `ECHEC-…png`. Plus long, avec une
   autre suite au hasard :
 
 ```bash
-cd essais && ./interface 8000 7
+cd pieuvre/essais && ./interface 8000 7
 ```
 
 - `pieuvre/essais/interface_fin` : l'essai d'interface entier sur l'interface de
@@ -575,9 +576,8 @@ cd essais && ./interface 8000 7
   avait par morceaux, et rien ne doit y manquer ni y être de trop contre
   celle de la DS (`FIN_LARGEUR=1179 FIN_CAPTURES=futs` : ses captures, à la
   définition d'un iPhone 14 Pro).
-- `essais/liste` : l'essai d'interface entier, compilé avec la liste de
-  dessin de l'app iPhone (`ios/TakoTaktDS/liste.c`, celle du Lab depuis que
-  TakoTakt DS y a sa nouvelle interface) à la place de `dessin.c`. À chaque image, la liste gardée de
+- `labo/essais/liste` : l'essai d'interface du Lab, compilé avec sa liste de
+  dessin dans l'app iPhone (`ios/TakoTaktDS/liste.c`) à la place de `dessin.c`. À chaque image, la liste gardée de
   chaque écran (zone par zone, comme l'interface redessine) est rejouée en
   pixels sur une image vide : elle doit redonner l'écran, et ce qui en est
   publié pour la coque doit suffire à le refaire. Son bilan s'écrit après
@@ -674,7 +674,7 @@ qui attend un morceau de l'Atelier (`node mac/app/outils/envoyer.ts <x.sds>
 5019 : l'Atelier de tous les jours tient peut-être 5009. `cd essais &&
 ./deux_jeux garder` laisse une telle carte, faite par l'app de l'iPhone, dans
 `essais/deux-jeux-essai/Documents`. Chaque ROM
-a son dossier `build/` : passer de l'une à l'autre recompile ce qu'il faut.
+a son dossier dans `pieuvre/build/` : passer de l'une à l'autre recompile ce qu'il faut.
 
 Ces ROM écrivent aussi leurs chiffres au journal de l'émulateur. Pour les
 lire sans toucher à l'écran, en une dizaine de secondes chacune :
@@ -706,7 +706,7 @@ outils/sauts.sh
 
 - Le `make` de macOS (3.81) compile les fichiers `.arm.c` en Thumb au lieu
   d'ARM : la boucle du son serait bien plus lente. Le `Makefile` le corrige
-  (dernières lignes).
+  (celui de `pieuvre/`).
 - Le `find` de macOS ne fait pas ce qu'attend la recherche des sons de
   BlocksDS : sans importance ici, le projet n'a pas de dossier `audio/`.
 
@@ -723,8 +723,8 @@ lancement, le dossier `synthe-ds/` de la carte devient `takotakt/` : les projets
 et les réglages suivent. Les projets numérotés (`0001.sds`) prennent alors le
 nom de leur projet (`mon_morceau.sds`), et le projet en cours le reste.
 
-La ROM à la nouvelle interface se pose avec `pieuvre/outils/carte.sh`, qui sauve la
-carte d'abord et garde l'ancienne à côté (`pieuvre/LISEZMOI.md`, « Sur la carte »).
+`pieuvre/outils/carte.sh` pose les deux ROM en sauvant la carte d'abord, et garde celles
+d'avant à côté (`pieuvre/LISEZMOI.md`, « Sur la carte »).
 
 Mettre aussi le Lab de la même version à côté (« Mettre le Lab sur la R4 ») :
 les deux se lancent l'un l'autre.
@@ -764,8 +764,8 @@ laissées tomber). `outils/sauts.sh` l'essaie dans melonDS (« Compiler et essay
 
 ### Publier les deux ROM
 
-`outils/publier_roms.sh` recompile `takotakt.nds` (la nouvelle interface,
-`pieuvre/`) et `takotakt-lab.nds` de zéro et les publie ensemble dans la release `roms-N` du dépôt GitHub (N : le
+`outils/publier_roms.sh` recompile `takotakt.nds`
+(`pieuvre/`) et `takotakt-lab.nds` de zéro et les publie ensemble dans la release `roms-N` du dépôt GitHub (N : le
 nombre de commits de HEAD, comme l'app iPhone et la version 3DS ; HEAD propre
 et poussé). `--essai` les prépare dans `build/publier-roms/` sans rien
 publier. Publier est public : seulement à la demande.
@@ -1215,11 +1215,17 @@ couche agrandie sans lissage, d'après les pixels que leurs consoles publient
 change ; `Sortie.m` ouvre la sortie de l'iPad (RemoteIO) à 32 728,5 trames
 par seconde, qui tire le son du jeu en scène (`jeux_son`), et la refait avec
 son entrée ouverte quand le Lab demande le micro ; `Fichiers.m` importe et
-partage ; `Nuage.m` copie dans iCloud Drive et reprend. `dessin_ipad.c`
-contient `dessin.c` pour lire la teinte des touches tenues ;
+partage ; `Nuage.m` copie dans iCloud Drive et reprend. `ecrans_ipad.c`
+montre l'interface en pixels (il contient `ios/TakoTaktDS/pixels.c`) et lit la teinte
+des touches tenues ;
 `lab/dessin_lab.c` est le dessin du Lab.
 
-**Vérifié, et pas.** Sur un iPad mini (iPad2,5, iOS 9.3.5), le 25 décembre :
+**L'interface d'aujourd'hui y est depuis le 1er janvier 2027** (`pieuvre/`) : vue dans
+le simulateur d'un iPad mini, pas encore sur l'iPad lui-même, ni ce qu'elle lui
+coûte. De même sur la 3DS : ses écrans sont vus par l'essai (`essais/trois_ds`), pas
+sur une console.
+
+**Vérifié, et pas, avec l'interface d'avant.** Sur un iPad mini (iPad2,5, iOS 9.3.5), le 25 décembre :
 l'app s'installe (iOS accepte sa signature, droits d'iCloud compris) et
 s'ouvre sur TakoTakt DS, l'interface à l'écran ; START lance la démo et le
 son sort ; glisser l'écran du haut amène le Lab, et ramène TakoTakt DS. La
@@ -1244,7 +1250,7 @@ simulateur d'iOS mais n'y a pas tourné.
 
 `takotakt.nds` marche déjà sur une 3DS par TWiLight Menu++, comme sur une
 DSi. Le dossier `3ds/` fait mieux : une app 3DS native, le code de la DS
-(`source/coeur/`, `ui.c`, `dessin.c`, `images.c`, `stockage.c`) sur une couche
+(`source/coeur/`, l'interface de `pieuvre/`, `stockage.c`) sur une couche
 du matériel à elle.
 
 **La compiler** : avec Docker lancé, sans rien d'autre à installer (l'image
@@ -2010,7 +2016,12 @@ celles de Live, plus bas.
 - **Accords** : en haut, la tonalité, un bouton (« A mineur ») : touché, le
   panneau du bas montre en grand la tonalité et la gamme à la place de
   l'accord (le retoucher, ou changer de page, rend l'accord) ; puis
-  apprendre (●), insérer, supprimer. La progression (toucher un accord le
+  **Lier** (LINK à l'écran), apprendre (●), insérer,
+  supprimer. Lier place l'accord choisi au plus près de celui d'avant (le
+  premier : du dernier) : il change son renversement, son octave et passe
+  en « + Basse », jamais sa fondamentale ni sa qualité ; on l'entend, puis
+  le suivant est choisi. Appuyer plusieurs fois parcourt donc toute la
+  suite. La progression (toucher un accord le
   choisit et le fait entendre ; glisser dessus, vers le haut ou le bas,
   change son octave ; la case « + » ajoute un accord), les degrés de la
   tonalité (« 7e » pour les septièmes), puis un panneau de cinq réglages de
@@ -3637,152 +3648,14 @@ Le clic, que l'autre logiciel lit :
 
 ## Maquettes
 
-Les écrans de l'interface, en maquettes à retoucher, sont sur une toile Design
-de Claude (« Maquettes TakoTakt DS ») : les deux écrans de la DS l'un sur
-l'autre à l'échelle 2, avec le contenu de la démo, sur trois pages ; une
-quatrième montre l'app iPhone.
+La maquette de l'interface est dans `pieuvre/maquette/` (son `LISEZMOI.md` dit ses
+règles) : elle fait foi, et les essais y comparent les écrans.
 
-- **Interface d'avant** : les treize écrans tels que la ROM les dessinait avant
-  la nouvelle interface, et
-  trois états (coupures en attente, fût coupé, casque séparé), sortis de
-  `outils/maquettes.py`, qui recopie à la main la géométrie de `ui.c`, les
-  teintes de `dessin.h` et les icônes de `images.swift` : une interface changée
-  dans `ui.c` n'y passe pas seule.
-- **Proposition** : la nouvelle interface, dans la ROM jusqu'aux deux modes
-  (`outils/maquettes_proposition.py` ; ce qui en diffère est dit dans
-  « Jouer » et dans le message de son commit ; la bande des pages de pas n'y
-  est pas ; la barre d'onglets, le pied de l'afficheur et les écrans du bas
-  de Compo sont depuis ceux de « Compo et Live »), avec deux écrans de plus (Réglages ›
-  Écran, Batterie · coupures) et sa planche « Système » (teintes, polices,
-  éléments). L'écran du haut devient un afficheur (une barre d'état
-  d'une ligne, un pied de 14 pixels pour les voix, les niveaux et les messages),
-  celui du bas une façade (réglages en panneaux à colonnes sous un titre de
-  groupe : le pas, la piste, le fût). Une piste ou un fût coupé a son nom barré
-  de rouge, un cadre citron quand la coupure attend la mesure suivante. Les pas
-  dessinent leur durée, la bande des
-  accords montre quatre mesures aux noms entiers et la boucle en miniature, la
-  page Son a quatre panneaux. La batterie devient une boîte à rythmes. Sa page
-  Pas montre les trois fûts à la fois sur 16 pas, chaque pas à la hauteur de sa
-  vélocité (en contour si sa chance est sous 100 %) ; l'afficheur y montre la
-  vélocité du fût choisi, colonne sur colonne avec les pas du bas, et un
-  voyant par fût, allumé tant qu'il sonne (ce que la ROM sait déjà dire). Sa
-  page Son est une table de mixage (son, volume, écho,
-  couper), puis le timbre du fût choisi. Son canal et sa sortie passent dans
-  Réglages › Pistes, avec ceux des autres pistes. Les couleurs : plus d'orange ; des fonds « encre »
-  (gris à peine bleutés), un accent rose pour l'interface et la piste Accords,
-  les autres pistes gardant les couleurs de TakoTakt. L'accent se choisit dans
-  une nouvelle section, Réglages › Écran : rose (par défaut), lilas, menthe ou
-  citron ; une planche « Couleurs » montre l'écran Pas dans chacune. Dans la
-  ROM, un octet de `config_t` (`accent`, pris dans `reserve`) garde ce choix,
-  0 voulant dire rose, et changer de couleur redessine les deux écrans. Tout
-  y est faisable sur la DS : teintes sur la grille 15 bits, Inter
-  en bitmap (une police de plus, les capitales 9 SemiBold), arrondis de 8 au
-  plus, ni dégradé ni transparence. Pas encore mesuré : ce que son dessin
-  coûte au processeur (`make MESURE=1` et `MESURE=2`, plus haut).
-- **Compo et Live** : l'interface de la ROM (`outils/maquettes_modes.py`),
-  pour un écran du bas moins chargé : **Live et les écrans de Compo sont
-  dans la ROM** (voir « Jouer »), avec les deux modes, R, R ⇅, L et la
-  pastille du mode. Ses
-  éléments se partagent en deux modes, et la gâchette R passe de l'un à
-  l'autre ; tenue, elle montre l'autre mode le temps de la tenir. Au stylet,
-  R ⇅ fait de même : un bouton de la barre d'onglets, entre les quatre
-  onglets (44 de large) et la lecture. L fait l'onglet suivant ; tenue +
-  toucher, elle coupe tout de suite. **Compo**,
-  l'atelier, au stylet : Pas, Accords, Son, Réglages, sans cible sous 24 × 22
-  pixels (avant, la bande des pages, la corbeille et Suivre faisaient 12 de
-  haut, les boutons des projets 15, ceux de Réseaux et du clavier 18, les ‹ ›
-  de la table de mixage de la batterie 14, son Couper 13, les touches du
-  clavier 23 de large). Un seul panneau de réglages, celui du
-  pas, ou celui de la piste par un onglet (la corbeille y passe) ; la
-  batterie s'écrit un fût à la fois, en pas aussi grands que ceux des
-  pistes, l'afficheur montrant les trois ; sa page Son aussi, un fût à la
-  fois (les fûts, ses sons d'un toucher, son timbre, puis son volume,
-  son écho et Couper) ; le piano de la page Son devient un
-  onglet, en grand ; les projets ont quatre boutons de 24, le reste sous
-  « ⋯ » ; Réseaux et le clavier ont leurs boutons sur 22, comme le rail, et
-  le clavier des touches de 24 × 24 ; la famille Carte de la vue des sons et
-  la page d'un sample du Lab y sont aussi. **Live**, la scène, au doigt, suit le
-  déroulé d'un set. Un set est fait de scènes, huit au plus : ce qui joue,
-  la page de chaque piste, la longueur de son cycle. On les prépare
-  (Scènes : Garder ici range l'état du moment dans la scène choisie ; le tempo, Taper ; quand une scène part : à
-  la mesure, aux 4 mesures ou à la fin du cycle), START lance la première.
-  Une scène tourne en boucle jusqu'à Suivante (→), en grand sur Jouer ; sur
-  la dernière, Suivante arrête le set. Huit pads de 59 × 43 coupent et
-  rétablissent pistes et fûts (un pad tenu, solo ; ce qui n'est pas dans la
-  scène reste sombre, sans rouge ; quand une scène attend, ce qui va entrer
-  le dit), puis Revenir à la scène ou Garder dans la scène. Gestes : Break
-  (Y tenu : le kick et la basse coupés, rendus sur le 1), Roulement (X : la
-  caisse à la double croche), Écho (B), le filtre en XY sur les pistes
-  choisies, qui revient au relâcher. Mixage : six tranches (volume, écho,
-  couper), qui suivent la scène. En Live, l'afficheur est un tableau de
-  bord : la scène, sa mesure, la suivante et quand, l'accord et le suivant,
-  le set entier. Une planche raconte le déroulé d'un set en cinq étapes
-  (préparer, lancer, enchaîner, varier, finir), puis les écrans dans cet
-  ordre, sur la démo découpée en six scènes. Le mode se voit au pied de
-  l'afficheur, juste au-dessus de R (R, puis une pastille COMPO | LIVE) ; le
-  bas de Live est noir, son onglet marqué de blanc. Une planche compte les
-  cibles de l'écran Pas, avant et en Compo ; une autre dit où va chaque
-  fonction. Dans la ROM : les scènes dans le projet (version 7), qui partent
-  à la mesure, aux 4 mesures ou à la fin du cycle, le solo, le roulement, un
-  volume et un écho pour toute la batterie ; les écrans de Compo, la page
-  Son de la batterie, Réseaux et le clavier compris. Ce qui en
-  diffère : l'écran du haut de Pas garde son titre (« sur Am », « Pas 5 /
-  16 ») ; le sens de l'arpège s'écrit court (« H-B ») ; Écouter, le bouton de
-  la page Accords, n'y est plus (toucher un accord le fait entendre, Y
-  aussi). Pas dans la ROM : la page de chaque
-  piste dans une scène (rien ne dit encore comment la choisir), une boucle
-  d'accords par scène, le tempo au dixième (L tenu : ±0,1 ; le projet garde
-  des BPM entiers), le « 118,0 » des maquettes s'écrivant « 118 BPM ». Pas
-  vérifié sans la console : le doigt sur Suivante, sur les pads et sur les
-  cibles de Compo, ce que coûte le dessin.
-- **App iPhone** : l'app telle qu'elle pourrait être dessinée, sur un iPhone
-  14 Pro (393 × 852 points), par `outils/maquettes_iphone.py`. **Le rendu
-  « lumière » et la coque sont dans l'app** (voir « Sur l'iPhone, sans
-  émulateur ») ; la page en reste la référence. Ses écrans ne sont pas
-  recopiés : l'essai d'interface est compilé avec `essais/vecteur.c` à la
-  place de `dessin.c`, c'est-à-dire avec la liste de dessin de l'app
-  (`ios/TakoTaktDS/liste.c`), et chaque capture écrit ce que l'app reçoit de
-  `ui.c` (rectangles, arrondis, textes, icônes, potentiomètres, en pixels de
-  la DS), que le script redessine en vecteurs : une interface changée dans
-  `ui.c` y passe seule.
-  Le même écran en trois états : *Aujourd'hui* (les pixels agrandis au plus
-  proche, la coque de `Console.swift`) ; *Net* (le même dessin à la
-  définition de l'iPhone, en Inter, les écrans sur toute la largeur, sans
-  charnière, sous un haut noir où l'encoche se perd) ; *Lumière* (ce que
-  l'iPhone sait faire et pas la DS : ce qui est allumé éclaire, par un
-  dégradé et un halo, les pas, les notes, les voyants, la lecture ; les
-  surfaces prennent la lumière par le haut, les filets sont fins : le
-  langage de l'icône). Une loupe montre le même coin quatre fois plus grand
-  dans les trois. Puis des écrans de Compo et de Live en lumière, le miroir,
-  l'accueil et les quatre couleurs d'accent. La coque : les touches de la DS
-  seules, sans aide ni libellé, en verre sombre, de 44 points (31
-  aujourd'hui), jusqu'en bas de l'écran ; tenues, elles s'allument (l'accent
-  en Compo, le blanc en Live). Les règles du rendu sont écrites deux fois,
-  ici (`lire()` et la classe `Ecran` du script) et dans l'app
-  (`Ecran.swift`) : un changement de l'un se reporte dans l'autre. Le rendu
-  « net » et l'état « Aujourd'hui » (l'app d'avant) ne sont que sur la page.
-
-```bash
-make -C essais && python3 outils/maquettes.py
-```
-
-Le script écrit `build/maquettes/project/` (un fichier `.dc.html` par écran et
-`canvas.json`, à envoyer sur la toile) et `build/maquettes/apercu.html` : chaque
-écran actuel, sa proposition et sa capture de l'essai d'interface. Sur une toile déjà
-retouchée, n'envoyer que les écrans changés : `canvas.json` remettrait les
-écrans à leur place de départ.
-
-```bash
-python3 outils/maquettes_iphone.py
-```
-
-Celui de l'app iPhone compile et lance lui-même l'essai d'interface avec
-`essais/vecteur.c` (qui doit finir à 0 échec), puis écrit
-`build/maquettes-iphone/project/` (un `.dc.html` par maquette) et
-`build/maquettes-iphone/apercu.html`. Avec l'index de la toile en argument
-(son `project/canvas.json`, relu juste avant), il écrit aussi cet index avec
-sa page en plus, sans toucher aux autres pages. Les deux images de
-« Aujourd'hui » sont des pièces jointes de la toile.
+Celles de l'interface d'avant (la toile Design « Maquettes TakoTakt DS » : Interface
+d'avant, Proposition, Compo et Live, App iPhone) restent sur la toile ; plus rien ne
+les refait. La page « App iPhone » est la référence du rendu « lumière », celui du Lab
+dans l'app (`ios/TakoTaktDS/Ecran.swift`) et de sa coque. De leurs scripts, il reste
+ce dont les planches du Lab se servent (`outils/maquettes_labo.py`).
 
 ### Une version Mac : TakoTakt Atelier
 
@@ -3867,13 +3740,11 @@ source/coeur/          sans la DS : se compile aussi sur le Mac
                        sample ou dans un anneau (l'écho en grains, GRAIN du Lab)
   wav.c                le WAV, écrit et lu par blocs
 source/ds/             la DS
-  ui.c                 les deux écrans et les commandes, Compo et Live
-  ui_….h               ses fragments, un par lot du sampler : l'onglet Grain,
-                       Live › Gestes, les fûts, la page Pas, Rendus, la vue
-                       des sons
+  ui_ids.h             les numéros des pages, des champs et des boutons de
+                       l'interface, la vue du miroir
   rendu_projet.c       le projet rendu en WAV sans l'entendre (l'iPhone)
-  dessin.c             dessin 16 bits, texte lissé, zones redessinées au besoin,
-                       les palettes (Réglages › Écran)
+  dessin.c             le dessin du Lab : 16 bits, texte lissé, zones redessinées
+                       au besoin
   images.c             police Inter et icônes (fabriqué, ne pas modifier)
   reseau.c             Wi-Fi et prises UDP ; l'ensemble (sans-fil local, ou
                        par la box : UDP 5008)
@@ -3890,10 +3761,16 @@ source/ds/             la DS
   banc.c               le banc du moteur (make BANC=1) : le coût d'une voix,
                        de la batterie
 essais/                essais sur le Mac : le cœur (essais.c), la carte sur un
-                       dossier du Mac (carte.c, hote/fat.h), l'interface sur
-                       une fausse DS (interface.c, faux_ds.c, hote/), le même
-                       essai avec la liste de dessin de l'app (liste), l'app de
-                       l'iPhone sans sa coque (iphone.c)
+                       dossier du Mac (carte.c, hote/fat.h), la fausse DS
+                       (faux_ds.c, hote/), l'app de l'iPhone sans sa coque
+                       (iphone.c)
+pieuvre/               l'interface, et la ROM de la DS (voir pieuvre/LISEZMOI.md)
+  source/              trait/ (le crayon), dessins/, moments/, ui/ (une page par
+                       fichier, un lot_….h par lot du sampler)
+  essais/              l'interface entière sur la fausse DS (interface.c), deux
+                       consoles l'une contre l'autre (duel.c), les dessins contre
+                       la maquette
+  maquette/            la maquette, qui fait foi
 labo/                  TakoTakt Lab, la ROM qui fabrique des sons (voir
                        labo/LISEZMOI.md, son mode d'emploi)
   source/modele/       le son en cours, ses réglages, l'historique, la phrase,
@@ -3907,11 +3784,12 @@ labo/                  TakoTakt Lab, la ROM qui fabrique des sons (voir
   maquettes/           les photos des planches (outils/maquettes_labo.py)
 ios/                   l'app de l'iPhone, sans émulateur (prototype)
   TakoTaktDS.xcodeproj le projet Xcode : la coque, le code de la DS (sauf
-                       main.c, horloge_audio.c, reseau.c, banc.c, ui.c et
-                       dessin.c), la nouvelle interface (pieuvre/source, sauf
+                       main.c, horloge_audio.c, reseau.c, banc.c et
+                       dessin.c), l'interface (pieuvre/source, sauf
                        trait/ecrans.c) ; les polices Inter
-  TakoTaktDS/crayon.c  la nouvelle interface tracée à la définition de
-                       l'iPhone, et donnée à la coque par bandes
+  TakoTaktDS/crayon.c  l'interface tracée à la définition de l'iPhone, et donnée
+                       à la coque par bandes
+  TakoTaktDS/pixels.c  la même en pixels, pour l'iPad mini et la 3DS
   TakoTaktDS/liste.c   la liste de dessin du Lab : ce que son interface dessine,
                        gardé zone par zone et publié pour la coque (contient
                        dessin.c)
@@ -3980,8 +3858,8 @@ ipad/                  l'app du premier iPad mini (iOS 9, armv7), sans Xcode :
   TakoTaktDS.entitlements  les droits d'iCloud, signés si le profil les accorde
   source/disposition.c les deux planches (couchée, debout) et les doigts : le
                        stylet, les touches, le glissé d'un jeu à l'autre, le pincement
-  source/dessin_ipad.c le dessin de la DS (il contient dessin.c) ; lab/dessin_lab.c,
-                       celui du Lab
+  source/ecrans_ipad.c l'interface en pixels (il contient pixels.c) ;
+                       lab/dessin_lab.c, le dessin du Lab
   source/*.m           la coque : l'app (main.m), les écrans des deux jeux
                        (Coque.m), les touches (Touches.m), le son et le micro
                        (Sortie.m), importer et partager (Fichiers.m), la copie
@@ -4001,9 +3879,8 @@ outils/carte_delta.sh  la carte SD pour Delta (build/delta/)
 outils/publier_3ds.sh  publie la version 3DS sur GitHub (release 3ds-N)
 outils/publier_roms.sh publie les deux ROM de la DS sur GitHub (release roms-N)
 outils/publier_iphone.sh  publie l'app de l'iPhone sur GitHub (release iphone-N)
-outils/maquettes.py    les maquettes de l'interface (build/maquettes/)
-outils/maquettes_proposition.py   la nouvelle interface proposée, en maquettes
-outils/maquettes_modes.py         Compo et Live : deux modes, la gâchette R
+outils/maquettes.py, maquettes_proposition.py, maquettes_modes.py   les éléments
+                       des maquettes d'avant, dont se servent celles du Lab
 outils/maquettes_mac.py           une version Mac, en maquettes (build/maquettes-mac/)
 outils/maquettes_mac_base.py      ses éléments : teintes, modules, cellules, fenêtre
 outils/maquettes_mac_faits.c      ce que le cœur de la DS dit de la démo et des sons
@@ -4013,9 +3890,6 @@ outils/maquettes_grille_manettes.py  ses contrôleurs dessinés : APC mini, Mini
 outils/maquettes_labo.py          TakoTakt Lab (build/maquettes-labo/ ; --photos :
                        labo/maquettes/), la carte du son et les neuf types
                        de sampling compris (le plan : labo/PLAN-TYPES.md)
-outils/maquettes_iphone.py        l'app iPhone, d'après l'interface elle-même
-                       (build/maquettes-iphone/) ; essais/vecteur.c écrit à
-                       chaque capture la liste de dessin de l'app (liste.c)
 morceaux/              des morceaux transcrits en projets, à copier dans
                        takotakt/projets/ sur la carte
   sds.py               écrit un projet (.sds) : l'image de projet_t

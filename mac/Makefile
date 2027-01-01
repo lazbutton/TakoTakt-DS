@@ -162,10 +162,10 @@ banc: moteur
 	@$(BUILD)/moteur/atelier-essais --banc
 
 # Les photos de référence. Il y faut les deux captures de la DS que montrent Importer et Style
-# (essais/captures/, par l'essai d'interface de la DS), puis les maquettes elles-mêmes.
+# (pieuvre/essais/captures/, par l'essai d'interface de la DS), puis les maquettes elles-mêmes.
 maquettes: app/node_modules/.installe
-	@$(MAKE) -C ../essais interface > /dev/null
-	@cd ../essais && mkdir -p captures && ./interface > /dev/null
+	@$(MAKE) -C ../pieuvre/essais interface > /dev/null
+	@mkdir -p ../pieuvre/essais/captures/interface && cd ../pieuvre/essais/captures/interface && ../../interface > /dev/null
 	@$(PYTHON) ../outils/maquettes_mac.py > /dev/null
 	@cd app && npm run --silent maquettes
 

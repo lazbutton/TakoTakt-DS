@@ -24,6 +24,7 @@
 #include "materiel/midi.h"
 #include "noyau/evenement.h"
 #include "noyau/outils.h"
+#include "sequence/dehors.h"
 #include "sequence/sequenceur.h"
 #include "sequence/suiveur.h"
 
@@ -73,14 +74,20 @@ public:
     bool relever(materiel::MessageMidi& m) noexcept { return a_envoyer_.tirer(m); }
     void envoyer(bool oui) noexcept { envoie_.store(oui, std::memory_order_relaxed); }
     bool envoie() const noexcept { return envoie_.load(std::memory_order_relaxed); }
+    // Les bras qui jouent une machine (dehors.h) : leurs notes, à porter au port de chacun.
+    Dehors& dehors() noexcept { return dehors_; }
     Horloge horloge() const noexcept { return etat_.load(std::memory_order_relaxed); }
     double tempo() const noexcept { return tempo_.load(std::memory_order_relaxed); }
-    // La carte s'ouvre (son fil ne tourne pas encore) : sa fréquence, et les trames d'un événement à l'oreille.
-    void repartir(double frequence, std::uint32_t retard) noexcept;
+    // La carte s'ouvre (son fil ne tourne pas encore) : sa fréquence, et les trames d'un événement à l'oreille : celles de la
+    // carte, puis celles du moteur, qui changent en route (retarder).
+    void repartir(double frequence, std::uint32_t carte, std::uint32_t moteur = 0) noexcept;
     // Carte fermée : ce qui était pour elle se perd.
     void oublier() noexcept;
 
     // ---- Le fil du son.
+    // Ce que le moteur met désormais d'un événement à sa sortie (Meneur::retarder) : un effet qui regarde en avant, l'avance prise
+    // pour une machine. L'horloge et les notes envoyées le suivent.
+    void retarder(int trames) noexcept [[clang::nonblocking]] { retard_ = carte_ + trames; }
     void bloc(std::uint64_t heure, std::uint64_t trame, std::uint32_t n) noexcept [[clang::nonblocking]] {
         ancre_.bloc(heure, static_cast<double>(trame), n);
     }
@@ -131,10 +138,12 @@ private:
 
     // Au fil du son.
     materiel::Ancre ancre_;
-    double retard_ = 0;
+    double carte_ = 0, retard_ = 0;
     std::array<Prevu, PREVUS> prevus_;
     int nb_prevus_ = 0;
     std::array<Passe, PASSES> passes_;
+
+    Dehors dehors_;
 
     Suiveur suiveur_;
     bool suit_ = false;

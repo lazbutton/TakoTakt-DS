@@ -4,6 +4,7 @@
 import { untrack } from 'svelte';
 
 import { atelier } from '../../../etat/atelier.svelte';
+import { entree } from '../../../etat/entree.svelte';
 import { magasin } from '../../../etat/magasin.svelte';
 import { sortie } from '../../../feuilles/reglages/sortie.svelte';
 import { bureau } from '../../etat.svelte';
@@ -46,7 +47,11 @@ class Reglages {
     return untrack(() => {
       if (onglet === 'horloge') return midi.ecouter();
       if (onglet === 'greffons' && pret && atelier.plugins.liste === null) atelier.plugins.chercher();
-      return onglet === 'son' ? sortie.regarder() : undefined;
+      if (onglet !== 'son') return undefined;
+      // Une carte branchée ou débranchée change aussi les entrées ; les lire n'ouvre pas le micro.
+      entree.lire();
+      const fins = [sortie.regarder(), magasin.entendre((m) => void (m.type === 'sorties' && entree.lire()))];
+      return () => fins.forEach((f) => f());
     });
   }
 }

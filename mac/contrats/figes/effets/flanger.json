@@ -9,6 +9,6 @@
     "flanger.forme": {"code": 18694, "genre": "choix", "unite": "", "choix": 2},
     "flanger.melange": {"code": 18695, "genre": "continu", "unite": "%", "choix": 0},
     "flanger.synchro": {"code": 18696, "genre": "bascule", "unite": "", "choix": 0},
-    "flanger.division": {"code": 18697, "genre": "choix", "unite": "", "choix": 16}
+    "flanger.division": {"code": 18697, "genre": "choix", "unite": "", "choix": 19}
   }
 }

@@ -753,7 +753,7 @@ STYLE = ('body { margin: 0 }\n'
 
 
 # Les captures de la DS que montrent les écrans : envoyées une fois sur la toile (leur adresse), et lues dans
-# essais/captures pour l'aperçu
+# pieuvre/essais/captures/interface/captures pour l'aperçu
 CAPTURES = {'pas': '/_blob/35f76f7415ef12dee6bcc3ac9e7a238b', 'son': '/_blob/4a16ef827e1334419f309b6de66b8eda'}
 
 
@@ -781,7 +781,7 @@ def ecrire(nom, titre, corps, w=W, h=H, style=''):
                 'class Component extends DCLogic {\n  renderVals() {\n    return {};\n  }\n}\n</script>\n</body>\n</html>\n')
     local = corps.replace('.dc.html', '.html')
     for n, url in CAPTURES.items():
-        local = local.replace(url, 'file://' + os.path.join(RACINE, 'essais', 'captures', n + '.png'))
+        local = local.replace(url, 'file://' + os.path.join(RACINE, 'pieuvre', 'essais', 'captures', 'interface', 'captures', n + '.png'))
     with open(os.path.join(apercus, nom + '.html'), 'w') as f:
         f.write(f'<!doctype html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n<title>{esc(titre)}</title>\n'
                 f'{POLICE}\n<style>\n{STYLE}{style}</style>\n</head>\n<body>\n{local}\n'

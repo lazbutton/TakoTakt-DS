@@ -36,6 +36,10 @@ extern const char *const NOMS_MODES[NB_MODES];
 // Les notes de l'accord, de la plus grave à la plus aiguë. Rend leur nombre.
 int accord_notes(const accord_t *a, uint8_t notes[NOTES_ACCORD_MAX]);
 
+// Place les notes de « a » au plus près de celles de l'accord d'avant : son renversement, son octave et « + Basse », la
+// fondamentale restant dessous. Sa fondamentale, sa qualité et sa durée ne changent pas.
+void accord_lier(const accord_t *avant, accord_t *a);
+
 // « Dom7 », « Sol7/Si » (renversé : la basse après la barre).
 void accord_nom(const accord_t *a, char *buf);
 

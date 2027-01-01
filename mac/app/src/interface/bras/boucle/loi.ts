@@ -22,6 +22,7 @@ import {
   type Pas,
   type Projet,
   PAS_PAR_MOITIE,
+  rangDeFrappe,
 } from '../../../modele';
 
 export const CASES = NOMBRES.futs;
@@ -41,17 +42,17 @@ export interface Ou {
 
 const tempoDe = (p: Projet): number => valeurDe(p, { tranche: 255, rang: 0, id: 'morceau.tempo' });
 const dureeDe = (e: Echantillon | undefined): number => (e === undefined ? 0 : dureeEnSecondes(e));
-/** L'écart de deux cases : une noire pour une boucle de deux mesures, une croche pour une seule, une blanche pour quatre (un
- * fichier). Le morceau ne le dit pas, et sa longueur peut avoir changé : c'est la durée d'une tranche qui le dit. */
-export function ecartDe(p: Projet, tranche: number): 2 | 4 | 8 {
+/** L'écart de deux cases : une noire pour une boucle de deux mesures, une croche pour une seule, une blanche pour quatre, une
+ * mesure pour huit. Le morceau ne le dit pas, et sa longueur peut avoir changé : c'est la durée d'une tranche qui le dit. */
+export function ecartDe(p: Projet, tranche: number): 2 | 4 | 8 | 16 {
   const noires = (dureeDe(p.pistes[tranche]?.futs[0]?.echantillon) * tempoDe(p)) / 60;
-  return noires > 0 && noires < 0.72 ? 2 : noires > 1.42 ? 8 : 4;
+  return noires > 0 && noires < 0.72 ? 2 : noires > 2.83 ? 16 : noires > 1.42 ? 8 : 4;
 }
 /** Les huit cases qu'on montre avec cette lettre : A et B font une boucle de deux mesures, C et D une autre ; les quatre, une
- * de quatre mesures. */
+ * de quatre mesures ; de A à H, une de huit. */
 export const ouEst = (p: Projet, tranche: number, lettre: number): Ou => {
   const ecart = ecartDe(p, tranche);
-  return { debut: ecart === 8 ? 0 : (ecart === 4 ? lettre - (lettre % 2) : lettre) * 16, ecart };
+  return { debut: ecart >= 8 ? 0 : (ecart === 4 ? lettre - (lettre % 2) : lettre) * 16, ecart };
 };
 
 /** Ses tranches ne durent pas ce que dure une case : le tempo du morceau a changé depuis. */
@@ -80,12 +81,19 @@ export function ranger(p: Projet, tranche: number, ou: Ou, cases: readonly Conte
   const la = lesCases(p, tranche, ou);
   if (cases.every((c, j) => memes(c, la[j] ?? []))) return null;
   const { debut, ecart } = ou;
-  const operations = Array.from({ length: CASES }, (_, fut): Operation => {
+  const operations = Array.from({ length: CASES }, (_, fut) => {
     const pas = Array.from({ length: CASES * ecart }, () => PAS_VIDE);
     for (const [j, c] of cases.entries()) for (const x of c) if (x.fut === fut) pas[j * ecart + x.a] = x.pas;
-    return { op: 'poser_pas', tranche, rang: fut * PAS_PAR_MOITIE + debut, pas };
-  });
+    return poserLaLigne(tranche, fut, debut, pas);
+  }).flat();
   return { op: 'ensemble', nom: 'tranches', operations };
+}
+/** Les pas d'un fût : ses soixante-quatre premiers et les suivants ne se touchent pas (rangDeFrappe). */
+function poserLaLigne(tranche: number, fut: number, debut: number, pas: readonly Pas[]): readonly Operation[] {
+  const l: Operation[] = [];
+  for (let i = 0; i < pas.length; i += PAS_PAR_MOITIE)
+    l.push({ op: 'poser_pas', tranche, rang: rangDeFrappe(fut, debut + i), pas: pas.slice(i, i + PAS_PAR_MOITIE) });
+  return l;
 }
 const memes = (a: Contenu, b: Contenu): boolean =>
   a.length === b.length &&
@@ -114,14 +122,15 @@ export function refaireLesTranches(p: Projet, tranche: number, b: Boucle): Opera
   if (avant !== apres) operations.push(...reposer(p, tranche, avant, apres));
   return { op: 'ensemble', nom: 'tranches', operations };
 }
-/** Ses frappes, d'un écart à l'autre : chaque groupe de huit cases garde son rang ; ce qui ne tient plus dans les 64 premiers pas (A à D) s'en va. */
+/** Ses frappes, d'un écart à l'autre : chaque groupe de huit cases garde son rang ; ce qui ne tient plus dans les 64 premiers pas (A à D ;
+ * les 128, pour une boucle de huit mesures) s'en va. */
 function reposer(p: Projet, tranche: number, avant: number, apres: number): readonly Operation[] {
-  const [groupes, places] = [PAS_PAR_MOITIE / (CASES * avant), PAS_PAR_MOITIE / (CASES * apres)];
-  const pas = Array.from({ length: CASES * PAS_PAR_MOITIE }, () => PAS_VIDE);
+  const tout = Math.max(avant, apres) * CASES > PAS_PAR_MOITIE ? 2 * PAS_PAR_MOITIE : PAS_PAR_MOITIE;
+  const [groupes, places] = [tout / (CASES * avant), tout / (CASES * apres)];
+  const pas = Array.from({ length: CASES * tout }, () => PAS_VIDE);
   for (let g = 0; g < Math.min(groupes, places); g++)
     for (const [j, c] of lesCases(p, tranche, { debut: g * CASES * avant, ecart: avant as Ou['ecart'] }).entries())
-      for (const x of c)
-        pas[x.fut * PAS_PAR_MOITIE + (g * CASES + j) * apres + Math.floor((x.a * apres) / avant)] = x.pas;
+      for (const x of c) pas[rangDeFrappe(x.fut, (g * CASES + j) * apres + Math.floor((x.a * apres) / avant))] = x.pas;
   // Une lettre dit où la boucle commence : la sienne suit son groupe.
   const lettre = (v: number): number => {
     const g = Math.floor((v * 2) / avant);
@@ -145,6 +154,12 @@ function reposer(p: Projet, tranche: number, avant: number, apres: number): read
   ];
 }
 
+/** Ses tranches, tournées pour que chacune retombe à la mesure où on l'a entendue. */
+export function aSaPlace(b: Boucle): Boucle {
+  const n = b.tranches.length;
+  const d = ((b.mesure % b.mesures) * n) / b.mesures;
+  return d === 0 ? b : { ...b, tranches: [...b.tranches.slice(n - d), ...b.tranches.slice(0, n - d)] };
+}
 export const NEUVE: Pas = { reglages: { 'frappe.actif': 1, 'frappe.velocite': 127 }, verrous: {} };
 const avec = (cases: readonly Contenu[], j: number, c: Contenu): readonly Contenu[] =>
   cases.map((x, i) => (i === j ? c : x));
@@ -194,7 +209,7 @@ export function sortirDeLaBoucle(
   const siens = SORTES.map((s) => gardes[s]?.pas ?? []).find((l) => l.length > 0) ?? [];
   const actif = (x: Pas | undefined): boolean => valeurParmi(x?.reglages ?? {}, reglage('pas.actif')) !== 0;
   const operations: Operation[] = [o];
-  for (let debut = 0; debut < PAS_PAR_MOITIE; debut += PAS_PAR_VARIATION) {
+  for (let debut = 0; debut < 2 * PAS_PAR_MOITIE; debut += PAS_PAR_VARIATION) {
     const lui = Array.from({ length: PAS_PAR_VARIATION }, (_, i) => siens[debut + i] ?? PAS_VIDE);
     const prete = q.pistes[vers]?.pas.slice(debut, debut + PAS_PAR_VARIATION).some(actif) ?? false;
     if (!lui.some(actif) && prete) operations.push({ op: 'poser_pas', tranche: vers, rang: debut, pas: lui });

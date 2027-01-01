@@ -2,10 +2,10 @@
 // l'entend-on. Le trait dessous est son volume : on glisse sur la ligne. Dessous : TYPE, SOLO, COPY, REMOVE, pour celui
 // qu'on a choisi. En haut, la pieuvre les tient tous : elle joue ce qu'ils jouent, et un doigt sur elle en choisit un.
 import { reglage } from '../../../../gen/registre';
-import { nomDeLaPiste, valeurParmi, type Piste } from '../../../../modele';
+import { mesuresDeLaBoucle, nomDeLaPiste, valeurParmi, type Piste } from '../../../../modele';
 import { enPhrase } from '../../../ecrans/pas/phrase';
 import { atelier } from '../../../etat/atelier.svelte';
-import { nomDuSon } from '../../../etat/vues';
+import { sonEntendu } from '../../../etat/vues';
 import { court } from '../../../pupitre/ecrans/lettres.js';
 import { quiJoue } from '../../../pupitre/pages';
 import { BOUCLE as LOOP } from '../../../textes/bras-boucle';
@@ -139,7 +139,7 @@ function ligne(X: Contexte, y: number, r: number, place: number, t: number, lett
   });
   // D'un bras du Mac, ce qu'on entend passe avant le nom d'un son qui ne joue pas.
   const duMac = imprime.dit(t);
-  const dessous = duMac ?? (sorte === 'boucle' ? LOOP.mesures : court(nomDuSon(p, t), 20));
+  const dessous = duMac ?? (sorte === 'boucle' ? LOOP.mesures(mesuresDeLaBoucle(p, t)) : court(sonEntendu(p, t), 20));
   const z = duMac === null ? 1.25 : Math.min(1.25, 70 / largeurMot(dessous, 1));
   lib(E, NOM, m + 1.4, coupe(dessous, 70, z), { n: la || duMac !== null ? CLAIR : FAIBLE, z });
 

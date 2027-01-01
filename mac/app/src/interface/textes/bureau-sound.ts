@@ -1,7 +1,11 @@
 // SOUND dans la fenêtre du Mac (S620, S621), en capitales : la chaîne d'un bras, ses pages, le choix d'un effet.
+import { ENTREE } from './bras-entree';
+
 export const SOUND = {
   etapes: {
     synthe: 'SYNTH',
+    machine: 'MACHINE',
+    entree: ENTREE.etape,
     osc: 'OSC',
     filtre: 'FILTER',
     env: 'ENV',
@@ -11,14 +15,20 @@ export const SOUND = {
     boucle: 'LOOP',
   },
   pages: {
+    machine: ['KNOBS', 'CC THEY SEND'],
     osc: ['OSC 1', 'OSC 2', 'OSC 3', 'BODY'],
     filtre: ['FILTER 1', 'FILTER 2'],
     env: ['VOLUME', 'FILTER', 'MOD'],
     lfo: ['LFO 1', 'LFO 2', 'LFO 3', 'LFO 4'],
+    fut: ['MAIN', 'BODY', 'SNAP', 'NOISE', 'COLOR'],
     egaliseur: ['BANDS 1 AND 2', 'BANDS 3 AND 4', 'OUT'],
   },
   /** La page de plus d'un bras qui joue un fichier. */
   grains: 'GRAINS',
+  /** Celle d'un fût qui en joue un : ses coupes. */
+  fichier: 'FILE',
+  /** Le corps du fût va à la tonique du morceau. */
+  accorder: 'TUNE TO KEY',
   /** Ce que TakoTakt Lab tire de ce fichier : une corde, une voix, une nappe, une bande. */
   faire: {
     mot: 'MAKE',
@@ -32,7 +42,7 @@ export const SOUND = {
   effets: 'EFFECTS',
   plugins: 'PLUG-INS',
   synthes: 'YOUR PLUG-IN SYNTHS',
-  unSynthe: 'USE A PLUG-IN SYNTH',
+  unSynthe: 'PLUG-IN SYNTH',
   chercher: 'TYPE A NAME',
   annuler: 'CANCEL',
   rien: 'NOTHING BY THAT NAME',
@@ -74,4 +84,6 @@ export const SOUND = {
   lire: 'PRESS PLAY TO SEE IT',
   tout: 'ALL SETTINGS',
   ajouter: 'ADD AN EFFECT',
+  /** Depuis l'écho, la réverbe ou ALL. */
+  retourAMix: 'BACK TO MIX',
 } as const;

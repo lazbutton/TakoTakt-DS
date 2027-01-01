@@ -27,7 +27,7 @@
       "code": 2,
       "reglages": [
         {"n": 0, "id": "fondamentale", "nom": "Root", "genre": "choix", "choix": ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"], "defaut": 0, "nom_long": "Root note", "ds": "accord_t.fond"},
-        {"n": 1, "id": "qualite", "nom": "Quality", "genre": "choix", "choix": ["maj", "m", "7", "maj7", "m7", "m7b5", "dim", "dim7", "aug", "sus2", "sus4", "7sus4", "6", "m6", "add9", "madd9", "9", "maj9", "m9", "mMaj7", "5"], "defaut": 0, "ds": "accord_t.qualite"},
+        {"n": 1, "id": "qualite", "nom": "Quality", "genre": "choix", "choix": ["maj", "m", "7", "maj7", "m7", "m7b5", "dim", "dim7", "aug", "sus2", "sus4", "7sus4", "6", "m6", "add9", "madd9", "9", "maj9", "m9", "mMaj7", "5", "m11", "13", "13sus", "7b9", "7#9", "7alt", "maj7#11", "mMaj9", "69", "m69"], "defaut": 0, "ds": "accord_t.qualite"},
         {"n": 2, "id": "renversement", "nom": "Inv.", "genre": "entier", "min": 0, "max": 3, "defaut": 0, "nom_long": "Inversion", "ds": "accord_t.renv"},
         {"n": 3, "id": "voicing", "nom": "Voicing", "genre": "choix", "choix": ["Close", "Drop 2", "Open", "+Bass"], "defaut": 0, "ds": "accord_t.voicing"},
         {"n": 4, "id": "octave", "nom": "Octave", "genre": "entier", "min": -3, "max": 3, "defaut": 0, "signe": true, "centre": 0, "ds": "accord_t.octave"},

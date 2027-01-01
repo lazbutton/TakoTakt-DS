@@ -20,6 +20,7 @@ import { BLANC, chevron, CLAIR, coupe, deroule, ETEINT, FAIBLE, lib, mot } from 
 import { allure, departDe } from './allure.svelte';
 import { laCapture } from './boucle';
 import { casesDeToute, leRuban } from './cases';
+import { dOu, laDuree, tailleDe } from './choix';
 import { melangerLesTranches } from './gestes';
 import { horsTempo } from './loi';
 
@@ -51,18 +52,21 @@ export function laBoucleEntiere(X: Contexte, y: number, h: number): void {
   const r = Math.min(Math.max(h * 0.3, DOIGT / X.E.s), h / 3);
   lAllure(X, y, r, tranche);
   const recaler = horsTempo(p, tranche);
-  const l = recaler ? 248 / 3 : 124;
+  const l = 248 / (recaler ? 5 : 4);
   const y2 = y + r;
   const m = y2 + r / 2;
   laCapture(X, 4, y2, l, r);
-  mot(X.E, 4 + 1.5 * l, m - 9, T.melanger, { a: 'c', n: CLAIR });
-  lib(X.E, 4 + 1.5 * l, m + 5, T.tranches, { a: 'c', n: FAIBLE, z: 1.1 });
-  X.cible(4 + l, y2, l, r, { nom: T.melanger, faire: () => melangerLesTranches(tranche) });
+  laDuree(X, 4 + l, y2, l, r);
+  dOu(X, 4 + 2 * l, y2, l, r);
+  const z = tailleDe(l);
+  mot(X.E, 4 + 3.5 * l, m - 4 - 2.5 * z, T.melanger, { a: 'c', n: CLAIR, z });
+  lib(X.E, 4 + 3.5 * l, m + 5, T.tranches, { a: 'c', n: FAIBLE, z: 1.1 });
+  X.cible(4 + 3 * l, y2, l, r, { nom: T.melanger, faire: () => melangerLesTranches(tranche) });
   if (recaler) {
     const tempo = valeurDe(p, { tranche: 255, rang: 0, id: 'morceau.tempo' });
-    mot(X.E, 4 + 2.5 * l, m - 9, T.recaler, { a: 'c', n: BLANC });
-    lib(X.E, 4 + 2.5 * l, m + 5, T.auTempo(tempo), { a: 'c', n: CLAIR, z: 1.1 });
-    X.cible(4 + 2 * l, y2, l, r, { nom: T.recaler, faire: () => allure.changer(tranche) });
+    mot(X.E, 4 + 4.5 * l, m - 9, T.recaler, { a: 'c', n: BLANC });
+    lib(X.E, 4 + 4.5 * l, m + 5, T.auTempo(tempo), { a: 'c', n: CLAIR, z: 1.1 });
+    X.cible(4 + 4 * l, y2, l, r, { nom: T.recaler, faire: () => allure.changer(tranche) });
   }
   dessinerLesCases(X, y + 2 * r, h - 2 * r, toutes(), meneur);
 }

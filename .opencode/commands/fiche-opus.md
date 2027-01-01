@@ -1,5 +1,5 @@
 ---
-description: Faire la session N de PLAN-POSTS.md (Opus, pour les sessions 3 et 7)
+description: Faire la session N de PLAN-POSTS.md (Opus : la colonne « Modèle » du plan dit lesquelles)
 agent: fiche
 model: anthropic/claude-opus-5-6#high
 ---

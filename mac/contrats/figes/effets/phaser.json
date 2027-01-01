@@ -9,6 +9,6 @@
     "phaser.largeur": {"code": 18950, "genre": "continu", "unite": "oct.", "choix": 0},
     "phaser.melange": {"code": 18951, "genre": "continu", "unite": "%", "choix": 0},
     "phaser.synchro": {"code": 18952, "genre": "bascule", "unite": "", "choix": 0},
-    "phaser.division": {"code": 18953, "genre": "choix", "unite": "", "choix": 16}
+    "phaser.division": {"code": 18953, "genre": "choix", "unite": "", "choix": 19}
   }
 }

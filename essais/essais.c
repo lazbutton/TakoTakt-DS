@@ -2177,6 +2177,53 @@ static void essai_accords_partout(void)
     VERIFIER(fautes == 0, "%d accords mal formés", fautes);
 }
 
+// LINK : relier un accord à celui d'avant ne change que sa place (renversement, octave, « + Basse »).
+static void essai_accords_lies(void)
+{
+    titre("accords liés");
+    // Partout : la fondamentale, la sorte et la durée restent ; la fondamentale reste dessous.
+    int fautes = 0;
+    for (int f = 0; f < 12; f++)
+        for (int q = 0; q < NB_QUALITES; q++)
+            for (int f2 = 0; f2 < 12; f2++)
+                for (int q2 = 0; q2 < NB_QUALITES; q2++)
+                {
+                    const accord_t avant = { (uint8_t)f, (uint8_t)q, (uint8_t)(f2 % 3), 0, (int8_t)(q2 % 7), 4 };
+                    accord_t a = { (uint8_t)f2, (uint8_t)q2, 0, 0, 3, 7 };
+                    accord_lier(&avant, &a);
+                    uint8_t n[NOTES_ACCORD_MAX];
+                    accord_notes(&a, n);
+                    if (!(a.fond == f2 && a.qualite == q2 && a.duree == 7 && n[0] % 12 == f2) && fautes++ < 3)
+                        printf("  %d %d puis %d %d : %d %d %d, basse %d\n", f, q, f2, q2, a.fond, a.qualite, a.duree, n[0]);
+                }
+    VERIFIER(fautes == 0, "%d accords mal reliés", fautes);
+    // Une suite partie de Cm9, « + Basse », octave 3 : chacun relié au précédent.
+    static const struct { uint8_t fond, qualite, renv; int8_t octave; uint8_t notes[6]; const char *nom; } SUITE_LIEE[] =
+    {
+        { 5, 18, 2, 2, { 53, 60, 63, 65, 67, 68 }, "Fm9" },
+        { 10, 22, 3, 1, { 46, 56, 58, 62, 65, 67 }, "A#13" },
+        { 3, 17, 2, 2, { 51, 58, 62, 63, 65, 67 }, "D#maj9" },
+        { 8, 27, 3, 1, { 44, 55, 56, 60, 62, 63 }, "G#maj7#11" },
+        { 2, 5, 1, 2, { 50, 53, 56, 60, 62 }, "Dm7b5" },
+        { 7, 24, 3, 1, { 43, 53, 55, 56, 59, 62 }, "G7b9" },
+    };
+    accord_t avant = { 0, 18, 0, 3, 3, 4 };
+    for (int i = 0; i < (int)(sizeof(SUITE_LIEE) / sizeof(SUITE_LIEE[0])); i++)
+    {
+        accord_t a = { SUITE_LIEE[i].fond, SUITE_LIEE[i].qualite, 0, 0, 3, 4 };
+        accord_lier(&avant, &a);
+        uint8_t n[NOTES_ACCORD_MAX];
+        const int c = accord_notes(&a, n), attendu = SUITE_LIEE[i].notes[5] ? 6 : 5;
+        bool memes = c == attendu;
+        for (int k = 0; memes && k < c; k++)
+            memes = n[k] == SUITE_LIEE[i].notes[k];
+        VERIFIER(memes && a.renv == SUITE_LIEE[i].renv && a.octave == SUITE_LIEE[i].octave && a.voicing == 3,
+                 "%s : renv %d octave %d voicing %d, %d notes %d %d %d %d %d %d", SUITE_LIEE[i].nom, a.renv, a.octave,
+                 a.voicing, c, n[0], n[1], n[2], n[3], n[4], c > 5 ? n[5] : 0);
+        avant = a;
+    }
+}
+
 // Joue le projet P « secondes » et compte les notes jouées qui ne sont pas
 // celles que montre l'écran du haut (seq_notes_du_pas au rang de
 // seq_rangs_arpege, sur l'accord en cours).
@@ -8555,7 +8602,7 @@ static void essai_etouffement(void)
 // Le grain dans le séquenceur (fiche E20 de PLAN-SAMPLER.md). La DS, que cet essai
 // compile, n'a pas de nuage : on y suit ce que le séquenceur donne au synthé, et une
 // table d'ondes, que mène aussi la place d'un pas. Les nuages eux-mêmes (les grains sur
-// les divisions du pas, la boucle au tempo) s'entendent dans essais/interface_sequence.h.
+// les divisions du pas, la boucle au tempo) s'entendent dans pieuvre/essais/interface_sequence.h.
 
 #define PLACES_VUES 256
 typedef struct
@@ -8812,6 +8859,7 @@ int main(int argc, char **argv)
     }
     synthe_init();
     essai_accords();
+    essai_accords_lies();
     essai_synthe();
     essai_changer_jeu();
     essai_voix_et_modes();

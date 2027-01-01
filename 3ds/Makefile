@@ -21,16 +21,19 @@ CTRULIB	:= $(DEVKITPRO)/libctru
 OUTILS	:= $(DEVKITPRO)/tools/bin
 CC	:= $(DEVKITPRO)/devkitARM/bin/arm-none-eabi-gcc
 
+# L'interface est celle de pieuvre/ ; ses écrans, en pixels, sont à pixels.c (l'iPad aussi).
+PIEUVRE	:= $(RACINE)/pieuvre/source
 SOURCES	:= $(wildcard source/*.c) $(wildcard $(RACINE)/source/coeur/*.c) \
-	   $(addprefix $(RACINE)/source/ds/,ui.c dessin.c images.c samples.c stockage.c vers_atelier.c autre_jeu.c) \
-	   $(RACINE)/ios/TakoTaktDS/reseau_iphone.c
+	   $(filter-out $(PIEUVRE)/trait/ecrans.c,$(wildcard $(PIEUVRE)/*/*.c)) \
+	   $(addprefix $(RACINE)/source/ds/,images.c samples.c stockage.c vers_atelier.c autre_jeu.c) \
+	   $(addprefix $(RACINE)/ios/TakoTaktDS/,pixels.c reseau_iphone.c)
 OBJ	:= $(addprefix $(OBJETS)/,$(notdir $(SOURCES:.c=.o)))
-# source/ d'abord : l'iPhone a aussi un console.c et un son.c.
-vpath %.c source $(RACINE)/source/coeur $(RACINE)/source/ds $(RACINE)/ios/TakoTaktDS
+# source/ d'abord : l'iPhone a aussi un console.c et un son.c ; pieuvre/ avant source/ds : chacun a un dessin.c.
+vpath %.c source $(wildcard $(PIEUVRE)/*) $(RACINE)/source/coeur $(RACINE)/source/ds $(RACINE)/ios/TakoTaktDS
 
 # 32 voix : le processeur au maximum, comme sur l'iPhone.
 ARCH	:= -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
-CFLAGS	:= -std=gnu11 -O2 -g -Wall -Wextra -mfp16-format=ieee -mword-relocations -ffunction-sections -fdata-sections \
+CFLAGS	:= -std=gnu11 -O2 -g -Wall -Wextra -Wno-unused-parameter -mfp16-format=ieee -mword-relocations -ffunction-sections -fdata-sections \
 	   $(ARCH) -D__3DS__ -DNB_VOIX_MAX=32 -DSAMPLES $(OPTIONS) -I$(CTRULIB)/include -I$(RACINE)/essais/hote \
 	   -MMD -MP
 LDFLAGS	:= -specs=3dsx.specs $(ARCH) -g -Wl,--gc-sections -L$(CTRULIB)/lib -lctru -lm

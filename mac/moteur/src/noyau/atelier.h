@@ -26,6 +26,7 @@
 #include <memory>
 
 #include "live/filet.h"
+#include "live/reperes.h"
 #include "impression/lecteur.h"
 #include "live/live.h"
 #include "mixage/fondu.h"
@@ -35,6 +36,7 @@
 #include "noyau/grille.h"
 #include "noyau/outils.h"
 #include "noyau/tranche.h"
+#include "voix/machine.h"
 #include "voix/synthe.h"
 
 namespace atelier {
@@ -59,10 +61,22 @@ public:
     virtual std::uint32_t jouent() const noexcept [[clang::nonblocking]] { return 0; }
     // Les pistes (leurs cibles) qu'un geste du live fait entendre quoi qu'il arrive, même coupées, même quand une autre est écoutée seule.
     virtual std::uint32_t forcent() const noexcept [[clang::nonblocking]] { return 0; }
+    // Celles qu'un geste du live fait taire (Break) : une machine branchée, qui n'attend pas de note, le demande.
+    virtual std::uint32_t taisent() const noexcept [[clang::nonblocking]] { return 0; }
+    // Ce que met désormais ce qu'il décide à sortir du moteur, en trames (Alignement::total). À chaque tour.
+    virtual void retarder(int) noexcept [[clang::nonblocking]] {}
     // Le rang du projet qui joue (PourLaDS::projet).
     virtual std::uint32_t projet() const noexcept [[clang::nonblocking]] { return 0; }
     // Une piste est du côté de la console DS : il lui faut aussi le début de chaque double croche (Sorte::Pas).
     virtual void dire_les_pas(bool) noexcept [[clang::nonblocking]] {}
+};
+
+// Ce qui arrive du dehors (materiel/entree.h), pour les pistes que joue une machine branchée (piste.entree).
+class Dehors {
+public:
+    virtual ~Dehors() = default;
+    // Écrit les n trames qui suivent, à la fréquence de la carte ; du silence exact quand rien n'arrive.
+    virtual void lire(double* gauche, double* droite, int n) noexcept [[clang::nonblocking]] = 0;
 };
 
 // Ce que la console DS doit faire, et la trame du moteur où cela tombe : les notes et les frappes d'une
@@ -116,7 +130,7 @@ struct OptionsAtelier {
 struct Alignement {
     int pistes = 0;                 // le retard de la piste la plus en retard
     int retours = 0;                // celui des effets du retour le plus en retard
-    int tours = 0;                  // les tours qu'attend ce que décide le séquenceur, pour la console
+    int tours = 0;                  // les tours qu'attend ce que décide le séquenceur, pour la console ou pour une machine
     int reste = 0;                  // ce qui manque encore, moins d'un tour
     int console = 0;                // ce qu'attend la console, si c'est elle qui est en avance
     int general = 0;                // le retard du général, pour tous
@@ -178,13 +192,40 @@ public:
     bool relever(Releve& r) noexcept { return releves_.tirer(r); }
     // Le séquenceur. À brancher avant que le son tourne.
     void mener(Meneur* meneur) noexcept { meneur_ = meneur; }
+    // L'entrée que jouent les pistes branchées ; nul : elles se taisent. À brancher avant que le son tourne.
+    void brancher(Dehors* dehors) noexcept { dehors_ = dehors; }
+    // Elles se taisent quoi qu'il arrive : le haut-parleur de l'appareil reviendrait dans son micro.
+    void taire_les_machines(bool oui) noexcept { machines_muettes_.store(oui, std::memory_order_relaxed); }
+    // Ce morceau a une piste branchée à l'entrée, qu'un kit ne cache pas.
+    bool a_une_machine() const noexcept {
+        const Miroir& m = chantier_ != nullptr ? miroir_chantier_ : miroir_;
+        for (const int t : LES_PISTES)
+            if (m.machines[t] && !m.kits[t]) return true;
+        return false;
+    }
+    // Cette piste est branchée à l'entrée, et l'entend : un kit la garde sans la jouer.
+    bool est_branchee(std::uint8_t piste) const noexcept {
+        const Miroir& m = chantier_ != nullptr ? miroir_chantier_ : miroir_;
+        return m.machines[piste] && !m.kits[piste];
+    }
+    // Ce que le moteur met de retard à ce qui lui arrive du dehors, en trames : celui de ses pistes, sans ce que le séquenceur
+    // prend d'avance, et l'aller vers la fréquence haute.
+    int retard_du_dehors() const noexcept { return retard_dehors_.load(std::memory_order_relaxed); }
+    // Dont l'aller vers la fréquence haute : le seul que n'a pas une note jouée ici.
+    int montee_du_dehors() const noexcept { return montee_dehors_.load(std::memory_order_relaxed); }
+    // Le son d'une machine que joue une piste revient par l'entrée : le séquenceur décide tant de trames plus tôt, et tout le
+    // reste l'attend, comme pour la console. Pris à l'arrêt seulement : en lecture, la musique ferait un bond. Les notes jouées à
+    // la main n'attendent pas.
+    void devancer(int trames) noexcept { avance_voulue_.store(trames, std::memory_order_relaxed); }
+    // Ce qu'il en prend en ce moment, en trames.
+    int avance() const noexcept { return avance_prise_.load(std::memory_order_relaxed); }
     // Ce que la console DS doit faire. À lire après chaque rendu.
     File<PourLaDS>& vers_la_ds() noexcept { return vers_la_ds_; }
     // La piste est du côté DS (piste.cote) : ses notes vont à la console. Jamais une des trois de plus, ni un kit que la
     // console ne connaît pas.
     bool cote_ds(std::uint8_t piste) const noexcept {
         const Miroir& m = chantier_ != nullptr ? miroir_chantier_ : miroir_;
-        return piste < PISTES_DE_LA_DS && m.cote_ds[piste] && !m.kits[piste];
+        return piste < PISTES_DE_LA_DS && m.cote_ds[piste] && !m.kits[piste] && !m.machines[piste];
     }
     // La carte a changé de fréquence : tout est préparé à nouveau, les réglages restent. À appeler quand
     // le fil du son ne tourne pas ; ce qui sonnait se tait.
@@ -239,6 +280,8 @@ public:
     void viser(std::uint8_t geste, std::uint8_t pistes);
     // Ce qui vient de passer, qu'on peut attraper ; nul : ce moteur n'en garde rien.
     const live::Filet* filet() const noexcept { return filet_.get(); }
+    // Où en est le morceau dans ce qui sort, et quand on l'entend (live/reperes.h) : ce qui cale une prise.
+    live::Reperes& reperes() noexcept [[clang::nonblocking]] { return reperes_; }
 
     // ---- Le fil du son.
     // Rend n trames, de −1 à 1.
@@ -271,9 +314,10 @@ private:
         std::uint8_t sortes[TRANCHES][RANGS_D_EFFET] = {};
         bool cote_ds[PISTES_DE_LA_DS] = {};
         bool kits[TRANCHES] = {};           // cette piste est un kit (la batterie n'y est pas : elle l'est toujours)
+        bool machines[TRANCHES] = {};       // son son vient de l'entrée
     };
     struct Commande {
-        enum class Quoi : std::uint8_t { reglage, fil, effet, deplacer, plan, molette, evenement, montage, dessin, mesures, sorte, echantillon, son, tenir, synthe, boucle };
+        enum class Quoi : std::uint8_t { reglage, fil, effet, deplacer, plan, molette, evenement, montage, dessin, mesures, sorte, echantillon, son, tenir, synthe, boucle, machine };
         Quoi quoi = Quoi::reglage;
         std::uint8_t tranche = 0;
         std::uint8_t a = 0, b = 0;
@@ -283,7 +327,7 @@ private:
         Evenement evenement;
     };
     struct Dechet {
-        enum class Quoi : std::uint8_t { effet, plan, montage, dessin, kit, echantillon, son, tenir, synthe, boucle };
+        enum class Quoi : std::uint8_t { effet, plan, montage, dessin, kit, echantillon, son, tenir, synthe, boucle, machine };
         Quoi quoi = Quoi::effet;
         void* objet = nullptr;
     };
@@ -297,6 +341,8 @@ private:
     void appliquer(Montage& m, const Commande& c, bool a_cote, Dechet* rendus, int& nb) noexcept [[clang::nonblocking]];
     Suite ordonner(const Commande& c);
     Suite changer_de_sorte(std::uint8_t tranche, bool kit);
+    Suite brancher_une_machine(std::uint8_t tranche, bool oui);
+    void ecouter_le_dehors(Montage& m, std::uint32_t jouent, std::uint32_t taisent) noexcept [[clang::nonblocking]];
     void replanifier(std::uint8_t tranche);
     static void liberer(const Dechet& d);
     void jeter(const Dechet& d) noexcept [[clang::nonblocking]];
@@ -306,9 +352,9 @@ private:
     void changer_de_projet() noexcept [[clang::nonblocking]];
     void a_la_ds(std::uint32_t quand, const Evenement& e) noexcept [[clang::nonblocking]];
     void aligner(Montage& m) noexcept [[clang::nonblocking]];
-    // La console joue cette piste : son côté (piste.cote) le dit, et elle n'est pas un kit qu'elle ignore.
+    // La console joue cette piste : son côté (piste.cote) le dit, et elle n'est ni un kit qu'elle ignore ni une machine branchée.
     bool a_la_console(const Montage& m, int t) const noexcept [[clang::nonblocking]] {
-        return t < PISTES_DE_LA_DS && (t == PISTE_BATTERIE || !m.tranches[t]->est_un_kit()) && m.tranches[t]->table().cible(p_cote_) < 0.5;
+        return t < PISTES_DE_LA_DS && (t == PISTE_BATTERIE || (!m.tranches[t]->est_un_kit() && m.tranches[t]->machine() == nullptr)) && m.tranches[t]->table().cible(p_cote_) < 0.5;
     }
     void differer(std::uint32_t quand, const Evenement& e) noexcept [[clang::nonblocking]];
     void oublier_les_differes() noexcept [[clang::nonblocking]];
@@ -346,6 +392,13 @@ private:
     bool entendues_[TRANCHES] = {};
     bool directes_[TRANCHES] = {};          // son son va au général (sinon, ses envois seulement)
     bool cote_ds_[TRANCHES] = {};
+    Dehors* dehors_ = nullptr;
+    voix::SonDuDehors du_dehors_;           // le tour qui vient d'en arriver
+    std::atomic<bool> machines_muettes_{false};
+    std::atomic<int> retard_dehors_{0}, montee_dehors_{0};
+    std::atomic<int> avance_voulue_{0}, avance_prise_{0};
+    int avance_ = 0;                        // en trames, par tours entiers
+    bool pour_la_console_ = false;          // ce qu'attend le séquenceur, c'est elle
     bool forcees_[TRANCHES] = {};           // un geste du live la fait entendre, ou vient de le faire et elle finit
     static constexpr int EVENEMENTS_MAX = 512;
     Evenement evenements_[EVENEMENTS_MAX];
@@ -358,7 +411,7 @@ private:
     struct Moment {
         double tempo = 120, noires = 0;
         bool lecture = false;
-        std::uint32_t jouent = 0, forcent = 0;
+        std::uint32_t jouent = 0, forcent = 0, taisent = 0;
     };
     struct Differe {
         std::uint64_t trame = 0;
@@ -387,6 +440,7 @@ private:
     std::array<std::array<double, 2>, reg::geste::NOMBRE> axes_{};
     std::array<std::uint8_t, reg::geste::NOMBRE> epargnees_{};      // les pistes que chacun ne prend pas ; 0 : il prend tout
     std::unique_ptr<live::Filet> filet_;
+    live::Reperes reperes_;
     Clics clics_;           // muets sans l'étage du live : l'export n'en a pas
 
     // Pour l'écran.

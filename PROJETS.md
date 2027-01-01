@@ -10,11 +10,11 @@ Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code e
 
 | Projet | Ce que c'est | Où | Dernière version |
 |---|---|---|---|
-| **TakoTakt DS** | La ROM : synthé, accords, séquenceur, Live | `source/` ; sa nouvelle interface, `pieuvre/` | `roms-1887` |
-| **TakoTakt Lab** | La ROM qui fabrique les sons : synthé, prises, neuf types de sampling | `labo/` | `roms-1887` |
-| **App iPhone** | Les deux jeux, natifs | `ios/` | `iphone-1887` |
+| **TakoTakt DS** | La ROM : synthé, accords, séquenceur, Live | `source/` ; son interface, `pieuvre/` | `roms-2064` |
+| **TakoTakt Lab** | La ROM qui fabrique les sons : synthé, prises, neuf types de sampling | `labo/` | `roms-2064` |
+| **App iPhone** | Les deux jeux, natifs | `ios/` | `iphone-2064` |
 | **App iPad mini 1** | Les deux jeux, en pixels, pour iOS 9 | `ipad/` | installée à la main, le 25 décembre 2026 |
-| **Version 3DS** | TakoTakt DS, natif | `3ds/` | `3ds-1887` |
+| **Version 3DS** | TakoTakt DS, natif | `3ds/` | `3ds-2064` |
 | **La box** | Un vieil Android : point d'accès, écran de scène, boîte noire | `box/` | installée à la main, le 1er janvier 2027 |
 | **TakoTakt Atelier** | L'app Mac : moteur C++, Compo et Live, plugins | `mac/` | installée à la main, le 1er janvier 2027 |
 | **L'Atelier sur iPhone et iPad** | Le moteur de l'Atelier en bibliothèque, dans une app ; même protocole, même `.atelier`. L'établi sur l'iPad ; sur l'iPhone, huit bras à la pieuvre debout et le morceau en plein écran couché | `mac/iphone/`, `mac/app/src/pont-coque/`, `mac/app/src/interface/etabli/`, `mac/app/src/interface/bras/`, `mac/moteur/src/embarque/` | le premier plan fini le 28 décembre 2026, le second le 29, réunis dans `main` le 31 ; installée à la main sur l'iPhone 14 Pro de l'utilisateur, le 1er janvier 2027 ; aucune version publiée |
@@ -24,9 +24,9 @@ Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code e
 | **Le Pupitre autonome** | Le même, avec un Raspberry Pi 5 : le moteur de l'Atelier sans ordinateur | hors de git | des plans |
 | **TakoTakt**, la première app Mac | Studio sur le moteur SuperSonic | `../TakoTakt`, un autre dépôt | à l'arrêt depuis le 16 décembre 2026 |
 
-Tout ce qui est dans ce dépôt vit sur **`main`, le tronc**, depuis le 27 décembre 2026 : `atelier`, l'app de l'iPad mini 1, iCloud et le passage d'un jeu à l'autre y sont réunis. L'app iPhone, la version 3DS et les ROM publiées en viennent, du même commit (1887, le 31 décembre 2026).
+Tout ce qui est dans ce dépôt vit sur **`main`, le tronc**, depuis le 27 décembre 2026 : `atelier`, l'app de l'iPad mini 1, iCloud et le passage d'un jeu à l'autre y sont réunis. L'app iPhone, la version 3DS et les ROM publiées en viennent, du même commit (2064, le 1er janvier 2027).
 
-depuis le 28 décembre 2026, la nouvelle page Son (un son passe de 40 à 68 réglages) a monté le `.sds` en version 10, le `.son` en 3 et le miroir en 4. **La ROM de la DS a sa propre interface**, dans `pieuvre/` (`make -C pieuvre` ; l'app iPhone la prend aussi ; celle de `source/ds/ui.c` reste à l'iPad, à la 3DS et à la ROM de la racine) : c'est elle que publie `outils/publier_roms.sh`. La R4 de l'utilisateur porte la version 1887 depuis le 1er janvier 2027, les ROM d'avant à côté, en `…-avant.nds` (`pieuvre/outils/carte.sh`). Une ROM ou un Atelier d'avant n'ouvre pas un morceau en version 10, et la box ne se réinstalle pas seule.
+depuis le 28 décembre 2026, la nouvelle page Son (un son passe de 40 à 68 réglages) a monté le `.sds` en version 10, le `.son` en 3 et le miroir en 4. **Une seule interface, dans `pieuvre/`**, pour la DS, l'app iPhone, l'iPad mini et la 3DS : celle d'avant (`source/ds/ui.c`) a été retirée du code le 1er janvier 2027. La 3DS l'a depuis `3ds-2064` ; l'app de l'iPad mini installée a encore celle d'avant, jusqu'à sa prochaine version. La R4 de l'utilisateur porte la version 1887 depuis le 1er janvier 2027, les ROM d'avant à côté, en `…-avant.nds` (`pieuvre/outils/carte.sh`). Une ROM ou un Atelier d'avant n'ouvre pas un morceau en version 10, et la box ne se réinstalle pas seule.
 
 ## En chantier
 
@@ -84,7 +84,7 @@ Chacune a **une source** ; ailleurs, ce sont des copies faites par un outil, jam
 |---|---|---|---|
 | Le cœur de la DS | `source/coeur/` | les deux ROM, `ios/`, `ipad/`, `3ds/`, `box/`, le moteur de l'Atelier (la console), le synthé du site | `make`, `make -C labo`, les essais de ce qui est touché, l'import de l'Atelier |
 | Les calculs du Lab | `labo/source/modele/`, `labo/source/moteur/` | la ROM du Lab, l'app de l'iPhone et de l'iPad (le Lab entier), l'Atelier sur le Mac (`atelier-lab`, `mac/moteur/src/outils/lab_geste.c`) | `make -C labo`, `make -C labo/essais` : `atelier` compare les octets |
-| L'interface de la DS | `source/ds/ui.c` ; pour la DS seule, `pieuvre/source/` | la ROM d'avant, `ios/`, `ipad/`, `3ds/` ; la nouvelle ROM | deux interfaces, une seule vue du miroir (`ui_ids.h`) : `pieuvre/essais/duel` les fait jouer l'une contre l'autre |
+| L'interface de la DS | `pieuvre/source/` ; ses numéros, `source/ds/ui_ids.h` | la ROM, `ios/`, `ipad/`, `3ds/`, l'aperçu de l'Atelier | `make -C pieuvre/essais` ; `make -C ipad` et `outils/trois_ds.sh` se compilent toujours |
 | Le moteur de l'Atelier | `mac/moteur/` | l'Atelier, et l'app de l'iPhone et de l'iPad (`mac/iphone/`) ; plus tard le Pi et le plugin | onze fichiers sur 270 l'attachent à macOS, plugins à part : ne pas en ajouter |
 | Les contrats | `mac/contrats/` | le moteur, l'app, les contrôleurs | on ajoute, on ne renomme ni ne retire |
 | Les 194 dessins | `pupitre/ecrans-trait/` | la mini-fenêtre, Aquarium, le site (qui en a encore 181), le logiciel de la carte, les maquettes de l'Atelier, de la DS et de la groovebox | la copie de l'app est en avance (`metronome`, `nid`, `pages`, `roue`, `vague`, et trois `tablette-…`) : les rapporter ici avant de la refaire par `mac/app/outils/pupitre.mjs`, qui efface ce qu'il ne trouve pas ; puis `graver.mjs` de la carte, et `pousser.sh` du site |
@@ -106,7 +106,7 @@ Proposées le 27 décembre 2026 ; elles valent une fois acceptées.
 
 ## Où sont les plans
 
-Douze plans, 294 fiches. Un plan fini reste l'histoire de ce qu'il a tranché : on ne le relance pas.
+Treize plans, 311 fiches. Un plan fini reste l'histoire de ce qu'il a tranché : on ne le relance pas.
 
 | Plan | Fiches | Reste |
 |---|---|---|
@@ -118,7 +118,8 @@ Douze plans, 294 fiches. Un plan fini reste l'histoire de ce qu'il a tranché : 
 | `mac/PLAN-IPHONE.md` : l'Atelier sur iPhone et iPad, le même partout | S400 à S460 | rien |
 | `mac/PLAN-IPHONE-DEBOUT.md` : l'iPhone debout, huit pistes, à la pieuvre | S500 à S550 | rien |
 | `mac/PLAN-MAC.md` : la nouvelle fenêtre du Mac, à la pieuvre | S600 à S661 | fini le 29 décembre 2026 ; ce qui reste à trancher : `mac/app/src/interface/bureau/RESTE.md` |
-| `mac/PLAN-PAS-ET-PRISES.md` : des pas qui vivent, un morceau plus grand, le Lab dans les bras | S720 à S790 | rien ; l'entrée son et les machines externes (S740 à S761), sur un mot |
+| `mac/PLAN-PAS-ET-PRISES.md` : des pas qui vivent, un morceau plus grand, le Lab dans les bras | S720 à S790 | rien ; l'entrée son et les machines externes (S740 à S761) sont dans `PLAN-POSTS.md` |
+| `PLAN-POSTS.md` : ce que disent ses posts, et ce qui manque encore face à la Digitakt II | fiches 1 à 8 et 10, puis les fils A à H | rien ; l'écoute, un vrai micro et de vraies machines, par l'utilisateur |
 | `labo/PLAN.md` : le Lab | L00 à L32 | rien |
 | `PLAN-SAMPLER.md` : le sampler et le grain | E00 à E31 | rien ; iCloud sur l'iPhone (E27) reste à voir sur le téléphone |
 | `labo/PLAN-TYPES.md` : la carte, les neuf types | T00 à T44 | **T31**, la bande dans Live, sur un mot |

@@ -46,7 +46,7 @@
 // Le dessin : chaque élément dans sa zone (if (zone(clé, signature)) { place_neuve(…); … }), sa signature faite de
 // nombres ; un décor : DECOR_LOT(LOT_SEQUENCE, n) ; les outils : outils.h, elements.h.
 // En Compo, aucune cible sous 24 × 22 (cibles_sequence de ton essai le vérifie). Un texte de l'écran : court, en français.
-// Ton essai : essais/interface_sequence.h.
+// Ton essai : pieuvre/essais/interface_sequence.h.
 //
 // Ta place : la page Pas d'une piste du synthé, l'onglet « PAS n » (le pas choisi : pas_choisi(), U.pas).
 //   sequence_champs(ids)   la case que tu ajoutes au panneau du pas, après Note, Vélocité, Durée et Chance : écris

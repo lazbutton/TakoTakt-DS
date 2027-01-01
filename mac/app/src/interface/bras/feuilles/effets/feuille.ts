@@ -1,4 +1,4 @@
-// Les vingt-cinq effets, pour la place choisie de la chaîne : un toucher le pose, on l'entend, la liste reste. En haut, son
+// Les vingt-six effets, pour la place choisie de la chaîne : un toucher le pose, on l'entend, la liste reste. En haut, son
 // dessin, qui se règle déjà. NONE vide la place.
 import { atelier } from '../../../etat/atelier.svelte';
 import { avant } from '../../../etabli/sections/sound/garde.svelte';

@@ -100,6 +100,9 @@ export const CYCLES: readonly number[] = [
   1.5,
   0.75,
   0.375,
+  64,
+  1.25,
+  1.75,
 ];
 
 export interface TempsLfo {

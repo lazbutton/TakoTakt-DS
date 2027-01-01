@@ -2,6 +2,7 @@
 // mouvement.ts, les effets dans chaine.ts. Chaque case dit son dessin ; huit cases, deux rangées de quatre.
 import { reglage, type IdReglage } from '../../../gen/registre';
 import {
+  joueUneMachine,
   lesHuit,
   macroVide,
   ouvertureDe,
@@ -54,7 +55,8 @@ export function lesHuitCases(p: Projet, tranche: number, kit: boolean): readonly
     const m = montrer(p, adresse, {
       // Un son d'avant, ou réassigné sur le Mac, a les siens.
       nom: (son?.macros[rang]?.nom ?? '') || nom,
-      vain: son === undefined || macroVide(son, rang),
+      // Vers une machine, elle envoie son contrôle, qu'elle mène quelque chose ici ou non.
+      vain: son === undefined || (macroVide(son, rang) && !joueUneMachine(p, tranche)),
       dessin: epurer(dessinDe(p, adresse)),
     });
     const v = lire(p, tranche, 'macro.valeur', rang);

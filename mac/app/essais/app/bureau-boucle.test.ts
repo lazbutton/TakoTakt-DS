@@ -171,6 +171,36 @@ describe('une boucle', () => {
   });
 });
 
+describe('huit mesures, un seul bras', () => {
+  it('se choisissent sous LOOP ; lui seul se tait ; CATCH en reprend une, depuis COMPO', async () => {
+    const b = await ouvrirLeBureau('bureau-boucle-huit');
+    await b.app.page(`${A}.regler({ tranche: 255, rang: 0, id: 'morceau.tempo' }, 240)`);
+    await b.app.page(`${A}.lire()`);
+    await b.attendre('huit mesures ont passé', `${position} > ${8 * 16 + 6}`);
+    const avant = await b.app.page<number[]>(`${A}.places`);
+    await b.cliquer('ajouter un bras');
+    for (let i = 0; i < 2; i++) await b.cliquer('combien de mesures');
+    for (let i = 0; i <= avant.indexOf(BASSE); i++) await b.cliquer('d’où l’attraper');
+    await photo(b, 'boucle-huit-choix');
+    await sain(b);
+    await b.cliquer('type boucle');
+    await b.attendre('la boucle', `${A}.places.length === ${avant.length + 1}`);
+    await b.attendre('sa feuille se referme', `${ICI}.bureau.feuille === null`);
+    expect(await b.app.page(`${A}.valeur({ tranche: ${A}.piste, rang: 0, id: 'motif.longueur' })`)).toBe(128);
+    expect(
+      await b.app.page(`${A}.places.filter((t) => ${A}.valeur({ tranche: t, rang: 0, id: 'tranche.muet' }) !== 0)`),
+    ).toEqual([BASSE]);
+    // La grille les montre toutes, une mesure chacune.
+    expect(await b.app.page(`${ICI}.ecriture.notes.map((n) => n.k)`)).toEqual([0, 16, 32, 48, 64, 80, 96, 112]);
+    await b.app.page('new Promise((ok) => setTimeout(ok, 1500))');
+    await photo(b, 'boucle-huit');
+    await sain(b);
+    for (const quoi of ['d’où l’attraper', 'combien de mesures']) await b.cliquer(quoi);
+    await photo(b, 'boucle-huit-compo');
+    await sain(b);
+  });
+});
+
 describe('ce qu’on joue en bas', () => {
   it('chaque sorte de bras, à la souris : la note part, se voit, se lâche ; glisser passe à la suivante', async () => {
     const b = await ouvrirLeBureau('bureau-jouer');

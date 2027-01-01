@@ -2,7 +2,7 @@
 // et R sur un rang, puis la croix à gauche et X Y A B à droite. En verre
 // sombre, éclairé par le haut ; tenues, elles s'allument : de l'accent en
 // Compo, en blanc en Live, comme ce qui est choisi à l'écran. Les mesures sont
-// celles des maquettes (outils/maquettes_iphone.py, coque()).
+// celles des maquettes de l'app (page « App iPhone » de leur toile).
 
 import UIKit
 

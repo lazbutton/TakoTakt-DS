@@ -106,7 +106,7 @@ static const struct { const char *fr, *en; } MOTS[] =
     { "LFO cycle", "LFO CYCLE" }, { "LFO place", "LFO PLACE" }, { "LFO taille", "LFO SIZE" }, { "Largeur", "WIDTH" }, { "Laser", "LASER" },
     { "Lead FM", "FM LEAD" }, { "Lead carré", "SQUARE LEAD" }, { "Lead chant", "VOCAL LEAD" }, { "Lecture", "PLAY" }, { "Legato", "LEGATO" },
     { "Les 2", "BOTH" }, { "Les réseaux ouverts, ou réglés dans la console", "OPEN ONES · OR SET IN THE CONSOLE" }, { "Lever du jour", "SUNRISE" },
-    { "Libre", "FREE" }, { "Lilas", "LILAC" }, { "Limaille", "FILINGS" }, { "Linn", "LINN" }, { "Linn ouv.", "LINN OPEN" }, { "Lo-fi", "LO-FI" },
+    { "Libre", "FREE" }, { "Lier", "LINK" }, { "Lilas", "LILAC" }, { "Limaille", "FILINGS" }, { "Linn", "LINN" }, { "Linn ouv.", "LINN OPEN" }, { "Lo-fi", "LO-FI" },
     { "Loin", "FAR" }, { "Longueur", "LENGTH" }, { "Lydien", "LYDIAN" },
     { "Lydien|court", "LYD" }, { "Lâche sur le 1", "LET GO ON THE 1" }, { "Léger", "LIGHT" }, { "MEMBRES", "PLAYERS" }, { "MIDI", "MIDI" },
     { "MIROIR|état", "MIRROR" }, { "Mac", "MAC" }, { "Mac : Configuration audio et MIDI › Réseau", "MAC · AUDIO MIDI SETUP · NETWORK" },

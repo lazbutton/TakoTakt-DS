@@ -8,7 +8,9 @@ import { reglage, type IdReglage } from '../../../gen/registre';
 import {
   aUnKit,
   estUneBoucle,
+  joueLEntree,
   joueTelQuel,
+  joueUneMachine,
   sampleDeLaPiste,
   SYNTHE,
   valeurDe,
@@ -18,21 +20,33 @@ import {
 } from '../../../modele';
 import { reglageDuNiveau } from '../../../modele/futs/niveau';
 import { casesDeLaVoix, casesDeLOsc, casesDuFiltre, lesHuitCases } from '../../bras/sound/instrument';
-import { AVANT_LES_GRAINS, casesDesCoupes, casesDuSample, PAGES_DU_SAMPLE } from '../../bras/sound/sample';
+import { casesDuGrondement, casesDuJeu } from '../../bras/sound/kit';
+import { leCanal, lesControles } from '../../bras/sound/machine';
+import { casesDeLaCouche, COUCHES_DU_FUT, type CoucheDuFut } from '../../bras/sound/couches';
+import {
+  AVANT_LES_GRAINS,
+  casesDesCoupes,
+  casesDuSample,
+  futJoueUnSample,
+  PAGES_DU_SAMPLE,
+} from '../../bras/sound/sample';
+import { casesDeLEntree } from '../../bras/sound/entree';
 import { dessinDe, montrer, surLaMolette, type Montre } from '../../bras/sound/montre';
 import { casesDuLfo, casesDuMod } from '../../bras/sound/mouvement';
 import { effetDe, nomDe, PLACES } from '../../etabli/pieces/chaine/loi';
-import { pageDUnFut } from '../../pupitre/pages';
 import { EFFETS_COURTS } from '../../textes/bras-sound';
+import { MIX } from '../../textes/bureau-mix';
 import { SOUND as T } from '../../textes/bureau-sound';
 import { laBoucleEntiere } from '../boucle/tranches';
+import { deLaTranche, estUnBus, leVolume } from '../mix/reglages';
 import type { Case, Groupe } from '../panneaux/reglage/groupe';
 import { lesHuitDuFut, lesHuitDuSon } from '../panneaux/son/huit';
 import { casesDeLEffet, pagesDeLEffet } from './effets';
 import { lesGreffons } from './greffons';
 
 type DuSon = keyof typeof T.etapes;
-export type Etape = DuSon | `fx${number}`;
+/** « bus » : ce qui entre dans l'écho, la réverbe ou ALL, avant leurs effets. */
+export type Etape = DuSon | 'bus' | `fx${number}`;
 
 /** L'emplacement de l'effet que nomme cette étape ; null : ce n'est pas un effet. */
 export const emplacementDe = (e: Etape): number | null => (e.startsWith('fx') ? Number(e.slice(2)) : null);
@@ -44,16 +58,29 @@ export const pris = (p: Projet, tranche: number): readonly number[] =>
 const D_UN_INSTRUMENT: readonly DuSon[] = ['osc', 'filtre', 'env', 'lfo'];
 /** Un synthé en plugin joue à la place de nos voix : il ne reste d'elles que ce qui bouge tout seul. */
 const D_UN_SYNTHE: readonly DuSon[] = ['synthe', 'lfo'];
+/** Une machine branchée aussi ; elle passe encore par leurs filtres, que ses pas relancent. */
+const D_UNE_ENTREE: readonly DuSon[] = ['entree', 'filtre', 'env', 'lfo'];
+/** Une machine joue, au bout d'un câble MIDI : il ne reste ici que ce qu'on lui envoie, et les effets de ce qui en revient. */
+const D_UNE_MACHINE: readonly DuSon[] = ['machine'];
 export function etapesDe(p: Projet, tranche: number): readonly Etape[] {
+  if (estUnBus(tranche)) return ['bus', ...pris(p, tranche).map(etapeDe)];
   const piste = p.pistes[tranche];
   if (piste === undefined) return [];
-  const debut: readonly DuSon[] = estUneBoucle(p, tranche)
-    ? ['boucle']
-    : aUnKit(p, tranche)
-      ? ['kit', 'fut']
-      : piste.synthe !== undefined
-        ? D_UN_SYNTHE
-        : D_UN_INSTRUMENT;
+  // Ses notes partent, ou son son vient du dehors, ou les deux : elles d'abord, puis ce qui en revient.
+  const dehors: readonly DuSon[] = [
+    ...(joueUneMachine(p, tranche) ? D_UNE_MACHINE : []),
+    ...(joueLEntree(p, tranche) ? D_UNE_ENTREE : []),
+  ];
+  const debut: readonly DuSon[] =
+    dehors.length > 0
+      ? dehors
+      : estUneBoucle(p, tranche)
+        ? ['boucle']
+        : aUnKit(p, tranche)
+          ? ['kit', 'fut']
+          : piste.synthe !== undefined
+            ? D_UN_SYNTHE
+            : D_UN_INSTRUMENT;
   return [...debut, ...pris(p, tranche).map(etapeDe)];
 }
 /** Où l'on arrive : un kit, sur un fût. */
@@ -62,20 +89,27 @@ export const premiereEtape = (etapes: readonly Etape[]): Etape => etapes.find((e
 export function nomDeLEtape(p: Projet, tranche: number, e: Etape): string {
   const i = emplacementDe(e);
   if (i !== null) return nomDeLEffet(p, tranche, i);
+  if (e === 'bus') return nomDuBus(tranche);
   return e === 'synthe' ? (p.pistes[tranche]?.synthe?.plugin?.nom ?? T.etapes.synthe) : T.etapes[e as DuSon];
 }
+/** ECHO, REVERB, ALL : les mots de MIX. */
+export const nomDuBus = (tranche: number): string => (tranche === 5 || tranche === 6 ? MIX.retours[tranche] : MIX.tout);
 /** Le nom d'un effet, celui de l'iPhone : le même mot partout ; celui d'un plugin est le sien. */
 export function nomDeLEffet(p: Projet, tranche: number, emplacement: number): string {
   const e = effetDe(p, tranche, emplacement);
   return e === null ? '' : (EFFETS_COURTS[e.sorte]?.[0] ?? nomDe(e));
 }
 
-export function pagesDe(p: Projet, tranche: number, e: Etape): readonly string[] {
+/** « fut » : celui qu'on a choisi, pour un kit. */
+export function pagesDe(p: Projet, tranche: number, e: Etape, fut = 0): readonly string[] {
   const i = emplacementDe(e);
   if (i !== null) return pagesDeLEffet(effetDe(p, tranche, i));
   // Un fichier à la place du premier oscillateur : une page de plus, comment il se lit (S751).
   if (e === 'osc' && sampleDeLaPiste(p, tranche) !== undefined) return [...T.pages.osc, T.grains];
-  return e === 'osc' || e === 'filtre' || e === 'env' || e === 'lfo' ? T.pages[e] : [];
+  if (e === 'fut') return futJoueUnSample(p, tranche, fut) ? [...T.pages.fut, T.fichier] : T.pages.fut;
+  // Celle du volume n'y ferait rien.
+  if (e === 'env' && joueLEntree(p, tranche)) return T.pages.env.slice(1);
+  return e === 'osc' || e === 'filtre' || e === 'env' || e === 'lfo' || e === 'machine' ? T.pages[e] : [];
 }
 
 // --- Les réglages d'une page --------------------------------------------------------------------------
@@ -144,19 +178,30 @@ function duFiltre(p: Projet, tranche: number, n: 1 | 2): readonly Case[] {
     ]),
   ];
 }
+/** Son volume, sa place, sa largeur, son plafond : ce que la tranche a d'elle-même. Ce qui passe par un effet (l'égaliseur
+ * de ALL, GLUE, le temps de l'écho) est plus loin dans la chaîne. */
+const duBus = (p: Projet, tranche: number): readonly Case[] => [
+  ...leVolume(tranche).lire(p),
+  ...deLaTranche(tranche)
+    .lire(p)
+    .filter((m) => m !== null && m.id !== 'tranche.volume' && /^(tranche|general)\./.test(m.adresse.id)),
+];
 /** Les huit du kit, et la traîne de son kick dans une grande pièce. */
 const duKit = (p: Projet, tranche: number): readonly Case[] => [
   ...lesHuitCases(p, tranche, true),
-  montrer(p, { tranche, rang: 0, id: 'grondement.quantite' }, { dessin: { page: pageDUnFut(tranche, 0, -1) } }),
+  ...casesDuGrondement(p, tranche),
 ];
 
-/** Les huit d'un fût, puis son niveau et sa place dans le kit, les fûts qui le coupent, le tour qu'il fait à lui ; et,
- * quand il joue un fichier, le début, la fin, le sens et le niveau de ce qu'il en garde (GAIN : LEVEL est déjà là-haut). */
+/** Les huit d'un fût, puis son niveau et sa place dans le kit, le tour qu'il fait à lui, son retard, les fûts qui le
+ * coupent. */
 function duFut(tranche: number, fut: number): Groupe {
   const huit = lesHuitDuFut(tranche, fut);
-  const sien = (id: string): boolean => /^fut(_couleur|_jeu)?\.(ds_volume|volume|pano|groupe|longueur)@/.test(id);
+  const sien = (id: string): boolean =>
+    /^fut(_couleur|_jeu)?\.(ds_volume|volume|pano|groupe|longueur|decalage)@/.test(id);
   return {
     ...huit,
+    // Sous les huit : son niveau, sa place, son tour, son retard, ceux qui le coupent.
+    cinq: 2,
     lire(p) {
       const r = p.pistes[tranche]?.futs[fut]?.reglages ?? VIDE;
       const dessin = dessinDe(p, { tranche, rang: fut, id: 'fut_couleur.volume' });
@@ -165,20 +210,44 @@ function duFut(tranche: number, fut: number): Groupe {
         montrer(p, { tranche, rang: fut, id: reglageDuNiveau(r) }, { nom: T.niveau, dessin }),
         // Un son de la DS joué tel quel n'a pas de côté.
         montrer(p, { tranche, rang: fut, id: 'fut_couleur.pano' }, { nom: T.pano, vain: joueTelQuel(r) }),
-        montrer(p, { tranche, rang: fut, id: 'fut.groupe' }, { dessin }),
-        montrer(p, { tranche, rang: fut, id: 'fut_jeu.longueur' }, { dessin }),
-        ...casesDesCoupes(p, tranche, fut).map((m) =>
-          m.adresse.id === 'fut_echantillon.niveau' ? { ...m, nom: T.gain } : m,
-        ),
+        ...casesDuJeu(p, tranche, fut, dessin),
       ];
     },
     remettre: (p, m) => (sien(m.id) ? auDepart(m) : huit.remettre === undefined ? auDepart(m) : huit.remettre(p, m)),
   };
 }
+/** Le fichier que joue un fût : le début, la fin, le sens et le niveau de ce qu'il en garde (GAIN : LEVEL est dans MAIN). */
+const duFichier = (tranche: number, fut: number): Groupe => ({
+  ...lesHuitDuFut(tranche, fut),
+  lire: (p) =>
+    casesDesCoupes(p, tranche, fut).map((m) => (m.adresse.id === 'fut_echantillon.niveau' ? { ...m, nom: T.gain } : m)),
+  remettre: (_, m) => auDepart(m),
+});
+/** Une couche d'un fût : celles du téléphone, puis le reste. Un double clic rend ce qu'avait le son quand on l'a pris. */
+const deLaCouche = (tranche: number, fut: number, couche: CoucheDuFut): Groupe => {
+  const lire = (p: Projet): readonly Montre[] => casesDeLaCouche(p, tranche, fut, couche, true);
+  return {
+    ...lesHuitDuFut(tranche, fut),
+    // Le bruit en a quatorze, sur trois rangs ; le corps laisse deux places à TUNE TO KEY au bout du sien.
+    ...(couche === 'bruit' || couche === 'corps' ? { cinq: 1 } : {}),
+    lire,
+    remettre(_, m, repere = null) {
+      const la = repere === null ? undefined : lire(repere).find((x) => x.id === m.id);
+      if (la === undefined) return auDepart(m);
+      return la.place === m.place ? null : m.ecrire(la.place);
+    },
+  };
+};
 const auDepart = (m: Montre): Operation | null => {
   const { adresse } = m;
   return valeurDe(m.projet, adresse) === reglage(adresse.id).defaut ? null : { op: 'regler', adresse, valeur: null };
 };
+
+/** Ses huit molettes et son canal ; puis, à leurs noms, le contrôle qu'envoie chacune. */
+function deLaMachine(p: Projet, tranche: number, page: number): readonly Case[] {
+  const kit = aUnKit(p, tranche);
+  return page === 1 ? lesControles(p, tranche, kit) : [...lesHuitCases(p, tranche, kit), leCanal(p, tranche)];
+}
 
 /** Le rang de GRAINS, après BODY. */
 const GRAINS = 4;
@@ -198,16 +267,36 @@ export function groupeDe({ tranche, etape, page, fut }: Ici, p: Projet): Groupe 
     return { lire: (q) => casesDeLEffet(q, tranche, i, page) };
   }
   switch (etape) {
+    case 'bus':
+      return { lire: (q) => duBus(q, tranche) };
+    case 'machine':
+      return {
+        ...lesHuitDuSon(tranche),
+        lire: (q) => deLaMachine(q, tranche, page),
+        remettre: (q, m) =>
+          m.adresse.id.startsWith('piste.') ? auDepart(m) : (lesHuitDuSon(tranche).remettre?.(q, m) ?? null),
+      };
     case 'filtre':
       return { lire: (q) => duFiltre(q, tranche, page === 1 ? 2 : 1) };
     case 'env':
-      return { lire: (q) => casesDeLEnveloppe(q, tranche, page) };
+      return { lire: (q) => casesDeLEnveloppe(q, tranche, joueLEntree(q, tranche) ? page + 1 : page) };
     case 'lfo':
       return { lire: (q) => casesDuLfo(q, tranche, page) };
     case 'kit':
-      return { ...lesHuitDuSon(tranche), lire: (q) => duKit(q, tranche) };
-    case 'fut':
-      return duFut(tranche, fut);
+      return {
+        ...lesHuitDuSon(tranche),
+        lire: (q) => duKit(q, tranche),
+        // Ceux de RUMBLE ne sont pas des macros : leur départ est celui du registre.
+        remettre: (q, m) =>
+          m.adresse.id.startsWith('grondement.') ? auDepart(m) : (lesHuitDuSon(tranche).remettre?.(q, m) ?? null),
+      };
+    case 'fut': {
+      if (page === 0) return duFut(tranche, fut);
+      const couche = COUCHES_DU_FUT[page - 1];
+      return couche === undefined ? duFichier(tranche, fut) : deLaCouche(tranche, fut, couche);
+    }
+    case 'entree':
+      return { lire: (q) => casesDeLEntree(q, tranche).slice(0, 2) };
     case 'boucle':
       return laBoucleEntiere(tranche);
     default:

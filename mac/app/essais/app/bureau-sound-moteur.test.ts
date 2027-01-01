@@ -120,6 +120,22 @@ for (const sorte of EFFETS) {
   ajouter('', p, BASSE, 'fx2', (id) => !siens.has(id));
 }
 ajouter('fût', depart(KIT), KIT, 'fut', (id) => /volume|pano/.test(id));
+// Ses couches, toutes en marche : un corps à deux sons, une claque, deux éclats de métal et de blanc, une couleur qui sature.
+const EN_COUCHES: Readonly<Partial<Record<IdReglage, number>>> = {
+  'fut.couches': 1,
+  'fut_corps.second': 30,
+  'fut_corps.fm': 20,
+  'fut_claque.niveau': 60,
+  'fut_bruit.niveau': 50,
+  'fut_bruit.sorte': 2,
+  'fut_bruit.mele': 30,
+  'fut_bruit.eclats': 2,
+  'fut_couleur.saturation': 30,
+};
+const EN_MARCHE_TOUTES = Object.entries(EN_COUCHES).reduce((q, [id, v]) => regler(q, KIT, id as IdReglage, v, 0), depart(KIT)); // prettier-ignore
+ajouter('fût, ses couches,', EN_MARCHE_TOUTES, KIT, 'fut', (id) =>
+  /^fut_(corps|claque|bruit|couleur)\.(?!volume|pano)/.test(id),
+);
 for (const [t, p] of [
   [BASSE, SEULE],
   [KIT, depart(KIT)],

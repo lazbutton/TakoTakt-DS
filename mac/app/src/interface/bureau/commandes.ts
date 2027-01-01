@@ -1,5 +1,6 @@
 // Ce que le menu de macOS demande à cette fenêtre. Rend faux : à l'app de le faire (../modes/commandes.ts).
 // Rien n'ouvre plus une feuille de la fenêtre d'avant (S660).
+import { atelier } from '../etat/atelier.svelte';
 import { annulation } from '../etabli/defaire';
 import { bureau, type NomDeLieu } from './etat.svelte';
 import { ouvrirLExport } from './feuilles/export/etat.svelte';
@@ -25,6 +26,12 @@ export function commander(commande: string): boolean {
       if (dansUnChamp) return false;
       if (commande === 'annuler') annulation.defaire();
       else annulation.refaire();
+      return true;
+    case 'point-poser':
+      atelier.poserLePoint();
+      return true;
+    case 'point-revenir':
+      atelier.revenirAuPoint();
       return true;
     case 'nouveau':
     case 'ouvrir':

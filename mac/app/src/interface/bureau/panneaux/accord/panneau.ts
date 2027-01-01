@@ -26,7 +26,7 @@ import { bureau } from '../../etat.svelte';
 import { poserUnDessin } from '../../dessin';
 import { accord } from '../../harmonie/accord.svelte';
 import { cote, touche } from '../../harmonie/cote.svelte';
-import { enLettres } from '../../harmonie/nom';
+import { enCase, enLettres } from '../../harmonie/nom';
 import type { Contexte, Panneau } from '../../page';
 import {
   BLANC,
@@ -53,9 +53,11 @@ const [MOTS, CHOIX, REGLAGES, ACTES] = [SOUS, SOUS + 30, SOUS + 148, SOUS + 200]
 const ROSE = COULEURS[2] ?? null;
 const FONDAMENTALES = reglage('accord.fondamentale').choix;
 const SORTES = reglage('accord.qualite').choix;
-/** Les vingt et une, les trois notes d'abord. */
+/** Les trente et une, les trois notes d'abord. */
 const RANGEES = LES_COULEURS.flat();
-const PAR_RANG = 7;
+const PAR_RANG = 8;
+/** Quatre rangées dans la place du milieu. */
+const HAUT_DE_RANG = 20;
 
 export const panneau: Panneau = {
   touche,
@@ -151,7 +153,7 @@ function laFacon(X: Contexte, _l: number, h: number): void {
 
 /** Un nom d'accord au milieu de sa case, en lettres fines : les petites capitales écriraient « m7 » comme « M7 ». */
 function nomDAccord({ E }: Contexte, cx: number, m: number, l: number, nom: string, n: number, auPlus: number): void {
-  const s = enLettres(nom);
+  const s = enCase(nom);
   const z = Math.min(auPlus, (l - 6) / largeurNombre(s, 2, 1));
   nombre(E, cx, m - 4.5 * z, s, { z, n, a: 'c' });
 }
@@ -199,11 +201,11 @@ function parmiTous(X: Contexte): void {
   }
   const l = LARGE / PAR_RANG;
   for (const [i, q] of RANGEES.entries()) {
-    const [x, y] = [MARGE + (i % PAR_RANG) * l, 34 + Math.floor(i / PAR_RANG) * 25];
+    const [x, y] = [MARGE + (i % PAR_RANG) * l, 34 + Math.floor(i / PAR_RANG) * HAUT_DE_RANG];
     const la = q === sorte;
-    nomDAccord(X, x + l / 2, y + 10, l, SORTES[q] ?? '', la ? BLANC : CLAIR, 1.2);
-    if (la) sous(X.E, x + 5, x + l - 5, y + 20, { n: BLANC, teinte: ROSE });
-    X.cible(x, y, l, 25, {
+    nomDAccord(X, x + l / 2, y + 8, l, SORTES[q] ?? '', la ? BLANC : CLAIR, 1.2);
+    if (la) sous(X.E, x + 5, x + l - 5, y + 16, { n: BLANC, teinte: ROSE });
+    X.cible(x, y, l, HAUT_DE_RANG, {
       nom: `sorte ${SORTES[q] ?? ''}`,
       faire: () => accord.poser(rang, fond, q, { tous: true }),
     });
@@ -222,11 +224,12 @@ function lesActes(X: Contexte, _l: number, h: number): void {
     0,
     h,
     [
+      [T.lier, n > 1 ? () => accord.lier() : null],
       [T.plusTot, rang > 0 ? () => accord.deplacer(rang - 1) : null],
       [T.plusTard, rang < n - 1 ? () => accord.deplacer(rang + 1) : null],
       [T.oter, n > 1 ? oter : null],
       [T.fini, () => cote.montrer('son'), { n: BLANC }],
     ],
-    { ecart: 24 },
+    { ecart: 16 },
   );
 }

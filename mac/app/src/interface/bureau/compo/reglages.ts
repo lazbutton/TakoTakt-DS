@@ -2,9 +2,10 @@
 // toutes les notes prises à la fois : un nombre avance chez chacune depuis sa valeur à elle, un choix devient le même
 // partout. Les cases sont celles de l'iPhone (../../bras/sound/case.ts).
 import { NOMBRES, reglage, type IdReglage, deNorme, versNorme } from '../../../gen/registre';
-import { sorteDe } from '../../../modele';
+import { cranDe, CRANS, direLaTenue, sorteDe, tenueDe } from '../../../modele';
 import { jaugeDesTours, motDeLaCondition } from '../../bras/pas/tours';
-import { dessinerUneCase, LARGEUR } from '../../bras/sound/case';
+import { nouveauGeste } from '../../composants/gestes';
+import { dessinerUneCase, HAUTEUR, LARGEUR } from '../../bras/sound/case';
 import { sound } from '../../bras/sound/etat.svelte';
 import { montrer, type Montre } from '../../bras/sound/montre';
 import { atelier } from '../../etat/atelier.svelte';
@@ -12,16 +13,18 @@ import { pageDUnPas } from '../../pupitre/pages';
 import { PAS } from '../../textes/bras-pas';
 import { KIT } from '../../textes/bureau-batterie';
 import { GRILLE as T } from '../../textes/bureau-grille';
+import { TAPER } from '../../textes/bureau-taper';
 import { cesTranches, tranchesDe } from '../boucle/tranches';
 import { bureau } from '../etat.svelte';
 import type { Actes, Contexte, Geste } from '../page';
+import { onTape, ouvrirLeChamp, ouvrirLeChampDe, poserLeChamp } from '../taper';
 import { coupe, couleurDuBras, FAIBLE, lib, MOT } from '../traits';
 import { poserUneLigne, RANG } from '../panneaux/reglage/ligne';
 import { ecriture } from './etat.svelte';
 import { nomDuFut } from './kit';
 import {
-  allonger,
   changerDeTranche,
+  cranter,
   auPas,
   ecrit,
   futDe,
@@ -33,6 +36,7 @@ import {
   mettre,
   rangDe,
   regler,
+  tenirCela,
   type Motif,
   type Vue,
 } from './loi';
@@ -43,6 +47,8 @@ type ActesDUneCase = NonNullable<Parameters<typeof dessinerUneCase>[7]>;
 export const REGLAGES = 44;
 /** Le chemin de la souris pour toute la course d'un nombre, et pour un choix de plus, en unités : ceux de l'iPhone. */
 const [COURSE, CRAN] = [90, 14] as const;
+/** LENGTH a soixante-treize crans, qu'on doit pouvoir viser : deux fois ce chemin. */
+const [COURSE_DES_CRANS, BOUT] = [180, CRANS - 1] as const;
 
 /** Un réglage du pas : où il se lit, ce qu'il écrit. « id » : le nom qu'il garde d'un pas à l'autre. */
 interface Case {
@@ -55,7 +61,9 @@ interface Case {
     readonly de: (v: Vue, k: number) => number;
     readonly dit: (i: number) => string;
   };
-  /** Mène les notes prises de « d » (un nombre) ou à « d » (un choix). */
+  /** LENGTH : elle va par crans, et non le long du registre. */
+  readonly crans?: { readonly de: (v: Vue, k: number) => number; readonly dit: (v: Vue, k: number) => string };
+  /** Mène les notes prises de « d » (un nombre, ou des crans) ou à « d » (un choix). */
   readonly mener: (v: Vue, ks: readonly number[], d: number) => Motif;
 }
 
@@ -76,7 +84,12 @@ function casesDe(v: Vue, roule: boolean, serre: boolean): readonly Case[] {
     choix: { n, de: (x, k) => lire(auPas(x, k).p, id) - min, dit },
     mener: (x, ks, i) => mettre(x, ks, id, i + min),
   });
-  const duree: Case = { ...nombre('pas.duree', c.duree), mener: (x, ks, d) => allonger(x, ks, d) };
+  const tenue = (x: Vue, k: number): number => tenueDe(auPas(x, k).p.reglages);
+  const duree: Case = {
+    ...nombre('pas.duree', c.duree),
+    crans: { de: (x, k) => cranDe(tenue(x, k)), dit: (x, k) => direLaTenue(tenue(x, k)) },
+    mener: cranter,
+  };
   const tranche: Case = {
     id: 'tranche',
     nom: T.tranche,
@@ -122,7 +135,13 @@ export function reglages(X: Contexte, l: number, h: number): void {
   const w = Math.min(LARGEUR, l / (cases.length + (v.sorte === 'tranche' ? 2 : 0)));
   // Une case de l'iPhone se touche sur toute sa largeur ; serrées, chacune a la sienne, pour ses mots comme pour son cadre.
   const serres = Object.create(X, { cible: { value: ((x, y, _, k2, a) => X.cible(x, y, w, k2, a)) as Contexte['cible'] } }) as Contexte; // prettier-ignore
-  for (const [i, c] of cases.entries()) dessinerUneCase(serres, i * w - 4, 0, h, laMontre(v, k, c, ks.length === 0), sound.lieu, couleurDuBras(bureau.place), gestes(v, k, c) as ActesDUneCase, w); // prettier-ignore
+  for (const [i, c] of cases.entries()) {
+    const m = laMontre(v, k, c, ks.length === 0);
+    const tape = onTape(c.id);
+    const vue = tape ? { ...m, dit: '', jauge: () => undefined } : m;
+    dessinerUneCase(serres, i * w - 4, 0, h, vue, sound.lieu, couleurDuBras(bureau.place), gestes(v, k, c) as ActesDUneCase, w); // prettier-ignore
+    if (tape) poserLeChamp(X.E, i * w - 4, (h - HAUTEUR) / 2, w);
+  }
   if (v.sorte === 'tranche') {
     // La hauteur et le sens sont à la tranche que joue le pas.
     const g = cesTranches(v.tranche, tranchesDe(ks));
@@ -141,6 +160,7 @@ function laMontre(v: Vue, k: number, c: Case, vain: boolean): Montre {
     vain,
     dessin: { page: pageDUnPas(v.tranche, 0, -1) },
   }); // prettier-ignore
+  if (c.crans !== undefined) return { ...m, id: c.id, place: c.crans.de(v, k) / BOUT, dit: c.crans.dit(v, k) };
   if (c.choix === undefined) return { ...m, id: c.id };
   const place = c.choix.de(v, k);
   const choisi = { ...m, id: c.id, choix: c.choix.n, place, centre: 0, dit: c.choix.dit(place) };
@@ -148,12 +168,33 @@ function laMontre(v: Vue, k: number, c: Case, vain: boolean): Montre {
   return { ...choisi, jauge: jaugeDesTours(place, v.tranche, pasDe(ecrit(v, k)), futJoue(v, k)) };
 }
 
+/** Une valeur tapée est la même pour toutes les notes prises. */
+function taper(v: Vue, k: number, c: Case): void {
+  const ecrire = (f: (u: Vue, ks: readonly number[]) => Motif): void => {
+    const ici = ecriture.vue;
+    if (ici !== null) ecriture.ecrire(ici, f(ici, vises(ici)), nouveauGeste());
+  };
+  if (c.crans === undefined) return ouvrirLeChampDe(c.id, c.reglage, lire(auPas(v, k).p, c.reglage), (n) => ecrire((u, ks) => mettre(u, ks, c.reglage, n))); // prettier-ignore
+  const { max, unite } = reglage('pas.duree');
+  ouvrirLeChamp(c.id, { texte: c.crans.dit(v, k), unite, bornes: TAPER.bornes('0.1', String(max)) }, (texte) => {
+    const t = Number.parseFloat(texte.replace(',', '.'));
+    if (Number.isFinite(t) && t > 0) ecrire((u, ks) => tenirCela(u, ks, t));
+  });
+}
 function gestes(v: Vue, k: number, c: Case): Actes {
   const r = reglage(c.reglage);
-  const place = c.choix?.de(v, k) ?? versNorme(r, lire(auPas(v, k).p, c.reglage));
+  const place =
+    c.choix?.de(v, k) ??
+    (c.crans === undefined ? versNorme(r, lire(auPas(v, k).p, c.reglage)) : c.crans.de(v, k) / BOUT);
+  const course = c.crans === undefined ? COURSE : COURSE_DES_CRANS;
   const aller = (u: Vue, ks: readonly number[], numero: number, vers: number, de: number): void => {
     // Un nombre avance d'autant chez chacune ; un choix devient le même partout.
-    const d = c.choix === undefined ? Math.round(deNorme(r, vers)) - Math.round(deNorme(r, de)) : vers;
+    const d =
+      c.crans !== undefined
+        ? Math.round((vers - de) * BOUT)
+        : c.choix === undefined
+          ? Math.round(deNorme(r, vers)) - Math.round(deNorme(r, de))
+          : vers;
     ecriture.ecrire(u, c.mener(u, ks, d), numero);
   };
   return {
@@ -173,16 +214,24 @@ function gestes(v: Vue, k: number, c: Case): Actes {
       }
       const vers =
         c.choix === undefined
-          ? Math.min(Math.max(mene.de + d / COURSE, 0), 1)
+          ? Math.min(Math.max(mene.de + d / course, 0), 1)
           : Math.min(Math.max(Math.round(mene.de + d / CRAN), 0), c.choix.n - 1);
       aller(mene.v, mene.ks, g.numero, vers, mene.de);
     },
+    ...(c.choix === undefined && bureau.croix === c.id ? { taper: () => taper(v, k, c) } : {}),
     // Remettre un nombre : la valeur du registre chez toutes. Un choix avance à chaque clic, vif ou non.
     ...(c.choix === undefined
       ? {
           double: (g: Geste) => {
             const ici = ecriture.vue ?? v;
-            ecriture.ecrire(ici, mettre(ici, vises(ici), c.reglage, r.defaut), g.numero);
+            const ks = vises(ici);
+            const motif = mettre(ici, ks, c.reglage, r.defaut);
+            // Les deux réglages que dit LENGTH : un pas entier.
+            ecriture.ecrire(
+              ici,
+              c.crans === undefined ? motif : mettre({ ...ici, motif }, ks, 'pas.part', 100),
+              g.numero,
+            );
           },
         }
       : {}),

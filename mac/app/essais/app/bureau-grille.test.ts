@@ -86,6 +86,40 @@ describe('une mélodie, à la souris seule', () => {
     await b.sansReproche();
   });
 
+  it('LENGTH sous un pas : par sa case, et par le bout de la note', async () => {
+    const b = await ouvrirLeBureau('bureau-note-courte', TAILLES.petite, { projet: leMorceau() });
+    await b.cliquer('ligne 4');
+    const nb = await lignes(b);
+    const w = (await b.ou('grille')).l / 16;
+    await b.cliquer('grille', { ou: dans(2, 5, 16, nb) });
+    const posee = await notes(b);
+    const tenue = async (): Promise<number> => Number((await notes(b)).split('×')[1]);
+    for (let i = 0; i < 12 && (await tenue()) !== 0.4; i++) {
+      const crans = Math.round((0.4 - (await tenue())) * 10);
+      await b.tirer('réglage pas.duree', Math.sign(crans) * (3 + 3 * Math.abs(crans)), 0);
+    }
+    expect(await tenue()).toBe(0.4);
+    await photo(b, 'note-0.4');
+    // Deux clics la rendent à un pas ; puis le bout de la note, tiré vers la gauche.
+    await b.cliquer('réglage pas.duree', { fois: 2 });
+    expect(await notes(b)).toBe(posee);
+    await b.tirer('grille', -0.5 * w, 0, { ou: [(3 - 0.06) / 16, 5.5 / nb] });
+    expect(await tenue()).toBeGreaterThan(0.2);
+    expect(await tenue()).toBeLessThan(0.8);
+    await b.app.page(
+      `[['pas.duree', 3], ['pas.part', 75]].forEach(([id, v]) => ${A}.regler({ tranche: ${MELODIE}, rang: 2, id }, v))`,
+    );
+    await b.image();
+    expect(await tenue()).toBe(2.75);
+    await photo(b, 'note-2.75');
+    await b.app.page(
+      `[['pas.duree', 1], ['pas.part', 10]].forEach(([id, v]) => ${A}.regler({ tranche: ${MELODIE}, rang: 2, id }, v))`,
+    );
+    await b.cliquer('8 mesures');
+    await photo(b, 'note-0.1-huit-mesures');
+    expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+  });
+
   it('quand joue une note : la case WHEN à la souris la pose, la change, l’ôte et la défait', async () => {
     const b = await ouvrirLeBureau('bureau-quand', TAILLES.portable, { projet: leMorceau() });
     await b.cliquer('ligne 4');
@@ -215,6 +249,50 @@ describe('huit lettres, huit mesures', () => {
     await photo(b, 'huit');
     await b.app.page(`(() => { for (let n = 0; n < 60 && ${A}.aAnnuler !== null; n++) ${A}.annuler(); })()`);
     expect(await morceau(b)).toBe(tout);
+    await b.sansReproche();
+  });
+});
+
+describe('une longueur au pas près', () => {
+  it('tirer sur les mesures : sept pas pour une mélodie, onze pour un kit ; un seul « défaire », rien ne s’écrit', async () => {
+    const b = await ouvrirLeBureau('bureau-sept-onze', TAILLES.petite, { projet: leMorceau() });
+    const tout = await morceau(b);
+    const lus = (tranche: number): Promise<number> => b.valeur({ tranche, rang: 0, id: 'motif.longueur' });
+    /** Tire jusqu'à tant de pas : quatre unités chacun, passé les trois points du seuil. */
+    const jusqua = async (pas: number, tranche: number): Promise<void> => {
+      const e = await b.app.page<number>(`${ICI}.ecran.place.s`);
+      const d = (pas - (await lus(tranche))) * 4 * e;
+      await b.tirer('2 mesures', d + 3 * Math.sign(d), 0);
+      expect(await lus(tranche)).toBe(pas);
+    };
+    await b.cliquer('ligne 4');
+    const nb = await lignes(b);
+    for (const [k, i] of [[0, 4], [5, 3], [9, 5]] as const) await b.cliquer('grille', { ou: dans(k, i, 16, nb) }); // prettier-ignore
+    const trois = await notes(b);
+    const avant = await morceau(b);
+    await jusqua(7, MELODIE);
+    expect(await notes(b)).toBe(trois);
+    await photo(b, 'longueur-7');
+    await b.cliquer('défaire');
+    expect(await morceau(b)).toBe(avant);
+    await b.cliquer('refaire');
+    await b.cliquer('ligne 5');
+    await jusqua(11, BATTERIE);
+    await photo(b, 'longueur-11');
+    expect([await lus(MELODIE), await lus(BATTERIE)]).toEqual([7, 11]);
+    expect(await b.hors()).toEqual([]);
+    expect(await b.petites()).toEqual([]);
+    // D'un bout à l'autre, et un clic revient aux mesures entières.
+    await b.tirer('1 mesures', 900, 0);
+    expect(await lus(BATTERIE)).toBe(128);
+    await b.tirer('1 mesures', -400, 300);
+    await b.tirer('1 mesures', -400, 300);
+    expect(await lus(BATTERIE)).toBe(1);
+    await b.cliquer('1 mesures');
+    expect(await lus(BATTERIE)).toBe(16);
+    await b.app.page(`(() => { for (let n = 0; n < 60 && ${A}.aAnnuler !== null; n++) ${A}.annuler(); })()`);
+    expect(await morceau(b)).toBe(tout);
+    expect(await b.plaintes()).toEqual([]);
     await b.sansReproche();
   });
 });

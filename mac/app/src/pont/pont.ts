@@ -72,6 +72,19 @@ const pont: Pont = {
     envoyer: (pret, vers) => demander(CANAUX.versDsEnvoyer, pret, vers),
     arreter: () => ipcRenderer.send(CANAUX.versDsArreter),
   },
+  sons: {
+    lister: () => demander(CANAUX.sonsLister),
+    importer: (sorte) => demander(CANAUX.sonsImporter, sorte),
+    lire: (chemin) => demander(CANAUX.sonsLire, chemin),
+    retirer: (chemin) => demander(CANAUX.sonsRetirer, chemin),
+    lireDuLab: (chemin) => demander(CANAUX.sonsDuLab, chemin),
+    ouvrirLeLab: () => demander(CANAUX.sonsLab),
+    ranger: (sorte, nom, wav) => demander(CANAUX.sonsRanger, sorte, nom, wav),
+  },
+  micro: {
+    permission: () => demander(CANAUX.microPermission),
+    demander: () => demander(CANAUX.microDemander),
+  },
   aquarium: {
     ecouter: (oui) => demander(CANAUX.aquariumEcouter, oui),
     dire: (nouvelle, tout) => ipcRenderer.send(CANAUX.aquariumDire, nouvelle, tout),

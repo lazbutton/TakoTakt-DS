@@ -24,7 +24,8 @@ public:
     static constexpr int TRANCHES = live::Attrapee::TRANCHES;
     static constexpr double COUTURE_S = 0.001;
     static constexpr std::size_t MORCEAU = 1 << 16;         // les octets d'un morceau
-    // Au-delà de ce poids en base 64, comme il pèse dans un morceau de musique, elle passe à 32 kHz (LISEZMOI.md de live/).
+    // Au-delà de ce poids en base 64, comme il pèse dans un morceau de musique, elle passe à 32 kHz (LISEZMOI.md de live/) :
+    // pour deux mesures ; quatre et huit ont droit à deux et quatre fois plus, et sonnent donc comme deux.
     static constexpr double POIDS = 1.5e6;
 
     // Ce que répond le moteur : la boucle qui vient, ou pourquoi il n'y en a pas.

@@ -6,6 +6,8 @@ import {
   appliquer,
   aUnKit,
   ecrireCible,
+  joueLEntree,
+  joueUneMachine,
   lireCible,
   valeurDe,
   type Adresse,
@@ -47,9 +49,8 @@ export function entenduEnScene(p: Projet, scene: number, tranche: number): Proje
   return vers;
 }
 
-/** Le dessin du haut d'une case, tel que la scène entend le bras. */
-export function dessinEnScene(m: Montre): DessinDuHaut {
-  const [k, t] = [ecrite.scene, atelier.piste];
+/** Le dessin du haut d'une case, tel que la scène entend le bras : ceux de la feuille, ou « k » et « t ». */
+export function dessinEnScene(m: Montre, k = ecrite.scene, t = atelier.piste): DessinDuHaut {
   const q = (p: Projet): Projet => entenduEnScene(p, k, t);
   const page = enHaut(m.dessin);
   const { noms, dits } = page;
@@ -93,11 +94,13 @@ const effets = (p: Projet, tranche: number): readonly number[] =>
 export function groupesDeScene(p: Projet, tranche: number): readonly GroupeDeScene[] {
   const fichier = deSonFichier(p, tranche, futs.choisi);
   const fx = effets(p, tranche).length;
-  const siens = groupesDe(aUnKit(p, tranche), fichier).flatMap((g): GroupeDeScene[] => {
-    if (g.id === 'kit') return [];
-    if (g.id === 'fx') return fx === 0 ? [] : [{ id: g.id, nom: g.nom, pages: fx }];
-    return [{ id: g.id, nom: g.nom, pages: g.pages }];
-  });
+  const siens = groupesDe(aUnKit(p, tranche), fichier, joueUneMachine(p, tranche), joueLEntree(p, tranche)).flatMap(
+    (g): GroupeDeScene[] => {
+      if (g.id === 'kit' || g.id === 'machine') return [];
+      if (g.id === 'fx') return fx === 0 ? [] : [{ id: g.id, nom: g.nom, pages: fx }];
+      return [{ id: g.id, nom: g.nom, pages: g.pages }];
+    },
+  );
   return [...siens, { id: 'mix', nom: T.niveau, pages: 1 }];
 }
 

@@ -15,6 +15,9 @@ export const COMMANDES = {
   annuler: { nom: 'Undo', raccourci: 'CmdOrCtrl+Z' },
   refaire: { nom: 'Redo', raccourci: 'Shift+CmdOrCtrl+Z' },
   dupliquer: { nom: 'Duplicate steps', raccourci: 'CmdOrCtrl+D' },
+  // Le point de retour de la nouvelle fenêtre (son drapeau, à gauche de « défaire »).
+  'point-poser': { nom: 'Set return point', raccourci: null },
+  'point-revenir': { nom: 'Back to return point', raccourci: null },
   lire: { nom: 'Play or stop', raccourci: null },
   // Les deux modes de la fenêtre, et ce qui s'y déplie.
   composer: { nom: 'Compo', raccourci: 'CmdOrCtrl+1' },

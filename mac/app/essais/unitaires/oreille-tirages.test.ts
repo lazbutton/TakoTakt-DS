@@ -63,7 +63,7 @@ function morceauAuHasard(t: Tirage): Projet {
     auxAccords('morceau.septiemes', t.entre(0, 1)),
     ...[0, 1, 2, 3, 4, 5].flatMap((r) => [
       auxAccords('accord.fondamentale', t.entre(0, 11), r),
-      auxAccords('accord.qualite', t.entre(0, 20), r),
+      auxAccords('accord.qualite', t.entre(0, 30), r),
       auxAccords('accord.duree', t.entre(1, 8), r),
     ]),
     ...[ACCORDS, MELODIE].flatMap((q) => [auMotif(q, 'motif.suit', 0), auMotif(q, 'motif.sens', 5)]),

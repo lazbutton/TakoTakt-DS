@@ -27,6 +27,7 @@ import {
   sonDuFut,
   sorteDe,
   suitLesHuit,
+  tenueDe,
   valeurDe,
   valeurParmi,
   type Adresse,
@@ -369,6 +370,8 @@ export function pageDUnPas(tranche: number, rang: number, molette: number, ecran
     const mesure = Math.floor(rang / PAS);
     const notesDuPas = part.notes(tour + rang).notes;
     const n = Math.round(notesDuPas.at(-1) ?? v('pas.note'));
+    // Sous un pas, une part : 0.4.
+    const tenue = tenueDe(piste.pas[rang]?.reglages ?? {});
     if (ecran === 'nid') {
       const suite = [...Array(part.longueur).keys()].map((k) => tour + rang + 1 + k).find((k) => part.joue(k));
       return {
@@ -380,7 +383,7 @@ export function pageDUnPas(tranche: number, rang: number, molette: number, ecran
         ],
         step: (rang % PAS) + 1,
         n,
-        l: v('pas.duree'),
+        l: tenue,
         suivante: suite === undefined ? n : (part.notes(suite).notes.at(-1) ?? n),
       };
     }
@@ -389,12 +392,17 @@ export function pageDUnPas(tranche: number, rang: number, molette: number, ecran
       .filter((s) => mesure * PAS + s < part.longueur && part.joue(debut + s))
       .flatMap((s) => {
         const pas = part.pas(debut + s);
-        const l = valeurParmi(pas.reglages, reglage('pas.duree'));
+        const l = tenueDe(pas.reglages);
         const f = valeurParmi(pas.reglages, reglage('pas.velocite')) / 127;
         return part.notes(debut + s).notes.map((x) => ({ p: s, n: x, l, f }));
       });
     return {
-      v: [(rang % PAS) + 1, n, dansLaCourse(moletteDe('oiseaux', 2), v('pas.duree')), Math.round(v('pas.velocite'))],
+      v: [
+        (rang % PAS) + 1,
+        n,
+        dansLaCourse(moletteDe('oiseaux', 2), Math.round(tenue * 100) / 100),
+        Math.round(v('pas.velocite')),
+      ],
       notes,
       mesure: mesure + 1,
       mesures: Math.max(Math.ceil(part.longueur / PAS), 1),
@@ -443,8 +451,8 @@ export function premierPasChange(avant: Projet, apres: Projet, tranche: number):
   return i < 0 ? null : i;
 }
 
-/** Les vingt et une qualités de l'app dans les douze du dessin. */
-const QUALITES = [0, 1, 2, 3, 4, 5, 5, 5, 6, 7, 8, 8, 9, 9, 10, 10, 11, 11, 11, 1, 0];
+/** Les trente et une qualités de l'app dans les douze du dessin. */
+const QUALITES = [0, 1, 2, 3, 4, 5, 5, 5, 6, 7, 8, 8, 9, 9, 10, 10, 11, 11, 11, 1, 0, 11, 11, 8, 2, 2, 2, 3, 11, 9, 9];
 export function pageDUnAccord(rang: number, molette: number): Page {
   const combien = (p: Projet): number => valeurDe(p, auMorceau('morceau.nb_accords'));
   const lireUn = (p: Projet, k: number): number[] => {
@@ -686,7 +694,9 @@ function pageDUnEffet(a: Adresse, module: string, nom: string): Page | null {
     m === null ? null : typeof m === 'string' ? { nom: m, dire: undefined } : { nom: m[0], dire: m[1] },
   );
   const molette = liens.findIndex((l) => l?.nom === nom);
-  return page(e.ecran, a, molette >= 0 ? molette : (e.aussi?.[nom] ?? -1), (p, d) => {
+  const noms = e.noms;
+  const siens = noms === undefined ? {} : { noms: () => noms };
+  const etat: Page['etat'] = (p, d) => {
     const o = { p, tranche: a.tranche, rang: a.rang };
     const v = liens.map((l, i) => (l === null ? 0 : lire(e.ecran, i, o, reglage(idDe(module, l.nom)), l.dire)));
     const fort = d.niveaux[a.tranche] ?? 0;
@@ -713,6 +723,14 @@ function pageDUnEffet(a: Adresse, module: string, nom: string): Page | null {
       case 'egaliseur':
         plus['bandes'] = [fort, fort, fort, fort];
         break;
+      case 'multibande':
+        // Le quatrième arbre est la dose : il s'écrit de 0 à 100.
+        Object.assign(plus, {
+          bandes: [fort, fort, fort, fort],
+          nombres: [undefined, undefined, undefined, Math.round(valeurDe(p, { ...a, id: 'multibande.quantite' }))],
+          mot: 'MB',
+        });
+        break;
       case 'exciteur':
         plus['eclat'] = 0.35 + 0.65 * fort;
         break;
@@ -731,7 +749,8 @@ function pageDUnEffet(a: Adresse, module: string, nom: string): Page | null {
         plus['force'] = fort;
     }
     return { v, ...plus };
-  });
+  };
+  return page(e.ecran, a, molette >= 0 ? molette : (e.aussi?.[nom] ?? -1), etat, siens);
 }
 /** Des doubles croches en fraction de ronde : 6, « 3/8 ». */
 function fraction(pas: number): string {
@@ -761,6 +780,7 @@ export const LAMPIONS: Readonly<Record<string, number>> = {
   anneau: 8,
   compresseur: 9,
   limiteur: 9,
+  multibande: 9,
   porte: 10,
   pompe: 11,
   distorsion: 12,
@@ -881,6 +901,23 @@ export function pageDuLive(effet: EffetDuLive): Page {
   });
 }
 
+/** Ce qui entre du dehors (piste.entree) : la prise, et sur son câble le gain et le côté. */
+const lEntree = (a: Adresse, molette: number): Page =>
+  page('prise', a, molette, (p, d) => {
+    const lu = (id: 'piste.entree_gain' | 'piste.entree_cote'): number => {
+      const r = reglage(id);
+      return 100 * versNorme(r, valeurDe(p, { ...a, id }));
+    };
+    return {
+      v: [lu('piste.entree_gain'), lu('piste.entree_cote'), 50, 50],
+      nom: 'INPUT',
+      noms: ['GAIN', 'SIDE', '', ''],
+      fort: d.niveaux[a.tranche] ?? 0,
+      depuis: 0,
+      film: 0,
+    };
+  });
+
 // --- D'une adresse à sa page ----------------------------------------------------------------------
 
 const rang = (nom: string, ...noms: readonly string[]): number => noms.indexOf(nom);
@@ -944,6 +981,8 @@ export function pageDe(p: Projet, a: Adresse): Page | null {
       return placeDeLaTranche(p, a.tranche) === null
         ? null
         : espace(a, rang(nom, 'pano', 'largeur', 'envoi_echo', 'envoi_reverbe'));
+    case 'piste':
+      return nom.startsWith('entree') ? lEntree(a, rang(nom, 'entree_gain', 'entree_cote')) : null;
     case 'general':
       return pageDuGeneral(nom === 'continu' ? -1 : 1);
     case 'emplacement':
@@ -1123,7 +1162,7 @@ export function pageDuBoulier(tranche: number, osc: number): Page {
   });
 }
 
-/** Le type que montre la flûte pour une qualité de l'app (vingt et une, dans les douze du dessin), et, à l'envers, la
+/** Le type que montre la flûte pour une qualité de l'app (trente et une, dans les douze du dessin), et, à l'envers, la
  * première qualité de chaque type : ce qu'écrit l'établi quand on tourne TYPE (S431). */
 export const TYPES_DE_LA_FLUTE = 12;
 export const typeDeLaQualite = (qualite: number): number => QUALITES[qualite] ?? 0;

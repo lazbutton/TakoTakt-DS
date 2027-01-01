@@ -2,6 +2,7 @@
 // chaque mot que la toile écrit, avec sa place, son lieu et ce qui le coupe. Du code pour la page : « mots() » redessine tout
 // et rend ce qui ne va pas ; « cout() », ce que coûte une image, en millisecondes.
 import { ICI } from './bureau';
+import { ETALON } from './vitesse';
 
 export interface Releve {
   /** Combien l'interface en a écrit, dessins à part. */
@@ -13,10 +14,13 @@ export interface Releve {
   readonly cadres: readonly string[];
   readonly tout: number;
   readonly image: number;
+  /** Ce que vaut la machine au même moment (vitesse.ts). */
+  readonly etalon: number;
 }
 /** Les cases d'une grille, et ce qui n'est fait que pour être tiré le long d'une ligne, échappent aux 24 points. */
 export const DETECTEUR = `(() => {
   const { ecran } = ${ICI};
+  const etalonner = ${ETALON};
   let L = null, zone = null;
   const brancher = () => {
     const T = ecran.toile;
@@ -91,6 +95,7 @@ export const DETECTEUR = `(() => {
     }
     const mesurer = (avant, fois) => { avant(); ecran.image(); let t = []; for (let i = 0; i < fois; i++) { avant(); const de = performance.now(); ecran.image(); t.push(performance.now() - de); } t.sort((a, b) => a - b); return +t[Math.floor(fois / 2)].toFixed(2); };
     const tout = mesurer(() => { ecran.rangees = ''; }, 7), image = Math.min(...Array.from({ length: 3 }, () => mesurer(() => {}, 5)));
-    return { combien: M.filter((m) => m.sorte === 'mot').length, mots: [...new Set(dit)], cibles: [...new Set(cibles)], cadres: [...new Set(cadres)], tout, image };
+    const etalon = Math.min(etalonner(), etalonner(), etalonner());
+    return { etalon, combien: M.filter((m) => m.sorte === 'mot').length, mots: [...new Set(dit)], cibles: [...new Set(cibles)], cadres: [...new Set(cadres)], tout, image };
   };
 })()`;

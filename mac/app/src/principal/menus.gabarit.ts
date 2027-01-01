@@ -94,6 +94,8 @@ export function gabaritDesMenus(o: OptionsMenus): MenuItemConstructorOptions[] {
       submenu: [
         entree('annuler'),
         entree('refaire'),
+        { ...entree('point-poser'), enabled: neuve },
+        { ...entree('point-revenir'), enabled: neuve },
         trait,
         { role: 'cut', label: MENUS.couper },
         { role: 'copy', label: MENUS.copier },

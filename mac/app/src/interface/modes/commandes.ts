@@ -3,6 +3,8 @@
 import type { Pont } from '../../pont/api';
 import { quelle } from '../bureau/quelle.svelte';
 import { atelier } from '../etat/atelier.svelte';
+import { brasEntree } from '../etat/bras-entree.svelte';
+import { entree } from '../etat/entree.svelte';
 import { lieux } from '../etat/lieux.svelte';
 import { modes } from '../etat/modes.svelte';
 import { mini } from '../pupitre/mini.svelte';
@@ -59,5 +61,7 @@ export function executer(commande: CommandeMenu): void {
 
 export function brancherReglages(pont: Pont | undefined): void {
   sortie.brancher();
+  entree.brancher();
+  brasEntree.suivre();
   pont?.menu?.suivre(executer);
 }

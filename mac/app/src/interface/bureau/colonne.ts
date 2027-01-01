@@ -3,18 +3,22 @@
 //
 // Sur une ligne : cliquer choisit, double-cliquer nomme, tirer de côté règle le volume (le trait dessous), tirer vers le
 // haut ou le bas la range ; le rond coupe, le bouton droit sur lui écoute seul. La pieuvre joue ce qu'ils jouent, et la
-// tirer de gauche à droite en choisit un. Ce que l'app annonce passe sur elle.
+// tirer de gauche à droite en choisit un. Ce que l'app annonce passe sur elle. Un fichier de son lâché du Finder sur une
+// ligne : le bras le prend (depot.svelte.ts).
 import { estUneBoucle, mesuresDeLaBoucle, nomDeLaPiste } from '../../modele';
 import { PAS, pasGardes } from '../bras/pages/tracks/pas';
 import { attendue, jouee } from '../bras/pas/jouee';
 import { couper, isoler, leVolume, reglerLeVolume, sEntend, typeDe } from '../bras/gestes';
 import { enPhrase } from '../ecrans/pas/phrase';
 import { atelier } from '../etat/atelier.svelte';
-import { nomDuSon } from '../etat/vues';
+import { futs } from '../etat/futs.svelte';
+import { sonEntendu } from '../etat/vues';
 import { BOUCLE } from '../textes/bureau-boucle';
 import { deplacer, nommer } from '../modes/zones/pistes/gestes';
 import { quiJoue } from '../pupitre/pages';
 import { BUREAU as T } from '../textes/bureau-socle';
+import { nomDuFut } from './compo/kit';
+import { depot, estUnVraiKit } from './depot.svelte';
 import { poserUnDessin } from './dessin';
 import { bureau } from './etat.svelte';
 import { copierLeBras, estSeule, oterLeBras, seCopie, sOte } from './gestes';
@@ -128,8 +132,12 @@ function ligne(X: Contexte, y: number, l: number, r: number, place: number, t: n
       n: la ? BLANC : entend ? CLAIR : FAIBLE,
     });
     // Une boucle n'a pas de son : ce qu'elle dure.
-    const son = sorte === 'boucle' ? BOUCLE.mesures(mesuresDeLaBoucle(p, t)) : nomDuSon(p, t);
-    lib(E, NOM, m + 1.4, coupe(court(son, 20), LARGE, 1.25), { n: la ? CLAIR : FAIBLE, z: 1.25 });
+    const son = sorte === 'boucle' ? BOUCLE.mesures(mesuresDeLaBoucle(p, t)) : sonEntendu(p, t);
+    // Un fichier est au-dessus : ce que le lâcher fera.
+    const vise = depot.vise === t;
+    const dit = !vise ? court(son, 20) : estUnVraiKit(p, t) ? T.surLeFut(nomDuFut(piste, futs.choisi)) : T.surLeBras;
+    lib(E, NOM, m + 1.4, coupe(dit, LARGE, 1.25), { n: vise ? BLANC : la ? CLAIR : FAIBLE, z: 1.25 });
+    if (vise) trait(E, [[NOM, m + 9], [NOM + LARGE, m + 9]], BLANC, { teinte, gras: 1.1, tirets: [2.4, 2.4] }); // prettier-ignore
   }
 
   // Son volume, sous sa ligne.
@@ -170,6 +178,8 @@ function ligne(X: Contexte, y: number, l: number, r: number, place: number, t: n
       bureau.choisir(t);
       nommerLeBras();
     },
+    viser: (q) => depot.viser(q === null ? null : t),
+    deposer: (recus) => void depot.poser(t, recus),
     valeur: () => leVolume(t),
     glisser: (_, v0, g) => {
       if (atelier.piste !== t) bureau.choisir(t);

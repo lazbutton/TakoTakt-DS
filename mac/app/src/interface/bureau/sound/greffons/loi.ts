@@ -54,12 +54,14 @@ export function aUnPlugin(p: Projet, tranche: number): boolean {
   return piste !== undefined && pluginsDuBras(piste).length > 0;
 }
 
-export type Devient = 'pasEncore' | 'imprime' | 'telQuel' | 'sansLui' | 'dehors' | 'sansEffets' | 'plusSimple';
+export type Devient =
+  'pasEncore' | 'imprime' | 'telQuel' | 'sansLui' | 'dehors' | 'sansEffets' | 'sansMachine' | 'plusSimple';
 const SORTS = {
   tel_quel: 'telQuel',
   proche: 'plusSimple',
   sans_plugin: 'sansLui',
   sans_effets: 'sansEffets',
+  sans_machine: 'sansMachine',
   imprime: 'imprime',
   laisse: 'dehors',
 } as const satisfies Record<SortDsDUnBras, Devient>;

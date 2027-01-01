@@ -2,12 +2,15 @@
 #include "lien/claviers.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <mutex>
 #include <span>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -46,6 +49,15 @@ Claviers::Claviers(std::unique_ptr<materiel::Midi> midi, sequence::Direct& direc
 }
 
 Claviers::~Claviers() {
+    // Rien ne reste à sonner dehors. Une fin datée un peu plus loin part avec nous : on l'attend, avant de fermer.
+    std::uint64_t fin = 0;
+    for (Machine& x : machines_) {
+        if (x.sonnent.none()) continue;
+        finir_dehors(x);
+        fin = std::max(fin, x.derniere);
+    }
+    const std::uint64_t ici = tops_horloge();
+    if (fin > ici && fin - ici < seconde_) std::this_thread::sleep_for(std::chrono::duration<double>(static_cast<double>(fin - ici) / static_cast<double>(seconde_) + 0.002));
     midi_.reset();
     for (const int fd : tuyau_)
         if (fd >= 0) close(fd);
@@ -105,6 +117,7 @@ void Claviers::accorder() {
             const std::lock_guard garde(verrou_);
             entrees_[static_cast<std::size_t>(numero)]->la = false;
         }
+    relacher_les_machines();
 }
 
 void Claviers::regler(const msg::MidiEntree& e) {
@@ -183,6 +196,12 @@ void Claviers::suivre(bool externe) {
 }
 
 void Claviers::carte(bool ouverte) {
+    // Fermée : ce qui est décidé part, puis tout finit. Plus rien ne le ferait.
+    if (!ouverte && std::ranges::any_of(machines_, [](const Machine& x) { return x.joue || x.sonnent.any() || x.jouees.any(); })) {
+        porter();
+        for (Machine& x : machines_) finir_dehors(x);
+        direct_.dehors().oublier();
+    }
     const std::lock_guard garde(verrou_);
     // Demandée depuis que cette ronde a regardé (veut_le_son) : la prochaine l'ouvrira, et ce qui l'attend reste.
     if (!ouverte && attend_ && veut_le_son_.load()) return;
@@ -237,6 +256,128 @@ std::string Claviers::nom_de(int entree) const {
 void Claviers::porter() {
     materiel::MessageMidi m;
     while (direct_.relever(m)) midi_->envoyer(sortie_, m);
+    for (sequence::VersUneMachine v; direct_.dehors().relever(v);) {
+        Machine& x = machines_[v.tranche];
+        const std::uint8_t etat = v.message.octets[0] & 0xF0, note = v.message.octets[1] & 0x7F;
+        noter(x, v);
+        // Son port n'est pas là : la note ne part pas. Sa fin, si elle est déjà dite, non plus.
+        if (etat == 0x80 ? !x.sonnent[note] : !la(x.port)) continue;
+        if (etat == 0x90) x.canal_qui_sonne = v.message.octets[0] & 15;
+        if (etat == 0x80 || etat == 0x90) x.sonnent.set(note, etat == 0x90);
+        x.derniere = std::max(x.derniere, v.message.heure);
+        midi_->envoyer(x.port, v.message);
+    }
+}
+
+// ---- Les bras qui jouent une machine.
+
+bool Claviers::la(const std::string& sortie) const {
+    return !sortie.empty() && std::ranges::find(sorties_la_, sortie) != sorties_la_.end();
+}
+
+void Claviers::noter(Machine& x, const sequence::VersUneMachine& v) {
+    const std::uint8_t etat = v.message.octets[0] & 0xF0, note = v.message.octets[1] & 0x7F, force = v.message.octets[2];
+    if (etat != 0x80 && etat != 0x90) return;
+    x.jouees.set(note, etat == 0x90);
+    if (etat == 0x80 && x.jouees.any()) return;
+    // Une note brève, commencée et finie avant que l'app l'apprenne, se dit quand même ; sa fin juste après (tirer).
+    if (etat == 0x80 && x.a_dire && x.neuf.velocite > 0) return;
+    if (etat == 0x90 && x.a_dire && x.neuf.velocite >= force) return;
+    x.neuf = {v.tranche, note, etat == 0x90 ? force : std::uint8_t{0}};
+    x.a_dire = true;
+}
+
+bool Claviers::sonne_dehors() const {
+    return std::ranges::any_of(machines_, [](const Machine& x) { return x.jouees.any(); });
+}
+
+bool Claviers::une_machine() const {
+    return sonne_dehors() || std::ranges::any_of(machines_, [](const Machine& x) { return x.joue; });
+}
+
+bool Claviers::tirer(msg::MachineJoue& m) {
+    for (Machine& x : machines_) {
+        if (!x.a_dire) continue;
+        m = x.neuf;
+        // Dite, et déjà finie : sa fin reste à dire.
+        x.a_dire = m.velocite > 0 && x.jouees.none();
+        if (x.a_dire) x.neuf.velocite = 0;
+        return true;
+    }
+    return false;
+}
+
+void Claviers::machine(std::uint8_t tranche, bool oui, std::uint8_t canal) {
+    // Ce qui sonne finit de lui-même : le fil du son apprend la même chose (dehors.h).
+    Machine& x = machines_[tranche];
+    if (x.joue == oui && x.canal == canal) return;
+    x.joue = oui;
+    x.canal = canal;
+    relacher_les_machines();
+}
+
+void Claviers::molette(std::uint8_t tranche, std::uint8_t controle, double valeur) {
+    const Machine& x = machines_[tranche];
+    if (!x.joue || controle == 0 || !la(x.port)) return;
+    materiel::MessageMidi m;
+    m.heure = tops_horloge();
+    m.octets[0] = static_cast<std::uint8_t>(0xB0 | x.canal);
+    m.octets[1] = controle;
+    m.octets[2] = sequence::Dehors::sept_bits(valeur);
+    m.nombre = 3;
+    midi_->envoyer(x.port, m);
+}
+
+void Claviers::port(std::uint8_t tranche, const std::string& sortie) {
+    Machine& x = machines_[tranche];
+    if (x.port != sortie) finir_dehors(x);
+    x.port = sortie;
+    relacher_les_machines();
+}
+
+void Claviers::finir_dehors(Machine& x) {
+    if (x.jouees.any()) {
+        x.jouees.reset();
+        x.neuf = {static_cast<std::uint8_t>(&x - machines_.data()), 0, 0};
+        x.a_dire = true;
+    }
+    if (x.sonnent.none()) return;
+    // Après le dernier message parti : une note peut être datée de quelques millièmes plus tard, et sa fin passerait devant.
+    x.derniere = std::max(tops_horloge(), x.derniere + 1);
+    for (std::uint8_t n = 0; n < 128; n++) {
+        if (!x.sonnent[n]) continue;
+        materiel::MessageMidi m;
+        m.heure = x.derniere;
+        m.octets[0] = static_cast<std::uint8_t>(0x80 | x.canal_qui_sonne);
+        m.octets[1] = n;
+        m.octets[2] = 64;
+        m.nombre = 3;
+        midi_->envoyer(x.port, m);
+    }
+    x.sonnent.reset();
+}
+
+void Claviers::relacher_les_machines() {
+    if (!midi_ouvert_ || std::ranges::none_of(machines_, [](const Machine& x) { return x.joue && !x.port.empty(); })) return;
+    sorties_la_.clear();
+    for (const materiel::PortMidi& p : midi_->sorties()) sorties_la_.push_back(p.id);
+    std::erase_if(relachees_, [this](const auto& r) { return !la(r.first); });
+    for (Machine& x : machines_) {
+        if (!la(x.port)) {
+            x.sonnent.reset();      // parti avec son câble : à son retour, tout s'y relâche
+            continue;
+        }
+        if (!x.joue || !relachees_.insert({x.port, x.canal}).second) continue;
+        // La pédale, le contrôle fait pour cela, puis chaque note : certaines machines n'écoutent que les notes.
+        std::vector<std::uint8_t> tout;
+        const auto dire = [&tout, &x](std::uint8_t etat, std::uint8_t a, std::uint8_t b) {
+            for (const std::uint8_t o : {static_cast<std::uint8_t>(etat | x.canal), a, b}) tout.push_back(o);
+        };
+        dire(0xB0, PEDALE, 0);
+        dire(0xB0, TOUT_RELACHER, 0);
+        for (std::uint8_t n = 0; n < 128; n++) dire(0x80, n, 64);
+        midi_->envoyer(x.port, tout);
+    }
 }
 
 void Claviers::vider() noexcept {

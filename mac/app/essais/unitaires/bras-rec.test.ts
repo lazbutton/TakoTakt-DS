@@ -15,8 +15,17 @@ import {
   VERROUS_EN_TOUT,
   VERROUS_PAR_PAS,
 } from '../../src/interface/bras/rec/lois';
+import { pasLu } from '../../src/interface/ecrans/pas/phrase';
 import { avecSwing, sansSwing } from '../../src/interface/etat/capture';
-import { ecrireProjet, lireProjet, type Operation, type Projet } from '../../src/modele';
+import {
+  ecrireProjet,
+  lireProjet,
+  pasEcrit,
+  rangDeFrappe,
+  tourDe,
+  type Operation,
+  type Projet,
+} from '../../src/modele';
 import { laDemoReprise, projetFait, projetNu, regle } from '../app/parcours';
 
 const [ACCORDS, BASSE, MELODIE, KIT] = [0, 1, 3, 4];
@@ -42,12 +51,33 @@ describe('où tombe une note', () => {
     expect(rangDe(q, KIT, 13, 1, 2)).toBe(2 * 64 + 16 + 1);
     expect(rangDe(q, KIT, 13, 1, 3)).toBe(3 * 64 + 16 + 13);
   });
+  it('sur huit mesures, les quatre dernières s’écrivent chez elles, d’un kit aussi', () => {
+    const q = projetFait(p, [
+      regle(MELODIE, 'motif.longueur', 128),
+      regle(KIT, 'motif.longueur', 128),
+      regle(KIT, 'fut_jeu.longueur', 12, 2),
+    ]);
+    expect([70, 127, 128 + 70].map((k) => rangDe(q, MELODIE, k, 0, null))).toEqual([70, 127, 70]);
+    // Partie de C, elle fait le tour des huit lettres.
+    expect([70, 100].map((k) => rangDe(q, MELODIE, k, 2, null))).toEqual([102, 4]);
+    expect(rangDe(q, KIT, 70, 0, 3)).toBe(rangDeFrappe(3, 70));
+    // Ce que lit la boucle, au même pas.
+    for (const k of [3, 64, 100]) expect(rangDe(q, MELODIE, k, 5, null)).toBe(pasLu(5, 128, k));
+    // Sa boucle tient dans une moitié, mais le motif du kit la dépasse : le moteur y tourne dans les cent vingt-huit.
+    const fut = q.pistes[KIT];
+    if (fut === undefined) throw new Error('pas de kit');
+    expect(rangDe(q, KIT, 13, 3, 2)).toBe(rangDeFrappe(2, pasEcrit(3, 1, tourDe(fut, 2))));
+  });
   it('un pas retenu par son swing ou son avance s’attend plus longtemps', () => {
     const q = projetFait(p, [regle(MELODIE, 'pas.decalage', 40, 5)]);
     const parMs = 120 / 15_000;
     const [nu, pousse] = [4, 5].map((k) => sansRetour(q, MELODIE, k, k, parMs) - k);
     expect(nu).toBeLessThan(0.5);
     expect((pousse ?? 0) - (nu ?? 0)).toBeCloseTo(40 * parMs, 6);
+    // Une frappe d'un fût en retard part plus tard : écrite trop tôt, elle sonnerait une seconde fois.
+    const tard = projetFait(p, [regle(KIT, 'fut_jeu.decalage', 30, 2)]);
+    const [droit, late] = [3, 2].map((f) => sansRetour(tard, KIT, 4, f * 64 + 4, parMs));
+    expect((late ?? 0) - (droit ?? 0)).toBeCloseTo(30 * parMs, 6);
   });
 });
 
@@ -57,6 +87,9 @@ describe('REC libre : l’avance ou le retard d’une note sur son pas', () => {
     // À 120, un pas fait 125 ms.
     expect([2, 2.2, 1.8].map((x) => ecartAuPas(p, MELODIE, 2, x, 120))).toEqual([0, 25, -25]);
     expect(ecartAuPas(p, MELODIE, 0, 3, 120)).toBe(125);
+    // Le retard de son fût s'ajoute à celui de la frappe : on ne garde que le reste.
+    const tard = projetFait(p, [regle(KIT, 'fut_jeu.decalage', 20, 2)]);
+    expect([2, 3].map((f) => ecartAuPas(tard, KIT, 2, 2.2, 120, f))).toEqual([5, 25]);
     const q = projetFait(p, [regle(MELODIE, 'motif.swing', 70)]);
     expect([ecartAuPas(q, MELODIE, 1, 1.4, 120), ecartAuPas(q, MELODIE, 2, 2, 120)]).toEqual([0, 0]);
     expect(avecSwing(q, MELODIE, sansSwing(q, MELODIE, 8.3, 6), 6)).toBeCloseTo(8.3, 9);

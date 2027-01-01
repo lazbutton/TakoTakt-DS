@@ -65,6 +65,8 @@ interface Prise {
 let prise: Prise | null = null;
 /** De combien il faut tirer un pavé de la bande ou un coup d'un kit, en unités, avant de savoir dans quel sens. */
 const DECIDE = 4;
+/** Ce qu'une note courte laisse toujours à gauche de son bout, en pas : de quoi la pousser. */
+const POIGNEE = 0.25;
 /** Ce qu'une unité tirée vers le bas ôte à la force d'un coup, une ligne d'un kit étant basse. */
 const DOUCEUR = 1.6;
 
@@ -95,7 +97,7 @@ export function commencer(s: Surface, ou: Ici, numero: number, g: Geste): void {
     const deja = avant.includes(note.c);
     if (!deja) ecriture.prendre(kit ? [] : [note.c]);
     ecriture.toucher(note.c);
-    const bout = v.sorte !== 'tranche' && !kit && ou.k > note.k + note.duree - s.bout;
+    const bout = v.sorte !== 'tranche' && !kit && ou.k > note.k + Math.max(note.duree - s.bout, POIGNEE);
     prise = {
       ...commun,
       quoi: bout ? 'allonger' : surLaBande(v) || kit ? 'choisir' : 'pousser',
@@ -139,7 +141,9 @@ export function suivre(ou: Ici, g: Geste): void {
       if (p.bouge) encadrer(p, ou);
       return;
     case 'allonger':
-      if (dk !== 0 || p.bouge) ecrire(allonger(v, cs, dk));
+      // Une note qu'on vient de poser ne se raccourcit pas : on n'a pas pris son bout.
+      if (p.note === null) ecrire(allonger(v, cs, dk));
+      else if (p.bouge || dk !== 0 || Math.abs(g.dx) > DECIDE) ecrire(allonger(v, cs, dk, ou.k - de.k));
       return;
     case 'choisir':
       if (Math.hypot(g.dx, g.dy) < DECIDE) return;

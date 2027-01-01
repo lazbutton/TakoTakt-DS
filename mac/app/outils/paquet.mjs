@@ -46,7 +46,6 @@ const DEMANDES_A_RETIRER = [
   'NSBluetoothAlwaysUsageDescription',
   'NSBluetoothPeripheralUsageDescription',
   'NSCameraUsageDescription',
-  'NSMicrophoneUsageDescription',
 ];
 
 // Ce que dit un programme n'est montré que s'il échoue (codesign annonce chaque signature remplacée).

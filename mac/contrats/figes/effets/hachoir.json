@@ -9,6 +9,6 @@
     "hachoir.stereo": {"code": 19974, "genre": "continu", "unite": "%", "choix": 0},
     "hachoir.melange": {"code": 19975, "genre": "continu", "unite": "%", "choix": 0},
     "hachoir.synchro": {"code": 19976, "genre": "bascule", "unite": "", "choix": 0},
-    "hachoir.division": {"code": 19977, "genre": "choix", "unite": "", "choix": 16}
+    "hachoir.division": {"code": 19977, "genre": "choix", "unite": "", "choix": 19}
   }
 }

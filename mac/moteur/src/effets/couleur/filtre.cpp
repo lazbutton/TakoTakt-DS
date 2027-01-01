@@ -38,7 +38,7 @@ constexpr double FORTS[3] = {1, 0.7, 0.4};
 constexpr double VOYELLE_BAS_HZ = 200, VOYELLE_OCTAVES = 4.321928094887363;     // log2(20)
 
 // Un cycle de chaque division, en noires : les mêmes que celles des LFO d'une voix.
-constexpr double CYCLES[] = {32, 16, 8, 4, 2, 1, 0.5, 0.25, 0.125, 4.0 / 3, 2.0 / 3, 1.0 / 3, 1.0 / 6, 1.5, 0.75, 0.375};
+constexpr double CYCLES[] = {32, 16, 8, 4, 2, 1, 0.5, 0.25, 0.125, 4.0 / 3, 2.0 / 3, 1.0 / 3, 1.0 / 6, 1.5, 0.75, 0.375, 64, 1.25, 1.75};
 
 class CheminFiltre {
 public:

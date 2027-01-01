@@ -65,6 +65,41 @@ ESSAI(espace_echo_croise) {
     }
 }
 
+// Chaque côté a son temps : une impulsion revient à gauche tous les « gauche », à droite tous les « part × gauche », à la trame
+// et au niveau près. Croisé, les deux temps alternent.
+ESSAI(espace_echo_deux_temps) {
+    constexpr double PARTS[] = {1, 0.25, 1.0 / 3, 0.5, 2.0 / 3, 0.75, 4.0 / 3, 1.5, 2};
+    VERIFIER(reg::trouver(std::string_view("echo.droite"))->max == static_cast<double>(std::size(PARTS)) - 1);
+    const auto reviennent = [](const Signal& s, std::size_t tous_les, double niveau) {
+        for (std::size_t i = 0; i < s.size(); i++) {
+            const bool sur = i > 0 && i % tous_les == 0;
+            if (s[i] != (sur ? niveau * std::pow(0.5, static_cast<double>(i / tous_les) - 1) : 0)) return false;
+        }
+        return true;
+    };
+    for (std::size_t k = 0; k < std::size(PARTS); k++)
+        for (const double ecart : {0.0, -5.0, 3.2}) {
+            // Six pas à 120 : 750 ms ; et 200 ms, libre.
+            for (const bool cale : {true, false}) {
+                EffetNu e("echo", {{"echo.croise", 0}, {"echo.retour", 50}, {"echo.synchro", cale}, {"echo.temps_pas", 6}, {"echo.temps", 200}, {"echo.droite", static_cast<double>(k)}, {"echo.ecart", ecart}});
+                e.ctx.tempo = 120;
+                const Son s = e.passer(impulsion(2, 1, 0.5), 0);
+                const double gauche = cale ? 36000 : 9600;
+                VERIFIER(reviennent(s.g, static_cast<std::size_t>(gauche), 1));
+                VERIFIER(reviennent(s.d, static_cast<std::size_t>(std::round(gauche * PARTS[k] * (1 + 0.01 * ecart))), 0.5));
+            }
+        }
+    // Croisé, 100 ms et ×3/2 : à gauche à 100, à droite 150 plus tard, à gauche 100 plus tard encore…
+    const Son s = EffetNu("echo", {{"echo.synchro", 0}, {"echo.temps", 100}, {"echo.retour", 50}, {"echo.droite", 7}}).passer(impulsion(0.7, 1, 1), 0);
+    for (std::size_t i = 0; i < s.g.size(); i++) {
+        const std::size_t tour = i / 12000, reste = i % 12000;
+        VERIFIER(s.g[i] == (reste == 4800 ? std::pow(0.25, static_cast<double>(tour)) : 0));
+        VERIFIER(s.d[i] == (reste == 0 && i > 0 ? 0.5 * std::pow(0.25, static_cast<double>(tour) - 1) : 0));
+    }
+    // Trois secondes ×2 en feraient six : trois.
+    VERIFIER(queues::echo_trames(false, 3000, 0, 120, 48000, queues::echo_part(8, 0)) == 3 * 48000);
+}
+
 // Les filtres sont dans la boucle : la répétition de rang k est passée k fois par eux. Un pôle chacun.
 ESSAI(espace_echo_filtres_dans_la_boucle) {
     const double f = 48000, haut = 3000, bas = 300;

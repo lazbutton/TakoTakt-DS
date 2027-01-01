@@ -21,6 +21,8 @@ const echec = (raison: Echec['raison'], detail: string): Echec => ({ ok: false, 
 const extensionDe = (nom: string): string => /\.([^.]+)$/.exec(nom)?.[1]?.toLowerCase() ?? '';
 const vaPour = (sorte: SorteDeSonAMoi, nom: string): boolean =>
   sorte === 'lab' ? extensionDe(nom) === 'son' : (SONS as readonly string[]).includes(extensionDe(nom));
+const estUnWav = (o: Uint8Array): boolean =>
+  o.length > 44 && String.fromCharCode(...o.subarray(0, 4), ...o.subarray(8, 12)) === 'RIFFWAVE';
 const sansExtension = (nom: string): string => nom.slice(nom.lastIndexOf('/') + 1).replace(/\.[^.]*$/, '');
 /** Un fichier du Lab se nomme comme sur la carte de la DS : « ma_prise_2 ». */
 const nomDe = (sorte: SorteDeSonAMoi, chemin: string): string =>
@@ -48,6 +50,22 @@ export function sonsDeCoque({ dossier, systeme, moteur }: Coque): NonNullable<Po
       .filter((e) => !e.dossier && vaPour(sorte, e.nom))
       .map((e) => ({ chemin: `${racine}/${e.nom}`, nom: nomDe(sorte, e.nom), sorte, modifie: e.modifie }))
       .sort((a, b) => a.nom.localeCompare(b.nom, 'en', { numeric: true, sensitivity: 'base' }));
+  }
+  // Un rangement à la fois : deux prises ne visent pas le même nom libre.
+  let rangement: Promise<unknown> = Promise.resolve();
+  async function unDePlus(sorte: SorteDeSonAMoi, base: string, wav: Uint8Array): Promise<Resultat<{ son: SonAMoi }>> {
+    const racine = DOSSIERS[sorte];
+    const la = await dossier.lister(racine);
+    if (!la.ok) return la;
+    const pris = new Set(la.entrees.map((e) => e.nom.toLowerCase()));
+    let n = 1;
+    const fichier = (): string => `${base}${n === 1 ? '' : ` ${n}`}.wav`;
+    while (pris.has(fichier().toLowerCase())) n++;
+    const chemin = `${racine}/${fichier()}`;
+    const ecrit = await dossier.ecrire(chemin, wav);
+    if (!ecrit.ok) return ecrit;
+    const son = (await ceuxDe(sorte)).find((s) => s.chemin === chemin);
+    return son === undefined ? echec('illisible', chemin) : { ok: true, son };
   }
   async function lire(chemin: string): Promise<Resultat<{ octets: Uint8Array<ArrayBuffer> }>> {
     if (sorteDe(chemin) === null) return echec('refuse', 'not one of your sounds');
@@ -110,5 +128,13 @@ export function sonsDeCoque({ dossier, systeme, moteur }: Coque): NonNullable<Po
       }
     },
     ouvrirLeLab: () => systeme.ouvrirLeLab(),
+    ranger: async (sorte, nom, wav) => {
+      if (sorte === 'lab') return echec('refuse', 'not a sound of the Lab');
+      if (!estUnWav(wav)) return echec('illisible', 'not a WAV');
+      if (wav.length > SON_OCTETS_MAX) return echec('trop_grand', nom);
+      const r = rangement.then(() => unDePlus(sorte, nomDeFichier(nom) || 'Take', wav));
+      rangement = r.catch(() => undefined);
+      return r;
+    },
   };
 }

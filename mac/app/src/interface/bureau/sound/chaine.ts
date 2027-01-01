@@ -5,12 +5,10 @@ import { dessinDeLaPlace } from '../../bras/sound/chaine';
 import { dessinDe, type Dessin } from '../../bras/sound/montre';
 import { ECRANS, type Ecran } from '../../pupitre/ecrans/tous.js';
 import { estAllume, PLACES } from '../../etabli/pieces/chaine/loi';
-import { atelier } from '../../etat/atelier.svelte';
 import { poserUnDessin } from '../dessin';
-import { bureau } from '../etat.svelte';
 import type { Contexte, Zone } from '../page';
 import { dessinDuGroupe } from '../panneaux/reglage/groupe';
-import { BLANC, choix, CLAIR, coupe, couleurDuBras, court, FAIBLE, grain, MOT, plus, trait, voile } from '../traits';
+import { BLANC, choix, CLAIR, coupe, court, FAIBLE, grain, MOT, plus, trait, voile } from '../traits';
 import { emplacementDe, groupeDe, nomDeLEtape, pris, type Etape } from './etapes';
 import { montre, son } from './etat.svelte';
 import { filDe, onduler, VIGNETTE, type PlaceDeSound } from './place';
@@ -68,10 +66,10 @@ function muet(nom: string): Ecran {
 
 /** Le fil, dans les unités de la fenêtre : chaque zone qu'il traverse le trace, et n'en montre que sa part. */
 function leFil(X: Contexte, L: PlaceDeSound, x: number, y: number): void {
-  const force = X.joue ? Math.min(X.niveau(atelier.piste) / FORT, 1) * ONDE : 0;
+  const force = X.joue ? Math.min(X.niveau(son.tranche) / FORT, 1) * ONDE : 0;
   X.dans(-x, -y, (Y) =>
     trait(Y.E, onduler(filDe(L), force, X.joue ? X.pas : 0), CLAIR, {
-      teinte: couleurDuBras(bureau.place),
+      teinte: son.teinte,
       gras: 1.1,
     }),
   );
@@ -94,14 +92,14 @@ export const laChaine = (L: PlaceDeSound): Zone => ({
   dessiner(X, l, h) {
     const { E } = X;
     const p = montre();
-    const { piste: tranche } = atelier;
+    const { tranche } = son;
     leFil(X, L, L.chaine.x, L.chaine.y);
     const { etapes, etape } = son;
     const effets = pris(p, tranche);
     const w = Math.min(LARGE, l / (etapes.length + 1));
     const z = Math.min(VIGNETTE, (w - 8) / 128);
     const sol = L.sol - L.chaine.y;
-    const teinte = couleurDuBras(bureau.place);
+    const teinte = son.teinte;
     const debut = etapes.length - effets.length;
     for (const [k, e] of etapes.entries()) {
       const [x, cx] = [k * w, (k + 0.5) * w];

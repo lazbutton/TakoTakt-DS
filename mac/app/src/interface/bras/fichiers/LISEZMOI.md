@@ -8,13 +8,14 @@ Dans la liste des sons d'un bras, la dixième famille ; sous un fût, le troisi�
 | LOOPS   | `Loops/`                                  | il devient LOOP : huit tranches au tempo du morceau                       |
 | LAB     | `takotakt/sons/`, ce qu'on a gardé au Lab | le son entier, son patch traduit par le moteur                            |
 
-| Fichier              | Quoi                                                                                                                      |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `onde.ts`            | le son d'un fichier, travaillé : une autre fréquence, une autre durée à la même hauteur, sa force, la note qu'on y entend |
-| `loi.ts`             | d'un fichier à un son, un fût, une boucle : des fonctions pures                                                           |
-| `decoupe.ts`         | CHOP (S725) : couper, recoller, poser les pas, et ce que chaque geste en fait ; sans écran                                |
-| `touches.ts`         | KEYS (S750) : la note d'un nom, sa série, un seul son de plusieurs fichiers ; sans écran                                  |
-| `fichiers.svelte.ts` | ce qu'il y a, ce qu'un doigt fait entendre et prend, à qui cela va                                                        |
+| Fichier                 | Quoi                                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `onde.ts`               | le son d'un fichier, travaillé : une autre fréquence, une autre durée à la même hauteur, sa force, la note qu'on y entend |
+| `loi.ts`                | d'un fichier à un son, un fût, une boucle : des fonctions pures                                                           |
+| `decoupe.ts`            | CHOP (S725) : couper, recoller, poser les pas, et ce que chaque geste en fait ; sans écran                                |
+| `touches.ts`            | KEYS (S750) : la note d'un nom, sa série, un seul son de plusieurs fichiers ; sans écran                                  |
+| `enregistrer.svelte.ts` | REC SAMPLE : la prise en cours, et ce qu'un bras en fait                                                                  |
+| `fichiers.svelte.ts`    | ce qu'il y a, ce qu'un doigt fait entendre et prend, à qui cela va                                                        |
 
 - **Les fichiers sont au dossier de l'app**, que Fichiers montre : IMPORT y copie ce qu'on choisit (WAV, AIFF, MP3, M4A, AAC, FLAC, 32 Mo au plus), et l'on peut y poser des paquets soi-même, un dossier de profondeur. Un fichier s'en efface dans Fichiers. **Le morceau emporte ses sons** : il se rouvre ailleurs sans eux.
 - **Un sample** : une minute au plus, à 32 728 Hz (celle que lit la DS), dans un `.son` écrit ici (`modele/sonLab.ts`). Sa note est celle qu'on y entend, **ramenée à l'octave du bras** : une cloche sur une basse reste une cloche. Sans hauteur (un clap), il s'entend tel quel au milieu du bras. Lâché, il finit de sonner.
@@ -29,6 +30,10 @@ Dans la liste des sons d'un bras, la dixième famille ; sous un fût, le troisi�
 - **Une découpe se reconnaît** à la dernière note de sa dernière zone : la sienne, et non 127 (`recoller`). Deux tranches voisines se croisent sur 33 trames, et leurs deux parts s'ajoutent au bit près : on recoupe autant qu'on veut sans rien perdre. Son origine finit par « //4+0 » : les temps sur lesquels il se rejoue.
 - **Jusqu'où tient une note** (`tenir`) : à la suivante, ou au bout de sa tranche. Toujours un peu plus loin que la suivante, jamais plus qu'elle : à une seule voix, le moteur reviendrait sinon à une note encore tenue. Une durée réglée à la main reste.
 - **KEYS**, en bas de SAMPLES : le premier nom amène sa série (même dossier, même nom à la note près), les suivants s'ajoutent ou s'en vont, TAKE en fait un instrument. La note est celle du nom (C3 = 60) ; si toute la série s'entend une octave à côté, elle suit ce qu'on entend ; un fichier faux de moins d'un quart de ton est corrigé. Sans note dans le nom : celle qu'on y entend. Tous au niveau du plus faible, une zone va jusqu'à mi-chemin de la suivante. Le tout pèse au plus comme un sample d'une minute en stéréo : au-delà, mono, puis chacun est raccourci (« CUT AT 2 S »).
+- **Sur le Mac** (`../../bureau/banque/`) : `arriver` fait ce qu'`ouvrir` fait sans la feuille ; `essayer` et `rendre` remplacent le doigt ; `choisirLeDossier` ; `ou` dit l'écran des annonces.
+- **REC SAMPLE**, le rond rouge au bout des rayons (`../feuilles/enregistrer/`) : de MIC, d'ALL ou d'un bras ; FREE (le micro seulement), 1, 2, 4 ou 8 mesures ; NOW, AT A SOUND ou ON THE BAR. La loi est celle du Mac (`../../ecrans/prise/`) : le micro passe par `entree`, ALL et un bras par CATCH. Le niveau passe sur le ruban du haut, et une prise comptée l'emplit ; un doigt dessus en tire ensuite les deux bouts, sur les temps.
+- **Une prise garde son niveau** : rien ne la corrige ; sa crête est écrite, TOO LOUD quand elle sature. Devenue un sample ou une boucle, elle prend celui qu'a tout fichier dans l'app.
+- **SAMPLE (DRUM sur un kit), LOOP, CHOP** la rangent dans `Samples/` (« Take », « Take 2 », ou le nom du bras) et la donnent au bras d'un seul « défaire », par le chemin d'un fichier (`donner`). Elle reste là : on peut la donner autrement, la tailler encore. AGAIN en fait une autre, KEEP va à la liste. Le micro n'écoute que la feuille ouverte, sur MIC, tant qu'il n'y a pas de prise ; le morceau ne s'arrête jamais.
 - **OPEN LAB** : `Pont.sons.ouvrirLeLab`. La lecture s'arrête d'abord, et l'on attend que le moteur l'ait fait. Au retour, ce qu'on vient de garder est en haut de l'écran.
 
 Essais : `essais/unitaires/bras-decoupe.test.ts` (CHOP et KEYS, rendus par le vrai moteur) ; `essais/unitaires/bras-fichiers.test.ts` (les lois, le dossier, le `.son` relu par le vrai code de la DS) ; `essais/app/bras-fichiers.test.ts` (devant le vrai moteur ; une boucle de 120 dans un morceau de 126 y tombe sur ses noires) ; `mac/iphone/iphone.sh --lab` (WebKit lit chaque format, et le Lab).

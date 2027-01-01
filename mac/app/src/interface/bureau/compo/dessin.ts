@@ -6,6 +6,7 @@ import {
   PAS_PAR_VARIATION,
   PAS_VIDE,
   sorteDe,
+  tenueDe,
   valeurParmi,
   type Projet,
   rangDeFrappe,
@@ -92,10 +93,10 @@ export function leDessin(): DessinDuHaut | null {
         const coups = l.flatMap((x, i): Coup[] =>
           v(x, 'pas.actif') === 0
             ? []
-            : [{ p: i, f: v(x, 'pas.velocite') / 127, l: v(x, 'pas.duree'), c: v(x, 'pas.chance') }],
+            : [{ p: i, f: v(x, 'pas.velocite') / 127, l: tenueDe(x.reglages), c: v(x, 'pas.chance') }],
         );
         const accord = piste === undefined ? '' : new Partition(q.morceau, piste, tranche).accordA(d.pas * 6).nom;
-        const dits = [j + 1, v(lui, 'pas.velocite'), v(lui, 'pas.duree'), Math.round(v(lui, 'pas.chance'))];
+        const dits = [j + 1, v(lui, 'pas.velocite'), tenueDe(lui.reglages), Math.round(v(lui, 'pas.chance'))];
         return { v: dits, coups, accord, tete: tete(d.pas) ?? -1 };
       },
     };

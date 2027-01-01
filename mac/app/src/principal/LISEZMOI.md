@@ -13,6 +13,8 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 | `ds.ts`                        | la carte de la DS et les dossiers de `.sds`, `atelier-moteur --importer` ; sans Electron                                                                              |
 | `morceaux.ts`, `dossier.ts`    | les morceaux et leur dossier (S650) : les lire, les écrire sans écraser ce qu'un autre appareil y a mis, la version d'avant ; `dossier.ts` : ce qu'il demande à macOS |
 | `recus.ts`                     | le fichier que macOS donne à l'app (un double-clic dans le Finder) : gardé, jugé ; sans Electron                                                                      |
+| `sons.ts`                      | les sons à soi : les dossiers qu'on choisit, lus sur place et jamais écrits ; la page n'a que des chemins relatifs ; sans Electron                                    |
+| `micro.ts`                     | la permission d'écouter une entrée son (`Pont.micro`) ; à l'essai, toujours accordée : le moteur n'ouvre alors aucune entrée                                          |
 | `vers-ds.ts`                   | envoyer un morceau à la DS (S652) : l'écrire par `atelier-moteur --vers-ds`, puis le poser sur sa carte, ou l'envoyer par le Wi-Fi ; sans Electron                    |
 | `wifi.ts`, `colis.ts`          | les morceaux qu'une DS envoie par le Wi-Fi : le rangement, puis le protocole, dans les deux sens ; sans Electron                                                      |
 | `consoles.ts`, `prise.ts`      | les DS du réseau qui attendent un morceau, et le leur envoyer ; la prise UDP 5009, que se partagent les deux sens ; sans Electron                                     |
@@ -51,6 +53,12 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 - Exporter : `fichiers.exporter` demande où par une boîte, ou prend un chemin que `fichiers.destination` a donné (la feuille Exporter) : `TakoTakt` de Musique ou le dossier choisi en dernier, sous un nom libre ; un fichier confirmé dans la boîte s'écrase une fois. `deroule` : `exporter_deroule` au lieu d'`exporter`. En mode d'essai, `TakoTakt` est dans les données de l'essai.
 - Les pistes, une par fichier, avec leurs noms (`noms`) : le moteur les écrit dans un dossier caché du dossier choisi (`.export-…`), puis `ranger` (`fichiers.ts`) les renomme à la fin, avant que la page ne l'apprenne (`Moteur.retoucher`). Raté, ce dossier et, s'il est vide, celui qu'on avait fait sont retirés.
 - Rien ne lève : un échec est `{ ok: false, raison, detail }`. Les mots de chaque raison : `COQUE.fichiers` de `interface/textes/coque.ts`.
+
+## Les sons à soi et les prises
+
+- `sons.ts` liste les dossiers que l'utilisateur a choisis pour SAMPLES, LOOPS et LAB. Ils se lisent, rien n'y est écrit ni ôté ; un essai garde leurs octets.
+- **Une prise** (`sons.ranger`) va dans `TakoTakt/Samples` de Musique, le seul dossier de sons où l'app écrit ; en mode d'essai, dans les données de l'essai. Un nom libre, jamais par-dessus un fichier ; entière ou pas du tout (écrite à côté, puis posée par un lien) ; un lien mis à la place de ce dossier fait refuser. `sons.retirer` en met une à la corbeille, et refuse tout autre fichier.
+- La page la connaît par `Samples/.takotakt/Take.wav` (`DOSSIER_DES_PRISES`) : un nom caché, qu'aucun sous-dossier de l'utilisateur ne peut porter dans la liste. Si le dossier choisi contient celui-là, chaque prise n'y paraît qu'une fois.
 
 ## Les morceaux et leur dossier (S650)
 

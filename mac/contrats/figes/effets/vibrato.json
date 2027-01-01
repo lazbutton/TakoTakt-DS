@@ -9,6 +9,6 @@
     "vibrato.lissage": {"code": 19462, "genre": "continu", "unite": "%", "choix": 0},
     "vibrato.melange": {"code": 19463, "genre": "continu", "unite": "%", "choix": 0},
     "vibrato.synchro": {"code": 19464, "genre": "bascule", "unite": "", "choix": 0},
-    "vibrato.division": {"code": 19465, "genre": "choix", "unite": "", "choix": 16}
+    "vibrato.division": {"code": 19465, "genre": "choix", "unite": "", "choix": 19}
   }
 }

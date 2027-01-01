@@ -472,7 +472,7 @@ describe('les idées', () => {
     p = regler(p, 255, 'morceau.nb_accords', n);
     for (let i = 0; i < n; i++) {
       p = regler(p, 255, 'accord.fondamentale', des.entier(12), i);
-      p = regler(p, 255, 'accord.qualite', des.entier(21), i);
+      p = regler(p, 255, 'accord.qualite', des.entier(31), i);
       p = regler(p, 255, 'accord.duree', 4 * (1 + des.entier(2)), i);
     }
     for (let t = 0; t < 5; t++) p = regler(p, t, 'motif.longueur', [16, 32, 64][des.entier(3)] ?? 16);

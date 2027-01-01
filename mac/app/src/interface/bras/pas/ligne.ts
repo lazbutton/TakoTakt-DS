@@ -11,6 +11,8 @@
 import { reglage, NOMBRES } from '../../../gen/registre';
 import {
   estUneBoucle,
+  motifsPour,
+  type Motif,
   PAS_PAR_VARIATION,
   PAS_VIDE,
   pasEcrit,
@@ -26,9 +28,6 @@ import { atelier } from '../../etat/atelier.svelte';
 import { live } from '../../etat/live.svelte';
 import { annoncer } from '../../etabli/annonces/annoncer';
 import { enAttente } from '../../etabli/sections/compose/attente.svelte';
-import { briques } from '../../etabli/briques.svelte';
-import { sonotheque } from '../../ecrans/sonotheque/sonotheque.svelte';
-import { court } from '../../pupitre/ecrans/lettres.js';
 import { BOUCLE as LOOP } from '../../textes/bras-boucle';
 import { PAS as T } from '../../textes/bras-pas';
 import { melangerLesTranches } from '../boucle/gestes';
@@ -39,6 +38,7 @@ import type { Contexte } from '../page';
 import { montre } from '../sound/etat.svelte';
 import {
   BLANC,
+  chevron,
   choix,
   CLAIR,
   couleurDuBras,
@@ -55,10 +55,10 @@ import {
 } from '../traits';
 import type { Toile } from '../toile';
 import { estEcrite } from './ecrite';
-import { changer, enCours, ouvrir } from './etaler';
+import { changer, enCours, ouvrir } from './etaler-ici';
+import { aSonSon, garderLeSon } from './garder';
 import { ici } from './ici.svelte';
 import { attendue, jouee, luA } from './jouee';
-import { entendu, verrousDe } from './verrous';
 
 /** Sa hauteur, en unités : 44 points sur un petit iPhone aussi. */
 export const LIGNE = 30;
@@ -145,11 +145,7 @@ export function allonger(tranche: number): void {
 /** Le pas dont on peut garder le son : celui qu'on tient, sinon le choisi, s'il a des réglages à lui. Null : aucun. */
 function pasAGarder(tranche: number): number | null {
   const rang = atelier.kit ? ici.rang : (ici.tenu ?? ici.ecrit);
-  return Object.keys(verrousDe(atelier.projet, tranche, rang)).length > 0 ? rang : null;
-}
-function garderLeSon(tranche: number, rang: number): void {
-  const nom = sonotheque.garderDe(entendu(atelier.projet, tranche, rang), tranche);
-  if (nom !== null) briques.passer('bocal', { quoi: T.garde, nom: court(nom, 9) }, 1.6, ICI);
+  return aSonSon(tranche, rang) ? rang : null;
 }
 
 // --- Ce qu'elle montre ----------------------------------------------------------------------------------
@@ -205,14 +201,17 @@ export function ligne(X: Contexte, y: number, h: number): void {
     X.cible(IDEE, y, ETALE - IDEE, h, { nom: LOOP.melanger, faire: () => melangerLesTranches(tranche) });
   } else demande(X, y, h, IDEE, ETALE - IDEE, T.idee, idee.possible(tranche) ? () => idee.demander(tranche) : null);
   const rang = pasAGarder(tranche);
-  if (rang === null) demande(X, y, h, ETALE, LONGUEUR - ETALE, T.etaler, () => ouvrir(tranche));
+  if (rang === null)
+    demande(X, y, h, ETALE, LONGUEUR - ETALE, T.etaler, () =>
+      ouvrir(tranche, ici.variationDe(tranche), atelier.kit ? ici.fut : undefined),
+    );
   else {
     // Le rond d'un pas qui a ses réglages, puis KEEP.
     const l = largeurMot(T.garder, 1.5);
     const x = (ETALE + LONGUEUR - l - 7) / 2;
     rond(E, x + 1.8, m + 4.8, 1.8, BLANC);
     lib(E, x + 7, m + 1, T.garder, { n: BLANC });
-    X.cible(ETALE, y, LONGUEUR - ETALE, h, { nom: T.garderLeSon, faire: () => garderLeSon(tranche, rang) });
+    X.cible(ETALE, y, LONGUEUR - ETALE, h, { nom: T.garderLeSon, faire: () => garderLeSon(tranche, rang, ICI) });
   }
 
   // La longueur de la boucle, en pas : un toucher la double, glisser la règle pas à pas.
@@ -260,6 +259,9 @@ const MARGE = 4;
 
 /** Ce qu'elle propose s'entend sans être écrit : une autre, la garder, la rendre. */
 function laProposition(X: Contexte, y: number, h: number, tranche: number): void {
+  const motifs = motifsPour(atelier.projet, tranche);
+  const place = idee.place(tranche);
+  if (motifs.length > 0 && place !== null) return lesMotifs(X, y, h, tranche, motifs[place]);
   const m = y + h / 2 - 4;
   lib(X.E, 8, m, T.propose, { n: CLAIR });
   const mots = [
@@ -270,6 +272,31 @@ function laProposition(X: Contexte, y: number, h: number, tranche: number): void
   for (const [nom, x, faire, peut] of mots) {
     choix(X.E, x, m, nom, false, { n: !peut ? ETEINT : nom === T.garder ? BLANC : CLAIR });
     if (peut) X.cible(x - 25, y, 50, h, { nom, faire });
+  }
+}
+
+/** Sur un kit ou un bras qui joue ses notes : ‹ le motif ›, KEEP, BACK. « motif » absent : l'idée tirée au sort, qu'on
+ * touche pour en avoir une autre. */
+function lesMotifs(X: Contexte, y: number, h: number, tranche: number, motif: Motif | undefined): void {
+  const { E } = X;
+  const m = y + h / 2 - 5;
+  const [c, nom] = [89, motif?.nom ?? T.idee];
+  lib(E, c, m - 3, nom, { n: BLANC, a: 'c', z: dans(nom, 112) });
+  lib(E, c, m + 10, motif === undefined ? T.encore : T.bpm(motif.tempo), { n: MOT, a: 'c', z: 1.1 });
+  if (motif === undefined) X.cible(30, y, 118, h, { nom: T.encore, faire: () => idee.demander(tranche) });
+  for (const [sens, x, quoi] of [
+    [-1, 0, T.motifAvant],
+    [1, 148, T.motifApres],
+  ] as const) {
+    chevron(E, x + 15, m + 5, sens);
+    X.cible(x, y, 30, h, { nom: quoi, faire: () => idee.tourner(tranche, sens) });
+  }
+  for (const [dit, x, faire] of [
+    [T.garder, 197, () => enAttente.garder()],
+    [T.revenir, 237, () => enAttente.revenir()],
+  ] as const) {
+    choix(E, x, m + 1, dit, false, { n: dit === T.garder ? BLANC : CLAIR });
+    X.cible(x - 19, y, 38, h, { nom: dit, faire });
   }
 }
 

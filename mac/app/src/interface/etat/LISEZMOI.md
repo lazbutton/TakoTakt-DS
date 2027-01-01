@@ -16,7 +16,7 @@
 - Les pistes d'après le général (tranches 8 à 10) arrivent par des messages à part : `magasin.niveauxSuite`, `voixSuite`, `jouentSuite`, `spectresSuite`, chacun avec `premiere`, la tranche de son premier élément. Un écran n'a pas à les lire : `atelier.niveaux.tranches`, `atelier.entendues`, `parLaScene` et `atelier.regards.spectre` les ont déjà, rangés par tranche. `baisses_suite`, elle, est remise à sa place dans `magasin.baisses`.
 - `magasin.variations` (S510) : la variation que joue chaque piste et celle qui l'attend, les tranches 0 à 4 puis 8 à 10 ; `null` : chacune joue la première, rien n'attend.
 - `atelier.lancerLaCase(tranche, quoi)` : une case de scène pour cette seule piste, une lettre (0 à 3), `'rien'`, ou `null` (ce que dit sa scène) ; mêmes règles et même attente que `lancerVariation`, et une lettre fait entrer une piste que sa scène tait. `atelier.caseEnAttente(tranche)` : `{ quoi, mesure }`, ou `null` si aucune n'attend (`magasin.cases`). Partie, `atelier.quiJouent` dit vrai.
-- `attraper.ts` (S511) : `attraperCeQuiVientDePasser(mesures)`, les dernières mesures entières de ce qui joue, demandées au moteur et rassemblées ; une demande à la fois. Ce qu'on en fait : `modele/LISEZMOI.md`, « Une boucle attrapée ».
+- `attraper.ts` (S511) : `attraperCeQuiVientDePasser(mesures, magasin?, tranche?)`, les 1, 2, 4 ou 8 dernières mesures entières de ce qui joue, demandées au moteur et rassemblées ; une demande à la fois. Ce qu'on en fait : `modele/LISEZMOI.md`, « Une boucle attrapée ».
 - `fils.ts` : `magasin.fils`, les fils de calcul restés hors du groupe de travail de la carte (voir plus bas).
 - `magasin.suivreEnvois(suite)` : chaque message qui part au moteur, pour qui doit savoir où il en est sans qu'il le dise (les plugins).
 - `envois.ts` : ce qui se remplace dans un envoi (`reglage`, `molette`, `ecoute`, `fut_onde_lire`).
@@ -103,6 +103,7 @@ Le moteur joue les notes d'un clavier sans passer par ici. L'app choisit, montre
 - `atelier.claviers.ports` (les entrées et les sorties, `null` tant que le moteur ne les a pas dites), `horloge` (celle qu'on reçoit), `liens` (les boutons appris), `apprend`.
 - `regler(entree, { active, vers, horloge })` : `vers` est la tranche d'une piste, `VERS.canal` ou `VERS.choisie`. `choisirSortie(id)` : où part l'horloge du morceau.
 - `apprendre(macro)` : le prochain bouton qui tourne mène cette macro (0 à 7), sur la piste que joue son clavier ; `apprendre(null)` renonce, `delier(macro)` oublie. Un tour de bouton fait une annulation.
+- **Un bras qui joue une machine** (`piste.machine`) : `sortiesDeMachine` (les sorties, sans les contrôleurs ni les sessions réseau), `portDe(tranche)` (le sien, le dernier choisi, ou le seul branché), `choisirPort(tranche, id)`. Le moteur n'apprend le port que d'un bras qui en joue une (`direLesPorts`, à chaque changement du morceau ou des ports). `force(tranche)`, de 0 à 1, fait vivre son dessin d'après `machine_joue` : la régie la mêle aux niveaux, que ses voix muettes laissent à zéro.
 - Tout cela est à l'app, pas au projet : gardé dans `localStorage`, sous `claviers`, et redit à chaque moteur neuf, après le projet. L'horloge du morceau (`morceau.horloge`, `morceau.envoi_horloge`) est au projet.
 
 `atelier.capturer()` pose dans les pas de la piste ce qu'on vient d'y jouer pendant la lecture ; `aCapturer` dit s'il y a de quoi. Rien n'est à armer. Il garde le dernier tour du motif, compté depuis la dernière note ; chaque note va au pas le plus proche, swing compris ; d'un accord, la plus haute ; un pas rejoué garde ses verrous et perd le reste ; les autres pas restent. Une note que l'app ne fait qu'écouter ne doit pas s'y garder : `atelier.prises.ecarter(tranche, note)` avant chacune ; un clavier MIDI, lui, joue toujours pour de bon.
@@ -166,6 +167,16 @@ atelier.impressions.joue(tranche); // les entend-on en ce moment ?
 - **Le passage est seul** : un plugin que le moteur dit absent, refusé ou écarté fait passer aux boucles tous les bras imprimés qui le voulaient. Absent puis trouvé, il revient de lui-même ; écarté après un plantage, seulement quand on cherche de nouveau (`plugins.chercher(true)`). Sur un téléphone, il n'y a jamais de plugin.
 - **Qui dit le projet au moteur** passe par l'historique, qui sait ce que joue la machine (`jouerSur`). Un appel direct de `compilerEcart` prend `atelier.impressions.machine`.
 
+## Un bras branché à l'entrée
+
+`brasEntree` (`bras-entree.svelte.ts`) : un bras dont le son vient d'une machine branchée (`piste.entree`, `modele/entree.ts`). Il tient l'`entree` ouverte tant que le morceau en a un, et dit ce qu'on entend.
+
+- **`brancher(tranche)`** : ses filtres s'ouvrent, pour que la machine arrive telle qu'elle est ; ses effets, ses pas et son type restent. Un seul « défaire ». La première fois, le système demande le micro.
+- **Un morceau qu'on ouvre ne fait jamais demander le micro** : déjà permis, l'entrée s'ouvre ; sinon le bras attend `allumer()`.
+- **Un écran qui ferme `entree` en partant** (une prise) ne fait pas taire le bras : elle se rouvre aussitôt. Plus aucun bras n'en veut : elle se referme, sauf si c'est une prise qui l'avait ouverte.
+- **`etat`** : `ecoute`, `larsen` (le micro de l'appareil et son haut-parleur : il se tait), `fermee`, `interdite`, `partie`, `muette`. **`retard`** : celui que mesure le moteur, de ce qui entre à ce qui sort, en millisecondes.
+- Sans navigateur, un essai appelle `accorder()` lui-même : aucun effet n'y tourne.
+
 ## Un long sample (S731)
 
 `serre.svelte.ts` demande au moteur de ranger un sample en AAC, ou de le déplier pour l'écran ; la loi est dans `modele/serre.ts`.
@@ -177,6 +188,26 @@ echantillonsDuFut(e); // Int16Array, ou null tant qu'il se déplie ; le dessin q
 ```
 
 Ne jamais lire `octets` d'un sample comme du son : passer par là, ou par `tramesDuSample` et `dureeEnSecondes` (`modele/`). Quatre samples dépliés restent en mémoire (`GARDES`).
+
+## Enregistrer une entrée
+
+`entree.svelte.ts` : `entree`, le micro ou la machine branchée, et la prise qu'on en fait. Aucun écran ici.
+
+```ts
+await entree.ouvrir(); // la permission, la première fois, puis le micro ; `niveau` bouge, rien ne s'enregistre
+entree.mesures = 4; // 0 : libre, jusqu'à arreter()
+entree.depart = 'bar'; // ou 'now', 'sound'
+await entree.commencer(); // etat : attend, enregistre, puis prete
+entree.prise; // cotes pour le dessin ; wav, un fichier de son comme un autre, qui se pose par le chemin de FILES
+await entree.garder('Bass'); // dans Samples, sous un nom libre ; rend le SonAMoi
+entree.jeter();
+entree.fermer(); // le micro se ferme vraiment : le faire en quittant l'écran
+```
+
+- **`lire()`** demande la liste (`choix`) sans rien ouvrir ni demander au système ; `choisir(id)` est retenu d'une ouverture à l'autre.
+- **Refusée** : `etat` vaut « refusee » et `pourquoi` dit laquelle des cinq raisons. Débranchée pendant une prise : `etat` vaut « prete », `pourquoi` « partie », et la prise a ce qu'elle avait.
+- **Une prise garde son niveau.** `niveau` à 1 veut dire que l'entrée sature : c'est là que l'écran le dit, pas après.
+- **Sans moteur** : `pont.entree` de `FauxPont` (`fausse-entree.ts`) répond seule, et l'essai y fait passer le temps : `passer(0.5)`, `debrancher()`, `son`, `barre`, `refus`. Avec le vrai moteur lancé sans son (`essais/app/`), l'entrée est un câble qui ramène ce que l'app joue : rien ne joue, rien n'entre.
 
 ## Le métronome (S723)
 

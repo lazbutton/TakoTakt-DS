@@ -112,6 +112,15 @@ describe('les pas, à la mesure de la DS', () => {
     expect(pertes(faire(p, regler(3, 'motif.division', 4)), 3)).toEqual(['division']);
   });
 
+  it('une note qui lâche avant la fin d’un pas le tient entier ; à la noire, une moitié tombe juste', () => {
+    const avec = (duree: number, part: number, division = 3): Projet =>
+      faire(neuf, regler(3, 'motif.division', division), regler(3, 'motif.longueur', division === 0 ? 4 : 16), poser(3, 0, pas({ 'pas.duree': duree, 'pas.part': part }))); // prettier-ignore
+    const duree = (p: Projet): unknown => allumes(piste(demande(p), 3).pas)[0]?.[1].duree;
+    expect([avec(1, 40), avec(3, 75), avec(3, 20), avec(1, 50, 0), avec(2, 75, 0), avec(2, 70, 0)].map((p) => [duree(p), pertes(p, 3)])).toEqual(
+      [[1, ['part']], [3, ['part']], [2, ['part']], [2, []], [7, []], [7, ['part']]]); // prettier-ignore
+    expect(pertes(avec(5, 100), 3)).toEqual([]);
+  });
+
   it('une transposition va dans les notes d’une mélodie, dans l’octave d’un accord', () => {
     const p = faire(neuf, poser(3, 0, pas({ 'pas.note': 60 })), regler(3, 'motif.transposition', 5), regler(0, 'motif.transposition', 12)); // prettier-ignore
     const d = demande(p);
@@ -143,6 +152,15 @@ describe('les pas, à la mesure de la DS', () => {
     expect(pertes(dort, 3)).not.toContain('effets');
   });
 
+  it('un écho à deux temps n’en a qu’un sur la DS : celui de gauche', () => {
+    const avec = (reglages: Record<string, number>): Projet =>
+      faire(neuf, { op: 'poser_effet', tranche: 5, emplacement: 0, effet: { sorte: 'echo', reglages: { 'echo.temps_pas': 6, ...reglages } } }); // prettier-ignore
+    const lu = (p: Projet): unknown => [(demande(p).echo as Lu).temps, versDs(p).morceau];
+    expect([{}, { 'echo.droite': 1 }, { 'echo.ecart': -1.5 }].map((r) => lu(avec(r)))).toEqual([[6, []], [6, ['echo']], [6, ['echo']]]); // prettier-ignore
+    // Éteint, il n'y a rien à perdre.
+    expect(versDs(avec({ 'echo.droite': 1, 'emplacement.actif': 0 })).morceau).toEqual([]);
+  });
+
   it('un kit dont les fûts ont chacun leur longueur les déroule', () => {
     const p = faire(neuf, regler(4, 'fut_jeu.longueur', 12, 1), poser(4, 0, frappe), poser(4, 64, frappe));
     const d = demande(p).batterie as Lu;
@@ -150,6 +168,9 @@ describe('les pas, à la mesure de la DS', () => {
     expect((d.futs as readonly Lu[]).map((f) => allumes(f.pas).map(([i]) => i))).toEqual([[0, 16, 32], [0, 12, 24, 36], []]); // prettier-ignore
     expect(pertes(p, 4)).toEqual([]);
     expect(pertes(faire(p, regler(4, 'fut_jeu.longueur', 7, 2)), 4)).toEqual(['longueur']);
+    // Un fût en retard tombe sur la grille ; un fût muet n'y perd rien.
+    expect(pertes(faire(p, regler(4, 'fut_jeu.decalage', 12, 1)), 4)).toEqual(['decalage']);
+    expect(pertes(faire(p, regler(4, 'fut_jeu.decalage', 12, 2)), 4)).toEqual([]);
   });
 
   it('le phrygien dominant, qu’elle n’a pas, lui arrive en mineur harmonique d’une quarte plus haut : les mêmes notes', () => {

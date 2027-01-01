@@ -1,5 +1,6 @@
 // SOUND, sans écran (S620) : les étapes d'un bras et leurs pages ; ce que chaque réglage écrit et relit ; poser, ranger,
 // ôter un effet dans une chaîne à trous ; où va chaque chose à toutes les tailles.
+import { rangsDe } from '../../src/interface/bureau/panneaux/reglage/groupe';
 import { describe, expect, it } from 'vitest';
 
 import type { IdReglage } from '../../src/gen/registre';
@@ -22,6 +23,7 @@ import { cibleDe, delier, doserLeLien, enPlace, enQuantite, filVers, menes, plac
 import {
   courseDUnFut,
   courseDUnLfo,
+  deQui,
   hauteurDe,
   peindre,
   sien,
@@ -75,7 +77,8 @@ describe('les étapes', () => {
     const les = (p: Projet): readonly Montre[] => g.lire(p).filter((m) => m !== null);
     const ids = les(p0).map((m) => m.id);
     expect(ids.length).toBeGreaterThan(2);
-    expect(ids.length).toBeLessThanOrEqual(12);
+    // Trois rangs au plus : le panneau n'en a pas davantage dans la plus petite fenêtre.
+    expect(rangsDe(ids.length, g.cinq)).toBeLessThanOrEqual(3);
     expect(new Set(ids).size).toBe(ids.length);
     expect(phareDe(etape, g.lire(p0))?.vain).toBe(false);
     for (const id of ids) {
@@ -92,6 +95,33 @@ describe('les étapes', () => {
         const q = faire(p, lui(p)?.ecrire(depart.place, depart) ?? null);
         expect(valeurDe(q, depart.adresse), id).toBe(valeurDe(p0, depart.adresse));
       }
+    }
+  });
+});
+
+describe('l’écho, la réverbe et ALL', () => {
+  const [ECHO, TOUT] = [5, 7];
+  it('ce qu’ils ont d’eux-mêmes, puis leurs effets ; on en pose un, on l’ôte, le morceau est celui d’avant', () => {
+    for (const t of [ECHO, 6, TOUT])
+      expect(etapesDe(DEPART, t)).toEqual(['bus', ...pris(DEPART, t).map((i) => `fx${i}`)]);
+    expect([ECHO, 6, TOUT].map((t) => nomDeLEtape(DEPART, t, 'bus'))).toEqual(['ECHO', 'REVERB', 'ALL']);
+    const ids = (t: number) => groupeDe({ tranche: t, etape: 'bus', page: 0, fut: 0 }, DEPART).lire(DEPART).map((m) => m?.adresse.id); // prettier-ignore
+    expect(ids(ECHO)).toEqual(['tranche.volume', 'tranche.pano', 'tranche.largeur']);
+    expect(ids(TOUT)).toEqual(['tranche.volume', 'tranche.largeur', 'general.plafond']);
+    for (const t of [ECHO, 6, TOUT]) {
+      const fait = inserer(DEPART, t, null, neuf(t, 'phaser'));
+      const p = faire(DEPART, fait?.operation ?? null);
+      const etape: Etape = `fx${fait?.emplacement ?? -1}`;
+      expect(etapesDe(p, t).at(-1)).toBe(etape);
+      // Il a tous ses réglages, et chacun s'écrit dans sa chaîne.
+      const cases = groupeDe({ tranche: t, etape, page: 0, fut: 0 }, p).lire(p);
+      expect(cases.length).toBeGreaterThan(4);
+      for (const m of cases)
+        if (m !== null && !m.vain) {
+          const o = m.ecrire(m.choix === null ? (m.place > 0.5 ? 0.1 : 0.9) : (m.place + 1) % m.choix);
+          expect(valeurDe(faire(p, o), m.adresse), m.adresse.id).not.toBe(valeurDe(p, m.adresse));
+        }
+      expect(pris(faire(p, oter(t, fait?.emplacement ?? 0)), t)).toEqual(pris(DEPART, t));
     }
   });
 });
@@ -160,12 +190,29 @@ describe('la place', () => {
     [2560, 1440],
     [1180, 1200],
   ] as const)('%i × %i : rien ne se recouvre, rien ne sort', (l, h) => {
-    // prettier-ignore
-    const P = mettreEnPlace(l, h, { bras: true, droite: false, bas: JOUER });
-    for (const i of [0, 3, 7]) {
-      const L = placeDeSound(P.milieu, P, i);
+    const avecBras = mettreEnPlace(l, h, { bras: true, droite: false, bas: JOUER });
+    // L'écho, la réverbe ou ALL : ni la colonne des bras, ni ce qu'on joue, ni le ruban.
+    const sansBras = mettreEnPlace(l, h, { bras: false, droite: false, bas: 0 });
+    for (const [P, i, bus] of [
+      [avecBras, 0, false],
+      [avecBras, 3, false],
+      [avecBras, 7, false],
+      [sansBras, 0, true],
+    ] as const) {
+      // prettier-ignore
+      const L = placeDeSound(P.milieu, P, i, bus);
       const { chaine, montee, descente, dessin, ruban, spectre, cote, comparer, ailleurs } = L;
-      const tout = Object.entries({ chaine, montee, descente, dessin, ruban, spectre, cote, comparer, ailleurs });
+      const tout = Object.entries({
+        chaine,
+        montee,
+        descente,
+        dessin,
+        ...(bus ? {} : { ruban }),
+        spectre,
+        cote,
+        comparer,
+        ailleurs,
+      });
       for (const [k, [nom, a]] of tout.entries()) {
         expect(a.l > 0 && a.h > 0, nom).toBe(true);
         expect(a.x >= 0 && a.x + a.l <= P.L && a.y >= P.barre.h && a.y + a.h <= P.H, nom).toBe(true);
@@ -291,6 +338,12 @@ describe('pas à pas', () => {
     expect(courseDUnLfo('filtre1.coupure', { 'lfo2.rapide': 1 })).toBeUndefined();
   });
 
+  it('le ruban dit de qui est le réglage : RUMBLE et les huit du kit sont à tout le kit', () => {
+    expect(deQui({ id: 'grondement.creux', cible: 'grondement.creux' }, 'HAT')).toBe('KIT');
+    expect(deQui({ id: 'fut_corps.declin', cible: 'fut_corps.declin@2' }, 'HAT')).toBe('HAT');
+    expect(deQui({ id: 'fut_huit.accord', cible: 'fut_huit.accord@2' }, 'HAT')).toBe('HAT');
+    expect(deQui({ id: 'frappe.velocite', cible: null }, 'HAT')).toBe('HAT');
+  });
   it('un fût a les siens, nommés à lui ; la force se peint aussi', () => {
     const v = vue(DEPART, KIT);
     const coup = notes(v).find((n) => n.hauteur === 2);
@@ -322,17 +375,28 @@ describe('un fût qui joue un fichier (S724)', () => {
       echantillon,
     }),
   );
-  const ids = (q: Projet, fut: number): string[] =>
-    groupeDe({ tranche: KIT, etape: 'fut', page: 0, fut }, q)
+  /** La page de son fichier : la dernière, après ses couches. */
+  const FICHIER = pagesDe(p, KIT, 'fut', 2).length - 1;
+  const ids = (q: Projet, fut: number, page: number): string[] =>
+    groupeDe({ tranche: KIT, etape: 'fut', page, fut }, q)
       .lire(q)
       .flatMap((m) => (m === null ? [] : [m.adresse.id]));
   const coupes = ['fut_echantillon.debut', 'fut_echantillon.fin', 'fut_echantillon.sens', 'fut_echantillon.niveau'];
-  it('son début, sa fin, son sens, son niveau sont sous les autres ; un fût sans fichier n’en a pas', () => {
-    expect(ids(p, 2).slice(12)).toEqual(coupes);
-    expect(ids(p, 1)).toHaveLength(12);
+  it('son début, sa fin, son sens, son niveau ont leur page ; un fût sans fichier n’en a pas', () => {
+    expect(pagesDe(p, KIT, 'fut', 2)[FICHIER]).toBe('FILE');
+    expect(ids(p, 2, FICHIER)).toEqual(coupes);
+    expect(pagesDe(p, KIT, 'fut', 1)).toHaveLength(FICHIER);
+    expect(pagesDe(p, KIT, 'fut', 1)).not.toContain('FILE');
+    // Ses treize autres sont les mêmes qu'un fût sans fichier, et aucune de ses pages ne passe trois rangs.
+    expect([ids(p, 2, 0).length, ids(p, 1, 0).length]).toEqual([13, 13]);
+    for (const fut of [1, 2])
+      for (let page = 0; page < pagesDe(p, KIT, 'fut', fut).length; page++) {
+        const g = groupeDe({ tranche: KIT, etape: 'fut', page, fut }, p);
+        expect(rangsDe(g.lire(p).length, g.cinq)).toBeLessThanOrEqual(3);
+      }
   });
   it('les deux coupes ne se croisent pas', () => {
-    const g = groupeDe({ tranche: KIT, etape: 'fut', page: 0, fut: 2 }, p);
+    const g = groupeDe({ tranche: KIT, etape: 'fut', page: FICHIER, fut: 2 }, p);
     const la = (q: Projet, id: string): Montre => {
       const m = g.lire(q).find((c) => c?.adresse.id === id);
       if (!m) throw new Error(id);

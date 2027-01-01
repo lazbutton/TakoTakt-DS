@@ -1,4 +1,4 @@
-// Les pages de TakoTakt DS, à leur place d'aujourd'hui (la géométrie est celle de `source/ds/ui.c`), au trait des dessins.
+// Les pages de TakoTakt DS, à leur place (la géométrie est celle de l'interface d'avant), au trait des dessins.
 // `rendre(S)` dessine les deux écrans d'un état et rend ses cibles : { haut, bas, cibles } ; rien n'attend, rien n'est gardé.
 //
 // Les règles, les mêmes partout :

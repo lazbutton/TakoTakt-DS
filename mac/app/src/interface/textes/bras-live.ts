@@ -14,6 +14,9 @@ export const LIVE = {
     crush: ['CRUSH', 'CLEAN', 'DIRTY', 'BITS'],
     space: ['SPACE', 'ROOM', 'ENDLESS', 'AMOUNT'],
   },
+  /** Le cinquième mot de TOUCH : les huit molettes de tous les bras ; et ce qui leur rend ce qu'ils avaient. */
+  knobs: 'KNOBS',
+  rendre: 'BACK',
   /** Le temps de l'écho, d'après ce qu'il compte de doubles croches. */
   temps: { 1: '1/16', 2: '1/8', 3: '3/16', 4: '1/4', 6: '3/8', 8: '1/2' },
 } as const;

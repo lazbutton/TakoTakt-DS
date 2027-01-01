@@ -209,7 +209,7 @@ Le morceau plein, huit pistes et huit effets chacune, à 48 kHz, 128 trames, un 
 
 - **Le plus lourd** est donc huit pistes à voix et dix gestes qui visent, sans boucle : c'est « Live », au banc de l'app.
 - **Au repos, rien ne coûte** : la démo poussée exportée demande 306,8 milliards d'instructions contre 306,4 au moteur d'avant S510 (`0a198829`), pour les mêmes octets. Les variations et les cases y sont comprises.
-- **La mémoire**, à 48 kHz : le filet 7,4 Mo, dès le lancement ; l'étage des pistes visées 29 Mo, la première fois qu'on vise ; une boucle 7 Mo dans le moteur (huit samples et leurs copies par octave), un mégaoctet dans le morceau. Le moteur entier avec ce morceau : 130 Mo sans le live, 167 avec le live et le filet.
+- **La mémoire**, à 48 kHz : le filet 7,4 Mo, dès le lancement (depuis qu'il garde huit mesures et chaque bras : rien au lancement, 68 Mo à 120 quand les huit sonnent, `--banc attraper_huit`) ; l'étage des pistes visées 29 Mo, la première fois qu'on vise ; une boucle 7 Mo dans le moteur (huit samples et leurs copies par octave), un mégaoctet dans le morceau. Le moteur entier avec ce morceau : 130 Mo sans le live, 167 avec le live et le filet.
 - **Attraper** deux mesures prend 0,2 ms au fil des messages, puis 0,1 ms par morceau de 64 Ko.
 
 ## Sur un iPhone (S404, le banc de l'app)

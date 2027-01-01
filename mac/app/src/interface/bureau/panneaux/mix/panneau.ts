@@ -3,7 +3,7 @@
 import { nomDeLaPiste } from '../../../../modele';
 import { poserLeRetour, sePose, rangDuRetour } from '../../../etabli/sections/mix/retours';
 import { atelier } from '../../../etat/atelier.svelte';
-import { nomDuSon } from '../../../etat/vues';
+import { sonEntendu } from '../../../etat/vues';
 import { MIX as T } from '../../../textes/bureau-mix';
 import { poserUnDessin } from '../../dessin';
 import { effetsEnLigne } from '../../effets/enLigne';
@@ -13,7 +13,7 @@ import { estAMix, GENERAL } from '../../mix/chaine';
 import { mix } from '../../mix/etat.svelte';
 import { etapeDe } from '../../sound/etapes';
 import { son } from '../../sound/etat.svelte';
-import { deLaTranche, estUnRetour, leBallon } from '../../mix/reglages';
+import { deLaTranche, estUnBus, estUnRetour, leBallon } from '../../mix/reglages';
 import type { Contexte, Panneau } from '../../page';
 import { BLANC, bouton, coupe, couleurDuBras, court, FAIBLE, lib, mot, type Teinte } from '../../traits';
 import { poserLeDessin } from '../reglage/dessin';
@@ -54,7 +54,7 @@ function leNom({ E }: Contexte, l: number): void {
   const p = atelier.projet;
   const nom = t === GENERAL ? T.tout : estUnRetour(t) ? T.retours[t] : nomDeLaPiste(p, t);
   const w = mot(E, 12, NOM / 2 - 5, coupe(court(nom, 24), 130, 2), { n: BLANC });
-  if (p.pistes[t] !== undefined) lib(E, 22 + w, NOM / 2 - 3, coupe(court(nomDuSon(p, t), 24), l - w - 34, 1.35), { n: FAIBLE, z: 1.35 }); // prettier-ignore
+  if (p.pistes[t] !== undefined) lib(E, 22 + w, NOM / 2 - 3, coupe(court(sonEntendu(p, t), 24), l - w - 34, 1.35), { n: FAIBLE, z: 1.35 }); // prettier-ignore
 }
 function lesReglages(X: Contexte, _: number, h: number): void {
   const t = mix.choisie;
@@ -66,9 +66,11 @@ function lesReglages(X: Contexte, _: number, h: number): void {
   const g = deLaTranche(t);
   poserLesLignes(X, MARGE, 0, g.lire(atelier.projet), g, { teinte: teinteDe(t) });
 }
-/** Cet effet dans SOUND ; null : en choisir un de plus. */
+/** Cet effet dans SOUND, d'un bras, d'un retour ou de ce qui sort ; null : en choisir un de plus. */
 function ouvrirDansSound(place: number | null): void {
-  if (!bureau.aller('sound')) return;
+  const t = mix.choisie;
+  if (estUnBus(t)) son.ouvrirLeBus(t);
+  else if (!bureau.aller('sound')) return;
   if (place === null) son.choisir('ajouter');
   else son.aller(etapeDe(place));
 }
@@ -78,8 +80,7 @@ function lesEffets(X: Contexte, _: number, h: number): void {
   X.dans(MARGE, 0, (Y) =>
     effetsEnLigne(Y, t, LARGE, h - bas, {
       teinte: teinteDe(t),
-      // SOUND ne montre que la chaîne d'un bras.
-      ouvrir: atelier.projet.pistes[t] === undefined ? null : ouvrirDansSound,
+      ouvrir: ouvrirDansSound,
       sauf: estAMix,
     }),
   );

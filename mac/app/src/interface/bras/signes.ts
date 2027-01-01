@@ -7,7 +7,14 @@ import { arc, BLANC, forme, grain, rond, trait } from './traits';
 type Points = [number, number][];
 
 /** Le signe d'un type, son milieu en (x, y). */
-export function signe(E: Toile, quoi: Sorte | 'boucle', x: number, y: number, n: number, teinte: Teinte | null): void {
+export function signe(
+  E: Toile,
+  quoi: Sorte | 'boucle' | 'entree',
+  x: number,
+  y: number,
+  n: number,
+  teinte: Teinte | null,
+): void {
   const t = { teinte };
   switch (quoi) {
     case 'accords':
@@ -34,6 +41,12 @@ export function signe(E: Toile, quoi: Sorte | 'boucle', x: number, y: number, n:
     case 'boucle':
       trait(E, arc(x, y, 6, 6, 0.08, 0.92), n, t);
       trait(E, [[x + 2.2, y - 7.4], [x + 5.4, y - 3.4], [x + 0.6, y - 2.4]], n, t); // prettier-ignore
+      return;
+    case 'entree':
+      // Une fiche, et son câble.
+      trait(E, [[x + 7, y], [x + 2, y]], n, t); // prettier-ignore
+      trait(E, [[x + 2, y - 3.4], [x - 4, y - 3.4], [x - 4, y + 3.4], [x + 2, y + 3.4], [x + 2, y - 3.4]], n, t); // prettier-ignore
+      trait(E, [[x - 4, y], [x - 7, y]], n, t); // prettier-ignore
   }
 }
 

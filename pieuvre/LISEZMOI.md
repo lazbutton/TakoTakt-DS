@@ -1,10 +1,10 @@
-# TakoTakt DS, la nouvelle interface
+# TakoTakt DS, l'interface
 
-Le même jeu, dessiné au trait fin, avec la pieuvre. Les pages, les places, les gestes et les touches sont ceux de TakoTakt DS : le [`LISEZMOI.md`](../LISEZMOI.md) de la racine reste le mode d'emploi, « Jouer » compris. Ici : ce qui se lit autrement, les mots (l'écran est en anglais), et comment la mettre sur la carte.
+Le jeu, dessiné au trait fin, avec la pieuvre. Les pages, les places, les gestes et les touches sont ceux de TakoTakt DS : le [`LISEZMOI.md`](../LISEZMOI.md) de la racine reste le mode d'emploi, « Jouer » compris. Ici : ce qui se lit autrement, les mots (l'écran est en anglais), et comment la mettre sur la carte.
 
-Dans le menu de la DS, son icône est la pieuvre ; l'ancienne garde le T en pads.
+Dans le menu de la DS, son icône est la pieuvre.
 
-Depuis le 29 décembre 2026, c'est aussi l'interface de l'app iPhone, tracée à la définition du téléphone ([`LISEZMOI.md`](../LISEZMOI.md), « Sur l'iPhone, sans émulateur »). L'iPad mini et la 3DS gardent la leur.
+C'est aussi l'interface de l'app iPhone, tracée à la définition du téléphone ([`LISEZMOI.md`](../LISEZMOI.md), « Sur l'iPhone, sans émulateur »), et, depuis le 1er janvier 2027, celle de l'iPad mini et de la 3DS. Celle d'avant n'existe plus.
 
 ## Lire l'écran
 
@@ -57,6 +57,8 @@ La table entière : `source/ui/textes.c`.
 - Sur les réseaux, CONSOLE SETTINGS et OFF sont en bas.
 - Sur GROUP, MIRROR est toujours affiché.
 - La flûte écrit l'octave d'un accord quand ce n'est pas la 3 (OCT 4).
+- Sur CHORD, LINK place l'accord choisi au plus près de celui d'avant (renversement, octave, + BASS ; le premier : du dernier), le fait entendre, puis choisit le suivant. Le compte d'accords, à côté, n'est plus qu'un nombre.
+- TYPE a dix sortes de plus : m11, 13, 13sus, 7b9, 7#9, 7alt, maj7#11, mMaj9, 69 et m69. Dans les cases : MI11, 13, 13SU, 7B9, 7#9, 7ALT, M#11, -MA9, 69, MI69.
 - Dans LIVE, ce qui attend se lit aussi en haut, avec le compte à rebours.
 
 La liste des morceaux ne dit ni leur tempo ni leur ton, que la maquette montrait : le jeu ne les connaît qu'une fois le morceau ouvert.

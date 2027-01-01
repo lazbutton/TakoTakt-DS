@@ -169,7 +169,10 @@ export interface CoqueDEssai {
   oublierLeDebit(): void;
   /** Appelle « suite » avec chaque paquet que le moteur donne à la page, tel quel : pour compter ce qui passe. */
   espionner(suite: (octets: Uint8Array) => void): void;
-  /** Ce que le navigateur, la page (sa console, ses erreurs) et le moteur ont écrit. */
+  /** Ce que la page (sa console, ses erreurs), cette coque et le moteur ont écrit : ce que juge un essai. */
+  dits(): string;
+  /** Le même, puis ce que Chromium et macOS ont écrit pour eux-mêmes : de quoi comprendre une panne. Ne rien y chercher
+   * pour juger la page : ils y écrivent des « ERROR » qui dépendent de la machine et ne parlent pas d'elle. */
   journal(): string;
   /** Ferme la fenêtre et le moteur, et attend qu'ils soient partis. */
   fermer(): Promise<void>;
@@ -309,6 +312,8 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
   }
   const sortie = join(dossier, 'journal.txt');
   const versJournal = openSync(sortie, 'w');
+  const sortieDuNavigateur = join(dossier, 'navigateur.txt');
+  const versNavigateur = openSync(sortieDuNavigateur, 'w');
   const noter = (texte: string): void => {
     try {
       writeSync(versJournal, texte.endsWith('\n') ? texte : `${texte}\n`);
@@ -326,7 +331,7 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
     {
       env: { ...process.env, COQUE_DONNEES: donnees },
       // 0 : ce que le navigateur surveille pour partir avec nous ; 3 et 4 : le protocole de débogage.
-      stdio: ['pipe', versJournal, versJournal, 'pipe', 'pipe'],
+      stdio: ['pipe', versNavigateur, versNavigateur, 'pipe', 'pipe'],
     },
   );
   const finDuNavigateur = new Promise<void>((ok) => navigateur.once('exit', () => ok()));
@@ -618,6 +623,9 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
           entier === null ? refus(n, 'refuse', 'not a name of the app’s folder') : { n, ok: true, chemin: entier },
         );
       }
+      // Le moteur y est lancé sans son : son entrée est un câble, et le système n'a rien à demander.
+      case 'systeme.micro':
+        return dire({ n, ok: true, permission: 'accordee' });
       case 'systeme.lab': {
         const sons = lab.shift();
         if (sons === undefined) return dire(refus(n, 'refuse', 'no Lab in this shell'));
@@ -684,6 +692,7 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
     await finDuNavigateur;
     await arreterLeMoteur();
     closeSync(versJournal);
+    closeSync(versNavigateur);
     if (moteur !== undefined && !(await attendreLaFin(moteur))) throw new Error('le moteur reste');
     if (pid !== undefined && vivant(pid)) throw new Error('le navigateur reste');
   }
@@ -748,7 +757,8 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
     espionner: (suite) => {
       espion = suite;
     },
-    journal: () => readFileSync(sortie, 'utf8'),
+    dits: () => readFileSync(sortie, 'utf8'),
+    journal: () => readFileSync(sortie, 'utf8') + readFileSync(sortieDuNavigateur, 'utf8'),
     fermer: () =>
       (fermee ??= (async () => {
         const moteur = lance?.processus.pid;

@@ -98,11 +98,16 @@ export interface FichierLu {
 }
 /** Ce que pèse au plus un fichier de son qu'on pose sur un fût : trois minutes de WAV, dont on garde une minute. */
 export const SON_OCTETS_MAX = 32 * 1024 * 1024;
+/** Sur le Mac, le sous-dossier de SAMPLES où sont les prises : « Samples/.takotakt/Take.wav ». Un point devant : aucun dossier de
+ * l'utilisateur ne porte ce nom-là dans la liste, qui laisse de côté ce qui est caché. */
+export const DOSSIER_DES_PRISES = '.takotakt';
 /** Un fichier de son : ses octets et son nom, sans dossier. La page n'apprend jamais où il est. */
 export interface SonLu {
   nom: string;
   octets: Uint8Array<ArrayBuffer>;
 }
+/** Ce que le système dit du micro. « refusee » : il ne le redemandera pas, c'est dans ses réglages que cela se change. */
+export type PermissionMicro = 'accordee' | 'refusee' | 'a_demander';
 /** Les sons à soi, sur un téléphone (S710) : des samples, des boucles, et ce qu'on a fait au Lab. */
 export type SorteDeSonAMoi = 'sample' | 'boucle' | 'lab';
 export interface SonAMoi {
@@ -503,21 +508,37 @@ export interface Pont {
     cuire(type: TypeCuit, nom: string, wav: Uint8Array): Promise<Resultat<SonCuit>>;
   };
   /**
-   * Les sons à soi (S710), là où l'app a son dossier : « Samples » et « Loops », que Fichiers montre et où l'on peut aussi en
-   * poser soi-même, et ceux du Lab. Absent sur le Mac, où un fichier se pose à la souris.
+   * Les sons à soi (S710). Dans une coque : « Samples » et « Loops » du dossier de l'app, que Fichiers montre et où l'on peut
+   * aussi en poser soi-même, et ceux du Lab. Sur le Mac : des dossiers que l'utilisateur choisit, lus sur place et jamais
+   * écrits (principal/sons.ts). Un faux pont n'en a pas.
    */
   sons?: {
     /** Tous, par sorte puis par nom. Rien n'est lu. */
     lister(): Promise<SonAMoi[]>;
-    /** Le sélecteur du système, plusieurs fichiers à la fois ; chacun entre en copie. Rend ceux qu'on vient de choisir. */
-    importer(sorte: 'sample' | 'boucle'): Promise<Resultat<{ sons: SonAMoi[] }>>;
+    /** Dans une coque : le sélecteur du système, plusieurs fichiers à la fois ; chacun entre en copie, et rend ceux qu'on
+     * vient de choisir. Sur le Mac : choisit le dossier de cette sorte, et rend ce qu'il contient. */
+    importer(sorte: SorteDeSonAMoi): Promise<Resultat<{ sons: SonAMoi[] }>>;
     lire(chemin: string): Promise<Resultat<{ octets: Uint8Array<ArrayBuffer> }>>;
-    /** L'ôte du dossier pour de bon. */
+    /** L'ôte du dossier pour de bon. Le Mac refuse : ces dossiers ne sont pas à l'app. */
     retirer(chemin: string): Promise<Resultat<object>>;
     /** Un son du Lab : son fichier, et ce que le moteur dit de son patch (contrats/IMPORT.md, « Un son du Lab seul »). */
     lireDuLab(chemin: string): Promise<Resultat<{ octets: Uint8Array<ArrayBuffer>; relu: unknown }>>;
     /** Ouvre TakoTakt Lab par-dessus la page, et répond quand on en revient. « refuse » : cette app ne le porte pas. */
     ouvrirLeLab(): Promise<Resultat<object>>;
+    /**
+     * Range un WAV parmi les sons à soi, sous ce nom ou, s'il est pris, le suivant de libre (« Bass 2 »), et rend le son tel
+     * que lister() le dirait : une prise de l'entrée (etat/entree.svelte.ts). Dans une coque, dans le dossier de sa sorte ;
+     * sur le Mac, dans Musique/TakoTakt/Samples, puisque les dossiers de l'utilisateur ne s'écrivent pas. Jamais par-dessus
+     * un fichier. Pas pour « lab ».
+     */
+    ranger(sorte: SorteDeSonAMoi, nom: string, wav: Uint8Array): Promise<Resultat<{ son: SonAMoi }>>;
+  };
+  /** La permission d'écouter le micro, ou toute entrée son : c'est la même pour le système. Absent : rien à demander. */
+  micro?: {
+    /** Où elle en est, sans rien demander. */
+    permission(): Promise<PermissionMicro>;
+    /** Le système pose sa question à l'utilisateur, une fois dans la vie de l'app ; rend sa réponse, ou celle d'avant. */
+    demander(): Promise<PermissionMicro>;
   };
   /** Les morceaux et leur dossier (S650), que l'app tient elle-même : « TakoTakt » d'iCloud Drive, ou de Documents. Un
    * faux pont, et une coque, n'en ont pas. */
@@ -608,6 +629,15 @@ export const CANAUX = {
   aquariumDire: 'aquarium:dire',
   aquariumChange: 'aquarium:change',
   aquariumRepond: 'aquarium:repond',
+  sonsLister: 'sons:lister',
+  sonsImporter: 'sons:importer',
+  sonsLire: 'sons:lire',
+  sonsRetirer: 'sons:retirer',
+  sonsDuLab: 'sons:du-lab',
+  sonsLab: 'sons:lab',
+  sonsRanger: 'sons:ranger',
+  microPermission: 'micro:permission',
+  microDemander: 'micro:demander',
   documentDire: 'document:dire',
   documentQuoiFaire: 'document:quoi-faire',
   documentEnregistrer: 'document:enregistrer',

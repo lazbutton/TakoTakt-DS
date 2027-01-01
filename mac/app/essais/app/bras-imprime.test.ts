@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { IMPRIME as T } from '../../src/interface/textes/bras-imprime';
 import { lireProjet, type Projet } from '../../src/modele';
-import { ETAT, IPHONES, ouvrirLesBras, toutFermerLesCoques, type BrasOuverts, type IPhone } from './bras';
+import { ETAT, IPHONES, ouvrirLesBras, plaintes, toutFermerLesCoques, type BrasOuverts, type IPhone } from './bras';
 import { auHasard, morceau } from './bras-hasard';
 
 afterEach(toutFermerLesCoques);
@@ -20,7 +20,6 @@ const vecteur = (nom: string): Projet =>
   lireProjet(readFileSync(join(MAC, 'contrats', 'vecteurs', 'projets', `${nom}.atelier`), 'utf8'));
 const [ACCORDS, BASSE, GENERAL] = [0, 1, 7];
 const A = `${ETAT}.atelier`;
-const plaintes = (b: BrasOuverts): string[] => b.journal().split('\n').filter((l) => /bras, |Error|erreur/i.test(l)); // prettier-ignore
 const photo = async (b: BrasOuverts, nom: string): Promise<void> => {
   await b.image();
   copyFileSync(await b.photo(nom), join(PHOTOS, `imprime-${nom}.png`));

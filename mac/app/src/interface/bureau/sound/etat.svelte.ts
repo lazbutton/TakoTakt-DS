@@ -6,17 +6,20 @@
 //   son.page           celle de l'étape, de 0
 //   son.groupe         ses réglages (panneaux/reglage/), tels que la page les montre
 //   son.choix          'ajouter', 'remplacer', 'synthe' : on choisit un effet, un synthé ; null : rien
+//   son.tranche        le bras choisi, ou l'écho, la réverbe, ALL que MIX a ouvert ici        son.ouvrirLeBus(5)
 //   son.accueillir(e)  l'effet qu'on vient de choisir va à sa place
 import { untrack } from 'svelte';
 
 import { joueTelQuel, type Effet, type Operation, type Projet } from '../../../modele';
 import { passerEnCouches } from '../../ecrans/batterie/fut';
+import { preparerLaCouche } from '../../bras/sound/couches';
 import { avant } from '../../etabli/sections/sound/garde.svelte';
 import { deplacer, neuf } from '../../etabli/pieces/chaine/loi';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
 import { bureau } from '../etat.svelte';
-import { COLONNES, nomme, remise, type Groupe, type Montre } from '../panneaux/reglage/groupe';
+import { couleurDuBras, type Teinte } from '../traits';
+import { nomme, rangsDe, remise, type Groupe, type Montre } from '../panneaux/reglage/groupe';
 import type { Source } from './liens';
 import { basculer, inserer, oter, remplacer } from './effets';
 import {
@@ -37,11 +40,29 @@ export type Choix = 'ajouter' | 'remplacer' | 'synthe';
 export const montre = (): Projet => atelier.essai ?? atelier.projet;
 
 class Son {
+  /** L'écho, la réverbe ou ALL, tant qu'on est ici sans avoir choisi un autre bras. */
+  private ouvertDeMix = $state.raw<{ readonly tranche: number; readonly piste: number } | null>(null);
+  readonly bus: number | null = $derived(
+    bureau.lieu === 'sound' && this.ouvertDeMix?.piste === atelier.piste ? this.ouvertDeMix.tranche : null,
+  );
+  /** Celle dont on voit la chaîne, et sa couleur : un bus n'en a pas. */
+  readonly tranche: number = $derived(this.bus ?? atelier.piste);
+  readonly teinte: Teinte | null = $derived(this.bus === null ? couleurDuBras(bureau.place) : null);
+  ouvrirLeBus(tranche: number): void {
+    if (!bureau.aller('sound')) return;
+    this.fermer();
+    this.ouvertDeMix = { tranche, piste: atelier.piste };
+  }
+  /** Ailleurs, SOUND redevient celui du bras. */
+  quitterLeBus(): void {
+    if (bureau.lieu !== 'sound') this.ouvertDeMix = null;
+  }
+
   private voulue = $state.raw<{ readonly etape: Etape; readonly tranche: number }>({ etape: 'fut', tranche: -1 });
   private pages = $state.raw<Readonly<Record<string, number>>>({});
   /** Où on l'a ouvert : ailleurs (un autre bras, un autre lieu, une feuille), il est refermé. */
   private ouvert = $state.raw<{ readonly quoi: Choix; readonly ou: string } | null>(null);
-  private readonly ou = $derived(`${atelier.piste} ${bureau.lieu} ${bureau.feuille ?? ''}`);
+  private readonly ou = $derived(`${this.tranche} ${bureau.lieu} ${bureau.feuille ?? ''}`);
   get choix(): Choix | null {
     return this.ouvert?.ou === this.ou ? this.ouvert.quoi : null;
   }
@@ -70,34 +91,34 @@ class Son {
   /** La valeur qu'on peint pas après pas, comme elle se lit ; null : on ne peint pas. */
   peint = $state<string | null>(null);
 
-  readonly etapes: readonly Etape[] = $derived(etapesDe(montre(), atelier.piste));
+  readonly etapes: readonly Etape[] = $derived(etapesDe(montre(), this.tranche));
   readonly etape: Etape = $derived.by(() => {
     const [l, { etape: e, tranche }] = [this.etapes, this.voulue];
     const i = emplacementDe(e);
     // Un effet est à son bras : sur un autre, on repart du début.
-    if (i !== null && tranche !== atelier.piste) return premiereEtape(l);
+    if (i !== null && tranche !== this.tranche) return premiereEtape(l);
     if (l.includes(e)) return e;
     // Il n'est plus là : celui d'avant lui.
     const avantLui = i === null ? undefined : l.findLast((x) => (emplacementDe(x) ?? i) < i);
     return avantLui ?? premiereEtape(l);
   });
-  readonly lesPages: readonly string[] = $derived(pagesDe(montre(), atelier.piste, this.etape));
+  readonly lesPages: readonly string[] = $derived(pagesDe(montre(), this.tranche, this.etape, futs.choisi));
   get page(): number {
     return Math.min(this.pages[this.etape] ?? 0, Math.max(this.lesPages.length - 1, 0));
   }
   readonly groupe: Groupe = $derived.by(() => {
-    const ici = { tranche: atelier.piste, etape: this.etape, page: this.page, fut: futs.choisi };
+    const ici = { tranche: this.tranche, etape: this.etape, page: this.page, fut: futs.choisi };
     const g = groupeDe(ici, montre());
     return { ...g, remettre: (p: Projet, m: Montre) => commeAvant(g, p, m) };
   });
 
   /** Combien de rangs de réglages. */
-  readonly rangs: number = $derived(Math.max(1, Math.ceil(this.groupe.lire(montre()).length / COLONNES)));
+  readonly rangs: number = $derived(Math.max(1, rangsDe(this.groupe.lire(montre()).length, this.groupe.cinq)));
 
   aller(e: Etape, page?: number): void {
     const la = this.etape === e && (page === undefined || page === this.page);
     this.fermer();
-    this.voulue = { etape: e, tranche: atelier.piste };
+    this.voulue = { etape: e, tranche: this.tranche };
     if (page !== undefined) this.pages = { ...this.pages, [e]: page };
     if (!la) bureau.croix = null;
   }
@@ -113,8 +134,14 @@ class Son {
     const m = nomme(this.groupe, p, bureau.croix);
     if (m === null) return;
     const { tranche, rang, id } = m.adresse;
-    const r = id.startsWith('fut_huit.') ? p.pistes[tranche]?.futs[rang]?.reglages : undefined;
-    if (r !== undefined && joueTelQuel(r)) atelier.faire(passerEnCouches(tranche, rang, r), numero);
+    const r = id.startsWith('fut') ? p.pistes[tranche]?.futs[rang]?.reglages : undefined;
+    if (r === undefined) return;
+    const o = id.startsWith('fut_huit.')
+      ? joueTelQuel(r)
+        ? passerEnCouches(tranche, rang, r)
+        : null
+      : preparerLaCouche(tranche, rang, r, id);
+    if (o !== null) atelier.faire(o, numero);
   }
 
   // --- Les effets ---------------------------------------------------------------------------------------
@@ -126,7 +153,7 @@ class Son {
   }
   /** L'effet choisi va après l'étape où l'on est, au bout de la chaîne si ce n'est pas un effet, ou prend sa place. */
   accueillir(effet: Effet): void {
-    const [p, tranche, i] = [atelier.projet, atelier.piste, emplacementDe(this.etape)];
+    const [p, tranche, i] = [atelier.projet, this.tranche, emplacementDe(this.etape)];
     const fait =
       this.choix === 'remplacer' && i !== null ? remplacer(tranche, i, effet) : inserer(p, tranche, i, effet);
     if (fait === null) return this.fermer();
@@ -134,27 +161,27 @@ class Son {
     this.pose(fait.emplacement);
   }
   prendre(sorte: string): void {
-    this.accueillir(neuf(atelier.piste, sorte));
+    this.accueillir(neuf(this.tranche, sorte));
   }
   /** Il est là : on y va, et à l'arrêt on l'entend. */
   pose(emplacement: number): void {
     this.cherche = '';
     this.aller(etapeDe(emplacement));
     bureau.croix = null;
-    avant.entendre(atelier.piste);
+    if (this.bus === null) avant.entendre(this.tranche);
   }
   basculer(emplacement: number): void {
-    const o = basculer(atelier.projet, atelier.piste, emplacement);
+    const o = basculer(atelier.projet, this.tranche, emplacement);
     if (o !== null) atelier.faire(o);
   }
   oter(emplacement: number): void {
     const la = this.etape === etapeDe(emplacement);
-    atelier.faire(oter(atelier.piste, emplacement));
+    atelier.faire(oter(this.tranche, emplacement));
     if (la) bureau.croix = null;
   }
   /** L'effet où l'on est prend la « rang »-ième place parmi les effets. Le réglage choisi le suit. */
   ranger(rang: number, numero: number): void {
-    const [p, tranche, de] = [atelier.projet, atelier.piste, emplacementDe(this.etape)];
+    const [p, tranche, de] = [atelier.projet, this.tranche, emplacementDe(this.etape)];
     const vers = pris(p, tranche)[rang];
     if (de === null || vers === undefined || vers === de) return;
     atelier.faire(deplacer(tranche, de, vers), numero);
@@ -170,8 +197,8 @@ class Son {
   /** Ce que valent ses LFO, ce qui entre dans ses effets et ce qui en sort : le moteur ne le dit que si on le regarde. */
   regarder(): (() => void) | undefined {
     if (!this.ici) return undefined;
-    const { piste } = atelier;
-    return untrack(() => atelier.regards.ajouter({ sondes: piste, effets: piste }));
+    const { tranche, bus } = this;
+    return untrack(() => atelier.regards.ajouter({ effets: tranche, ...(bus === null ? { sondes: tranche } : {}) }));
   }
   /** SOUND a toujours un réglage choisi : celui qu'on tourne le plus, en arrivant. */
   garderUnReglage(): void {
@@ -186,9 +213,13 @@ export const son = new Son();
 
 /** Un double clic rend le réglage tel que le son l'avait quand on l'a pris ; un effet venu depuis, ce qu'il a de neuf. */
 function commeAvant(g: Groupe, p: Projet, m: Montre): Operation | null {
-  if (g.remettre !== undefined) return g.remettre(p, m);
   const repere = avant.de(p, m.adresse.tranche);
+  if (g.remettre !== undefined) return g.remettre(p, m, repere);
   const la = repere === null ? null : nomme(g, repere, m.id);
   if (la !== null && !la.vain) return m.ecrire(la.place, la);
   return remise({ lire: g.lire }, p, m);
 }
+
+$effect.root(() => {
+  $effect(() => son.quitterLeBus());
+});

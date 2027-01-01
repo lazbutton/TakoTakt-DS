@@ -215,7 +215,7 @@ static void carte_couleur(int n)
 
 // Sur l'iPhone, le bas de la page est à l'app (maj_… de plateforme.h) : sa version, ce que GitHub en a, et le bouton qui cherche la
 // dernière ou l'installe. La DS n'a pas de mise à jour (MAJ_ABSENTE) : la ROM n'en porte rien, ni le dessin ni les textes ;
-// les essais sur le Mac, où B_MAJ se touche (essais/interface.c), le gardent.
+// les essais sur le Mac, où B_MAJ se touche (pieuvre/essais/interface.c), le gardent.
 #ifndef ARM9
 static void ligne_app(const maj_t *m)
 {

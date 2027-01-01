@@ -18,6 +18,7 @@ La page STEPS d'une mélodie et d'un kit : seize pas en travers, dix notes ou hu
 - **Une note hors de la gamme** garde sa ligne tant qu'elle est là. Une note au-dessus ou au-dessous de ce qu'on voit a sa flèche au bord, dans sa colonne.
 - **En pointillé** : ce que l'app propose, et une note dont CHANCE est sous 100.
 - **AGAIN** (`uneAutreIdee`, `../idee-loi.ts`) saute les graines qui redisent ce qu'on entend, ou ce qui est écrit.
+- **Les motifs prêts** : sur un kit ou un bras qui joue ses notes, ‹ › tournent entre l'idée tirée au sort et les motifs (`autourDe`, `../idee-loi.ts` ; `modele/motifs.ts`). Une basse se pose à l'octave des notes de la piste.
 - **Une idée se retouche** (`../idee.ts`) : peindre dessus change la proposition, pas le morceau.
 - **Le retard** se mesure du doigt posé à la réponse du moteur, `sorties_lire` partant derrière le pas dans la même file (`pong` est pris par le pont, il n'arrive pas à la page).
 

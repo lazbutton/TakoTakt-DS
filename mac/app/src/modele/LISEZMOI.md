@@ -11,6 +11,7 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 | `variations.ts` | les huit variations d'une piste : laquelle joue, quel pas elle lit                                                      |
 | `boucle.ts`     | une boucle attrapée : ce qu'en dit le moteur, la piste qu'on en fait, si elle tient                                     |
 | `etaler.ts`     | SPREAD : tant de coups sur tant de pas, en pas ordinaires                                                               |
+| `motifs.ts`     | les motifs prêts : sept batteries et trois basses relevées, posées dans une variation ; ne rien y composer              |
 | `retour.ts`     | le point de retour : ce qui ramène le morceau à ce qu’il était, en une opération                                        |
 | `lire.ts`       | un fichier vers un projet : version, migrations, validation (`ErreurProjet`, rien d'autre)                              |
 | `ecrire.ts`     | un projet vers un fichier : toujours les mêmes octets pour le même projet                                               |

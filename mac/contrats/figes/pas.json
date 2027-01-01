@@ -3,6 +3,19 @@
     "piste.cote": {"code": 2048, "genre": "choix", "unite": "", "choix": 2},
     "piste.sorte": {"code": 2049, "genre": "choix", "unite": "", "choix": 2},
     "piste.imprime": {"code": 2050, "genre": "bascule", "unite": "", "choix": 0},
+    "piste.machine": {"code": 2051, "genre": "bascule", "unite": "", "choix": 0},
+    "piste.canal": {"code": 2052, "genre": "entier", "unite": "", "choix": 0},
+    "piste.entree": {"code": 2058, "genre": "bascule", "unite": "", "choix": 0},
+    "piste.entree_cote": {"code": 2059, "genre": "choix", "unite": "", "choix": 3},
+    "piste.entree_gain": {"code": 2060, "genre": "continu", "unite": "dB", "choix": 0},
+    "piste.cc1": {"code": 2063, "genre": "entier", "unite": "", "choix": 0},
+    "piste.cc2": {"code": 2064, "genre": "entier", "unite": "", "choix": 0},
+    "piste.cc3": {"code": 2065, "genre": "entier", "unite": "", "choix": 0},
+    "piste.cc4": {"code": 2066, "genre": "entier", "unite": "", "choix": 0},
+    "piste.cc5": {"code": 2067, "genre": "entier", "unite": "", "choix": 0},
+    "piste.cc6": {"code": 2068, "genre": "entier", "unite": "", "choix": 0},
+    "piste.cc7": {"code": 2069, "genre": "entier", "unite": "", "choix": 0},
+    "piste.cc8": {"code": 2070, "genre": "entier", "unite": "", "choix": 0},
     "motif.sens": {"code": 2304, "genre": "choix", "unite": "", "choix": 6},
     "motif.octaves": {"code": 2305, "genre": "entier", "unite": "", "choix": 0},
     "motif.longueur": {"code": 2306, "genre": "entier", "unite": "pas", "choix": 0},
@@ -27,6 +40,7 @@
     "pas.glisse": {"code": 2568, "genre": "bascule", "unite": "", "choix": 0},
     "pas.degre": {"code": 2569, "genre": "choix", "unite": "", "choix": 6},
     "pas.condition": {"code": 2570, "genre": "choix", "unite": "", "choix": 23},
+    "pas.part": {"code": 2571, "genre": "continu", "unite": "%", "choix": 0},
     "frappe.actif": {"code": 2816, "genre": "bascule", "unite": "", "choix": 0},
     "frappe.velocite": {"code": 2817, "genre": "entier", "unite": "", "choix": 0},
     "frappe.chance": {"code": 2818, "genre": "continu", "unite": "%", "choix": 0},
@@ -36,6 +50,7 @@
     "frappe.condition": {"code": 2822, "genre": "choix", "unite": "", "choix": 23},
     "fut_jeu.muet": {"code": 3072, "genre": "bascule", "unite": "", "choix": 0},
     "fut_jeu.solo": {"code": 3073, "genre": "bascule", "unite": "", "choix": 0},
-    "fut_jeu.longueur": {"code": 3074, "genre": "entier", "unite": "pas", "choix": 0}
+    "fut_jeu.longueur": {"code": 3074, "genre": "entier", "unite": "pas", "choix": 0},
+    "fut_jeu.decalage": {"code": 3075, "genre": "continu", "unite": "ms", "choix": 0}
   }
 }

@@ -33,6 +33,21 @@ const RETOUCHES = {
       'quand === 1 ? (Math.floor(ici / 4) + 1) * 4 : quand === 3 ? (Math.floor(ici / 8) + 1) * 8 : mesures',
     ],
   ],
+  // Une note plus courte qu'un pas (« pas.part ») : LENGTH commence à un vingtième. Rien d'autre ne change à l'écran.
+  oiseaux: [["nom: 'LENGTH', de: 1, a: 16", "nom: 'LENGTH', de: 0.05, a: 16"]],
+  // La compression multibande (fil A) prend les arbres de l'EQ : son écriteau, et une dose sous le quatrième.
+  arbres: [
+    ['grisNombre, petit, petitAuCentre }', 'grisNombre, largeurPetit, petit, petitAuCentre }'],
+    [
+      'export function dessiner(T, { v, actif, bandes }, t) {',
+      "/** Pour Multi, qui prend ces arbres : `mot`, celui de l'écriteau ; `nombres`, ce qui s'écrit sous un arbre qui n'est pas une bande. */\nexport function dessiner(T, { v, actif, bandes, mot = 'EQ', nombres }, t) {",
+    ],
+    ["(db > 0 ? '+' : '') + Math.round(db), 2,", "String(nombres?.[i] ?? (db > 0 ? '+' : '') + Math.round(db)), 2,"],
+    [
+      "const n = actif < 0 ? 7 : 3; T.trait(cadre(57, 13, 14, 9), n); petit(T, 60, 15, 'EQ',",
+      'const n = actif < 0 ? 7 : 3, l = largeurPetit(mot), g = Math.round(64 - l / 2); T.trait(cadre(g - 3, 13, l + 6, 9), n); petit(T, g, 15, mot,',
+    ],
+  ],
 };
 function retoucher(n, code) {
   for (const [avant, apres] of RETOUCHES[n] ?? []) {

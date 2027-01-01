@@ -2,17 +2,17 @@
 
 Le lieu SOUND (`../lieux/sound/lieu.ts` ne fait que ranger les zones). De la ligne du bras, un fil se déroule en chaîne : ses étapes, puis ses effets ; celle qu'on choisit vient en grand, ses réglages à droite.
 
-| Fichier          | Quoi                                                                                                                |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `etapes.ts`      | sans écran : les étapes d'un bras, leurs pages, les réglages de chacune (un `Groupe` de `../panneaux/reglage/`)     |
-| `effets.ts`      | sans écran : les vingt-cinq par famille ; `inserer`, `remplacer`, `oter`, `basculer` ; tous les réglages d'un effet |
-| `etat.svelte.ts` | `son` : l'étape, la page, ce qu'on choisit ; poser, ranger, ôter                                                    |
-| `place.ts`       | où va chaque chose, et le fil                                                                                       |
-| `chaine.ts`      | les vignettes sur le fil                                                                                            |
-| `choix.ts`       | choisir un effet : une rangée par famille, un nom qu'on tape                                                        |
-| `cote.ts`        | à droite : le nom du son, les pages (les fûts d'un kit), les réglages, TURN OFF, SWAP, REMOVE                       |
-| `enLigne.ts`     | dans COMPO, sous les réglages du bras : ALL SETTINGS, et une ligne par effet                                        |
-| `greffons.ts`    | **le contrat des plugins** (S622) : ce qu'ils ajoutent au choix d'un effet, à la chaîne, au panneau                 |
+| Fichier          | Quoi                                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `etapes.ts`      | sans écran : les étapes d'un bras, leurs pages, les réglages de chacune (un `Groupe` de `../panneaux/reglage/`)    |
+| `effets.ts`      | sans écran : les vingt-six par famille ; `inserer`, `remplacer`, `oter`, `basculer` ; tous les réglages d'un effet |
+| `etat.svelte.ts` | `son` : la tranche, l'étape, la page, ce qu'on choisit ; poser, ranger, ôter                                       |
+| `place.ts`       | où va chaque chose, et le fil                                                                                      |
+| `chaine.ts`      | les vignettes sur le fil                                                                                           |
+| `choix.ts`       | choisir un effet : une rangée par famille, un nom qu'on tape                                                       |
+| `cote.ts`        | à droite : le nom du son, les pages (les fûts d'un kit), les réglages, TURN OFF, SWAP, REMOVE                      |
+| `enLigne.ts`     | dans COMPO, sous les réglages du bras : ALL SETTINGS, et une ligne par effet                                       |
+| `greffons.ts`    | **le contrat des plugins** (S622) : ce qu'ils ajoutent au choix d'un effet, à la chaîne, au panneau                |
 
 Ce qui fait bouger, et comparer (S621) :
 
@@ -33,14 +33,33 @@ Ce qui fait bouger, et comparer (S621) :
 - **MOVED BY** pose un vrai fil : LFO 1 à 4, ENV (la troisième enveloppe, celle de la page MOD), KICK (le suiveur, qui creuse d'office), VEL. Un clic relie à 25 %, ou à 1 % vers une hauteur ; un second ôte. Un kit n'a que KICK et VEL. Un son dont le suiveur écoute autre chose que le kick ne propose pas KICK.
 - **MOVE A SETTING** (`son.lier`) : on se promène dans la chaîne, et les réglages qu'on peut mener ont leur jauge en pointillé. Rien ne s'y règle pendant ce temps. Échap, CANCEL ou un réglage cliqué ramènent au LFO.
 - **Le point sur une jauge** suit les LFO et le kick. Ce que valent l'enveloppe et la force d'une note, le moteur ne le dit pas : pas de point.
-- **Le ruban** passe par `ecriture.ecrire` de COMPO : la phrase qu'on entend, et une idée qui attend se retouche. Un réglage qui ne va pas aux pas laisse la place à la force. Le bouton droit rend une note au son.
-- **Un fût qui joue un fichier** montre sous ses réglages START, END, WAY et GAIN, son niveau (`casesDesCoupes` de `../../bras/sound/sample.ts`, la loi de l'iPhone).
+- **Le ruban** nomme le fût, ou KIT quand le réglage est à tout le kit (`deQui`). Il passe par `ecriture.ecrire` de COMPO : la phrase qu'on entend, et une idée qui attend se retouche. Un réglage qui ne va pas aux pas laisse la place à la force. Le bouton droit rend une note au son.
+- **HIT a cinq pages** : MAIN (les huit, LEVEL, PAN, LOOPS, LATE, CHOKE), puis BODY, SNAP, NOISE, COLOR, avec tous leurs réglages, ceux du téléphone d'abord (`../../bras/sound/couches.ts`). NOISE en a quatorze : ses rangs en tiennent cinq à partir du deuxième (`Groupe.cinq`), et aucune page ne passe trois rangs. Un double clic rend ce que le son avait quand on l'a pris. TUNE TO KEY est au bout du dernier rang de BODY.
+- **Un fût qui joue un fichier** a une page de plus, FILE : START, END, WAY et GAIN, son niveau (`casesDesCoupes` de `../../bras/sound/sample.ts`, la loi de l'iPhone).
 - **Un bras qui joue un fichier** a une page de plus après BODY, GRAINS (S751) : comment il se lit, et ses grains ; ce sont les deux dernières pages de SAMPLE de l'iPhone. OSC 1 garde les deux premières.
 - **MAKE** (S752, `faire.svelte.ts`), sous les réglages d'OSC 1 d'un bras qui joue un fichier : PLUCK, TALK, PAD ou TAPE, les calculs de TakoTakt Lab avec leurs réglages de départ. Le fichier du bras devient celui qu'ils font, avec les réglages que le Lab lui donne ; les effets, le mixage et les pas restent ; un seul « défaire » rend le fichier d'avant. Offert d'un seul son : ni des tranches (CHOP, KEYS), ni une table d'ondes. Le calcul prend une seconde ou deux, et le résultat est jeté si le bras a changé de fichier pendant ce temps.
 - **Un fût de la DS joué tel quel** ignore ses molettes : le premier trait, le premier lien le passe en couches (`son.preparer`), du même « défaire ».
+- **PLAY A MACHINE**, sous OSC 1 ou sous KIT, fait partir les notes du bras par le MIDI : l'étape MACHINE prend la place de ses voix, avec ses sorties (les numéros de CLOCK AND KEYS), ses huit molettes et son canal, puis le contrôle qu'envoie chacune. Ses effets restent, pour ce qui reviendrait d'elle. PLAY HERE rend ses voix. Les lois sont à `../../bras/sound/machine.ts`.
 - **Comparer** n'écrit rien : le son d'avant s'essaie, le bras baissé 30 ms avant (`atelier.enSourdine`). L'« avant » est le son tel qu'on l'a pris ou accepté ; il ne se garde pas avec le morceau. Un bras qui change de type (un kit, un instrument, une boucle) l'oublie, une annulation comprise (`garde.svelte.ts` de l'établi).
 - **Le spectre** se demande par `regards` (`effets: tranche`), le temps que SOUND est là. Avant le fader ; rien d'un bras du côté DS.
 - **Une image** (`mac/build/bureau-sound-image-*.txt`) : 1,4 ms en lecture, 3,2 en réglant, à 2560 × 1440 comme au plus petit.
+
+## Un bras branché à l'entrée
+
+Ses étapes : `entree`, `filtre`, `env` (sans VOLUME), `lfo`, puis ses effets. On le branche par USE THE INPUT, sous OSC, ou dans la feuille des types ; REMOVE rend ses voix. Sous GAIN et SIDE : ce qu'il entend, le nom de l'entrée et son retard, le niveau qui arrive, TURN ON quand elle est fermée (`../../etat/LISEZMOI.md`, « Un bras branché à l'entrée »). S'il joue aussi une machine, l'étape MACHINE vient d'abord, avec USE THE INPUT tant qu'il n'est pas branché ; ses notes partent alors en avance, et la ligne de l'entrée dit quand l'avance n'est pas encore prise.
+
+## L'écho, la réverbe et ALL
+
+MIX y mène (le nom d'un effet, ou ADD AN EFFECT) : `son.ouvrirLeBus(5)`. SOUND montre alors leur chaîne à eux, comme celle d'un bras, et `son.tranche` dit laquelle ; BACK TO MIX ou Échap ramènent à MIX, sur la même tranche. Aller ailleurs rend SOUND au bras.
+
+- **Leur première étape** (`bus`) a ce que la tranche a d'elle-même : VOLUME, PAN, WIDTH ; pour ALL, CEILING.
+- **Ce que MIX pose dans ALL** (l'égaliseur, GLUE, PUSH) s'y voit aussi : ce sont de vrais effets.
+- **Ce qui est à un bras n'y est pas** : la colonne, MOVED BY, STEP BY STEP, COMPARE, le clavier. Aucun fil ni aucun pas ne les mène.
+- **La couleur** se demande par `son.teinte`, jamais par la place du bras : ils n'en ont pas (null).
+
+## Un fichier coupé
+
+Quand le bras joue un fichier passé par CHOP, la page OSC 1 montre sous SLICE et CUT les cinq gestes de l'iPhone : SPLIT, JOIN, EVEN, HITS, SHUFFLE (`../../bras/sound/decoupe.svelte.ts` : `sePeut`, `faireLeGeste`). Chacun est un « défaire ».
 
 ## Les plugins (S622)
 

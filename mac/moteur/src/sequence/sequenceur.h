@@ -196,6 +196,8 @@ public:
     void rouler_un_fut(int tranche, int fut, int pas, double velocite) noexcept [[clang::nonblocking]];
     // Les pistes qu'un geste fait entendre même coupées, un bit par cible.
     std::uint32_t forcent() const noexcept [[clang::nonblocking]];
+    // Et les instruments qu'un geste fait taire (Break), de même : une machine branchée n'attend pas de note pour se taire.
+    std::uint32_t taisent() const noexcept [[clang::nonblocking]];
 
     // La graine du hasard (chances, humain, arpège au hasard). Un même morceau, lu du même endroit avec
     // la même graine, joue toujours pareil.
@@ -212,6 +214,10 @@ public:
     bool fut_joue(int tranche, int fut) const noexcept [[clang::nonblocking]] {
         if (fut < 0 || fut >= FUTS || !est_piste(tranche)) return false;
         return m_ == nullptr || (m_->est_un_kit(tranche) && joue(voie_du_fut(tranche, fut)));
+    }
+    // Une note jouée à la main sur cet instrument s'entend-elle ? Une scène qui ne le joue pas n'y fait rien.
+    bool s_entend_a_la_main(int tranche) const noexcept [[clang::nonblocking]] {
+        return joue(voie_de(tranche)) || (seules_ == 0 && (m_->muets >> cible_de_piste(tranche) & 1) == 0);
     }
     // Le morceau, pour ce que le conducteur y lit (l'horloge). Nul : aucun.
     const Morceau* morceau() const noexcept [[clang::nonblocking]] { return m_; }

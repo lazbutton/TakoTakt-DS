@@ -5,7 +5,6 @@
 #include <stdint.h>
 #include "../../source/coeur/ensemble.h"
 
-extern const char *const DUEL_INTERFACE;                // « ancienne », « nouvelle »
 
 // Ce que donne chaque interface (duel_ui.h)
 int duel_regard(char *t, int taille);
@@ -16,7 +15,7 @@ bool duel_bornes(void);                                 // tout ce que la vue a 
 const char *duel_message(void);
 int duel_ecrans(void);                                  // les pixels qui diffèrent d'un dessin complet
 void duel_image(int ecran, uint16_t *vers);             // un écran, en seize bits
-int duel_regles(void);                                  // la nouvelle : ses cadres et ses marges en faute
+int duel_regles(void);                                  // ses cadres et ses marges en faute
 
 // L'ensemble, par les fils qui relient les consoles (duel_radio.c)
 void radio_relier(int nb, const int *fils, int perte);  // perte : sur mille

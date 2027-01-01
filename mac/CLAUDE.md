@@ -263,6 +263,23 @@ Le plan est `mac/PLAN-PAS-ET-PRISES.md`, fait en entier le 31 décembre 2026 ; s
 - **MAKE** (sur le Mac) passe par `atelier-lab` : ce que fait le Lab, à l'octet près une fois optimisé (`labo/essais/atelier.c`). Un changement de `labo/source/` peut donc casser l'Atelier : la CI en part.
 - Le registre compte 595 réglages, le protocole 120 messages.
 
+## Les posts, l'entrée son, les machines (1er janvier 2027)
+
+Le plan est `PLAN-POSTS.md`, à la racine ; ses fiches faites disent ce que chacune laisse. Ce qu'il change aux sections du dessus :
+
+- **La machine, avant tout** : elle a redémarré sous huit sessions. Plusieurs sessions peuvent lire et écrire en même temps, pas compiler ni essayer : un seul travail lourd à la fois sur tout le Mac. Les sanitaires passent sur GitHub.
+- **La durée d'une note** est `duree − 1 + part / 100` pas : la lire et l'écrire par `modele/tenue.ts` (`tenueDe`, `deLaTenue`), jamais par `pas.duree` seul. Le retard d'un fût est `fut_jeu.decalage` ; REC l'ôte de ce qu'il écrit.
+- **Un glissé** se marque chez nous sur la note où l'on arrive ; sur une TB-303, sur celle d'où l'on part (`poserLaBasse`, `modele/motifs.ts`).
+- **Les divisions** d'un LFO ou d'un effet sont dix-neuf, `DIVISIONS` de `bras/sound/mouvement.ts` les range ; le rang écrit est celui du registre. Leurs durées sont en double dans trois tables du moteur et deux de l'app.
+- **Un fût a six pages** (ses huit, son jeu, ses quatre couches), sept s'il joue un fichier : `PAGE_DES_COUPES`, jamais un numéro écrit. Un son de la DS passe en couches au premier geste (`bras/sound/couches.ts`).
+- **Un dessin qui écrit autre chose que ce qu'il montre** le dit par `nombres` dans son état (la dose de Multi, sur les arbres de l'EQ).
+- **KNOBS** (`bras/live/knobs.ts`) écrit au morceau ; les quatre autres mots de TOUCH, jamais. L'essai au hasard de `bras-live` le vérifie.
+- **L'entrée son** : `moteur/src/materiel/LISEZMOI.md`, « L'entrée ». `Entree` et `Arrivee` (`entree.h`), `etat/entree.svelte.ts` côté app, sa fausse entrée pour les essais. Sur l'iPhone, le micro a un moteur de son à lui, jamais l'unité qui joue. Une prise : `ecrans/prise/`, commune aux deux apps ; elle se range par `sons.ranger` (`pont/api.ts`). Aucun essai n'ouvre une vraie entrée.
+- **CATCH** : `attraperCeQuiVientDePasser(mesures, magasin, tranche?)`, de 1 à 8 mesures. L'anneau de l'iPhone ne prend que les pages dont il se sert.
+- **Un bras joue une machine** (`modele/machines.ts`, `piste.machine`, `piste.canal`, `piste.cc1` à `cc8` ; `moteur/src/lien/LISEZMOI.md`) : le port est à l'appareil, pas au morceau ; à l'écran il porte un numéro, jamais un nom. Ses voix se taisent, son dessin vit de ce qui part.
+- **Un bras joue ce qui entre** (`modele/entree.ts`, `piste.entree` ; un kit, jamais). Les deux à la fois : les notes partent en avance du retard de l'entrée, une avance qui ne se prend qu'à l'arrêt. L'export et PRINT ne peuvent pas le rendre, et le disent. Sous le nom d'un bras, ce qu'il joue vraiment est `sonEntendu` (`etat/vues.ts`).
+- Le registre compte 622 réglages dans 60 modules, le protocole 136 messages ; 26 effets.
+
 ## Git
 
 L'utilisateur a demandé, le 22 décembre 2026, que les sessions du plan committent et poussent.
@@ -287,7 +304,7 @@ L'utilisateur n'est pas devant l'écran, et d'autres sessions tournent en même 
 - **Silence** : aucun essai ne joue de son, n'ouvre de fenêtre visible, ni ne demande le micro. Rendu hors ligne, fenêtre cachée, pas de vrai port MIDI.
 - Rien d'installé hors de ton worktree : pas de `brew install`, pas de `npm -g`. `npm ci` dans `mac/app/` est permis. S'il te manque un outil, dis-le et arrête-toi.
 - Rien d'écrit hors de ton worktree et de son `build/`, sauf la prise du moteur (un dossier unique dans le dossier temporaire, retiré à l'arrêt) et les caches de npm et d'Electron. Des noms uniques pour les prises et les fichiers temporaires.
-- Ne mesure pas le temps à l'horloge dans un essai : la machine est chargée. Compte le temps de calcul, ou des échantillons. La CI de GitHub refait `make -C mac essais` à chaque push de `main` qui touche à `mac/`, à `source/` ou à `essais/`, en quatre travaux de front (`.github/workflows/atelier.yml` : ce qui s'ajoute à `essais-moteur` ou à `essais-app` de `mac/Makefile` s'ajoute aussi à leurs parts, juste en dessous), sur une machine virtuelle sans carte graphique : un essai qui compte sur la cadence de l'écran y échoue.
+- Ne mesure pas le temps à l'horloge dans un essai : la machine est chargée. Compte le temps de calcul, ou des échantillons. La CI de GitHub refait `make -C mac essais` à chaque push de `main` qui touche à `mac/`, à `source/` ou à `essais/`, en cinq travaux de front (`.github/workflows/atelier.yml` : ce qui s'ajoute à `essais-moteur` ou à `essais-app` de `mac/Makefile` s'ajoute aussi à leurs parts, juste en dessous), sur une machine virtuelle sans carte graphique : un essai qui compte sur la cadence de l'écran y échoue.
 - **Plusieurs sessions compilent en même temps** sur une machine de 16 Go : `FILS=2` à tes `make -C mac …`. Un essai qui échoue une fois sur une machine chargée : relance-le seul avant de conclure, et dis-le ; ne l'affaiblis pas.
 - **N'arrête que les processus que tu as lancés, par leur numéro.** Jamais `pkill`, `killall` ni rien qui vise `atelier-moteur` ou Electron par leur nom : les autres sessions ont les leurs, et l'utilisateur essaie peut-être l'app au même moment.
 

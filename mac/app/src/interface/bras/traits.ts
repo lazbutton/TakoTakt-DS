@@ -146,6 +146,11 @@ export function nombre(
   T.finir();
   return w;
 }
+/** Une valeur au milieu d'une case large de « l » : un peu plus petite plutôt que contre le cadre (« 2.75 », « 1/8 T »). */
+export function nombreDansSaCase(E: Toile, cx: number, y: number, s: string, l: number, n: number): void {
+  const z = Math.min(2, (2 * (l - 12)) / largeurNombre(s));
+  nombre(E, cx, y + 4.5 * (2 - z), s, { n, a: 'c', z });
+}
 /** Le plus long début de ce mot qui tienne dans cette largeur. */
 export function coupe(s: string, l: number, z = 1.5): string {
   while (largeurMot(s, z) > l && s.length > 1) s = s.slice(0, -1).trim();

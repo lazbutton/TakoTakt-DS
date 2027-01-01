@@ -91,6 +91,30 @@ ESSAI(mouvement_lots_de_toutes_tailles) {
     }
 }
 
+// Calé à 120 sur chaque division, il fait ce qu'il fait libre à la même vitesse. La table ci-dessous est écrite ici, à part, dans
+// l'ordre des choix : un choix de plus sans sa durée, ou l'inverse, ne passe pas.
+ESSAI(mouvement_chaque_division_a_sa_duree) {
+    constexpr double NOIRES[] = {32, 16, 8, 4, 2, 1, 1.0 / 2, 1.0 / 4, 1.0 / 8, 4.0 / 3, 2.0 / 3, 1.0 / 3, 1.0 / 6, 3.0 / 2, 3.0 / 4, 3.0 / 8, 64, 5.0 / 4, 7.0 / 4};
+    const Son entree = des_deux(bruit(0.3, 96000, 7));
+    for (const char* m : {"chorus", "flanger", "phaser", "tremolo", "vibrato", "hachoir", "fx_filtre"}) {
+        const std::string nom = m;
+        const reg::Reglage& vitesse = *reg::trouver(std::string_view(nom + ".vitesse"));
+        VERIFIER(reg::trouver(std::string_view(nom + ".division"))->max == static_cast<double>(std::size(NOIRES)) - 1);
+        for (std::size_t d = 0; d < std::size(NOIRES); d++) {
+            const double hz = 2 / NOIRES[d];
+            if (hz < vitesse.min || hz > vitesse.max || (d < 14 && d % 4 != 0)) continue;
+            Reglages r = nom == "fx_filtre" ? Reglages{{"fx_filtre.profondeur", 80}, {"fx_filtre.coupure", 1000}} : Reglages{};
+            r.push_back({nom + ".synchro", 1});
+            r.push_back({nom + ".division", static_cast<double>(d)});
+            EffetNu cale(m, r);
+            r[r.size() - 2] = {nom + ".synchro", 0};
+            r.push_back({nom + ".vitesse", hz});
+            EffetNu libre(m, r);
+            VERIFIER(nul_db(cale.passer(entree).g, libre.passer(entree).g) < -100);
+        }
+    }
+}
+
 // La lecture part, ou se déplace, au milieu d'un son tenu : le mouvement calé rejoint sa place sans clic.
 ESSAI(mouvement_la_lecture_saute_sans_clic) {
     for (const char* m : EFFETS) {

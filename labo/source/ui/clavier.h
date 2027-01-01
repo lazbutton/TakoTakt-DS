@@ -1,5 +1,5 @@
 // TakoTakt Lab : le clavier, pour nommer un son (fiche L18, planche
-// Export-Name). Celui de TakoTakt DS (source/ds/ui.c), redessiné avec le kit.
+// Export-Name). Celui de TakoTakt DS (pieuvre/source/ui/page_clavier.h), redessiné avec le kit.
 //
 // Il prend la place d'une page, sous le rail : la page l'ouvre, et lui passe
 // son dessin, son stylet et ses touches tant qu'il est ouvert (export_save pour

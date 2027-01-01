@@ -34,6 +34,7 @@ export const VERS_LA_DS = {
     proche: 'SIMPLER',
     sans_plugin: 'NO PLUG-IN',
     sans_effets: 'NO EFFECTS',
+    sans_machine: 'NO MACHINE',
     imprime: 'PRINTED',
     laisse: 'LEFT OUT',
   } satisfies Record<SortDsDUnBras, string>,
@@ -49,6 +50,7 @@ export const VERS_LA_DS = {
     decalage: 'NO NUDGE',
     roulement: 'FEWER ROLLS',
     duree: 'SHORTER NOTES',
+    part: 'NO SHORT GATES',
     division: 'STEPS MOVED',
     longueur: 'LENGTH ROUNDED',
     swing: 'NO SWING OF ITS OWN',
@@ -61,6 +63,8 @@ export const VERS_LA_DS = {
     sons: 'ONE SOUND FOR ALL SCENES',
     condition: 'EVERY TURN THE SAME',
     coupe: 'SAMPLE AS MADE',
+    entree: 'NO INPUT',
+    machine: 'ITS OWN SOUND, NO MACHINE',
   } satisfies Record<PerteDUnBras, string>,
   duMorceau: 'THE SONG',
   morceau: {
@@ -69,6 +73,7 @@ export const VERS_LA_DS = {
     general: 'NO EFFECTS ON ALL',
     retours: 'ONLY ECHO ON ITS RETURN',
     nom: 'SHORTER NAMES',
+    echo: 'ONE ECHO TIME FOR BOTH SIDES',
   } satisfies Record<PerteDuMorceau, string>,
   rien: 'NOTHING LOST',
 

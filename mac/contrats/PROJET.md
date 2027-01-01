@@ -203,7 +203,12 @@ Une piste d'instrument peut porter ce qu'elle joue, déjà rendu (PRINT, S642), 
 - **Le poids** des bras imprimés compte dans les 16 Mo des samples et des plugins (`ETATS_MAX`) : 42 Ko par seconde d'ordinaire, 53 au pire (vingt bras, mesurés le 29 décembre 2026). Trop lourde, elle est refusée avant d'entrer (`ImpressionTropLourde`), et celle d'avant reste.
 - **Ni la batterie ni un kit n'en ont** : `imprime` y fait refuser le fichier. Une boucle abîmée fait refuser le fichier, comme un sample.
 - **`piste.imprime`** (au registre) est posé par l'app dans ce qu'elle dit au moteur. Écrit dans un fichier, il ne fait rien.
+- **`piste.entree`**, lui, est au morceau : le bras joue ce qui vient de l'entrée de l'appareil, quelle qu'elle soit. Laquelle, et si elle est permise, reste à l'appareil ; `piste.entree_cote` et `piste.entree_gain` disent ce qu'il en prend. Un bras imprimé qu'on branche joue l'entrée.
 - **La version est 8**, pour les seuls morceaux qui en portent un.
+
+## Un bras qui joue une machine
+
+`piste.machine`, dans les `reglages` d'une piste, fait partir ses notes par le MIDI, sur `piste.canal` ; `piste.cc1` à `piste.cc8` disent le contrôle qu'envoie chaque molette. Le fichier n'en change pas de version : une app d'avant y joue les voix du bras. **Le port n'est pas au morceau** : il est à l'appareil qui l'ouvre (`app/src/interface/etat/claviers.svelte.ts`), et le même morceau s'ouvre ailleurs avec d'autres câbles.
 
 ## Un sample
 

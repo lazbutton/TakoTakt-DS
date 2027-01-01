@@ -222,11 +222,19 @@ describe('MIX, devant le vrai moteur', () => {
       await e.nom(ETABLI.dire.lire);
       await e.attendre('la lecture', 'window.ici?.lecture === 1');
       await sonne(e, GENERAL);
-      /** La sortie une fois le geste passé : les vingt premiers relevés portent encore ce qui le précède, et sa queue. */
+      /**
+       * La sortie une fois le geste passé : les vingt premiers relevés portent encore ce qui le précède, et sa queue. Puis le tour
+       * entier des accords, quatre mesures : de l'une à l'autre, la crête de la réverbe change de près de 4 dB.
+       */
       const etablie = async (): Promise<number> => {
         await e.page('window.oublier()');
         await e.attendre('le geste passé', 'window.releves.length >= 20');
-        return crete(e, GENERAL, 100);
+        await e.page('window.oublier()');
+        return e.attendre<number>(
+          'le tour des accords',
+          `window.releves.reduce((n, r) => n + (r.de === null ? 0 : Math.max(0, r.pas - r.de)), 0) >= 64
+            && window.haut(${GENERAL}, window.releves.length)`,
+        );
       };
       const nu = await etablie();
       // Un filtre à la deuxième place, après l'écho ou la réverbe, puis presque fermé.

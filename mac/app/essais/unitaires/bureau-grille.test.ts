@@ -10,14 +10,18 @@ import {
   changerDeTranche,
   coller,
   copier,
+  cranter,
   DEGRES,
   dedans,
   ecartDeDoublage,
+  enMesures,
+  enPas,
   enUne,
   faireMesures,
   hauteurDeLaLigne,
   ligneDe,
   lire,
+  mettre,
   notes,
   oter,
   poser,
@@ -123,6 +127,31 @@ describe('ce qu’on écrit', () => {
     expect(dit(avec(v, allonger(v, [8], 40)))).toBe('0:60×1 4:64×1 8:67×8');
     expect(dit(avec(v, oter(v, [0, 8])))).toBe('4:64×1');
   });
+  it('LENGTH par crans, sous un pas aussi, chaque note depuis la sienne', () => {
+    const x = avec(v, cranter(v, [4], 2));
+    expect(dit(x)).toBe('0:60×1 4:64×3 8:67×1');
+    const courtes = avec(x, cranter(x, [0, 4], -6));
+    expect(dit(courtes)).toBe('0:60×0.4 4:64×0.6 8:67×1');
+    expect(dit(avec(courtes, cranter(courtes, [0, 4], 6)))).toBe('0:60×1 4:64×3 8:67×1');
+    expect(dit(avec(v, cranter(v, [8], 40)))).toBe('0:60×1 4:64×1 8:67×8');
+    // 2.75 reste tant qu'on ne la tourne pas ; ce qui n'a pas bougé ne s'écrit pas.
+    const entre = avec(v, mettre(avec(v, allonger(v, [4], 2)), [4], 'pas.part', 75));
+    expect(dit(entre)).toBe('0:60×1 4:64×2.75 8:67×1');
+    expect(cranter(entre, [4], 0)).toBe(entre.motif);
+    expect(dit(avec(entre, cranter(entre, [4], -1)))).toBe('0:60×1 4:64×2 8:67×1');
+    expect(dit(avec(entre, cranter(entre, [4], 1)))).toBe('0:60×1 4:64×3 8:67×1');
+  });
+  it('le bout d’une note suit la souris : des pas entiers, et des dixièmes dans le premier', () => {
+    const longue = avec(v, allonger(v, [4], 2));
+    const bout = (x: Vue, de: number, a: number): string =>
+      dit(avec(x, allonger(x, [4], Math.floor(a) - Math.floor(de), a - de))).split(' ')[1] ?? '';
+    expect(bout(longue, 6.9, 5.2)).toBe('4:64×2');
+    expect(bout(longue, 6.9, 4.5)).toBe('4:64×0.6');
+    expect(bout(longue, 6.9, 2)).toBe('4:64×0.1');
+    const courte = avec(longue, cranter(longue, [4], -8));
+    expect(bout(courte, 4.35, 4.55)).toBe('4:64×0.6');
+    expect(bout(courte, 4.35, 5.5)).toBe('4:64×2');
+  });
   it('sous un point : la note, sa queue comprise ; celle qui commence l’emporte', () => {
     const x = avec(v, allonger(v, [4], 6));
     const haut = 100;
@@ -184,6 +213,14 @@ describe('ce qu’on écrit', () => {
     expect(dit(faireMesures({ ...change, n: 16, lus: 16 }, 4).v)).toBe(
       '0:60×1 4:64×1 8:67×1 24:67×1 32:60×1 36:64×1 40:67×1 48:60×1 52:64×1 56:67×1',
     );
+  });
+  it('une longueur au pas près : bornée, dite en mesures quand c’en est une, et la mesure gagnée redit la sienne', () => {
+    expect([-3, 0.4, 6.6, 11, 127.6, 400].map(enPas)).toEqual([1, 1, 7, 11, 128, 128]);
+    expect([16, 32, 64, 128, 7, 11, 48].map(enMesures)).toEqual([1, 2, 4, 8, null, null, null]);
+    // Sept pas : ce qui est écrit au-delà reste, et ne se lit plus ; deux mesures redisent la première entière.
+    const sept = vue(projetFait(ecrire(vierge(), vue(vierge()), v.motif), [regle(MELODIE, 'motif.longueur', 7)]));
+    expect([sept.n, sept.lus, dit(sept)]).toEqual([16, 7, '0:60×1 4:64×1 8:67×1']);
+    expect(dit(faireMesures(sept, 2).v)).toBe('0:60×1 4:64×1 8:67×1 16:60×1 20:64×1 24:67×1');
   });
   it('ce qui s’écrit ne touche que les pas changés, et se défait en une fois', () => {
     const p = vierge();

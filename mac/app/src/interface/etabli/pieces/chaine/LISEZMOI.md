@@ -6,7 +6,7 @@ La guirlande de lampions, l'effet de la place choisie, la feuille des effets. La
 | ----------------------- | --------------------------------------------------------------------------------------------------- |
 | `Lampions.svelte`       | la guirlande : toucher un lampion le choisit, le tirer le déplace                                   |
 | `EffetChoisi.svelte`    | l'effet de la place choisie ; ADD AN EFFECT sur une place vide ; un plugin éteint, ON MAC ONLY      |
-| `ListeDesEffets.svelte` | la feuille : les vingt-cinq effets par leur dessin, et EMPTY                                        |
+| `ListeDesEffets.svelte` | la feuille : les vingt-six effets par leur dessin, et EMPTY                                         |
 | `gestes.ts`             | `Chaine`, `placeDe`, `choisir`, `prendre`, `emmener`, les molettes de la guirlande, `actesDeLEffet` |
 | `loi.ts`, `pages.ts`    | sans écran : les places, l'ordre des effets, ce que mène chaque molette ; ce que lisent les dessins |
 

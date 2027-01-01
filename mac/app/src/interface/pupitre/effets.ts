@@ -15,8 +15,31 @@ const enSecondes = (ms: number): number => ms / 1000;
 /** Autour du milieu : de 0 à 100, dit de −100 à 100. */
 const desDeuxCotes = (v: number): number => (v - 50) * 2;
 
-/** Ce que dure chaque division, en temps, au rang du choix (« 8 bars », « 4 bars »… « 1/16 D »). */
-const TEMPS_DES_DIVISIONS = [32, 16, 8, 4, 2, 1, 1 / 2, 1 / 4, 1 / 8, 4 / 3, 2 / 3, 1 / 3, 1 / 6, 3 / 2, 3 / 4, 3 / 8];
+/** Une dose, de 0 à 100, à la hauteur d'un arbre de l'Égaliseur : de 0 à 12. */
+const enArbre = (v: number): number => (v * 12) / 100;
+
+/** Ce que dure chaque division, en temps, au rang du choix (« 8 bars », « 4 bars »… « 7/16 »). */
+const TEMPS_DES_DIVISIONS = [
+  32,
+  16,
+  8,
+  4,
+  2,
+  1,
+  1 / 2,
+  1 / 4,
+  1 / 8,
+  4 / 3,
+  2 / 3,
+  1 / 3,
+  1 / 6,
+  3 / 2,
+  3 / 4,
+  3 / 8,
+  64,
+  5 / 4,
+  7 / 4,
+];
 const tempoDe = (p: Projet): number => valeurDe(p, auMorceau('morceau.tempo'));
 
 /** Un réglage de ce module, au même endroit ; null : il n'existe pas. */
@@ -41,6 +64,8 @@ export interface EffetDessine {
   readonly molettes: readonly Molette[];
   /** D'autres réglages du module, qui se voient sur l'une des quatre. */
   readonly aussi?: Readonly<Record<string, number>>;
+  /** Les mots des quatre, quand l'écran est celui d'un autre effet. */
+  readonly noms?: readonly string[];
 }
 
 const rythme = { division: 0, synchro: 0 } as const;
@@ -101,6 +126,13 @@ export const EFFETS_DESSINES: Readonly<Record<string, EffetDessine>> = {
   porte: { ecran: 'porte', molettes: ['seuil', 'plage', 'tient', 'relache'] },
   pompe: { ecran: 'accordeon', molettes: ['source', 'quantite', 'tient', 'relache'] },
   compresseur: { ecran: 'diable', molettes: ['seuil', 'taux', 'attaque', 'gain'] },
+  // Trois bandes et une dose : les arbres de l'Égaliseur, sous ses mots à lui.
+  multibande: {
+    ecran: 'arbres',
+    molettes: ['graves', 'medium', 'aigus', ['quantite', enArbre]],
+    aussi: { coupe1: 0, coupe2: 2, temps: 3, montee: 3 },
+    noms: ['LOW', 'MID', 'HIGH', 'DEPTH'],
+  },
   limiteur: { ecran: 'girafe', molettes: ['gain', 'plafond', 'relache', 'caractere'] },
   plugin: { ecran: 'prise', molettes: [null, null, null, 'melange'] },
 };

@@ -13,6 +13,7 @@
 #pragma once
 
 #include <memory>
+#include <string>
 
 #include "materiel/sortie.h"
 
@@ -30,6 +31,10 @@ public:
     Ouverte prevue(const Choix& choix) override;
     Change changement() override;
     bool suspendue() const override;
+    // Le micro, que la coque ouvre avec un moteur à elle (entree_poussee.h) : la session passe à « jouer et enregistrer », et
+    // n'est pas rendue tant qu'il est ouvert. Ouverte, la sortie se referme et se rouvre : c'est elle qui change la session, son
+    // éteint.
+    bool avec_le_micro(bool oui) override;
 
     // Ce que partagent la sortie, le fil du son et les annonces du système, qui arrivent dans d'autres fils et peut-être après
     // qu'elle est partie.
@@ -40,5 +45,9 @@ private:
     std::shared_ptr<Dedans> d_;
     Ouverte ouverte_;
 };
+
+// Ce que la session dit du micro ouvert : son nom, et ce que le son met à arriver jusqu'à l'heure de son tampon, en secondes.
+std::string nom_du_micro();
+double retard_du_micro();
 
 }  // namespace atelier::materiel

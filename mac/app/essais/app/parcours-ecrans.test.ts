@@ -293,9 +293,12 @@ describe('Batterie et Mixage', () => {
     });
     await sculpter(p, 'Drums');
     // Le cinquième fût, que la DS n'a pas : à la touche, il sonne.
+    await p.oublier();
     await tenir(p, 'keydown', 'KeyG');
     await p.attendre('le Clap joué', `window.recus.some((m) => m.type === 'note_jouee' && m.note === 4)`);
-    await p.sonne(BATTERIE, 1);
+    // Dans tout ce qu'on a relevé depuis la touche : un clap est bref, et sur une machine lente il a fini de sonner avant
+    // qu'on ne demande le dernier relevé.
+    await p.attendre('le Clap s’entend', `window.releves.some((r) => r.c[${BATTERIE}] > ${SONNE})`);
     await tenir(p, 'keyup', 'KeyG');
     // Le Kick, par le fil du kit.
     await p.app.page(`${q(`[aria-label=${s(SCULPTER.fil.kit)}] [aria-label="Kick"]`)}.click()`);

@@ -4,8 +4,12 @@
 //
 // Une lettre est l'endroit d'où part la phrase. Sous elle, un trait : celle qu'on montre ; en ambre et en tirets, elle attend
 // la mesure ; un trait fin d'un bord à l'autre de chacune : la phrase en prend plusieurs. Un point : celle qu'on entend.
+//
+// Cliquer un des chiffres fait une, deux, quatre, huit mesures. Tirer dessus règle la longueur pas à pas : sept contre onze.
+// Quand ce n'est aucun des quatre, le nombre de pas se lit sous eux, là où serait le trait du choisi.
 import { attendue, luA } from '../../bras/pas/jouee';
 import { estEcrite } from '../../bras/pas/ecrite';
+import { aSonSon, garderLeSon } from '../../bras/pas/garder';
 import { envoyer, laPhrase } from '../../bras/pas/ligne';
 import { atelier } from '../../etat/atelier.svelte';
 import { PAS } from '../../textes/bras-pas';
@@ -28,22 +32,26 @@ import {
   MOT,
   mot,
   mots,
+  rond,
   sous,
   trait,
   chevron,
 } from '../traits';
-import { coller, copier, couper, doubler, effacer, mesures, seColle, vider } from './actes';
+import { coller, copier, couper, doubler, effacer, longueur, mesures, seColle, vider } from './actes';
 import { ecriture } from './etat.svelte';
-import { MESURES } from './loi';
+import { enMesures, MESURES, rangDe } from './loi';
 
 export const LIGNE = 30;
 const [LETTRE, CHIFFRE] = [23, 20] as const;
 /** Où est IDEA, après la dernière lettre. */
 const IDEA = 112;
+/** Ce qu'il faut tirer sur les mesures pour un pas de plus, en unités. */
+const PAR_PAS = 4;
 
 export function ligne(X: Contexte, l: number, h: number): void {
   if (idee.tient) return ligneDIdee(X, l, h);
-  if (ecriture.actions) return desNotes(X, h);
+  const garde = aGarder();
+  if (ecriture.actions || garde !== null) return desNotes(X, h, garde);
   const { E } = X;
   const m = h / 2 - 5;
   const tranche = atelier.piste;
@@ -79,9 +87,18 @@ export function ligne(X: Contexte, l: number, h: number): void {
   (boucle ? motMelanger : motIdee)(X, IDEA, h);
   if (v === null) return;
   let u = IDEA + (boucle ? MELANGER : IDEE) + 10;
+  const la = enMesures(v.lus);
+  if (la === null) lib(E, u + (MESURES.length * CHIFFRE) / 2, m + 13, T.pas(v.lus), { n: BLANC, a: 'c', z: 1.25 });
   for (const n of MESURES) {
-    choix(E, u + CHIFFRE / 2, m, String(n), v.lus === n * 16, { z: 2, teinte });
-    X.cible(u, 0, CHIFFRE, h, { nom: `${n} mesures`, faire: () => mesures(n) });
+    choix(E, u + CHIFFRE / 2, m, String(n), n === la, { z: 2, teinte });
+    X.cible(u, 0, CHIFFRE, h, {
+      nom: `${n} mesures`,
+      curseur: 'ew-resize',
+      molette: true,
+      faire: () => mesures(n),
+      valeur: () => v.lus,
+      glisser: (d, v0, g) => longueur(v0 + d / PAR_PAS, g.numero),
+    });
     u += CHIFFRE;
   }
   // PASTE, ou SHUFFLE, prennent la place du mot BARS : à cinq, la corbeille serait dessous.
@@ -109,8 +126,17 @@ export function ligne(X: Contexte, l: number, h: number): void {
     });
 }
 
+/** La seule note prise, si elle porte des réglages à elle (son petit rond) : son bras et son rang. Null : aucune. */
+function aGarder(): { readonly tranche: number; readonly rang: number } | null {
+  const { vue: v, sel } = ecriture;
+  const [c] = sel;
+  if (v === null || c === undefined || sel.length > 1) return null;
+  const rang = rangDe(v, c);
+  return aSonSon(v.tranche, rang) ? { tranche: v.tranche, rang } : null;
+}
+
 /** Combien on en a pris, et ce qu'on peut en faire. */
-function desNotes(X: Contexte, h: number): void {
+function desNotes(X: Contexte, h: number, garde: ReturnType<typeof aGarder>): void {
   const n = ecriture.sel.length;
   const dit =
     ecriture.sorte === 'kit'
@@ -119,7 +145,7 @@ function desNotes(X: Contexte, h: number): void {
         ? T.notes(n)
         : T.pas(n);
   const w = lib(X.E, 2, h / 2 - 3.5, dit, { n: BLANC });
-  mots(
+  const apres = mots(
     X,
     w + 26,
     0,
@@ -134,4 +160,11 @@ function desNotes(X: Contexte, h: number): void {
     ],
     { ecart: 20 },
   );
+  if (garde === null) return;
+  // Au bout, le rond de sa note puis KEEP : son son va dans « mes sons ». Rien de ce qui est avant lui ne bouge.
+  const x = apres + 18;
+  const m = h / 2 - 5;
+  rond(X.E, x + 2, m + 4.8, 1.8, BLANC);
+  const large = lib(X.E, x + 8, m + 1, PAS.garder, { n: BLANC });
+  X.cible(x - 4, 0, large + 16, h, { nom: PAS.garderLeSon, faire: () => garderLeSon(garde.tranche, garde.rang) });
 }

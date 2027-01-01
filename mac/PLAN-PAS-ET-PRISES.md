@@ -325,6 +325,8 @@ Sans un mot de toi là-dessus, je pars avec ces quatre choix.
 
 ## Plus tard, sur ton mot
 
+**Repris le 1er janvier 2027** dans `PLAN-POSTS.md`, à la racine : S740 y est la session 12, S741 et S742 la 13, S743 la 14, S760 la 15, S761 la 16. Ce qui suit est l'idée d'origine ; l'entrée son de l'iPhone y a changé de chemin.
+
 Mis de côté le 30 décembre 2026. Hors du budget. S740 demande la place que fait S731 ; S760 ne demande rien.
 
 ### S740 · L'entrée son : Opus 5.6, `xhigh`, L

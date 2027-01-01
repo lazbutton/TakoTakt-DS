@@ -18,7 +18,7 @@
 //     sans planter.
 //   - La page n'apprend jamais un chemin de la machine : un fichier est un nom dans le dossier de l'app, ou des octets.
 //   - La coque ne dit rien que la page n'ait demandé d'entendre (tuyau.ouvrir, vie.suivre, systeme.suivre).
-import type { MomentDeVie, Resultat } from '../pont/api';
+import type { MomentDeVie, PermissionMicro, Resultat } from '../pont/api';
 
 export type { MomentDeVie } from '../pont/api';
 
@@ -237,6 +237,11 @@ export interface Systeme {
    * micro pour lui. Rend quand on en revient. « refuse » : cette coque ne le porte pas.
    */
   ouvrirLeLab(): Promise<Resultat<object>>;
+  /**
+   * La permission d'écouter le micro. « demander » : le système pose sa question si elle ne l'a jamais été. N'ouvre rien :
+   * c'est le moteur qui demande le micro à la coque (atelier_options.micro). Absent : cette coque n'écoute rien.
+   */
+  micro?(demander: boolean): Promise<PermissionMicro>;
 }
 
 export interface DemandeDeFichier {
@@ -359,6 +364,8 @@ export type Demande =
   | { quoi: 'systeme.vibrer' }
   /** Réponse : rien de plus, quand le Lab se referme. */
   | { n: number; quoi: 'systeme.lab' }
+  /** Réponse : « permission », une PermissionMicro ; quand l'utilisateur a répondu, si on le lui demande. */
+  | { n: number; quoi: 'systeme.micro'; demander: boolean }
   /** À partir de là, la coque dit chaque fichier qui attend (la Nouvelle « systeme.recu »), et tout de suite s'il y en
    * a déjà un. Demandé une fois par page. */
   | { quoi: 'systeme.suivre' }

@@ -17,8 +17,6 @@ namespace {
 
 constexpr int NB_TRANCHES = TRANCHES;
 constexpr std::uint8_t MORCEAU = reg::tranche::morceau;
-// Leurs codes se suivent (contrats/reglages/effets/).
-constexpr int PREMIER_EFFET = reg::code_module::saturation, NB_EFFETS = 25;
 
 // Une tranche où ce réglage a sa place, presque toujours.
 std::uint8_t tranche_de(Lecteur& l, const reg::Reglage& r) {
@@ -75,7 +73,7 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
         }
         return m;
     }
-    if (quoi < 155) return msg::Effet{l.rang8(NB_TRANCHES), l.rang8(EMPLACEMENTS), l.u8() < 240 ? static_cast<std::uint8_t>(PREMIER_EFFET + l.u8() % NB_EFFETS) : l.u8()};
+    if (quoi < 155) return msg::Effet{l.rang8(NB_TRANCHES), l.rang8(EMPLACEMENTS), l.u8() < 240 ? reg::EFFETS[l.u8() % reg::NB_EFFETS] : l.u8()};
     if (quoi < 160) return msg::EffetDeplacer{l.rang8(NB_TRANCHES), l.rang8(EMPLACEMENTS), l.rang8(EMPLACEMENTS)};
     if (quoi < 185) {
         const reg::Reglage& r = l.reglage();
@@ -134,11 +132,16 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
         case 243: return msg::Ecoute{l.rang8(NB_TRANCHES), l.u8()};
         // Ce qui vient de passer (S511), même quand rien n'a joué ; une demande sur deux, pendant qu'une autre part encore.
         case 244:
-            if (l.u8() % 4 != 0) return msg::Attraper{l.u8(), l.rang8(3)};
+            if (const int n = l.u8() % 4; n != 0) {
+                if (n == 1) return msg::AttraperPiste{l.u8(), l.rang8(9), l.rang8(NB_TRANCHES)};
+                return msg::Attraper{l.u8(), l.rang8(9)};
+            }
             return msg::SortiesLire{};
         case 245: return msg::MidiLire{};
         case 246: return msg::MidiEntree{l.u8() % 2 != 0 ? "clavier" : "ds", static_cast<std::uint8_t>(l.u8() % 2), l.u8(), static_cast<std::uint8_t>(l.u8() % 2)};
-        case 247: return msg::MidiSortie{l.u8() % 2 != 0 ? "sortie" : ""};
+        case 247:
+            if (l.u8() % 2 != 0) return msg::PistePort{piste_de(l), l.u8() % 3 != 0 ? "sortie" : ""};
+            return msg::MidiSortie{l.u8() % 2 != 0 ? "sortie" : ""};
         case 248: return msg::MidiPiste{piste_de(l)};
         // Rare : fermer une carte prend un dixième de seconde.
         case 249: {
@@ -166,7 +169,7 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
     // ce qu'il fait de ceux qui manquent, et d'un état qui n'en est pas un.
     const std::uint8_t tranche = l.rang8(NB_TRANCHES), emplacement = l.rang8(RANGS_D_EFFET);
     // Leurs fenêtres (S222) non plus : sans plugin, la réponse est un refus, et Cocoa n'est jamais appelé.
-    switch (l.u8() % 20) {
+    switch (l.u8() % 21) {
         case 0:
         case 1: return msg::Effet{tranche, emplacement, reg::code_module::plugin};
         case 2:
@@ -248,6 +251,18 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
                 m.gain = l.u8() - 128.0;
             }
             return m;
+        }
+        // L'entrée son (57230 à 57235) : dans le désordre, des jetons qui ne répondent à rien, un départ et des mesures hors du compte.
+        case 20: {
+            const std::uint32_t jeton = l.u8() % 3;
+            switch (l.u8() % 6) {
+                case 0: return msg::EntreesLire{};
+                case 1: return msg::EntreeOuvrir{l.u8() % 4 != 0 ? "" : std::string(l.u8(), 'x')};
+                case 2: return msg::EntreeFermer{};
+                case 3: return msg::EntreeArreter{jeton};
+                case 4: return msg::EntreeOublier{jeton};
+                default: return msg::EntreePrendre{jeton, l.rang8(4), l.rang8(10), static_cast<float>(l.valeur(-80, 0))};
+            }
         }
         default: return msg::Note{piste_de(l), l.rang8(128), static_cast<std::uint8_t>(1 + l.u8() % 127)};
     }

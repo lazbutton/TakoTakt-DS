@@ -20,6 +20,7 @@ Rien du morceau n'est gardé ici : il se lit dans `atelier` et s'écrit par `ate
 | `place.ts`                            | où va chaque chose, en une fonction pure ; `ligneDuBras` pour un trait qui part d'un bras                                                                        |
 | `souris.ts`                           | ce que fait une cible (`Actes`) : cliquer, double-cliquer, bouton droit, tirer, suivre, jouer, la molette, ⇧                                                     |
 | `clavier.ts`                          | les touches de la fenêtre ; un lieu, un panneau, une bande passent avant (`touche`)                                                                              |
+| `taper.ts`                            | taper la valeur du réglage encadré : ce qu’on lit, l’opération, le champ                                                                                         |
 | `traits.ts`                           | dessiner : tout ce que l'iPhone a (`trait`, `mot`, `lib`, `nombre`, `choix`, `sous`, `cadre`…), et `bouton`, `mots`, `champ`, `chevronBas`. N'importer que d'ici |
 | `dessin.ts`                           | `poserUnDessin` : un dessin du Pupitre, n'importe où, à n'importe quelle taille                                                                                  |
 | `toile.ts`, `ecran.svelte.ts`         | la toile en rectangles ; ce qui se redessine, quand, le fondu, le survol                                                                                         |
@@ -69,6 +70,7 @@ export const lieu: Lieu = {
 - **Le bouton droit** : `droit`. Une cible de l'iPhone qui a un `long` le reçoit là.
 - **Tout se lâche** quoi qu'il arrive (la souris lâchée dehors, l'app passée derrière) : `lacher(true)` est appelé. Ce qu'une zone tient d'elle-même se lâche là.
 - **Un nom qu'on écrit** : `bureau.nommer('scene', avant, (nom) => …)`, et `champ(X.E, x, y, bureau.saisie)` à sa place tant que `bureau.saisie?.quoi === 'scene'`.
+- **Taper une valeur** (`taper.ts`) : Entrée sur le réglage encadré ouvre un champ à la place de sa valeur, son unité à côté, ses bornes dessous. Une ligne de `panneaux/reglage/` l'a d'office ; une autre cible donne `taper` tant que c'est elle qu'on a encadrée. Un choix ne se tape pas, ni un bouton de plugin.
 - **Un seul cadre** (`cadre`) : ce que dit `bureau.croix`, la même que `bras.croix`. **L'ambre** (`AMBRE`, `attend`) est à ce qui attend la mesure, et à rien d'autre.
 - **Le fondu** se fait seul quand le lieu, la feuille ou le panneau change ; `page: () => 'filtre'` le demande à l'intérieur d'un lieu.
 - **Un emprunt à l'iPhone** : sa `Contexte` et ses `Actes` sont acceptés tels quels ; `X.dans(x, y, (Y) => dessinerCela(Y, …))` pose ailleurs une pièce qui compte de 0.
@@ -78,6 +80,8 @@ export const lieu: Lieu = {
 ## À savoir
 
 - **La barre** est centrée sur les trois feux de macOS, et le nom du morceau commence après eux. Ses vides déplacent la fenêtre (`ecran.prises`) : une cible de plus dans la zone « barre » s'en ôte d'elle-même.
+- **Un fichier de son lâché du Finder sur un bras** de la colonne (`depot.svelte.ts`) : il le prend en SAMPLE, et la ligne dit ce que fera le lâcher. Un kit le donne à son fût choisi, une boucle redevient une mélodie. De plusieurs fichiers, un instrument ne prend que le premier.
+- **Le point de retour** (`barre.ts`, le drapeau de `../bras/drapeau.ts`, à gauche de « défaire ») : un clic le pose, puis y ramène tout le morceau, en jouant, d'un seul « défaire » ; le bouton droit le repose. Les mêmes au menu Edit. Il n'est pas écrit dans le fichier.
 - **Le menu** suit la fenêtre que la page dit montrer (`menu.montrer` du pont) : ⌘1 à ⌘4 sont COMPO, SOUND, MIX, LIVE dans la nouvelle ; un lieu pas fait y est éteint.
 - **La taille de l'interface** (⌘+) grossit la page, comme dans l'autre fenêtre : `place.ts` n'en sait rien.
 - **Ce que coûte une image**, à deux pixels par point (calcul de la page, relevé dans `mac/build/bureau-image-*.txt`) : 0,9 ms en lecture et 1,4 ms pour tout redessiner à 2560 × 1440, à peu près autant aux trois autres tailles. Tout redessiner et attendre que les pixels soient peints : 11 à 13 ms à 2560 × 1440 ; cela n'arrive qu'en changeant de lieu ou de taille.
@@ -104,6 +108,7 @@ export const lieu: Lieu = {
 - **Quatre sortes** (`Sorte`) : `note`, `degre`, `accord`, `tranche` (une boucle : un kit dont chaque pas joue une seule de ses huit tranches). Une cinquième, `kit`, est plus bas.
 - **Un geste repart du motif où il a commencé**, jamais de ce qu'il vient d'écrire : une note poussée par-dessus une autre la rend intacte si l'on revient.
 - **Une mesure vide qu'on gagne redit la phrase** ; une mesure écrite se joue telle quelle ; raccourcir n'efface rien.
+- **Une longueur au pas près** : tirer sur 1, 2, 4, 8 (`longueur` d'`actes.ts`, de 1 à 128 pas). Elle seule change, rien ne se redit ni ne s'efface ; un trait à la teinte du bras dit où elle finit (`finDeLaPhrase`, à chaque fût le sien), et ce qui est écrit au-delà s'éteint. Quand aucun des quatre chiffres ne la dit, elle se lit sous eux : « 7 STEPS ».
 - **« Écrit »** veut dire qu'un pas joue ou porte un verrou (`estEcrite` de l'iPhone, `../bras/pas/ecrite.ts`) : un pas vide venu de la DS garde une note au repos, qui ne compte pas.
 - **Où l'on colle** : au pas touché depuis la copie, sinon à la même place, dans cette lettre ou une autre. ⇧ clic dans le vide choisit un pas sans rien poser.
 - **La vitesse** (`mac/build/bureau-grille-vitesse.txt`), à 2560 × 1440 sur quatre mesures en lecture : une note posée est dessinée en 3 ms, et à l'écran à l'image d'après.
@@ -118,6 +123,8 @@ Les mêmes lois, une ligne par fût. En plus : `kit.ts` (les noms des fûts, la 
 - **Les gestes** : cliquer pose ou enlève ; glisser de côté dans le vide peint ; tirer une frappe vers le bas l'adoucit ; la glisser de côté la pousse. Le fût touché devient `futs.choisi`, et le panneau du son le suit.
 - **Ce que joue le kit** se lit dans `jeu`, pas dans `jeuMontre` : celui-ci ne connaît que la variation que le morceau écrit, le moteur compte l'énergie sur celle qui joue. Les essais comparent son rendu, octet pour octet, à celui d'un motif où l'on a écrit à la main ce que montre la grille.
 - **Deux rangées sous la grille** : ALL DRUMS (l'énergie, les fills) règle tout le kit ; dessous, à la même place que pour tous les bras, les réglages du coup, dont le bout de la ligne dit le nom (« KICK 5 »).
+- **Garder le son d'un pas** : une seule note prise qui porte des réglages à elle (son petit rond) amène la ligne de la sélection, KEEP au bout ; le son va dans YOURS (`../bras/pas/garder.ts`). Rien n'est écrit au morceau. D'un kit, la frappe se prend par ⇧ clic ou SELECT : un clic l'ôterait.
+- **SPREAD** : HITS et OVER sont au bout du second rang de PATTERN (`panneaux/motif/etaler.ts`), sur la mesure où l'on écrit et, d'un kit, le fût choisi. Il attend comme une idée (`harmonie/etaler.ts`, la loi de l'iPhone) : la ligne dit SPREAD, KEEP, BACK, sans ANOTHER. Une boucle n'en a pas.
 - **Une idée** (`../harmonie/idee.svelte.ts`) se dessine en pointillé, et tout ce qui s'écrit passe par `ecriture.ecrire`, qui la retouche au lieu du morceau. Doubler et changer de longueur ne font rien tant qu'elle attend.
 - **Un fill ne se tient que sur la batterie** (la tranche 4) : c'est le seul kit que le moteur relance à la main.
 - **Déposer un fichier** : une cible a `viser` (il est au-dessus) et `deposer` (il est lâché), voir `souris.ts`. Ici, le fût sous la souris ; plusieurs fichiers vont aux suivants.
@@ -153,6 +160,7 @@ Un kit dont chaque pas joue une seule de ses huit tranches (`Sorte` : `tranche`)
 - **La fenêtre d'un plugin** s'écrit de même, où que l'on soit dans l'app : un bouton des huit, pas après pas ; un autre vient d'abord dans les huit, et s'écrit à partir de là. Les huit prises et menées, il ne s'écrit pas : le plugin le garde, la pieuvre dit « Eight knobs at most », une fois par prise. Ce que le plugin bouge de lui-même (un réglage tout fait) va au morceau, jamais dans les pas. Ce que valait un bouton hors des huit se lit à l'ouverture de la prise (`lireLesBoutons`), pour que le son y revienne. Un plugin sur un retour ou sur le général ne s'écrit pas : ils n'ont pas de pas. Essai : `essais/app/bureau-rec-greffons.test.ts`.
 - **Dans une boucle**, la tranche qu'on joue prend la place de celle qui était à ce pas.
 - **Une idée qui attend** s'en va quand on allume REC.
+- **CAPTURE** (`rec/reprendre.ts`), à gauche de REC : ce qu'on a joué en lecture sans lui, sur le bras choisi. Le dernier tour de la boucle, écrit comme REC l'aurait fait, dans la variation qu'on entend. Il n'y est que s'il y a de quoi ; sa place, elle, est gardée. Une prise de REC finie, il ne reste rien à reprendre.
 
 ## LIVE (S630, S631)
 
@@ -165,7 +173,10 @@ Un kit dont chaque pas joue une seule de ses huit tranches (`Sorte` : `tranche`)
 | `live/colonnes.ts`       | sous chaque colonne, le volume, M et S de MIX (`mix/colonnes.ts`), à d'autres places        |
 | `live/loi.ts`            | sans écran : le prochain départ, ce que dit une case après une autre                        |
 
+- **KNOBS**, le cinquième mot du pavé : les huit molettes de tous les bras, celles de l'iPhone (`../bras/live/`, son `LISEZMOI.md`). Ici en plus : la molette de la souris, et le double clic, qui rend une molette à tous. Elles écrivent au morceau, à mesure, un « défaire » par geste.
 - **Lancer n'écrit rien, écrire ne lance rien.** En jouant, un clic sur une case lance ce bras seul ; à l'arrêt, il écrit la lettre d'après. Le bouton droit écrit toujours. Une case passe par les lettres écrites (`estEcrite`), puis se tait ; une lettre où rien n'est écrit est plus pâle.
+- **L'énergie** (`live/energie.ts`), sous les scènes, quand il y a la batterie : SCENE ENERGY, ce que la scène qu'on entend y ajoute, s'écrit au morceau ; ENERGY NOW, ce qu'y ajoute la main, reste où on la laisse et ne s'écrit pas ; HOLD FOR A FILL, le même que dans COMPO.
+- **Le bouton droit sur un M**, ici et dans MIX : plus un bras coupé, plus rien d'écouté seul, d'un seul « défaire ».
 - **Seize scènes** (S733) : huit lignes à la fois ; « 9–16 » en haut à gauche tourne la page, qui suit la scène qui joue. L’APC mini montre et lance les huit mêmes (`../bras/scenes/feuillet.svelte.ts`). SOUND, sous la grille, ouvre la feuille de la scène (`feuilles/scene/`) : son tempo et son son à elle ; un rond dit une scène qui en retient.
 - **Deux clics sur un nom** le nomment, et reprennent ce que le premier avait lancé.
 - **RENAME, COPY, UP, DOWN, REMOVE** visent la scène qu'on entend ; à l'arrêt, celle d'où l'on partira : la dernière qu'on a cliquée.

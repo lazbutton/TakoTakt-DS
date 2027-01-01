@@ -7,7 +7,7 @@ import { BRAS } from '../../../textes/bras-socle';
 import { capture } from '../../boucle/capture.svelte';
 import { bras } from '../../etat.svelte';
 import { fichiers } from '../../fichiers/fichiers.svelte';
-import { ajouter, tient, type Type } from '../../gestes';
+import { ajouter, ajouterLEntree, tient, type Type } from '../../gestes';
 import type { Page } from '../../page';
 import { couleurDuBras } from '../../traits';
 import { dessinerLesTypes } from '../type/types';
@@ -25,10 +25,20 @@ export const feuille: Page = {
   dessiner(X, y, h) {
     // Le premier bras d'un morceau vide ne se refuse pas.
     const fermer = atelier.places.length > 0 ? () => bras.fermer() : null;
-    dessinerLesTypes(X, y, h, couleurDuBras(atelier.places.length + 1), null, (type) => prendre(type), [
-      { mot: BRAS.actes.fermer, faire: fermer },
-      { mot: FICHIERS.ouvrir, faire: tient('melodie') || tient('batterie') ? () => fichiers.ouvrir(true) : null },
-    ]);
+    dessinerLesTypes(
+      X,
+      y,
+      h,
+      couleurDuBras(atelier.places.length + 1),
+      null,
+      (type) => prendre(type),
+      [
+        { mot: BRAS.actes.fermer, faire: fermer },
+        { mot: FICHIERS.ouvrir, faire: tient('melodie') || tient('batterie') ? () => fichiers.ouvrir(true) : null },
+      ],
+      tient('batterie'),
+      { la: false, faire: tient('melodie') ? () => void ajouterLEntree() : null },
+    );
   },
   dessin: () => ({
     ecran: 'annonce-pousse',

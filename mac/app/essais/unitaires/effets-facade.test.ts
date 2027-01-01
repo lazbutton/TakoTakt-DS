@@ -1,4 +1,4 @@
-// La façade tirée du registre (ecrans/effets/facade.ts) : les 25 effets s'affichent sans code propre à
+// La façade tirée du registre (ecrans/effets/facade.ts) : les 26 effets s'affichent sans code propre à
 // chacun, huit cases chacun, et chacun de leurs réglages s'atteint.
 import { describe, expect, it } from 'vitest';
 
@@ -17,15 +17,22 @@ const prefixe = (m: Module): string => m.instances[0]?.prefixe ?? m.module;
 const complet = (m: Module, court: string): IdReglage => `${prefixe(m)}.${court}` as IdReglage;
 const defaut = (id: IdReglage): number => reglage(id).defaut;
 
+/** Ce qu'une façade de l'ancienne fenêtre n'a pas la place de montrer : les huit cases de l'écho restent ce qu'elles étaient, la
+ * nouvelle fenêtre montre son côté droit (PLAN-POSTS.md, session 5). */
+const SANS_CASE: Readonly<Record<string, readonly IdReglage[]>> = {
+  Echo: ['echo.droite', 'echo.ecart'],
+  Multi: ['multibande.montee', 'multibande.sortie'],
+};
+
 describe('les effets du registre', () => {
   it('se rangent en quatre familles, dans l’ordre des codes', () => {
     expect(FAMILLES.map((f) => [f.nom, f.effets.length])).toEqual([
       ['Color', 8],
       ['Motion', 7],
       ['Space', 6],
-      ['Dynamics', 4],
+      ['Dynamics', 5],
     ]);
-    expect(EFFETS_DU_REGISTRE).toHaveLength(25);
+    expect(EFFETS_DU_REGISTRE).toHaveLength(26);
   });
 
   it.each(EFFETS_DU_REGISTRE.map((m) => [m.nom, m] as const))('%s : huit cases, tout s’atteint', (_, m) => {
@@ -35,7 +42,7 @@ describe('les effets du registre', () => {
       expect(cases).toHaveLength(8);
       for (const c of cases) if (c.sorte === 'reglage') expect(reglage(c.id).retire).toBeFalsy();
     }
-    expect(inatteignables(m)).toEqual([]);
+    expect(inatteignables(m)).toEqual(SANS_CASE[m.nom] ?? []);
   });
 
   it('la division remplace le temps quand il se cale, sous son nom', () => {

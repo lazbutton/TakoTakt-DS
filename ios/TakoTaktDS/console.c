@@ -38,11 +38,7 @@
 #else
 #include "../../source/coeur/sequenceur.h"
 #include "../../source/coeur/synthe.h"
-#if CRAYON_FIN
-#include "../../pieuvre/source/ui/dessin.h"     // l'app iPhone : la nouvelle interface (crayon.c)
-#else
-#include "../../source/ds/dessin.h"             // l'iPad mini 1 : celle d'avant
-#endif
+#include "../../pieuvre/source/ui/dessin.h"
 #include "../../source/ds/plateforme.h"
 #include "../../source/ds/ui.h"
 #endif
@@ -146,7 +142,7 @@ void touchRead(touchPosition *t)
     t->py = (u16)stylet_y;
 }
 
-// Vidéo : les deux fonds en couleurs 16 bits (dessin.c y copie ses images).
+// Vidéo : les deux fonds en couleurs 16 bits (crayon.c ou pixels.c y mettent l'image de la DS ; pour le Lab, dessin.c).
 
 static u16 vram[2][256 * 256];
 
