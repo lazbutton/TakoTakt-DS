@@ -19,9 +19,9 @@
 
 | # | Quoi | Modèle · effort | Prévu | Après | À côté de | État, coût réel, commit |
 |---|---|---|---|---|---|---|
-| 1 | Garder un pas, le point de retour, SPREAD, sur le Mac | Sonnet 5.6 · `high` | 3 $ | | 3 | fait le 1er janvier · environ 5 $ · `7f84000b`, `9a589158`, `c7d3f4ed` |
-| 2 | Tes fichiers, CHOP et KEYS, sur le Mac | Sonnet 5.6 · `high` | 7 $ | | 3 ou 5 | en cours : le pont est fait (point 1) · environ 3 $ · `670b2b27`, `e99c5e98` |
-| 3 | La DS : dix sortes d'accords, LINK | Sonnet 5.6 · `high` | 4 $ | | 1 ou 2 | fait le 1er janvier · coût non relevé · `826ca8d1` à `87a1fd96` |
+| 1 | Garder un pas, le point de retour, SPREAD, sur le Mac | Sonnet 5.6 · `high` | 3 $ | | 3 | fait le 1er janvier · 4,0 $ · `7f84000b`, `9a589158`, `c7d3f4ed` |
+| 2 | Tes fichiers, CHOP et KEYS, sur le Mac | Sonnet 5.6 · `high` | 7 $ | | 3 ou 5 | en cours : le pont est fait (point 1) · 2,1 $ · `670b2b27`, `e99c5e98` |
+| 3 | La DS : dix sortes d'accords, LINK | Sonnet 5.6 · `high` | 4 $ | | 1 ou 2 | fait le 1er janvier · 2,7 $ · `826ca8d1` à `87a1fd96` |
 | 4 | Les mêmes accords et LINK, iPhone et Mac | Sonnet 5.6 · `medium` | 3 $ | 3 | | à faire |
 | 5 | Le moteur : note courte, retard par fût, cycles impairs, écho à deux côtés | **Opus 5.6** · `high` | 8 $ | | 2 | à faire |
 | 6 | Les écrans de la 5, Rumble, une longueur au pas près | Sonnet 5.6 · `high` | 6 $ | 5 | | à faire |
@@ -75,7 +75,7 @@ L'ordre est une proposition ; seule la colonne « Après » oblige. Pour enregis
 1. **Lire cette partie et sa session**, rien d'autre du plan. Ouvrir les fichiers qu'elle nomme, aux lignes dites. `CLAUDE.md` et `mac/CLAUDE.md` se chargent seuls : ne pas les relire.
 2. **N'essayer que ce qu'on a touché.** Deux fils (`FILS=2`, `-j2`, `--maxWorkers=2`) ; un seul essai à fenêtre à la fois, sous `caffeinate -dimu`. La suite entière est à la session 17.
 3. **La sortie d'un essai va dans un fichier**, on en lit la fin. Plus de deux minutes : en arrière-plan.
-4. **Contexte sous 300 000 jetons.** Au-delà : committer, écrire sous la fiche ce qui reste, s'arrêter ; une session neuve reprend. Ne pas réveiller une session après une heure de pause : tout son contexte se repaie.
+4. **Contexte sous 400 000 jetons.** Une session en tient déjà 125 000 en s'ouvrant (mesuré sur les trois premières), et `mac/CLAUDE.md`, 100 Ko, en ajoute environ 30 000 au premier fichier lu sous `mac/` : lire les gros fichiers par plages. Au-delà : committer, écrire sous la fiche ce qui reste, s'arrêter ; une session neuve reprend. Ne pas réveiller une session après une heure de pause : tout son contexte se repaie.
 5. Pas de sous-agent, pas de recherche web.
 6. **Un commit par point**, en français, sur la branche. Jamais de `push`, de fusion dans `main`, d'installation ni de publication sans un mot de l'utilisateur dans la session.
 7. **À la fin** : sa ligne du tableau (fait, coût réel, commit) et, sous sa fiche, « Ce que laisse la session N », cinq lignes au plus, ce qui n'est pas vérifié compris (l'écoute, le toucher). Une session lancée à côté d'une autre ne touche pas au tableau : la suivante le fait en fusionnant.
@@ -113,7 +113,7 @@ L'iPhone a les trois depuis S724, leurs lois sont sans écran : il ne manque au 
 - SPREAD : la ligne dit SPREAD KEEP BACK, sans ANOTHER ; une boucle n'en a pas.
 - Les lois communes sont dans `bras/drapeau.ts`, `bras/pas/garder.ts` et `etaler.ts` : l'app iPhone change de fichiers, pas de gestes (`bras-pas` à 0 échec).
 - Pas vérifié : l'écoute, la main sur l'app ; ni `bureau-tour` ni la suite entière. Rien d'installé ni de poussé.
-- Coût au-dessus de la règle 8 (4,5 $), vu seulement à la fin : la relecture du contexte fait la moitié du prix.
+- Coût recompté d'après son journal : 4,0 $ (et non 5). Le contexte en fait 84 % : 1,4 $ à le relire, 1,9 à l'écrire dans le cache.
 
 ## Session 2 · Tes fichiers, CHOP et KEYS, sur le Mac (Sonnet 5.6, `high`)
 
