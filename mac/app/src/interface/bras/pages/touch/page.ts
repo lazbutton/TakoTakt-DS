@@ -1,11 +1,15 @@
 // TOUCH : un doigt, deux axes. En haut, l'effet ; au milieu, la surface, de DARK à BRIGHT, RESO vers le haut ; dessous,
 // les bras qu'il prend. Aucun de choisi : tout ce qui sort. Le doigt levé, le son revient (../../live/tenus.svelte.ts).
+// KNOBS, le cinquième mot, met à la place de la surface les huit molettes de tous ces bras à la fois : elles restent où on
+// les laisse, et BACK rend ce qu'ils avaient (../../live/knobs.svelte.ts).
 import { atelier } from '../../../etat/atelier.svelte';
 import { LIVE } from '../../../textes/bras-live';
 import { ecran } from '../../ecran.svelte';
 import { sEntend } from '../../gestes';
 import { dessinDuDoigt } from '../../live/dessin';
+import { knobs } from '../../live/knobs.svelte';
 import { DOIGTS } from '../../live/loi';
+import { dessinDesMolettes, lesMolettes } from '../../live/molettes';
 import { COLONNE, MARGE, nomsDesBras } from '../../live/noms';
 import { seVise, surface } from '../../live/tenus.svelte';
 import type { Contexte, Page } from '../../page';
@@ -27,7 +31,10 @@ import {
   trait,
 } from '../../traits';
 
-const LARGE = 62;
+/** Cinq mots ; KNOBS prend une place comme les autres. */
+const LARGE = 248 / (DOIGTS.length + 1);
+/** La largeur de BACK sous le doigt. */
+const RENDRE = 124;
 /** La moitié de la largeur de la surface ; ce qui reste au-dessus et au-dessous d'elle pour ses mots. */
 const [DEMIE, AUTOUR] = [116, 20];
 
@@ -37,14 +44,32 @@ export const page: Page = {
     const rang = Math.max(30, DOIGT / X.E.s);
     for (const [i, g] of DOIGTS.entries()) {
       const nom = LIVE.doigt[g][0];
-      choix(X.E, MARGE + (i + 0.5) * LARGE, y + rang / 2 - 6, nom, g === surface.geste, { n: CLAIR });
+      choix(X.E, MARGE + (i + 0.5) * LARGE, y + rang / 2 - 6, nom, !knobs.ouvert && g === surface.geste, { n: CLAIR });
       X.cible(MARGE + i * LARGE, y, LARGE, rang, { nom: `geste ${nom}`, faire: () => surface.choisir(g) });
     }
-    laSurface(X, y + rang, h - 2 * rang);
+    const x = MARGE + DOIGTS.length * LARGE;
+    choix(X.E, x + LARGE / 2, y + rang / 2 - 6, LIVE.knobs, knobs.ouvert, { n: CLAIR });
+    X.cible(x, y, LARGE, rang, { nom: `geste ${LIVE.knobs}`, faire: () => ouvrirKnobs() });
+    if (knobs.ouvert) lesHuit(X, y + rang, h - 2 * rang, rang);
+    else laSurface(X, y + rang, h - 2 * rang);
     lesBras(X, y + h - rang, rang);
   },
-  dessin: () => dessinDuDoigt(surface.geste, surface.place, surface.vises),
+  dessin: () =>
+    (knobs.ouvert ? dessinDesMolettes() : null) ?? dessinDuDoigt(surface.geste, surface.place, surface.vises),
 };
+
+/** Redemandé, il reste : BACK rend toujours ce qu'on avait en arrivant. */
+function ouvrirKnobs(): void {
+  if (knobs.ouvert) return;
+  surface.lacher();
+  knobs.ouvrir();
+}
+function lesHuit(X: Contexte, y: number, h: number, rang: number): void {
+  lesMolettes(X, MARGE, y, 248, h - rang, { reste: (numero) => ecran.doigts.tientLeGeste(numero) });
+  const peut = knobs.bougees;
+  choix(X.E, 128, y + h - rang / 2 - 6, LIVE.rendre, false, { n: peut ? CLAIR : ETEINT });
+  if (peut) X.cible(128 - RENDRE / 2, y + h - rang, RENDRE, rang, { nom: LIVE.rendre, faire: () => knobs.rendre() });
+}
 
 function laSurface(X: Contexte, y: number, h: number): void {
   const { E } = X;

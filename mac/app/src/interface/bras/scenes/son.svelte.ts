@@ -47,9 +47,8 @@ export function entenduEnScene(p: Projet, scene: number, tranche: number): Proje
   return vers;
 }
 
-/** Le dessin du haut d'une case, tel que la scène entend le bras. */
-export function dessinEnScene(m: Montre): DessinDuHaut {
-  const [k, t] = [ecrite.scene, atelier.piste];
+/** Le dessin du haut d'une case, tel que la scène entend le bras : ceux de la feuille, ou « k » et « t ». */
+export function dessinEnScene(m: Montre, k = ecrite.scene, t = atelier.piste): DessinDuHaut {
   const q = (p: Projet): Projet => entenduEnScene(p, k, t);
   const page = enHaut(m.dessin);
   const { noms, dits } = page;

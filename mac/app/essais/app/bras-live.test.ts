@@ -196,7 +196,9 @@ describe('le doigt sur le son', () => {
       expect(bilan.erreurs).toEqual([]);
       expect(b.journal()).not.toMatch(/Erreur|TypeError/);
       expect([await b.hors(), await b.petites()]).toEqual([[], []]);
-      // Rien n'est au morceau, rien n'est tenu, et rien ne sonne plus.
+      // Rien n'est au morceau que ce qu'y ont écrit les KNOBS, qui se défait ; rien n'est tenu, et rien ne sonne plus.
+      expect(await b.page(`${ETAT}.atelier.essai`)).toBeNull();
+      await b.page(`(() => { const a = ${ETAT}.atelier; while (a.aAnnuler !== null) a.annuler(); })()`);
       expect(await morceau(b)).toBe(avant);
       expect(await b.page(`${DOSES}.every((d) => d === 0)`)).toBe(true);
       await ecouter(b);
