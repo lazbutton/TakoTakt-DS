@@ -78,7 +78,7 @@ export function lesFichiers(b: Boite, kit: boolean): readonly Zone[] {
   }
   zones.push(
     { nom: 'banque, les fichiers', x: b.x, y, l: b.l, h: b.y + b.h - y - BAS, air: [6, 0, 6, 0], dessiner: laListe },
-    { nom: 'banque, les façons', x: b.x, y: b.y + b.h - BAS, l: b.l, h: BAS, air: [4, 0, 0, 0], dessiner: lesFacons },
+    { nom: 'banque, les façons', x: b.x, y: b.y + b.h - BAS, l: b.l, h: BAS, air: [4, 0, 12, 0], dessiner: lesFacons },
   );
   return zones;
 }
@@ -175,12 +175,8 @@ function lesFacons(X: Contexte, l: number, h: number): void {
   trait(X.E, [[0, 1], [l, 1]], ETEINT, { gras: 0.7 }); // prettier-ignore
   if (fichiers.rayon === 'lab') return;
   const rec = largeurMot(PRISE.ouvrir, 1.5);
-  rond(X.E, l - rec - 14, 4 + (h - 4) / 2, 4, CLAIR, { teinte: ROUGE });
-  bouton(X, l - rec - 26, 4, rec + 26, h - 4, PRISE.ouvrir, () => enregistreur.ouvrir(), {
-    n: CLAIR,
-    a: 'd',
-    marge: 0,
-  });
+  rond(X.E, l - rec - 23, 4 + (h - 4) / 2, 4, CLAIR, { teinte: ROUGE });
+  bouton(X, l - rec - 10, 4, rec, h - 4, PRISE.ouvrir, () => enregistreur.ouvrir(), { n: CLAIR, a: 'd', marge: 19 });
   const liste: Parameters<typeof mots>[4][number][] = [
     [FICHIERS.decouper, () => banque.vouloir('decoupe'), { la: fichiers.facon === 'decoupe', teinte, n: MOT }],
   ];

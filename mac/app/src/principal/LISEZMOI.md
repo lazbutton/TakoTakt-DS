@@ -53,6 +53,12 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 - Les pistes, une par fichier, avec leurs noms (`noms`) : le moteur les écrit dans un dossier caché du dossier choisi (`.export-…`), puis `ranger` (`fichiers.ts`) les renomme à la fin, avant que la page ne l'apprenne (`Moteur.retoucher`). Raté, ce dossier et, s'il est vide, celui qu'on avait fait sont retirés.
 - Rien ne lève : un échec est `{ ok: false, raison, detail }`. Les mots de chaque raison : `COQUE.fichiers` de `interface/textes/coque.ts`.
 
+## Les sons à soi et les prises
+
+- `sons.ts` liste les dossiers que l'utilisateur a choisis pour SAMPLES, LOOPS et LAB. Ils se lisent, rien n'y est écrit ni ôté ; un essai garde leurs octets.
+- **Une prise** (`sons.ranger`) va dans `TakoTakt/Samples` de Musique, le seul dossier de sons où l'app écrit ; en mode d'essai, dans les données de l'essai. Un nom libre, jamais par-dessus un fichier ; entière ou pas du tout (écrite à côté, puis posée par un lien) ; un lien mis à la place de ce dossier fait refuser. `sons.retirer` en met une à la corbeille, et refuse tout autre fichier.
+- La page la connaît par `Samples/.takotakt/Take.wav` (`DOSSIER_DES_PRISES`) : un nom caché, qu'aucun sous-dossier de l'utilisateur ne peut porter dans la liste. Si le dossier choisi contient celui-là, chaque prise n'y paraît qu'une fois.
+
 ## Les morceaux et leur dossier (S650)
 
 Un dossier « TakoTakt » dans iCloud Drive, que tous les appareils voient (`~/Library/Mobile Documents/com~apple~CloudDocs/`, sans droit à demander à Apple) ; sans iCloud Drive, ou si macOS le refuse à l'app, dans Documents, et la feuille des morceaux le dit. Il se fait quand la feuille s'ouvre ou qu'un morceau neuf s'écrit, jamais avant. Un morceau qui vit ailleurs y reste, et s'y enregistre de la même façon. **Tout projet se lit et s'écrit par `morceaux.ts`**, dans les deux fenêtres. La forme du dossier et la règle des deux versions, les mêmes que pour l'iPhone : `mac/contrats/DOSSIER.md`.

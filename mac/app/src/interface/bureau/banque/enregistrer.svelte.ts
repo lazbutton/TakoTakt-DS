@@ -7,7 +7,7 @@ import { DOSSIER_DES_PRISES, type SonAMoi } from '../../../pont/api';
 import { nomDeLaPiste } from '../../../modele';
 import { fichiers } from '../../bras/fichiers/fichiers.svelte';
 import type { Bouts } from '../../ecrans/prise/loi';
-import { prise } from '../../ecrans/prise/prise.svelte';
+import { prise, type Faite, type Souci } from '../../ecrans/prise/prise.svelte';
 import { atelier } from '../../etat/atelier.svelte';
 import { entree } from '../../etat/entree.svelte';
 import { PRISE as T } from '../../textes/prise';
@@ -45,6 +45,13 @@ class Enregistreur {
     else if (prise.etat !== 'prete') prise.arreter();
   }
 
+  // Ce que lisent les essais.
+  get faite(): Faite | null {
+    return prise.faite;
+  }
+  get souci(): Souci | null {
+    return prise.souci;
+  }
   get bouts(): Bouts {
     return prise.bouts;
   }

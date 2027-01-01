@@ -6,7 +6,8 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { aUnKit, sonDuFut, sorteDe, type Projet } from '../../src/modele';
+import { aUnKit, ecrireProjet, lireProjet, sonDuFut, sorteDe, type Projet } from '../../src/modele';
+import { LUE_PAR_L_IPHONE } from '../../src/modele/ecrire';
 import { wav } from '../unitaires/futs-sons';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { BUILD } from './parcours';
@@ -133,6 +134,10 @@ describe('REC SAMPLE', () => {
     await b.attendre('refermée', `${ICI}.bureau.feuille === null`);
     await b.attendre('écrite', `JSON.stringify(${A}.projet.pistes) !== ${JSON.stringify(avant)}`);
     expect((await projetDe(b)).pistes[BASSE]?.son.origine ?? '').toMatch(/^fichiers\/Samples\/\.takotakt\/Take/);
+    // Le morceau l'emporte : il se rouvre sur l'iPhone, qui n'a pas ce fichier.
+    const ecrit = ecrireProjet(await projetDe(b));
+    expect(ecrireProjet(lireProjet(ecrit))).toBe(ecrit);
+    expect((JSON.parse(ecrit) as { version: number }).version).toBeLessThanOrEqual(LUE_PAR_L_IPHONE);
     await rienDeTravers(b);
     await b.cliquer('défaire');
     await b.attendre('un seul « défaire »', `${A}.projet.pistes[${BASSE}].son.nom !== 'Take'`);
