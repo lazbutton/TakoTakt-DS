@@ -1,5 +1,7 @@
 # Plan : tout ce qui reste, en même temps
 
+**Fini le 1er janvier 2027 à 22 h** : réuni, installé sur l'iPhone et le Mac de l'utilisateur, dans `main`. Ce qui lui reste à écouter et à essayer : `REPRENDRE.md`, « Ce qui reste ».
+
 Écrit le 31 décembre 2026 d'après les 27 posts de l'utilisateur (`takotakt.json`), refait le 1er janvier 2027 à 19 h sur son mot : « le max de sessions ensemble, je veux aller le plus vite possible ». Neuf fiches sont faites. **Le reste part d'un coup, en huit fils**, chacun dans son dossier ; le pilote réunit. Une session lit « Comment on travaille », « Les noms convenus », « Les règles » et son fil. Rien d'autre.
 
 ## Les fils
@@ -14,7 +16,7 @@
 | **F** | Enregistrer, sur le Mac | Opus 5.6 · `high` | `principal/sons.ts`, `bureau/banque/`, `bureau/panneaux/fichiers/`, les réglages du son | le contrat de D | réuni · 9,1 $ · `3c6b8ac2` à `cf4ab6ec` |
 | **G** | Un bras joue une machine | Opus 5.6 · `xhigh` | `moteur/src/materiel/midi*`, `moteur/src/lien/claviers*`, `etat/claviers.svelte.ts`, le son du bras | | réuni · 24,2 $ · `5e983f9d` à `421e4093` |
 | **H** | Une machine dans les effets | Opus 5.6 · `xhigh` | la source d'un bras dans le moteur, l'export et PRINT, le son du bras | le contrat de D | réuni, et relié à G · `8d425bff` à `1f94fe9b` |
-| **Pilote** | Réunir, la passe, pousser | la session qui a écrit ce plan | `claude/loving-swirles-489b9d`, les fichiers communs | tous | |
+| **Pilote** | Réunir, la passe, pousser | la session qui a écrit ce plan | `claude/loving-swirles-489b9d`, les fichiers communs | tous | fait |
 
 Un fil a duré de 15 à 45 minutes jusqu'ici. Le plus long décide : D, puis ceux qui l'attendent.
 

@@ -10,11 +10,11 @@ Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code e
 
 | Projet | Ce que c'est | Où | Dernière version |
 |---|---|---|---|
-| **TakoTakt DS** | La ROM : synthé, accords, séquenceur, Live | `source/` ; son interface, `pieuvre/` | `roms-1887` |
-| **TakoTakt Lab** | La ROM qui fabrique les sons : synthé, prises, neuf types de sampling | `labo/` | `roms-1887` |
-| **App iPhone** | Les deux jeux, natifs | `ios/` | `iphone-1887` |
+| **TakoTakt DS** | La ROM : synthé, accords, séquenceur, Live | `source/` ; son interface, `pieuvre/` | `roms-2064` |
+| **TakoTakt Lab** | La ROM qui fabrique les sons : synthé, prises, neuf types de sampling | `labo/` | `roms-2064` |
+| **App iPhone** | Les deux jeux, natifs | `ios/` | `iphone-2064` |
 | **App iPad mini 1** | Les deux jeux, en pixels, pour iOS 9 | `ipad/` | installée à la main, le 25 décembre 2026 |
-| **Version 3DS** | TakoTakt DS, natif | `3ds/` | `3ds-1887` |
+| **Version 3DS** | TakoTakt DS, natif | `3ds/` | `3ds-2064` |
 | **La box** | Un vieil Android : point d'accès, écran de scène, boîte noire | `box/` | installée à la main, le 1er janvier 2027 |
 | **TakoTakt Atelier** | L'app Mac : moteur C++, Compo et Live, plugins | `mac/` | installée à la main, le 1er janvier 2027 |
 | **L'Atelier sur iPhone et iPad** | Le moteur de l'Atelier en bibliothèque, dans une app ; même protocole, même `.atelier`. L'établi sur l'iPad ; sur l'iPhone, huit bras à la pieuvre debout et le morceau en plein écran couché | `mac/iphone/`, `mac/app/src/pont-coque/`, `mac/app/src/interface/etabli/`, `mac/app/src/interface/bras/`, `mac/moteur/src/embarque/` | le premier plan fini le 28 décembre 2026, le second le 29, réunis dans `main` le 31 ; installée à la main sur l'iPhone 14 Pro de l'utilisateur, le 1er janvier 2027 ; aucune version publiée |
@@ -24,9 +24,9 @@ Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code e
 | **Le Pupitre autonome** | Le même, avec un Raspberry Pi 5 : le moteur de l'Atelier sans ordinateur | hors de git | des plans |
 | **TakoTakt**, la première app Mac | Studio sur le moteur SuperSonic | `../TakoTakt`, un autre dépôt | à l'arrêt depuis le 16 décembre 2026 |
 
-Tout ce qui est dans ce dépôt vit sur **`main`, le tronc**, depuis le 27 décembre 2026 : `atelier`, l'app de l'iPad mini 1, iCloud et le passage d'un jeu à l'autre y sont réunis. L'app iPhone, la version 3DS et les ROM publiées en viennent, du même commit (1887, le 31 décembre 2026).
+Tout ce qui est dans ce dépôt vit sur **`main`, le tronc**, depuis le 27 décembre 2026 : `atelier`, l'app de l'iPad mini 1, iCloud et le passage d'un jeu à l'autre y sont réunis. L'app iPhone, la version 3DS et les ROM publiées en viennent, du même commit (2064, le 1er janvier 2027).
 
-depuis le 28 décembre 2026, la nouvelle page Son (un son passe de 40 à 68 réglages) a monté le `.sds` en version 10, le `.son` en 3 et le miroir en 4. **Une seule interface, dans `pieuvre/`**, pour la DS, l'app iPhone, l'iPad mini et la 3DS : celle d'avant (`source/ds/ui.c`) a été retirée du code le 1er janvier 2027. L'app de l'iPad mini installée et la version `3ds-1887` ont encore celle d'avant, jusqu'à leur prochaine version. La R4 de l'utilisateur porte la version 1887 depuis le 1er janvier 2027, les ROM d'avant à côté, en `…-avant.nds` (`pieuvre/outils/carte.sh`). Une ROM ou un Atelier d'avant n'ouvre pas un morceau en version 10, et la box ne se réinstalle pas seule.
+depuis le 28 décembre 2026, la nouvelle page Son (un son passe de 40 à 68 réglages) a monté le `.sds` en version 10, le `.son` en 3 et le miroir en 4. **Une seule interface, dans `pieuvre/`**, pour la DS, l'app iPhone, l'iPad mini et la 3DS : celle d'avant (`source/ds/ui.c`) a été retirée du code le 1er janvier 2027. La 3DS l'a depuis `3ds-2064` ; l'app de l'iPad mini installée a encore celle d'avant, jusqu'à sa prochaine version. La R4 de l'utilisateur porte la version 1887 depuis le 1er janvier 2027, les ROM d'avant à côté, en `…-avant.nds` (`pieuvre/outils/carte.sh`). Une ROM ou un Atelier d'avant n'ouvre pas un morceau en version 10, et la box ne se réinstalle pas seule.
 
 ## En chantier
 
