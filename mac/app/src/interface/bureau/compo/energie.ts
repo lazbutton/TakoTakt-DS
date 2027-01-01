@@ -11,7 +11,7 @@ import { idee } from '../harmonie/idee.svelte';
 import type { Contexte } from '../page';
 import type { Groupe } from '../panneaux/reglage/groupe';
 import { LARGEUR, poserUneLigne } from '../panneaux/reglage/ligne';
-import { BLANC, bouton, couleurDuBras, grain, lib, MOT, sous } from '../traits';
+import { BLANC, bouton, couleurDuBras, grain, lib, MOT, sous, type Teinte } from '../traits';
 import { jeu } from './jeu.svelte';
 
 export const ENERGIE = 46;
@@ -20,7 +20,29 @@ const LARGE_FILL = 72;
 /** La case de WRITE IT DOWN. */
 const LARGE_MOT = 92;
 /** À moins de tant du milieu, l'énergie s'y arrête : elle dit alors « comme c'est écrit ». */
-const AIMANT = 2;
+export const AIMANT = 2;
+export const direLEnergie = (v: number): string => (v === 0 ? T.ecrit : v > 0 ? `+${v}` : String(v));
+
+/** HOLD FOR A FILL : tant qu'on appuie, la batterie joue le suivant de ses quatre fills. Éteint sans elle. */
+export function tenirUnFill(
+  X: Contexte,
+  x: number,
+  l: number,
+  h: number,
+  { tenu, teinte, peut = true }: { readonly tenu: boolean; readonly teinte: Teinte; readonly peut?: boolean },
+): void {
+  bouton(X, x, 0, l, h, T.tenir, peut ? () => undefined : null, {
+    nom: 'tenir un fill',
+    a: 'g',
+    la: tenu,
+    n: BLANC,
+    teinte,
+    tenir: () => {
+      live.relancer(true);
+      return () => live.relancer(false);
+    },
+  });
+}
 
 const IDS = ['motif.energie', 'motif.relance'] as const;
 const groupe = (tranche: number): Groupe => ({
@@ -33,7 +55,7 @@ const groupe = (tranche: number): Groupe => ({
         ...energie,
         id: IDS[0],
         nom: T.energie,
-        dit: v === 0 ? T.ecrit : v > 0 ? `+${v}` : String(v),
+        dit: direLEnergie(v),
         ecrire(place, depart) {
           const vers = Math.round(ENERGIE_MAX * (2 * place - 1));
           const net = Math.abs(vers) <= AIMANT ? 0 : vers;
@@ -66,17 +88,7 @@ export function energie(X: Contexte, l: number, h: number): void {
   const large = 104;
   const peut = t === BATTERIE;
   const tenu = live.fill !== null && peut;
-  bouton(X, x, 0, large, h, T.tenir, peut ? () => undefined : null, {
-    nom: 'tenir un fill',
-    a: 'g',
-    la: tenu,
-    n: BLANC,
-    teinte,
-    tenir: () => {
-      live.relancer(true);
-      return () => live.relancer(false);
-    },
-  });
+  tenirUnFill(X, x, large, h, { tenu, teinte, peut });
   // Celui qui vient seul finit la mesure qui joue : jusque-là, il attend.
   if (jeu.fill !== null && !tenu) sous(X.E, x, x + 30, h / 2 + 9.5, { attend: true });
   bouton(

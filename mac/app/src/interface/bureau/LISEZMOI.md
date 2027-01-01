@@ -107,7 +107,7 @@ export const lieu: Lieu = {
 - **Quatre sortes** (`Sorte`) : `note`, `degre`, `accord`, `tranche` (une boucle : un kit dont chaque pas joue une seule de ses huit tranches). Une cinquième, `kit`, est plus bas.
 - **Un geste repart du motif où il a commencé**, jamais de ce qu'il vient d'écrire : une note poussée par-dessus une autre la rend intacte si l'on revient.
 - **Une mesure vide qu'on gagne redit la phrase** ; une mesure écrite se joue telle quelle ; raccourcir n'efface rien.
-- **Une longueur au pas près** : tirer sur 1, 2, 4, 8 (`longueur` d'`actes.ts`, de 1 à 128 pas). Elle seule change, rien ne se redit ni ne s'efface ; les pas au-delà s'éteignent. Quand aucun des quatre chiffres ne la dit, elle se lit sous eux : « 7 STEPS ».
+- **Une longueur au pas près** : tirer sur 1, 2, 4, 8 (`longueur` d'`actes.ts`, de 1 à 128 pas). Elle seule change, rien ne se redit ni ne s'efface ; un trait à la teinte du bras dit où elle finit (`finDeLaPhrase`, à chaque fût le sien), et ce qui est écrit au-delà s'éteint. Quand aucun des quatre chiffres ne la dit, elle se lit sous eux : « 7 STEPS ».
 - **« Écrit »** veut dire qu'un pas joue ou porte un verrou (`estEcrite` de l'iPhone, `../bras/pas/ecrite.ts`) : un pas vide venu de la DS garde une note au repos, qui ne compte pas.
 - **Où l'on colle** : au pas touché depuis la copie, sinon à la même place, dans cette lettre ou une autre. ⇧ clic dans le vide choisit un pas sans rien poser.
 - **La vitesse** (`mac/build/bureau-grille-vitesse.txt`), à 2560 × 1440 sur quatre mesures en lecture : une note posée est dessinée en 3 ms, et à l'écran à l'image d'après.
@@ -174,6 +174,8 @@ Un kit dont chaque pas joue une seule de ses huit tranches (`Sorte` : `tranche`)
 
 - **KNOBS**, le cinquième mot du pavé : les huit molettes de tous les bras, celles de l'iPhone (`../bras/live/`, son `LISEZMOI.md`). Ici en plus : la molette de la souris, et le double clic, qui rend une molette à tous. Elles écrivent au morceau, à mesure, un « défaire » par geste.
 - **Lancer n'écrit rien, écrire ne lance rien.** En jouant, un clic sur une case lance ce bras seul ; à l'arrêt, il écrit la lettre d'après. Le bouton droit écrit toujours. Une case passe par les lettres écrites (`estEcrite`), puis se tait ; une lettre où rien n'est écrit est plus pâle.
+- **L'énergie** (`live/energie.ts`), sous les scènes, quand il y a la batterie : SCENE ENERGY, ce que la scène qu'on entend y ajoute, s'écrit au morceau ; ENERGY NOW, ce qu'y ajoute la main, reste où on la laisse et ne s'écrit pas ; HOLD FOR A FILL, le même que dans COMPO.
+- **Le bouton droit sur un M**, ici et dans MIX : plus un bras coupé, plus rien d'écouté seul, d'un seul « défaire ».
 - **Seize scènes** (S733) : huit lignes à la fois ; « 9–16 » en haut à gauche tourne la page, qui suit la scène qui joue. L’APC mini montre et lance les huit mêmes (`../bras/scenes/feuillet.svelte.ts`). SOUND, sous la grille, ouvre la feuille de la scène (`feuilles/scene/`) : son tempo et son son à elle ; un rond dit une scène qui en retient.
 - **Deux clics sur un nom** le nomment, et reprennent ce que le premier avait lancé.
 - **RENAME, COPY, UP, DOWN, REMOVE** visent la scène qu'on entend ; à l'arrêt, celle d'où l'on partira : la dernière qu'on a cliquée.

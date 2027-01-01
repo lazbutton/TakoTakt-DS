@@ -3,6 +3,7 @@
 // La planche `mac/maquettes/bureau/live.png`. Tout ce qui fait quelque chose est dans ../../live/.
 import { atelier } from '../../../etat/atelier.svelte';
 import { lesColonnes } from '../../live/colonnes';
+import { aUneEnergie, energie, ENERGIE } from '../../live/energie';
 import { effets, EFFETS, pave, tenus, TENUS, vises, VISES, vue } from '../../live/jouer';
 import { ACTES, actes, grille, SCENES, TETE, touche } from '../../live/scenes';
 import { vivre } from '../../live/tenus.svelte';
@@ -25,7 +26,9 @@ export const lieu: Lieu = {
     const h = b.y + b.h - y0;
     const l = Math.min(500, b.l * 0.52);
     const hg = TETE + SCENES * Math.min(LIGNE, (h * PART) / SCENES);
-    const yv = y0 + hg + 4 + ACTES + 10;
+    const avec = aUneEnergie();
+    const yn = y0 + hg + 4 + ACTES + 4;
+    const yv = yn + (avec ? ENERGIE + 4 : 0) + 6;
     const yb = b.y + b.h - BOUTONS;
     const xd = b.x + l + AIR;
     const ld = b.x + b.l - xd;
@@ -37,6 +40,9 @@ export const lieu: Lieu = {
     return [
       { nom: 'les scènes', x: b.x, y: y0, l, h: hg, air: [6, 0, 6, 0], dessiner: grille },
       { nom: 'la scène', x: b.x, y: y0 + hg + 4, l, h: ACTES, air: [8, 0, 8, 2], dessiner: actes },
+      ...(avec
+        ? [{ nom: 'l’énergie', x: b.x, y: yn, l, h: ENERGIE, air: [8, 1, 6, 2] as const, dessiner: energie }]
+        : []),
       { nom: 'les volumes', x: b.x, y: yv, l, h: yb - yv - 8, air: [2, 2, 6, 3], dessiner: (X, w, k) => volumes(X, w, k, lesColonnes(w)) }, // prettier-ignore
       { nom: 'couper et seul', x: b.x, y: yb, l, h: BOUTONS, air: [2, 0, 6, 6], dessiner: (X, w, k) => boutons(X, w, k, lesColonnes(w)) }, // prettier-ignore
       // Le nom de la pieuvre des autres lieux : ce qui s'annonce passe sur elle.
