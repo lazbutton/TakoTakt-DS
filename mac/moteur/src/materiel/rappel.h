@@ -43,6 +43,10 @@ public:
     // deux millisecondes au lieu de claquer, et revient de même ; ce que l'apport y ajoute continue.
     // « heure » : celle de l'appel (0 : maintenant) ; un essai donne la sienne.
     void remplir(Voie gauche, Voie droite, std::size_t n, std::uint64_t heure = 0) noexcept [[clang::nonblocking]];
+    // Le fil du son, avant chaque remplir, si la carte le dit : l'heure où la première trame de cet appel en sortira. Plus juste
+    // que celle de l'appel, qui est celle d'un réveil. 0 : elle ne le dit pas.
+    void sortira(std::uint64_t heure) noexcept [[clang::nonblocking]] { sortira_ = heure; }
+    std::uint64_t sortira() const noexcept [[clang::nonblocking]] { return sortira_; }
 
     // Les autres fils. Couper : le son descend à zéro, puis l'anneau se vide en silence (avant de
     // fermer une sortie).
@@ -77,6 +81,7 @@ private:
     Apport* apport_ = nullptr;
     std::atomic<Chrono*> chrono_{nullptr};
     double derniere_[2] = {0, 0};
+    std::uint64_t sortira_ = 0;
 };
 
 }  // namespace atelier::materiel
