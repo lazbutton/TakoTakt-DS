@@ -28,6 +28,7 @@ import {
 import { coups, crete, etirer, force, hauteur, refaire } from '../../src/interface/bras/fichiers/onde';
 import { ecartDe, horsTempo, lesCases, ouEst, refaireLesTranches } from '../../src/interface/bras/boucle/loi';
 import type { Sons } from '../../src/interface/ecrans/batterie/sample';
+import { enWav } from '../../src/interface/ecrans/prise/loi';
 import {
   appliquer,
   attraper,
@@ -462,6 +463,22 @@ describe('le dossier des sons à soi', () => {
     expect((await sons.retirer('Song.atelier')).ok).toBe(false);
     // Rien hors de ses trois dossiers.
     for (const c of ['Song.atelier', 'Samples/../Song.wav', 'x.wav']) expect((await sons.lire(c)).ok).toBe(false);
+  });
+  it('ranger une prise : dans Samples, sous un nom libre, telle quelle ; jamais par-dessus un fichier', async () => {
+    const coque = new FausseCoque();
+    const sons = sonsDeCoque(coque);
+    const wav = enWav(son(48_000, 0.2, sinus(220)), 1, 120);
+    // Deux à la fois ne visent pas le même nom.
+    const deux = await Promise.all([sons.ranger('sample', 'Take', wav), sons.ranger('sample', 'take', wav)]);
+    expect(deux.map((r) => r.ok && r.son.chemin)).toEqual(['Samples/Take.wav', 'Samples/take 2.wav']);
+    expect(await sons.ranger('sample', 'Samples/../a:b', wav)).toMatchObject({ ok: true });
+    for (const s of await sons.lister()) expect(s.chemin.split('/')).toHaveLength(2);
+    const lu = await sons.lire('Samples/Take.wav');
+    expect(lu.ok && lu.octets).toEqual(wav);
+    expect(ceQuIlDit('Take', wav).temps).toBe(1);
+    expect(await sons.ranger('sample', 'x', o(100))).toMatchObject({ ok: false, raison: 'illisible' });
+    expect(await sons.ranger('lab', 'x', wav)).toMatchObject({ ok: false, raison: 'refuse' });
+    expect((await sons.lister()).length).toBe(3);
   });
   it('le Lab : une coque qui ne le porte pas le dit', async () => {
     const coque = new FausseCoque();

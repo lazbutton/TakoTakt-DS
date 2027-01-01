@@ -5,7 +5,9 @@ import { metronome } from '../etat/metronome.svelte';
 import { mount, unmount } from 'svelte';
 
 import { atelier } from '../etat/atelier.svelte';
+import { prise } from '../ecrans/prise/prise.svelte';
 import { etabli } from '../etat/etabli.svelte';
+import { entree } from '../etat/entree.svelte';
 import { live } from '../etat/live.svelte';
 import { magasin } from '../etat/magasin.svelte';
 import { vibration } from '../etabli/bande/vibration.svelte';
@@ -55,7 +57,9 @@ export function poserLesBras(): void {
       etabli,
       magasin,
       battement,
+      entree,
       live,
+      prise,
       surface,
       vibration,
       metronome,

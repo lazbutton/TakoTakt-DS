@@ -12,7 +12,7 @@ Deux gestes de plus sont au séquenceur (S301), et ne sont pas des effets : `rel
 | `live.*` | les dix autres : l'étage du général, et celui des pistes visées (« Viser des pistes »). **Ce que fait chaque dose est dans `regler()`** |
 | `valeurs.h` | les réglages d'un effet du live, menés par sa seule dose |
 | `souvenir.h` | la dernière seconde du son, pour les deux effets qui en ont besoin |
-| `filet.*` | les trois dernières mesures de ce qui joue, à attraper (« Attraper ») |
+| `filet.*` | les neuf dernières mesures de ce qui joue, et de chaque piste, à attraper (« Attraper ») |
 
 ## Ce que fait chaque geste
 
@@ -106,15 +106,16 @@ Après le fader du général (et ses effets), devant le coupe-continu et le limi
 
 ## Attraper (`filet.*`, S511)
 
-Le message `attraper` rend les une ou deux dernières mesures entières de ce que joue le morceau, coupées en huit samples qu'un kit rejoue. Demandé en pleine mesure : celles d'avant. À l'arrêt : les dernières qu'il a jouées, aussi longtemps qu'on veut (une seconde après l'arrêt, plus rien ne s'écrit). La suite, hors du fil du son : `../lien/boucle.*` ; dans l'app, `modele/boucle.ts`.
+Le message `attraper` rend les une, deux, quatre ou huit dernières mesures entières de ce que joue le morceau, coupées en huit samples qu'un kit rejoue (huit mesures : une par tranche, un motif de 128 pas) ; `attraper_piste` (57260), celles d'une seule piste. Demandé en pleine mesure : celles d'avant. À l'arrêt : les dernières qu'il a jouées, aussi longtemps qu'on veut (une seconde après l'arrêt, plus rien ne s'écrit). La suite, hors du fil du son : `../lien/boucle.*` ; dans l'app, `modele/boucle.ts`.
 
 - **Où il écoute.** La boucle repassera par le général : attrapée à la sortie, elle en prendrait deux fois les effets et l'intensité. Attrapée à l'entrée, elle perdrait les gestes, qui sont après. Le filet a donc deux oreilles : **l'entrée du général tant qu'aucun geste ne sonne ; la sortie des gestes, le volume du général défait, dès qu'il y en a un**, avec un fondu de 5 ms. Un général sans effet, celui d'un morceau neuf : les deux disent le même son.
+- **D'une seule piste**, il garde ce qu'elle donne au mélange : après ses effets, son volume et son côté ; coupée, du silence. Ni les retours (la boucle reprend les envois de la piste, `app/…/bras/boucle/capture.svelte.ts`), ni les gestes du live, même ceux qui la visent, ni ce que le général en fait. Une piste n'attend pas les effets du général : chaque croche note de combien elle y est en avance.
 - **Où il coupe.** Il note la trame où tombe chaque croche, retards compris, comme le séquenceur compte les siennes (la première trame qui n'est pas avant). Un effet posé en jouant décale le morceau de quelques millisecondes : ce n'est pas un saut, jusqu'à 20 ms.
 - **D'où elle vient.** `attrapee_mesure` dit la mesure du morceau où elle commence, celle que compte `position.mesure` : dans la boucle, dans le déroulé, à l'arrêt.
 - **Ce qu'il refuse.** Un départ, un saut, un autre tempo commencent une autre série, et une boucle est d'une seule : `trop_tot`, avec les noires qui manquent, comptées depuis la première barre de mesure de la série. Rien n'a joué, ou pas assez avant l'arrêt : `a_l_arret`. Un tempo reçu sous 40 : `trop_lent`.
 - **La couture.** Une tranche déborde d'une milliseconde sur la suivante ; elles s'y croisent, et leur somme est l'original. Les huit fûts s'arrêtent l'un l'autre (`fut.groupe`), pour qu'un tempo plus rapide coupe les tranches au lieu de les empiler ; plus lent, il laisse un silence entre elles.
 - **Le niveau.** Un mélange dépasse souvent la pleine échelle devant le limiteur (13 dB au-dessus, pour le morceau des maquettes aux sons par défaut). Les seize bits sont pleins, et `fut_echantillon.gain` rend le niveau ; le fader de la piste reste à 0.
-- **La mémoire** est prise au lancement, pour trois mesures à 40 à la noire (18,5 s) : 7,1 Mo à 48 kHz, 14,2 à 96, sur le Mac comme sur l'iPhone. Le fil du son n'y fait que des écritures.
+- **La mémoire** : neuf tampons (les huit pistes, et tout), réservés au lancement pour neuf mesures à 40 à la noire. Ils font le tour au bout de neuf mesures **au tempo d'aujourd'hui**, et une piste qui n'a jamais sonné n'écrit rien : la machine ne donne que les pages où l'on écrit. `devancer()`, à chaque ronde du moteur, les lui demande une demi-seconde avant que le fil du son n'y arrive ; lui n'y fait que des écritures.
 - **Le poids dans le morceau** : la stéréo toujours (un seul canal quand les deux côtés sont pareils, au bit près), à la fréquence de la carte, 48 kHz au plus ; à 32 kHz quand elle pèserait plus de 1,5 Mo (sous 82 à la noire, deux mesures). Le morceau en porte six à 124, quatre au moins dès 55.
 
 | Mesuré (`atelier-essais attraper`, `--banc attraper`) | |

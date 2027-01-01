@@ -305,6 +305,12 @@ class Fichiers {
       this.occupe = false;
     }
   }
+  /** Montre ce fichier dans la liste, la sienne. */
+  montrer(x: SonAMoi): void {
+    this.choisi = x.sorte;
+    this.montre = this.liste.find((y) => y.chemin === x.chemin) ?? null;
+    if (this.montre !== null) this.page = Math.floor(this.liste.indexOf(this.montre) / PAR_PAGE);
+  }
   private dire(mot: Mot): void {
     briques.passer('annonce-oups', { quoi: T.rate[mot] }, 1.8, this.ou);
   }
@@ -613,7 +619,11 @@ class Fichiers {
     }
   }
   /** Prend ce son : au bras où était le doigt, d'un seul « défaire ». */
-  prendre(x: SonAMoi, tranche = atelier.piste, neuf = this.neuf, facon = this.facon): Promise<void> {
+  async prendre(x: SonAMoi, tranche = atelier.piste, neuf = this.neuf, facon = this.facon): Promise<void> {
+    await this.donner(x, tranche, neuf, facon);
+  }
+  /** De même ; rend faux si rien n'est venu. */
+  donner(x: SonAMoi, tranche: number, neuf: boolean, facon: Facon): Promise<boolean> {
     this.essayee = null;
     this.montre = x;
     return this.poser(tranche, neuf, async () => {
@@ -649,7 +659,7 @@ class Fichiers {
       };
     });
   }
-  private async poser(tranche: number, neuf: boolean, lire: () => Promise<() => Pret>): Promise<void> {
+  private async poser(tranche: number, neuf: boolean, lire: () => Promise<() => Pret>): Promise<boolean> {
     const moi = ++this.tour;
     this.taire();
     this.occupe = true;
@@ -664,7 +674,7 @@ class Fichiers {
       };
       if (neuf) faire();
       else await atelier.enSourdine(tranche, faire);
-      if (pret === null) return;
+      if (pret === null) return false;
       this.depuis = null;
       if (pret.boucle !== null || pret.chop === true) atelier.lancerLaCase(pret.vers, null);
       if (atelier.piste === tranche || neuf) {
@@ -675,9 +685,11 @@ class Fichiers {
         this.jouer(pret);
       }
       if (pret.coupe !== null) briques.passer('annonce-tampon', { quoi: T.coupe(pret.coupe) }, 1.4, this.ou);
+      return true;
     } catch (e) {
       if (atelier.essai !== null) avant.rendre();
       this.refuser(e);
+      return false;
     } finally {
       this.occupe = false;
     }
