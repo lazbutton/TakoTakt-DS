@@ -26,9 +26,6 @@ import { atelier } from '../../etat/atelier.svelte';
 import { live } from '../../etat/live.svelte';
 import { annoncer } from '../../etabli/annonces/annoncer';
 import { enAttente } from '../../etabli/sections/compose/attente.svelte';
-import { briques } from '../../etabli/briques.svelte';
-import { sonotheque } from '../../ecrans/sonotheque/sonotheque.svelte';
-import { court } from '../../pupitre/ecrans/lettres.js';
 import { BOUCLE as LOOP } from '../../textes/bras-boucle';
 import { PAS as T } from '../../textes/bras-pas';
 import { melangerLesTranches } from '../boucle/gestes';
@@ -56,9 +53,9 @@ import {
 import type { Toile } from '../toile';
 import { estEcrite } from './ecrite';
 import { changer, enCours, ouvrir } from './etaler';
+import { aSonSon, garderLeSon } from './garder';
 import { ici } from './ici.svelte';
 import { attendue, jouee, luA } from './jouee';
-import { entendu, verrousDe } from './verrous';
 
 /** Sa hauteur, en unités : 44 points sur un petit iPhone aussi. */
 export const LIGNE = 30;
@@ -145,11 +142,7 @@ export function allonger(tranche: number): void {
 /** Le pas dont on peut garder le son : celui qu'on tient, sinon le choisi, s'il a des réglages à lui. Null : aucun. */
 function pasAGarder(tranche: number): number | null {
   const rang = atelier.kit ? ici.rang : (ici.tenu ?? ici.ecrit);
-  return Object.keys(verrousDe(atelier.projet, tranche, rang)).length > 0 ? rang : null;
-}
-function garderLeSon(tranche: number, rang: number): void {
-  const nom = sonotheque.garderDe(entendu(atelier.projet, tranche, rang), tranche);
-  if (nom !== null) briques.passer('bocal', { quoi: T.garde, nom: court(nom, 9) }, 1.6, ICI);
+  return aSonSon(tranche, rang) ? rang : null;
 }
 
 // --- Ce qu'elle montre ----------------------------------------------------------------------------------
@@ -212,7 +205,7 @@ export function ligne(X: Contexte, y: number, h: number): void {
     const x = (ETALE + LONGUEUR - l - 7) / 2;
     rond(E, x + 1.8, m + 4.8, 1.8, BLANC);
     lib(E, x + 7, m + 1, T.garder, { n: BLANC });
-    X.cible(ETALE, y, LONGUEUR - ETALE, h, { nom: T.garderLeSon, faire: () => garderLeSon(tranche, rang) });
+    X.cible(ETALE, y, LONGUEUR - ETALE, h, { nom: T.garderLeSon, faire: () => garderLeSon(tranche, rang, ICI) });
   }
 
   // La longueur de la boucle, en pas : un toucher la double, glisser la règle pas à pas.
