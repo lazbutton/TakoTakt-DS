@@ -67,6 +67,8 @@ export interface BureauOuvert extends Parcours {
   petites(sauf?: RegExp): Promise<string[]>;
   /** Donne cette taille à la fenêtre ; « finesse » : pixels par point. */
   aLaTaille(taille: readonly [number, number], finesse?: number): Promise<void>;
+  /** « Réduire les animations » de macOS : demandé ou non, quoi que dise la machine ; null : ce qu'elle dit. */
+  moinsDeMouvement(oui: boolean | null): Promise<void>;
   /** Ce que la page a dit de travers depuis qu'elle est ouverte : rien, si tout va bien. Relevé dans la page : le journal de
    * l'app, lui, n'entend pas ses erreurs. */
   plaintes(): Promise<string[]>;
@@ -168,8 +170,14 @@ export async function ouvrirLeBureau(
       await p.attendre(`${l} × ${h}`, `${ICI}.ecran.mesure.l === ${l} && ${ICI}.ecran.mesure.h === ${h} && devicePixelRatio === ${d}`); // prettier-ignore
       await image();
     },
+    async moinsDeMouvement(oui) {
+      const value = oui === null ? '' : oui ? 'reduce' : 'no-preference';
+      await commande('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] });
+    },
     plaintes: () => p.app.page('window.travers'),
   };
+  // Sans quoi le réglage de la machine décide si la fenêtre fond : sur celles de GitHub, elle ne fondait jamais.
+  await b.moinsDeMouvement(false);
   await b.aLaTaille(taille);
   return b;
 }

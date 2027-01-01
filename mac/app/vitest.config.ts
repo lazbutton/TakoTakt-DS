@@ -13,8 +13,9 @@ const app = process.env.ATELIER_ESSAIS === 'app';
 const paquet = process.env.ATELIER_ESSAIS === 'paquet';
 const github = process.env.GITHUB_ACTIONS === 'true';
 // Cette limite n'arrête qu'un essai figé. Ceux qui ne font que calculer (mille tirages, un morceau rendu) prennent deux
-// fois plus longtemps sur les machines de GitHub qu'ici : quatre y frôlaient les dix secondes le 1er janvier 2027.
-const LIMITE = app || paquet ? 120_000 : github ? 60_000 : 10_000;
+// fois plus longtemps sur les machines de GitHub qu'ici : quatre y frôlaient les dix secondes le 1er janvier 2027, et un
+// de l'app entière, à 101 secondes, les deux minutes.
+const LIMITE = app || paquet ? (github ? 240_000 : 120_000) : github ? 60_000 : 10_000;
 const PAQUET_D_ESSAI = fileURLToPath(new URL('../build/paquet/essai/mac-arm64/TakoTakt Atelier.app', import.meta.url));
 
 export default defineConfig({
