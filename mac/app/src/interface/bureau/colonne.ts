@@ -12,7 +12,7 @@ import { couper, isoler, leVolume, reglerLeVolume, sEntend, typeDe } from '../br
 import { enPhrase } from '../ecrans/pas/phrase';
 import { atelier } from '../etat/atelier.svelte';
 import { futs } from '../etat/futs.svelte';
-import { nomDuSon } from '../etat/vues';
+import { sonEntendu } from '../etat/vues';
 import { BOUCLE } from '../textes/bureau-boucle';
 import { deplacer, nommer } from '../modes/zones/pistes/gestes';
 import { quiJoue } from '../pupitre/pages';
@@ -132,7 +132,7 @@ function ligne(X: Contexte, y: number, l: number, r: number, place: number, t: n
       n: la ? BLANC : entend ? CLAIR : FAIBLE,
     });
     // Une boucle n'a pas de son : ce qu'elle dure.
-    const son = sorte === 'boucle' ? BOUCLE.mesures(mesuresDeLaBoucle(p, t)) : nomDuSon(p, t);
+    const son = sorte === 'boucle' ? BOUCLE.mesures(mesuresDeLaBoucle(p, t)) : sonEntendu(p, t);
     // Un fichier est au-dessus : ce que le lâcher fera.
     const vise = depot.vise === t;
     const dit = !vise ? court(son, 20) : estUnVraiKit(p, t) ? T.surLeFut(nomDuFut(piste, futs.choisi)) : T.surLeBras;

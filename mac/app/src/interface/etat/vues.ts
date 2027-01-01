@@ -17,6 +17,8 @@ import {
   BATTERIE,
   boutDuMotif,
   estUnKit,
+  joueLEntree,
+  joueUneMachine,
   joueUnSample,
   lesPistes,
   longueurDuFut,
@@ -28,8 +30,10 @@ import {
   type Piste,
   type Projet,
 } from '../../modele';
+import { ENTREE } from '../textes/bras-entree';
 import { CADRE } from '../textes/cadre';
 import { SONS } from '../textes/sons';
+import { MACHINE } from '../textes/machine';
 
 /** Les pas d'une page du motif en miniature. */
 export const PAGE = 16;
@@ -102,6 +106,12 @@ export function nomDuSon(p: Projet, tranche: number): string {
   const proche = sonProche(p, tranche);
   if (proche === null) return CADRE.pistes.sonDs;
   return proche.leMeme ? proche.nom : SONS.dApres(proche.nom);
+}
+
+/** Ce qu'on entend d'elle, à dire sous son nom : la machine qu'elle joue, l'entrée qu'elle écoute, ou son son. */
+export function sonEntendu(p: Projet, tranche: number): string {
+  if (joueUneMachine(p, tranche)) return MACHINE.mot;
+  return joueLEntree(p, tranche) ? ENTREE.etape : nomDuSon(p, tranche);
 }
 
 /** Le nom que le contrat donne à cette tranche. Celui que porte la piste du projet : atelier.nomDe. */

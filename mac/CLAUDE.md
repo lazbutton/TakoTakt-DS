@@ -275,7 +275,10 @@ Le plan est `PLAN-POSTS.md`, à la racine ; ses fiches faites disent ce que chac
 - **Un dessin qui écrit autre chose que ce qu'il montre** le dit par `nombres` dans son état (la dose de Multi, sur les arbres de l'EQ).
 - **KNOBS** (`bras/live/knobs.ts`) écrit au morceau ; les quatre autres mots de TOUCH, jamais. L'essai au hasard de `bras-live` le vérifie.
 - **L'entrée son** : `moteur/src/materiel/LISEZMOI.md`, « L'entrée ». `Entree` et `Arrivee` (`entree.h`), `etat/entree.svelte.ts` côté app, sa fausse entrée pour les essais. Sur l'iPhone, le micro a un moteur de son à lui, jamais l'unité qui joue. Une prise : `ecrans/prise/`, commune aux deux apps ; elle se range par `sons.ranger` (`pont/api.ts`). Aucun essai n'ouvre une vraie entrée.
-- **CATCH** : `attraperCeQuiVientDePasser(mesures, magasin, tranche?)`, de 1 à 8 mesures.
+- **CATCH** : `attraperCeQuiVientDePasser(mesures, magasin, tranche?)`, de 1 à 8 mesures. L'anneau de l'iPhone ne prend que les pages dont il se sert.
+- **Un bras joue une machine** (`modele/machines.ts`, `piste.machine`, `piste.canal`, `piste.cc1` à `cc8` ; `moteur/src/lien/LISEZMOI.md`) : le port est à l'appareil, pas au morceau ; à l'écran il porte un numéro, jamais un nom. Ses voix se taisent, son dessin vit de ce qui part.
+- **Un bras joue ce qui entre** (`modele/entree.ts`, `piste.entree` ; un kit, jamais). Les deux à la fois : les notes partent en avance du retard de l'entrée, une avance qui ne se prend qu'à l'arrêt. L'export et PRINT ne peuvent pas le rendre, et le disent. Sous le nom d'un bras, ce qu'il joue vraiment est `sonEntendu` (`etat/vues.ts`).
+- Le registre compte 622 réglages dans 60 modules, le protocole 136 messages ; 26 effets.
 
 ## Git
 

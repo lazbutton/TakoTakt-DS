@@ -7,6 +7,7 @@ import { Atelier } from '../../src/interface/etat/atelier.svelte';
 import { Claviers } from '../../src/interface/etat/claviers.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { Magasin } from '../../src/interface/etat/magasin.svelte';
+import { nomDuSon, sonEntendu } from '../../src/interface/etat/vues';
 import { casesDe, groupesDe } from '../../src/interface/bras/sound/groupes';
 import { etapesDe, groupeDe, pagesDe } from '../../src/interface/bureau/sound/etapes';
 import {
@@ -28,6 +29,17 @@ const [BASSE, MELODIE, KIT] = [1, 3, 4];
 const DEPART = importerProjet(DEMO, DEMO_SDS);
 const faire = (p: Projet, o: Operation): Projet => appliquer(p, o).projet;
 const dehors = (tranche: number): Projet => faire(DEPART, jouerUneMachine(tranche, true));
+
+it('sous le nom du bras, on lit ce qu’il joue vraiment : la machine, l’entrée, ou son son', () => {
+  const entree = { tranche: BASSE, rang: 0, id: 'piste.entree' } as const;
+  expect(sonEntendu(DEPART, BASSE)).toBe(nomDuSon(DEPART, BASSE));
+  expect(sonEntendu(faire(DEPART, { op: 'regler', adresse: entree, valeur: 1 }), BASSE)).toBe('INPUT');
+  expect([sonEntendu(dehors(BASSE), BASSE), sonEntendu(dehors(BASSE), MELODIE)]).toEqual([
+    'Machine',
+    nomDuSon(DEPART, MELODIE),
+  ]);
+  expect(sonEntendu(faire(dehors(BASSE), { op: 'regler', adresse: entree, valeur: 1 }), BASSE)).toBe('Machine');
+});
 
 const clavier = (id: string, nom: string, reseau = 0): EntreeMidi => ({ id, nom, reseau, active: 1, vers: 255, horloge: 1 }); // prettier-ignore
 const ports = (sorties: readonly (readonly [string, string])[], entrees: EntreeMidi[] = []): MessageDuMoteur => ({

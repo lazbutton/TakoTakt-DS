@@ -56,6 +56,8 @@ La grille de pads d'un kit a disparu, en Expert aussi. Un morceau d'avant s'ouvr
 - **KNOBS**, dans LIVE : une molette tourne tous les bras visés à la fois, chacun depuis sa valeur.
 - **CATCH reprend jusqu'à huit mesures**, du morceau ou d'un seul bras.
 - **REC SAMPLE**, dans FILES : le micro, une entrée de la carte son, le morceau ou un bras, sur 1, 2, 4 ou 8 mesures. Une prise garde son niveau. Sur le Mac elle se range dans `Musique/TakoTakt/Samples` ; l'entrée se choisit dans SETTINGS.
+- **Un bras joue une machine** (MACHINE, PLAY A MACHINE) : ses notes et ses huit molettes partent par le MIDI, datées comme l'horloge ; aucune ne reste tenue.
+- **Une machine dans les effets** (INPUT) : un bras prend pour son ce qui entre par la carte, avec ses filtres, ses effets, ses scènes. Le même bras peut jouer la machine et reprendre son son : ses notes partent alors en avance du retard mesuré. Au micro de l'iPhone sans casque, il se tait.
 - **Sur le Mac** : taper une valeur (Entrée), reprendre ce qu'on a joué sans REC (CAPTURE), la chaîne d'effets de l'écho, de la réverbe et de ALL, un fichier lâché du Finder sur un bras.
 
 Essayé devant le moteur et par de fausses entrées ; **rien n'a été écouté, aucun vrai micro ouvert, aucune machine branchée**.

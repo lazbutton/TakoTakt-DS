@@ -3,7 +3,7 @@
 import { nomDeLaPiste } from '../../../../modele';
 import { poserLeRetour, sePose, rangDuRetour } from '../../../etabli/sections/mix/retours';
 import { atelier } from '../../../etat/atelier.svelte';
-import { nomDuSon } from '../../../etat/vues';
+import { sonEntendu } from '../../../etat/vues';
 import { MIX as T } from '../../../textes/bureau-mix';
 import { poserUnDessin } from '../../dessin';
 import { effetsEnLigne } from '../../effets/enLigne';
@@ -54,7 +54,7 @@ function leNom({ E }: Contexte, l: number): void {
   const p = atelier.projet;
   const nom = t === GENERAL ? T.tout : estUnRetour(t) ? T.retours[t] : nomDeLaPiste(p, t);
   const w = mot(E, 12, NOM / 2 - 5, coupe(court(nom, 24), 130, 2), { n: BLANC });
-  if (p.pistes[t] !== undefined) lib(E, 22 + w, NOM / 2 - 3, coupe(court(nomDuSon(p, t), 24), l - w - 34, 1.35), { n: FAIBLE, z: 1.35 }); // prettier-ignore
+  if (p.pistes[t] !== undefined) lib(E, 22 + w, NOM / 2 - 3, coupe(court(sonEntendu(p, t), 24), l - w - 34, 1.35), { n: FAIBLE, z: 1.35 }); // prettier-ignore
 }
 function lesReglages(X: Contexte, _: number, h: number): void {
   const t = mix.choisie;
