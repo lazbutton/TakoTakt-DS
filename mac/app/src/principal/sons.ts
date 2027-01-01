@@ -207,7 +207,10 @@ export class SonsAMoi {
       const vrai = await realpath(chemin);
       const relatif = `${DOSSIERS.sample}/${DOSSIER_DES_PRISES}/${basename(chemin)}`;
       this.connus.set(relatif, { vrai, racine: await realpath(prises) });
-      return { ok: true, son: { chemin: relatif, nom: nomDe(chemin), sorte: 'sample', modifie: (await stat(vrai)).mtimeMs } };
+      return {
+        ok: true,
+        son: { chemin: relatif, nom: nomDe(chemin), sorte: 'sample', modifie: (await stat(vrai)).mtimeMs },
+      };
     } catch (e) {
       return echec(raisonDe(e, 'ecriture'), e);
     } finally {

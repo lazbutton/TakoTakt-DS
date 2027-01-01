@@ -199,6 +199,8 @@ void atelier_lecture(atelier_moteur* m, int lire) {
     if (write(m->vie[1], &c, 1) != 1) return;
 }
 
+void atelier_entree(atelier_moteur*, const float* const*, uint32_t, uint32_t, double, uint64_t) {}
+
 void atelier_regarder(const atelier_moteur* m, atelier_etat* etat) {
     if (m == nullptr || etat == nullptr) return;
     const std::uint32_t taille = etat->taille;

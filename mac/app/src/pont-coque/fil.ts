@@ -266,6 +266,10 @@ export function coqueParFil(poster: (texte: string) => void): CoqueParFil {
       partager: (nom, commun = false) => fait({ quoi: 'systeme.partager', nom, ...(commun ? { commun } : {}) }),
       vibrer: () => void dire({ quoi: 'systeme.vibrer' }),
       ouvrirLeLab: () => fait({ quoi: 'systeme.lab' }),
+      micro: async (poser) => {
+        const dite = (await demander({ quoi: 'systeme.micro', demander: poser }))['permission'];
+        return dite === 'accordee' || dite === 'a_demander' ? dite : 'refusee';
+      },
       suivreRecus: (suite) => {
         recus.push(suite);
         if (!recusSuivis) recusSuivis = dire({ quoi: 'systeme.suivre' });

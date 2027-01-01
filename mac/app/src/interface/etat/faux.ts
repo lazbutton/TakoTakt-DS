@@ -17,6 +17,7 @@ import type {
   Reponse,
 } from '../../pont/api';
 import { fausseOnde } from './fausse-onde';
+import { FausseEntree } from './fausse-entree';
 import telemetrie from './telemetrie-essai.json';
 
 /** La télémétrie à l'arrêt, et celle de chaque pas de la lecture. */
@@ -33,6 +34,14 @@ export class FauxPont implements Pont {
   private pas = -1;
   private readonly suites: ((e: EtatMoteur) => void)[] = [];
   private readonly ecoutes: ((lot: MessageDuMoteur[]) => void)[] = [];
+
+  /** L'entrée son : elle répond seule, et l'essai y fait passer le temps (fausse-entree.ts). */
+  readonly entree = new FausseEntree((lot) => this.dire(lot));
+  /** Le système laisse écouter le micro. */
+  micro: NonNullable<Pont['micro']> = {
+    permission: () => Promise.resolve('accordee'),
+    demander: () => Promise.resolve('accordee'),
+  };
 
   // Ce que l'essai commande
 
@@ -70,6 +79,8 @@ export class FauxPont implements Pont {
       const ondes = lot.flatMap((m) => (m.type === 'fut_onde_lire' ? [fausseOnde(m)] : []));
       // Comme le vrai : après le tour en cours, jamais pendant l'envoi.
       if (ondes.length > 0) queueMicrotask(() => this.dire(ondes));
+      const entree = lot.flatMap((m) => this.entree.recu(m));
+      if (entree.length > 0) queueMicrotask(() => this.dire(entree));
       for (const m of lot) {
         if (m.type !== 'transport') continue;
         this.pas = m.lecture === 1 ? 0 : -1;
@@ -101,6 +112,8 @@ export class FauxPont implements Pont {
     lireRecu: () => Promise.resolve(ANNULE),
     suivreRecus: () => () => undefined,
   };
+  /** Les sons à soi : aucun, sauf ceux qu'un essai y met. */
+  sons?: NonNullable<Pont['sons']>;
   /** Le dossier des morceaux (S650) : aucun, sauf celui qu'un essai y met. */
   dossier?: NonNullable<Pont['dossier']>;
   ds: Pont['ds'] = {

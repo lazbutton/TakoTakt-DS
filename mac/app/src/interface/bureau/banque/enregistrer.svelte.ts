@@ -6,6 +6,7 @@ import { untrack } from 'svelte';
 import { DOSSIER_DES_PRISES, type SonAMoi } from '../../../pont/api';
 import { nomDeLaPiste } from '../../../modele';
 import { fichiers } from '../../bras/fichiers/fichiers.svelte';
+import type { Bouts } from '../../ecrans/prise/loi';
 import { prise } from '../../ecrans/prise/prise.svelte';
 import { atelier } from '../../etat/atelier.svelte';
 import { entree } from '../../etat/entree.svelte';
@@ -44,6 +45,9 @@ class Enregistreur {
     else if (prise.etat !== 'prete') prise.arreter();
   }
 
+  get bouts(): Bouts {
+    return prise.bouts;
+  }
   /** Ce que le bras en fait en ce moment, sans l'avoir pris. */
   get essaye(): Devenir | null {
     return fichiers.vise === null ? null : this.entendu;
