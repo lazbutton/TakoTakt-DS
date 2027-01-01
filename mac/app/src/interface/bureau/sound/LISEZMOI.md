@@ -5,7 +5,7 @@ Le lieu SOUND (`../lieux/sound/lieu.ts` ne fait que ranger les zones). De la lig
 | Fichier          | Quoi                                                                                                                |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `etapes.ts`      | sans écran : les étapes d'un bras, leurs pages, les réglages de chacune (un `Groupe` de `../panneaux/reglage/`)     |
-| `effets.ts`      | sans écran : les vingt-cinq par famille ; `inserer`, `remplacer`, `oter`, `basculer` ; tous les réglages d'un effet |
+| `effets.ts`      | sans écran : les vingt-six par famille ; `inserer`, `remplacer`, `oter`, `basculer` ; tous les réglages d'un effet |
 | `etat.svelte.ts` | `son` : l'étape, la page, ce qu'on choisit ; poser, ranger, ôter                                                    |
 | `place.ts`       | où va chaque chose, et le fil                                                                                       |
 | `chaine.ts`      | les vignettes sur le fil                                                                                            |

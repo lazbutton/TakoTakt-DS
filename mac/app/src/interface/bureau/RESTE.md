@@ -92,7 +92,7 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 | toutes les vitesses calées d'un LFO : triolets, pointées, 5/16, 7/16, 16 mesures  | **ajouté** : SOUND, LFO, RATE                                                                                      |
 | la phase d'un LFO                                                                 | manque, faute de place : START dit déjà d'où il part                                                               |
 | l'enveloppe, le kick, la force d'une note mènent un réglage                       | SOUND, MOVED BY                                                                                                    |
-| les vingt-cinq effets, tous leurs réglages                                        | SOUND, +                                                                                                           |
+| les vingt-six effets, tous leurs réglages                                         | SOUND, +                                                                                                           |
 | l'écho : un autre temps à droite (« Right »), les deux côtés écartés (« Offset ») | SOUND, l'écho, après ses quatre premiers réglages. L'iPhone, à quatre molettes par effet, les joue sans les régler |
 | ranger, éteindre, changer, ôter un effet                                          | SOUND                                                                                                              |
 | un plugin, son synthé, sa fenêtre                                                 | SOUND, PLUG-INS, USE A PLUG-IN SYNTH                                                                               |

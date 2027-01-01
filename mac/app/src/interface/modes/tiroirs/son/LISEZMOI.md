@@ -67,6 +67,6 @@ Ce qui défile à 1180 × 760 est le bas de la rangée des effets. Le nombre d'e
 
 ## Essayer
 
-`ATELIER_ESSAIS=app npx vitest run essais/app/simple-sculpter` : hors Expert, la page aux six tailles, le focus, les gestes de la rangée d'effets, les vingt-cinq effets, puis un effet posé, réglé, déplacé, coupé et retiré devant le vrai moteur.
+`ATELIER_ESSAIS=app npx vitest run essais/app/simple-sculpter` : hors Expert, la page aux six tailles, le focus, les gestes de la rangée d'effets, les vingt-six effets, puis un effet posé, réglé, déplacé, coupé et retiré devant le vrai moteur.
 
 `ATELIER_ESSAIS=app npx vitest run essais/app/compo-son-en-grand` : en Expert, chaque page aux quatre tailles (captures dans `mac/build/essais-app/`, relevé dans `mac/build/ecarts-son-en-grand.txt`), chaque page réglée puis annulée, l'écart avec les six planches `grille/Sculpter…` (il se relève, il ne juge plus), rejouées à la place qu'avaient les pages (le tiroir agrandi pour l'occasion ; aux tailles réelles les rangées sont tassées, une comparaison point à point n'aurait pas de sens), et un réglage avec le vrai moteur.

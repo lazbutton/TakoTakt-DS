@@ -1,4 +1,4 @@
-# effets : les 25 effets, par familles
+# effets : les 26 effets, par familles
 
 La couleur (S15, `couleur/`), le mouvement (S16, `mouvement/`), l'espace (S17, `espace/`), la dynamique (S18, `dynamique/`). L'ossature (S06) a écrit la chaîne (`chaine.*`) et un exemple (`exemple/gain.*`) : **tu écris ton effet contre l'interface `Effet`, tu l'inscris sous sa sorte, tu le mesures. Tu ne touches à aucun fichier commun.**
 
