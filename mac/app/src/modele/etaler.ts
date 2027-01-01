@@ -57,7 +57,8 @@ export function etaler(
     const suivant = tombe.indexOf(true, j + 1);
     const place = (suivant < 0 ? PAS_PAR_VARIATION : suivant) - j;
     if (tenueDe(modele.reglages) <= place) return modele;
-    const { 'pas.part': _, ...reste } = modele.reglages;
+    // Coupée, elle tient tout son dernier pas.
+    const reste = Object.fromEntries(Object.entries(modele.reglages).filter(([id]) => id !== 'pas.part'));
     return { ...modele, reglages: { ...reste, 'pas.duree': place } };
   });
   const debut = pasEcrit(variation, 0);
