@@ -25,7 +25,7 @@
 | 4 | Les mêmes accords et LINK, iPhone et Mac | Sonnet 5.6 · `high` | 4 $ | 3 | | fait le 1er janvier · 3,5 $ · `41760431` à `06dd1eab` |
 | 5 | Le moteur : note courte, retard par fût, cycles impairs, écho à deux côtés | **Opus 5.6** · `xhigh` | 12 $ | | 2 | fait le 1er janvier · 7,8 $ · `2c022a76`, `00adee9e`, `d1b258b7`, `555b15c3` |
 | 6 | Les écrans de la 5, Rumble, une longueur au pas près | **Opus 5.6** · `high` | 12 $ | 5 | | fait le 1er janvier, en deux sessions · 15,1 $ · `970a80d9` à `b17dbf15` |
-| 7 | Les motifs prêts : sept batteries, trois basses | Sonnet 5.6 · `high` | 4 $ | 6 | 9 | à faire |
+| 7 | Les motifs prêts : sept batteries, trois basses | Sonnet 5.6 · `high` | 4 $ | 6 | 9 | fait le 1er janvier · 3,3 $ · `fc4b8e23`, `adb277a5`, `c9abd005` |
 | 8 | Le kick : ses couches à l'écran, accordé au morceau | **Opus 5.6** · `high` | 10 $ | 6 | | à faire |
 | 9 | La compression multibande | **Opus 5.6** · `xhigh` | 12 $ | | 7 ou 10 | à faire |
 | 10 | Régler tous les bras d'un geste | **Opus 5.6** · `high` | 10 $ | | 9 | fait le 1er janvier · 5,8 $ · `be5b2d56`, `dbcb1c47`, `d3db2f14` |
@@ -283,6 +283,13 @@ Les suites d'accords du fichier ne vont pas dans le dépôt, qui est public : ce
 
 **Vérifier** : un essai pose chaque motif et relit le JSON, au tempo 94 puis 174 ; `bras-pas`, `bras-grille`, `bureau-harmonie`, `bureau-grille`, sans puis avec fenêtre.
 **Fini quand** : les dix s'entendent et se gardent sur les deux apps, d'un seul « défaire ».
+
+### Ce que laisse la session 7
+
+- **Fait** : les dix motifs (`modele/motifs.ts`), posés tels quels ; sur l'iPhone et le Mac, IDEA donne ‹ nom › avec son tempo, KEEP, BACK (toucher « IDEA » en tire une autre). Les suites d'accords ne sont pas dans le dépôt.
+- **À savoir** : une basse prend l'octave des notes de la piste (sur la mélodie de la démo, B5). Un motif ne change ni le tempo, ni STEP, ni la longueur : une piste ou un fût plus court n'en joue qu'un bout.
+- **Passé, 0 échec** : `vitest related` (2 181), les quatre qui lisent les sources, `verifier` ; avec fenêtre, `bras-grille`, `bras-pas`, `bureau-harmonie`, `bureau-grille`, `bureau-garder`.
+- **Pas vérifié** : l'écoute (dont le sens des glissés d'ACID : le moteur glisse **vers** la note marquée), le toucher sur un vrai iPhone.
 
 ## Session 8 · Le kick (Opus 5.6, `high`)
 
