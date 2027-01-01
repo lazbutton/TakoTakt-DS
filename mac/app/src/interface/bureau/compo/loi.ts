@@ -18,6 +18,7 @@
 import { ecartDe } from '../../bras/boucle/loi';
 import { borner, NOMBRES, reglage, type IdReglage } from '../../../gen/registre';
 import {
+  deLaTenue,
   estUneBoucle,
   boutDuMotif,
   estUnKit,
@@ -26,6 +27,8 @@ import {
   PAS_PAR_VARIATION,
   PAS_VIDE,
   pasEcrit,
+  plusLoin,
+  tenueDe,
   valeurParmi,
   type Operation,
   type Pas,
@@ -71,7 +74,7 @@ export interface Note {
   /** Sa case. */
   readonly c: number;
   readonly k: number;
-  /** En pas, coupée au bout de la phrase. */
+  /** Ce qu'elle tient, en pas, coupé au bout de la phrase ; sous un pas, une part : 0.4. */
   readonly duree: number;
   readonly velocite: number;
   readonly chance: number;
@@ -168,11 +171,11 @@ export function notes(v: Vue): readonly Note[] {
           ? 1
           : v.sorte === 'tranche'
             ? Math.min(v.tenue, (l.at(-1)?.k ?? v.n) - k)
-            : lire(e.p, 'pas.duree');
+            : tenueDe(e.p.reglages);
       l.push({
         c,
         k,
-        duree: Math.min(Math.max(duree, 1), v.n - k),
+        duree: Math.min(duree, v.n - k),
         velocite: lire(e.p, ids.velocite),
         chance: lire(e.p, ids.chance),
         roulement: lire(e.p, ids.roulement),
@@ -281,14 +284,25 @@ export function poser(v: Vue, c: number, hauteur: number, velocite: number = FOR
 /** Une note s'en va avec tout ce qu'elle portait. */
 export const oter = (v: Vue, cs: readonly number[]): Motif => changer(v, v.motif, cs, () => RIEN);
 
-/** Elles durent « d » pas de plus, sans passer le bout de la phrase. */
-export const allonger = (v: Vue, cs: readonly number[], d: number): Motif =>
-  v.sorte === 'tranche' || v.sorte === 'kit' || d === 0
+/** Chacune tient ce que dit « f » de ce qu'elle tenait, sans passer le bout de la phrase. */
+const tenir = (v: Vue, cs: readonly number[], f: (t: number) => number): Motif =>
+  v.sorte === 'tranche' || v.sorte === 'kit'
     ? v.motif
     : changer(v, v.motif, cs, (e, k) => {
-        const l = lire(e.p, 'pas.duree');
-        return avec(e, { 'pas.duree': Math.max(1, Math.min(l + d, Math.max(v.n - k, l))) });
+        const t = tenueDe(e.p.reglages);
+        const vers = Math.min(f(t), Math.max(v.n - k, t));
+        return vers === t ? e : avec(e, deLaTenue(vers));
       });
+/** LENGTH avance de « d » crans, chacune depuis la sienne : des pas, et sous un pas des dixièmes (modele/tenue.ts). */
+export const cranter = (v: Vue, cs: readonly number[], d: number): Motif =>
+  d === 0 ? v.motif : tenir(v, cs, (t) => plusLoin(t, d));
+/** Leur bout va « d » colonnes plus loin : elles tiennent des pas entiers, un au moins. « exact » : ce que la souris a fait
+ * du chemin ; ramené dans son premier pas, le bout s'y arrête au dixième. */
+export const allonger = (v: Vue, cs: readonly number[], d: number, exact: number | null = null): Motif =>
+  tenir(v, cs, (t) => {
+    if (exact !== null && t + exact < 1) return Math.max(Math.round((t + exact) * 10), 1) / 10;
+    return d === 0 ? t : Math.max(Math.ceil(t) + d, 1);
+  });
 
 /** Ces réglages avancent de « d », chacun depuis sa valeur à lui. */
 export const regler = (v: Vue, cs: readonly number[], id: IdReglage, d: number): Motif =>

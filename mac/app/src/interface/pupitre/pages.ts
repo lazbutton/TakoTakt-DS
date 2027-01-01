@@ -27,6 +27,7 @@ import {
   sonDuFut,
   sorteDe,
   suitLesHuit,
+  tenueDe,
   valeurDe,
   valeurParmi,
   type Adresse,
@@ -369,6 +370,8 @@ export function pageDUnPas(tranche: number, rang: number, molette: number, ecran
     const mesure = Math.floor(rang / PAS);
     const notesDuPas = part.notes(tour + rang).notes;
     const n = Math.round(notesDuPas.at(-1) ?? v('pas.note'));
+    // Sous un pas, une part : 0.4.
+    const tenue = tenueDe(piste.pas[rang]?.reglages ?? {});
     if (ecran === 'nid') {
       const suite = [...Array(part.longueur).keys()].map((k) => tour + rang + 1 + k).find((k) => part.joue(k));
       return {
@@ -380,7 +383,7 @@ export function pageDUnPas(tranche: number, rang: number, molette: number, ecran
         ],
         step: (rang % PAS) + 1,
         n,
-        l: v('pas.duree'),
+        l: tenue,
         suivante: suite === undefined ? n : (part.notes(suite).notes.at(-1) ?? n),
       };
     }
@@ -389,12 +392,12 @@ export function pageDUnPas(tranche: number, rang: number, molette: number, ecran
       .filter((s) => mesure * PAS + s < part.longueur && part.joue(debut + s))
       .flatMap((s) => {
         const pas = part.pas(debut + s);
-        const l = valeurParmi(pas.reglages, reglage('pas.duree'));
+        const l = tenueDe(pas.reglages);
         const f = valeurParmi(pas.reglages, reglage('pas.velocite')) / 127;
         return part.notes(debut + s).notes.map((x) => ({ p: s, n: x, l, f }));
       });
     return {
-      v: [(rang % PAS) + 1, n, dansLaCourse(moletteDe('oiseaux', 2), v('pas.duree')), Math.round(v('pas.velocite'))],
+      v: [(rang % PAS) + 1, n, Math.min(tenue, moletteDe('oiseaux', 2)?.a ?? PAS), Math.round(v('pas.velocite'))],
       notes,
       mesure: mesure + 1,
       mesures: Math.max(Math.ceil(part.longueur / PAS), 1),

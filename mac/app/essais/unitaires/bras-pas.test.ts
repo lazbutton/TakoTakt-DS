@@ -14,10 +14,12 @@ import { enMesure, enPhrase, pasLu } from '../../src/interface/ecrans/pas/phrase
 import { aDesNotes, estEcrite } from '../../src/interface/bras/pas/ecrite';
 import { laPhrase } from '../../src/interface/bras/pas/ligne';
 import { casesDuPanneau } from '../../src/interface/bras/pas/panneau';
+import type { Montre } from '../../src/interface/bras/sound/montre';
 import { enVerrous, entendu, leReglage, lePoser } from '../../src/interface/bras/pas/verrous';
 import {
   appliquer,
   compiler,
+  CRANS,
   etaler,
   Historique,
   importerProjet,
@@ -124,6 +126,29 @@ describe('le panneau', () => {
         if (retour) expect(valeurDe(appliquer(apres, retour).projet, c.adresse), c.id).toBe(valeurDe(q, c.adresse));
       }
     }
+  });
+  it('LENGTH descend sous un pas, et 2.75 reste tant qu’on ne la tourne pas', () => {
+    const q = projetFait(p, [regle(BASSE, 'pas.actif', 1, 0), regle(BASSE, 'pas.duree', 3, 0), regle(BASSE, 'pas.part', 75, 0)]); // prettier-ignore
+    const la = (x: Projet): Montre => {
+      const c = casesDuPanneau(x, BASSE, 1).find((m) => m.id === 'pas.duree');
+      if (c === undefined) throw new Error('pas de LENGTH');
+      return c;
+    };
+    const mener = (x: Projet, place: number, depart?: Montre): Projet => {
+      const o = la(x).ecrire(place, depart);
+      return o === null ? x : appliquer(x, o).projet;
+    };
+    const depart = la(q);
+    expect(depart.dit).toBe('2.75');
+    const unCran = 1 / (CRANS - 1);
+    expect(la(mener(q, depart.place + unCran / 20, depart)).dit).toBe('3');
+    expect(la(mener(q, depart.place - unCran / 20, depart)).dit).toBe('2');
+    const courte = mener(q, 3 * unCran, depart);
+    expect(la(courte).dit).toBe('0.4');
+    expect(la(mener(courte, 0)).dit).toBe('0.1');
+    // Revenu d'où l'on est parti, les deux réglages sont ceux d'alors.
+    const retour = mener(courte, depart.place, depart);
+    expect(piste(retour, BASSE).pas[0]).toEqual(piste(q, BASSE).pas[0]);
   });
 });
 

@@ -12,6 +12,7 @@ export * from './compiler';
 export * from './imprimer';
 export * from './historique';
 export * from './etaler';
+export * from './tenue';
 export * from './retour';
 export * from './continu';
 export * from './importer';

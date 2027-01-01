@@ -7,7 +7,7 @@
 // proposé ; éteint pendant la lecture, ce n'est pas son tour ; de petits points, il roule ; un rond, il a un réglage à lui.
 import { vibration } from '../../etabli/bande/vibration.svelte';
 import { reglage, type IdReglage } from '../../../gen/registre';
-import { PAS_PAR_VARIATION, PAS_VIDE, pasEcrit, sorteDe, valeurParmi, type Pas } from '../../../modele';
+import { PAS_PAR_VARIATION, PAS_VIDE, pasEcrit, sorteDe, tenueDe, valeurParmi, type Pas } from '../../../modele';
 import { nomDeNote } from '../../composants/touches';
 import { Partition } from '../../ecrans/pas/partition';
 import { atelier } from '../../etat/atelier.svelte';
@@ -89,8 +89,8 @@ function lesSeize(X: Contexte, y: number, hp: number): void {
     if (dit !== '') nombre(E, x + 15.5, m - 7, dit, { z: 0.95, a: 'c' });
     else lib(E, x + 6, m - 10, String(j + 1), { n: la || j === passe ? BLANC : j % 4 === 0 ? MOT : FAIBLE });
     if (la) {
-      const l = Math.min(v(q, 'pas.duree'), PAR_RANGEE - (j % PAR_RANGEE));
-      tenu = j + l - 1;
+      const l = Math.min(tenueDe(q.reglages), PAR_RANGEE - (j % PAR_RANGEE));
+      tenu = j + Math.ceil(l) - 1;
       const propose = ecrits !== undefined && ecrits[k] !== q;
       const condition = v(q, 'pas.condition');
       const tirets = propose || v(q, 'pas.chance') < 100 || condition !== 0 ? [2.4, 2.4] : null;
@@ -100,7 +100,7 @@ function lesSeize(X: Contexte, y: number, hp: number): void {
         E,
         [
           [x + 6, bas],
-          [x + 25 + (l - 1) * COLONNE, bas],
+          [l < 1 ? x + 6 + 19 * l : x + 25 + (l - 1) * COLONNE, bas],
         ],
         n,
         { gras: 1.5, teinte: sienne, tirets },
@@ -182,11 +182,11 @@ function leMotif(tranche: number): DessinDuHaut | null {
           const pasDe = piste?.pas.slice(0, PAS_PAR_VARIATION) ?? [];
           const lui = pasDe[j] ?? PAS_VIDE;
           const coups = pasDe.flatMap((x, i): Coup[] =>
-            actif(x) ? [{ p: i, f: v(x, 'pas.velocite') / 127, l: v(x, 'pas.duree'), c: v(x, 'pas.chance') }] : [],
+            actif(x) ? [{ p: i, f: v(x, 'pas.velocite') / 127, l: tenueDe(x.reglages), c: v(x, 'pas.chance') }] : [],
           );
           const accord = piste === undefined ? '' : new Partition(q.morceau, piste, tranche).accordA(d.pas * 6).nom;
           return {
-            v: [j + 1, v(lui, 'pas.velocite'), v(lui, 'pas.duree'), Math.round(v(lui, 'pas.chance'))],
+            v: [j + 1, v(lui, 'pas.velocite'), tenueDe(lui.reglages), Math.round(v(lui, 'pas.chance'))],
             coups,
             accord,
             tete: tete(tranche, d.pas) ?? -1,

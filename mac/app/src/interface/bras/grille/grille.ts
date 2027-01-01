@@ -160,7 +160,9 @@ function dessinerUne(
   }
   const m = y + Math.min(Math.max(x.l + 0.5, 0.2), v.lignes - 0.2) * r;
   const a = cx - COLONNE / 2 + 3;
-  const b = Math.min(cx - COLONNE / 2 + Math.max(3.4, x.duree * COLONNE - 3), DROITE - 1);
+  // Sous un pas, le trait d'un pas raccourci d'autant ; il reste un point au plus court.
+  const long = x.duree < 1 ? Math.max((COLONNE - 6) * x.duree, 0.4) : x.duree * COLONNE - 6;
+  const b = Math.min(a + long, DROITE - 1);
   trait(E, [[a, m], [b, m]], n, { gras: 2.6, teinte, tirets: tirets ? [2, 3.2] : null }); // prettier-ignore
   if (x.roulement > 1) for (let z = 0; z < x.roulement; z++) grain(E, a + z * 3, m + 4, CLAIR, 0.8, teinte);
   if (x.verrou) grain(E, cx, m - r / 2 + 1.6, BLANC);

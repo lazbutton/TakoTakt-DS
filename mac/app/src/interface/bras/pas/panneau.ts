@@ -29,6 +29,7 @@ import { dessinDe, montrer, type Dessin, type Montre, type Plus } from '../sound
 import { couleurDuBras } from '../traits';
 import { surLaDalle } from './doigt';
 import { ici } from './ici.svelte';
+import { laLongueur } from './longueur';
 import { avancer, mener, type Meneur } from './mener';
 import { dessinDesTours, jaugeDesTours, motDeLaCondition } from './tours';
 import { surLaMesure } from './vue';
@@ -96,7 +97,7 @@ function duPasChoisi(p: Projet, tranche: number): readonly Montre[] {
     });
   return [
     un('pas.velocite', c.velocite, 3, 'oiseaux'),
-    un('pas.duree', c.duree, 2, 'oiseaux'),
+    { ...laLongueur(p, tranche, rang, { nom: c.duree, vain, dessin: duPas(tranche, 2, 'oiseaux') }), id: 'pas.duree' },
     un('pas.chance', c.chance, 0, 'nid'),
     quand('pas.condition'),
     un('pas.roulement', c.roulement, 1, 'nid', T.fois(v('pas.roulement'))),
@@ -174,7 +175,7 @@ export function dessinerLesCases(X: Contexte, y: number, h: number, cases: reado
     dessinerUneCase(X, MARGE + i * l, y, h, m, sound.lieu, teinte, actesDe(m, par), l);
 }
 function actesDe(m: Montre, par: Meneur): Actes {
-  const parUnite = m.choix === null ? 1 / COURSE / PAR_TRAVERSEE : 1 / CRAN / CHOIX_PAR_TRAVERSEE;
+  const parUnite = m.choix === null ? 1 / (m.course ?? COURSE) / PAR_TRAVERSEE : 1 / CRAN / CHOIX_PAR_TRAVERSEE;
   return {
     nom: `réglage ${m.id}`,
     faire: () => (bras.croix === m.id ? avancer(par, m.id) : void (bras.croix = m.id)),

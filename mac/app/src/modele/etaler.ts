@@ -2,6 +2,7 @@
 // variation qu'on donne. Le rythme de « sur » pas se répète jusqu'au bout de la mesure : 3 sur 8 la remplit deux fois.
 import type { Operation } from './operations';
 import { PAS_VIDE, rangDeFrappe, type Pas, type Projet } from './projet';
+import { tenueDe } from './tenue';
 import { PAS_PAR_VARIATION, pasEcrit } from './variations';
 
 /** Où tombent les coups : (3, 8) donne x..x..x. */
@@ -55,9 +56,9 @@ export function etaler(
     // Une note ne passe pas sur le coup d'après.
     const suivant = tombe.indexOf(true, j + 1);
     const place = (suivant < 0 ? PAS_PAR_VARIATION : suivant) - j;
-    const duree = modele.reglages['pas.duree'];
-    if (typeof duree !== 'number' || duree <= place) return modele;
-    return { ...modele, reglages: { ...modele.reglages, 'pas.duree': place } };
+    if (tenueDe(modele.reglages) <= place) return modele;
+    const { 'pas.part': _, ...reste } = modele.reglages;
+    return { ...modele, reglages: { ...reste, 'pas.duree': place } };
   });
   const debut = pasEcrit(variation, 0);
   const rang = fut === undefined ? debut : rangDeFrappe(fut, debut);
