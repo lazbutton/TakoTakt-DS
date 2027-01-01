@@ -138,7 +138,9 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
             return msg::SortiesLire{};
         case 245: return msg::MidiLire{};
         case 246: return msg::MidiEntree{l.u8() % 2 != 0 ? "clavier" : "ds", static_cast<std::uint8_t>(l.u8() % 2), l.u8(), static_cast<std::uint8_t>(l.u8() % 2)};
-        case 247: return msg::MidiSortie{l.u8() % 2 != 0 ? "sortie" : ""};
+        case 247:
+            if (l.u8() % 2 != 0) return msg::PistePort{piste_de(l), l.u8() % 3 != 0 ? "sortie" : ""};
+            return msg::MidiSortie{l.u8() % 2 != 0 ? "sortie" : ""};
         case 248: return msg::MidiPiste{piste_de(l)};
         // Rare : fermer une carte prend un dixième de seconde.
         case 249: {

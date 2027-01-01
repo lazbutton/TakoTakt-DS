@@ -35,6 +35,7 @@ void Direct::oublier() noexcept {
     Recu r;
     while (recus_.tirer(r)) {}
     while (notees_.tirer(r)) {}
+    dehors_.oublier();
     etat_.store(Horloge::aucune, std::memory_order_relaxed);
 }
 
@@ -71,6 +72,7 @@ void Direct::avancer(Sequenceur& seq, std::uint64_t trame, FileEvenements& file)
         nb_prevus_ -= k;
     }
     jusqu_a(TOUR);
+    dehors_.tour(seq, trame, ancre_, retard_, file);
     emettre(seq, trame);
 }
 

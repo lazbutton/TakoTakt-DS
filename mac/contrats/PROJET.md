@@ -205,6 +205,10 @@ Une piste d'instrument peut porter ce qu'elle joue, déjà rendu (PRINT, S642), 
 - **`piste.imprime`** (au registre) est posé par l'app dans ce qu'elle dit au moteur. Écrit dans un fichier, il ne fait rien.
 - **La version est 8**, pour les seuls morceaux qui en portent un.
 
+## Un bras qui joue une machine
+
+`piste.machine`, dans les `reglages` d'une piste, fait partir ses notes par le MIDI, sur `piste.canal` ; `piste.cc1` à `piste.cc8` disent le contrôle qu'envoie chaque molette. Le fichier n'en change pas de version : une app d'avant y joue les voix du bras. **Le port n'est pas au morceau** : il est à l'appareil qui l'ouvre (`app/src/interface/etat/claviers.svelte.ts`), et le même morceau s'ouvre ailleurs avec d'autres câbles.
+
 ## Un sample
 
 Un fût, dans tout kit, peut porter un sample (S305), à côté de ses `reglages` et de ses `frappes` :

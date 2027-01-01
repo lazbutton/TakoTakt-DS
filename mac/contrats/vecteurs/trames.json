@@ -134,6 +134,7 @@
     {"nom": "déplier un long sample", "message": {"type": "sample_deplier", "jeton": 7, "canaux": 1, "trames": 2, "tete": 2112, "octets": "fff15080"}, "hexa": "170000007cdf0700000001020000004008000004000000fff15080"},
     {"nom": "un long sample rangé", "message": {"type": "sample_serre", "jeton": 7, "trames": 2, "tete": 2112, "octets": "fff15080"}, "hexa": "1600000084df07000000020000004008000004000000fff15080"},
     {"nom": "un long sample déplié", "message": {"type": "sample_deplie", "jeton": 7, "octets": "0001ff7f"}, "hexa": "0e00000085df07000000040000000001ff7f"},
-    {"nom": "la basse part vers une machine", "message": {"type": "piste_port", "tranche": 1, "id": "12"}, "hexa": "07000000b6df0102003132"}
+    {"nom": "la basse part vers une machine", "message": {"type": "piste_port", "tranche": 1, "id": "12"}, "hexa": "07000000b6df0102003132"},
+    {"nom": "la machine joue une note", "message": {"type": "machine_joue", "tranche": 1, "note": 36, "velocite": 100}, "hexa": "05000000c0df012464"}
   ]
 }
