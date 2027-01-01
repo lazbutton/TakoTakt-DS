@@ -23,7 +23,7 @@
 | 2 | Tes fichiers, CHOP et KEYS, sur le Mac | Sonnet 5.6 · `high` | 7 $ | | 3 ou 5 | fait le 1er janvier (points 1 à 4) · 6,2 $ · `670b2b27`, `e99c5e98`, `6fcdf4a5`, `b4badc50` |
 | 3 | La DS : dix sortes d'accords, LINK | Sonnet 5.6 · `high` | 4 $ | | 1 ou 2 | fait le 1er janvier · 2,7 $ · `826ca8d1` à `87a1fd96` |
 | 4 | Les mêmes accords et LINK, iPhone et Mac | Sonnet 5.6 · `high` | 4 $ | 3 | | fait le 1er janvier · 3,5 $ · `41760431` à `06dd1eab` |
-| 5 | Le moteur : note courte, retard par fût, cycles impairs, écho à deux côtés | **Opus 5.6** · `xhigh` | 12 $ | | 2 | à faire |
+| 5 | Le moteur : note courte, retard par fût, cycles impairs, écho à deux côtés | **Opus 5.6** · `xhigh` | 12 $ | | 2 | fait le 1er janvier · 7,8 $ · `2c022a76`, `00adee9e`, `d1b258b7`, `555b15c3` |
 | 6 | Les écrans de la 5, Rumble, une longueur au pas près | **Opus 5.6** · `high` | 12 $ | 5 | | à faire |
 | 7 | Les motifs prêts : sept batteries, trois basses | Sonnet 5.6 · `high` | 4 $ | 6 | 9 | à faire |
 | 8 | Le kick : ses couches à l'écran, accordé au morceau | **Opus 5.6** · `high` | 10 $ | 6 | | à faire |
@@ -235,6 +235,14 @@ Aucun écran : la session 6 les fait. Quatre points indépendants, un commit cha
 
 **Vérifier** : `FILS=2 make -C mac moteur`, puis `mac/build/moteur/atelier-essais sequence`, `atelier-essais espace`, `atelier-essais effets`, en arrière-plan si c'est long. Un essai neuf par point, sur le modèle de `moteur/essais/sequence/conditions.cpp` : l'instant de fin mesuré ; les frappes en retard à l'échantillon ; les cycles ; les deux temps de l'écho par une impulsion. Les vôtres une fois sous RealtimeSanitizer (`make -C mac moteur-temps-reel`). `demo.sds` rendu avant et après : les mêmes octets.
 **Fini quand** : les quatre points sont dans le moteur, `make -C mac contrats` et `npm run verifier` passent, les réglages neufs notés dans `MANQUE` / `LAISSES` en attendant la session 6.
+
+### Ce que laisse la session 5
+
+- **À montrer** : `pas.part` « Gate », 5 à 100 %, 100 ; `fut_jeu.decalage` « Late », −50 à 50 ms, 0 ; `division` 16, 17, 18 : « 16 bars », « 5/16 », « 7/16 » ; `echo.droite` « Right », neuf choix ; `echo.ecart` « Offset », −5 à 5 %, une décimale. Le Mac montre déjà les deux de l'écho, sauf l'ancienne fenêtre (`effets-facade.test.ts`, `SANS_CASE`). Les deux premiers sont dans `MANQUE` (`bureau-reste.test.ts`) : les en sortir ; `AILLEURS` y écarte `pas.part` exprès.
+- **Décidé en route** : sous 100 %, la note se compte de son vrai départ, sans s'arrondir à l'impulsion. D'un roulement dans un seul pas, la part est celle du dernier coup. Un côté droit de plus de 4 s se divise par deux, comme le gauche. VARY sort d'un cycle impair, n'y mène jamais. REC écrit une frappe moins le retard de son fût (`bras/rec/lois.ts`).
+- **Pertes vers la DS** : `part` (« NO SHORT GATES », sauf si le compte tombe juste à la noire ou à la croche), `decalage` pour un fût, `echo` pour le morceau (« ONE ECHO TIME FOR BOTH SIDES »).
+- **Mesuré** : huit morceaux, dont la démo et un témoin fait pour (kit, LFO et effets calés, quatre échos), rendent les mêmes octets après chaque point. À écouter : `mac/build/ecoute/s5-*.wav`, avant et après ; personne ne les a écoutés.
+- **Pas vérifié** : l'écoute, les deux apps à l'écran, l'iPhone (`moteur-ios` pas recompilé), les essais à fenêtre. Un essai unitaire est rouge depuis la session 4 : `etabli-chords.test.ts`, « F#maj7#11 » déborde de sa colonne.
 
 ## Session 6 · Les écrans (Opus 5.6, `high`)
 
