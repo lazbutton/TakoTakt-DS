@@ -1,5 +1,7 @@
 // La page INPUT de SOUND, pour les deux apps : le gain et le côté de ce qui entre, sur la prise de la pieuvre ; et ce que le
 // bras entend, avec ce qu'il y a à faire quand il n'entend rien (../../etat/bras-entree.svelte.ts).
+import { briques } from '../../etabli/briques.svelte';
+import { atelier } from '../../etat/atelier.svelte';
 import { brasEntree } from '../../etat/bras-entree.svelte';
 import { entree } from '../../etat/entree.svelte';
 import { court } from '../../pupitre/ecrans/lettres.js';
@@ -52,4 +54,7 @@ export function enUneLigne(): string {
   if (etat === 'ecoute') return retard === null ? mot : T.retard(retard);
   return etat === 'larsen' ? aFaire : mot;
 }
+/** La pieuvre s'étale, un œil fermé : ce bras vient de se taire de lui-même. */
+export const direLeSilence = (tranche: number): void =>
+  void briques.passer('pieuvre-chut', { piste: court(atelier.nomDe(tranche), 9) }, 1.8);
 export const niveauDeLEntree = (): number => partDuNiveau(entree.niveau);

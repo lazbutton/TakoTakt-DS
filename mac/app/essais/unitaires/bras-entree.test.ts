@@ -95,7 +95,11 @@ describe('l’entrée suit le morceau', () => {
     await calme();
     entend(1, 12.34);
     expect([ceQuIlEntend().suite, enUneLigne()]).toEqual(['MICROPHONE  12.3 MS IN TO OUT', '12.3 MS IN TO OUT']);
+    const silences: number[] = [];
+    brasEntree.auSilence = (t) => void silences.push(t);
     entend(2, 12.34);
+    entend(2, 15);
+    expect(silences).toEqual([BASSE]);
     expect([brasEntree.etat, ceQuIlEntend().mot, enUneLigne()]).toEqual(['larsen', 'SILENT', 'PLUG IN HEADPHONES']);
     expect(ceQuIlEntend().allumer).toBe(false);
     pont.entree.debrancher();

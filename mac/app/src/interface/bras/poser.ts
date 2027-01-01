@@ -24,6 +24,7 @@ import { imprime } from './imprime/imprime.svelte';
 import { suivreLeLive, surface } from './live/tenus.svelte';
 import { ici } from './pas/ici.svelte';
 import { rec } from './rec/rec.svelte';
+import { direLeSilence } from './sound/entree';
 import { sousLeDoigt } from './sousledoigt.svelte';
 import { couche } from './spectacle/couche.svelte';
 import { spectacle } from './spectacle/vue.svelte';
@@ -42,6 +43,7 @@ export function poserLesBras(): void {
   // Ce que des doigts règlent ensemble (sousledoigt.svelte.ts).
   sousLeDoigt.tient = (numero) => ecran.doigts.tientLeGeste(numero);
   sousLeDoigt.direct = () => rec.ouverte;
+  brasEntree.auSilence = direLeSilence;
   const fins = [sousLeDoigt.suivre(), suivreLeLive(), imprime.suivre(), entree.brancher(), brasEntree.suivre()];
   pose = { composant: mount(Toile, { target: cible }), cible, fin: () => fins.forEach((f) => f()) };
   // Pour les essais, et pour qui regarde la page de près.

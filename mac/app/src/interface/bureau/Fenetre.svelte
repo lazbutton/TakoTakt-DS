@@ -8,6 +8,7 @@
 
   import { atelier } from '../etat/atelier.svelte';
   import { brasEntree } from '../etat/bras-entree.svelte';
+  import { direLeSilence } from '../bras/sound/entree';
   import { futs } from '../etat/futs.svelte';
   import { lieux } from '../etat/lieux.svelte';
   import { live } from '../etat/live.svelte';
@@ -159,6 +160,7 @@
     canvas.focus();
     // Le menu montre laquelle est là, et ce qu'elle sait ouvrir.
     window.atelier.menu?.montrer?.({ neuve: true, lieux: LIEUX.filter((l) => bureau.estFait(l)) });
+    brasEntree.auSilence = direLeSilence;
     // Pour les essais, et pour qui regarde la page de près.
     Object.assign(window, {
       bureauOuvert: {

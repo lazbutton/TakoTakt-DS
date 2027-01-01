@@ -9,8 +9,6 @@
 // attend qu'on l'allume.
 import type { MsgEntreeDesBras } from '../../gen/protocole';
 import { brasDeLEntree, brancherLEntree, debrancherLEntree } from '../../modele';
-import { briques } from '../etabli/briques.svelte';
-import { court } from '../pupitre/ecrans/lettres.js';
 import { atelier } from './atelier.svelte';
 import { entree } from './entree.svelte';
 import { magasin } from './magasin.svelte';
@@ -33,6 +31,9 @@ class BrasDeLEntree {
   private enRoute = false;
   /** Un téléphone derrière une autre app : le moteur dort et refuserait l'entrée. Revenu devant, on la redemande. */
   private devant = $state(true);
+
+  /** Ce que fait l'écran quand un larsen fait taire ce bras : chaque app y branche son annonce. */
+  auSilence: (tranche: number) => void = () => undefined;
 
   /** Les bras du morceau qui la jouent. */
   readonly tranches = $derived.by(() => brasDeLEntree(atelier.projet));
@@ -77,10 +78,9 @@ class BrasDeLEntree {
         if (m.type !== 'entree_des_bras') return;
         const avant = this.dite?.etat;
         this.dite = m;
-        // Il se tait de lui-même : la pieuvre le dit une fois, SOUND dit pourquoi.
+        // Il se tait de lui-même : cela se dit une fois, et SOUND dit pourquoi.
         const [t] = this.tranches;
-        if (m.etat === LARSEN && avant !== LARSEN && t !== undefined)
-          briques.passer('pieuvre-chut', { piste: court(atelier.nomDe(t), 9) }, 1.8);
+        if (m.etat === LARSEN && avant !== LARSEN && t !== undefined) this.auSilence(t);
       }),
       $effect.root(() => {
         $effect(() => this.accorder());
