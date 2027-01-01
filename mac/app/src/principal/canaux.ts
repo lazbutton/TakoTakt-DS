@@ -496,7 +496,7 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
     }),
   );
   repondre(CANAUX.sonsLire, (chemin) => o.sons.lire(chemin));
-  repondre(CANAUX.sonsRetirer, () => refus('your folders are only read'));
+  repondre(CANAUX.sonsRetirer, (chemin) => o.sons.retirer(chemin));
   repondre(CANAUX.sonsDuLab, (chemin) => o.sons.lireDuLab(chemin));
   repondre(CANAUX.sonsLab, () => refus('the Lab is not on the Mac'));
 

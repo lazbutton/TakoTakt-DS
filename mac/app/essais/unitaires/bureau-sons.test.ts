@@ -8,12 +8,13 @@ import {
   readdirSync,
   readFileSync,
   readlinkSync,
+  renameSync,
   symlinkSync,
   truncateSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -133,7 +134,8 @@ describe('les prises, dans le dossier de l’app', () => {
   const PRISES = join(DOSSIER, 'Musique', 'TakoTakt', 'Samples');
   const avec = (donnees = join(DOSSIER, 'donnees-prises'), prises = PRISES): SonsAMoi => {
     mkdirSync(donnees, { recursive: true });
-    return new SonsAMoi({ donnees, programme: MOTEUR, prises });
+    const jeter = (c: string): Promise<void> => Promise.resolve(renameSync(c, join(DOSSIER, `jetee ${basename(c)}`)));
+    return new SonsAMoi({ donnees, programme: MOTEUR, prises, jeter });
   };
   const wav = (n: number): Uint8Array => {
     const o = new Uint8Array(60).fill(n);
@@ -193,6 +195,16 @@ describe('les prises, dans le dossier de l’app', () => {
     expect(dossiersDe(await s.lister())).toEqual(['.takotakt', 'Kicks']);
     await s.choisir('sample', join(DOSSIER, 'Musique', 'TakoTakt'));
     expect(await s.lister()).toHaveLength(3);
+  });
+
+  it('une prise se jette à la corbeille, un fichier à soi jamais', async () => {
+    const s = avec(join(DOSSIER, 'donnees-jeter'));
+    await s.choisir('sample', COUPS);
+    expect((await s.retirer('Samples/clap 9.WAV')).ok).toBe(false);
+    expect((await s.retirer('Samples/.takotakt/../../clap.wav')).ok).toBe(false);
+    expect((await s.retirer('Samples/.takotakt/Take 3.wav')).ok).toBe(true);
+    expect(readdirSync(PRISES).sort()).toEqual(['Take 2.wav', 'Take.wav']);
+    expect(readdirSync(DOSSIER)).toContain('jetee Take 3.wav');
   });
 
   it('les dossiers choisis sont toujours au même octet', () => {

@@ -246,6 +246,7 @@ void Promise.all([app.whenReady(), repris]).then(() => {
       arret: arret.signal,
       // Dans les essais, des données de l'essai, comme les exports.
       prises: join(app.getPath(enEssai() ? 'userData' : 'music'), 'TakoTakt', 'Samples'),
+      jeter,
     }),
     volumes,
     travail,

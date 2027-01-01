@@ -76,6 +76,8 @@ export class SonsAMoi {
       arret?: AbortSignal | undefined;
       /** Le dossier de l'app, où vont les prises ; il se fait à la première. Absent : rien ne s'y range. */
       prises?: string | undefined;
+      /** Met un fichier à la corbeille du système. */
+      jeter?: ((chemin: string) => Promise<void>) | undefined;
     },
   ) {}
 
@@ -210,6 +212,22 @@ export class SonsAMoi {
       return echec(raisonDe(e, 'ecriture'), e);
     } finally {
       if (provisoire !== null) await rm(provisoire, { force: true }).catch(() => undefined);
+    }
+  }
+
+  /** Une prise qu'on ne garde pas va à la corbeille. Rien d'autre ne s'ôte : les dossiers choisis ne sont pas à l'app. */
+  async retirer(chemin: unknown): Promise<Resultat<object>> {
+    if (typeof chemin !== 'string' || !chemin.startsWith(`${DOSSIERS.sample}/${DOSSIER_DES_PRISES}/`))
+      return refus('your folders are only read');
+    const t = await this.trouver(chemin);
+    if (!t.ok) return t;
+    try {
+      if (this.o.jeter === undefined) return refus('no trash here');
+      await this.o.jeter(t.vrai);
+      this.connus.delete(chemin);
+      return { ok: true };
+    } catch (e) {
+      return echec(raisonDe(e, 'ecriture'), e);
     }
   }
 
