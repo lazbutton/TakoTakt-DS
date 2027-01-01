@@ -414,8 +414,10 @@ describe('à l’œil', () => {
         expect(await b.petites(/^touche .*#/)).toEqual([]);
         // Un seul cadre par écran : celui du pas, ou celui d'une case.
         await b.toucher('réglage pas.velocite');
-        await b.page(`(() => { ${ETAT}.ecran.posee = ''; ${ETAT}.ecran.image(); })()`);
-        expect(await b.page(`${ETAT}.ecran.cadres`)).toBe(1);
+        // Compté aussitôt : en lecture, l'image d'après n'en refait qu'un bout, et n'en compte aucun.
+        expect(await b.page(`(() => { const e = ${ETAT}.ecran; e.posee = ''; e.image(); return e.cadres; })()`)).toBe(
+          1,
+        );
       }
       expect(plaintes(b)).toEqual([]);
     });
