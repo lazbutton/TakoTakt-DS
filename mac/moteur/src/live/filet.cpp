@@ -26,11 +26,11 @@ constexpr std::size_t z(int i) noexcept { return static_cast<std::size_t>(i); }
 
 }  // namespace
 
-void Filet::Rendre::operator()(Echantillon* t) const noexcept { ::munmap(static_cast<void*>(t), octets); }
+void RendreAnneau::operator()(std::atomic<float>* t) const noexcept { ::munmap(static_cast<void*>(t), octets); }
 Filet::Anneau Filet::anneau(std::size_t taille) {
     const std::size_t octets = 2 * taille * sizeof(Echantillon);
     void* p = octets > 0 ? ::mmap(nullptr, octets, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0) : MAP_FAILED;
-    return p == MAP_FAILED ? Anneau{} : Anneau(static_cast<Echantillon*>(p), Rendre{octets});
+    return p == MAP_FAILED ? Anneau{} : Anneau(static_cast<Echantillon*>(p), RendreAnneau{octets});
 }
 
 void Filet::preparer(double frequence) {

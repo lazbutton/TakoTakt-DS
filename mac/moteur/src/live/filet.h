@@ -51,6 +51,13 @@ struct Attrapee {
     std::array<std::size_t, TRANCHES + 1> coupes{};     // des places dans « cotes »
 };
 
+// Rend à la machine la mémoire d'un anneau. Hors de la classe : dedans, avec sa valeur par défaut, le clang d'Xcode 16 (celui
+// de GitHub) le croit sans constructeur.
+struct RendreAnneau {
+    std::size_t octets = 0;
+    void operator()(std::atomic<float>* t) const noexcept;
+};
+
 class Filet {
 public:
     static constexpr int MESURES_MAX = 8;
@@ -91,13 +98,9 @@ public:
 private:
     using Echantillon = std::atomic<float>;
     static_assert(sizeof(Echantillon) == sizeof(float) && Echantillon::is_always_lock_free);
-    struct Rendre {
-        std::size_t octets = 0;
-        void operator()(Echantillon* t) const noexcept;
-    };
     // Des zéros que la machine ne donne qu'à la première écriture (pris à elle, et non à malloc, qui reprend d'anciennes pages
     // et les efface toutes).
-    using Anneau = std::unique_ptr<Echantillon[], Rendre>;
+    using Anneau = std::unique_ptr<Echantillon[], RendreAnneau>;
     static Anneau anneau(std::size_t taille);
     static constexpr int TOUT = PISTES, ANNEAUX = PISTES + 1;
 
