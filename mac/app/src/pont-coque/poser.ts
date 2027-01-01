@@ -148,6 +148,10 @@ export function poser(coque: Coque, options: OptionsDePose = {}): Pont {
     fichiers: coffre.fichiers,
     morceaux: coffre.morceaux,
     sons: sonsDeCoque(coque),
+    micro: {
+      permission: () => coque.systeme.micro?.(false) ?? Promise.resolve('refusee'),
+      demander: () => coque.systeme.micro?.(true) ?? Promise.resolve('refusee'),
+    },
     // La carte de la DS et le Wi-Fi n'existent pas ; un `.sds` arrive en fichier (ds.ts).
     ds: cartes.ds,
     // L'écran de l'iPad : c'est le Mac qui le sert. Ici, éteint, et ce qu'on lui dirait n'est pas écouté.

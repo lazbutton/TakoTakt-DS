@@ -52,6 +52,7 @@ import { cuire, nomPourLeLab } from './cuire';
 import { importerSds, listerCartes, listerSds, parPaquets, SDS_MAX, surUneCarte } from './ds';
 import type { DocumentOuvert } from './document';
 import { cheminLibre, echec, lire, PROJET_MAX, ranger, type Recents } from './fichiers';
+import { demanderLeMicro, permissionMicro } from './micro';
 import { enEssai } from './mode';
 import type { Morceaux } from './morceaux';
 import type { Moteur } from './moteur';
@@ -496,9 +497,12 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
     }),
   );
   repondre(CANAUX.sonsLire, (chemin) => o.sons.lire(chemin));
-  repondre(CANAUX.sonsRetirer, () => refus('your folders are only read'));
+  repondre(CANAUX.sonsRetirer, (chemin) => o.sons.retirer(chemin));
   repondre(CANAUX.sonsDuLab, (chemin) => o.sons.lireDuLab(chemin));
   repondre(CANAUX.sonsLab, () => refus('the Lab is not on the Mac'));
+  repondre(CANAUX.sonsRanger, (sorte, nom, wav) => o.sons.ranger(sorte, nom, wav));
+  repondre(CANAUX.microPermission, () => permissionMicro());
+  repondre(CANAUX.microDemander, () => demanderLeMicro());
 
   // Les projets de la DS, en lecture seule
   const donner = (dossier: DossierSds): DossierSds => {

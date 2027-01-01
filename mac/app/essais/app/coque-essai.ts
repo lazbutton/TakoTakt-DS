@@ -618,6 +618,9 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
           entier === null ? refus(n, 'refuse', 'not a name of the app’s folder') : { n, ok: true, chemin: entier },
         );
       }
+      // Le moteur y est lancé sans son : son entrée est un câble, et le système n'a rien à demander.
+      case 'systeme.micro':
+        return dire({ n, ok: true, permission: 'accordee' });
       case 'systeme.lab': {
         const sons = lab.shift();
         if (sons === undefined) return dire(refus(n, 'refuse', 'no Lab in this shell'));

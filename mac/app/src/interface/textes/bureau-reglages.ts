@@ -18,8 +18,11 @@ export const REGLAGES_DU_BUREAU = {
 
   son: {
     sortie: 'OUTPUT',
+    entree: 'INPUT',
     duMac: 'SAME AS THE MAC',
     debranchee: (nom: string): string => `${nom} UNPLUGGED`,
+    /** L'entrée choisie n'est plus branchée. */
+    partie: 'UNPLUGGED',
     frequence: 'RATE',
     bloc: 'BUFFER',
     /** Au choix de la carte. */

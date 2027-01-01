@@ -91,10 +91,13 @@ Si la notarisation échoue : `xcrun notarytool log <identifiant> --keychain-prof
 
 ### Les droits
 
-`droits.plist` (donné à l'app et à ses aides d'Electron, pas aux deux programmes du moteur ; qui en a : `outils/droits.ts`) :
+`droits.plist` (donné à l'app et à ses aides d'Electron ; qui en a : `outils/droits.ts`) :
 
-| Droit                             | Pourquoi                                                                                                                   |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `com.apple.security.cs.allow-jit` | V8, le JavaScript d'Electron, compile à l'exécution : sans lui, sous le temps d'exécution durci, l'app plante au lancement |
+| Droit                                   | Pourquoi                                                                                                                   |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `com.apple.security.cs.allow-jit`       | V8, le JavaScript d'Electron, compile à l'exécution : sans lui, sous le temps d'exécution durci, l'app plante au lancement |
+| `com.apple.security.device.audio-input` | Enregistrer un micro ou une machine : sans lui, sous le temps d'exécution durci, macOS refuse l'entrée sans même demander  |
+
+`droits-moteur.plist` donne ce second droit, lui seul, à `atelier-moteur` : c'est lui qui écoute. `atelier-apercu` n'en a aucun. La phrase que macOS montre est dans `NSMicrophoneUsageDescription` (`electron-builder.cjs`). Pas éprouvé : ni la permission ni ces droits, qui ne se jugent que dans l'app installée ; signée « ad hoc », elle redemandera sans doute à chaque version.
 
 Rien d'autre : la sortie du son, Core MIDI et la carte de la DS n'en demandent pas (l'accès aux volumes amovibles se demande à l'utilisateur, voir `Info.plist`) ; pas de `disable-library-validation`, tout est signé par la même équipe. Éprouvé sous le temps d'exécution durci, « ad hoc » (`essais/paquet/ecoute.test.ts`) : avec ce droit l'app s'ouvre et le moteur, qui n'en a aucun, répond ; sans lui, elle ne s'ouvre pas. Pas éprouvé sous une vraie identité, où la vérification des bibliothèques compte aussi : un lancement après la signature le dira.

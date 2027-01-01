@@ -72,6 +72,12 @@
       {"nom": "unite", "type": "chaine"},
       {"nom": "defaut", "type": "f64"},
       {"nom": "crans", "type": "u32"}
+    ]},
+    {"nom": "EntreeSon", "quoi": "Une entrée son : un micro, une carte, un iPhone.", "champs": [
+      {"nom": "id", "type": "chaine"},
+      {"nom": "nom", "type": "chaine"},
+      {"nom": "canaux", "type": "u16"},
+      {"nom": "frequences", "type": "f64[]"}
     ]}
   ],
   "messages": [
@@ -478,7 +484,7 @@
       {"nom": "fut", "type": "u8"},
       {"nom": "nom", "type": "chaine"},
       {"nom": "frequence", "type": "u32", "quoi": "En Hz, de 8 000 à 192 000."},
-      {"nom": "canaux", "type": "u8", "quoi": "1 ou 2."},
+      {"nom": "canaux", "type": "u8", "quoi": "1, 2, 4 ou 8."},
       {"nom": "octets", "type": "octets", "quoi": "Des entiers de 16 bits, petit-boutistes, les canaux entrelacés ; une minute au plus (S731)."}
     ]},
     {"code": 35000, "nom": "son_lab", "vers": "moteur", "quoi": "Un son du Lab (.son), tel que la carte de la DS le garde. Un projet de la DS le nomme (ds_projet), une piste peut le jouer (piste_son). Entre projet_debut et projet_fin, avant ceux qui le nomment ; hors d'un projet, pour le ds_projet seul qui suit, et qui les prend tous.", "champs": [
@@ -563,11 +569,16 @@
       {"nom": "jeton", "type": "u32"},
       {"nom": "octets", "type": "octets", "quoi": "Des entiers de 16 bits, petit-boutistes, les canaux entrelacés. Vide : illisible."}
     ]},
+    {"code": 57260, "nom": "attraper_piste", "vers": "moteur", "quoi": "Comme attraper, pour une seule piste : ce qu'elle a donné au mélange, après ses effets, son volume et son côté, sans les retours ni les gestes du live. Les réponses sont celles d'attraper ; l'une remplace l'autre.", "champs": [
+      {"nom": "jeton", "type": "u32", "quoi": "Rendu tel quel dans les réponses."},
+      {"nom": "mesures", "type": "u8", "quoi": "1, 2, 4 ou 8."},
+      {"nom": "tranche", "type": "u8", "quoi": "Celle d'une piste : 0 à 4, puis 8 à 10."}
+    ]},
     {"code": 51100, "nom": "attraper", "vers": "moteur", "quoi": "Ce qui vient de passer : les dernières mesures entières de ce que joue le morceau, gestes du live compris. Demandé en pleine mesure, celles d'avant ; à l'arrêt, les dernières qu'il a jouées. La réponse est attrapee, puis, si elle est là, attrapee_son. Demandé de nouveau, ce qui partait encore s'arrête.", "champs": [
       {"nom": "jeton", "type": "u32", "quoi": "Rendu tel quel dans les réponses."},
-      {"nom": "mesures", "type": "u8", "quoi": "1 ou 2."}
+      {"nom": "mesures", "type": "u8", "quoi": "1, 2, 4 ou 8."}
     ]},
-    {"code": 51110, "nom": "attrapee", "vers": "app", "quoi": "La réponse à attraper : la boucle qui vient, coupée en huit samples qui se suivent, un par noire (deux mesures) ou par croche (une) ; ou pourquoi il n'y en a pas.", "champs": [
+    {"code": 51110, "nom": "attrapee", "vers": "app", "quoi": "La réponse à attraper : la boucle qui vient, coupée en huit samples qui se suivent, un par croche (une mesure) à un par mesure (huit) ; ou pourquoi il n'y en a pas.", "champs": [
       {"nom": "jeton", "type": "u32"},
       {"nom": "suite", "type": "u8", "quoi": "0 : elle est là. 1 : rien ne joue, et ce qui a joué ne fait pas le compte. 2 : trop tôt, depuis le départ, un saut ou un changement de tempo (manque dit combien). 3 : le tempo est sous 40, le moteur ne garde pas si long."},
       {"nom": "manque", "type": "f32", "quoi": "Les noires à jouer encore : trop tôt, celles qui manquent ; à l'arrêt, toutes. Sinon 0."},
@@ -701,6 +712,62 @@
       {"nom": "jeton", "type": "u32"},
       {"nom": "ok", "type": "u8"},
       {"nom": "texte", "type": "chaine", "quoi": "Pourquoi, en anglais."}
+    ]},
+    {"code": 57230, "nom": "entrees_lire", "vers": "moteur", "quoi": "Les entrées son de l'appareil ; la réponse est entrees. N'en ouvre aucune, donc ne demande aucune permission.", "champs": []},
+    {"code": 57231, "nom": "entree_ouvrir", "vers": "moteur", "quoi": "Se met à écouter cette entrée ; la réponse est entree_ouverte. Rien ne s'enregistre encore, rien ne s'entend, mais le niveau part (entree_niveau), et une prise pourra commencer un peu avant le geste. Déjà ouverte : une autre la remplace.", "champs": [
+      {"nom": "id", "type": "chaine", "quoi": "Vide : celle du système."}
+    ]},
+    {"code": 57232, "nom": "entree_fermer", "vers": "moteur", "quoi": "N'écoute plus : le micro se ferme. Une prise en cours s'arrête là et reste.", "champs": []},
+    {"code": 57233, "nom": "entree_prendre", "vers": "moteur", "quoi": "Une prise. Le moteur la suit par entree_suite, puis donne entree_prise et ses entree_prise_son. Une seule à la fois : celle d'avant s'oublie. L'entrée fermée : entree_suite répond qu'elle est ratée.", "champs": [
+      {"nom": "jeton", "type": "u32", "quoi": "Rendu tel quel dans les réponses."},
+      {"nom": "depart", "type": "u8", "quoi": "0 : tout de suite. 1 : au premier son. 2 : à la barre de mesure qui vient, telle qu'on l'entend ; un doigt en retard d'un dixième de seconde prend celle qui vient de passer. À l'arrêt, elle attend la lecture."},
+      {"nom": "mesures", "type": "u8", "quoi": "1, 2, 4 ou 8, au tempo qu'a le morceau quand elle commence ; 0 : libre, jusqu'à entree_arreter. Une minute au plus."},
+      {"nom": "seuil", "type": "f32", "quoi": "En dB : le niveau qui fait un premier son. Sert au départ 1."}
+    ]},
+    {"code": 57234, "nom": "entree_arreter", "vers": "moteur", "quoi": "La prise s'arrête et se donne. Partie d'une barre et libre : à la barre la plus proche, si le doigt n'en est qu'à un dixième de seconde. Elle attendait encore : il n'y en a pas (entree_suite).", "champs": [
+      {"nom": "jeton", "type": "u32"}
+    ]},
+    {"code": 57235, "nom": "entree_oublier", "vers": "moteur", "quoi": "Plus besoin de cette prise, qu'elle attende, s'enregistre ou parte vers l'app : rien n'en viendra plus.", "champs": [
+      {"nom": "jeton", "type": "u32"}
+    ]},
+    {"code": 57240, "nom": "entrees", "vers": "app", "quoi": "La réponse à entrees_lire ; redite quand une entrée se branche ou s'en va, tant que l'une est ouverte.", "champs": [
+      {"nom": "liste", "type": "EntreeSon[]"},
+      {"nom": "id", "type": "chaine", "quoi": "Celle qui est ouverte, sinon celle du système ; vide : aucune."}
+    ]},
+    {"code": 57241, "nom": "entree_ouverte", "vers": "app", "quoi": "L'entrée écoute, ou n'écoute pas et pourquoi : la réponse à entree_ouvrir, et chaque fois que cela change (débranchée, rouverte à une autre fréquence, fermée).", "champs": [
+      {"nom": "ouverte", "type": "u8"},
+      {"nom": "pourquoi", "type": "u8", "quoi": "Fermée. 0 : on l'a demandé. 1 : le système refuse le micro. 2 : elle n'est pas là. 3 : débranchée. 4 : elle ne s'ouvre pas."},
+      {"nom": "id", "type": "chaine"},
+      {"nom": "nom", "type": "chaine"},
+      {"nom": "frequence", "type": "f64"},
+      {"nom": "canaux", "type": "u8", "quoi": "1 ou 2 : ce qu'auront ses prises."},
+      {"nom": "retard", "type": "f32", "quoi": "En millisecondes : d'un son qui entre au même son qui sort, quand une piste le joue (materiel/entree.h, Arrivee)."},
+      {"nom": "texte", "type": "chaine", "quoi": "Ce qu'en dit le système, en anglais, pour le journal."}
+    ]},
+    {"code": 57242, "nom": "entree_niveau", "vers": "app", "quoi": "La crête de ce qui entre depuis le dernier, de chaque côté. Trente fois par seconde, l'entrée ouverte.", "champs": [
+      {"nom": "gauche", "type": "f32", "quoi": "De 0 à 1 ; 1 : l'entrée sature."},
+      {"nom": "droite", "type": "f32"}
+    ]},
+    {"code": 57243, "nom": "entree_suite", "vers": "app", "quoi": "Où en est la prise : à chaque changement, et trente fois par seconde tant qu'elle attend une barre ou s'enregistre.", "champs": [
+      {"nom": "jeton", "type": "u32"},
+      {"nom": "etat", "type": "u8", "quoi": "0 : elle attend son départ. 1 : elle s'enregistre. 2 : elle est faite, entree_prise suit. 3 : il n'y en a pas (arrêtée avant de commencer, l'entrée fermée ou partie, un trou dans le son)."},
+      {"nom": "reste", "type": "f32", "quoi": "Elle attend une barre : les noires d'ici là ; −1 : le morceau ne joue pas."},
+      {"nom": "secondes", "type": "f32", "quoi": "Ce qui est enregistré."},
+      {"nom": "duree", "type": "f32", "quoi": "Ce qu'elle durera, en secondes ; 0 : libre."}
+    ]},
+    {"code": 57244, "nom": "entree_prise", "vers": "app", "quoi": "La prise, telle qu'elle est entrée : son niveau n'est pas touché. Sa première trame est à la place qu'on entendait, retards de l'entrée et de la sortie ôtés ; comptée en mesures, elle dure ce qu'elles durent à la fréquence de la carte qui joue.", "champs": [
+      {"nom": "jeton", "type": "u32"},
+      {"nom": "canaux", "type": "u8", "quoi": "2 ; 1 si l'entrée n'en a qu'un, ou si les deux côtés sont les mêmes."},
+      {"nom": "frequence", "type": "u32", "quoi": "En Hz : celle de l'entrée ; la moitié si la prise pèserait plus que ce que l'app relit."},
+      {"nom": "trames", "type": "u32"},
+      {"nom": "mesures", "type": "u8", "quoi": "Ce qu'elle dure ; 0 : elle n'est pas comptée en mesures."},
+      {"nom": "tempo", "type": "f64", "quoi": "Celui du morceau quand elle a commencé."},
+      {"nom": "noire", "type": "f64", "quoi": "La place du morceau à sa première trame, en noires depuis son début ; −1 : il ne jouait pas."},
+      {"nom": "crete", "type": "f32", "quoi": "De 0 à 1."}
+    ]},
+    {"code": 57245, "nom": "entree_prise_son", "vers": "app", "quoi": "La suite de la prise, 64 Ko au plus, dans l'ordre. Part quand l'app a lu ce qui précède.", "champs": [
+      {"nom": "jeton", "type": "u32"},
+      {"nom": "octets", "type": "octets", "quoi": "Des entiers de 24 bits, petit-boutistes, les canaux entrelacés : ceux d'un WAV."}
     ]}
   ],
   "erreurs": [

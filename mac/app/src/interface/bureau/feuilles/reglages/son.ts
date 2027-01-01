@@ -1,5 +1,6 @@
-// SOUND : par où sort le son, sa fréquence, son bloc, et ce qu'il en est en ce moment. Le choix se garde et se redit au
+// SOUND : par où sort le son, par où il entre (REC SAMPLE), sa fréquence, son bloc, et ce qu'il en est en ce moment. Le choix se garde et se redit au
 // moteur par feuilles/reglages/sortie.svelte.ts, le même que dans la fenêtre d'avant.
+import { entree } from '../../../etat/entree.svelte';
 import { magasin } from '../../../etat/magasin.svelte';
 import { BLOCS, presente } from '../../../feuilles/reglages/ecriture';
 import { sortie } from '../../../feuilles/reglages/sortie.svelte';
@@ -30,6 +31,13 @@ export function son(X: Contexte, l: number): void {
     ...(absente ? [[T.debranchee(net(choix.nom)), null, { la: true }] as const] : []),
   ]; // prettier-ignore
   let y = uneLigne(X, 0, l, T.sortie, cartes) + ENTRE;
+
+  const { choix: entrees, choisie } = entree;
+  y = uneLigne(X, y, l, T.entree, [
+    [T.duMac, () => void entree.choisir(''), { la: choisie === '', nom: 'entrée du Mac' }],
+    ...entrees.map((e, i): UnChoix => [net(e.nom), () => void entree.choisir(e.id), { la: choisie === e.id, nom: `entrée ${i + 1}` }]),
+    ...(choisie === '' || entrees.some((e) => e.id === choisie) ? [] : [[T.partie, null, { la: true }] as const]),
+  ]) + ENTRE; // prettier-ignore
 
   // Celles de la carte qui joue.
   const jouee = liste.find((s) => s.id === sorties.id);

@@ -1,7 +1,16 @@
 // TakoTakt sur iPhone, debout : les mots de LOOP (S534). En anglais ; ce sont les dessins qui les mettent en capitales.
+const barres = (n: number): string => (n === 1 ? '1 BAR' : `${n} BARS`);
 export const BOUCLE = {
   attraper: 'CATCH',
-  quoi: 'LAST 2 BARS',
+  /** Ce que prendrait CATCH : combien, et de qui quand ce n'est pas de tout. */
+  quoi: (n: number, place: number | null): string =>
+    place === null ? `LAST ${barres(n)}` : `${barres(n)} OF #${place}`,
+  /** Ses deux choix : le mot, et ce qu'il dit dessous. */
+  dure: (n: number): string => barres(n),
+  derniere: 'LAST',
+  tout: 'ALL',
+  bras: (place: number): string => `TRACK ${place}`,
+  dOu: 'FROM',
   /** Pourquoi elle n'est pas là, ou ce qu'elle attend : deux mots, à la place de « quoi ». */
   mots: {
     arret: 'PRESS PLAY',
@@ -29,5 +38,5 @@ export const BOUCLE = {
   sens: ['FORWARD', 'BACK'],
   /** Ce qu'annonce la pieuvre. */
   prise: 'CAPTURED',
-  mesures: '2 BARS',
+  mesures: (n: number): string => barres(n),
 } as const;

@@ -5,10 +5,26 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "materiel/ancre.h"
+
 namespace atelier::lien {
 
+void Passage::repartir(const materiel::Ouverte& ouverte) {
+    lues_ = fil_.lues();
+    const double par_trame = 1 / (ouverte.frequence * materiel::secondes_par_top());
+    retard_ = static_cast<std::uint64_t>(ouverte.retard * par_trame);
+    apres_ = static_cast<std::uint64_t>(ouverte.apres * par_trame);
+    loin_ = static_cast<std::uint64_t>(0.01 / materiel::secondes_par_top());
+    atelier_.reperes().repartir(ouverte.frequence);
+}
+
 void Passage::demande(std::uint64_t heure, std::size_t n) noexcept [[clang::nonblocking]] {
-    direct_.bloc(heure, atelier_.trames() + static_cast<std::uint64_t>(atelier_.entrees_en_attente()), static_cast<std::uint32_t>(n));
+    const std::uint64_t ici = atelier_.trames() + static_cast<std::uint64_t>(atelier_.entrees_en_attente());
+    direct_.bloc(heure, ici, static_cast<std::uint32_t>(n));
+    // À quelle heure on l'entendra : celle que dit la carte ; à défaut, celle de ce réveil, plus tout le retard.
+    const std::uint64_t sort = fil_.rappel().sortira();
+    atelier_.reperes().heure(static_cast<double>(ici), sort != 0 ? sort + apres_ : heure + retard_, loin_);
+    if (arrivee_ != nullptr) arrivee_->demande(heure, n, sort);
 }
 
 void Passage::ajouter(double* entrelace, std::size_t n) noexcept [[clang::nonblocking]] {

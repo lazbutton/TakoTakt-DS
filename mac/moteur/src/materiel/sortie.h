@@ -30,7 +30,10 @@ struct Ouverte {
     double frequence = 0;
     std::uint32_t bloc = 0;
     std::uint32_t retard = 0;           // les trames entre le rappel et l'oreille (un casque Bluetooth : beaucoup)
+    std::uint32_t apres = 0;            // celles d'après l'heure que dit la carte (Rappel::sortira) : ses convertisseurs, le casque
 };
+
+class Cable;
 
 class Sortie {
 public:
@@ -60,6 +63,11 @@ public:
     // Le système l'a prise (un appel, Siri) : elle est ouverte, mais rien ne l'appelle plus. Elle ne reprend jamais d'elle-même,
     // même quand il la rend : c'est au moteur de la fermer, et à un geste de la rouvrir (Moteur::interrompre).
     virtual bool suspendue() const { return false; }
+
+    // Une entrée va s'ouvrir, ou vient de se fermer. Vrai : la sortie ouverte doit se rouvrir (un téléphone change de session).
+    virtual bool avec_le_micro(bool) { return false; }
+    // De quoi ramener ce qu'elle joue vers l'entrée des essais ; nul : une vraie carte.
+    virtual std::shared_ptr<Cable> cable() { return nullptr; }
 };
 
 // La fréquence à prendre parmi celles qu'une carte propose (des plages : bas, haut) : celle qu'on

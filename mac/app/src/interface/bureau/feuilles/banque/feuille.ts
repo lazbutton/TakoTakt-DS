@@ -1,6 +1,7 @@
 // La banque de sons du bras choisi : le nom du son, à droite, l'ouvre. Taper cherche ; les flèches passent d'un son à
 // l'autre ; Entrée prend ; Échap efface ce qu'on cherche, puis rend le son d'avant.
 import { atelier } from '../../../etat/atelier.svelte';
+import { enregistreur } from '../../banque/enregistrer.svelte';
 import { BANQUE, banque } from '../../banque/etat.svelte';
 import { lesFichiers, voisinDeFichier } from '../../banque/fichiers';
 import { lesKits } from '../../banque/kits';
@@ -36,6 +37,7 @@ export const feuille: Lieu = {
   touche(e) {
     // Un nom qu'on écrit a ses touches à lui.
     if (e.metaKey || e.ctrlKey || e.altKey || bureau.saisie !== null) return false;
+    if (enregistreur.ouvert) return enregistreur.touche(e);
     if (e.key === 'Enter') {
       void banque.prendre();
       return true;

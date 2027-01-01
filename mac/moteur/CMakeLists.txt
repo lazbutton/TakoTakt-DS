@@ -114,7 +114,7 @@ list(FILTER EMBARQUE INCLUDE REGEX "/src/embarque/")
 list(REMOVE_ITEM SOURCES ${EMBARQUE})
 if(IOS)
     # Là, il n'y a que lui, et Core Audio n'y a pas de cartes (AudioHardware).
-    list(FILTER SOURCES EXCLUDE REGEX "${PAS_EMBARQUE}|/src/materiel/sortie_coreaudio")
+    list(FILTER SOURCES EXCLUDE REGEX "${PAS_EMBARQUE}|/src/materiel/(sortie|entree)_coreaudio")
 else()
     list(FILTER SOURCES EXCLUDE REGEX "/src/materiel/sortie_ios")
 endif()

@@ -16,8 +16,10 @@
 #include <AudioToolbox/AudioToolbox.h>
 #include <os/workgroup.h>
 
+#include "materiel/ancre.h"
 #include "materiel/session.h"
 #include "materiel/tampons.h"
+#include "noyau/outils.h"
 
 namespace atelier::materiel {
 
@@ -33,10 +35,33 @@ constexpr UInt32 BLOC_MAX = 4096;
 constexpr std::int64_t RENDRE_NS = 500 * NSEC_PER_MSEC;
 // La session est au programme : une sortie ne la rend pas si une autre du même programme s'est ouverte entre-temps (session.h).
 SessionPartagee la_session;
+// Le micro est ouvert, ou va l'être : il compte dans la session comme une sortie.
+std::atomic<bool> le_micro{false};
 
 std::string texte(NSString* s) { return s != nil ? std::string(s.UTF8String) : std::string(); }
 
 std::string dire(NSError* e) { return e != nil ? texte(e.localizedDescription) : std::string("no reason given"); }
+
+// « Playback » : le son sort même quand le téléphone est sur silencieux, et l'app joue encore quand elle est derrière. Avec le
+// micro : par le haut-parleur et non l'écouteur ; un casque Bluetooth reste un casque (le sien n'est pas pris : il ferait tomber
+// tout le son à la qualité d'un appel).
+bool choisir_la_session(NSError** e) {
+    AVAudioSession* s = AVAudioSession.sharedInstance;
+    if (!le_micro) return [s setCategory:AVAudioSessionCategoryPlayback error:e];
+    return [s setCategory:AVAudioSessionCategoryPlayAndRecord
+                     mode:AVAudioSessionModeDefault
+                  options:AVAudioSessionCategoryOptionDefaultToSpeaker | AVAudioSessionCategoryOptionAllowBluetoothA2DP
+                    error:e];
+}
+
+// Plus tard, et si plus personne n'en veut : une sortie, ou le micro, a pu se rouvrir entre-temps.
+void rendre_la_session(std::uint64_t celle_la) {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, RENDRE_NS), dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+      la_session.rendre(celle_la, [] {
+          [AVAudioSession.sharedInstance setActive:NO withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation error:nil];
+      });
+    });
+}
 
 AVAudioSessionPortDescription* la_sortie() { return AVAudioSession.sharedInstance.currentRoute.outputs.firstObject; }
 
@@ -56,6 +81,7 @@ struct SortieIos::Dedans {
     std::atomic<Rappel*> rappel{nullptr};
     SuiteDesAppels suite;
     std::atomic<std::uint32_t> plus_grand{0};       // le plus long appel vu
+    std::uint64_t demi_trame = 0;                   // en tops
 
     std::vector<id> guets;
 
@@ -66,6 +92,9 @@ struct SortieIos::Dedans {
         if (r == nullptr || tampons == nullptr) return noErr;
         if (n > d->plus_grand.load(std::memory_order_relaxed)) d->plus_grand.store(n, std::memory_order_relaxed);
         if ((heure->mFlags & kAudioTimeStampSampleTimeValid) != 0 && d->suite.saute(heure->mSampleTime, n)) r->compter_decrochage();
+        // L'heure du tampon est celle où il sortira, à un bloc d'ici. Un appareil qui dirait celle de l'appel ne dirait rien de plus.
+        const bool sort = (heure->mFlags & kAudioTimeStampHostTimeValid) != 0 && heure->mHostTime > tops_horloge() + n * d->demi_trame;
+        r->sortira(sort ? heure->mHostTime : 0);
         remplir_tampons(tampons, {1, 2}, *r);
         return noErr;
     }
@@ -112,8 +141,7 @@ bool SortieIos::ouvrir(const Choix& choix, Ouverte& ouverte, std::string& pourqu
         la_session.annoncer();
         AVAudioSession* s = AVAudioSession.sharedInstance;
         NSError* e = nil;
-        // « Playback » : le son sort même quand le téléphone est sur silencieux, et l'app joue encore quand elle est derrière.
-        if (![s setCategory:AVAudioSessionCategoryPlayback error:&e]) {
+        if (!choisir_la_session(&e)) {
             pourquoi = "The phone does not let the app play: " + dire(e);
             return false;
         }
@@ -166,7 +194,8 @@ bool SortieIos::ouvrir(const Choix& choix, Ouverte& ouverte, std::string& pourqu
         if (AudioUnitGetProperty(d_->unite, kAudioOutputUnitProperty_OSWorkgroup, kAudioUnitScope_Global, 0, static_cast<void*>(&g), &taille) == noErr)
             d_->groupe = (__bridge_transfer os_workgroup_t)g;
 
-        ouverte_ = {texte(la_sortie().UID), f, bloc, bloc + trames(s.outputLatency, f)};
+        ouverte_ = {texte(la_sortie().UID), f, bloc, bloc + trames(s.outputLatency, f), trames(s.outputLatency, f)};
+        d_->demi_trame = static_cast<std::uint64_t>(0.5 / (f * secondes_par_top()));
         d_->a_regarder = d_->a_refaire = d_->suspendue = false;
         la_session.ouverte();
         ouverte = ouverte_;
@@ -204,13 +233,39 @@ void SortieIos::fermer() {
     d_->groupe = nullptr;
     // La musique d'une autre app, qu'on avait fait taire, peut reprendre ; sauf si une sortie du programme, celle-ci ou une
     // autre, s'ouvre d'ici là : lui rendre la session sous les pieds lui couperait le son.
-    const std::uint64_t celle_la = la_session.fermee();
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, RENDRE_NS), dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
-      la_session.rendre(celle_la, [] {
-          [AVAudioSession.sharedInstance setActive:NO withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation error:nil];
-      });
-    });
+    rendre_la_session(la_session.fermee());
 }
+
+bool SortieIos::avec_le_micro(bool oui) {
+    if (le_micro.exchange(oui) == oui) return false;
+    if (oui) {
+        la_session.annoncer();
+        la_session.ouverte();
+    }
+    bool ouverte = false;
+    {
+        const std::lock_guard l(d_->verrou);
+        ouverte = d_->unite != nullptr;
+    }
+    @autoreleasepool {
+        // Fermée, c'est à nous de la changer. Un refus se verra : rien n'entrera.
+        if (!ouverte) {
+            choisir_la_session(nil);
+            if (oui) [AVAudioSession.sharedInstance setActive:YES error:nil];
+        }
+    }
+    if (!oui) rendre_la_session(la_session.fermee());
+    return ouverte;
+}
+
+std::string nom_du_micro() {
+    @autoreleasepool {
+        AVAudioSessionPortDescription* p = AVAudioSession.sharedInstance.currentRoute.inputs.firstObject;
+        return p != nil ? texte(p.portName) : std::string("Microphone");
+    }
+}
+
+double retard_du_micro() { return AVAudioSession.sharedInstance.inputLatency; }
 
 void* SortieIos::groupe() { return (__bridge void*)d_->groupe; }
 

@@ -110,5 +110,7 @@ export function sonsDeCoque({ dossier, systeme, moteur }: Coque): NonNullable<Po
       }
     },
     ouvrirLeLab: () => systeme.ouvrirLeLab(),
+    // Le contrat seul : rien ne s'écrit encore.
+    ranger: () => Promise.resolve(echec('refuse', 'not yet')),
   };
 }

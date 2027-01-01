@@ -2,12 +2,16 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  aSaPlace,
+  ecartDe,
   echanger,
   gardeEnKit,
+  horsTempo,
   lesCases,
   melanger,
   ouEst,
   ranger,
+  refaireLesTranches,
   sortirDeLaBoucle,
   tirer,
   vider,
@@ -16,6 +20,7 @@ import {
 import {
   appliquer,
   attraper,
+  mesuresDeLaBoucle,
   projetNeuf,
   versBase64,
   type Boucle,
@@ -23,9 +28,9 @@ import {
   type Projet,
 } from '../../src/modele';
 
-/** Huit silences, d'une noire à 120 (deux mesures) ou d'une croche (une). */
-const silence = (mesures: 1 | 2): Boucle => {
-  const octets = versBase64(new Uint8Array(4 * (mesures === 2 ? 24_048 : 12_048)));
+/** Huit silences, à 120 : d'une noire (deux mesures), d'une croche (une), d'une mesure (huit). */
+const silence = (mesures: 1 | 2 | 4 | 8): Boucle => {
+  const octets = versBase64(new Uint8Array(4 * (12_000 * mesures + 48)));
   return {
     mesures,
     mesure: 0,
@@ -37,7 +42,7 @@ const silence = (mesures: 1 | 2): Boucle => {
   };
 };
 const faire = (p: Projet, ...l: readonly Operation[]): Projet => l.reduce((q, o) => appliquer(q, o).projet, p);
-const avecUneBoucle = (mesures: 1 | 2 = 2): [Projet, number] => {
+const avecUneBoucle = (mesures: 1 | 2 | 4 | 8 = 2): [Projet, number] => {
   const p = projetNeuf('');
   const q = faire(p, attraper(p, silence(mesures)));
   return [q, q.places.at(-1) ?? -1];
@@ -114,5 +119,41 @@ describe('ce que garde un bras', () => {
     const frappe = { reglages: { 'frappe.actif': 1 }, verrous: {} };
     const garde = faire(kit, { op: 'poser_pas', tranche: k, rang: 3, pas: [frappe] }, { op: 'changer_sorte', tranche: k, sorte: 'arpege' }); // prettier-ignore
     expect(gardeEnKit(garde, garde.places[place] ?? -1)).toBe('kit');
+  });
+});
+
+describe('huit mesures, un seul bras', () => {
+  it('une tranche par mesure : huit cases de seize pas, de A à H, qu’on échange et qu’on mélange', () => {
+    const [p, t] = avecUneBoucle(8);
+    expect([mesuresDeLaBoucle(p, t), ecartDe(p, t), horsTempo(p, t)]).toEqual([8, 16, false]);
+    for (const lettre of [0, 3, 7]) expect(ouEst(p, t, lettre)).toEqual({ debut: 0, ecart: 16 });
+    const ou = ouEst(p, t, 0);
+    const cases = lesCases(p, t, ou);
+    expect(cases.map((c) => c.map((x) => [x.fut, x.a]))).toEqual(Array.from({ length: 8 }, (_, i) => [[i, 0]]));
+    const o = ranger(p, t, ou, echanger(cases, 1, 6));
+    const q = faire(p, o as Operation);
+    expect(lesCases(q, t, ou).map((c) => c[0]?.fut)).toEqual([0, 6, 2, 3, 4, 5, 1, 7]);
+    expect(ranger(q, t, ou, lesCases(q, t, ou))).toBeNull();
+  });
+
+  it('elle retombe à la mesure où on l’a entendue, quelle que soit sa durée', () => {
+    const b = (mesures: 1 | 2 | 4 | 8, mesure: number): string =>
+      aSaPlace({ ...silence(mesures), mesure, tranches: [...'01234567'] }).tranches.join('');
+    expect([b(1, 5), b(2, 4), b(2, 5)]).toEqual(['01234567', '01234567', '45670123']);
+    // De la troisième mesure : elle se joue dans la troisième du motif, aux cases 5 et 6.
+    expect([b(4, 2), b(4, 7), b(8, 3), b(8, 16)]).toEqual(['45670123', '23456701', '56701234', '01234567']);
+  });
+
+  it('raccourcie, rallongée : ses cases suivent, dans les cent vingt-huit pas', () => {
+    const [p, t] = avecUneBoucle(8);
+    const q = faire(p, refaireLesTranches(p, t, silence(4)) as Operation);
+    expect([mesuresDeLaBoucle(q, t), ecartDe(q, t)]).toEqual([4, 8]);
+    expect(lesCases(q, t, ouEst(q, t, 0)).map((c) => c.map((x) => x.fut))).toEqual(
+      [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [i]),
+    );
+    const r = faire(q, refaireLesTranches(q, t, silence(8)) as Operation);
+    expect(lesCases(r, t, ouEst(r, t, 0)).map((c) => c.map((x) => x.fut))).toEqual(
+      [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [i]),
+    );
   });
 });

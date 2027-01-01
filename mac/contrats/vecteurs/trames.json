@@ -133,6 +133,20 @@
     {"nom": "ranger un long sample", "message": {"type": "sample_serrer", "jeton": 7, "frequence": 32728, "canaux": 1, "octets": "0001ff7f"}, "hexa": "130000007bdf07000000d87f000001040000000001ff7f"},
     {"nom": "déplier un long sample", "message": {"type": "sample_deplier", "jeton": 7, "canaux": 1, "trames": 2, "tete": 2112, "octets": "fff15080"}, "hexa": "170000007cdf0700000001020000004008000004000000fff15080"},
     {"nom": "un long sample rangé", "message": {"type": "sample_serre", "jeton": 7, "trames": 2, "tete": 2112, "octets": "fff15080"}, "hexa": "1600000084df07000000020000004008000004000000fff15080"},
-    {"nom": "un long sample déplié", "message": {"type": "sample_deplie", "jeton": 7, "octets": "0001ff7f"}, "hexa": "0e00000085df07000000040000000001ff7f"}
+    {"nom": "un long sample déplié", "message": {"type": "sample_deplie", "jeton": 7, "octets": "0001ff7f"}, "hexa": "0e00000085df07000000040000000001ff7f"},
+    {"nom": "attraper huit mesures d’une piste", "message": {"type": "attraper_piste", "jeton": 9, "mesures": 8, "tranche": 10}, "hexa": "08000000acdf09000000080a"},
+    {"nom": "lire les entrées", "message": {"type": "entrees_lire"}, "hexa": "020000008edf"},
+    {"nom": "écouter le micro du système", "message": {"type": "entree_ouvrir", "id": ""}, "hexa": "040000008fdf0000"},
+    {"nom": "fermer le micro", "message": {"type": "entree_fermer"}, "hexa": "0200000090df"},
+    {"nom": "quatre mesures, à la barre qui vient", "message": {"type": "entree_prendre", "jeton": 7, "depart": 2, "mesures": 4, "seuil": -36}, "hexa": "0c00000091df070000000204000010c2"},
+    {"nom": "arrêter la prise", "message": {"type": "entree_arreter", "jeton": 7}, "hexa": "0600000092df07000000"},
+    {"nom": "oublier la prise", "message": {"type": "entree_oublier", "jeton": 7}, "hexa": "0600000093df07000000"},
+    {"nom": "les entrées", "message": {"type": "entrees", "liste": [{"id": "micro", "nom": "Microphone", "canaux": 1, "frequences": [44100, 48000]}, {"id": "carte", "nom": "Interface", "canaux": 8, "frequences": [48000, 96000]}], "id": "micro"}, "hexa": "5800000098df020005006d6963726f0a004d6963726f70686f6e6501000200000000008088e540000000000070e740050063617274650900496e7465726661636508000200000000000070e740000000000070f74005006d6963726f"},
+    {"nom": "le micro écoute", "message": {"type": "entree_ouverte", "ouverte": 1, "pourquoi": 0, "id": "micro", "nom": "Microphone", "frequence": 48000, "canaux": 1, "retard": 12.5, "texte": ""}, "hexa": "2600000099df010005006d6963726f0a004d6963726f70686f6e65000000000070e74001000048410000"},
+    {"nom": "le micro refusé", "message": {"type": "entree_ouverte", "ouverte": 0, "pourquoi": 1, "id": "", "nom": "", "frequence": 0, "canaux": 0, "retard": 0, "texte": "not allowed"}, "hexa": "2200000099df000100000000000000000000000000000000000b006e6f7420616c6c6f776564"},
+    {"nom": "ce qui entre", "message": {"type": "entree_niveau", "gauche": 0.5, "droite": 0.25}, "hexa": "0a0000009adf0000003f0000803e"},
+    {"nom": "la prise attend sa barre", "message": {"type": "entree_suite", "jeton": 7, "etat": 0, "reste": 2.5, "secondes": 0, "duree": 8}, "hexa": "130000009bdf0700000000000020400000000000000041"},
+    {"nom": "une prise de quatre mesures", "message": {"type": "entree_prise", "jeton": 7, "canaux": 2, "frequence": 48000, "trames": 384000, "mesures": 4, "tempo": 120, "noire": 16, "crete": 0.5}, "hexa": "240000009cdf070000000280bb000000dc0500040000000000005e4000000000000030400000003f"},
+    {"nom": "le début de la prise", "message": {"type": "entree_prise_son", "jeton": 7, "octets": "010000ffff7f"}, "hexa": "100000009ddf0700000006000000010000ffff7f"}
   ]
 }
