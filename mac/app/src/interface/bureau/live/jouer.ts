@@ -1,8 +1,10 @@
 // LIVE, à droite (S631) : le morceau en images, le pavé où l'on promène un effet, les bras qu'il touche, et les huit effets qu'on
-// tient. Le pavé et sa loi sont ceux de l'iPhone (../../bras/live/).
+// tient. Le pavé et sa loi sont ceux de l'iPhone (../../bras/live/), les huit molettes de tous les bras (KNOBS) aussi.
 import { nomDeLaPiste } from '../../../modele';
 import { dessinDuDoigt } from '../../bras/live/dessin';
+import { knobs } from '../../bras/live/knobs.svelte';
 import { DOIGTS } from '../../bras/live/loi';
+import { dessinDesMolettes, lesMolettes } from '../../bras/live/molettes';
 import { seVise, surface } from '../../bras/live/tenus.svelte';
 import type { DessinDuHaut } from '../../bras/page';
 import { sansCadre } from '../../bras/sound/epure';
@@ -12,9 +14,12 @@ import { pageDuLive, pageDUneVue } from '../../pupitre/pages';
 import { LIVE as DOIGT } from '../../textes/bras-live';
 import { LIVE as T } from '../../textes/bureau-live';
 import { poserUnDessin } from '../dessin';
+import { ecran } from '../ecran.svelte';
+import { bureau } from '../etat.svelte';
 import type { Contexte } from '../page';
 import { BRAS_MAX } from '../place';
-import { BLANC, choix, CLAIR, coupe, couleurDuBras, court, ETEINT, FAIBLE, FOND, grain, largeurMot, lib, MOT, mot, rond, sous, trait } from '../traits'; // prettier-ignore
+import { DELAIS, type Geste } from '../souris';
+import { BLANC, bouton, choix, CLAIR, coupe, couleurDuBras, court, ETEINT, FAIBLE, FOND, grain, largeurMot, lib, MOT, mot, rond, sous, trait } from '../traits'; // prettier-ignore
 import { EFFETS_TENUS, estTenu, lePris, prendre, sePrend } from './tenus.svelte';
 
 const borne = (v: number): number => Math.min(Math.max(v, 0), 1);
@@ -26,6 +31,8 @@ function leDessin(): DessinDuHaut {
     const page = pageDuLive(pris);
     return page.ecran === 'ruban' || page.ecran === 'ruban2' ? { ...page, sien: sansCadre(page.ecran) } : page;
   }
+  const molette = knobs.tenue === null ? null : dessinDesMolettes();
+  if (molette !== null) return molette;
   if (surface.place !== null) return dessinDuDoigt(surface.geste, surface.place, surface.vises);
   return pageDUneVue(couche.vue);
 }
@@ -40,14 +47,47 @@ export const EFFETS = 28;
 /** Ce que ses mots prennent au-dessus et au-dessous de la croix. */
 const AUTOUR = 6;
 export function effets(X: Contexte, l: number, h: number): void {
-  const w = l / DOIGTS.length;
+  const w = l / (DOIGTS.length + 1);
   for (const [k, g] of DOIGTS.entries()) {
     const [nom] = DOIGT.doigt[g];
-    choix(X.E, (k + 0.5) * w, h / 2 - 6, nom, g === surface.geste, { n: MOT, z: 1.7 });
+    choix(X.E, (k + 0.5) * w, h / 2 - 6, nom, !knobs.ouvert && g === surface.geste, { n: MOT, z: 1.7 });
     X.cible(k * w, 0, w, h, { nom: `geste ${nom}`, faire: () => surface.choisir(g) });
   }
+  const x = DOIGTS.length * w;
+  choix(X.E, x + w / 2, h / 2 - 6, DOIGT.knobs, knobs.ouvert, { n: MOT, z: 1.7 });
+  X.cible(x, 0, w, h, { nom: `geste ${DOIGT.knobs}`, faire: () => (knobs.ouvert ? undefined : knobs.ouvrir()) });
+}
+
+// À la place du pavé, les huit molettes : elles restent où on les laisse. La tirer, la tourner à la molette, la double-cliquer
+// pour la rendre à tous ; BACK les rend toutes.
+const [RENDRE, LARGE] = [24, 90];
+let roule: ReturnType<typeof setTimeout> | undefined;
+/** La souris n'en tient qu'une ; une molette qui tourne ne se lâche pas, elle s'arrête. */
+function tourner(k: number, d: number, numero: number): void {
+  const tenue = (n: number): boolean => n === ecran.souris.numeroTenu;
+  knobs.lever((n) => n === numero);
+  knobs.mener(numero, k, d, surface.touches);
+  clearTimeout(roule);
+  if (!tenue(numero)) roule = setTimeout(() => knobs.lever(tenue), DELAIS.molette);
+}
+function lesHuit(X: Contexte, l: number, h: number): void {
+  lesMolettes(X, 0, 0, l, h - RENDRE, {
+    reste: () => false,
+    siens: (k, id) => ({
+      curseur: 'ew-resize',
+      nue: bureau.croix === id,
+      molette: true,
+      double: () => knobs.rendre(k),
+      glisser(d: number, _: number, g: Geste) {
+        bureau.croix = id;
+        tourner(k, d, g.numero);
+      },
+    }),
+  });
+  bouton(X, (l - LARGE) / 2, h - RENDRE, LARGE, RENDRE, DOIGT.rendre, knobs.bougees ? () => knobs.rendre() : null);
 }
 export function pave(X: Contexte, l: number, h: number): void {
+  if (knobs.ouvert) return lesHuit(X, l, h);
   const { E } = X;
   const [cx, cy, a, b] = [l / 2, h / 2, l / 2 - AUTOUR, h / 2 - AUTOUR];
   const [, gauche, droite, haut] = DOIGT.doigt[surface.geste];
