@@ -103,6 +103,7 @@
     "57212": "sample_deplier(u32,u8,u32,u32,octets)",
     "57220": "sample_serre(u32,u32,u32,octets)",
     "57221": "sample_deplie(u32,octets)",
+    "57290": "entree_des_bras(u8,f32)",
     "64000": "plugin_tenir(u8,u8,PluginPlace[])",
     "64001": "plugin_boutons_lire(u8,u8)",
     "64002": "plugin_valeur_lire(u8,u8,u32,f64)",

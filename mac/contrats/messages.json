@@ -701,6 +701,10 @@
       {"nom": "jeton", "type": "u32"},
       {"nom": "ok", "type": "u8"},
       {"nom": "texte", "type": "chaine", "quoi": "Pourquoi, en anglais."}
+    ]},
+    {"code": 57290, "nom": "entree_des_bras", "vers": "app", "quoi": "Ce qu'entendent les bras dont le son vient de l'entrée (piste.entree). Part quand cela change ; un morceau qui n'en a aucun n'en dit rien.", "champs": [
+      {"nom": "etat", "type": "u8", "quoi": "0 : aucune entrée n'est ouverte, ou elle vient de partir : ils se taisent. 1 : elle s'entend. 2 : le micro de l'appareil et son haut-parleur, qui feraient un larsen : ils se taisent tant que ni casque ni carte son n'est branché."},
+      {"nom": "retard", "type": "f32", "quoi": "De ce qui entre à ce qui sort, en millisecondes : l'entrée, le calcul du bras, l'attente des bras les plus en retard, la sortie. Le même pour tous. 0 : inconnu, rien n'est ouvert."}
     ]}
   ],
   "erreurs": [
