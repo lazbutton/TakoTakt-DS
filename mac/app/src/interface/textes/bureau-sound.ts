@@ -42,7 +42,7 @@ export const SOUND = {
   effets: 'EFFECTS',
   plugins: 'PLUG-INS',
   synthes: 'YOUR PLUG-IN SYNTHS',
-  unSynthe: 'USE A PLUG-IN SYNTH',
+  unSynthe: 'PLUG-IN SYNTH',
   chercher: 'TYPE A NAME',
   annuler: 'CANCEL',
   rien: 'NOTHING BY THAT NAME',

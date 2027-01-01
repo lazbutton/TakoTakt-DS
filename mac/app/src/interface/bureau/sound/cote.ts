@@ -72,7 +72,7 @@ export function leCote(b: Boite): readonly Zone[] {
   const coupes = etape === 'osc' && son.page === 0 && lier === null && laDecoupe(montre(), son.tranche) !== null;
   // Sa hauteur ne dépend que de l'étape et de son fichier : tourner un réglage ne déplace rien.
   const dessous =
-    (sesVoix(etape) || etape === 'machine' ? ACTES : 0) + (etape === 'osc' ? MOTS : 0) + (faire ? ACTES : 0) + (coupes ? ACTES : 0) + 8 + (etape === 'machine' ? 0 : HAUT); // prettier-ignore
+    (sesVoix(etape) || etape === 'machine' ? ACTES : 0) + (faire ? ACTES : 0) + (coupes ? ACTES : 0) + 8 + (etape === 'machine' ? 0 : HAUT); // prettier-ignore
   const rang = Math.min(RANG, Math.floor((b.y + b.h - y - dessous) / son.rangs));
   zone('les réglages', son.rangs * rang + 4, (X) => lesReglages(X, rang));
   if (coupes) zone('les coupes', ACTES, lesCoupes);
@@ -81,7 +81,7 @@ export function leCote(b: Boite): readonly Zone[] {
   else if (etape === 'boucle') zone('attraper', 42, lAttraper);
   else if (etape === 'machine' && lier === null) zone('jouer ici', ACTES, jouerIci);
   else if (etape === 'entree' && lier === null) zone('ce qu’il entend', ACTES + 52, lEntree);
-  else if (sesVoix(etape) && lier === null) zone('un synthé', ACTES + (etape === 'osc' ? MOTS : 0), unSynthe);
+  else if (sesVoix(etape) && lier === null) zone('un synthé', ACTES, unSynthe);
   y += 4;
   if (lier !== null) zone('relier', HAUT, (X, l) => onLie(X, l, lier));
   else if (etape === 'lfo') zone('ce qu’il mène', b.y + b.h - y, ceQuIlMene);
@@ -251,25 +251,27 @@ const lEntreeIci = [
 ] as const;
 /** Là où naît le son d'un bras : ce qui peut jouer à sa place se choisit dessous. */
 const sesVoix = (e: Etape): boolean => e === 'osc' || e === 'kit';
-function unSynthe(X: Contexte, _: number, haut: number): void {
-  // Trois mots ne tiennent pas sur une rangée : l'entrée a la sienne.
-  const h = son.etape === 'osc' ? haut - MOTS : haut;
-  if (h < haut) mots(X, DEBUT, h, MOTS, [lEntreeIci], { z: 1.35 });
-  const synthe = son.etape === 'osc' && lesGreffons() !== null;
+function unSynthe(X: Contexte, _: number, h: number): void {
+  const osc = son.etape === 'osc';
   const machine = (): void => {
     brancher(atelier.piste, true);
     son.aller('machine');
   };
+  // Sous les oscillateurs, ce qui peut sonner à leur place : trois noms, sur une seule rangée. Une de plus serrerait les
+  // réglages dans une petite fenêtre.
   mots(
     X,
     DEBUT,
     0,
     h,
     [
-      ...(synthe ? ([[T.unSynthe, () => son.choisir('synthe'), { nom: 'un synthé' }]] as const) : []),
-      [lettres(MACHINE.brancher), machine, { nom: 'une machine' }] as const,
+      ...(osc && lesGreffons() !== null
+        ? ([[T.unSynthe, () => son.choisir('synthe'), { nom: 'un synthé' }]] as const)
+        : []),
+      [lettres(osc ? MACHINE.mot : MACHINE.brancher), machine, { nom: 'une machine' }] as const,
+      ...(osc ? ([[ENTREE.etape, lEntreeIci[1], lEntreeIci[2]]] as const) : []),
     ],
-    { ecart: 20, z: synthe ? 1.35 : 2 },
+    { ecart: 24, z: osc ? 1.6 : 2 },
   );
 }
 
