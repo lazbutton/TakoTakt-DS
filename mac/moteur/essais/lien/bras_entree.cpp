@@ -105,7 +105,7 @@ double note(double s) { return 0.25 * std::sin(2 * std::numbers::pi * 110 * s); 
 
 }  // namespace
 
-ESSAI(machine_le_retard_dit_a_l_app_est_celui_qu_on_mesure) {
+ESSAI(bras_entree_le_retard_dit_a_l_app_est_celui_qu_on_mesure) {
     struct Cas {
         double sortie, entree;
         std::uint32_t bloc;
@@ -135,7 +135,22 @@ ESSAI(machine_le_retard_dit_a_l_app_est_celui_qu_on_mesure) {
     }
 }
 
-ESSAI(machine_fermee_arrachee_jamais_un_bruit) {
+ESSAI(bras_entree_la_carte_s_ouvre_pour_elle_a_l_arret) {
+    // Rien n'a encore joué, la carte est fermée : brancher une machine et l'entendre ne demande pas de lire le morceau.
+    Scene s;
+    s.air = note;
+    s.r.moteur->veiller(true);
+    s.r.moteur->veiller(false);
+    VERIFIER(s.r.sortie->rappel == nullptr);
+    s.morceau();
+    s.r.dire(msg::EntreeOuvrir{""});
+    s.r.moteur->ronde();
+    VERIFIER(s.r.sortie->rappel != nullptr);
+    s.jouer_s(0.5);
+    VERIFIER(s.crete(0.1) > 0.2);
+}
+
+ESSAI(bras_entree_fermee_arrachee_jamais_un_bruit) {
     Scene s;
     s.air = note;
     s.morceau();
@@ -158,13 +173,13 @@ ESSAI(machine_fermee_arrachee_jamais_un_bruit) {
     VERIFIER(banc::cassure_db(s.r.g) < -50);
 }
 
-ESSAI(machine_au_micro_et_au_haut_parleur_du_mac_elle_se_tait) {
+ESSAI(bras_entree_au_micro_et_au_haut_parleur_du_mac_elle_se_tait) {
     VERIFIER(materiel::ferait_un_larsen("BuiltInMicrophoneDevice", "BuiltInSpeakerDevice"));
     VERIFIER(!materiel::ferait_un_larsen("BuiltInMicrophoneDevice", "BuiltInHeadphoneOutputDevice"));
     VERIFIER(!materiel::ferait_un_larsen("une carte", "BuiltInSpeakerDevice"));
 }
 
-ESSAI(machine_un_morceau_sans_elle_n_en_dit_rien) {
+ESSAI(bras_entree_un_morceau_sans_elle_n_en_dit_rien) {
     Scene s;
     s.air = note;
     s.r.dire(msg::ProjetDebut{});
@@ -174,7 +189,7 @@ ESSAI(machine_un_morceau_sans_elle_n_en_dit_rien) {
     VERIFIER(s.dits.empty() && s.crete(0.3) == 0);
 }
 
-ESSAI(machine_les_scenes_et_break_la_font_taire) {
+ESSAI(bras_entree_les_scenes_et_break_la_font_taire) {
     // Deux scènes d'une mesure à 120 : la seconde ne joue pas le bras. À l'arrêt, on l'entend toujours.
     Scene s;
     s.air = note;

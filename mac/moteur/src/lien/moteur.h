@@ -297,6 +297,7 @@ private:
     } vers_les_bras_{arrivee_};
     msg::EntreeDesBras machines_dites_{};
     bool machines_sues_ = false;
+    Heure machines_demandees_{};                // la carte, pour les entendre
 
     // Qui mène. Le séquenceur Atelier : le rang du morceau qu'il joue, sa dernière place entendue, et
     // celles qu'on n'entend pas encore.
