@@ -1,6 +1,6 @@
-# dynamique : Compresseur, Porte, Pompe, Limiteur
+# dynamique : Compresseur, Multi, Porte, Pompe, Limiteur
 
-Écrits par S18. Chacun s'inscrit sous sa sorte et rend le son traité seul (voir `../LISEZMOI.md`). Les cœurs du compresseur et du limiteur ne savent rien de la table des réglages : **le mixage les pose sur le général sans les réécrire** (plus bas).
+Écrits par S18 ; Multi, par le fil A de `PLAN-POSTS.md`. Chacun s'inscrit sous sa sorte et rend le son traité seul (voir `../LISEZMOI.md`). Les cœurs du compresseur et du limiteur ne savent rien de la table des réglages : **le mixage les pose sur le général sans les réécrire** (plus bas).
 
 | Fichier | Quoi |
 |---|---|
@@ -8,6 +8,7 @@
 | `volet.h` | l'ouverture de la porte et de la pompe : attaque, tenue, relâche, sans angle |
 | `crete.*` | la vraie crête, huit points par trame |
 | `compression.*`, `compresseur.cpp` | le cœur du compresseur ; l'effet |
+| `multibande.cpp` | l'effet Multi : trois bandes, baissées et remontées |
 | `limitation.*`, `limiteur.cpp` | le cœur du limiteur ; l'effet |
 | `porte.cpp`, `pompe.cpp` | les deux effets |
 
@@ -30,6 +31,23 @@ La valeur absolue d'un sinus passe par zéro deux fois par période : un compres
 ## Compresseur
 
 La courbe a un genou parabolique, centré sur le seuil. Pas de gain automatique. Sous le seuil et sans gain, il rend le son au bit près.
+
+## Multi, la compression multibande
+
+Trois bandes (graves, milieu, aigus, coupées à SPLIT 1 et SPLIT 2). Chacune est baissée au-dessus d'un seuil et remontée au-dessous d'un autre : ce qui est fort recule, ce qui est faible avance. DEPTH dose le tout, TIME multiplie les durées, UPWARD dose la remontée seule. Sans gain automatique : à Depth 100 un morceau plein perd une dizaine de dB, OUTPUT les rattrape.
+
+| | remontée sous | baissée au-dessus de | taux | attaque | relâche |
+|---|---|---|---|---|---|
+| graves | −26 dB | −24 dB | 5,7 | 27 ms | 430 ms |
+| milieu | −29 dB | −24 dB | 6,5 | 13 ms | 430 ms |
+| aigus | −34 dB | −29 dB | 6,5 | 8 ms | 200 ms |
+
+Lus sur un réglage qu'on voit servir : les seuils et les taux des graves et du milieu, les temps du milieu. **Choisis, à juger à l'oreille : les aigus en entier, les temps des graves, les 4 dB d'arrondi à chaque seuil.**
+
+- **Un silence reste un silence** : rien n'est remonté à −60 dB, tout à −48. Jamais plus de 24 dB dans un sens ou dans l'autre (en fait +16 au plus : la remontée s'éteint avant).
+- **Ce qui est entendu n'est pas ce qui est coupé.** Les détecteurs entendent des bandes coupées franchement (24 dB par octave, 36 sous le milieu). Le son, lui, passe par deux plateaux en file, autour du gain du milieu : la somme des bandes est l'entrée, exactement, sans retard, et MIX ne creuse rien. Des bandes prises par simple différence (un passe-bas, ce qui reste, le milieu entre les deux) donnent la même somme mais fuient : le milieu baissé de 10 dB entre deux bandes remontées de 8 finissait à +2 dB vers 900 Hz ; il est à −9,5.
+- **La phase tourne** autour des coupures quand deux bandes n'ont pas le même gain, comme dans un égaliseur ; à gain égal, rien ne tourne.
+- **Les crêtes montent** : entre deux kicks, les graves remontent, et l'attaque du suivant passe avant qu'ils redescendent. À niveau moyen égal, 4 dB de crête en plus à Depth 50 sur un morceau plein, 8 à Depth 100. Un Limiteur derrière les retient.
 
 ## Porte
 
@@ -84,6 +102,12 @@ bout_.retard();                                 // à compter dans celui du gén
 | Attaque et relâche de la pompe | 5 % | 0,9 % au plus |
 | Anticipation et relâche du limiteur | 5 % | 4,2 % au plus (à 1 ms : une trame), 0,6 % au-dessus |
 | Le limiteur, en vraie crête, par rapport au plafond | jamais au-dessus | −0,03 dB au pire (bruit blanc, 12 dB de trop) ; −0,11 dB quand on le règle sans cesse |
+| Multi, trois bandes au même gain : ce qui reste contre l'entrée, à 44,1, 48 et 96 kHz | −120 dB | rien, au bit près |
+| Multi, trois gains éloignés de 24 dB : le gain au milieu de chaque bande | 1 dB | 0,32 dB au plus ; ni bosse ni creux entre deux |
+| Multi, la courbe de chaque bande, de −72 à +6 dB | 0,5 dB | 0,43 dB dans les graves, 0,01 ailleurs |
+| Multi, attaque et relâche | 5 % | 3,3 % au plus |
+| Multi, un grave 39 dB plus fort que le milieu | | il en retient 2,2 dB |
+| Distorsion d'une basse : Multi au plus rapide, Depth 100 | sous −60 dB | −97 dB à 40 Hz |
 | Distorsion d'une basse : compresseur au plus rapide, 12 dB de baisse | sous −60 dB | −79 dB à 40 Hz, −105 à 60 Hz |
 | Distorsion d'une basse : limiteur, 6 dB de trop | sous −80 dB | sous −150 dB |
 | Repliement du caractère à 100 %, 6 dB de trop | sous −90 dB | −138 dB |
@@ -93,6 +117,8 @@ bout_.retard();                                 // à compter dans celui du gén
 Les temps du limiteur sont tenus tant que la relâche est nettement plus longue que l'anticipation : au-dessous, la pente elle-même prend plus de temps que la relâche demandée.
 
 La vraie crête est jugée par une autre mesure que la sienne : 32 points par trame, une fenêtre deux fois plus longue (`outils_dynamique.*`). Aucun réglage ne casse le son plus que la rampe de 10 ms que fait la table des réglages.
+
+Multi, le 1er janvier 2027, machine très chargée : 0,40 %, quand le Compresseur y prend 0,30 (`--banc multibande_cout`).
 
 Coût, en part d'un cœur, à 48 kHz sur du bruit (machine chargée par d'autres sessions, le 22 décembre 2026) : Compresseur 0,2 %, Porte 0,1 à 0,2 %, Pompe 0,1 à 0,2 %, Limiteur 0,6 à 1 %, et 1,5 à 2 % avec du caractère.
 
