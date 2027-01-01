@@ -11,6 +11,7 @@ import { estUneBoucle } from './boucle';
 import { ecrireFichierSon, sonDeLaPiste } from './sons';
 import { longueurDuFut } from './futs/longueur';
 import { etatDImpression, pluginsDuBras } from './imprimer';
+import { joueUneMachine } from './machines';
 import { aUnKit, lesPistes, nomDeLaPiste, reglageDeScene, sorteDe } from './pistes';
 import {
   auMorceau,
@@ -69,7 +70,8 @@ export type ChoixDs = readonly (BrasVersDs | null)[];
 
 /** Ce que devient un bras. « tel_quel » : la DS a de quoi jouer son son. « proche » : le sien de plus près ; la réponse du
  * moteur dit de combien il s'en écarte. */
-export type SortDsDUnBras = 'tel_quel' | 'proche' | 'sans_plugin' | 'sans_effets' | 'imprime' | 'laisse';
+export type SortDsDUnBras =
+  'tel_quel' | 'proche' | 'sans_plugin' | 'sans_effets' | 'sans_machine' | 'imprime' | 'laisse';
 /** Ce qu'un bras perd en route :
  * plugin, effets : il joue sans ; reverbe : la DS n'en a pas ; largeur : la DS n'en a pas ;
  * variations : seule la sienne part ; futs : ceux d'après le troisième ; verrous : ceux de ses pas ; glisse : celle de ses pas ;
@@ -79,11 +81,12 @@ export type SortDsDUnBras = 'tel_quel' | 'proche' | 'sans_plugin' | 'sans_effets
  * egrenage : un accord égrené plus lentement que ne sait la DS ; superposes : deux tranches d'une boucle au même pas ;
  * coupe : ce qu'on a coupé, bouclé ou retourné d'un fichier (S712), que la DS joue entier ;
  * sons : ce que les scènes retiennent de lui (S730), la DS joue le sien partout ;
- * condition : un pas qui ne joue pas à chaque tour, la DS le joue à tous, ou jamais : comme au premier tour (S721). */
+ * condition : un pas qui ne joue pas à chaque tour, la DS le joue à tous, ou jamais : comme au premier tour (S721) ;
+ * machine : il joue un synthé extérieur ; la DS n'a que ses voix à lui. */
 export const PERTES_D_UN_BRAS = [
   'plugin', 'effets', 'reverbe', 'largeur', 'variations', 'futs', 'verrous', 'glisse', 'decalage', 'roulement', 'duree',
   'division', 'longueur', 'swing', 'energie', 'relance', 'octaves', 'transposition', 'egrenage', 'superposes',
-  'coupe', 'sons', 'condition', 'part',
+  'coupe', 'sons', 'condition', 'part', 'machine',
 ] as const; // prettier-ignore
 export type PerteDUnBras = (typeof PERTES_D_UN_BRAS)[number];
 /** Ce que devient un bras du morceau. */
@@ -604,6 +607,7 @@ const laPlusFrequente = (l: readonly number[]): number | undefined => {
 
 function sortDe(p: Projet, b: BrasVersDs, pertes: ReadonlySet<PerteDUnBras>): SortDsDUnBras {
   const piste = p.pistes[b.tranche];
+  if (pertes.has('machine')) return 'sans_machine';
   if (b.imprime || estUneBoucle(p, b.tranche)) return 'imprime';
   if (pertes.has('plugin')) return 'sans_plugin';
   if (pertes.has('effets')) return 'sans_effets';
@@ -653,6 +657,7 @@ export function versDs(p: Projet, choix: ChoixDs = choixDOffice(p)): VersDs {
     perdus.set(b.tranche, s);
     if (variationsJouees(p, b.tranche).some((v) => v !== b.variation)) s.add('variations');
     if (scenesDe(p).some((k) => p.morceau.scenes[k]?.sons?.[b.tranche] !== undefined)) s.add('sons');
+    if (joueUneMachine(p, b.tranche)) s.add('machine');
     return s;
   };
   const noms = nomsDesSamples(p);
