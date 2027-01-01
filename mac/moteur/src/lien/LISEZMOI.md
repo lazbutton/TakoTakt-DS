@@ -99,6 +99,16 @@ Un plugin VST3 dans un emplacement : `../plugins/LISEZMOI.md`. Les messages se s
 
 Tant qu'un plugin est là, une ronde a lieu dix fois par seconde au moins, même la carte fermée. Charger un plugin occupe le fil des ordres : la musique continue, les messages attendent.
 
+## Une prise de l'entrée
+
+`moteur_entree.cpp` (les messages 57230 à 57245), `prise.h` (la place, la longueur, la relecture), `materiel/LISEZMOI.md`, « L'entrée » (ce qui entre).
+
+- **Sa place.** On joue sur ce qu'on entend : la barre sort du moteur à telle trame (`live/reperes.h`), arrive à l'oreille à telle heure, et ce qu'on joue à cette heure est à telle trame du ruban. Les retards des deux cartes sont ôtés par construction.
+- **Son départ.** Sous le doigt ; au premier son (remonté jusqu'où il sort du silence, dix millisecondes au plus) ; à la barre qui vient. Un doigt en retard d'un dixième de seconde prend celle qui vient de passer : elle est déjà sur le ruban. À l'arrêt, la barre attend la lecture.
+- **Sa longueur.** Comptée en mesures au tempo de son départ, à l'horloge de la carte qui joue ; une minute au plus, sinon deux fois moins de mesures. Libre et partie d'une barre, elle se referme sur la barre la plus proche si le doigt n'en est qu'à un dixième de seconde.
+- **Son son.** Copié au bit près quand les deux horloges s'écartent de moins d'un quart de milliseconde sur toute la prise ; sinon relu par un sinus cardinal sur 96 trames. Son niveau n'est jamais touché. En 24 bits, à la fréquence de l'entrée ; à la moitié quand le fichier dépasserait ce que l'app relit (32 Mo : une minute de stéréo à 96 kHz).
+- **Ce qui l'arrête** (débranchée, endormi, une autre entrée) la laisse avec ce qu'elle avait, sans compte de mesures.
+
 ## Ce que fait chaque message
 
 Deux côtés jouent : la console DS, et le moteur Atelier (`noyau/atelier.h`). `piste.cote` dit qui joue chaque piste (0 : la DS ; 1 : l'Atelier, par défaut). Un réglage va aux deux : chacun prend ce qu'il joue.

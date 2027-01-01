@@ -11,6 +11,7 @@ import {
   ecrireSonLab,
   FREQUENCE_VRAIE,
   lireSonLab,
+  poidsPour,
   SAMPLE_SECONDES_MAX,
   SON_VIDE,
   versBase64,
