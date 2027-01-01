@@ -503,16 +503,18 @@ export interface Pont {
     cuire(type: TypeCuit, nom: string, wav: Uint8Array): Promise<Resultat<SonCuit>>;
   };
   /**
-   * Les sons à soi (S710), là où l'app a son dossier : « Samples » et « Loops », que Fichiers montre et où l'on peut aussi en
-   * poser soi-même, et ceux du Lab. Absent sur le Mac, où un fichier se pose à la souris.
+   * Les sons à soi (S710). Dans une coque : « Samples » et « Loops » du dossier de l'app, que Fichiers montre et où l'on peut
+   * aussi en poser soi-même, et ceux du Lab. Sur le Mac : des dossiers que l'utilisateur choisit, lus sur place et jamais
+   * écrits (principal/sons.ts). Un faux pont n'en a pas.
    */
   sons?: {
     /** Tous, par sorte puis par nom. Rien n'est lu. */
     lister(): Promise<SonAMoi[]>;
-    /** Le sélecteur du système, plusieurs fichiers à la fois ; chacun entre en copie. Rend ceux qu'on vient de choisir. */
-    importer(sorte: 'sample' | 'boucle'): Promise<Resultat<{ sons: SonAMoi[] }>>;
+    /** Dans une coque : le sélecteur du système, plusieurs fichiers à la fois ; chacun entre en copie, et rend ceux qu'on
+     * vient de choisir. Sur le Mac : choisit le dossier de cette sorte, et rend ce qu'il contient. */
+    importer(sorte: SorteDeSonAMoi): Promise<Resultat<{ sons: SonAMoi[] }>>;
     lire(chemin: string): Promise<Resultat<{ octets: Uint8Array<ArrayBuffer> }>>;
-    /** L'ôte du dossier pour de bon. */
+    /** L'ôte du dossier pour de bon. Le Mac refuse : ces dossiers ne sont pas à l'app. */
     retirer(chemin: string): Promise<Resultat<object>>;
     /** Un son du Lab : son fichier, et ce que le moteur dit de son patch (contrats/IMPORT.md, « Un son du Lab seul »). */
     lireDuLab(chemin: string): Promise<Resultat<{ octets: Uint8Array<ArrayBuffer>; relu: unknown }>>;
@@ -608,6 +610,12 @@ export const CANAUX = {
   aquariumDire: 'aquarium:dire',
   aquariumChange: 'aquarium:change',
   aquariumRepond: 'aquarium:repond',
+  sonsLister: 'sons:lister',
+  sonsImporter: 'sons:importer',
+  sonsLire: 'sons:lire',
+  sonsRetirer: 'sons:retirer',
+  sonsDuLab: 'sons:du-lab',
+  sonsLab: 'sons:lab',
   documentDire: 'document:dire',
   documentQuoiFaire: 'document:quoi-faire',
   documentEnregistrer: 'document:enregistrer',

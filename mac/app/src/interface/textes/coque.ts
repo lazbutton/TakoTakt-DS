@@ -40,6 +40,7 @@ export const COQUE = {
     choisir: 'Choose',
     dossierDs: 'A folder of DS songs (.sds)',
     dossierProjets: 'Folder for the imported songs',
+    dossierSons: 'A folder of your sounds. It is only read, never changed.',
     nonEnregistre: (nom: string) => `Save “${nom}”?`,
     sinonPerdu: 'Otherwise your changes are lost.',
     nePasEnregistrer: 'Don’t save',

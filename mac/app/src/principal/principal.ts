@@ -34,6 +34,7 @@ import { Aquarium } from './aquarium';
 import { Prise } from './prise';
 import { VersDs } from './vers-ds';
 import { Wifi } from './wifi';
+import { SonsAMoi } from './sons';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const INTERFACE = join(ICI, '..', 'interface');
@@ -239,6 +240,7 @@ void Promise.all([app.whenReady(), repris]).then(() => {
     wifi,
     versDs,
     aquarium,
+    sons: new SonsAMoi({ donnees: app.getPath('userData'), programme: PROGRAMME, arret: arret.signal }),
     volumes,
     travail,
     arret: arret.signal,

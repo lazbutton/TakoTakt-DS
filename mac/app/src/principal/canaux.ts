@@ -28,8 +28,10 @@ import {
   type ProjetAEcrire,
   type Reponse,
   type Resultat,
+  type SonAMoi,
   type SonCuit,
   type SonLu,
+  type SorteDeSonAMoi,
   type SorteRecue,
 } from '../pont/api';
 import { nomDeFichier } from '../pont/noms';
@@ -38,6 +40,7 @@ import {
   demanderDossierPistes,
   demanderDossierProjets,
   demanderDossierSds,
+  demanderDossierSons,
   demanderOuEnregistrer,
   demanderOuExporter,
   demanderProjet,
@@ -53,6 +56,7 @@ import { enEssai } from './mode';
 import type { Morceaux } from './morceaux';
 import type { Moteur } from './moteur';
 import type { Recus } from './recus';
+import { SORTES, type SonsAMoi } from './sons';
 import { vientDeLaPage } from './securite';
 import type { Aquarium } from './aquarium';
 import { DEMANDE_MAX, type VersDs } from './vers-ds';
@@ -90,6 +94,8 @@ export interface OptionsCanaux {
   volumes: string;
   /** Un dossier pour les copies que le moteur relit. */
   travail: string;
+  /** Les sons à soi, des dossiers qu'on a choisis. */
+  sons: SonsAMoi;
   /** L'app se ferme. */
   arret: AbortSignal;
 }
@@ -479,6 +485,20 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
       boiteFermee();
     }
   });
+
+  // Les sons à soi : la page dit la sorte et un chemin relatif qu'on lui a listé ; les vrais dossiers restent ici.
+  repondre(CANAUX.sonsLister, () => o.sons.lister());
+  repondre(CANAUX.sonsImporter, (sorte) =>
+    parBoite(async (f): Promise<Resultat<{ sons: SonAMoi[] }>> => {
+      if (!SORTES.includes(sorte as SorteDeSonAMoi)) return refus('not a kind of sound');
+      const dossier = await demanderDossierSons(f);
+      return dossier === null ? echec('annule', '') : o.sons.choisir(sorte as SorteDeSonAMoi, dossier);
+    }),
+  );
+  repondre(CANAUX.sonsLire, (chemin) => o.sons.lire(chemin));
+  repondre(CANAUX.sonsRetirer, () => refus('your folders are only read'));
+  repondre(CANAUX.sonsDuLab, (chemin) => o.sons.lireDuLab(chemin));
+  repondre(CANAUX.sonsLab, () => refus('the Lab is not on the Mac'));
 
   // Les projets de la DS, en lecture seule
   const donner = (dossier: DossierSds): DossierSds => {
