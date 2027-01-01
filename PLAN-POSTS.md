@@ -26,7 +26,7 @@
 | 5 | Le moteur : note courte, retard par fût, cycles impairs, écho à deux côtés | **Opus 5.6** · `xhigh` | 12 $ | | 2 | fait le 1er janvier · 7,8 $ · `2c022a76`, `00adee9e`, `d1b258b7`, `555b15c3` |
 | 6 | Les écrans de la 5, Rumble, une longueur au pas près | **Opus 5.6** · `high` | 12 $ | 5 | | fait le 1er janvier, en deux sessions · 15,1 $ · `970a80d9` à `b17dbf15` |
 | 7 | Les motifs prêts : sept batteries, trois basses | Sonnet 5.6 · `high` | 4 $ | 6 | 9 | fait le 1er janvier · 3,3 $ · `fc4b8e23`, `adb277a5`, `c9abd005` |
-| 8 | Le kick : ses couches à l'écran, accordé au morceau | **Opus 5.6** · `high` | 10 $ | 6 | | à faire |
+| 8 | Le kick : ses couches à l'écran, accordé au morceau | **Opus 5.6** · `high` | 10 $ | 6 | | fait le 1er janvier · 11 $ · `30eb036f`, `86df7fa2`, `b3924b40`, `17bd151c` |
 | 9 | La compression multibande | **Opus 5.6** · `xhigh` | 12 $ | | 7 ou 10 | à faire |
 | 10 | Régler tous les bras d'un geste | **Opus 5.6** · `high` | 10 $ | | 9 | fait le 1er janvier · 5,8 $ · `be5b2d56`, `dbcb1c47`, `d3db2f14` |
 | 11 | Les finitions du Mac | **Opus 5.6** · `high` | 12 $ | 2 | 12 | à faire |
@@ -308,6 +308,14 @@ Les suites d'accords du fichier ne vont pas dans le dépôt, qui est public : ce
 **3. RUMBLE a le dessin d'un autre.** Quand on règle ses quatre, le grand dessin reste celui du kick (TUNE, TONE, DRIVE, NOISE). Lui donner un des dessins qui existent déjà, avec ses quatre mots ; s'il n'y en a pas qui convienne, le dire, sans en inventer.
 
 La queue séparée du post (un sub qui entre à 60 ms) demande un étage de plus dans `coup.cpp` : après ce plan.
+
+### Ce que laisse la session 8
+
+- **Fait**, les trois points, sur les deux apps : BODY, SNAP, NOISE, COLOR (`bras/sound/couches.ts`), TUNE TO KEY et la note à côté des hertz ; RUMBLE a le dessin de la réverbe (la nef), avec ses quatre mots. Au Mac, HIT a des pages ; un fichier y a la sienne, FILE, sinon il faisait un quatrième rang.
+- **Décidé en route** : 32 à 65 Hz ne vaut que pour un kick ; un autre fût va à l'octave la plus proche, sinon une caisse claire tombait de deux octaves. Un réglage qui ne changerait rien est éteint. TUNE TO KEY est sous les cases sur l'iPhone, au bout du dernier rang sur le Mac. DUCK ne se voit qu'à son nombre : la nef n'a rien qui se creuse.
+- **Mesuré devant le moteur** : cinq kicks de la DS en fa, de 43,62 à 43,73 Hz, à moins de quatre centièmes de demi-ton de 43,65 ; les 43 réglages des couches changent le son rendu. À écouter : `mac/build/ecoute/s8-kick-*-avant.wav` et `-en-fa.wav`.
+- **Passé, 0 échec** : `vitest related` sur les fichiers changés (361 essais), ceux de la fiche, les quatre qui lisent les sources, `npm run verifier` ; avec fenêtre, `bras-sound`, `bras-tailles`, `bras-fichiers`, `bureau-sound`, `bureau-reste`, `bureau-tour`, `bureau-fichiers`. Les essais d'avant qui cherchaient les coupes d'un fichier les cherchent à leur nouvelle page.
+- **À savoir, pas vérifié** : en couches, un kick de la DS est refait, pas rejoué : son timbre change un peu. Sur l'iPhone, six touchers font le tour des pages d'un fût. Ni l'écoute, ni le toucher sur un vrai iPhone.
 
 ## Session 9 · La compression multibande (Opus 5.6, `xhigh`)
 
