@@ -106,8 +106,9 @@ void Filet::ecrire(bool lecture, double noires, double tempo, double volume, boo
     trames_.store(trame + TOUR, std::memory_order_release);
 }
 
-Attrapee Filet::attraper(int mesures) const {
+Attrapee Filet::attraper(int mesures, int tranche) const {
     Attrapee a;
+    if (tranche >= 0) return a;                 // (le contrat ; les pistes viennent après)
     a.mesures = std::clamp(mesures, 1, MESURES_MAX);
     a.frequence = frequence_;
     const bool joue = joue_.load(std::memory_order_relaxed);
