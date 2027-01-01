@@ -35,7 +35,6 @@
 				ds/dessin.c,
 				ds/horloge_audio.c,
 				ds/reseau.c,
-				ds/ui.c,
 				main.c,
 			);
 			target = 7A4B00000000000000000009 /* TakoTaktDS */;
@@ -52,6 +51,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				liste.c,
+				pixels.c,
 			);
 			target = 7A4B00000000000000000009 /* TakoTaktDS */;
 		};
@@ -77,7 +77,6 @@
 				ds/reseau.c,
 				ds/samples.c,
 				ds/stockage.c,
-				ds/ui.c,
 				ds/vers_atelier.c,
 				main.c,
 			);

@@ -1,8 +1,7 @@
-// La nouvelle interface (../source/ui/ui.c), pour le duel : telle quelle, et ce qu'il en lit.
+// L'interface (../source/ui/ui.c), pour le duel : telle quelle, et ce qu'il en lit.
 #include "../source/ui/ui.c"
 #include "duel_ui.h"
 #include "ecran_hote.h"
-const char *const DUEL_INTERFACE = "nouvelle";
 void duel_image(int e, uint16_t *vers) { for (int i = 0; i < HAUTEUR * LARGEUR; i++) vers[i] = (uint16_t)(0x8000 | couleur(ecran_image[e][i / LARGEUR][i % LARGEUR], accent_hote)); }
 // (les deux écrans viennent d'être redessinés d'un coup) un cadre au plus en bas, aucun en haut ; rien dans la marge du haut
 int duel_regles(void)

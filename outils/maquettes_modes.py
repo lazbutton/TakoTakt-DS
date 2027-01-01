@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # TakoTakt DS : deux modes, une gâchette. Les maquettes de la page « Compo et
-# Live » de la toile « Maquettes TakoTakt DS » : l'interface de la ROM. Live et
+# Live » de la toile « Maquettes TakoTakt DS » : l'interface d'avant, retirée le
+# 1er janvier 2027 (voir maquettes.py ; gardé pour les planches du Lab). Live et
 # les écrans de Compo dessinés ici y sont (avec les deux modes, R, R ⇅, L et la
 # pastille du mode) ; ce qui en diffère est dit dans A_TRANCHER, plus bas.
 #
@@ -29,7 +30,7 @@
 # Live, l'accent en Compo. Faisable sur la DS : rien de plus que ce qu'elle
 # dessine déjà (rectangles arrondis de 8 au plus, filets, Inter en bitmap).
 #
-# Se lance par maquettes.py, qui écrit la toile entière.
+# Ne se lance pas : maquettes_labo.py s'en sert.
 
 import maquettes as M
 import maquettes_proposition as P

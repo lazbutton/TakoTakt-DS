@@ -1,8 +1,8 @@
 // TakoTakt DS sur la 3DS : la boucle de source/main.c.
 //
-// Comme pour l'iPhone (ios/), le code de la DS (source/coeur, ui.c, dessin.c,
-// images.c, stockage.c) est compilé tel quel sur la fausse libnds des essais
-// (essais/hote/), rendue vraie ici. Le matériel est dans materiel.c, le son
+// Comme pour l'iPhone (ios/), le code de la DS (source/coeur, stockage.c) et
+// son interface (pieuvre/source) sont compilés tels quels sur la fausse libnds des essais
+// (essais/hote/), rendue vraie ici ; les écrans passent par pixels.c (ios/). Le matériel est dans materiel.c, le son
 // dans son.c, le réseau est celui de l'iPhone (des prises UDP ordinaires).
 
 #include <stdio.h>
@@ -13,7 +13,7 @@
 
 #include "../../source/coeur/sequenceur.h"
 #include "../../source/coeur/synthe.h"
-#include "../../source/ds/dessin.h"
+#include "../../pieuvre/source/ui/dessin.h"
 #include "../../source/ds/plateforme.h"
 #include "../../source/ds/ui.h"
 #include "console.h"
@@ -70,7 +70,7 @@ void touchRead(touchPosition *t)
     t->py = (u16)stylet_y;
 }
 
-// Vidéo : ce que dessin.c copie « à l'écran » reste ici ; materiel.c en
+// Vidéo : ce que pixels.c copie « à l'écran » reste ici ; materiel.c en
 // agrandit les rangs changés.
 
 static u16 vram[2][LARGEUR * 256];

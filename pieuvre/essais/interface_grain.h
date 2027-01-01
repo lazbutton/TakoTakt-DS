@@ -1,4 +1,4 @@
-// Essai d'interface, fiche E10 de PLAN-SAMPLER.md (source/ds/ui_grain.h) :
+// Essai d'interface, fiche E10 de PLAN-SAMPLER.md (../source/ui/lot_grain.h) :
 // l'onglet Grain de la page Son, et ce que le projet donne au synthé.
 //
 // Un fragment d'interface.c, qui l'inclut juste avant main : tout ce qu'il
@@ -14,7 +14,7 @@
 #include <math.h>
 
 #define grain_lire grain_lire_du_moteur
-#include "../source/coeur/grain.h"
+#include "../../source/coeur/grain.h"
 #undef grain_lire
 
 enum { G_SENS = F_GRAIN_PLUS, G_SECOND };       // ses deux champs hors du bloc

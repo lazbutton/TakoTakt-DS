@@ -1,4 +1,4 @@
-// Synthé DS, banc d'essai de l'interface : toute l'application (séquenceur,
+// TakoTakt DS, banc d'essai de l'interface : toute l'application (séquenceur,
 // synthé, écrans, commandes) tourne sur le Mac sur une fausse DS.
 //
 // À chaque image, trois invariants :
@@ -10,7 +10,9 @@
 // préréglages, les pas, la lecture,
 // les accords, l'apprentissage, les projets nommés, le Wi-Fi, Live, aucune
 // cible de Compo sous 24 × 22), et des milliers d'actions au hasard. Les
-// captures vont dans essais/captures/.
+// captures vont dans captures/interface/captures/.
+// Il lit des écrans de seize bits : pont.h (inclus d'office avant lui) les lui
+// traduit, ceux de l'interface ont un octet par pixel.
 
 #include <errno.h>
 #include <stddef.h>
@@ -21,17 +23,17 @@
 
 #include <nds.h>
 
-#include "../source/coeur/batterie.h"
-#include "../source/coeur/sequenceur.h"
-#include "../source/coeur/synthe.h"
-#include "../source/ds/autre_jeu.h"
-#include "../source/ds/dessin.h"
-#include "../source/ds/plateforme.h"
-#include "../source/ds/rendu_projet.h"
-#include "../source/ds/samples.h"
-#include "../source/ds/ui.h"
-#include "../source/ds/ui_ids.h"
-#include "faux_ds.h"
+#include "../../source/coeur/batterie.h"
+#include "../../source/coeur/sequenceur.h"
+#include "../../source/coeur/synthe.h"
+#include "../../source/ds/autre_jeu.h"
+#include "../../source/ds/dessin.h"
+#include "../../source/ds/plateforme.h"
+#include "../../source/ds/rendu_projet.h"
+#include "../../source/ds/samples.h"
+#include "../../source/ds/ui.h"
+#include "../../source/ds/ui_ids.h"
+#include "../../essais/faux_ds.h"
 
 static projet_t P;
 static config_t C;

@@ -1,4 +1,4 @@
-// Essai d'interface, fiche E22 de PLAN-SAMPLER.md (source/ds/ui_sons.h) :
+// Essai d'interface, fiche E22 de PLAN-SAMPLER.md (../source/ui/lot_sons.h) :
 // la vue des sons : pré-écoute, favoris, étiquettes, renommer.
 //
 // Un fragment d'interface.c, qui l'inclut juste avant main : tout ce qu'il
@@ -7,11 +7,11 @@
 // verifier_ecrans, verifier_projet, cibles_compo, ouvrir_projet, sons_du_lab,
 // poser_sample…). verifier_ecrans() compare les deux écrans à un dessin
 // complet : appelle-le après chaque geste, puis capture("…") (les captures
-// vont dans essais/captures/ : regarde-les). Le miroir : mène par la box et
+// vont dans captures/interface/captures/ : regarde-les). Le miroir : mène par la box et
 // garde tes pages (garder_page), puis rejoins un faux chef qui les montre
 // (faux_chef_miroir) et compare l'écran du bas, comme essai_miroir.
 
-// Les boutons de la vue (l'ordre de l'énumération de ui_sons.h).
+// Les boutons de la vue (l'ordre de l'énumération de lot_sons.h).
 #define BIB_ETOILE(i) (B_BIBLIO + (i))
 #define BIB_PLUS(i) (B_BIBLIO + 8 + (i))
 #define BIB_TRI (B_BIBLIO + 16)

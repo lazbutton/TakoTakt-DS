@@ -16,7 +16,7 @@
 // rejouée en pixels sur une image vide. Ce qui n'y change aucun pixel (un
 // élément qui efface sa place avant de se dessiner) n'est pas publié, et
 // l'image obtenue doit être celle de l'écran : les essais le vérifient à
-// chaque image (essais/liste, l'essai d'interface entier).
+// chaque image (labo/essais/liste, l'essai d'interface entier).
 //
 // Le Lab dessine avec les mêmes primitives (son kit, par dessin.h) : sa
 // bibliothèque compile ce fichier pour lui (ios/TakoTaktLab/liste_lab.c), et

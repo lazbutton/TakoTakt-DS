@@ -2,7 +2,7 @@
 
 OpenCode lit ce fichier à la place de `CLAUDE.md`, qui reste la règle complète (52 Ko) : n'en lire que le passage utile, par `grep -n` puis une plage de lignes. Même chose pour `mac/` et `pieuvre/`, qui ont chacun leur `AGENTS.md`.
 
-**Le dépôt** : une ROM Nintendo DS et ce qui en est né. `source/coeur/` (synthé, accords, séquenceur : compilé partout), `source/ds/` (l'ancienne interface, encore celle de l'iPad et de la 3DS), `pieuvre/` (l'interface de la DS), `labo/` (l'éditeur de sons), `mac/` (l'Atelier, Mac et iPhone), `ios/`, `ipad/`, `3ds/`, `box/`.
+**Le dépôt** : une ROM Nintendo DS et ce qui en est né. `source/coeur/` (synthé, accords, séquenceur : compilé partout), `source/ds/` (la carte, le Wi-Fi, l'horloge de la DS), `pieuvre/` (l'interface : la DS, l'app iPhone, l'iPad mini, la 3DS), `labo/` (l'éditeur de sons), `mac/` (l'Atelier, Mac et iPhone), `ios/`, `ipad/`, `3ds/`, `box/`.
 
 **Langue** : tout en français (code, commentaires, commits, documents), sauf `README.md` et les mots à l'écran, en anglais. L'utilisateur veut des réponses courtes, sans jargon.
 

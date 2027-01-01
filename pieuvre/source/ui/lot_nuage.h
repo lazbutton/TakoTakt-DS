@@ -47,7 +47,7 @@
 // Le dessin : chaque élément dans sa zone (if (zone(clé, signature)) { vue_t V = place_neuve(BAS, x, y, l, h); … }), sa
 // signature faite de nombres ; un décor : DECOR_LOT(LOT_NUAGE, n). Au trait, avec les outils (outils.h).
 // En Compo, aucune cible sous 24 × 22 (cibles_nuage de ton essai le vérifie). Un texte de l'écran : court, en français.
-// Ton essai : essais/interface_nuage_live.h.
+// Ton essai : pieuvre/essais/interface_nuage_live.h.
 //
 // Ta place : Live › Gestes. Sans toi, la page d'avant : le filtre (152 × 118), trois gestes en colonne, les quatre
 // pistes visées dessous. Quand ton carré est là (nuage_la), elle se serre : deux carrés de 122 sur 80 et 78 côte à côte (le

@@ -1,6 +1,6 @@
 // TakoTakt DS sur l'iPhone : la mise à jour de l'app.
 //
-// L'interface (Réglages › Écran, source/ds/ui.c) lit l'état et demande de
+// L'interface (Réglages › Écran, pieuvre/source/ui/page_projet.h) lit l'état et demande de
 // chercher ou d'installer (maj_… de plateforme.h), dans le fil de la
 // console ; la coque Swift (MiseAJour.swift) fait le travail dans le fil
 // principal et répond (tako_maj_… de Pont.h). L'état passe d'un fil à

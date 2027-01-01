@@ -1,12 +1,12 @@
 # Essais sur le Mac : make -C essais
 #
+# Ceux de l'interface sont dans pieuvre/essais (toute l'application sur une fausse DS : ./interface), celui de la liste de dessin du
+# Lab dans labo/essais (./liste).
+#
 #   essais     le cœur (synthé, accords, séquenceur, MIDI réseau, projets) ;
 #              « ./essais prereglages » écrit chaque préréglage en WAV (prereglages/)
 #              « ./essais tekno » écrit quatre projets de tekno (tekno-N.sds) et huit mesures de chacun (tekno-N.wav)
 #   carte      source/ds/stockage.c sur un dossier du Mac (essais/carte-essai/)
-#   interface  toute l'application sur une fausse DS (essais/captures/)
-#   liste      le même essai, avec la liste de dessin de l'app iPhone à la place de dessin.c
-#              (ios/TakoTaktDS/liste.c) : à chaque image, la liste rejouée en pixels redonne l'écran
 #   iphone     l'app de l'iPhone sans sa coque Swift (ios/TakoTaktDS/*.c)
 #   deux_jeux  les deux jeux de l'app de l'iPhone dans un même programme (TakoTakt DS, et le Lab dans sa
 #              bibliothèque aux symboles cachés) : passer de l'un à l'autre, le son partagé de bout en bout
@@ -33,9 +33,6 @@ SRC_COEUR := $(wildcard $(COEUR)/*.c)
 # Le synthé seul (les essais du lecteur et de la pile), avec le moteur de
 # grains quand il est là.
 SRC_SYNTHE := $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/batterie.arm.c $(wildcard $(COEUR)/grain.c)
-# L'interface, les samples du projet qu'elle accorde, et le projet rendu sans
-# l'entendre (sur une machine forte).
-SRC_UI := $(DS)/ui.c $(DS)/samples.c $(DS)/rendu_projet.c $(DS)/vers_atelier.c
 # L'interface de l'app iPhone : celle de pieuvre/, tracée à sa définition (CRAYON_FIN, ios/TakoTaktDS/crayon.c) ; et ce
 # qui l'entoure. Ses sources y entrent tout seuls.
 PIEUVRE := ../pieuvre/source
@@ -45,13 +42,9 @@ ENTETES_PIEUVRE := $(wildcard $(PIEUVRE)/*/*.h)
 OPTIONS := -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations \
            -fsanitize=address,undefined -fno-sanitize-recover=undefined -DESSAI_HOTE -DSAMPLES
 
-tout: essais carte interface liste interface_32 liste_32 iphone trois_ds sample
+tout: essais carte iphone trois_ds sample
 	./essais
 	./carte
-	mkdir -p captures && ./interface
-	./liste
-	./interface_32
-	./liste_32
 	./iphone
 	./trois_ds
 	./sample
@@ -61,13 +54,9 @@ tout: essais carte interface liste interface_32 liste_32 iphone trois_ds sample
 # (iphone, deux_jeux), pour une session qui travaille à côté d'autres : la
 # machine chargée les ferait décrocher. Un essai ajouté par un bloc à lui
 # (passe_…) s'ajoute aussi à « court ».
-court: essais carte interface liste interface_32 liste_32 trois_ds sample passe_fichier_son passe_samples_projet essai_pile
+court: essais carte trois_ds sample passe_fichier_son passe_samples_projet essai_pile
 	./essais
 	./carte
-	mkdir -p captures && ./interface
-	./liste
-	./interface_32
-	./liste_32
 	./trois_ds
 	./sample
 	./sample_32
@@ -209,31 +198,6 @@ clean_pile:
 	rm -rf pile pile_temoin pile_temoin.txt
 .PHONY: essai_pile clean_pile
 
-interface: interface.c $(wildcard interface_*.h) faux_ds.c png.c faux_ds.h hote/nds.h $(SRC_COEUR) $(wildcard $(COEUR)/*.h) \
-           $(SRC_UI) $(DS)/dessin.c $(DS)/images.c $(wildcard $(DS)/*.h)
-	cc $(OPTIONS) -Ihote -o $@ interface.c faux_ds.c png.c $(SRC_COEUR) $(SRC_UI) $(DS)/dessin.c \
-		$(DS)/images.c -lm
-
-liste: interface.c $(wildcard interface_*.h) faux_ds.c png.c faux_ds.h hote/nds.h $(SRC_COEUR) $(wildcard $(COEUR)/*.h) \
-       $(SRC_UI) $(IOS)/liste.c $(DS)/dessin.c $(DS)/images.c $(wildcard $(DS)/*.h) $(wildcard $(IOS)/*.h)
-	cc $(OPTIONS) -Ihote -o $@ interface.c faux_ds.c png.c $(SRC_COEUR) $(SRC_UI) $(IOS)/liste.c \
-		$(DS)/images.c -lm
-
-# Les deux mêmes, compilés comme l'app iPhone (une machine forte : NB_VOIX_MAX=32),
-# pour ce qui ne vit que là, le grain d'abord : ils ne passent que les lots du
-# sampler, les cibles et les gestes au hasard (voir main d'interface.c ; les
-# essais d'avant comptent les voix et la mémoire de la DS). Leurs captures
-# portent « 32- » devant leur nom.
-interface_32: interface.c $(wildcard interface_*.h) faux_ds.c png.c faux_ds.h hote/nds.h $(SRC_COEUR) $(wildcard $(COEUR)/*.h) \
-              $(SRC_UI) $(DS)/dessin.c $(DS)/images.c $(wildcard $(DS)/*.h)
-	cc $(OPTIONS) -DNB_VOIX_MAX=32 -Ihote -o $@ interface.c faux_ds.c png.c $(SRC_COEUR) $(SRC_UI) $(DS)/dessin.c \
-		$(DS)/images.c -lm
-
-liste_32: interface.c $(wildcard interface_*.h) faux_ds.c png.c faux_ds.h hote/nds.h $(SRC_COEUR) $(wildcard $(COEUR)/*.h) \
-          $(SRC_UI) $(IOS)/liste.c $(DS)/dessin.c $(DS)/images.c $(wildcard $(DS)/*.h) $(wildcard $(IOS)/*.h)
-	cc $(OPTIONS) -DNB_VOIX_MAX=32 -Ihote -o $@ interface.c faux_ds.c png.c $(SRC_COEUR) $(SRC_UI) $(IOS)/liste.c \
-		$(DS)/images.c -lm
-
 iphone: iphone.c png.c faux_ds.h $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(IOS)/maj.c $(IOS)/coque.c $(wildcard $(IOS)/*.h) hote/nds.h hote/fat.h \
         $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(SRC_PIEUVRE) $(ENTETES_PIEUVRE) $(DS)/images.c $(DS)/stockage.c $(DS)/autre_jeu.c \
         $(wildcard $(DS)/*.h)
@@ -289,13 +253,14 @@ clean: efface_deux_jeux
 .PHONY: passe_deux_jeux efface_deux_jeux
 
 TROIS := ../3ds/source
+SRC_TROIS := $(filter-out $(IOS)/crayon.c,$(SRC_PIEUVRE)) $(IOS)/pixels.c
 trois_ds: trois_ds.c png.c faux_ds.h $(wildcard $(TROIS)/*.[ch]) $(IOS)/reseau_iphone.c hote/nds.h hote/fat.h \
-          $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(SRC_UI) $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c $(DS)/autre_jeu.c \
+          $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(SRC_TROIS) $(ENTETES_PIEUVRE) $(DS)/images.c $(DS)/stockage.c $(DS)/autre_jeu.c \
           $(wildcard $(DS)/*.h)
 	cc $(OPTIONS) -DNB_VOIX_MAX=32 -Ihote -Dmain=console_main -c -o trois_ds_console.o $(TROIS)/console.c
 	cc $(OPTIONS) -DNB_VOIX_MAX=32 -D__3DS__ -Ihote -include $(TROIS)/console.h -c -o trois_ds_reseau.o $(IOS)/reseau_iphone.c
-	cc $(OPTIONS) -DNB_VOIX_MAX=32 -Ihote -o $@ trois_ds.c png.c trois_ds_console.o trois_ds_reseau.o \
-		$(TROIS)/son.c $(TROIS)/agrandir.c $(SRC_COEUR) $(SRC_UI) $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c $(DS)/autre_jeu.c -lm
+	cc $(OPTIONS) -Wno-misleading-indentation -DNB_VOIX_MAX=32 -Ihote -o $@ trois_ds.c png.c trois_ds_console.o trois_ds_reseau.o \
+		$(TROIS)/son.c $(TROIS)/agrandir.c $(SRC_COEUR) $(SRC_TROIS) $(DS)/images.c $(DS)/stockage.c $(DS)/autre_jeu.c -lm
 
 # Le moteur de grains (source/coeur/grain.c) et ses entrées dans le synthé,
 # compilés comme l'app de l'iPhone. grain_cout : le même, sans les gardes et
@@ -341,7 +306,7 @@ sample: sample.c $(SRC_SYNTHE) $(wildcard $(COEUR)/*.h)
 	cc $(OPTIONS) -o $@ sample.c $(SRC_SYNTHE) -lm
 
 clean:
-	rm -rf essais carte interface liste interface_32 liste_32 iphone trois_ds sample sample_32 trois_ds_*.o trois-ds-essai demo.wav batterie.wav tekno*.wav tekno*.sds prereglages captures carte-essai iphone-essai iphone-chef *.dSYM
+	rm -rf essais carte iphone trois_ds sample sample_32 trois_ds_*.o trois-ds-essai demo.wav batterie.wav tekno*.wav tekno*.sds prereglages captures carte-essai iphone-essai iphone-chef *.dSYM
 
 .PHONY: tout court clean
 

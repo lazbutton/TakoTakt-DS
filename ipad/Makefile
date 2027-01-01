@@ -26,14 +26,16 @@ DS := $(RACINE)/source/ds
 IOS := $(RACINE)/ios/TakoTaktDS
 IOS_LAB := $(RACINE)/ios/TakoTaktLab
 LAB := $(RACINE)/labo/source
+PIEUVRE := $(RACINE)/pieuvre/source
 SORTIE := $(RACINE)/build/ipad
 
 # TakoTakt DS : tout le cœur (un fichier posé dans source/coeur/ y entre tout
-# seul), l'interface et la carte de la DS, la console de l'app iPhone
+# seul), l'interface (pieuvre/source/ : de même, moins ses écrans, que
+# remplace ecrans_ipad.c), la carte de la DS, la console de l'app iPhone
 # (console.c, son.c, reseau_iphone.c, maj.c, coque.c, jeux.c), l'envoi à
-# l'Atelier (vers_atelier.c), l'autre ROM (autre_jeu.c : faux ici), le dessin de la
-# DS (dans dessin_ipad.c), la coque de l'iPad.
-SRC_DS := $(wildcard $(COEUR)/*.c) $(DS)/ui.c $(DS)/samples.c $(DS)/rendu_projet.c $(DS)/images.c $(DS)/stockage.c \
+# l'Atelier (vers_atelier.c), l'autre ROM (autre_jeu.c : faux ici), la coque de
+# l'iPad.
+SRC_DS := $(wildcard $(COEUR)/*.c) $(filter-out $(PIEUVRE)/trait/ecrans.c,$(wildcard $(PIEUVRE)/*/*.c)) $(DS)/samples.c $(DS)/rendu_projet.c $(DS)/images.c $(DS)/stockage.c \
           $(DS)/vers_atelier.c $(DS)/autre_jeu.c \
           $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(IOS)/maj.c $(IOS)/coque.c $(IOS)/jeux.c \
           $(wildcard source/*.c) $(wildcard source/*.m)

@@ -1,6 +1,6 @@
 #!/bin/bash
-# Le passage au Lab et retour, avec cette ROM : outils/sauts.sh de la racine (son mode d'emploi en tête), la nouvelle interface à la place de
-# celle d'aujourd'hui, posée comme elle le sera sur la carte : Games/takotakt.nds, à côté du Lab.
+# Le passage au Lab et retour, avec cette ROM : outils/sauts.sh de la racine (son mode d'emploi en tête), posée comme elle l'est
+# sur la carte : Games/takotakt.nds, à côté du Lab ; et, si on veut, avec les fichiers d'une vraie carte (CARTE_DE).
 #
 #   pieuvre/outils/sauts.sh [démarrages]      huit, d'ordinaire
 #

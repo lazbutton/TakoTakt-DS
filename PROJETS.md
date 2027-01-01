@@ -10,7 +10,7 @@ Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code e
 
 | Projet | Ce que c'est | Où | Dernière version |
 |---|---|---|---|
-| **TakoTakt DS** | La ROM : synthé, accords, séquenceur, Live | `source/` ; sa nouvelle interface, `pieuvre/` | `roms-1887` |
+| **TakoTakt DS** | La ROM : synthé, accords, séquenceur, Live | `source/` ; son interface, `pieuvre/` | `roms-1887` |
 | **TakoTakt Lab** | La ROM qui fabrique les sons : synthé, prises, neuf types de sampling | `labo/` | `roms-1887` |
 | **App iPhone** | Les deux jeux, natifs | `ios/` | `iphone-1887` |
 | **App iPad mini 1** | Les deux jeux, en pixels, pour iOS 9 | `ipad/` | installée à la main, le 25 décembre 2026 |
@@ -26,7 +26,7 @@ Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code e
 
 Tout ce qui est dans ce dépôt vit sur **`main`, le tronc**, depuis le 27 décembre 2026 : `atelier`, l'app de l'iPad mini 1, iCloud et le passage d'un jeu à l'autre y sont réunis. L'app iPhone, la version 3DS et les ROM publiées en viennent, du même commit (1887, le 31 décembre 2026).
 
-depuis le 28 décembre 2026, la nouvelle page Son (un son passe de 40 à 68 réglages) a monté le `.sds` en version 10, le `.son` en 3 et le miroir en 4. **La ROM de la DS a sa propre interface**, dans `pieuvre/` (`make -C pieuvre` ; l'app iPhone la prend aussi ; celle de `source/ds/ui.c` reste à l'iPad, à la 3DS et à la ROM de la racine) : c'est elle que publie `outils/publier_roms.sh`. La R4 de l'utilisateur porte la version 1887 depuis le 1er janvier 2027, les ROM d'avant à côté, en `…-avant.nds` (`pieuvre/outils/carte.sh`). Une ROM ou un Atelier d'avant n'ouvre pas un morceau en version 10, et la box ne se réinstalle pas seule.
+depuis le 28 décembre 2026, la nouvelle page Son (un son passe de 40 à 68 réglages) a monté le `.sds` en version 10, le `.son` en 3 et le miroir en 4. **Une seule interface, dans `pieuvre/`**, pour la DS, l'app iPhone, l'iPad mini et la 3DS : celle d'avant (`source/ds/ui.c`) a été retirée du code le 1er janvier 2027. L'app de l'iPad mini installée et la version `3ds-1887` ont encore celle d'avant, jusqu'à leur prochaine version. La R4 de l'utilisateur porte la version 1887 depuis le 1er janvier 2027, les ROM d'avant à côté, en `…-avant.nds` (`pieuvre/outils/carte.sh`). Une ROM ou un Atelier d'avant n'ouvre pas un morceau en version 10, et la box ne se réinstalle pas seule.
 
 ## En chantier
 
@@ -83,7 +83,7 @@ Chacune a **une source** ; ailleurs, ce sont des copies faites par un outil, jam
 |---|---|---|---|
 | Le cœur de la DS | `source/coeur/` | les deux ROM, `ios/`, `ipad/`, `3ds/`, `box/`, le moteur de l'Atelier (la console), le synthé du site | `make`, `make -C labo`, les essais de ce qui est touché, l'import de l'Atelier |
 | Les calculs du Lab | `labo/source/modele/`, `labo/source/moteur/` | la ROM du Lab, l'app de l'iPhone et de l'iPad (le Lab entier), l'Atelier sur le Mac (`atelier-lab`, `mac/moteur/src/outils/lab_geste.c`) | `make -C labo`, `make -C labo/essais` : `atelier` compare les octets |
-| L'interface de la DS | `source/ds/ui.c` ; pour la DS seule, `pieuvre/source/` | la ROM d'avant, `ios/`, `ipad/`, `3ds/` ; la nouvelle ROM | deux interfaces, une seule vue du miroir (`ui_ids.h`) : `pieuvre/essais/duel` les fait jouer l'une contre l'autre |
+| L'interface de la DS | `pieuvre/source/` ; ses numéros, `source/ds/ui_ids.h` | la ROM, `ios/`, `ipad/`, `3ds/`, l'aperçu de l'Atelier | `make -C pieuvre/essais` ; `make -C ipad` et `outils/trois_ds.sh` se compilent toujours |
 | Le moteur de l'Atelier | `mac/moteur/` | l'Atelier, et l'app de l'iPhone et de l'iPad (`mac/iphone/`) ; plus tard le Pi et le plugin | onze fichiers sur 270 l'attachent à macOS, plugins à part : ne pas en ajouter |
 | Les contrats | `mac/contrats/` | le moteur, l'app, les contrôleurs | on ajoute, on ne renomme ni ne retire |
 | Les 187 dessins | hors de git (`ecrans-trait/`) | la mini-fenêtre, Aquarium, le site (qui en a encore 181), les maquettes de l'Atelier, de la DS et de la groovebox | les recopier par `mac/app/outils/pupitre.mjs`, puis `pousser.sh` du site |
