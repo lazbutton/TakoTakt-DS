@@ -12,7 +12,7 @@ Une panne qui ne vient qu'une fois sur trente : `ATELIER_JOURNAL=1` garde dans l
 
 **Juger ce que la page a dit** (la coque d'essai, `coque-essai.ts`) : par `dits()`, ou `plaintes(b)` de `bras.ts` ; jamais par `journal()`, où Chromium et macOS écrivent aussi, pour eux-mêmes, des « ERROR » qui dépendent de la machine (« XPC error for connection com.apple.backupd… » sur celles de GitHub : 65 essais rouges le 1er janvier 2027, tous verts sur le Mac). Ils vont dans `navigateur.txt`, à côté de `journal.txt`. Sur GitHub, la raison d'un échec s'écrit dès qu'il arrive (`essais/au-fil.ts`) ; pour la même chose ici : `GITHUB_ACTIONS=true`.
 
-**Juger une durée**, avec deux gardes : `vitesse.ts` dit de combien la machine est plus lente que le Mac (un calcul de contrôle, du même travail que les dessins), et une mesure trop longue se refait aussitôt, au même endroit : un à-coup passe, un vrai ralentissement reste. Après avoir touché à un tel essai, alourdir exprès l'image de 1,5 ms et vérifier qu'il échoue (`bureau-tour`).
+**Juger une durée**, avec deux gardes : `vitesse.ts` dit de combien la machine est plus lente que le Mac (un calcul de contrôle, du même travail que les dessins), et une mesure trop longue se refait aussitôt, au même endroit : un à-coup passe, un vrai ralentissement reste. Après avoir touché à un tel essai, alourdir exprès l'image de 1,5 ms et vérifier qu'il échoue (`bureau-tour`). Jusqu'à l'image suivante, l'attente dépend du moment où tombe le geste : changer l'écart entre deux gestes, et juger à part ce que l'app calcule (`bureau-grille`).
 
 Un faux volume va dans `ATELIER_VOLUMES`, sous `mac/build/`. Le journal d'un essai (ce que l'app et le moteur ont écrit) : `mac/build/essais-app/<nom>-<pid>/journal.txt`.
 

@@ -10,6 +10,7 @@ import { attraper, type Projet } from '../../src/modele';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { hasard, type Bilan } from './bureau-hasard';
 import { laDemoReprise, projetFait, regle, s } from './parcours';
+import { ETALON, lenteur } from './vitesse';
 
 const BUILD = join(import.meta.dirname, '../../../build');
 const PHOTOS = join(BUILD, 'bureau-photos');
@@ -376,9 +377,14 @@ describe('vite', () => {
     await b.cliquer('lecture');
     await b.attendre('la lecture avance', `${ICI}.battement.direct.pas > 2`);
     // De l'événement de la souris, daté par le système, à la première image qui porte la note, peinte.
-    const l = await b.app.page<{ note: number[]; image: number; tout: number }>(`(async () => {
+    const l = await b.app.page<{
+      note: [number, number][];
+      etalons: number[];
+      image: number;
+      tout: number;
+    }>(`(async () => {
       const e = ${ICI}.ecran, c = document.querySelector('.bureau canvas'), q = () => e.cibles.find((x) => x.nom === 'grille');
-      const { s } = e.place, note = [];
+      const { s } = e.place, note = [], etalons = [], etalonner = ${ETALON};
       for (let i = 0; i < 40; i++) {
         const g = q(), x = (g.x + ((i * 7) % 64 + 0.5) * g.l / 64) * s, y = (g.y + g.h * (0.2 + 0.015 * i)) * s;
         const ev = (t) => new PointerEvent(t, { clientX: x, clientY: y, button: 0, pointerId: 1, bubbles: true, cancelable: true });
@@ -389,22 +395,29 @@ describe('vite', () => {
         const peinte = await new Promise((ok) => requestAnimationFrame(() => ok(performance.now())));
         c.dispatchEvent(ev('pointerup'));
         if (${E}.notes.length > n) note.push([fait - de, peinte - de]);
-        await new Promise((ok) => setTimeout(ok, 30));
+        if (i % 4 === 0) etalons.push(Math.min(etalonner(), etalonner(), etalonner()));
+        // Un écart qui change : toujours le même, il tombait toujours au même moment de l'image, et l'attente de la suivante
+        // valait 1 ms ou 14 selon la chance.
+        await new Promise((ok) => setTimeout(ok, 30 + ((i * 5) % 17)));
       }
       const mesurer = (avant, fois = 100) => { let t = 0; for (let i = 0; i < fois; i++) { avant(); const de = performance.now(); e.image(); t += performance.now() - de; } return t / fois; };
       const [n, k] = [e.images, e.cout];
       await new Promise((ok) => setTimeout(ok, 1500));
       const image = (e.cout - k) / (e.images - n);
       const tout = mesurer(() => { e.rangees = ''; });
-      return { note, image, tout };
+      return { note, etalons, image, tout };
     })()`);
-    const [calcul, peinte] = [0, 1].map((i) => (l.note as unknown as number[][]).map((x) => x[i] ?? 0).toSorted((x, y) => x - y)); // prettier-ignore
+    const [calcul, peinte] = ([0, 1] as const).map((i) => l.note.map((x) => x[i]).toSorted((x, y) => x - y));
     if (calcul === undefined || peinte === undefined) throw new Error('rien de mesuré');
+    const lente = lenteur(l.etalons);
     const milieu = (x: number[]): number => Number((x[Math.floor(x.length / 2)] ?? 0).toFixed(1));
-    const dit = { posees: calcul.length, 'dessinée, ms (milieu, pire)': [milieu(calcul), Number((calcul.at(-1) ?? 0).toFixed(1))], 'à l’image suivante, ms': [milieu(peinte), Number((peinte.at(-1) ?? 0).toFixed(1))], 'une image en lecture, ms': Number(l.image.toFixed(2)), 'tout redessiner, ms': Number(l.tout.toFixed(2)) }; // prettier-ignore
+    const dit = { posees: calcul.length, 'dessinée, ms (milieu, pire)': [milieu(calcul), Number((calcul.at(-1) ?? 0).toFixed(1))], 'à l’image suivante, ms': [milieu(peinte), Number((peinte.at(-1) ?? 0).toFixed(1))], 'une image en lecture, ms': Number(l.image.toFixed(2)), 'tout redessiner, ms': Number(l.tout.toFixed(2)), 'machine, combien de fois plus lente que le Mac': Number(lente.toFixed(2)) }; // prettier-ignore
+    console.log(`une note posée : ${s(dit)}`);
     writeFileSync(join(BUILD, 'bureau-grille-vitesse.txt'), `${s(dit)}\n2560 × 1440, deux pixels par point, quatre mesures, en lecture\n`); // prettier-ignore
     expect(calcul.length).toBeGreaterThan(20);
-    expect(milieu(peinte)).toBeLessThan(20);
+    // Les visées valent sur le Mac ; une machine plus lente en a d'autant plus. Ce que l'app calcule, puis jusqu'à l'image.
+    expect(milieu(calcul)).toBeLessThan(8 * lente);
+    expect(milieu(peinte)).toBeLessThan(20 * lente);
     expect(await b.plaintes()).toEqual([]);
   });
 });
