@@ -161,6 +161,14 @@ Pas de « / » dans un nom : la page s'en sert pour la basse (`C/E`), d'où « 6
 **Documents** : la page Accords de `pieuvre/LISEZMOI.md` ; dans `LISEZMOI.md`, chercher « mMaj7 ».
 **Fini quand** : tout à 0 échec, et `pieuvre/takotakt.nds` prête pour la carte. L'utilisateur la pose avec `pieuvre/outils/carte.sh`.
 
+### Ce que laisse la session 3
+
+- Les dix accords et LINK sont dans la ROM : 2 801 104 octets libres (1 104 de marge), 0 décrochage. Rien écouté, rien touché sur la DS.
+- Le compte d'accords de la page n'est plus qu'un nombre (« 8 CHORDS » allait sous LINK) ; LINK va de x = 146 à 173. Sur l'iPad et la 3DS le bouton dit « Lier ».
+- Noms longs : « M#11 » dans la grille ; « MA#11 », « -MA9 » et « -MA7 » dans la case TYPE de la DS.
+- Une ROM ou une app d'avant lit une sorte neuve comme un accord « 5 » (la session 4 met à jour l'iPhone et le Mac).
+- Vu en passant, pas touché : la vieille interface nomme mal les intervalles des grands accords (« b5 » pour #11), `INTERVALLES` de `source/ds/ui.c`.
+
 ## Session 4 · Les mêmes accords sur iPhone et Mac (Sonnet 5.6, `medium`)
 
 **1. Le registre** : `mac/contrats/reglages/morceau.json:30`, les dix noms à la fin de `accord.qualite`, **dans l'ordre du cœur**. `make -C mac figer`. Le moteur n'a rien à apprendre : il compile `accords.c`.
