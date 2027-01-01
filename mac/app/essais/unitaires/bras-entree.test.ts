@@ -11,6 +11,7 @@ import { casesDeLEntree, ceQuIlEntend, enUneLigne, partDuNiveau } from '../../sr
 import { casesDe, groupesDe } from '../../src/interface/bras/sound/groupes';
 import { etapesDe, groupeDe, pagesDe } from '../../src/interface/bureau/sound/etapes';
 import { brasDeLEntree, brancherLEntree, joueLEntree, type Projet } from '../../src/modele';
+import type { MomentDeVie } from '../../src/pont/api';
 import { laDemoReprise } from '../app/parcours';
 
 const BASSE = 1;
@@ -70,6 +71,23 @@ describe('l’entrée suit le morceau', () => {
     await brasEntree.allumer();
     await calme();
     expect([demander.mock.calls.length, brasEntree.etat]).toEqual([1, 'ecoute']);
+  });
+  it('derrière une autre app, n’insiste pas ; devant, redemande', async () => {
+    let dire: (m: MomentDeVie) => void = () => undefined;
+    pont.vie = { suivre: (f) => ((dire = f), () => undefined) };
+    for (const f of fins.splice(2)) f();
+    fins.push(entree.brancher(), brasEntree.suivre());
+    await atelier.ouvrirImporte(laDemoReprise());
+    await brasEntree.brancher(BASSE);
+    await calme();
+    dire('derriere');
+    pont.dire([{ type: 'entree_ouverte', ouverte: 0, pourquoi: 0, id: '', nom: '', frequence: 0, canaux: 0, retard: 0, texte: '' }]); // prettier-ignore
+    const avant = envoyes('entree_ouvrir');
+    await calme();
+    expect([envoyes('entree_ouvrir'), brasEntree.etat]).toEqual([avant, 'fermee']);
+    dire('devant');
+    await calme();
+    expect(brasEntree.etat).toBe('ecoute');
   });
   it('dit le retard, le larsen, la prise qu’on tire', async () => {
     await atelier.ouvrirImporte(laDemoReprise());

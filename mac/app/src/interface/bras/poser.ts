@@ -6,6 +6,7 @@ import { mount, unmount } from 'svelte';
 
 import { atelier } from '../etat/atelier.svelte';
 import { brasEntree } from '../etat/bras-entree.svelte';
+import { entree } from '../etat/entree.svelte';
 import { etabli } from '../etat/etabli.svelte';
 import { live } from '../etat/live.svelte';
 import { magasin } from '../etat/magasin.svelte';
@@ -41,7 +42,7 @@ export function poserLesBras(): void {
   // Ce que des doigts règlent ensemble (sousledoigt.svelte.ts).
   sousLeDoigt.tient = (numero) => ecran.doigts.tientLeGeste(numero);
   sousLeDoigt.direct = () => rec.ouverte;
-  const fins = [sousLeDoigt.suivre(), suivreLeLive(), imprime.suivre()];
+  const fins = [sousLeDoigt.suivre(), suivreLeLive(), imprime.suivre(), entree.brancher(), brasEntree.suivre()];
   pose = { composant: mount(Toile, { target: cible }), cible, fin: () => fins.forEach((f) => f()) };
   // Pour les essais, et pour qui regarde la page de près.
   Object.assign(window, {

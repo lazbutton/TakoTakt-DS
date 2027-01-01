@@ -101,11 +101,13 @@ ESSAI(machine_le_retard_annonce_est_celui_qu_on_mesure) {
             Branche e({.frequence = f});
             if (cas >= 1) VERIFIER(e.effet(0, 0, "limiteur"));
             if (cas == 2) VERIFIER(e.effet(1, 0, "limiteur") && e.effet(1, 1, "limiteur"));
+            e.rendre(0);        // le fondu du projet, que l'établi jette : ce qui y entre aussi
             e.machine.jouer(impulsion(9000, 24000));
             const banc::Son s = e.rendre(24000 / f);
             const int mesure = static_cast<int>(place_de_la_crete(s.g)) - 9000, dit = e.moteur().retard_du_dehors();
             std::printf("    %.0f Hz, cas %d : dit %d, mesuré %d trames\n", f, cas, dit, mesure);
-            VERIFIER(std::abs(mesure - dit) <= 1);
+            // Ce qui reste est la phase des deux filtres, grands ouverts à 20 kHz : vingt millionièmes de seconde, à toute fréquence.
+            VERIFIER(std::abs(mesure - dit) <= 0.000025 * f);
         }
 }
 
@@ -155,8 +157,9 @@ ESSAI(machine_les_cotes_et_le_gain) {
 }
 
 ESSAI(machine_branchee_et_debranchee_sans_claquer) {
-    // Pendant qu'elle joue : on la branche, on la débranche, on la tait (le larsen), on la rend. Un sinus grave n'a alors
-    // que les pentes de 5 ms des portes : sa cassure reste celle d'un fondu.
+    // Pendant qu'elle joue : on la branche, on la débranche, on la tait (le larsen), on la rend. Débranchée, elle finit en
+    // repassant son dernier tour à l'envers : jamais une marche, au pire un angle, celui d'une pente qui se retourne (−40 dB pour
+    // ce sinus ; un clic, pour mesurer_effet, c'est −30).
     Branche e({}, false);
     e.machine.jouer(banc::sinus(80, 0.5, 48000, 480000));
     banc::Son tout;
@@ -180,7 +183,7 @@ ESSAI(machine_branchee_et_debranchee_sans_claquer) {
     suite(0.3);
     VERIFIER(crete({tout.g.end() - 4800, tout.g.end()}) > 0.45);
     std::printf("    cassure : %.0f dB\n", banc::cassure_db(tout.g));
-    VERIFIER(banc::cassure_db(tout.g) < -60);
+    VERIFIER(banc::cassure_db(tout.g) < -39);
 }
 
 ESSAI(machine_le_filtre_et_ses_notes) {
@@ -191,6 +194,7 @@ ESSAI(machine_le_filtre_et_ses_notes) {
     const double ferme = banc::niveaux(e.rendre(0.5).depuis(0.3).g).rms_db;
     VERIFIER(ferme < -50);
     e.regler(0, "filtre1.env", 60);
+    e.regler(0, "env_filtre.maintien", 100);
     e.rendre(0.3);
     VERIFIER(banc::niveaux(e.rendre(0.3).g).rms_db < ferme + 1);        // au repos tant qu'aucune note n'est venue
     e.note(0, 60, 30);
@@ -234,7 +238,9 @@ ESSAI(machine_un_kit_la_garde_sans_la_jouer) {
 ESSAI(machine_deux_pistes_une_lecture) {
     Branche e;
     e.regler(8, "piste.entree", 1);
+    e.rendre(0);
     e.machine.jouer(banc::sinus(440, 0.25, 48000, 48000));
+    e.machine.lectures = 0;
     const banc::Son s = e.rendre(1).depuis(0.5);
     VERIFIER(e.machine.lectures == 48000 / TOUR);
     VERIFIER(std::fabs(banc::raie_db(s.g, 48000, 440) - banc::en_db(0.5)) < 0.05);
@@ -247,4 +253,33 @@ BANC(machine_ce_qu_elle_coute) {
         e.machine.jouer(banc::bruit(0.3, 480000), banc::bruit(0.3, 480000, 2));
         banc::dire_cout(filtre ? "une machine, son filtre à 800 Hz" : "une machine, rien de réglé", banc::calcul_s([&] { e.rendre(10); }), 10);
     }
+}
+
+// Une boucle jouée par une « machine » (un autre établi, son son enregistré d'avance), telle quelle puis à travers un bras : son
+// filtre, que mène un LFO, et son écho.
+ECOUTE(machine_dans_les_effets) {
+    banc::Etabli synthe;
+    synthe.regler(0, "filtre1.coupure", 2500);
+    synthe.regler(0, "filtre1.reso", 35);
+    synthe.regler(0, "env_ampli.maintien", 0);
+    banc::Son elle;
+    for (int k = 0; k < 64; k++) {
+        const int notes[] = {36, 36, 48, 36, 39, 36, 46, 36};
+        synthe.note(0, notes[k % 8], k % 4 == 0 ? 127 : 90);
+        const banc::Son x = synthe.rendre(60.0 / 138 / 4);
+        synthe.relacher(0, notes[k % 8]);
+        elle.g.insert(elle.g.end(), x.g.begin(), x.g.end());
+        elle.d.insert(elle.d.end(), x.d.begin(), x.d.end());
+    }
+    banc::ecouter("machine", "la machine, telle quelle", elle);
+    Branche e;
+    VERIFIER(e.effet(0, 0, "echo"));
+    e.regler(0, "echo.melange", 35);
+    e.regler(0, "filtre1.coupure", 1200);
+    e.regler(0, "filtre1.reso", 45);
+    e.regler(0, "lfo1.vitesse", 0.15);
+    e.fil(0, 0, reg::source::lfo1, "filtre1.coupure", 60);
+    e.rendre(0);
+    e.machine.jouer(elle.g, elle.d);
+    banc::ecouter("machine", "dans le filtre et l’écho du bras", e.rendre(static_cast<double>(elle.g.size()) / 48000 + 1));
 }

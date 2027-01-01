@@ -31,6 +31,8 @@ class BrasDeLEntree {
   /** C'est un bras qui l'a fait ouvrir : plus aucun n'en veut, elle se referme. Une prise qui l'a ouverte la garde. */
   private mienne = false;
   private enRoute = false;
+  /** Un téléphone derrière une autre app : le moteur dort et refuserait l'entrée. Revenu devant, on la redemande. */
+  private devant = $state(true);
 
   /** Les bras du morceau qui la jouent. */
   readonly tranches = $derived.by(() => brasDeLEntree(atelier.projet));
@@ -84,6 +86,10 @@ class BrasDeLEntree {
         $effect(() => this.accorder());
       }),
     ];
+    // (La galerie n'a pas de pont du tout.)
+    const { vie } = (window.atelier as typeof window.atelier | undefined) ?? {};
+    if (vie !== undefined)
+      fins.push(vie.suivre((m) => void (this.devant = m === 'devant' || (this.devant && m !== 'derriere'))));
     return () => {
       for (const f of fins) f();
     };
@@ -93,7 +99,7 @@ class BrasDeLEntree {
     const voulue = this.tranches.length > 0;
     const la = entree.ouverte !== null;
     // Refusée, débranchée : on n'insiste pas, l'écran propose de l'allumer.
-    if (voulue && !la && entree.pourquoi === null) void this.siPermise();
+    if (voulue && !la && this.devant && entree.pourquoi === null) void this.siPermise();
     // Une prise en route la garde.
     else if (!voulue && la && this.mienne && entree.etat === 'repos') {
       this.mienne = false;

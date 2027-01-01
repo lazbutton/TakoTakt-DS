@@ -6,7 +6,10 @@ import { court } from '../../pupitre/ecrans/lettres.js';
 import { ENTREE as T } from '../../textes/bras-entree';
 import type { Projet } from '../../../modele';
 import type { Case } from './instrument';
-import { dessinDe, montrer, type Dessin } from './montre';
+import { priseEcrite } from './epure';
+import { avecEnPlus, dessinDe, montrer, type Dessin } from './montre';
+
+const PRISE = priseEcrite();
 
 /** Le niveau qui entre, tel que la ligne le montre : −48 dB à gauche, la saturation à droite. */
 export const partDuNiveau = (crete: number): number =>
@@ -15,9 +18,11 @@ export const partDuNiveau = (crete: number): number =>
 export function casesDeLEntree(p: Projet, tranche: number): readonly Case[] {
   const ou = { tranche, rang: 0 } as const;
   // La perle de la prise compte de 0 à 100 ; on y lit des décibels, et un côté.
+  const ecrits = (q: Projet): readonly string[] => [gain(q), cote(q)];
   const surLaPrise = (id: 'piste.entree_gain' | 'piste.entree_cote'): Dessin => ({
-    ...dessinDe(p, { ...ou, id }),
-    ecrits: (q) => [gain(q), cote(q)],
+    ...avecEnPlus(dessinDe(p, { ...ou, id }), (q) => ({ ecrits: ecrits(q) })),
+    dessin: PRISE,
+    ecrits,
   });
   const gain = (q: Projet): string => montrer(q, { ...ou, id: 'piste.entree_gain' }).dit;
   const cote = (q: Projet): string => T.cotes[montrer(q, { ...ou, id: 'piste.entree_cote' }).place] ?? '';

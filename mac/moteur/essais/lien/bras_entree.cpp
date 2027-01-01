@@ -1,6 +1,7 @@
 // TakoTakt Atelier : un bras dont le son vient de l'entrée (piste.entree), dans le moteur entier : deux cartes qui ne comptent pas
 // ensemble, un bruit à telle seconde dans l'air, et la trame où il ressort. Le retard que lit l'app est celui-là.
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -9,6 +10,7 @@
 #include <memory>
 #include <numbers>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -127,7 +129,8 @@ ESSAI(bras_entree_le_retard_dit_a_l_app_est_celui_qu_on_mesure) {
         };
         s.jouer_s(0.6);
         const auto ou = std::max_element(s.r.g.begin(), s.r.g.end(), [](double a, double b) { return std::fabs(a) < std::fabs(b); }) - s.r.g.begin();
-        VERIFIER(std::fabs(s.r.g[static_cast<std::size_t>(ou)]) > 0.1);
+        // (Le limiteur du bras baisse ce coup avant lui : il reste bien au-dessus de tout le reste, qui est du silence.)
+        VERIFIER(std::fabs(s.r.g[static_cast<std::size_t>(ou)]) > 0.02);
         const double mesure = 1000 * (s.debut + static_cast<double>(ou) / s.f - quand);
         VERIFIER(!s.dits.empty() && s.dit().etat == 1);
         std::printf("    %.0f Hz, entrée %.0f, blocs de %u : dit %.2f ms, mesuré %.2f ms\n", s.f, c.entree, c.bloc, static_cast<double>(s.dit().retard), mesure);
@@ -139,6 +142,7 @@ ESSAI(bras_entree_la_carte_s_ouvre_pour_elle_a_l_arret) {
     // Rien n'a encore joué, la carte est fermée : brancher une machine et l'entendre ne demande pas de lire le morceau.
     Scene s;
     s.air = note;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1100));       // (rien ne vient de sonner : le réveil ne la rouvre pas)
     s.r.moteur->veiller(true);
     s.r.moteur->veiller(false);
     VERIFIER(s.r.sortie->rappel == nullptr);
@@ -197,21 +201,22 @@ ESSAI(bras_entree_les_scenes_et_break_la_font_taire) {
     s.r.dire(msg::EntreeOuvrir{""});
     s.jouer_s(0.5);
     VERIFIER(s.crete(0.1) > 0.2);
-    s.r.dire(msg::Transport{1, 0});
+    s.r.dire(msg::LireDeroule{0, 0});
     s.jouer_s(1.8);
     VERIFIER(s.crete(0.3) > 0.2);
     s.jouer_s(1.2);
     VERIFIER(s.crete(0.3) < 1e-6);
-    s.jouer_s(1.6);
-    VERIFIER(s.crete(0.3) > 0.2);
-    // Break la tait, comme les notes d'une basse ; lâché, elle revient.
+    // Relu depuis la première : Break la tait, comme les notes d'une basse ; lâché, elle revient.
+    s.r.dire(msg::LireDeroule{0, 0});
+    s.jouer_s(0.5);
+    VERIFIER(s.crete(0.2) > 0.2);
     s.r.dire(msg::LiveDose{reg::geste::break_, 0.5F});
     s.jouer_s(0.4);
     VERIFIER(s.crete(0.2) < 1e-6);
     s.r.dire(msg::LiveDose{reg::geste::break_, 0});
     s.jouer_s(0.4);
     VERIFIER(s.crete(0.2) > 0.2);
-    s.jouer_s(1.1);
+    s.jouer_s(1.2);
     VERIFIER(s.crete(0.2) < 1e-6);
     s.r.dire(msg::Transport{0, 0});
     s.jouer_s(0.5);
