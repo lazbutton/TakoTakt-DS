@@ -26,7 +26,7 @@ import { bureau } from '../../etat.svelte';
 import { poserUnDessin } from '../../dessin';
 import { accord } from '../../harmonie/accord.svelte';
 import { cote, touche } from '../../harmonie/cote.svelte';
-import { enLettres } from '../../harmonie/nom';
+import { enCase, enLettres } from '../../harmonie/nom';
 import type { Contexte, Panneau } from '../../page';
 import {
   BLANC,
@@ -153,7 +153,7 @@ function laFacon(X: Contexte, _l: number, h: number): void {
 
 /** Un nom d'accord au milieu de sa case, en lettres fines : les petites capitales écriraient « m7 » comme « M7 ». */
 function nomDAccord({ E }: Contexte, cx: number, m: number, l: number, nom: string, n: number, auPlus: number): void {
-  const s = enLettres(nom);
+  const s = enCase(nom);
   const z = Math.min(auPlus, (l - 6) / largeurNombre(s, 2, 1));
   nombre(E, cx, m - 4.5 * z, s, { z, n, a: 'c' });
 }

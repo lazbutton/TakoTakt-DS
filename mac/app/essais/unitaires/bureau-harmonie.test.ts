@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Montre } from '../../src/interface/bras/sound/montre';
-import { enLettres } from '../../src/interface/bureau/harmonie/nom';
+import { enCase, enLettres } from '../../src/interface/bureau/harmonie/nom';
 import { proposer } from '../../src/interface/bureau/harmonie/proposer';
 import { lAccordChoisi } from '../../src/interface/bureau/panneaux/accord/accord';
 import { leMorceau } from '../../src/interface/bureau/panneaux/morceau/morceau';
@@ -108,4 +108,6 @@ it('IDEA propose toujours quelque chose, dans sa mesure seule', () => {
 it('un nom d’accord garde le « m » du mineur, et lui seul', () => {
   const vus = ['F#m7b5', 'CmMaj7', 'Dmadd9', 'Bdim7', 'Amaj9', 'E7sus4', 'Gm', 'Caug'].map(enLettres);
   expect(vus).toEqual(['F#m7B5', 'CmMAJ7', 'DmADD9', 'BDIM7', 'AMAJ9', 'E7SUS4', 'Gm', 'CAUG']);
+  // Le plus long se serre comme sur la DS ; les autres ne bougent pas.
+  expect(['maj7#11', 'Cmaj7#11', 'm7b5', 'maj7'].map(enCase)).toEqual(['MA#11', 'CMA#11', 'm7B5', 'MAJ7']);
 });
