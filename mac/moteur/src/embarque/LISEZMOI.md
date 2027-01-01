@@ -38,6 +38,10 @@ Rien n'en dépasse que `atelier_…` : la construction échoue sinon. Elle peut 
 
 Construite pour macOS (par les essais), elle garde `sortie_coreaudio`. Le programme `atelier-apercu` (l'image de la console dans Importer) n'est pas dedans non plus.
 
+## Le micro
+
+`atelier_options.micro` : le moteur demande le micro à la coque (1) et le lui rend (0) ; elle lui donne chaque tampon par `atelier_entree`, du fil de son entrée. Sans elle, l'app n'a pas d'entrée. Le reste (la prise, sa place, sa longueur) est celui du Mac. La permission se demande par la page (« systeme.micro »), avant. Côté moteur : `materiel/entree_poussee.h` ; côté coque : `iphone/Atelier/Micro.swift`.
+
 ## À savoir
 
 - **Un seul moteur à la fois.** `atelier_lancer` refuse le second au lieu d'arrêter l'app : le cœur de la DS n'a qu'un état par programme (`ds/console.h`).

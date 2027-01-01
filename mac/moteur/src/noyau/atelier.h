@@ -26,6 +26,7 @@
 #include <memory>
 
 #include "live/filet.h"
+#include "live/reperes.h"
 #include "impression/lecteur.h"
 #include "live/live.h"
 #include "mixage/fondu.h"
@@ -263,6 +264,8 @@ public:
     void viser(std::uint8_t geste, std::uint8_t pistes);
     // Ce qui vient de passer, qu'on peut attraper ; nul : ce moteur n'en garde rien.
     const live::Filet* filet() const noexcept { return filet_.get(); }
+    // Où en est le morceau dans ce qui sort, et quand on l'entend (live/reperes.h) : ce qui cale une prise.
+    live::Reperes& reperes() noexcept [[clang::nonblocking]] { return reperes_; }
 
     // ---- Le fil du son.
     // Rend n trames, de −1 à 1.
@@ -418,6 +421,7 @@ private:
     std::array<std::array<double, 2>, reg::geste::NOMBRE> axes_{};
     std::array<std::uint8_t, reg::geste::NOMBRE> epargnees_{};      // les pistes que chacun ne prend pas ; 0 : il prend tout
     std::unique_ptr<live::Filet> filet_;
+    live::Reperes reperes_;
     Clics clics_;           // muets sans l'étage du live : l'export n'en a pas
 
     // Pour l'écran.

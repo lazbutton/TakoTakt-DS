@@ -151,7 +151,7 @@ describe('le paquet', () => {
     expect(etat(FuseV1Options.GrantFileProtocolExtraPrivileges)).toBe(FuseState.ENABLE);
   });
 
-  it('dit ce qu’il est à macOS : nom, version visée, types de fichier, deux demandes d’accès', () => {
+  it('dit ce qu’il est à macOS : nom, version visée, types de fichier, trois demandes d’accès', () => {
     const p = plist(PUBLIER);
     expect(p['CFBundleIdentifier']).toBe('com.takotakt.atelier');
     expect(p['CFBundleName']).toBe('TakoTakt Atelier');
@@ -161,7 +161,11 @@ describe('le paquet', () => {
       Object.keys(p)
         .filter((k) => k.endsWith('UsageDescription'))
         .sort(),
-    ).toEqual(['NSLocalNetworkUsageDescription', 'NSRemovableVolumesUsageDescription']);
+    ).toEqual([
+      'NSLocalNetworkUsageDescription',
+      'NSMicrophoneUsageDescription',
+      'NSRemovableVolumesUsageDescription',
+    ]);
     expect(p['NSRemovableVolumesUsageDescription']).toContain('DS card');
     expect(p['NSLocalNetworkUsageDescription']).toContain('your DS sends');
     expect(p['NSLocalNetworkUsageDescription']).toContain('your iPad');
@@ -189,20 +193,24 @@ describe('le paquet', () => {
     expect(plist(PUBLIER)['LSEnvironment']).toEqual({ MallocNanoZone: '0', NODE_DISABLE_COMPILE_CACHE: '1' });
   });
 
-  it('ne donnerait de droits qu’à l’app et à ses aides d’Electron, et un seul', () => {
-    const droits = JSON.parse(
-      dire('/usr/bin/plutil', ['-convert', 'json', '-o', '-', join(DEPOT, 'mac/app/ressources/droits.plist')]),
-    ) as object;
-    expect(droits).toEqual({ 'com.apple.security.cs.allow-jit': true });
+  it('ne donnerait de droits qu’à l’app, à ses aides d’Electron et au moteur, et pas plus qu’il n’en faut', () => {
+    const droits = (fichier: string): unknown =>
+      JSON.parse(dire('/usr/bin/plutil', ['-convert', 'json', '-o', '-', join(DEPOT, 'mac/app/ressources', fichier)]));
+    expect(droits('droits.plist')).toEqual({
+      'com.apple.security.cs.allow-jit': true,
+      'com.apple.security.device.audio-input': true,
+    });
+    expect(droits('droits-moteur.plist')).toEqual({ 'com.apple.security.device.audio-input': true });
     const enOnt = programmes(PUBLIER).filter((f) => droitsDe(f) !== null);
     const aides = ['', ' (GPU)', ' (Plugin)', ' (Renderer)'].map((x) => `TakoTakt Atelier Helper${x}`);
     expect(enOnt.sort()).toEqual(
       [
         'Contents/MacOS/TakoTakt Atelier',
+        'Contents/Resources/moteur/atelier-moteur',
         ...aides.map((x) => `Contents/Frameworks/${x}.app/Contents/MacOS/${x}`),
       ].sort(),
     );
-    expect(droitsDe('Contents/Resources/moteur/atelier-moteur')).toBeNull();
+    expect(droitsDe('Contents/Resources/moteur/atelier-apercu')).toBeNull();
     expect(droitsDe('')).toBe('droits.plist');
   });
 

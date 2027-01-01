@@ -11,6 +11,13 @@
   - `sortie_ios.*` : celle d'un iPhone ou d'un iPad (plus bas).
   - `sortie_muette.*` : `--sans-son`. Un fil appelle le rappel à la cadence d'une carte ; rien ne s'ouvre, et la liste des cartes n'est même pas lue.
 
+- `entree.*` : ce qu'est une entrée, et `Arrivee`, ce que le fil du son de la sortie en lit en direct (plus bas, « L'entrée »). Trois existent :
+  - `entree_coreaudio.*` : un second rappel sur une carte du Mac, celle qui joue ou une autre. Il ne fait qu'écouter.
+  - `entree_poussee.*` : le micro d'un iPhone, que la coque apporte par `atelier_entree`.
+  - `entree_essai.*` : `--sans-son`. Un câble (`cable.h`) ramène ce que joue la sortie muette, avec un retard connu.
+- `carte_coreaudio.h` : lire et régler une carte du Mac, ce que la sortie et l'entrée font pareil.
+- `ruban.*`, `carnet.h`, `horloge.*` : ce qui est entré depuis 67 secondes ; un carnet entre un fil du son et un autre ; la droite qui passe entre les points d'une horloge.
+
 - `midi.*` : ce qu'est le MIDI du Mac, vu du moteur (`Midi`, et la `Reception` qu'il appelle), et la lecture de ce que Core MIDI donne (`lire_mots`). Deux existent :
   - `midi_coremidi.*` : les ports du Mac. Un client, un port pour écouter, un pour envoyer : rien que les autres apps voient, aucune permission demandée. Rien ne s'ouvre avant que l'app le demande (`midi_lire`). Les messages arrivent dans un fil à Core MIDI, chacun avec son heure.
   - `midi_essai.*` : de faux ports pour l'app entière à l'essai (`--faux-midi <dossier>`, refusé sans `--sans-son` : une app publiée ne peut pas les allumer). L'essai écrit ce qui est branché et ce que joue chaque appareil ; le moteur note ce qui en part, avec sa trame et l'heure. Le format : l'en-tête.
@@ -18,9 +25,23 @@
 - Les octets d'un message : `decouper` lit des messages mis bout à bout, `mots_de` les met en mots, `Exclusif` rassemble un exclusif reçu par morceaux, `en_listes` (dans `midi_coremidi.h`) range un envoi dans des listes de Core MIDI. Tout cela s'essaie sans ouvrir de port.
 - `ancre.h` : l'heure du Mac en trames de la carte, et l'inverse. Chaque bloc donne un point ; une boucle lente passe entre eux. Un réveil qui tremble de 0,1 ms, et parfois de 3, sur une carte à 80 millionièmes de sa fréquence : 4 trames d'étendue, au lieu de 141.
 
+## L'entrée
+
+**Deux horloges.** L'entrée et la sortie ne comptent pas ensemble, même quand elles annoncent la même fréquence : vingt à cent cinquante millionièmes d'écart, deux millisecondes en quinze secondes. L'heure de Mach est ce qu'elles ont en commun. Chaque tampon qui entre porte celle de sa première trame, chaque bloc qui sort aussi (`Rappel::sortira` : ce que dit la carte ; à défaut, celle de l'appel, plus tout le retard). `horloge.h` en tire la cadence de chacune, par une médiane : un saut ou un réveil en retard ne la tirent pas à eux.
+
+**Une prise** (`lien/prise.h`) n'est qu'un début et une fin sur le ruban, trouvés après coup. Le fil de l'entrée écrit sur le ruban et ne sait rien d'elle : ni verrou, ni mémoire, ni compte à tenir. Un fil des ordres retenu cinq secondes n'y perd rien.
+
+**En direct** (`Arrivee::lire`) : le ruban, lu à une distance fixe de l'heure. Assez loin pour que le tampon attendu soit arrivé à coup sûr : le bloc de la sortie et un tour, le tampon de l'entrée et le temps qu'il met, une milliseconde. `retard()` y ajoute les deux cartes. La lecture avance au rapport des deux horloges et se recale d'un dixième de centième de ton au plus. Ce qui manque s'éteint en deux millisecondes, et le recul s'allonge d'une.
+
+**La permission.** macOS donne le micro à l'app, pas au moteur : il écoute sous son nom. Refusé, il ne le dit pas, et la carte ne rend que du silence ; l'app regarde donc sa permission d'abord (`app/src/principal/micro.ts`). `lister()` n'en demande aucune.
+
+**Sur un iPhone**, l'entrée n'est jamais celle de l'unité qui joue : sur un vrai appareil, un moteur de son qui l'a ouverte ne repart plus une fois revenu à « jouer » seul, et l'app reste muette ; le simulateur ne le montre pas. La coque ouvre donc le micro avec un moteur à elle (`iphone/Atelier/Micro.swift`), fait à l'ouverture, jeté à la fermeture. La session, elle, est à la sortie (`Sortie::avec_le_micro`) : « jouer et enregistrer » tant qu'il est ouvert, et la sortie se rouvre à chaque changement.
+
+Ce qui s'essaie sans rien ouvrir : `essais/materiel/entree.cpp` (les pièces), `essais/lien/entree.cpp` (le moteur entier, deux cartes qui s'écartent, un câble entre elles). Pas vérifié : ce que disent de leurs retards les cartes de chacun, un casque Bluetooth, un vrai iPhone.
+
 ## Sur un iPhone ou un iPad (S401)
 
-`sortie_ios.mm` : une unité RemoteIO en lecture seule, sous une session audio « playback ». Aucune permission : l'entrée de l'unité reste fermée.
+`sortie_ios.mm` : une unité RemoteIO en lecture seule, sous une session audio « playback » (« play and record » tant que le micro est ouvert, plus haut). Aucune permission pour elle : l'entrée de l'unité reste toujours fermée.
 
 - **La fréquence et le bloc** sont ceux que l'appareil donne. On lui demande 48 kHz et 256 trames (5 ms ; `sortie` peut demander autre chose), il en fait ce qu'il veut : le simulateur rend 512. L'écran verrouillé, iOS peut demander jusqu'à 4 096 trames d'un coup : l'unité les accepte, et la sortie se rouvre une fois pour que la console DS prenne l'avance qu'il faut.
 - **Un appel, Siri** (S452) : le son s'éteint en 2 ms, si iOS laisse encore passer un appel de la carte (sinon il a déjà coupé). La sortie est alors `suspendue()`, et ne se reprend jamais d'elle-même, quoi que conseille iOS à la fin de l'appel. À sa ronde suivante, le moteur arrête la lecture, ferme la sortie et le dit (`Moteur::interrompre`) ; un geste (lire, une note) la rouvre. Essayé sur le Mac, avec une sortie que l'essai prend : `essais/materiel/suspendue.cpp`.

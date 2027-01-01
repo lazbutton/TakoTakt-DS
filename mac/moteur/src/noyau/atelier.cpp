@@ -883,6 +883,8 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
     // Coupé, il coupe tout. L'écouter seul ne voudrait rien dire : tout y passe déjà.
     general.rendre(ctx_, &ecoutes_, true, !coche(GENERAL, p_muet_));
     if (filet_) filet_->ecrire(ctx_.lecture, ctx_.noires - apres * ctx_.tempo / (60 * ctx_.frequence), ctx_.tempo, general.fader().gain(), live_->sonne());
+    // À la sortie, tous les retards compris, la carte exceptée.
+    reperes_.tour(ctx_.trame, ctx_.lecture, ctx_.noires - (alignement_.total() - alignement_.tours * TOUR) * ctx_.tempo / (60 * ctx_.frequence), ctx_.tempo);
 
     // Un autre projet attend : celui-ci s'éteint, puis lui laisse la place.
     const double* g = general.sortie(0);

@@ -188,6 +188,26 @@ echantillonsDuFut(e); // Int16Array, ou null tant qu'il se déplie ; le dessin q
 
 Ne jamais lire `octets` d'un sample comme du son : passer par là, ou par `tramesDuSample` et `dureeEnSecondes` (`modele/`). Quatre samples dépliés restent en mémoire (`GARDES`).
 
+## Enregistrer une entrée
+
+`entree.svelte.ts` : `entree`, le micro ou la machine branchée, et la prise qu'on en fait. Aucun écran ici.
+
+```ts
+await entree.ouvrir(); // la permission, la première fois, puis le micro ; `niveau` bouge, rien ne s'enregistre
+entree.mesures = 4; // 0 : libre, jusqu'à arreter()
+entree.depart = 'bar'; // ou 'now', 'sound'
+await entree.commencer(); // etat : attend, enregistre, puis prete
+entree.prise; // cotes pour le dessin ; wav, un fichier de son comme un autre, qui se pose par le chemin de FILES
+await entree.garder('Bass'); // dans Samples, sous un nom libre ; rend le SonAMoi
+entree.jeter();
+entree.fermer(); // le micro se ferme vraiment : le faire en quittant l'écran
+```
+
+- **`lire()`** demande la liste (`choix`) sans rien ouvrir ni demander au système ; `choisir(id)` est retenu d'une ouverture à l'autre.
+- **Refusée** : `etat` vaut « refusee » et `pourquoi` dit laquelle des cinq raisons. Débranchée pendant une prise : `etat` vaut « prete », `pourquoi` « partie », et la prise a ce qu'elle avait.
+- **Une prise garde son niveau.** `niveau` à 1 veut dire que l'entrée sature : c'est là que l'écran le dit, pas après.
+- **Sans moteur** : `pont.entree` de `FauxPont` (`fausse-entree.ts`) répond seule, et l'essai y fait passer le temps : `passer(0.5)`, `debrancher()`, `son`, `barre`, `refus`. Avec le vrai moteur lancé sans son (`essais/app/`), l'entrée est un câble qui ramène ce que l'app joue : rien ne joue, rien n'entre.
+
 ## Le métronome (S723)
 
 `metronome.svelte.ts` : `clic`, `decompte` et `libre` (la façon d'enregistrer de REC). Des réglages de l'app (`localStorage`), jamais du morceau. Le moteur n'en garde rien : le message `metronome` lui est redit à chaque moteur neuf. Le clic bat pendant la lecture ; le décompte compte une mesure quand on lit à l'arrêt, clic éteint aussi. Aucun écran ne montre le décompte (`tours.decompte`) : il s'entend.

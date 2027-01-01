@@ -17,10 +17,10 @@ constexpr float PAS_MS = 0.1f;
 
 void Moteur::suivre_les_machines() {
     const bool une = atelier_.a_une_machine();
-    // (Avant que rien ne s'entende : le fil du son n'attend pas que l'app ait lu.)
     const bool ecoute = est_ouverte_ && arrivee_.ouverte();
-    const bool larsen = une && ecoute && materiel::ferait_un_larsen(entree_qui_ecoute(), ouverte_.id);
-    atelier_.taire_les_machines(larsen);
+    const bool larsen = une && ecoute && materiel::ferait_un_larsen(arrivee_.entree().id, ouverte_.id);
+    // Fermée, elles se taisent aussi : une entrée qui vient de s'ouvrir ne s'entend qu'une fois jugée ici.
+    atelier_.taire_les_machines(!ecoute || larsen);
     if (!une) {
         if (machines_dites_.etat != FERMEE) serveur_.envoyer(msg::EntreeDesBras{});
         machines_dites_ = {};
