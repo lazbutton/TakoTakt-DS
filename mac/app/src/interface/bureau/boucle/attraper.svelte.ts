@@ -29,6 +29,12 @@ export function lesChoix(X: Contexte, x: number, y: number, l: number, h: number
   dOu(X, x + l / 2, y, l / 2, h);
 }
 
+/** CATCH et ses deux choix, sur une rangée large de « l ». */
+export function attraperEtChoisir(X: Contexte, x: number, l: number, h: number): void {
+  attraperIci(X, x, 0, 108, h);
+  lesChoix(X, x + 108, 0, l - 108, h);
+}
+
 export const MELANGER = largeurMot(T.melanger, 1.5) + 10;
 /** SHUFFLE, à la place d'IDEA : ses tranches dans un autre ordre. */
 export function motMelanger(X: Contexte, x: number, h: number): void {

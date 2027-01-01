@@ -116,11 +116,16 @@ Le message `attraper` rend les une, deux, quatre ou huit dernières mesures enti
 - **La couture.** Une tranche déborde d'une milliseconde sur la suivante ; elles s'y croisent, et leur somme est l'original. Les huit fûts s'arrêtent l'un l'autre (`fut.groupe`), pour qu'un tempo plus rapide coupe les tranches au lieu de les empiler ; plus lent, il laisse un silence entre elles.
 - **Le niveau.** Un mélange dépasse souvent la pleine échelle devant le limiteur (13 dB au-dessus, pour le morceau des maquettes aux sons par défaut). Les seize bits sont pleins, et `fut_echantillon.gain` rend le niveau ; le fader de la piste reste à 0.
 - **La mémoire** : neuf tampons (les huit pistes, et tout), réservés au lancement pour neuf mesures à 40 à la noire. Ils font le tour au bout de neuf mesures **au tempo d'aujourd'hui**, et une piste qui n'a jamais sonné n'écrit rien : la machine ne donne que les pages où l'on écrit. `devancer()`, à chaque ronde du moteur, les lui demande une demi-seconde avant que le fil du son n'y arrive ; lui n'y fait que des écritures.
-- **Le poids dans le morceau** : la stéréo toujours (un seul canal quand les deux côtés sont pareils, au bit près), à la fréquence de la carte, 48 kHz au plus ; à 32 kHz quand elle pèserait plus de 1,5 Mo (sous 82 à la noire, deux mesures). Le morceau en porte six à 124, quatre au moins dès 55.
+- **Le poids dans le morceau** : la stéréo toujours (un seul canal quand les deux côtés sont pareils, au bit près), à la fréquence de la carte, 48 kHz au plus ; à 32 kHz quand elle pèserait plus de 1,5 Mo pour deux mesures (3 pour quatre, 6 pour huit : elles sonnent comme deux), c'est-à-dire sous 82 à la noire. Huit mesures à 120 pèsent 4,1 Mo en stéréo, la moitié d'un bras au milieu ; un morceau porte 16 Mo. Une tranche de plus de quatre secondes se range en AAC.
 
 | Mesuré (`atelier-essais attraper`, `--banc attraper`) | |
 |---|---|
 | Rejouée au même tempo (120, 124 et 173,4), sous l'original : loin des coutures | −66 dB (une mesure à 173,4 : −59) |
+| Quatre mesures, huit mesures, aux mêmes tempos | −66 dB ; −58 sur les coutures. À 32 kHz, elles seraient à −23 : il y manquerait les aigus |
+| **Un seul bras** (deux et huit mesures ; quatre bras, leurs effets, leur volume, leur côté ; un effet au général et un geste tenu), contre ce bras écouté seul | −66 à −73 dB ; −41 au pire sur les coutures, celles du kit |
+| Ce que coûte le filet, les huit pistes comprises | 0,009 milliard d'instructions par seconde, 0,05 % d'un cœur ; dans le morceau plein, +0,02 % |
+| Ce qu'il prend à la machine, tout et huit bras qui sonnent : à 174, 120, 60 et 40 à la noire | 49, 68, 130 et 192 Mo ; rien au lancement ; 14 Mo à 120 si aucun bras ne sonne |
+| Attraper huit mesures, dans le fil des messages | 0,7 ms à 120, 2,7 au pire |
 | Sur les coutures, deux millisecondes autour de chacune | −55 dB au pire |
 | Où elle se referme : elle y croise ce qui a vraiment suivi avec son début | −11 à −21 dB, une milliseconde ; pas un claquement, l'original n'a pas cet endroit |
 | La coupe, contre l'attaque d'un coup sur chaque noire (97,3, 120 et 124) | à une trame |

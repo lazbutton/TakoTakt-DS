@@ -11,7 +11,7 @@ import { futs } from '../../etat/futs.svelte';
 import { SAMPLE } from '../../textes/bras-sample';
 import { BOUCLE } from '../../textes/bureau-boucle';
 import { SOUND as T } from '../../textes/bureau-sound';
-import { attraperIci, lesChoix } from '../boucle/attraper.svelte';
+import { attraperEtChoisir } from '../boucle/attraper.svelte';
 import { entendreUnFut } from '../compo/entendre';
 import { nomDuFut } from '../compo/kit';
 import { bureau } from '../etat.svelte';
@@ -90,8 +90,7 @@ function lesReglages(X: Contexte, rang: number): void {
   pointsQuiBougent(X, cases, rang);
 }
 function lAttraper(X: Contexte, l: number, h: number): void {
-  attraperIci(X, MARGE, 0, 108, h);
-  lesChoix(X, MARGE + 108, 0, l - 2 * MARGE - 108, h);
+  attraperEtChoisir(X, MARGE, l - 2 * MARGE, h);
 }
 function leNomDeLaBoucle(X: Contexte, _: number, h: number): void {
   mot(X.E, 128, h / 2 - 5, BOUCLE.mesures(mesuresDeLaBoucle(atelier.projet, atelier.piste)), { n: BLANC, a: 'c' });

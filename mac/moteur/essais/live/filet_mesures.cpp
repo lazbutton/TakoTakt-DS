@@ -215,3 +215,34 @@ BANC(attraper_par_la_prise) {
     std::printf("    %.2f Mo reçus en %.0f ms ; entre deux « niveaux », %.0f ms au pire pendant, %.0f ms sans elle\n", static_cast<double>(octets) / 1e6, finie - demandee, pendant, avant);
     if (finie == 0) echec(__FILE__, __LINE__, "la boucle n'arrive pas entière");
 }
+
+// Un bras seul, huit mesures : lui, puis la boucle qu'on en a attrapée pendant que tout jouait, deux tours.
+ECOUTE(attraper_un_bras) {
+    for (const int piste : {1, 4}) {
+        Prise p;
+        {
+            Regie r;
+            poser_les_maquettes(r, TEMPO);
+            r.rendre(8);
+            lire_jusqu_a(r, TEMPO, 8.5);
+            p = attraper(r, 8, 0, piste);
+        }
+        banc::Signal g, d;
+        for (const bool boucle : {false, true}) {
+            Regie r;
+            if (boucle) {
+                poser_la_boucle(r, p, TEMPO);
+            } else {
+                poser_les_maquettes(r, TEMPO);
+                for (const std::uint8_t retour : {std::uint8_t{5}, std::uint8_t{6}}) r.dire(msg::Reglage{retour, 0, id::tranche_muet, 1});
+                r.dire(msg::Reglage{static_cast<std::uint8_t>(piste), 0, id::tranche_solo, 1});
+            }
+            r.rendre(8);
+            const std::size_t la = lire_jusqu_a(r, TEMPO, 16.5);
+            const banc::Son s = extrait(r, la, 16 * 4 * NOIRE);
+            g.insert(g.end(), s.g.begin(), s.g.end());
+            d.insert(d.end(), s.d.begin(), s.d.end());
+        }
+        banc::ecouter("live", piste == 4 ? "attraper-huit-mesures-kit" : "attraper-huit-mesures-basse", {g, d, 48000});
+    }
+}

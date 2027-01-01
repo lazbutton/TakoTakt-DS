@@ -137,7 +137,7 @@ export const toutVoir = (b: BrasOuverts): Promise<Releve> =>
         for (let p = 0; p < 4; p++) { await juger('SOUND, ' + g + ' ' + (p + 1) + ', bras ' + i); await taper(g); }
       }
       if (await taper('groupe fx')) { await taper('effet 8'); await juger('SOUND, fx, une place vide, bras ' + i); }
-      for (const f of ['type', 'neuf', 'sons', 'effets']) { bras.ouvrir(f); await images(); await juger('feuille ' + f + ', bras ' + i); bras.fermer(); }
+      for (const f of ['type', 'neuf', 'sons', 'effets', 'fichiers', 'enregistrer']) { bras.ouvrir(f); await images(); await juger('feuille ' + f + ', bras ' + i); bras.fermer(); }
     });
     bras.choisir(atelier.places[0]);
     await aller('chords'); await juger('CHORDS');

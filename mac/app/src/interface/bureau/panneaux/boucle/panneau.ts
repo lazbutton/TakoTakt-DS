@@ -4,7 +4,7 @@ import { leRuban } from '../../../bras/boucle/cases';
 import { mesuresDeLaBoucle, valeurDe } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { BOUCLE as T } from '../../../textes/bureau-boucle';
-import { attraperIci } from '../../boucle/attraper.svelte';
+import { attraperEtChoisir } from '../../boucle/attraper.svelte';
 import { laBoucleEntiere } from '../../boucle/tranches';
 import { poserUnDessin, type DessinDuHaut } from '../../dessin';
 import { bureau } from '../../etat.svelte';
@@ -73,7 +73,7 @@ export const panneau: Panneau = {
       nom: 'boucle, attraper',
       y: b.y + LIGNES + RANG + 8,
       h: 42,
-      dessiner: (X) => attraperIci(X, MARGE, 0, 124, 42),
+      dessiner: (X, l, h) => attraperEtChoisir(X, MARGE, l - 2 * MARGE, h),
     },
     ...lesEffets({ ...b, y: b.y + APRES, h: b.h - APRES }, false),
   ],
