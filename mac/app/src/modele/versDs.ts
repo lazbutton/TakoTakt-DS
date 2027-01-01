@@ -552,6 +552,8 @@ function batterieDs(p: Projet, b: BrasVersDs, pertes: Pertes): Json {
   const joue = (f: number): boolean =>
     vaut(piste.futs[f]?.reglages ?? VIDE, 'fut_jeu.muet') === 0 && lues(piste.futs[f]?.frappes ?? [], b.variation, longueurDuFut(piste, f), tourDe(piste, f)).some((s) => actif(s, true)); // prettier-ignore
   if (piste.futs.some((_, f) => !futs.includes(f) && joue(f))) pertes.add('futs');
+  if (futs.some((f) => joue(f) && vaut(piste.futs[f]?.reglages ?? VIDE, 'fut_jeu.decalage') !== 0))
+    pertes.add('decalage');
   const samples = Array.isArray(piste.ds.samples) ? (piste.ds.samples as readonly Json[]) : [];
   return {
     ...(venue ? { de: 1 } : {}),

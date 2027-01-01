@@ -49,8 +49,10 @@ const MANQUE: readonly RegExp[] = [
   /^general\.limiteur$/,
   /^fut_(corps|claque|bruit|couleur)\./,
   /^nuage\.suivi_tempo$/,
-  // Ce que le moteur sait déjà et que les écrans montreront à la session 6 de PLAN-POSTS.md : LENGTH sous un pas.
+  // Ce que le moteur sait déjà et que les écrans montreront à la session 6 de PLAN-POSTS.md : LENGTH sous un pas, LATE
+  // d'un fût.
   /^pas\.part$/,
+  /^fut_jeu\.decalage$/,
 ];
 
 it('chaque réglage est à l’écran, ou RESTE.md dit qu’il manque', () => {

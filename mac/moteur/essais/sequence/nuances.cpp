@@ -16,7 +16,7 @@ namespace id = reg::id;
 
 namespace {
 
-constexpr int MORCEAU = 255, MELODIE = 3;
+constexpr int MORCEAU = 255, MELODIE = 3, KIT = 4;
 constexpr double PAS = 6000;            // une double croche à 120, en échantillons
 
 struct Note {
@@ -140,4 +140,75 @@ ESSAI(sequence_part_une_note_qui_glisse_tient_jusqu_a_la_suivante) {
             const auto lie = notes_de(*courte, MELODIE);
             VERIFIER(lie.size() == 2 && lie[0].fin >= lie[1].debut);
         }
+}
+
+// ---- Un fût en retard.
+
+ESSAI(sequence_retard_d_un_fut_deplace_toutes_ses_frappes) {
+    // Trente morceaux : un fût en retard de « ms » joue ce que joue le même, chaque frappe décalée d'autant à la main. Et les
+    // autres fûts n'ont pas bougé d'un échantillon.
+    std::size_t vues = 0;
+    for (std::uint32_t graine = 1; graine <= 30; graine++) {
+        Suite s(graine);
+        const int kit = s.une_sur(2) ? KIT : 9, fut = s.entre(0, FUTS - 1);
+        const double ms = s.entre(-50, 50), tempo = s.entre(60, 220);
+        Atelier sans, retard, main;
+        for (Atelier* x : {&sans, &retard, &main}) {
+            regler(*x->morceau, MORCEAU, 0, id::morceau_tempo, tempo);
+            regler(*x->morceau, MORCEAU, 0, id::morceau_swing, 50 + graine % 20);
+            regler(*x->morceau, kit, 0, id::piste_sorte, 1);
+            regler(*x->morceau, kit, 0, id::motif_humain, graine % 3 == 0 ? 40 : 0);
+        }
+        regler(*retard.morceau, kit, fut, id::fut_jeu_decalage, ms);
+        for (int f = 0; f < FUTS; f++)
+            for (int i = 0; i < 16; i++) {
+                if (s.une_sur(2)) continue;
+                // Une frappe déjà décalée de 110 ms ne passe pas 125.
+                const double sien = s.une_sur(3) ? s.entre(-11, 11) * 10 : 0;
+                const int fois = s.une_sur(4) ? s.entre(2, 6) : 1, v = s.entre(1, 127);
+                for (Atelier* x : {&sans, &retard, &main}) {
+                    const int rang = seq::rang_de_la_frappe(f, i);
+                    regler(*x->morceau, kit, rang, id::frappe_actif, 1);
+                    regler(*x->morceau, kit, rang, id::frappe_velocite, v);
+                    regler(*x->morceau, kit, rang, id::frappe_roulement, fois);
+                    regler(*x->morceau, kit, rang, id::frappe_decalage, x == &main && f == fut ? std::clamp(sien + ms, -125.0, 125.0) : sien);
+                }
+            }
+        for (Atelier* x : {&sans, &retard, &main}) {
+            x->charger();
+            x->s->lire(0);
+            x->jusqua(3 * 96000, 128);
+        }
+        VERIFIER(retard.en_ordre && memes(retard.evts, main.evts));
+        const auto autres = [&](const Atelier& a) {
+            std::vector<Evt> v;
+            for (const Evt& x : a.evts)
+                if (x.e.sorte == Fait::Frappe && x.e.rang != fut) v.push_back(x);
+            return v;
+        };
+        VERIFIER(memes(autres(retard), autres(sans)));
+        vues += retard.evts.size();
+    }
+    VERIFIER(vues > 5000);
+}
+
+ESSAI(sequence_retard_d_un_fut_a_l_echantillon_et_en_jouant) {
+    // Le kick sur chaque temps, la caisse aussi : 20 ms de retard font 960 échantillons, 12,5 d'avance 600, aussitôt dits.
+    Atelier a;
+    regler(*a.morceau, MORCEAU, 0, id::morceau_tempo, 120);
+    for (int f = 0; f < 2; f++)
+        for (int i = 0; i < 16; i += 4) regler(*a.morceau, KIT, seq::rang_de_la_frappe(f, i), id::frappe_actif, 1);
+    regler(*a.morceau, KIT, 1, id::fut_jeu_decalage, 20);
+    a.charger();
+    a.s->lire(0);
+    a.jusqua(96000 - 12000, 64);
+    a.s->regler(KIT, 1, id::fut_jeu_decalage, -12.5);
+    a.jusqua(2 * 96000 - 12000, 64);
+    for (int f = 0; f < 2; f++) {
+        std::vector<std::int64_t> t;
+        for (const Evt& x : a.evts)
+            if (x.e.sorte == Fait::Frappe && x.e.rang == f) t.push_back(x.t);
+        VERIFIER(t.size() == 8);
+        for (std::size_t i = 0; i < t.size(); i++) VERIFIER(t[i] == static_cast<std::int64_t>(i) * 24000 + (f == 0 ? 0 : (i < 4 ? 960 : -600)));
+    }
 }

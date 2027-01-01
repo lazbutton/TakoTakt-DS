@@ -174,6 +174,8 @@ public:
     // qui l'accorde part d'elle.
     std::array<std::array<std::uint8_t, FUTS>, TRANCHES> boucles{};
     std::array<std::array<double, FUTS>, TRANCHES> accords_des_futs{};
+    // fut_jeu.decalage : de combien toutes les frappes d'un fût sont en retard (en avance, sous 0), en ms.
+    std::array<std::array<double, FUTS>, TRANCHES> retards{};
 
     // Ce que dure la boucle d'une voie, en pas : la seule façon de la lire.
     int longueur_de(int voie) const noexcept [[clang::nonblocking]] {

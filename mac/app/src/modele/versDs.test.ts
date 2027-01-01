@@ -159,6 +159,9 @@ describe('les pas, à la mesure de la DS', () => {
     expect((d.futs as readonly Lu[]).map((f) => allumes(f.pas).map(([i]) => i))).toEqual([[0, 16, 32], [0, 12, 24, 36], []]); // prettier-ignore
     expect(pertes(p, 4)).toEqual([]);
     expect(pertes(faire(p, regler(4, 'fut_jeu.longueur', 7, 2)), 4)).toEqual(['longueur']);
+    // Un fût en retard tombe sur la grille ; un fût muet n'y perd rien.
+    expect(pertes(faire(p, regler(4, 'fut_jeu.decalage', 12, 1)), 4)).toEqual(['decalage']);
+    expect(pertes(faire(p, regler(4, 'fut_jeu.decalage', 12, 2)), 4)).toEqual([]);
   });
 
   it('le phrygien dominant, qu’elle n’a pas, lui arrive en mineur harmonique d’une quarte plus haut : les mêmes notes', () => {

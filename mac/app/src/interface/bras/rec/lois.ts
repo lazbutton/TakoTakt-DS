@@ -7,6 +7,7 @@ import { borner, reglage, type IdReglage } from '../../../gen/registre';
 import {
   rangDeFrappe,
   estUnKit,
+  futDuRang,
   PAS_VIDE,
   pasDeLaPiste,
   pasEcrit,
@@ -33,13 +34,24 @@ export function lePlusProche(p: Projet, tranche: number, pas: number): number {
   return part === null ? 0 : Math.max(Math.round(sansSwing(p, tranche, pas * DOUBLE, part.d) / part.d), 0);
 }
 /** De combien de millisecondes cet instant (en doubles croches) tombe avant (−) ou après (+) le pas k, swing compris : ce
- * que REC libre garde d'une note, dans le décalage de son pas. */
-export function ecartAuPas(p: Projet, tranche: number, k: number, debut: number, tempo: number): number {
+ * que REC libre garde d'une note, dans le décalage de son pas. D'une frappe, moins le retard de son fût : il s'y ajoute. */
+export function ecartAuPas(
+  p: Projet,
+  tranche: number,
+  k: number,
+  debut: number,
+  tempo: number,
+  fut: number | null = null,
+): number {
   const part = partitionDe(p, tranche);
   if (part === null) return 0;
   const doubles = debut - avecSwing(p, tranche, k * part.d, part.d) / DOUBLE;
-  return borner(reglage('pas.decalage'), Math.round((doubles * 15_000) / tempo) || 0);
+  const retard = fut === null ? 0 : retardDuFut(p, tranche, fut);
+  return borner(reglage('pas.decalage'), Math.round((doubles * 15_000) / tempo - retard) || 0);
 }
+/** De combien toutes les frappes de ce fût sont en retard, en millisecondes (LATE). */
+const retardDuFut = (p: Projet, tranche: number, fut: number): number =>
+  valeurParmi(p.pistes[tranche]?.futs[fut]?.reglages ?? {}, reglage('fut_jeu.decalage'));
 /** Combien de pas de cette piste entre deux instants : un au moins. */
 export function duree(p: Projet, tranche: number, debut: number, fin: number): number {
   const part = partitionDe(p, tranche);
@@ -57,9 +69,12 @@ export function sansRetour(p: Projet, tranche: number, k: number, rang: number, 
     valeurParmi(piste.motif, reglage('motif.swing')),
     valeurParmi(p.morceau.reglages, reglage('morceau.swing')),
   );
-  const id = estUnKit(tranche, piste) ? 'frappe.decalage' : 'pas.decalage';
+  const kit = estUnKit(tranche, piste);
+  const id = kit ? 'frappe.decalage' : 'pas.decalage';
+  const duFut = kit ? retardDuFut(p, tranche, futDuRang(rang)) : 0;
   // Le retard qu'a ce pas, ou celui que la note va lui donner : écrite avant, elle sonnerait une seconde fois.
-  const pousse = Math.max(valeurParmi(pasDeLaPiste(tranche, piste)[rang]?.reglages ?? {}, reglage(id)), ecart, 0);
+  const sien = valeurParmi(pasDeLaPiste(tranche, piste)[rang]?.reglages ?? {}, reglage(id));
+  const pousse = Math.max(sien + duFut, ecart + duFut, 0);
   // Une double croche de swing au plus fort, l'humain (vingt millisecondes au plus), et de quoi laisser le moteur décider.
   return (k * part.d) / DOUBLE + ((swing - 50) / 50) * 2 + (pousse + 20 + SURETE) * parMs;
 }

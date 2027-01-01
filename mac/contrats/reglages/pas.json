@@ -78,7 +78,8 @@
       "reglages": [
         {"n": 0, "id": "muet", "nom": "Mute", "genre": "bascule", "defaut": 0, "ds": "batterie_t.muets"},
         {"n": 1, "id": "solo", "nom": "Solo", "genre": "bascule", "defaut": 0, "nom_long": "Solo"},
-        {"n": 2, "id": "longueur", "nom": "Loops", "genre": "entier", "unite": "pas", "min": 0, "max": 128, "defaut": 0, "texte_min": "Track", "nom_long": "Loop length", "note": "The steps this drum plays before it starts again. Track: as long as the pattern."}
+        {"n": 2, "id": "longueur", "nom": "Loops", "genre": "entier", "unite": "pas", "min": 0, "max": 128, "defaut": 0, "texte_min": "Track", "nom_long": "Loop length", "note": "The steps this drum plays before it starts again. Track: as long as the pattern."},
+        {"n": 3, "id": "decalage", "nom": "Late", "genre": "continu", "unite": "ms", "min": -50, "max": 50, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Late or early", "note": "Every hit of this drum, later (or earlier, below zero), on top of each hit's own timing; 125 ms either way at most, together."}
       ]
     }
   ]

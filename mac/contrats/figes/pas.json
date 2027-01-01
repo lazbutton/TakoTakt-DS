@@ -37,6 +37,7 @@
     "frappe.condition": {"code": 2822, "genre": "choix", "unite": "", "choix": 23},
     "fut_jeu.muet": {"code": 3072, "genre": "bascule", "unite": "", "choix": 0},
     "fut_jeu.solo": {"code": 3073, "genre": "bascule", "unite": "", "choix": 0},
-    "fut_jeu.longueur": {"code": 3074, "genre": "entier", "unite": "pas", "choix": 0}
+    "fut_jeu.longueur": {"code": 3074, "genre": "entier", "unite": "pas", "choix": 0},
+    "fut_jeu.decalage": {"code": 3075, "genre": "continu", "unite": "ms", "choix": 0}
   }
 }

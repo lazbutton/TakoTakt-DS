@@ -48,6 +48,10 @@ describe('où tombe une note', () => {
     const [nu, pousse] = [4, 5].map((k) => sansRetour(q, MELODIE, k, k, parMs) - k);
     expect(nu).toBeLessThan(0.5);
     expect((pousse ?? 0) - (nu ?? 0)).toBeCloseTo(40 * parMs, 6);
+    // Une frappe d'un fût en retard part plus tard : écrite trop tôt, elle sonnerait une seconde fois.
+    const tard = projetFait(p, [regle(KIT, 'fut_jeu.decalage', 30, 2)]);
+    const [droit, late] = [3, 2].map((f) => sansRetour(tard, KIT, 4, f * 64 + 4, parMs));
+    expect((late ?? 0) - (droit ?? 0)).toBeCloseTo(30 * parMs, 6);
   });
 });
 
@@ -57,6 +61,9 @@ describe('REC libre : l’avance ou le retard d’une note sur son pas', () => {
     // À 120, un pas fait 125 ms.
     expect([2, 2.2, 1.8].map((x) => ecartAuPas(p, MELODIE, 2, x, 120))).toEqual([0, 25, -25]);
     expect(ecartAuPas(p, MELODIE, 0, 3, 120)).toBe(125);
+    // Le retard de son fût s'ajoute à celui de la frappe : on ne garde que le reste.
+    const tard = projetFait(p, [regle(KIT, 'fut_jeu.decalage', 20, 2)]);
+    expect([2, 3].map((f) => ecartAuPas(tard, KIT, 2, 2.2, 120, f))).toEqual([5, 25]);
     const q = projetFait(p, [regle(MELODIE, 'motif.swing', 70)]);
     expect([ecartAuPas(q, MELODIE, 1, 1.4, 120), ecartAuPas(q, MELODIE, 2, 2, 120)]).toEqual([0, 0]);
     expect(avecSwing(q, MELODIE, sansSwing(q, MELODIE, 8.3, 6), 6)).toBeCloseTo(8.3, 9);

@@ -124,6 +124,7 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
         case id::scene_energie: scenes[rang].energie = v; return true;
         case id::scene_tempo: scenes[rang].tempo = v; return true;
         case id::fut_jeu_longueur: boucles[tranche][rang] = octet(v); return true;
+        case id::fut_jeu_decalage: retards[tranche][rang] = v; return true;
         case id::fut_huit_accord:
             // À la batterie, qui en fait le son : ici, on ne fait que le savoir.
             accords_des_futs[tranche][rang] = v;

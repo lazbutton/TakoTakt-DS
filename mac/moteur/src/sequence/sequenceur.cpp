@@ -484,6 +484,8 @@ Sequenceur::Instant Sequenceur::depart_du_pas(int voie, std::int64_t k) const no
     double ms = 0;
     if (p.actif || p.verrous != AUCUN_VERROU) {
         ms = p.decalage;
+        // Le retard de son fût s'y ajoute ; « prevoir » compte que les deux ensemble ne passent pas la borne.
+        if (est_un_fut(voie)) ms = std::clamp(ms + m_->retards[z(piste_de(voie))][z(fut_de(voie))], -DECALAGE_MS, DECALAGE_MS);
         if (mo.humain > 0) ms += (2 * tirage(T_INSTANT, voie, k) - 1) * HUMAIN_MS * mo.humain / 100;
     }
     return instant(swinguer(mo, static_cast<double>(k * DIVISIONS[mo.division])), ms * frequence_ / 1000);
