@@ -397,7 +397,12 @@ export function pageDUnPas(tranche: number, rang: number, molette: number, ecran
         return part.notes(debut + s).notes.map((x) => ({ p: s, n: x, l, f }));
       });
     return {
-      v: [(rang % PAS) + 1, n, Math.min(tenue, moletteDe('oiseaux', 2)?.a ?? PAS), Math.round(v('pas.velocite'))],
+      v: [
+        (rang % PAS) + 1,
+        n,
+        dansLaCourse(moletteDe('oiseaux', 2), Math.round(tenue * 100) / 100),
+        Math.round(v('pas.velocite')),
+      ],
       notes,
       mesure: mesure + 1,
       mesures: Math.max(Math.ceil(part.longueur / PAS), 1),
