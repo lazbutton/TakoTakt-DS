@@ -2,7 +2,7 @@
 // en dessous, ce sont ses racines qui descendent, et il ne reste qu'une pousse dehors. À zéro partout : quatre pousses.
 // Chacun plie sous le vent de sa bande : plus elle sonne, plus il penche.
 import { bezier, borne, cadre, lisse, mel, TOUR } from './toile.js';
-import { finAuCentre, grisMot, grisNombre, petit, petitAuCentre } from './lettres.js';
+import { finAuCentre, grisMot, grisNombre, largeurPetit, petit, petitAuCentre } from './lettres.js';
 import { niveau, pas, secondes } from '../morceau';
 
 const bande = (nom, n) => ({ nom, de: -12, a: 12, app: `egaliseur.bande${n}_gain, en dB`, clic: 'revient à 0' });
@@ -49,7 +49,8 @@ function racines(T, x, h, r, n) {
   }
 }
 
-export function dessiner(T, { v, actif, bandes }, t) {
+/** Pour Multi, qui prend ces arbres : `mot`, celui de l'écriteau ; `nombres`, ce qui s'écrit sous un arbre qui n'est pas une bande. */
+export function dessiner(T, { v, actif, bandes, mot = 'EQ', nombres }, t) {
   const p = pas(t), sons = bandes ?? [Math.max(niveau(4, t), niveau(1, t) * 0.7), niveau(1, t), niveau(3, t), niveau(2, t)];
   T.trait([[0, SOL], [127, SOL]], actif < 0 ? 6 : 3);
   v.forEach((db, i) => {
@@ -57,10 +58,10 @@ export function dessiner(T, { v, actif, bandes }, t) {
     if (db > 0) arbre(T, x, mel(7, 26, db / 12), LARGE[i], vent * db / 12, n); else pousse(T, x, vent, db < 0 ? n * 0.6 : n);
     if (db < 0) racines(T, x, mel(3, 15, -db / 12), LARGE[i] + 1, n);
     petitAuCentre(T, x, 48, FICHE.molettes[i].nom, grisMot(actif, i));
-    finAuCentre(T, x, 55, (db > 0 ? '+' : '') + Math.round(db), 2, grisNombre(actif, i));
+    finAuCentre(T, x, 55, String(nombres?.[i] ?? (db > 0 ? '+' : '') + Math.round(db)), 2, grisNombre(actif, i));
   });
   // l'écriteau, planté au milieu
-  const n = actif < 0 ? 7 : 3; T.trait(cadre(57, 13, 14, 9), n); petit(T, 60, 15, 'EQ', actif < 0 ? 15 : 6); T.trait([[64, 22], [64, SOL]], n);
+  const n = actif < 0 ? 7 : 3, l = largeurPetit(mot), g = Math.round(64 - l / 2); T.trait(cadre(g - 3, 13, l + 6, 9), n); petit(T, g, 15, mot, actif < 0 ? 15 : 6); T.trait([[64, 22], [64, SOL]], n);
 }
 
 /** Elle, pendue à deux bras par (x, y) ; `e` : l'écart de ses mains ; `w`, de −1 à 1 : elle se balance. */

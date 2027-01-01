@@ -67,7 +67,7 @@ export const SOUND = {
   duFut: { modeles: 'Sounds', kits: 'From kits' },
 } as const;
 
-/** Les vingt-cinq effets, dans l'ordre où l'on cherche : l'espace, le mouvement, le grain, la force. Leur nom à la liste,
+/** Les vingt-six effets, dans l'ordre où l'on cherche : l'espace, le mouvement, le grain, la force. Leur nom à la liste,
  * et en quatre lettres sur la chaîne, où une place fait la largeur d'un bras. */
 export const EFFETS_COURTS: Readonly<Record<string, readonly [nom: string, bref: string]>> = {
   echo: ['Echo', 'Echo'],
@@ -93,6 +93,7 @@ export const EFFETS_COURTS: Readonly<Record<string, readonly [nom: string, bref:
   pli: ['Fold', 'Fold'],
   bits: ['Bits', 'Bits'],
   compresseur: ['Comp', 'Comp'],
+  multibande: ['Multi', 'Mult'],
   limiteur: ['Limit', 'Limt'],
   largeur: ['Width', 'Wide'],
 };

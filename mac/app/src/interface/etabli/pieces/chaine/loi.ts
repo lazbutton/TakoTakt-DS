@@ -25,7 +25,7 @@ export const estAllume = (p: Projet, tranche: number, place: number): boolean =>
 const RANGES = [
   ...['echo', 'reverbe', 'gel', 'grains', 'largeur', 'chorus', 'flanger', 'phaser', 'rotatif'],
   ...['vibrato', 'tremolo', 'hachoir', 'fx_filtre', 'egaliseur', 'exciteur', 'resonateur', 'anneau', 'saturation'],
-  ...['distorsion', 'pli', 'bits', 'compresseur', 'limiteur', 'porte', 'pompe'],
+  ...['distorsion', 'pli', 'bits', 'compresseur', 'multibande', 'limiteur', 'porte', 'pompe'],
 ];
 export const EFFETS: readonly string[] = [
   ...RANGES,
@@ -55,6 +55,7 @@ const DOSES: Readonly<Record<string, string>> = {
   pli: 'gain',
   bits: 'bits',
   compresseur: 'taux',
+  multibande: 'quantite',
   limiteur: 'gain',
   porte: 'plage',
   pompe: 'quantite',

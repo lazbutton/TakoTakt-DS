@@ -1,4 +1,4 @@
-// Les effets d'un bras, sans écran : les vingt-cinq par famille, en poser un, le ranger, le changer, l'ôter ; et tous ses
+// Les effets d'un bras, sans écran : les vingt-six par famille, en poser un, le ranger, le changer, l'ôter ; et tous ses
 // réglages, les quatre de son dessin d'abord. Ce qu'il déplace est une opération du modèle : ce qui visait un effet (un
 // LFO, un pas) le suit, et part avec lui quand on l'ôte.
 import { REGLAGES, type Reglage } from '../../../gen/registre';
@@ -13,7 +13,7 @@ export type Famille = keyof typeof T.familles;
 /** Chacun dans une famille, une seule : ce qu'on cherche quand on dit « il manque du corps », « de la place »… */
 export const FAMILLES: Readonly<Record<Famille, readonly string[]>> = {
   eq: ['egaliseur', 'fx_filtre', 'exciteur', 'resonateur'],
-  comp: ['compresseur', 'limiteur', 'porte', 'pompe'],
+  comp: ['compresseur', 'multibande', 'limiteur', 'porte', 'pompe'],
   dirt: ['saturation', 'distorsion', 'pli', 'bits', 'anneau'],
   space: ['reverbe', 'gel', 'largeur'],
   echo: ['echo', 'grains'],
