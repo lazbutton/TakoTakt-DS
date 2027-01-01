@@ -2,7 +2,7 @@
 // clic fait entendre, DONE, Entrée ou un double clic prennent, BACK rend, les lettres cherchent. Ce qu'un fichier devient (un
 // instrument, le sample d'un fût, une boucle) est à l'iPhone (../../bras/fichiers/) ; ici, ce qu'on en voit. Sous la liste,
 // CHOP et KEYS.
-import type { SonAMoi } from '../../../pont/api';
+import { DOSSIER_DES_PRISES, type SonAMoi } from '../../../pont/api';
 import { fichiers } from '../../bras/fichiers/fichiers.svelte';
 import { FICHIERS } from '../../textes/bras-fichiers';
 import { BANQUE } from '../../textes/bureau-banque';
@@ -48,7 +48,7 @@ export function lesFichiers(b: Boite, kit: boolean): readonly Zone[] {
   y += RANG + 4;
   const noms = ['', ...dossiersDe(fichiers.liste)];
   if (noms.length > 1) {
-    const ecrits = noms.map((n) => (n === '' ? T.tous : n.toUpperCase()));
+    const ecrits = noms.map((n) => (n === '' ? T.tous : n === DOSSIER_DES_PRISES ? T.prises : n.toUpperCase()));
     const places = placerLesDossiers(ecrits, b.l);
     const h = ((places.at(-1)?.rang ?? 0) + 1) * RANG;
     zones.push({

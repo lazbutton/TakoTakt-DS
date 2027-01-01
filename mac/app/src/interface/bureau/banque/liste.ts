@@ -1,6 +1,7 @@
 // Ce que montre la banque, sans écran : quels sons, sur combien de colonnes, et lesquels se voient. Les sons eux-mêmes sont
 // à la sonothèque (../../ecrans/sonotheque/).
 import { filtrer, ORIGINES, simplifier, type Entree } from '../../ecrans/sonotheque/catalogue';
+import { DOSSIER_DES_PRISES } from '../../../pont/api';
 import { nomSansVariation } from '../../ecrans/sonotheque/charger';
 
 /** Une famille de sons, tous, les miens, ou les fichiers à soi. */
@@ -32,9 +33,12 @@ export function chercher(l: readonly Entree[], rayon: Rayon, recherche: string):
 
 /** Le sous-dossier d'un fichier, dans celui qu'on a choisi : « Samples/Kicks/a.wav » est dans « Kicks ». */
 export const dossierDe = (chemin: string): string => chemin.split('/').slice(1, -1).join('/');
+/** Celui des prises d'abord, puis les siens par leur nom. */
 export const dossiersDe = (l: readonly { readonly chemin: string }[]): readonly string[] =>
-  [...new Set(l.map((x) => dossierDe(x.chemin)).filter((d) => d !== ''))].toSorted((a, b) =>
-    a.localeCompare(b, 'en', { numeric: true, sensitivity: 'base' }),
+  [...new Set(l.map((x) => dossierDe(x.chemin)).filter((d) => d !== ''))].toSorted(
+    (a, b) =>
+      Number(b === DOSSIER_DES_PRISES) - Number(a === DOSSIER_DES_PRISES) ||
+      a.localeCompare(b, 'en', { numeric: true, sensitivity: 'base' }),
   );
 /** Un nom de fichier se cherche sans ses traits ni ses points. */
 const mots = (s: string): string => simplifier(s).replace(/[-_.]+/g, ' ').trim(); // prettier-ignore

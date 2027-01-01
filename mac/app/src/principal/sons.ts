@@ -2,15 +2,25 @@
 // SAMPLES, un pour LOOPS, un pour LAB), lus sur place, un niveau de sous-dossiers : rien n'y est jamais écrit, copié ni
 // effacé. Seul leur emplacement est retenu, dans sons.json de userData.
 //
+// Ce qu'on enregistre va dans le seul dossier de l'app, « TakoTakt/Samples » de Musique, que SAMPLES montre d'abord.
+//
 // La page ne reçoit qu'un chemin relatif, écrit comme sur l'iPhone (« Samples/Kicks/x.wav », « takotakt/sons/x.son ») :
 // un morceau y reconnaît ses fichiers d'un appareil à l'autre. Elle ne peut relire que ce qui lui a été listé.
+import { randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { readdir, realpath, stat } from 'node:fs/promises';
-import { join, sep } from 'node:path';
+import { constants, copyFile, link, lstat, mkdir, open, readdir, realpath, rm, stat } from 'node:fs/promises';
+import { basename, join, sep } from 'node:path';
 
-import { SON_OCTETS_MAX, type Echec, type Resultat, type SonAMoi, type SorteDeSonAMoi } from '../pont/api';
+import {
+  DOSSIER_DES_PRISES,
+  SON_OCTETS_MAX,
+  type Echec,
+  type Resultat,
+  type SonAMoi,
+  type SorteDeSonAMoi,
+} from '../pont/api';
 import { relireParLeMoteur } from './ds';
-import { echec, lire, nomDe } from './fichiers';
+import { cheminLibre, codeDe, echec, lire, nomDe, raisonDe } from './fichiers';
 
 /** Comme sur l'iPhone (pont-coque/sons.ts). */
 const DOSSIERS = { sample: 'Samples', boucle: 'Loops', lab: 'takotakt/sons' } as const satisfies Record<
@@ -27,11 +37,47 @@ type Choisis = Partial<Record<SorteDeSonAMoi, string>>;
 
 const refus = (detail: string): Echec => echec('refuse', detail);
 
+const estUnWav = (o: Uint8Array): boolean =>
+  o.length > 44 && Buffer.from(o.subarray(0, 4)).toString('latin1') === 'RIFF' && Buffer.from(o.subarray(8, 12)).toString('latin1') === 'WAVE'; // prettier-ignore
+/** Un nom de fichier : sans barre ni deux-points, sans point devant (il serait caché), et pas trop long. */
+function nomDePrise(nom: string): string {
+  const net = nom
+    .normalize('NFC')
+    .replace(/[\p{Cc}/\\:]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[ .]+/, '');
+  return [...net].slice(0, 60).join('').trim() || 'Take';
+}
+/** Deux prises rangées ensemble peuvent viser le même nom : « link » refuse celui qui vient d'être pris, on cherche encore. */
+async function poserSousUnNomLibre(provisoire: string, dossier: string, nom: string): Promise<string> {
+  for (let essai = 0; ; essai++) {
+    const chemin = await cheminLibre(dossier, nom, '.wav');
+    try {
+      // Un disque sans liens (exFAT) : une copie, qui refuse aussi un nom pris.
+      await link(provisoire, chemin).catch((e: unknown) => {
+        if (codeDe(e) !== 'ENOTSUP' && codeDe(e) !== 'EPERM') throw e;
+        return copyFile(provisoire, chemin, constants.COPYFILE_EXCL);
+      });
+      return chemin;
+    } catch (e) {
+      if (codeDe(e) !== 'EEXIST' || essai > 20) throw e;
+    }
+  }
+}
+
 export class SonsAMoi {
   /** Le chemin relatif que la page connaît, et le vrai, avec le dossier dont il ne doit pas sortir. */
   private readonly connus = new Map<string, { readonly vrai: string; readonly racine: string }>();
 
-  constructor(private readonly o: { donnees: string; programme: string; arret?: AbortSignal | undefined }) {}
+  constructor(
+    private readonly o: {
+      donnees: string;
+      programme: string;
+      arret?: AbortSignal | undefined;
+      /** Le dossier de l'app, où vont les prises ; il se fait à la première. Absent : rien ne s'y range. */
+      prises?: string | undefined;
+    },
+  ) {}
 
   private fichier(): string {
     return join(this.o.donnees, 'sons.json');
@@ -60,24 +106,46 @@ export class SonsAMoi {
     return { ok: true, sons: await this.deLaSorte(sorte) };
   }
 
-  /** Les fichiers d'un dossier, et de ses dossiers à lui. Un lien qui mène ailleurs n'y est pas. */
+  /** Les fichiers d'une sorte : d'abord les prises, puis le dossier qu'on a choisi. */
   private async deLaSorte(sorte: SorteDeSonAMoi): Promise<SonAMoi[]> {
-    const choisi = this.choisis()[sorte];
     for (const chemin of this.connus.keys()) if (chemin.startsWith(`${DOSSIERS[sorte]}/`)) this.connus.delete(chemin);
-    if (choisi === undefined) return [];
+    const { prises } = this.o;
+    const choisi = this.choisis()[sorte];
+    const miennes =
+      sorte !== 'sample' || prises === undefined
+        ? []
+        : await this.duDossier(sorte, prises, `${DOSSIER_DES_PRISES}/`, false);
+    // Le dossier des prises peut être celui qu'on a choisi, ou dedans : chacune n'y est qu'une fois.
+    const deja = new Set(miennes.map((x) => this.connus.get(x.chemin)?.vrai));
+    const siennes = choisi === undefined ? [] : await this.duDossier(sorte, choisi, '', sorte !== 'lab', deja);
+    return [
+      // La dernière faite est la première qu'on cherche.
+      ...miennes.sort((a, b) => b.modifie - a.modifie),
+      ...siennes.sort((a, b) => a.nom.localeCompare(b.nom, 'en', { numeric: true, sensitivity: 'base' })),
+    ];
+  }
+
+  /** Les fichiers d'un dossier, et de ses dossiers à lui. Un lien qui mène ailleurs n'y est pas. */
+  private async duDossier(
+    sorte: SorteDeSonAMoi,
+    dossier: string,
+    devant: string,
+    sousDossiers: boolean,
+    deja: ReadonlySet<string | undefined> = new Set(),
+  ): Promise<SonAMoi[]> {
     const voulu = sorte === 'lab' ? LAB : SONS;
     const l: SonAMoi[] = [];
     let racine: string;
     try {
-      racine = await realpath(choisi);
+      racine = await realpath(dossier);
     } catch {
       return [];
     }
     const dedans = (vrai: string): boolean => vrai.startsWith(racine.endsWith(sep) ? racine : racine + sep);
-    const voir = async (dossier: string, prefixe: string, descendre: boolean): Promise<void> => {
+    const voir = async (ici: string, prefixe: string, descendre: boolean): Promise<void> => {
       let entrees;
       try {
-        entrees = await readdir(dossier, { withFileTypes: true });
+        entrees = await readdir(ici, { withFileTypes: true });
       } catch {
         return;
       }
@@ -85,8 +153,8 @@ export class SonsAMoi {
         // Les fichiers cachés, et les « ._ » qu'un autre disque laisse.
         if (e.name.startsWith('.')) continue;
         try {
-          const vrai = await realpath(join(dossier, e.name));
-          if (!dedans(vrai)) continue;
+          const vrai = await realpath(join(ici, e.name));
+          if (!dedans(vrai) || deja.has(vrai)) continue;
           const infos = await stat(vrai);
           if (infos.isDirectory()) {
             if (descendre) await voir(vrai, `${prefixe}${e.name}/`, false);
@@ -101,14 +169,48 @@ export class SonsAMoi {
         }
       }
     };
-    await voir(racine, '', sorte !== 'lab');
-    return l.sort((a, b) => a.nom.localeCompare(b.nom, 'en', { numeric: true, sensitivity: 'base' }));
+    await voir(racine, devant, sousDossiers);
+    return l;
   }
 
   async lister(): Promise<SonAMoi[]> {
     const l: SonAMoi[] = [];
     for (const sorte of SORTES) l.push(...(await this.deLaSorte(sorte)));
     return l;
+  }
+
+  /**
+   * Range une prise dans le dossier de l'app, sous un nom que rien n'y porte (« Take 2 ») : jamais par-dessus un fichier,
+   * jamais ailleurs, et entière ou pas du tout.
+   */
+  async ranger(sorte: unknown, nom: unknown, wav: unknown): Promise<Resultat<{ son: SonAMoi }>> {
+    const { prises } = this.o;
+    if (prises === undefined || sorte !== 'sample') return refus('not a folder of the app');
+    if (typeof nom !== 'string' || !(wav instanceof Uint8Array) || !estUnWav(wav)) return refus('not a take');
+    if (wav.length > SON_OCTETS_MAX) return echec('trop_grand', `${wav.length} bytes, ${SON_OCTETS_MAX} at most`);
+    let provisoire: string | null = null;
+    try {
+      await mkdir(prises, { recursive: true });
+      // Un lien posé là mènerait dans un dossier qui n'est pas à l'app.
+      if (!(await lstat(prises)).isDirectory()) return echec('ecriture', `${prises}: not a folder`);
+      provisoire = join(prises, `.prise-${randomBytes(6).toString('hex')}.tmp`);
+      const fichier = await open(provisoire, 'wx', 0o644);
+      try {
+        await fichier.writeFile(wav);
+        await fichier.sync();
+      } finally {
+        await fichier.close();
+      }
+      const chemin = await poserSousUnNomLibre(provisoire, prises, nomDePrise(nom));
+      const vrai = await realpath(chemin);
+      const relatif = `${DOSSIERS.sample}/${DOSSIER_DES_PRISES}/${basename(chemin)}`;
+      this.connus.set(relatif, { vrai, racine: await realpath(prises) });
+      return { ok: true, son: { chemin: relatif, nom: nomDe(chemin), sorte, modifie: (await stat(vrai)).mtimeMs } };
+    } catch (e) {
+      return echec(raisonDe(e, 'ecriture'), e);
+    } finally {
+      if (provisoire !== null) await rm(provisoire, { force: true }).catch(() => undefined);
+    }
   }
 
   /** Où est vraiment ce qu'on a listé ; après un redémarrage, on relit les dossiers d'abord. */
