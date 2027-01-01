@@ -242,7 +242,7 @@ Aucun écran : la session 6 les fait. Quatre points indépendants, un commit cha
 - **Décidé en route** : sous 100 %, la note se compte de son vrai départ, sans s'arrondir à l'impulsion. D'un roulement dans un seul pas, la part est celle du dernier coup. Un côté droit de plus de 4 s se divise par deux, comme le gauche. VARY sort d'un cycle impair, n'y mène jamais. REC écrit une frappe moins le retard de son fût (`bras/rec/lois.ts`).
 - **Pertes vers la DS** : `part` (« NO SHORT GATES », sauf si le compte tombe juste à la noire ou à la croche), `decalage` pour un fût, `echo` pour le morceau (« ONE ECHO TIME FOR BOTH SIDES »).
 - **Mesuré** : huit morceaux, dont la démo et un témoin fait pour (kit, LFO et effets calés, quatre échos), rendent les mêmes octets après chaque point. À écouter : `mac/build/ecoute/s5-*.wav`, avant et après ; personne ne les a écoutés.
-- **Pas vérifié** : l'écoute, les deux apps à l'écran, l'iPhone (`moteur-ios` pas recompilé), les essais à fenêtre. Un essai unitaire est rouge depuis la session 4 : `etabli-chords.test.ts`, « F#maj7#11 » déborde de sa colonne.
+- **Pas vérifié** : l'écoute, les deux apps à l'écran, l'iPhone (`moteur-ios` pas recompilé), les essais à fenêtre. (Le rouge d'`etabli-chords` laissé par la session 4 est corrigé depuis.)
 
 ## Session 6 · Les écrans (Opus 5.6, `high`)
 
@@ -333,6 +333,7 @@ Ce que `bureau/RESTE.md` marque « je le ferais », du plus utile au moins utile
 6. **Choisir le sample d'un fût** autrement qu'en le glissant : la session 2 l'a fait ; vérifier, ôter la ligne.
 7. **Un fichier lâché depuis le Finder sur un bras** de la colonne : il le prend en SAMPLE. Un fût l'accepte déjà (`modes/zones/futs/samples.svelte.ts`).
 8. **La flèche du nom** dépasse de son cadre quand le nom est long (« ROUND · BRIGHT · 80 », panneau d'un fût : `bureau/panneaux/son/panneau.ts:71`).
+9. **« MAJ7#11 »** s'écrit trop petit dans la liste des 31 accords (`bureau/panneaux/accord/panneau.ts`) : « MA#11 », comme sur la DS et sur l'arc de l'établi.
 
 **Vérifier** : `bureau-reste`, puis l'essai du lieu touché (`bureau-regler`, `bureau-mix`, `bureau-rec`, `bureau-live`), sans puis avec fenêtre.
 **Fini quand** : `RESTE.md` ne dit plus que ce que l'utilisateur a choisi de laisser.

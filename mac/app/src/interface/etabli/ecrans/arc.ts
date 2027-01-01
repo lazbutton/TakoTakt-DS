@@ -37,6 +37,8 @@ function ajuste(nom: string, r: number, large: number): { r: number; dy: number 
   while (t > 1 && largeurFin(nom, t) > large) t -= 0.25;
   return { r: t, dy: (r - t) * PIED };
 }
+/** Le plus long des noms déborderait de sa colonne même serré : il s'y écrit comme dans la case TYPE de la DS. */
+const abrege = (nom: string): string => nom.replace('maj7#11', 'ma#11');
 /** La place du nom qu'on règle, en haut à gauche, et d'un accord dans sa colonne. */
 const [GRAND, COLONNE] = [52, 30];
 
@@ -120,8 +122,9 @@ export function dessiner(T: Fine, { accords, tensions, choisi, joue, propose, ti
     const cx = 16 + i * 32;
     const { r, dy } = ajuste(a, 3, COLONNE);
     const gris = i === joue || (joue < 0 && i === choisi) ? 15 : 7;
-    // Les plus longs de tous (« F#maj7#11 ») : en petites capitales.
-    if (largeurFin(a, r) > COLONNE + 1) petitAuCentre(T, cx, 57, a, gris, largeurPetit(a) > COLONNE ? 0.5 : 1);
+    // Les plus longs de tous (« F#mMaj7 », « F#maj7#11 ») : en petites capitales.
+    const s = abrege(a);
+    if (largeurFin(a, r) > COLONNE + 1) petitAuCentre(T, cx, 57, s, gris, largeurPetit(s) > COLONNE ? 0.5 : 1);
     else finAuCentre(T, cx, 50 + dy, a, r, gris);
     if (i === choisi)
       T.trait(
