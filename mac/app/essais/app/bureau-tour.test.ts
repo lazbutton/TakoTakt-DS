@@ -13,6 +13,7 @@ import { neuf } from '../../src/interface/etabli/pieces/chaine/loi';
 import { ICI, ouvrirLeBureau, toutFermer, type BureauOuvert } from './bureau';
 import { DETECTEUR, type Releve } from './bureau-mots';
 import { s } from './parcours';
+import { lenteur, milieu } from './vitesse';
 
 afterEach(toutFermer);
 
@@ -21,8 +22,6 @@ const PHOTOS = join(BUILD, 'bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
 /** Celles de la maquette, moins la plus petite, qu'une fenêtre ne prend pas ; et l'écran de l'utilisateur. */
 const TAILLES: readonly (readonly [number, number])[] = [[1180, 760], [1280, 800], [1440, 900], [1531, 800], [1920, 1080], [2560, 1300]]; // prettier-ignore
-/** Ce que prend l'étalon (bureau-mots.ts) sur le Mac de l'utilisateur, au milieu des 372 mesures du tour : 3,7 ms, à un dixième près. */
-const ETALON = 3.7;
 const A = `${ICI}.atelier`;
 const B = `${ICI}.bureau`;
 
@@ -96,9 +95,16 @@ describe('le tour, aux six tailles', () => {
     await b.app.page(
       `(${A}.lire(), ${A}.fichier = { ...${A}.fichier, nom: 'Mammoth warehouse at midnight.atelier' }, null)`,
     );
+    const relever = (faire: string): Promise<Releve> =>
+      b.app.page<Releve>(`(async () => {
+        ${faire};
+        await new Promise((ok) => setTimeout(ok, 30));
+        return window.releverLesMots();
+      })()`);
     const dits: string[] = [];
     const images: (readonly [string, number])[] = [];
     const etalons: number[] = [];
+    const reprises: string[] = [];
     let [pireTout, pireImage] = [
       ['', 0],
       ['', 0],
@@ -107,33 +113,36 @@ describe('le tour, aux six tailles', () => {
       await b.aLaTaille(taille);
       for (const { nom, faire } of etats) {
         const ou = `${taille.join(' × ')}, ${nom}`;
-        const r = await b.app.page<Releve>(`(async () => {
-          ${faire};
-          await new Promise((ok) => setTimeout(ok, 30));
-          return window.releverLesMots();
-        })()`);
+        const r = await relever(faire);
         // Le détecteur lui-même : un écran sans un mot ne prouverait rien.
         expect(r.combien, ou).toBeGreaterThan(5);
         for (const x of [...r.mots, ...r.cadres]) dits.push(`${ou} : ${x}`);
         for (const x of r.cibles.filter((q) => !GRILLE.test(q))) dits.push(`${ou} : ${x}`);
         etalons.push(r.etalon);
         if (r.tout > pireTout[1]) pireTout = [ou, r.tout];
-        if (r.image > pireImage[1]) pireImage = [ou, r.image];
-        images.push([ou, r.image]);
+        // Un à-coup de la machine fait une mesure trop longue (au même écran, sur GitHub, de 4,5 à 7,4 ms) ; une image vraiment
+        // lente le reste à chaque fois. Elle se remesure donc aussitôt, et pareil : à la fin du tour, la page irait plus vite.
+        const mesures = [r.image];
+        while (mesures.length < 6 && (mesures.at(-1) ?? 0) > 4) mesures.push((await relever(faire)).image);
+        if (mesures.length > 1) reprises.push(`${ou} : ${mesures.join(', ')} ms`);
+        const image = Math.min(...mesures);
+        if (image > pireImage[1]) pireImage = [ou, image];
+        images.push([ou, image]);
         if (process.env['PHOTOS'] === String(taille[0])) {
           await b.app.page('new Promise((ok) => setTimeout(ok, 400))');
           copyFileSync(await b.photo('tour'), join(PHOTOS, `tour-${taille[0]}-${nom.replace(/\W+/g, '-')}.png`)); // prettier-ignore
         }
       }
     }
-    const etalon = etalons.sort((x, y) => x - y)[etalons.length >> 1] ?? NaN;
-    // Les quatre millisecondes valent sur un Mac. Une machine plus lente en a d'autant plus, pas une machine plus rapide.
-    const borne = 4 * Math.max(1, etalon / ETALON);
+    // Les quatre millisecondes valent sur le Mac ; une machine plus lente en a d'autant plus.
+    const lente = lenteur(etalons);
+    const borne = 4 * lente;
     const lents = images.filter(([, ms]) => ms > borne).map(([ou, ms]) => `${ou} : ${ms} ms, pour ${borne.toFixed(1)}`);
     const t = [
       `tout redessiner, au pire : ${pireTout.join(' : ')} ms`,
       `une image, au pire : ${pireImage.join(' : ')} ms, pour ${borne.toFixed(1)}`,
-      `l’étalon : ${etalon.toFixed(2)} ms`,
+      `l’étalon : ${milieu(etalons).toFixed(2)} ms`,
+      ...reprises.map((x) => `remesurée : ${x}`),
     ];
     console.log(t.join('\n'));
     writeFileSync(join(BUILD, 'bureau-tour.txt'), `${[...t, ...lents, ...dits].join('\n')}\n`);

@@ -2,6 +2,7 @@
 // chaque mot que la toile écrit, avec sa place, son lieu et ce qui le coupe. Du code pour la page : « mots() » redessine tout
 // et rend ce qui ne va pas ; « cout() », ce que coûte une image, en millisecondes.
 import { ICI } from './bureau';
+import { ETALON } from './vitesse';
 
 export interface Releve {
   /** Combien l'interface en a écrit, dessins à part. */
@@ -13,16 +14,13 @@ export interface Releve {
   readonly cadres: readonly string[];
   readonly tout: number;
   readonly image: number;
-  /**
-   * Un calcul toujours le même, qui ne doit rien à l'interface, au même moment : ce que vaut la machine. Du même travail que les
-   * dessins, des listes de points parcourues et leurs distances : il prend neuf dixièmes de l'image la plus lourde (RING), la toile
-   * le reste. Un calcul d'entiers ne disait rien d'elle : sur un même Mac, il allait de 4,7 à 9 ms.
-   */
+  /** Ce que vaut la machine au même moment (vitesse.ts). */
   readonly etalon: number;
 }
 /** Les cases d'une grille, et ce qui n'est fait que pour être tiré le long d'une ligne, échappent aux 24 points. */
 export const DETECTEUR = `(() => {
   const { ecran } = ${ICI};
+  const etalonner = ${ETALON};
   let L = null, zone = null;
   const brancher = () => {
     const T = ecran.toile;
@@ -97,14 +95,7 @@ export const DETECTEUR = `(() => {
     }
     const mesurer = (avant, fois) => { avant(); ecran.image(); let t = []; for (let i = 0; i < fois; i++) { avant(); const de = performance.now(); ecran.image(); t.push(performance.now() - de); } t.sort((a, b) => a - b); return +t[Math.floor(fois / 2)].toFixed(2); };
     const tout = mesurer(() => { ecran.rangees = ''; }, 7), image = Math.min(...Array.from({ length: 3 }, () => mesurer(() => {}, 5)));
-    const rond = (x, r) => Array.from({ length: 256 }, (_, i) => [x + r * Math.cos((i * Math.PI) / 128), 42 + r * Math.sin((i * Math.PI) / 128)]);
-    const points = () => {
-      for (let k = window.etalon = 0; k < 8; k++) {
-        const [A, B] = [rond(70 + k, 20), rond(86 - k, 18)];
-        window.etalon += A.filter((p) => !B.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1.7)).map((p) => [p[0] + Math.sin(p[1]), p[1]]).length;
-      }
-    };
-    const etalon = Math.min(...Array.from({ length: 3 }, () => { const de = performance.now(); points(); return performance.now() - de; }));
+    const etalon = Math.min(etalonner(), etalonner(), etalonner());
     return { etalon, combien: M.filter((m) => m.sorte === 'mot').length, mots: [...new Set(dit)], cibles: [...new Set(cibles)], cadres: [...new Set(cadres)], tout, image };
   };
 })()`;
