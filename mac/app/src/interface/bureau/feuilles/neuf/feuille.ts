@@ -39,6 +39,7 @@ export const feuille: Lieu = {
           if (type === 'boucle') return tient('batterie') ? () => capture.demander() : null;
           return tient(type) ? () => void ajouterUnBras(type) : null;
         },
+        attrape: tient('batterie'),
         // Le premier bras d'un morceau vide ne se refuse pas.
         fermer: atelier.places.length > 0 ? { mot: T.annuler, faire: () => bureau.fermer() } : null,
       }),

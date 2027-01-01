@@ -38,7 +38,8 @@ struct Prise {
 };
 
 // Le demande au moteur, et prend tout ce qu'il en dit. Le morceau joue pendant ce temps.
-inline Prise attraper(essais::Regie& r, std::uint8_t mesures = 2, int blocs = 0) {
+// « tranche » : une seule piste ; −1, tout.
+inline Prise attraper(essais::Regie& r, std::uint8_t mesures = 2, int blocs = 0, int tranche = -1) {
     Prise p;
     std::vector<msg::Attrapee> dites;
     std::vector<msg::AttrapeeSon> sons;
@@ -47,7 +48,8 @@ inline Prise attraper(essais::Regie& r, std::uint8_t mesures = 2, int blocs = 0)
     r.noter_les(dites);
     r.noter_les(sons);
     r.noter_les(mesures_);
-    r.dire(msg::Attraper{7, mesures});
+    if (tranche < 0) r.dire(msg::Attraper{7, mesures});
+    else r.dire(msg::AttraperPiste{7, mesures, static_cast<std::uint8_t>(tranche)});
     if (dites.size() != 1) essais::echec(__FILE__, __LINE__, "une demande, une réponse");
     if (!dites.empty()) p.dite = dites.front();
     // Dite tout de suite, avant le son ; et seulement s'il y en a une.
@@ -78,7 +80,9 @@ inline void poser_la_boucle(essais::Regie& r, const Prise& p, double tempo) {
         r.dire(msg::Reglage{KIT, f, id::fut_echantillon_actif, 1});
         r.dire(msg::Reglage{KIT, f, id::fut_echantillon_gain, static_cast<double>(p.dite.gain)});
         r.dire(msg::Reglage{KIT, f, id::fut_groupe, 1});
-        const auto pas = static_cast<std::uint16_t>(f * 64 + f * entre);
+        // Les soixante-quatre premiers pas des huit fûts, puis les suivants.
+        const int k = f * entre;
+        const auto pas = static_cast<std::uint16_t>(k / 64 * 512 + f * 64 + k % 64);
         r.dire(msg::Reglage{KIT, pas, id::frappe_actif, 1});
         r.dire(msg::Reglage{KIT, pas, id::frappe_velocite, 127});
         r.dire(msg::FutEchantillon{KIT, f, "Loop", p.dite.frequence, p.dite.canaux, {p.octets[f]}});

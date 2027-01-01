@@ -11,7 +11,7 @@ import { futs } from '../../etat/futs.svelte';
 import { SAMPLE } from '../../textes/bras-sample';
 import { BOUCLE } from '../../textes/bureau-boucle';
 import { SOUND as T } from '../../textes/bureau-sound';
-import { attraperIci } from '../boucle/attraper.svelte';
+import { attraperIci, lesChoix } from '../boucle/attraper.svelte';
 import { entendreUnFut } from '../compo/entendre';
 import { nomDuFut } from '../compo/kit';
 import { bureau } from '../etat.svelte';
@@ -68,7 +68,7 @@ export function leCote(b: Boite): readonly Zone[] {
   if (coupes) zone('les coupes', ACTES, lesCoupes);
   if (faire) zone('fabriquer', ACTES, lesFabriques);
   if (i !== null && lier === null) zone('l’effet', ACTES, (X, _, h) => lesActes(X, h, i));
-  else if (etape === 'boucle') zone('attraper', 42, (X) => attraperIci(X, MARGE, 0, 124, 42));
+  else if (etape === 'boucle') zone('attraper', 42, lAttraper);
   else if (etape === 'osc' && lesGreffons() !== null && lier === null) zone('un synthé', ACTES, unSynthe);
   y += 4;
   if (lier !== null) zone('relier', HAUT, (X, l) => onLie(X, l, lier));
@@ -88,6 +88,10 @@ function lesReglages(X: Contexte, rang: number): void {
     accorder(X, x, r * rang, MARGE + LARGE - x, rang);
   }
   pointsQuiBougent(X, cases, rang);
+}
+function lAttraper(X: Contexte, l: number, h: number): void {
+  attraperIci(X, MARGE, 0, 108, h);
+  lesChoix(X, MARGE + 108, 0, l - 2 * MARGE - 108, h);
 }
 function leNomDeLaBoucle(X: Contexte, _: number, h: number): void {
   mot(X.E, 128, h / 2 - 5, BOUCLE.mesures(mesuresDeLaBoucle(atelier.projet, atelier.piste)), { n: BLANC, a: 'c' });

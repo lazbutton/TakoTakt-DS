@@ -1,5 +1,5 @@
-// TakoTakt Atelier : le filet (S511). Les trois dernières mesures de ce qui passe, qu'on peut attraper d'un geste pour en
-// faire une piste. Rien à préparer : il écoute tant que le morceau joue.
+// TakoTakt Atelier : le filet (S511). Les neuf dernières mesures de ce qui passe, qu'on peut attraper d'un geste pour en
+// faire une piste : tout ce qui joue, ou une piste seule. Rien à préparer : il écoute tant que le morceau joue.
 //
 // Où il écoute. Ce qu'il rend repassera par le général : il faut donc ce qui y entre, et non ce qui en sort, sinon la
 // boucle prendrait deux fois ses effets, son limiteur et son intensité. Mais les gestes du live sont après les effets du
@@ -7,18 +7,23 @@
 // des gestes, le volume du général défait, dès qu'il y en a un. Un général sans effet : les deux disent le même son, à la
 // précision du calcul. (Ce qu'il en coûte quand il en a un : LISEZMOI.md, « Attraper ».)
 //
+// D'une piste, il garde ce qu'elle donne au mélange : après ses effets, son volume et son côté ; ni les retours, ni les gestes.
+//
 // Où il coupe. À chaque croche, il note la trame où elle tombe ici, tous les retards compris : au même échantillon que ce
 // que le séquenceur fait jouer sur cette croche. Un départ, un saut, un autre tempo commencent une autre série : une boucle
 // est d'une seule.
 //
-// Le fil du son n'y attend personne : il écrit dans un tampon qui tourne, un autre fil y lit ce qui date déjà. La mémoire
-// est prise au lancement, pour le tempo le plus lent.
+// Le fil du son n'y attend personne : il écrit dans des tampons qui tournent, un autre fil y lit ce qui date déjà. Leur place
+// est réservée au lancement, pour le tempo le plus lent ; mais ils font le tour au bout de neuf mesures, à ce tempo-ci, et une
+// piste qui n'a jamais sonné n'écrit rien : la machine ne donne que les pages dont on se sert, et devancer() les lui demande
+// d'avance, hors du fil du son.
 #pragma once
 
 #include <array>
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <memory>
 #include <vector>
 
@@ -49,15 +54,24 @@ struct Attrapee {
 
 class Filet {
 public:
-    static constexpr int MESURES_MAX = 2;
-    // Deux mesures, celle qu'on est en train de jouer, à 40 à la noire ; et de quoi lire pendant que cela s'écrit.
-    static constexpr double SECONDES = 3 * 4 * 60 / 40.0 + 0.5;
+    static constexpr int MESURES_MAX = 8;
+    static constexpr double TEMPO_MIN = 40;
+    // Huit mesures, et celle qu'on est en train de jouer. De plus : ce qui finit de sonner après l'arrêt (une seconde), le
+    // retard d'une piste sur le général, et de quoi lire pendant que cela s'écrit.
+    static constexpr int MESURES = MESURES_MAX + 1;
+    static constexpr double PLUS_S = 1.6, SECONDES = MESURES * 4 * 60 / TEMPO_MIN + PLUS_S;
 
     // Hors du fil du son : prend sa mémoire (preparer de nouveau : tout s'oublie).
     void preparer(double frequence);
-    std::size_t octets() const noexcept { return 2 * taille_ * sizeof(std::atomic<float>) + sizeof *this; }
+    // Ce qu'il a réservé ; et ce dont il se sert, à ce tempo, pour ce qui a sonné.
+    std::size_t reserves() const noexcept { return ANNEAUX * 2 * taille_ * sizeof(Echantillon) + sizeof *this; }
+    std::size_t octets() const noexcept;
+    // Demande à la machine, avant que le fil du son n'y arrive, les pages où il va écrire.
+    void devancer() const noexcept;
 
     // ---- Le fil du son, à chaque tour, dans cet ordre.
+    // Ce qu'une piste donne au mélange (rang_de_piste). Elle le garde jusqu'à la fin du tour.
+    void une_piste(int rang, const double* gauche, const double* droite) noexcept [[clang::nonblocking]] { pistes_[static_cast<std::size_t>(rang)] = {gauche, droite}; }
     // Ce qui entre dans le général ; « retard » : celui de ses effets.
     void a_l_entree(const double* gauche, const double* droite, int retard) noexcept [[clang::nonblocking]];
     // Ce qui sort des gestes, à cette trame du tour.
@@ -71,33 +85,54 @@ public:
     // « gestes » : l'un d'eux sonne.
     void ecrire(bool lecture, double noires, double tempo, double volume, bool gestes) noexcept [[clang::nonblocking]];
 
-    // ---- Un autre fil. Les « mesures » (1 ou 2) dernières mesures entières ; en pleine mesure, celles d'avant.
+    // ---- Un autre fil. Les « mesures » (1 à 8) dernières mesures entières ; en pleine mesure, celles d'avant.
     // « tranche » : d'une seule piste ; −1, de tout ce qui joue.
     Attrapee attraper(int mesures, int tranche = -1) const;
 
 private:
-    // Où tombe une croche.
+    using Echantillon = std::atomic<float>;
+    static_assert(sizeof(Echantillon) == sizeof(float) && Echantillon::is_always_lock_free);
+    struct Rendre {
+        void operator()(Echantillon* t) const noexcept { std::free(t); }
+    };
+    // Des zéros que la machine ne donne qu'à la première écriture.
+    using Anneau = std::unique_ptr<Echantillon[], Rendre>;
+    static constexpr int TOUT = PISTES, ANNEAUX = PISTES + 1;
+
+    // Où tombe une croche ; et de combien une piste y est en avance sur le général.
     struct Marque {
         std::atomic<std::int64_t> croche{0};
+        std::atomic<std::int32_t> avance{0};
         std::atomic<std::uint64_t> trame{0};
         std::atomic<std::uint32_t> serie{0};
     };
-    static constexpr std::uint64_t MARQUES = 64;        // trois mesures en ont vingt-quatre
+    static constexpr std::uint64_t MARQUES = 128;       // neuf mesures en ont soixante-douze
 
     void situer(double noires, double tempo) noexcept [[clang::nonblocking]];
+    void ecrire_une_piste(std::size_t k, std::size_t p, std::size_t tour) noexcept [[clang::nonblocking]];
 
     double frequence_ = 48000;
     std::size_t taille_ = 0;
-    std::unique_ptr<std::atomic<float>[]> t_;           // entrelacé
+    std::array<Anneau, ANNEAUX> t_;                     // entrelacés ; le dernier : tout
+    std::array<std::atomic<bool>, ANNEAUX> sonne_{};    // il a écrit, depuis preparer()
     std::array<Marque, MARQUES> marques_;
     std::atomic<std::uint64_t> trames_{0}, nombre_{0};  // ce qui est écrit : les trames, les marques
     // La série en cours : sa première croche, son tempo, où elle en est (en croches) ; et si elle avance.
     std::atomic<std::uint32_t> en_cours_{0};
     std::atomic<std::int64_t> premiere_{0};
+    std::atomic<std::uint64_t> depuis_{0};              // sa première trame
+    std::atomic<std::size_t> tour_{1};                  // où les tampons recommencent
     std::atomic<double> tempo_vu_{120}, ici_{0};
     std::atomic<bool> joue_{false};
 
     // Au fil du son.
+    struct Cotes {
+        const double* gauche = nullptr;
+        const double* droite = nullptr;
+    };
+    std::array<Cotes, PISTES> pistes_{};
+    std::array<std::size_t, PISTES> muette_{};          // depuis combien de trames elle n'écrit que du silence
+    int avance_ = 0;
     double entre_[2][TOUR] = {}, sorti_[2][TOUR] = {};
     mixage::LigneRetard attente_;                       // ce qui entre attend ce qui sort
     double part_ = 0, pas_ = 1;                         // de 0 (l'entrée) à 1 (après les gestes)
