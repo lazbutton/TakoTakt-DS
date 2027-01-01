@@ -1,0 +1,18 @@
+partdown 3
+part "Plaque isolante" {
+  bought
+  designation ""
+  material "Greyboard" (density: 0.0007 g/mm3)
+  color "#1b1b20"
+
+  param wide: length = 30 mm in 28.5..34 mm "Largeur"
+  param long: length = 27 mm in 25.5..30 mm "Longueur"
+  param thick: length = 1 mm in 0.5..2.2 mm "Épaisseur"
+
+  // why: elle isole les soudures de l'adaptateur des composants de l'écran. Prise dans la plateforme de la boîte.
+  sketch plan on xy { piece = rect(wide, long, corner: 0.6 mm) }
+  piece = extrude(plan, thick)
+
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame face = place(origin: [0, 0, thick], z: [0, 0, 1], x: [1, 0, 0])
+}

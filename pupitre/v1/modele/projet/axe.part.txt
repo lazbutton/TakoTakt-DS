@@ -1,0 +1,24 @@
+partdown 3
+part "Axe d'encodeur" {
+  bought
+  designation ""
+  material "360 brass"
+  color "#b9bdc4"
+
+  use couvercle = part("couvercle.part")
+  param shaft: length = 20 mm in 14..25 mm "Longueur de l'axe, depuis le corps"
+  param flat_len: length = 7 mm in 3..12 mm "Longueur du méplat"
+  let above = shaft - couvercle.board
+
+  // rough: axe de 20 mm depuis le corps, méplat de 7 mm ; à mesurer sur la pièce.
+  // L'axe de 6 mm, qui tourne et s'enfonce d'un demi-millimètre.
+  sketch rod_plan on xy(-3.5 mm) { rod = circle(d: 6 mm) }
+  rod = extrude(rod_plan, above + 3.5 mm)
+
+  // Le méplat, en haut.
+  sketch flat_plan on xy(above) { off = rect(4 mm, 8 mm, center: [3.5 mm, 0]) }
+  flat = cut(flat_plan, depth: flat_len)
+
+  frame panel_top = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame tip = place(origin: [0, 0, above], z: [0, 0, 1], x: [1, 0, 0])
+}

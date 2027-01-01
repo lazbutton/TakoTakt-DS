@@ -430,6 +430,13 @@ box/                  Android app for an old phone used as the router (hotspot, 
   jni/                spectateur.c (ensemble.c as is, sequencer and synth calls recorded instead of
                       played), jni.c (the same for Java)
   essais/             Host tests (Java and C); chef_essai.c, a test leader to run without a DS
+pupitre/              The Pupitre (prototype): a home-made MIDI controller, five push encoders and a small
+                      greyscale OLED around an ESP32-S3, with an open Wi-Fi network for the DS
+  v1/logiciel/        Its firmware: plain C core with host tests (essais/), USB MIDI and network card,
+                      compiler.sh, flasher.sh; PROTOCOLE.md, what an app and the Pupitre say to each other
+  v1/                 A playable mock-up in the browser (node construire.mjs), the build sheets at 1:1 scale
+                      (gabarit.sh), the sources of their 3D page (modele/)
+  ecrans-trait/       The 194 line drawings it shows; the Mac app and the DS have their own copies
 outils/
   box.sh              Builds the box app without Gradle (--installer: onto the phone over adb;
                       --jams: jams to the Mac; --chef: a test leader on the phone)

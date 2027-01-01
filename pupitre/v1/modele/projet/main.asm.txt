@@ -1,0 +1,64 @@
+partdown 3
+assembly "Le Pupitre V1, dans la boîte Godox" {
+  use bac = part("bac.part")
+  use couvercle = part("couvercle.part")
+  use facade = part("facade.part")
+  use ecran = part("ecran.part")
+  use encodeurs = part("encodeur.part", copies: 5)
+  use ecrous = part("ecrou.part", copies: 5)
+  use axe_1 = part("axe.part")
+  use axe_2 = part("axe.part")
+  use axe_3 = part("axe.part")
+  use axe_4 = part("axe.part")
+  use axe_tako = part("axe.part")
+  use bouton_1 = part("bouton.part")
+  use bouton_2 = part("bouton.part")
+  use bouton_3 = part("bouton.part")
+  use bouton_4 = part("bouton.part")
+  use bouton_tako = part("bouton.part")
+  use cale_1 = part("cale.part")
+  use cale_2 = part("cale.part")
+  use cale_3 = part("cale.part")
+  use cale_4 = part("cale.part")
+  use carte = part("carte.part")
+  use prises_molettes = part("prises.part", lot: 0)
+  use prises_ecran = part("prises.part", lot: 1)
+  use plaque = part("plaque.part")
+  use adaptateur = part("adaptateur.part")
+
+  // Le couvercle porte tout ce qu'on touche ; on le lève pour voir dedans.
+  joint ouvrir = prismatic(bac.lid_seat, couvercle.under, same_way: true, limit: 0..90 mm)
+  joint pose_facade = fixed(couvercle.home, facade.home, same_way: true)
+  joint pose_ecran = fixed(couvercle.screen_seat, ecran.face, same_way: true)
+  joint pose_encodeurs = fixed(couvercle.knob_spots, encodeurs.panel_top, same_way: true)
+  joint pose_ecrous = fixed(facade.knob_spots, ecrous.base, same_way: true)
+
+  // why: une molette d'encodeur tourne sans fin : pas de butée de rotation, seulement la course du clic.
+  joint molette_1 = cylindrical(couvercle.knob_spots[0], axe_1.panel_top, same_way: true, limit_z: -0.5 mm..0)
+  joint molette_2 = cylindrical(couvercle.knob_spots[1], axe_2.panel_top, same_way: true, limit_z: -0.5 mm..0)
+  joint molette_3 = cylindrical(couvercle.knob_spots[2], axe_3.panel_top, same_way: true, limit_z: -0.5 mm..0)
+  joint molette_4 = cylindrical(couvercle.knob_spots[3], axe_4.panel_top, same_way: true, limit_z: -0.5 mm..0)
+  // La cinquième, à gauche de l'écran : elle choisit le dessin.
+  joint molette_tako = cylindrical(couvercle.knob_spots[4], axe_tako.panel_top, same_way: true, limit_z: -0.5 mm..0)
+  joint pose_bouton_1 = fixed(axe_1.tip, bouton_1.bore_end, same_way: true)
+  joint pose_bouton_2 = fixed(axe_2.tip, bouton_2.bore_end, same_way: true)
+  joint pose_bouton_3 = fixed(axe_3.tip, bouton_3.bore_end, same_way: true)
+  joint pose_bouton_4 = fixed(axe_4.tip, bouton_4.bore_end, same_way: true)
+  joint pose_bouton_tako = fixed(axe_tako.tip, bouton_tako.bore_end, same_way: true)
+
+  // why: l'adaptateur est derrière l'écran, pas au fond du bac : avec une nappe de 10 cm, le couvercle ne se lèverait que de 4 cm.
+  joint pose_plaque = fixed(ecran.back_seat, plaque.foot, same_way: true)
+  joint pose_adaptateur = fixed(plaque.face, adaptateur.glue, same_way: true)
+
+  // Le bac ne porte que la carte, retournée sur ses cales, et les prises des fils.
+  joint pose_cale_1 = fixed(bac.pad_low, cale_1.foot, same_way: true)
+  joint pose_cale_2 = fixed(bac.pad_high, cale_2.foot, same_way: true)
+  joint pose_cale_3 = fixed(bac.pad_low_front, cale_3.foot, same_way: true)
+  joint pose_cale_4 = fixed(bac.pad_high_front, cale_4.foot, same_way: true)
+  joint pose_carte = fixed(bac.board_seat, carte.top_face, same_way: true)
+  joint pose_prises_molettes = fixed(carte.top_face, prises_molettes.home, same_way: true)
+  joint pose_prises_ecran = fixed(carte.top_face, prises_ecran.home, same_way: true)
+
+  // why: le couvercle doit pouvoir monter et redescendre sans rien toucher dans le bac.
+  check no_collisions(sweep: [ouvrir])
+}

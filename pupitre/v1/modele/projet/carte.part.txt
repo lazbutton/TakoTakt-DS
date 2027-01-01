@@ -1,0 +1,47 @@
+partdown 3
+part "Carte ESP32-S3 DevKitC-1" {
+  bought
+  designation "ESP32-S3-DevKitC-1, broches soudées"
+  mass 10 g
+  color "#1d2a44"
+
+  use bac = part("bac.part")
+  param rows: length = 25.4 mm in 22.86..25.4 mm "Écart des deux rangées de broches"
+  param long: length = 70 mm in 60..70 mm "Longueur de la carte"
+  param w: length = 28 mm in 25..28 mm "Largeur de la carte"
+  param pin_len: length = 6 mm in 5..9 mm "Longueur des broches"
+  let ch = bac.comp_h
+  let port = bac.port
+
+  // rough: copie de 70 x 28 supposée ; ses composants réduits au module radio et aux deux prises.
+  // Le circuit.
+  sketch pcb_plan on xy(-1.6 mm) { board = rect(w, long, center: [0, -long / 2]) }
+  pcb = extrude(pcb_plan, 1.6 mm)
+
+  // Le module radio, du côté de l'antenne.
+  sketch radio_plan on xy { can = rect(18 mm, 25.5 mm, center: [0, -long + 12.75 mm]) }
+  radio = extrude(radio_plan, ch)
+  color radio.top "#b9bdc4"
+
+  // Les deux prises USB-C : en rose, celle marquée USB, du côté de TX et RX ; l'autre, UART, ne sert pas.
+  sketch usb_plan on xy { socket = rect(8.94 mm, 7.35 mm, center: [-port, -3.4 mm]) }
+  usb = extrude(usb_plan, ch)
+  color usb "#e0387f"
+  sketch uart_plan on xy { socket = rect(8.94 mm, 7.35 mm, center: [port, -3.4 mm]) }
+  uart = extrude(uart_plan, ch)
+  color uart "#b9bdc4"
+  sketch mouth_plan on xz(-0.275 mm) { mouths = slot(from: [-port - 2.84 mm, ch / 2], to: [-port + 2.84 mm, ch / 2], width: 2.6 mm) + slot(from: [port - 2.84 mm, ch / 2], to: [port + 2.84 mm, ch / 2], width: 2.6 mm) }
+  mouths = cut(mouth_plan, both: true, depth: 10 mm)
+
+  // Les deux barrettes noires, puis leurs 44 broches.
+  sketch header_plan on xy(-4.14 mm) { strips = rect(2.54 mm, 55.88 mm, center: [-rows / 2, -33.94 mm]) + rect(2.54 mm, 55.88 mm, center: [rows / 2, -33.94 mm]) }
+  headers = extrude(header_plan, 2.55 mm)
+  color headers "#101014"
+  sketch pin_plan on xy(-4.14 mm - pin_len) {
+    pins = repeat(rect(0.64 mm, 0.64 mm), at: row(from: [-rows / 2, -7.27 mm], to: [-rows / 2, -60.61 mm], count: 22)) + repeat(rect(0.64 mm, 0.64 mm), at: row(from: [rows / 2, -7.27 mm], to: [rows / 2, -60.61 mm], count: 22))
+  }
+  pins = extrude(pin_plan, pin_len + 0.05 mm)
+  color pins "#c9b458"
+
+  frame top_face = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

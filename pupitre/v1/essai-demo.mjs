@@ -1,0 +1,18 @@
+// La démonstration, jouée sans navigateur à l'heure du moteur : node essai-demo.mjs [sortie.wav]. Elle dit ce qu'on entend à chaque phrase.
+import { readFileSync, writeFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { moteur } from '../site/synthe/assembler.mjs';
+const lire = (f) => readFileSync(new URL(f, import.meta.url), 'utf8'), FREQ = 32768, BLOC = 32;
+const { MoteurV1 } = await import('data:text/javascript,' + encodeURIComponent(`${moteur()}\n${lire('page/moteur-v1.js')}\nexport { MoteurV1 };`));
+const minuteurs = []; let maintenant = 0; const element = () => ({ classList: { add() {}, remove() {}, contains: () => false }, addEventListener() {}, textContent: '', dataset: {}, scrollIntoView() {} });
+const c = vm.createContext({ console, Math, JSON, performance, structuredClone, setTimeout: (f, ms) => { minuteurs.push([maintenant + ms / 1000, f]); }, document: { getElementById: element, querySelectorAll: () => [] } });
+vm.runInContext(`${lire('sortie/ecrans.js')}\n${lire('page/coeur.js')}\nlet interrompre = () => {}, texte = null, verrou = false; const boutons = [0, 1, 2, 3, 4].map(() => ({ classList: { contains: () => false } })), ouvrirSon = () => {}; const main = { tourner, cliquer, tenir(i) { if (i === TAKO) plan(true); }, lacher(i) { if (i === TAKO) plan(false); else lacher(i); } };\n${lire('page/demo.js')}\nglobalThis.V = { raconter, avancer, pourLeSon, composer, get texte() { return texte; }, S, ici, M, get D() { return D; } };`, c);
+const { V } = c, { NOTES, ACCORDS, RYTHME, PISTES } = V.M.musique, m = new MoteurV1(new WebAssembly.Module(readFileSync(new URL('../site/source/fixe/synthe.wasm', import.meta.url))), { NOTES, ACCORDS, RYTHME, NOMS: PISTES.map((p) => p.nom) });
+const DUREE = 95, G = new Float32Array(DUREE * FREQ), D = new Float32Array(DUREE * FREQ), T = new V.M.toile.Toile(), phrases = []; V.avancer(0.01); V.S.allume = null; const fini = V.raconter().then(() => 'fin'); let fin = 0, etat = ''; fini.then(() => { fin = maintenant; });
+for (let i = 0, k = 0; i < G.length && !fin; i += BLOC, k++) {
+  maintenant = i / FREQ; for (let q = 0; q < minuteurs.length; q++) if (minuteurs[q][0] <= maintenant) { minuteurs.splice(q--, 1)[0][1](); await null; await null; await null; }
+  if (k % 34 === 0) { V.avancer(maintenant + 0.02, (m.pos * 15) / 140); const e = { ...V.pourLeSon(), general: 1 }, q = JSON.stringify(e); if (q !== etat) { etat = q; m.regler(e); } if (V.texte !== null && V.texte !== phrases.at(-1)?.t) phrases.push({ t: V.texte, de: i }); if (k % 340 === 0) V.composer(T); }
+  m.bloc(G, D, i);
+}
+const total = Math.round(fin * FREQ); phrases.forEach((p, i) => { const a = phrases[i + 1]?.de ?? total; let s = 0, c = 0, d = 0, mal = 0; for (let j = p.de; j < a; j++) { const x = G[j]; if (!Number.isFinite(x)) mal++; s += x * x; c = Math.max(c, Math.abs(x)); d += (x - (G[j - 1] ?? 0)) ** 2; } const n = a - p.de, eff = Math.sqrt(s / n); console.log(`${(p.de / FREQ).toFixed(1).padStart(5)} s  ${(20 * Math.log10(eff + 1e-9)).toFixed(1).padStart(6)} dB  crête ${c.toFixed(2)}  clarté ${(Math.sqrt(d / n) / (eff + 1e-9)).toFixed(2)}${mal ? '  TRAMES FAUSSES' : ''}  ${p.t}`); });
+console.log(`${fin.toFixed(1)} s en tout`); if (process.argv[2]) { const b = Buffer.alloc(44 + total * 4); b.write('RIFF', 0); b.writeUInt32LE(36 + total * 4, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22); b.writeUInt32LE(FREQ, 24); b.writeUInt32LE(FREQ * 4, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(total * 4, 40); for (let i = 0; i < total; i++) { b.writeInt16LE(Math.round(G[i] * 32000), 44 + i * 4); b.writeInt16LE(Math.round(D[i] * 32000), 46 + i * 4); } writeFileSync(process.argv[2], b); }

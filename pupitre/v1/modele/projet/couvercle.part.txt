@@ -1,0 +1,49 @@
+partdown 3
+part "Couvercle de la boîte" {
+  bought
+  designation ""
+  material "Greyboard" (density: 0.0007 g/mm3)
+  color "#17171b"
+
+  // rough: cotes tirées des photos avec une pièce de 2 €, à 1 mm près. Zéro est le milieu du dessus.
+  param width: length = 131 mm in 127..135 mm "Largeur"
+  param depth: length = 106 mm in 102..110 mm "Profondeur"
+  param height: length = 62 mm in 47..64 mm "Hauteur"
+  param board: length = 2 mm in 1.5..2.5 mm "Épaisseur du carton"
+  param window_y: length = 14 mm in 10..16 mm "Milieu de la fenêtre, vers l'arrière"
+  // why: aussi écartées que la boîte le permet, pour les tourner vite en jouant.
+  param knob_pitch: length = 34.5 mm in 32.5..35 mm "Entraxe des quatre molettes"
+  param knob_y: length = -28 mm in -34..-24 mm "Rangée des quatre molettes"
+  param knob_d: length = 7 mm in 6.8..7.6 mm "Trou des molettes"
+  // why: dans la même colonne que la molette 1, à mi-hauteur de l'écran.
+  param tako_y: length = 14 mm in 4..24 mm "Molette Tako, vers l'arrière"
+  param notch_w: length = 16 mm in 14..22 mm "Largeur de l'encoche USB"
+  param notch_h: length = 13 mm in 10..18 mm "Hauteur de l'encoche USB"
+
+  use bac = part("bac.part")
+  let k = knob_pitch
+  let tako_x = -1.5 * k
+
+  // Le dessus et ses quatre côtés, ouverts dessous.
+  sketch plan on xy { outline = rect(width, depth, corner: 0.8 mm) }
+  body = extrude(plan, height, down: true)
+  hollow = shell(open: body.bottom, wall: board)
+
+  // La fenêtre de l'écran, l'ouverture de son cadre : 66 x 33.
+  sketch window_plan on body.top { opening = rect(66 mm, 33 mm, center: [0, window_y]) }
+  window = cut(window_plan, depth: board + 1 mm)
+
+  // Les cinq trous des molettes, pour leur canon fileté de 7 mm : quatre devant, puis Tako à gauche de l'écran.
+  knob_holes = hole(body.top, at: [[-1.5 * k, knob_y], [-0.5 * k, knob_y], [0.5 * k, knob_y], [1.5 * k, knob_y], [tako_x, tako_y]], d: knob_d)
+
+  // why: l'encoche part du bord, pour que le couvercle se lève sans débrancher le câble.
+  sketch notch_plan on body.back { notch = rect(notch_w, notch_h, center: [-bac.usb_x, -height + notch_h / 2]) }
+  usb_notch = cut(notch_plan, depth: board + 1 mm)
+  color usb_notch.walls "#8d7c69"
+  color knob_holes.wall "#8d7c69"
+
+  frame home = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame under = place(origin: [0, 0, -board], z: [0, 0, 1], x: [1, 0, 0])
+  frame screen_seat = place(origin: [0, window_y, -board], z: [0, 0, 1], x: [1, 0, 0])
+  frame knob_spots = axis(knob_holes, at: body.top, x: [1, 0, 0])
+}

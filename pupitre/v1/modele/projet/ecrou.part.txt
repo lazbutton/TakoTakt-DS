@@ -1,0 +1,12 @@
+partdown 3
+part "Écrou de molette" {
+  bought
+  designation "Écrou M7 × 0,75, plat de 10 (certains de tes potentiomètres en portent un)"
+  material "1018 steel"
+  color "#a9adb4"
+
+  // L'écrou qui serre le carton contre le corps de l'encodeur, caché sous le bouton.
+  sketch plan on xy { hexagon = ngon(6, across: 10 mm) - circle(d: 7 mm) }
+  nut = extrude(plan, 2 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

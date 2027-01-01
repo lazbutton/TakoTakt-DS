@@ -1,0 +1,528 @@
+{
+ "title": "Voir dedans",
+ "about": "Où va chaque fil, et où passe la nappe",
+ "show": "model",
+ "format": "4.161",
+ "headline": "23 fils et une nappe",
+ "note": "Un cordon entier de 20 cm par fil, dans l'ordre A, B, clic. Le couvercle se lève tout droit, bascule, puis tient debout derrière.",
+ "look": [
+  -0.25,
+  -0.8,
+  0.78
+ ],
+ "let": {
+  "levee": "if(course <= 40, 1.6 mm * course, 64 mm * (1 - max(0, min(1, ((course - 40) / 60 - 0.25) / 0.75))))",
+  "bascule": "max(0, 1.5 deg * (course - 40))"
+ },
+ "rows": [
+  {
+   "name": "Ouvrir",
+   "slider": "course",
+   "range": [
+    0,
+    100
+   ],
+   "start": 0,
+   "play": true,
+   "value": "{levee as length:0}, {bascule as angle:0}"
+  },
+  {
+   "name": "Molette 1",
+   "color": "blue",
+   "value": "4, 5, 6",
+   "marks": [
+    {
+     "at": [
+      "-51.75 mm",
+      "-28 mm",
+      "53.5 mm"
+     ],
+     "text": "Molette 1",
+     "color": "blue",
+     "on": "encodeurs[0]"
+    },
+    {
+     "at": [
+      "17.3 mm",
+      "-2.35 mm",
+      "27.4 mm"
+     ],
+     "text": "4, 5, 6",
+     "color": "blue"
+    }
+   ],
+   "look": [
+    -0.35,
+    -0.85,
+    0.75
+   ],
+   "note": "Sur la rangée du 3V3, qui regarde le milieu du bac."
+  },
+  {
+   "name": "Molette 2",
+   "color": "green",
+   "value": "7, 15, 16",
+   "marks": [
+    {
+     "at": [
+      "-17.25 mm",
+      "-28 mm",
+      "53.5 mm"
+     ],
+     "text": "Molette 2",
+     "color": "green",
+     "on": "encodeurs[1]"
+    },
+    {
+     "at": [
+      "17.3 mm",
+      "5.27 mm",
+      "27.4 mm"
+     ],
+     "text": "7, 15, 16",
+     "color": "green"
+    }
+   ],
+   "look": [
+    -0.2,
+    -0.85,
+    0.75
+   ],
+   "note": "À la suite de la molette 1."
+  },
+  {
+   "name": "Molette 3",
+   "color": "yellow",
+   "value": "17, 18, 8",
+   "marks": [
+    {
+     "at": [
+      "17.25 mm",
+      "-28 mm",
+      "53.5 mm"
+     ],
+     "text": "Molette 3",
+     "color": "yellow",
+     "on": "encodeurs[2]"
+    },
+    {
+     "at": [
+      "17.3 mm",
+      "12.89 mm",
+      "27.4 mm"
+     ],
+     "text": "17, 18, 8",
+     "color": "yellow"
+    }
+   ],
+   "look": [
+    0.05,
+    -0.85,
+    0.75
+   ],
+   "note": "À la suite de la molette 2."
+  },
+  {
+   "name": "Molette 4",
+   "color": "purple",
+   "value": "1, 2, 42",
+   "marks": [
+    {
+     "at": [
+      "51.75 mm",
+      "-28 mm",
+      "53.5 mm"
+     ],
+     "text": "Molette 4",
+     "color": "purple",
+     "on": "encodeurs[3]"
+    },
+    {
+     "at": [
+      "42.7 mm",
+      "-2.35 mm",
+      "27.4 mm"
+     ],
+     "text": "1, 2, 42",
+     "color": "purple"
+    }
+   ],
+   "look": [
+    0.5,
+    -0.8,
+    0.75
+   ],
+   "note": "Sur l'autre rangée, après TX et RX."
+  },
+  {
+   "name": "Molette Tako",
+   "color": "#ff6fb0",
+   "value": "41, 40, 39",
+   "marks": [
+    {
+     "at": [
+      "-51.75 mm",
+      "14 mm",
+      "53.5 mm"
+     ],
+     "text": "Molette Tako",
+     "color": "#ff6fb0",
+     "on": "encodeurs[4]"
+    },
+    {
+     "at": [
+      "42.7 mm",
+      "5.27 mm",
+      "27.4 mm"
+     ],
+     "text": "41, 40, 39",
+     "color": "#ff6fb0"
+    }
+   ],
+   "look": [
+    -0.3,
+    -0.8,
+    0.8
+   ],
+   "note": "À la suite de la molette 4. Ce sont les fils les plus longs."
+  },
+  {
+   "name": "Écran",
+   "color": "#f4f4f8",
+   "value": "9 à 13, 3V3, masse",
+   "look": [
+    0.35,
+    -0.85,
+    0.7
+   ],
+   "note": "9 D/C, 10 /CS, 11 SDIN, 12 SCLK, 13 /RES. Le 3V3 est la première broche, la masse la dernière : sa voisine est le 5V.",
+   "marks": [
+    {
+     "at": [
+      "17.3 mm",
+      "28.13 mm",
+      "27.4 mm"
+     ],
+     "text": "9 à 13"
+    },
+    {
+     "at": [
+      "17.3 mm",
+      "-12.51 mm",
+      "27.4 mm"
+     ],
+     "text": "3V3",
+     "color": "red"
+    },
+    {
+     "at": [
+      "17.3 mm",
+      "40.83 mm",
+      "27.4 mm"
+     ],
+     "text": "Masse",
+     "color": "gray"
+    },
+    {
+     "at": [
+      0,
+      "2 mm",
+      "48.4 mm"
+     ],
+     "text": "Adaptateur",
+     "on": "adaptateur"
+    }
+   ]
+  },
+  {
+   "name": "Masse",
+   "color": "gray",
+   "value": "une chaîne, un fil",
+   "look": [
+    -0.1,
+    -0.9,
+    0.5
+   ],
+   "note": "Un pont sous chaque molette, puis de l'une à l'autre, 7 cm à chaque fois : 4, 3, 2, 1, Tako. De la 4 descend le seul fil vers la carte : la broche G au bout, côté antenne.",
+   "marks": [
+    {
+     "at": [
+      "42.7 mm",
+      "-12.51 mm",
+      "27.4 mm"
+     ],
+     "text": "G",
+     "color": "gray"
+    }
+   ]
+  },
+  {
+   "name": "Nappe",
+   "color": "orange",
+   "value": "10 cm, sans pli",
+   "look": "right",
+   "section": {
+    "axis": "x",
+    "position": 0
+   },
+   "note": "De l'écran à l'adaptateur collé derrière lui, en boucle. Elle ne bouge jamais : seuls les fils passent du couvercle au bac."
+  },
+  {
+   "name": "Montrer les fils",
+   "slider": "fils",
+   "range": [
+    0,
+    1
+   ],
+   "step": 1,
+   "start": 1,
+   "value": "{23 * fils:0}"
+  },
+  {
+   "name": "Boîte fermée",
+   "value": "par transparence",
+   "note": "Ramener « Ouvrir » à 0 : les fils se replient au milieu du bac, la nappe pend derrière l'écran.",
+   "look": [
+    -0.3,
+    -0.7,
+    0.9
+   ],
+   "faint": [
+    "couvercle",
+    "facade",
+    "ecran",
+    "bouton_1",
+    "bouton_2",
+    "bouton_3",
+    "bouton_4",
+    "bouton_tako"
+   ]
+  }
+ ],
+ "moves": [
+  {
+   "parts": [
+    "couvercle",
+    "facade",
+    "ecran",
+    "encodeurs",
+    "ecrous",
+    "axe_1",
+    "axe_2",
+    "axe_3",
+    "axe_4",
+    "axe_tako",
+    "bouton_1",
+    "bouton_2",
+    "bouton_3",
+    "bouton_4",
+    "bouton_tako",
+    "plaque",
+    "adaptateur"
+   ],
+   "turn": "-bascule",
+   "axis": "x",
+   "about": [
+    0,
+    "53 mm",
+    0
+   ]
+  },
+  {
+   "parts": [
+    "couvercle",
+    "facade",
+    "ecran",
+    "encodeurs",
+    "ecrous",
+    "axe_1",
+    "axe_2",
+    "axe_3",
+    "axe_4",
+    "axe_tako",
+    "bouton_1",
+    "bouton_2",
+    "bouton_3",
+    "bouton_4",
+    "bouton_tako",
+    "plaque",
+    "adaptateur"
+   ],
+   "by": [
+    0,
+    0,
+    "levee"
+   ]
+  }
+ ],
+ "marks": [
+  {
+   "at": [
+    "-51.75 mm",
+    "-28 mm",
+    "53.5 mm"
+   ],
+   "text": "1",
+   "color": "blue",
+   "on": "encodeurs[0]"
+  },
+  {
+   "at": [
+    "-17.25 mm",
+    "-28 mm",
+    "53.5 mm"
+   ],
+   "text": "2",
+   "color": "green",
+   "on": "encodeurs[1]"
+  },
+  {
+   "at": [
+    "17.25 mm",
+    "-28 mm",
+    "53.5 mm"
+   ],
+   "text": "3",
+   "color": "yellow",
+   "on": "encodeurs[2]"
+  },
+  {
+   "at": [
+    "51.75 mm",
+    "-28 mm",
+    "53.5 mm"
+   ],
+   "text": "4",
+   "color": "purple",
+   "on": "encodeurs[3]"
+  },
+  {
+   "at": [
+    "-51.75 mm",
+    "14 mm",
+    "53.5 mm"
+   ],
+   "text": "Tako",
+   "color": "#ff6fb0",
+   "on": "encodeurs[4]"
+  },
+  {
+   "at": [
+    0,
+    "NY(0.5, course)",
+    "NZ(0.5, course)"
+   ],
+   "text": "Nappe",
+   "color": "orange"
+  },
+  {
+   "at": [
+    "30 mm",
+    "-18 mm",
+    "11 mm"
+   ],
+   "text": "Carte"
+  },
+  {
+   "at": [
+    "37 mm",
+    "49 mm",
+    "10 mm"
+   ],
+   "text": "USB",
+   "color": "#ff6fb0"
+  }
+ ],
+ "flows": [
+  {
+   "lines": 15,
+   "color": "blue",
+   "speed": "40 mm/s",
+   "path": [
+    "if(fils > 0.5, FX(0 + floor(floor(u * 14 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 14 + 0.5), 5)) * cos(90 deg * mod(floor(u * 14 + 0.5), 5)))",
+    "FY(0 + floor(floor(u * 14 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 14 + 0.5), 5)) * sin(90 deg * mod(floor(u * 14 + 0.5), 5)) * 0.7",
+    "FZ(0 + floor(floor(u * 14 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 14 + 0.5), 5)) * sin(90 deg * mod(floor(u * 14 + 0.5), 5)) * 0.7"
+   ]
+  },
+  {
+   "lines": 15,
+   "color": "green",
+   "speed": "40 mm/s",
+   "path": [
+    "if(fils > 0.5, FX(3 + floor(floor(u * 14 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 14 + 0.5), 5)) * cos(90 deg * mod(floor(u * 14 + 0.5), 5)))",
+    "FY(3 + floor(floor(u * 14 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 14 + 0.5), 5)) * sin(90 deg * mod(floor(u * 14 + 0.5), 5)) * 0.7",
+    "FZ(3 + floor(floor(u * 14 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 14 + 0.5), 5)) * sin(90 deg * mod(floor(u * 14 + 0.5), 5)) * 0.7"
+   ]
+  },
+  {
+   "lines": 15,
+   "color": "yellow",
+   "speed": "40 mm/s",
+   "path": [
+    "if(fils > 0.5, FX(6 + floor(floor(u * 14 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 14 + 0.5), 5)) * cos(90 deg * mod(floor(u * 14 + 0.5), 5)))",
+    "FY(6 + floor(floor(u * 14 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 14 + 0.5), 5)) * sin(90 deg * mod(floor(u * 14 + 0.5), 5)) * 0.7",
+    "FZ(6 + floor(floor(u * 14 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 14 + 0.5), 5)) * sin(90 deg * mod(floor(u * 14 + 0.5), 5)) * 0.7"
+   ]
+  },
+  {
+   "lines": 15,
+   "color": "purple",
+   "speed": "40 mm/s",
+   "path": [
+    "if(fils > 0.5, FX(9 + floor(floor(u * 14 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 14 + 0.5), 5)) * cos(90 deg * mod(floor(u * 14 + 0.5), 5)))",
+    "FY(9 + floor(floor(u * 14 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 14 + 0.5), 5)) * sin(90 deg * mod(floor(u * 14 + 0.5), 5)) * 0.7",
+    "FZ(9 + floor(floor(u * 14 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 14 + 0.5), 5)) * sin(90 deg * mod(floor(u * 14 + 0.5), 5)) * 0.7"
+   ]
+  },
+  {
+   "lines": 15,
+   "color": "#ff6fb0",
+   "speed": "40 mm/s",
+   "path": [
+    "if(fils > 0.5, FX(12 + floor(floor(u * 14 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 14 + 0.5), 5)) * cos(90 deg * mod(floor(u * 14 + 0.5), 5)))",
+    "FY(12 + floor(floor(u * 14 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 14 + 0.5), 5)) * sin(90 deg * mod(floor(u * 14 + 0.5), 5)) * 0.7",
+    "FZ(12 + floor(floor(u * 14 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 14 + 0.5), 5)) * sin(90 deg * mod(floor(u * 14 + 0.5), 5)) * 0.7"
+   ]
+  },
+  {
+   "lines": 25,
+   "color": "#f4f4f8",
+   "speed": "40 mm/s",
+   "path": [
+    "if(fils > 0.5, FX(15 + floor(floor(u * 24 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 24 + 0.5), 5)) * cos(90 deg * mod(floor(u * 24 + 0.5), 5)))",
+    "FY(15 + floor(floor(u * 24 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 24 + 0.5), 5)) * sin(90 deg * mod(floor(u * 24 + 0.5), 5)) * 0.7",
+    "FZ(15 + floor(floor(u * 24 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 24 + 0.5), 5)) * sin(90 deg * mod(floor(u * 24 + 0.5), 5)) * 0.7"
+   ]
+  },
+  {
+   "lines": 5,
+   "color": "red",
+   "speed": "40 mm/s",
+   "path": [
+    "if(fils > 0.5, FX(20 + floor(floor(u * 4 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 4 + 0.5), 5)) * cos(90 deg * mod(floor(u * 4 + 0.5), 5)))",
+    "FY(20 + floor(floor(u * 4 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 4 + 0.5), 5)) * sin(90 deg * mod(floor(u * 4 + 0.5), 5)) * 0.7",
+    "FZ(20 + floor(floor(u * 4 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 4 + 0.5), 5)) * sin(90 deg * mod(floor(u * 4 + 0.5), 5)) * 0.7"
+   ]
+  },
+  {
+   "lines": 55,
+   "color": "gray",
+   "speed": "40 mm/s",
+   "path": [
+    "if(fils > 0.5, FX(21 + floor(floor(u * 54 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 54 + 0.5), 5)) * cos(90 deg * mod(floor(u * 54 + 0.5), 5)))",
+    "FY(21 + floor(floor(u * 54 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 54 + 0.5), 5)) * sin(90 deg * mod(floor(u * 54 + 0.5), 5)) * 0.7",
+    "FZ(21 + floor(floor(u * 54 + 0.5) / 5), t, course) + 0.42 mm * min(1, mod(floor(u * 54 + 0.5), 5)) * sin(90 deg * mod(floor(u * 54 + 0.5), 5)) * 0.7"
+   ]
+  },
+  {
+   "lines": 75,
+   "color": "orange",
+   "speed": "40 mm/s",
+   "path": [
+    "20 mm * (floor(floor(u * 74 + 0.5) / 3) / 24 - 0.5)",
+    "NY(t, course) + 0.1 mm * (mod(floor(u * 74 + 0.5), 3) - 1)",
+    "NZ(t, course) + 0.15 mm * (mod(floor(u * 74 + 0.5), 3) - 1)"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le Pupitre V1</title>
+<meta name="claude:search" content="A playable mock-up of a home-built MIDI controller: five push encoders and a small white-on-black dot-matrix screen on a black box, over hot pink. Turn, click or hold the knobs with the mouse to shape a synth sound, hear it, morph four sounds and play live. Thin line drawings with an octopus. Virtual synth controller, hardware prototype.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<section id="pupitre" aria-label="Le Pupitre V1">
+  <header>
+    <h1><svg viewBox="0 0 16 16" aria-hidden="true"><path d="{{pieuvre}}"/></svg>Le Pupitre V1</h1>
+    <nav><a href="#ecrans">Les écrans</a></nav>
+  </header>
+  <div class="scene">
+    <div class="appareil">
+      {{facade}}
+    </div>
+    <p id="legende" aria-live="polite">Un son entier sous cinq molettes.</p>
+    <div class="commandes">
+      <button id="montre" type="button">Montre-moi</button>
+      <button id="lecture" class="rond" type="button" aria-label="Arrêter" data-joue="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="lire" d="M8 5.5v13l10.5-6.5z"/><path class="stop" d="M7 7h10v10H7z"/></svg></button>
+      <button id="bouton-son" class="rond" type="button" aria-pressed="false" aria-label="Le son"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="ondes" d="M15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <button id="vrai" type="button" hidden>Brancher le vrai</button>
+    </div>
+  </div>
+  <div class="gestes">
+    <div><h2>La molette Tako, à gauche de l’écran</h2><ul>
+      <li><button type="button" data-geste="page"><b>Tourner</b> l’écran d’après</button></li>
+      <li><button type="button" data-geste="live"><b>Cliquer</b> le son, ou le live</button></li>
+      <li><button type="button" data-geste="plan"><b>Tenir</b> le plan, la piste, garder</button></li>
+    </ul></div>
+    <div><h2>Les quatre sous l’écran</h2><ul>
+      <li><button type="button" data-geste="valeur"><b>Tourner</b> ce qui est au-dessus</button></li>
+      <li><button type="button" data-geste="avant"><b>Cliquer</b> avant, après</button></li>
+      <li><button type="button" data-geste="bouge"><b>Tenir et tourner</b> il bouge tout seul</button></li>
+    </ul></div>
+    <p class="aide souris">Glisse une molette, ou tourne-la à la roulette. Appuie une demi-seconde pour la tenir.</p>
+    <p class="aide doigt">Glisse une molette du doigt. Appuie une demi-seconde pour la tenir.</p>
+  </div>
+</section>
+<section id="ecrans" aria-label="Les écrans, dans l’ordre de la molette Tako"></section>
+</main>
+<script src="ecrans.js"></script>
+<script src="synthe.js"></script>
+<script src="coeur.js"></script>
+<script src="appareil.js"></script>
+<script src="son.js"></script>
+<script src="demo.js"></script>
+<script src="vrai.js"></script>
+<script src="galerie.js"></script>
+</body>
+</html>

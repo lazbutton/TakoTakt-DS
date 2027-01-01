@@ -1,0 +1,16 @@
+partdown 3
+part "Cale de carton" {
+  material "Greyboard" (density: 0.0007 g/mm3)
+  color "#8d7c69"
+  bought
+  designation ""
+
+  use couvercle = part("couvercle.part")
+  param wide: length = 19 mm in 15..24 mm "Largeur"
+  param long: length = 16.5 mm in 12..20 mm "Longueur"
+
+  // Deux épaisseurs sous chaque bout de la carte, prises dans la chute de la fenêtre.
+  sketch plan on xy { piece = rect(wide, long) }
+  piece = extrude(plan, couvercle.board)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

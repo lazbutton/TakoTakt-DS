@@ -1,0 +1,1098 @@
+{
+ "title": "Build it",
+ "about": "Les vingt étapes du montage",
+ "show": "build",
+ "format": "4.161",
+ "flexible": [
+  "axe_1",
+  "axe_2",
+  "axe_3",
+  "axe_4",
+  "axe_tako"
+ ],
+ "inputs": [
+  "127 mm <= couvercle.width <= 135 mm",
+  "102 mm <= couvercle.depth <= 110 mm",
+  "couvercle.board = 2 mm",
+  "couvercle.knob_d <= 7.2 mm",
+  "bac.board_x = 30 mm"
+ ],
+ "buy": [
+  {
+   "name": "Fils femelle-femelle de 20 cm, encore collés",
+   "note": "Il en faut 23, un lot de 40"
+  },
+  {
+   "name": "Nappe de 20 contacts, pas de 1,0 mm, 10 cm",
+   "note": "Écran vers adaptateur"
+  },
+  {
+   "name": "Câble USB de données",
+   "note": "Pas un câble de charge seule"
+  },
+  {
+   "name": "Double-face fin",
+   "note": "Écran, plaque, adaptateur, cales, carte"
+  },
+  {
+   "name": "Colle en bâton",
+   "note": "La façade"
+  },
+  {
+   "name": "Étain, 0,5 à 0,8 mm"
+  }
+ ],
+ "tools": [
+  "Fer à souder",
+  "Multimètre",
+  "Cutter à lame neuve",
+  "Règle en métal",
+  "Une épingle",
+  "Un crayon (7 mm)",
+  "Feutre noir",
+  "Des livres",
+  "Un Mac, avec le dossier logiciel"
+ ],
+ "making": [
+  {
+   "parts": [
+    "facade.part"
+   ],
+   "inputs": [
+    "method = Papercraft"
+   ],
+   "steps": [
+    {
+     "title": "Imprimer la façade",
+     "note": "La page 1 du plan PDF, à 100 %, sans « ajuster à la page ».\nUne pièce de 2 € remplit son rond.",
+     "do": "paper_printer"
+    },
+    {
+     "title": "Couper seulement le tour",
+     "note": "La fenêtre et les trous se coupent plus tard, avec le carton.",
+     "do": {
+      "tool": "scissors",
+      "on": "outline"
+     }
+    }
+   ]
+  }
+ ],
+ "ownTools": {
+  "crayon": {
+   "like": "awl",
+   "does": "drill",
+   "pieces": [
+    {
+     "round": [
+      [
+       "0.4 mm",
+       0
+      ],
+      [
+       "3.5 mm",
+       "20 mm"
+      ]
+     ],
+     "color": "wood"
+    },
+    {
+     "round": [
+      [
+       "0.1 mm",
+       "-0.5 mm"
+      ],
+      [
+       "0.9 mm",
+       "4 mm"
+      ]
+     ],
+     "color": "#2a2a2e"
+    },
+    {
+     "rod": [
+      [
+       0,
+       0,
+       "20 mm"
+      ],
+      [
+       0,
+       0,
+       "130 mm"
+      ]
+     ],
+     "d": "7 mm",
+     "color": "#d9a21b"
+    },
+    {
+     "rod": [
+      [
+       0,
+       0,
+       "130 mm"
+      ],
+      [
+       0,
+       0,
+       "138 mm"
+      ]
+     ],
+     "d": "7 mm",
+     "color": "#c9ccd2"
+    }
+   ]
+  }
+ },
+ "steps": [
+  {
+   "title": "Mettre le logiciel",
+   "note": "Le câble sur la prise marquée USB. Dans le Terminal, dossier « logiciel » : ./flasher.sh\nUne carte neuve attend ses boutons : tenir BOOT, un coup sur RST, lâcher BOOT.\nÀ voir : il finit par « C’est fait ».",
+   "show": [
+    "carte"
+   ],
+   "do": "laptop"
+  },
+  {
+   "title": "Souder trois fils par molette",
+   "note": "Décoller les fils par trois. Couper une seule prise de chaque fil : ce bout se soude.\nVu de dessous, trois pattes en haut : A à gauche, la masse au milieu, B à droite. En bas : le clic et l’autre masse.\nUn petit pont relie les deux masses de la molette.\nÀ voir : cinq nappes de trois fils : A, B, clic.",
+   "show": [
+    "encodeurs"
+   ],
+   "do": {
+    "tool": "soldering_iron",
+    "on": "encodeurs.pins"
+   },
+   "wires": [
+    {
+     "color": "#5a5e66",
+     "d": "1.2 mm",
+     "ends": [
+      "solder",
+      "solder"
+     ],
+     "from": [
+      "encodeurs[0]",
+      0,
+      "7 mm",
+      "-9.9 mm"
+     ],
+     "to": [
+      "encodeurs[0]",
+      "-2.5 mm",
+      "-7 mm",
+      "-9.9 mm"
+     ]
+    },
+    {
+     "color": "#5a5e66",
+     "d": "1.2 mm",
+     "ends": [
+      "solder",
+      "solder"
+     ],
+     "from": [
+      "encodeurs[1]",
+      0,
+      "7 mm",
+      "-9.9 mm"
+     ],
+     "to": [
+      "encodeurs[1]",
+      "-2.5 mm",
+      "-7 mm",
+      "-9.9 mm"
+     ]
+    },
+    {
+     "color": "#5a5e66",
+     "d": "1.2 mm",
+     "ends": [
+      "solder",
+      "solder"
+     ],
+     "from": [
+      "encodeurs[2]",
+      0,
+      "7 mm",
+      "-9.9 mm"
+     ],
+     "to": [
+      "encodeurs[2]",
+      "-2.5 mm",
+      "-7 mm",
+      "-9.9 mm"
+     ]
+    },
+    {
+     "color": "#5a5e66",
+     "d": "1.2 mm",
+     "ends": [
+      "solder",
+      "solder"
+     ],
+     "from": [
+      "encodeurs[3]",
+      0,
+      "7 mm",
+      "-9.9 mm"
+     ],
+     "to": [
+      "encodeurs[3]",
+      "-2.5 mm",
+      "-7 mm",
+      "-9.9 mm"
+     ]
+    },
+    {
+     "color": "#5a5e66",
+     "d": "1.2 mm",
+     "ends": [
+      "solder",
+      "solder"
+     ],
+     "from": [
+      "encodeurs[4]",
+      0,
+      "7 mm",
+      "-9.9 mm"
+     ],
+     "to": [
+      "encodeurs[4]",
+      "-2.5 mm",
+      "-7 mm",
+      "-9.9 mm"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Relier les cinq masses",
+   "note": "Un fil noir de molette en molette, de patte M en patte M : 4, 3, 2, 1, Tako. Laisser 7 cm entre deux.\nDe la 4 part un dernier fil, avec sa prise : un seul pour les cinq, la carte n’a que quatre broches G.\nÀ voir : le multimètre sonne de la 4 à Tako.",
+   "show": [
+    "encodeurs"
+   ],
+   "wires": [
+    {
+     "color": "#5a5e66",
+     "d": "1.2 mm",
+     "ends": [
+      "solder",
+      "solder"
+     ],
+     "from": [
+      "encodeurs[3]",
+      "-2.5 mm",
+      "-7 mm",
+      "-9.9 mm"
+     ],
+     "to": [
+      "encodeurs[2]",
+      "-2.5 mm",
+      "-7 mm",
+      "-9.9 mm"
+     ]
+    },
+    {
+     "color": "#5a5e66",
+     "d": "1.2 mm",
+     "ends": [
+      "solder",
+      "solder"
+     ],
+     "from": [
+      "encodeurs[2]",
+      "-2.5 mm",
+      "-7 mm",
+      "-9.9 mm"
+     ],
+     "to": [
+      "encodeurs[1]",
+      "-2.5 mm",
+      "-7 mm",
+      "-9.9 mm"
+     ]
+    },
+    {
+     "color": "#5a5e66",
+     "d": "1.2 mm",
+     "ends": [
+      "solder",
+      "solder"
+     ],
+     "from": [
+      "encodeurs[1]",
+      "-2.5 mm",
+      "-7 mm",
+      "-9.9 mm"
+     ],
+     "to": [
+      "encodeurs[0]",
+      "-2.5 mm",
+      "-7 mm",
+      "-9.9 mm"
+     ]
+    },
+    {
+     "color": "#5a5e66",
+     "d": "1.2 mm",
+     "ends": [
+      "solder",
+      "solder"
+     ],
+     "from": [
+      "encodeurs[0]",
+      "-2.5 mm",
+      "-7 mm",
+      "-9.9 mm"
+     ],
+     "to": [
+      "encodeurs[4]",
+      "-2.5 mm",
+      "-7 mm",
+      "-9.9 mm"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Essayer les cinq molettes",
+   "note": "Enficher les cinq nappes et la masse (onglet « Voir dedans »), brancher le câble sur la prise marquée USB.\nTourner, cliquer, une par une.\nÀ voir : la lumière change de teinte à chaque cran et passe au blanc pendant le clic.",
+   "show": [
+    "encodeurs",
+    "carte"
+   ]
+  },
+  {
+   "title": "Préparer l’adaptateur de l’écran",
+   "note": "Relier entre elles les broches 1, 5, 6, 10 à 14, 19 et 20 : c’est la masse.\nUn fil sur cette masse, un sur la 2 (3V3), un sur chacune des 4, 7, 8, 16 et 17.\nRien sur les 3, 9, 15 et 18.\nÀ voir : sept fils.",
+   "show": [
+    "adaptateur"
+   ]
+  },
+  {
+   "title": "Vérifier le sens de la nappe",
+   "note": "Rien d’alimenté. Nappe branchée des deux côtés, multimètre sur « bip ».\nUne pointe sur le contact 1 de la prise de l’écran, l’autre sur l’adaptateur : la 1 doit sonner.\nSi c’est la 20, tout est inversé : souder chaque fil sur 21 moins son numéro.\nÀ voir : la 1 (masse) et la 2 (3V3) sont sûres. C’est la seule erreur qui peut abîmer l’écran.",
+   "show": [
+    "ecran",
+    "adaptateur"
+   ]
+  },
+  {
+   "title": "Allumer l’écran",
+   "note": "Enficher ses sept fils : cinq à la suite, de la 9 à la 13, le 3V3 tout au bout, la masse à l’autre bout.\nLa masse est voisine du 5V : c’est la toute dernière. Brancher le câble.\nTenir une molette deux secondes et suivre l’écran : tourner chacune à droite, la cliquer.\nÀ voir : la pieuvre apparaît ; à la fin, READY.",
+   "show": [
+    "ecran",
+    "adaptateur",
+    "carte"
+   ]
+  },
+  {
+   "title": "Vider la boîte",
+   "note": "Garder la plateforme en carton : la plaque et les quatre cales ({cale_1.wide as length} sur {cale_1.long as length}) s’y taillent.",
+   "moves": [
+    {
+     "on": "couvercle",
+     "up": "+z"
+    }
+   ]
+  },
+  {
+   "title": "Coller la façade",
+   "note": "Imprimer la page 1 du plan PDF à 100 % : une pièce de 2 € remplit le rond.\nMarquer le milieu des quatre côtés du couvercle, coller les traits roses dessus.\nAvec un film noir, la feuille sert seulement de gabarit, tenue au ruban de masquage.\nÀ voir : les quatre milieux tombent en face.",
+   "moves": [
+    {
+     "add": "facade",
+     "on": "couvercle",
+     "from": "+z",
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "Découper la fenêtre",
+   "note": "66 sur 33 mm. Des livres dans le couvercle pour couper sur du dur.\nLame neuve, règle en métal, cinq passes légères, des coins vers le milieu.\nÀ voir : l’image de l’écran se voit en entier.",
+   "do": {
+    "tool": "utility_knife",
+    "on": "couvercle.window + facade.openings",
+    "using": [
+     "straightedge"
+    ]
+   }
+  },
+  {
+   "title": "Percer les cinq trous",
+   "note": "7 mm. Piquer le centre à l’épingle, puis enfoncer un crayon en tournant, d’un côté et de l’autre.\nPas de perceuse : elle déchire le carton.\nÀ voir : le canon d’une molette passe sans forcer.",
+   "do": [
+    {
+     "tool": "awl",
+     "on": "couvercle.knob_holes + facade.knob_holes"
+    },
+    {
+     "tool": "crayon",
+     "on": "couvercle.knob_holes + facade.knob_holes"
+    }
+   ]
+  },
+  {
+   "title": "Noircir les tranches",
+   "note": "Au feutre, la fenêtre et les trous.",
+   "do": {
+    "tool": "marker",
+    "on": "couvercle.window",
+    "color": "#141418"
+   }
+  },
+  {
+   "title": "Coller l’écran",
+   "note": "Couvercle retourné. Double-face sur le cadre en métal, jamais sur la dalle.\nLa prise de la nappe vers l’arrière.\nÀ voir : l’image est bien au milieu de la fenêtre.",
+   "moves": [
+    {
+     "on": "couvercle",
+     "up": "-z"
+    },
+    {
+     "add": "ecran",
+     "on": "couvercle",
+     "from": "-z",
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "Coller l’adaptateur derrière lui",
+   "note": "Une plaque de carton de 30 sur 27 mm entre les deux : elle isole les soudures.\nLa nappe fait une boucle, sans pli.\nÀ voir : rien n’appuie sur la languette orange de l’écran.",
+   "moves": [
+    {
+     "on": "couvercle",
+     "up": "-z"
+    },
+    {
+     "add": "plaque",
+     "on": "ecran",
+     "from": "-z",
+     "glue": true
+    },
+    {
+     "add": "adaptateur",
+     "on": "plaque",
+     "from": "-z",
+     "glue": true
+    }
+   ],
+   "wires": [
+    {
+     "color": [
+      "#e9e5da",
+      "#e9e5da",
+      "#e9e5da",
+      "#e9e5da",
+      "#e9e5da",
+      "#e9e5da",
+      "#e9e5da",
+      "#e9e5da",
+      "#e9e5da",
+      "#e9e5da",
+      "#e9e5da",
+      "#e9e5da",
+      "#e9e5da",
+      "#e9e5da",
+      "#e9e5da",
+      "#e9e5da",
+      "#e9e5da",
+      "#e9e5da",
+      "#e9e5da",
+      "#e9e5da"
+     ],
+     "d": "1 mm",
+     "ends": [
+      "plug",
+      "plug"
+     ],
+     "from": [
+      [
+       "ecran",
+       "-9.5 mm",
+       "21.1 mm",
+       "-4.8 mm"
+      ],
+      [
+       "ecran",
+       "9.5 mm",
+       "21.1 mm",
+       "-4.8 mm"
+      ]
+     ],
+     "to": [
+      [
+       "adaptateur",
+       "9.5 mm",
+       "11.9 mm",
+       "3.8 mm"
+      ],
+      [
+       "adaptateur",
+       "-9.5 mm",
+       "11.9 mm",
+       "3.8 mm"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Monter les cinq molettes",
+   "note": "Par dessous, déjà reliées, les trois pattes vers l’arrière. L’écrou dessus, serré à la main.\nCelle de gauche, à côté de l’écran, est la molette Tako.\nÀ voir : elles tournent sans que leur corps bouge.",
+   "moves": [
+    {
+     "add": [
+      "encodeurs",
+      "axe_1",
+      "axe_2",
+      "axe_3",
+      "axe_4",
+      "axe_tako"
+     ],
+     "on": "couvercle",
+     "from": "-z"
+    },
+    {
+     "on": "couvercle",
+     "up": "+z"
+    },
+    {
+     "add": "ecrous",
+     "on": "couvercle",
+     "from": "+z",
+     "by": "screw",
+     "with": "hand"
+    }
+   ]
+  },
+  {
+   "title": "Caler la carte au fond du bac",
+   "note": "Retournée : les broches vers le haut, ses deux prises contre la paroi du dos.\nDeux épaisseurs de carton sous les prises, deux sous le module radio. Ne rien coller encore : elle ressort à l’étape suivante.\nÀ voir : les deux prises touchent la paroi.",
+   "moves": [
+    {
+     "on": "bac",
+     "up": "+z"
+    },
+    {
+     "add": [
+      "cale_1",
+      "cale_2",
+      "cale_3",
+      "cale_4"
+     ],
+     "on": "bac",
+     "from": "+z"
+    },
+    {
+     "add": "carte",
+     "on": "cale_2",
+     "from": "+z"
+    }
+   ]
+  },
+  {
+   "title": "Ouvrir le dos",
+   "note": "Marquer la prise USB, pas UART, sur la paroi. Ici, elle est en rose, du côté de TX et RX. Ressortir la carte, ouvrir {bac.usb_w as length} sur {bac.usb_h as length} dans le bac.\nEn face, dans le bord du couvercle, une encoche de {couvercle.notch_w as length}, haute de {couvercle.notch_h as length}. Puis coller la carte au double-face.\nÀ voir : le câble s’enfonce à fond, couvercle posé.",
+   "moves": [
+    {
+     "on": "bac",
+     "up": "+z"
+    },
+    {
+     "tool": "utility_knife",
+     "on": "bac.usb_opening",
+     "from": "+y"
+    },
+    {
+     "on": "couvercle",
+     "up": "+z"
+    },
+    {
+     "tool": "utility_knife",
+     "on": "couvercle.usb_notch",
+     "from": "+y"
+    }
+   ]
+  },
+  {
+   "title": "Enficher les nappes",
+   "note": "Couvercle debout derrière le bac, ouvert vers toi.\nD’abord l’écran, puis les molettes 1, 2, 3, puis 4 et Tako, puis leur masse.\nDans l’ordre A, B, clic. 1 : 4, 5, 6. 2 : 7, 15, 16. 3 : 17, 18, 8. 4 : 1, 2, 42. Tako : 41, 40, 39.\nÉcran : 9 D/C, 10 /CS, 11 SDIN, 12 SCLK, 13 /RES. Le 3V3 est la première broche de la rangée, la masse la dernière.\nÀ voir : vingt-trois fils, aucun sur 5V.",
+   "moves": [
+    {
+     "on": "couvercle",
+     "up": "-y"
+    },
+    {
+     "on": "bac",
+     "up": "+z"
+    },
+    {
+     "add": [
+      "prises_ecran",
+      "prises_molettes"
+     ],
+     "on": "carte",
+     "from": "+z"
+    }
+   ],
+   "wires": [
+    {
+     "color": [
+      "#f4f4f8",
+      "#f4f4f8",
+      "#f4f4f8",
+      "#f4f4f8",
+      "#f4f4f8"
+     ],
+     "d": "1.4 mm",
+     "ends": [
+      "attached",
+      "attached"
+     ],
+     "from": [
+      [
+       "adaptateur",
+       "-12.5 mm",
+       "-2.8 mm",
+       "2.7 mm"
+      ],
+      [
+       "adaptateur",
+       "-12.5 mm",
+       "-0.6 mm",
+       "2.7 mm"
+      ],
+      [
+       "adaptateur",
+       "-12.5 mm",
+       "1.6 mm",
+       "2.7 mm"
+      ],
+      [
+       "adaptateur",
+       "-12.5 mm",
+       "3.8 mm",
+       "2.7 mm"
+      ],
+      [
+       "adaptateur",
+       "-12.5 mm",
+       "6 mm",
+       "2.7 mm"
+      ]
+     ],
+     "to": [
+      [
+       "prises_ecran",
+       "12.7 mm",
+       "-25.05 mm",
+       "-18.2 mm"
+      ],
+      [
+       "prises_ecran",
+       "12.7 mm",
+       "-22.51 mm",
+       "-18.2 mm"
+      ],
+      [
+       "prises_ecran",
+       "12.7 mm",
+       "-19.97 mm",
+       "-18.2 mm"
+      ],
+      [
+       "prises_ecran",
+       "12.7 mm",
+       "-17.43 mm",
+       "-18.2 mm"
+      ],
+      [
+       "prises_ecran",
+       "12.7 mm",
+       "-14.89 mm",
+       "-18.2 mm"
+      ]
+     ]
+    },
+    {
+     "color": [
+      "red",
+      "#5a5e66"
+     ],
+     "d": "1.4 mm",
+     "ends": [
+      "attached",
+      "attached"
+     ],
+     "from": [
+      [
+       "adaptateur",
+       "12.5 mm",
+       "6 mm",
+       "2.7 mm"
+      ],
+      [
+       "adaptateur",
+       "12.5 mm",
+       "3.8 mm",
+       "2.7 mm"
+      ]
+     ],
+     "to": [
+      [
+       "prises_ecran",
+       "12.7 mm",
+       "-60.61 mm",
+       "-18.2 mm"
+      ],
+      [
+       "prises_ecran",
+       "12.7 mm",
+       "-7.27 mm",
+       "-18.2 mm"
+      ]
+     ]
+    },
+    {
+     "color": [
+      "blue",
+      "blue",
+      "blue"
+     ],
+     "d": "1.4 mm",
+     "ends": [
+      "attached",
+      "attached"
+     ],
+     "from": [
+      [
+       "encodeurs[0]",
+       "2.5 mm",
+       "7 mm",
+       "-9.9 mm"
+      ],
+      [
+       "encodeurs[0]",
+       "-2.5 mm",
+       "7 mm",
+       "-9.9 mm"
+      ],
+      [
+       "encodeurs[0]",
+       "2.5 mm",
+       "-7 mm",
+       "-9.9 mm"
+      ]
+     ],
+     "to": [
+      [
+       "prises_molettes",
+       "12.7 mm",
+       "-52.99 mm",
+       "-18.2 mm"
+      ],
+      [
+       "prises_molettes",
+       "12.7 mm",
+       "-50.45 mm",
+       "-18.2 mm"
+      ],
+      [
+       "prises_molettes",
+       "12.7 mm",
+       "-47.91 mm",
+       "-18.2 mm"
+      ]
+     ]
+    },
+    {
+     "color": [
+      "green",
+      "green",
+      "green"
+     ],
+     "d": "1.4 mm",
+     "ends": [
+      "attached",
+      "attached"
+     ],
+     "from": [
+      [
+       "encodeurs[1]",
+       "2.5 mm",
+       "7 mm",
+       "-9.9 mm"
+      ],
+      [
+       "encodeurs[1]",
+       "-2.5 mm",
+       "7 mm",
+       "-9.9 mm"
+      ],
+      [
+       "encodeurs[1]",
+       "2.5 mm",
+       "-7 mm",
+       "-9.9 mm"
+      ]
+     ],
+     "to": [
+      [
+       "prises_molettes",
+       "12.7 mm",
+       "-45.37 mm",
+       "-18.2 mm"
+      ],
+      [
+       "prises_molettes",
+       "12.7 mm",
+       "-42.83 mm",
+       "-18.2 mm"
+      ],
+      [
+       "prises_molettes",
+       "12.7 mm",
+       "-40.29 mm",
+       "-18.2 mm"
+      ]
+     ]
+    },
+    {
+     "color": [
+      "yellow",
+      "yellow",
+      "yellow"
+     ],
+     "d": "1.4 mm",
+     "ends": [
+      "attached",
+      "attached"
+     ],
+     "from": [
+      [
+       "encodeurs[2]",
+       "2.5 mm",
+       "7 mm",
+       "-9.9 mm"
+      ],
+      [
+       "encodeurs[2]",
+       "-2.5 mm",
+       "7 mm",
+       "-9.9 mm"
+      ],
+      [
+       "encodeurs[2]",
+       "2.5 mm",
+       "-7 mm",
+       "-9.9 mm"
+      ]
+     ],
+     "to": [
+      [
+       "prises_molettes",
+       "12.7 mm",
+       "-37.75 mm",
+       "-18.2 mm"
+      ],
+      [
+       "prises_molettes",
+       "12.7 mm",
+       "-35.21 mm",
+       "-18.2 mm"
+      ],
+      [
+       "prises_molettes",
+       "12.7 mm",
+       "-32.67 mm",
+       "-18.2 mm"
+      ]
+     ]
+    },
+    {
+     "color": [
+      "purple",
+      "purple",
+      "purple"
+     ],
+     "d": "1.4 mm",
+     "ends": [
+      "attached",
+      "attached"
+     ],
+     "from": [
+      [
+       "encodeurs[3]",
+       "2.5 mm",
+       "7 mm",
+       "-9.9 mm"
+      ],
+      [
+       "encodeurs[3]",
+       "-2.5 mm",
+       "7 mm",
+       "-9.9 mm"
+      ],
+      [
+       "encodeurs[3]",
+       "2.5 mm",
+       "-7 mm",
+       "-9.9 mm"
+      ]
+     ],
+     "to": [
+      [
+       "prises_molettes",
+       "-12.7 mm",
+       "-52.99 mm",
+       "-18.2 mm"
+      ],
+      [
+       "prises_molettes",
+       "-12.7 mm",
+       "-50.45 mm",
+       "-18.2 mm"
+      ],
+      [
+       "prises_molettes",
+       "-12.7 mm",
+       "-47.91 mm",
+       "-18.2 mm"
+      ]
+     ]
+    },
+    {
+     "color": [
+      "#ff6fb0",
+      "#ff6fb0",
+      "#ff6fb0"
+     ],
+     "d": "1.4 mm",
+     "ends": [
+      "attached",
+      "attached"
+     ],
+     "from": [
+      [
+       "encodeurs[4]",
+       "2.5 mm",
+       "7 mm",
+       "-9.9 mm"
+      ],
+      [
+       "encodeurs[4]",
+       "-2.5 mm",
+       "7 mm",
+       "-9.9 mm"
+      ],
+      [
+       "encodeurs[4]",
+       "2.5 mm",
+       "-7 mm",
+       "-9.9 mm"
+      ]
+     ],
+     "to": [
+      [
+       "prises_molettes",
+       "-12.7 mm",
+       "-45.37 mm",
+       "-18.2 mm"
+      ],
+      [
+       "prises_molettes",
+       "-12.7 mm",
+       "-42.83 mm",
+       "-18.2 mm"
+      ],
+      [
+       "prises_molettes",
+       "-12.7 mm",
+       "-40.29 mm",
+       "-18.2 mm"
+      ]
+     ]
+    },
+    {
+     "color": "#5a5e66",
+     "d": "1.4 mm",
+     "ends": [
+      "attached",
+      "attached"
+     ],
+     "from": [
+      "encodeurs[3]",
+      0,
+      "7 mm",
+      "-9.9 mm"
+     ],
+     "to": [
+      "prises_molettes",
+      "-12.7 mm",
+      "-60.61 mm",
+      "-18.2 mm"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Tout essayer, encore ouvert",
+   "note": "Brancher le câble. Tenir Tako deux secondes : elle redemande chaque molette, dans l’ordre.\nÀ voir : READY, une seconde fois.",
+   "do": "laptop"
+  },
+  {
+   "title": "Refermer et poser les boutons",
+   "note": "Descendre le couvercle tout droit, les fils repliés au milieu.\nEnfoncer les boutons en laissant un millimètre dessous : la place du clic.\nÀ voir : Tako passe au pont, puis au réverbère.",
+   "moves": [
+    {
+     "on": "bac",
+     "up": "+z"
+    },
+    {
+     "add": "couvercle",
+     "on": "bac",
+     "from": "+z"
+    },
+    {
+     "add": "bouton_1",
+     "on": "axe_1",
+     "from": "+z",
+     "by": "press",
+     "with": "hand"
+    },
+    {
+     "add": "bouton_2",
+     "on": "axe_2",
+     "from": "+z",
+     "by": "press",
+     "with": "hand"
+    },
+    {
+     "add": "bouton_3",
+     "on": "axe_3",
+     "from": "+z",
+     "by": "press",
+     "with": "hand"
+    },
+    {
+     "add": "bouton_4",
+     "on": "axe_4",
+     "from": "+z",
+     "by": "press",
+     "with": "hand"
+    },
+    {
+     "add": "bouton_tako",
+     "on": "axe_tako",
+     "from": "+z",
+     "by": "press",
+     "with": "hand"
+    }
+   ]
+  }
+ ]
+}

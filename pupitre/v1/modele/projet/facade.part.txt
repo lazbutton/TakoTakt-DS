@@ -1,0 +1,40 @@
+partdown 3
+part "Façade en papier" {
+  material "Paper" (density: 0.0008 g/mm3)
+  color "#141418"
+  made by papercraft
+
+  use couvercle = part("couvercle.part")
+  param paper: length = 0.15 mm in 0.1..0.4 mm "Épaisseur du papier collé"
+  let k = couvercle.knob_pitch
+  let sign_y = couvercle.knob_y - 12 mm
+
+  // why: elle cache l'impression de la boîte, et sert de gabarit : on découpe papier et carton ensemble.
+  sketch plan on xy { outline = rect(couvercle.width, couvercle.depth) }
+  sheet = extrude(plan, paper)
+
+  // Les mêmes ouvertures que le couvercle.
+  sketch openings_plan on sheet.top { window = rect(66 mm, 33 mm, center: [0, couvercle.window_y]) }
+  openings = cut(openings_plan)
+  knob_holes = hole(sheet.top, at: [[-1.5 * k, couvercle.knob_y], [-0.5 * k, couvercle.knob_y], [0.5 * k, couvercle.knob_y], [1.5 * k, couvercle.knob_y], [couvercle.tako_x, couvercle.tako_y]], d: couvercle.knob_d)
+
+  // Les quatre signes, ce que fait un clic quand la molette Tako est tenue : avant et après, lecture, annuler, garder.
+  sketch sign_plan on sheet.top {
+    ring = circle(d: 5.4 mm) - circle(d: 3.8 mm)
+    half = circle(d: 4.2 mm) & rect(2.1 mm, 4.2 mm, center: [-1.05 mm, 0])
+    compare = move(ring + half, by: [-1.5 * k, sign_y])
+    play = move(polygon([[-1.5 mm, 2.2 mm], [2.1 mm, 0], [-1.5 mm, -2.2 mm]], corner: 0.3 mm), by: [-0.5 * k, sign_y])
+    undo = move(stroke([-1.8 mm, 0.9 mm], line([0.6 mm, 0.9 mm]), arc([0.6 mm, -1.9 mm], through: [2 mm, -0.5 mm]), line([-1.6 mm, -1.9 mm]), width: 0.8 mm) + stroke([[-0.5 mm, 2 mm], [-1.8 mm, 0.9 mm], [-0.5 mm, -0.2 mm]], width: 0.8 mm), by: [0.5 * k, sign_y])
+    keep_it = move(polygon([[0, 3.2 mm], [1 mm, 1 mm], [3.2 mm, 0], [1 mm, -1 mm], [0, -3.2 mm], [-1 mm, -1 mm], [-3.2 mm, 0], [-1 mm, 1 mm]], corner: 0.2 mm), by: [1.5 * k, sign_y])
+  }
+  signs = cut(sign_plan, depth: 0.02 mm)
+  color signs.floor "#f4f4f8"
+
+  // La pieuvre du logo, d'un seul trait, au-dessus de sa molette.
+  sketch logo_plan on sheet.top { octopus = move(stroke([[-4.75 mm, -2.43 mm], [-4.51 mm, -2.36 mm], [-4.34 mm, -2.18 mm], [-4.23 mm, -1.93 mm], [-4.13 mm, -1.66 mm], [-4.02 mm, -1.41 mm], [-3.85 mm, -1.23 mm], [-3.61 mm, -1.16 mm], [-3.26 mm, -1.34 mm], [-3.06 mm, -1.81 mm], [-2.93 mm, -2.47 mm], [-2.82 mm, -3.19 mm], [-2.64 mm, -3.83 mm], [-2.35 mm, -4.31 mm], [-1.87 mm, -4.50 mm], [-1.56 mm, -4.41 mm], [-1.32 mm, -4.17 mm], [-1.14 mm, -3.80 mm], [-1.01 mm, -3.35 mm], [-0.92 mm, -2.85 mm], [-0.88 mm, -2.33 mm], [-0.87 mm, -1.82 mm], [-0.98 mm, -1.33 mm], [-1.24 mm, -0.92 mm], [-1.62 mm, -0.53 mm], [-2.03 mm, -0.11 mm], [-2.40 mm, 0.36 mm], [-2.67 mm, 0.96 mm], [-2.77 mm, 1.72 mm], [-2.70 mm, 2.36 mm], [-2.50 mm, 2.95 mm], [-2.17 mm, 3.46 mm], [-1.74 mm, 3.89 mm], [-1.22 mm, 4.21 mm], [-0.64 mm, 4.42 mm], [0.64 mm, 4.42 mm], [1.22 mm, 4.21 mm], [1.74 mm, 3.89 mm], [2.17 mm, 3.46 mm], [2.50 mm, 2.95 mm], [2.70 mm, 2.36 mm], [2.77 mm, 1.72 mm], [2.67 mm, 0.96 mm], [2.40 mm, 0.36 mm], [2.03 mm, -0.11 mm], [1.62 mm, -0.53 mm], [1.24 mm, -0.92 mm], [0.98 mm, -1.33 mm], [0.87 mm, -1.82 mm], [0.88 mm, -2.33 mm], [0.92 mm, -2.85 mm], [1.01 mm, -3.35 mm], [1.14 mm, -3.80 mm], [1.32 mm, -4.17 mm], [1.56 mm, -4.41 mm], [1.87 mm, -4.50 mm], [2.35 mm, -4.31 mm], [2.64 mm, -3.83 mm], [2.82 mm, -3.19 mm], [2.93 mm, -2.47 mm], [3.06 mm, -1.81 mm], [3.26 mm, -1.34 mm], [3.61 mm, -1.16 mm], [3.85 mm, -1.23 mm], [4.02 mm, -1.41 mm], [4.13 mm, -1.66 mm], [4.23 mm, -1.93 mm], [4.34 mm, -2.18 mm], [4.51 mm, -2.36 mm], [4.75 mm, -2.43 mm]], width: 0.7 mm), by: [couvercle.tako_x, couvercle.tako_y + 18.5 mm]) }
+  logo = cut(logo_plan, depth: 0.02 mm)
+  color logo.floor "#f4f4f8"
+
+  frame home = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame knob_spots = axis(knob_holes, at: sheet.top, x: [1, 0, 0])
+}

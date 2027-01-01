@@ -1,0 +1,29 @@
+partdown 3
+part "Prises des fils" {
+  bought
+  designation ""
+  material "ABS"
+  color "#15151a"
+
+  use carte = part("carte.part")
+  param lot: count = 0 in 0..1 "Lot : 0 les cinq molettes, 1 l'écran"
+  param tall: length = 14 mm in 13..15 mm "Hauteur d'une prise"
+  let x = carte.rows / 2
+  // La broche n de chaque rangée, comptée depuis l'antenne : la rangée du 3V3 (vers le milieu du bac), celle de TX et RX (vers la paroi).
+  let inner = formula(n, is: [x, -60.61 mm + (n - 1) * 2.54 mm])
+  let outer = formula(n, is: [-x, -60.61 mm + (n - 1) * 2.54 mm])
+
+  // Lot 0 : trois prises côte à côte par molette. 4, 5, 6 ; 7, 15, 16 ; 17, 18, 8. En face : 1, 2, 42 ; 41, 40, 39 pour Tako ; et leur masse, au bout.
+  let knobs = [inner(4), inner(5), inner(6), inner(7), inner(8), inner(9), inner(10), inner(11), inner(12), outer(4), outer(5), outer(6), outer(7), outer(8), outer(9), outer(1)]
+  // Lot 1, l'écran : 9, 10, 11, 12, 13, puis le 3V3 et la masse, aux deux bouts de la même rangée.
+  let screen = [inner(15), inner(16), inner(17), inner(18), inner(19), inner(1), inner(22)]
+  let spots = [knobs, screen][lot]
+  sketch plan on xy(-4.2 mm - tall) { shells = repeat(rect(2.4 mm, 2.4 mm), at: spots) }
+  shells = extrude(plan, tall)
+
+  // Les logements des broches.
+  sketch bore_plan on xy(-4.2 mm) { bores = repeat(rect(0.95 mm, 0.95 mm), at: spots) }
+  bores = cut(bore_plan, depth: carte.pin_len + 0.6 mm)
+
+  frame home = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
