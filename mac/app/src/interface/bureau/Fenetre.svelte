@@ -7,6 +7,7 @@
   import { onMount, untrack } from 'svelte';
 
   import { atelier } from '../etat/atelier.svelte';
+  import { brasEntree } from '../etat/bras-entree.svelte';
   import { futs } from '../etat/futs.svelte';
   import { lieux } from '../etat/lieux.svelte';
   import { live } from '../etat/live.svelte';
@@ -162,6 +163,7 @@
     Object.assign(window, {
       bureauOuvert: {
         atelier,
+        brasEntree,
         bureau,
         chansons,
         versLaDs,
