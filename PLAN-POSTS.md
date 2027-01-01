@@ -19,7 +19,7 @@
 
 | # | Quoi | Modèle · effort | Prévu | Après | À côté de | État, coût réel, commit |
 |---|---|---|---|---|---|---|
-| 1 | Garder un pas, le point de retour, SPREAD, sur le Mac | Sonnet 5.6 · `high` | 3 $ | | 3 | à faire |
+| 1 | Garder un pas, le point de retour, SPREAD, sur le Mac | Sonnet 5.6 · `high` | 3 $ | | 3 | fait le 1er janvier · environ 5 $ · `7f84000b`, `9a589158`, `c7d3f4ed` |
 | 2 | Tes fichiers, CHOP et KEYS, sur le Mac | Sonnet 5.6 · `high` | 7 $ | | 3 ou 5 | à faire |
 | 3 | La DS : dix sortes d'accords, LINK | Sonnet 5.6 · `high` | 4 $ | | 1 ou 2 | à faire |
 | 4 | Les mêmes accords et LINK, iPhone et Mac | Sonnet 5.6 · `medium` | 3 $ | 3 | | à faire |
@@ -107,6 +107,13 @@ L'iPhone a les trois depuis S724, leurs lois sont sans écran : il ne manque au 
 
 **Vérifier** : `npx vitest run bras-pas bureau-grille bureau-harmonie bureau-socle --maxWorkers=2` ; un essai neuf, à la souris devant le vrai moteur : le son gardé et le pas d'origine rendent le même son, le retour ne fait pas sauter la lecture, chaque geste n'est qu'un « défaire ». `npm run verifier`, les captures regardées, `bureau/LISEZMOI.md` à jour.
 **Fini quand** : les trois se font à la souris, sans rien déplacer de ce qui est à l'écran.
+
+**Ce que laisse la session 1**
+- KEEP : un clic sur une note à réglages amène la ligne de la sélection à la place des lettres (DONE les rend) ; d'un kit, ⇧ clic ou SELECT. L'annonce coupe le nom à neuf lettres, comme sur l'iPhone.
+- SPREAD : la ligne dit SPREAD KEEP BACK, sans ANOTHER ; une boucle n'en a pas.
+- Les lois communes sont dans `bras/drapeau.ts`, `bras/pas/garder.ts` et `etaler.ts` : l'app iPhone change de fichiers, pas de gestes (`bras-pas` à 0 échec).
+- Pas vérifié : l'écoute, la main sur l'app ; ni `bureau-tour` ni la suite entière. Rien d'installé ni de poussé.
+- Coût au-dessus de la règle 8 (4,5 $), vu seulement à la fin : la relecture du contexte fait la moitié du prix.
 
 ## Session 2 · Tes fichiers, CHOP et KEYS, sur le Mac (Sonnet 5.6, `high`)
 
