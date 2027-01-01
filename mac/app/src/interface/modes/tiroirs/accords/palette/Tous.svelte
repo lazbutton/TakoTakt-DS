@@ -119,9 +119,11 @@
     color: var(--discret);
   }
   /* La rangée des grands : dix de front, en plus petit. */
+  .rangee.serree {
+    gap: 4px;
+  }
   .serree .accord {
-    padding: 0 5px;
-    overflow: hidden;
+    padding: 0 3px;
   }
   .serree .nom {
     font-size: 12px;
