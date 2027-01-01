@@ -6,8 +6,11 @@ import { estAllume } from '../../etabli/pieces/chaine/loi';
 import { faireLeGeste, GESTES, laDecoupe, sePeut } from '../../bras/sound/decoupe.svelte';
 import { accorderAuMorceau, COUCHES_DU_FUT, laTonique } from '../../bras/sound/couches';
 import { redireLeSample } from '../../bras/sound/mener';
+import { ceQuIlEntend, niveauDeLEntree } from '../../bras/sound/entree';
 import { atelier } from '../../etat/atelier.svelte';
+import { brasEntree } from '../../etat/bras-entree.svelte';
 import { futs } from '../../etat/futs.svelte';
+import { ENTREE } from '../../textes/bras-entree';
 import { SAMPLE } from '../../textes/bras-sample';
 import { BOUCLE } from '../../textes/bureau-boucle';
 import { SOUND as T } from '../../textes/bureau-sound';
@@ -24,13 +27,16 @@ import { H_NOM, leNom } from '../panneaux/son/panneau';
 import {
   BLANC,
   bouton,
+  CLAIR,
   coupe,
   couleurDuBras,
   ETEINT,
   largeurMot,
+  lib,
   MOT,
   mot,
   mots,
+  trait,
   type OptionsDeBouton,
 } from '../traits';
 import { bougePar, ceQuIlMene, HAUT, onLie, pointsQuiBougent, reglagesALier } from './bouge';
@@ -68,6 +74,7 @@ export function leCote(b: Boite): readonly Zone[] {
   if (coupes) zone('les coupes', ACTES, lesCoupes);
   if (faire) zone('fabriquer', ACTES, lesFabriques);
   if (i !== null && lier === null) zone('l’effet', ACTES, (X, _, h) => lesActes(X, h, i));
+  else if (etape === 'entree' && lier === null) zone('ce qu’il entend', ACTES + 52, lEntree);
   else if (etape === 'boucle') zone('attraper', 42, (X) => attraperIci(X, MARGE, 0, 124, 42));
   else if (etape === 'osc' && lesGreffons() !== null && lier === null) zone('un synthé', ACTES, unSynthe);
   y += 4;
@@ -204,6 +211,28 @@ function lesFabriques(X: Contexte, _: number, h: number): void {
     { ecart: 20 },
   );
 }
+/** Ce qu'entend un bras branché : l'état, d'où ça vient et de combien ça tarde, son niveau ; puis ce qu'on en fait. */
+function lEntree(X: Contexte, l: number, h: number): void {
+  const { E } = X;
+  const { mot: dit, suite, allumer } = ceQuIlEntend();
+  const fin = l - DEBUT;
+  mot(E, DEBUT, 8, dit, { n: BLANC });
+  lib(E, DEBUT, 24, coupe(suite, fin - DEBUT, 1.4), { n: CLAIR, z: 1.4 });
+  trait(E, [[DEBUT, 40], [fin, 40]], ETEINT, { gras: 0.6 }); // prettier-ignore
+  const part = niveauDeLEntree();
+  if (part > 0) trait(E, [[DEBUT, 40], [DEBUT + (fin - DEBUT) * part, 40]], BLANC, { teinte: couleurDuBras(bureau.place) }); // prettier-ignore
+  const t = atelier.piste;
+  mots(X, DEBUT, h - MOTS, MOTS, [
+    ...(allumer
+      ? ([[ENTREE.allumer, () => void brasEntree.allumer(), { nom: 'allumer l’entrée', n: BLANC }]] as const)
+      : []),
+    [ENTREE.oter, () => brasEntree.debrancher(t), { nom: 'ôter l’entrée' }],
+  ]);
+}
 function unSynthe(X: Contexte, _: number, h: number): void {
-  mots(X, DEBUT, 0, h, [[T.unSynthe, () => son.choisir('synthe'), { nom: 'un synthé' }]]);
+  const t = atelier.piste;
+  mots(X, DEBUT, 0, h, [
+    [T.unSynthe, () => son.choisir('synthe'), { nom: 'un synthé' }],
+    [ENTREE.utiliser, () => void brasEntree.brancher(t), { nom: 'jouer l’entrée' }],
+  ]);
 }

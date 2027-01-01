@@ -1,5 +1,6 @@
 // Ce qu'est le bras choisi : un autre type garde ses pas (S512). Dessous : l'écouter seul, le copier, l'ôter, et le
 // reste (MORE).
+import { joueLEntree } from '../../../../modele';
 import { instrumentDe } from '../../../etabli/pistes/loi';
 import { atelier } from '../../../etat/atelier.svelte';
 import { pageDeQuiJoue } from '../../../pupitre/pages';
@@ -9,6 +10,7 @@ import { capture } from '../../boucle/capture.svelte';
 import { gardeEnKit } from '../../boucle/loi';
 import { bras } from '../../etat.svelte';
 import {
+  basculerLEntree,
   changerDeType,
   copier,
   estSeule,
@@ -38,14 +40,23 @@ export const feuille: Page = {
   besoins: () => ({ page: 190, bande: 0, rail: true }),
   dessiner(X, y, h) {
     const t = atelier.piste;
-    dessinerLesTypes(X, y, h, couleurDuBras(bras.place), typeDe(t), (type) => prendre(t, type), [
-      { mot: BRAS.actes.fini, faire: () => bras.fermer() },
-      { mot: BRAS.actes.seule, faire: () => isoler(t), la: estSeule(t) },
-      { mot: BRAS.actes.copier, faire: seCopie(t) ? () => copier(t) : null },
-      { mot: BRAS.actes.oter, faire: sOte(t) ? () => oter(t) : null },
-      // Le reste d'un bras : son mélange, son nom, garder son son (feuilles/plus/).
-      { mot: PLUS.ouvrir, faire: () => bras.ouvrir('plus') },
-    ]);
+    dessinerLesTypes(
+      X,
+      y,
+      h,
+      couleurDuBras(bras.place),
+      typeDe(t),
+      (type) => prendre(t, type),
+      [
+        { mot: BRAS.actes.fini, faire: () => bras.fermer() },
+        { mot: BRAS.actes.seule, faire: () => isoler(t), la: estSeule(t) },
+        { mot: BRAS.actes.copier, faire: seCopie(t) ? () => copier(t) : null },
+        { mot: BRAS.actes.oter, faire: sOte(t) ? () => oter(t) : null },
+        // Le reste d'un bras : son mélange, son nom, garder son son (feuilles/plus/).
+        { mot: PLUS.ouvrir, faire: () => bras.ouvrir('plus') },
+      ],
+      { la: joueLEntree(atelier.projet, t), faire: basculerLEntree(t) },
+    );
   },
   dessin() {
     const t = atelier.piste;

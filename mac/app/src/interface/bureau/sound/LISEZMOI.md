@@ -43,6 +43,10 @@ Ce qui fait bouger, et comparer (S621) :
 - **Le spectre** se demande par `regards` (`effets: tranche`), le temps que SOUND est là. Avant le fader ; rien d'un bras du côté DS.
 - **Une image** (`mac/build/bureau-sound-image-*.txt`) : 1,4 ms en lecture, 3,2 en réglant, à 2560 × 1440 comme au plus petit.
 
+## Un bras branché à l'entrée
+
+Ses étapes : `entree`, `filtre`, `env` (sans VOLUME), `lfo`, puis ses effets. On le branche par USE THE INPUT, sous OSC, ou dans la feuille des types ; REMOVE rend ses voix. Sous GAIN et SIDE : ce qu'il entend, le nom de l'entrée et son retard, le niveau qui arrive, TURN ON quand elle est fermée (`../../etat/LISEZMOI.md`, « Un bras branché à l'entrée »).
+
 ## Un fichier coupé
 
 Quand le bras joue un fichier passé par CHOP, la page OSC 1 montre sous SLICE et CUT les cinq gestes de l'iPhone : SPLIT, JOIN, EVEN, HITS, SHUFFLE (`../../bras/sound/decoupe.svelte.ts` : `sePeut`, `faireLeGeste`). Chacun est un « défaire ».

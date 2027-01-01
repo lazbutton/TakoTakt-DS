@@ -8,6 +8,7 @@ import { reglage, type IdReglage } from '../../../gen/registre';
 import {
   aUnKit,
   estUneBoucle,
+  joueLEntree,
   joueTelQuel,
   sampleDeLaPiste,
   SYNTHE,
@@ -27,6 +28,7 @@ import {
   futJoueUnSample,
   PAGES_DU_SAMPLE,
 } from '../../bras/sound/sample';
+import { casesDeLEntree } from '../../bras/sound/entree';
 import { dessinDe, montrer, surLaMolette, type Montre } from '../../bras/sound/montre';
 import { casesDuLfo, casesDuMod } from '../../bras/sound/mouvement';
 import { effetDe, nomDe, PLACES } from '../../etabli/pieces/chaine/loi';
@@ -51,6 +53,8 @@ export const pris = (p: Projet, tranche: number): readonly number[] =>
 const D_UN_INSTRUMENT: readonly DuSon[] = ['osc', 'filtre', 'env', 'lfo'];
 /** Un synthé en plugin joue à la place de nos voix : il ne reste d'elles que ce qui bouge tout seul. */
 const D_UN_SYNTHE: readonly DuSon[] = ['synthe', 'lfo'];
+/** Une machine branchée aussi ; elle passe encore par leurs filtres, que ses pas relancent. */
+const D_UNE_ENTREE: readonly DuSon[] = ['entree', 'filtre', 'env', 'lfo'];
 export function etapesDe(p: Projet, tranche: number): readonly Etape[] {
   const piste = p.pistes[tranche];
   if (piste === undefined) return [];
@@ -58,9 +62,11 @@ export function etapesDe(p: Projet, tranche: number): readonly Etape[] {
     ? ['boucle']
     : aUnKit(p, tranche)
       ? ['kit', 'fut']
-      : piste.synthe !== undefined
-        ? D_UN_SYNTHE
-        : D_UN_INSTRUMENT;
+      : joueLEntree(p, tranche)
+        ? D_UNE_ENTREE
+        : piste.synthe !== undefined
+          ? D_UN_SYNTHE
+          : D_UN_INSTRUMENT;
   return [...debut, ...pris(p, tranche).map(etapeDe)];
 }
 /** Où l'on arrive : un kit, sur un fût. */
@@ -84,6 +90,8 @@ export function pagesDe(p: Projet, tranche: number, e: Etape, fut = 0): readonly
   // Un fichier à la place du premier oscillateur : une page de plus, comment il se lit (S751).
   if (e === 'osc' && sampleDeLaPiste(p, tranche) !== undefined) return [...T.pages.osc, T.grains];
   if (e === 'fut') return futJoueUnSample(p, tranche, fut) ? [...T.pages.fut, T.fichier] : T.pages.fut;
+  // Celle du volume n'y ferait rien.
+  if (e === 'env' && joueLEntree(p, tranche)) return T.pages.env.slice(1);
   return e === 'osc' || e === 'filtre' || e === 'env' || e === 'lfo' ? T.pages[e] : [];
 }
 
@@ -231,7 +239,7 @@ export function groupeDe({ tranche, etape, page, fut }: Ici, p: Projet): Groupe 
     case 'filtre':
       return { lire: (q) => duFiltre(q, tranche, page === 1 ? 2 : 1) };
     case 'env':
-      return { lire: (q) => casesDeLEnveloppe(q, tranche, page) };
+      return { lire: (q) => casesDeLEnveloppe(q, tranche, joueLEntree(q, tranche) ? page + 1 : page) };
     case 'lfo':
       return { lire: (q) => casesDuLfo(q, tranche, page) };
     case 'kit':
@@ -247,6 +255,8 @@ export function groupeDe({ tranche, etape, page, fut }: Ici, p: Projet): Groupe 
       const couche = COUCHES_DU_FUT[page - 1];
       return couche === undefined ? duFichier(tranche, fut) : deLaCouche(tranche, fut, couche);
     }
+    case 'entree':
+      return { lire: (q) => casesDeLEntree(q, tranche).slice(0, 2) };
     case 'boucle':
       return laBoucleEntiere(tranche);
     default:

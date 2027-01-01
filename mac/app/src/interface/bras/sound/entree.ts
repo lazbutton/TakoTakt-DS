@@ -1,0 +1,50 @@
+// La page INPUT de SOUND, pour les deux apps : le gain et le côté de ce qui entre, sur la prise de la pieuvre ; et ce que le
+// bras entend, avec ce qu'il y a à faire quand il n'entend rien (../../etat/bras-entree.svelte.ts).
+import { brasEntree } from '../../etat/bras-entree.svelte';
+import { entree } from '../../etat/entree.svelte';
+import { court } from '../../pupitre/ecrans/lettres.js';
+import { ENTREE as T } from '../../textes/bras-entree';
+import type { Projet } from '../../../modele';
+import type { Case } from './instrument';
+import { dessinDe, montrer, type Dessin } from './montre';
+
+/** Le niveau qui entre, tel que la ligne le montre : −48 dB à gauche, la saturation à droite. */
+export const partDuNiveau = (crete: number): number =>
+  Math.min(Math.max(1 + (20 * Math.log10(Math.max(crete, 1e-6))) / 48, 0), 1);
+
+export function casesDeLEntree(p: Projet, tranche: number): readonly Case[] {
+  const ou = { tranche, rang: 0 } as const;
+  // La perle de la prise compte de 0 à 100 ; on y lit des décibels, et un côté.
+  const surLaPrise = (id: 'piste.entree_gain' | 'piste.entree_cote'): Dessin => ({
+    ...dessinDe(p, { ...ou, id }),
+    ecrits: (q) => [gain(q), cote(q)],
+  });
+  const gain = (q: Projet): string => montrer(q, { ...ou, id: 'piste.entree_gain' }).dit;
+  const cote = (q: Projet): string => T.cotes[montrer(q, { ...ou, id: 'piste.entree_cote' }).place] ?? '';
+  return [
+    montrer(p, { ...ou, id: 'piste.entree_gain' }, { nom: T.gain, dessin: surLaPrise('piste.entree_gain') }),
+    {
+      ...montrer(p, { ...ou, id: 'piste.entree_cote' }, { nom: T.cote, dessin: surLaPrise('piste.entree_cote') }),
+      dit: cote(p),
+    },
+    null,
+    null,
+  ];
+}
+
+/** Ce que le bras entend, en deux lignes : l'état, puis d'où ça vient et de combien ça tarde, ou ce qu'il faut faire. */
+export function ceQuIlEntend(): { readonly mot: string; readonly suite: string; readonly allumer: boolean } {
+  const { etat, retard, nom } = brasEntree;
+  const [mot, aFaire] = T.etats[etat];
+  const suite =
+    etat === 'ecoute' ? [court(nom, 18), ...(retard === null ? [] : [T.retard(retard)])].join('  ') : aFaire;
+  return { mot, suite, allumer: etat !== 'ecoute' && etat !== 'larsen' };
+}
+/** En une ligne, sous le nom du son : le retard, ou ce qui manque. */
+export function enUneLigne(): string {
+  const { etat, retard } = brasEntree;
+  const [mot, aFaire] = T.etats[etat];
+  if (etat === 'ecoute') return retard === null ? mot : T.retard(retard);
+  return etat === 'larsen' ? aFaire : mot;
+}
+export const niveauDeLEntree = (): number => partDuNiveau(entree.niveau);

@@ -1,8 +1,9 @@
 // Ce que montre SOUND, sans écran : d'une piste vers ses groupes, d'un groupe vers ses cases. Un groupe tient sur huit
 // cases, deux rangées de quatre ; celui qui en a davantage a plusieurs pages (trois oscillateurs et la voix, deux filtres,
 // quatre LFO), et toucher son mot une seconde fois passe à la suivante.
-import { aUnKit, sampleDeLaPiste, type Projet } from '../../../modele';
+import { aUnKit, joueLEntree, sampleDeLaPiste, type Projet } from '../../../modele';
 import { casesDeLEffet, dessinDeLaPlace } from './chaine';
+import { casesDeLEntree } from './entree';
 import { casesDeLaVoix, casesDeLEnveloppe, casesDeLOsc, casesDuFiltre, lesHuitCases, type Case } from './instrument';
 import { casesDuFut, casesDuGrondement, casesDuJeu, casesDuKit } from './kit';
 import { laDecoupe } from './decoupe.svelte';
@@ -33,6 +34,11 @@ const D_UN_INSTRUMENT: readonly Groupe[] = [
   groupe('lfo', 4, 1),
   groupe('fx'),
 ];
+/** Une machine branchée joue à la place de ses voix : il n'en reste que ce par où elle passe, et ce qui le fait bouger. */
+const D_UNE_ENTREE: readonly Groupe[] = [
+  groupe('entree'),
+  ...D_UN_INSTRUMENT.filter((g) => g.id !== 'main' && g.id !== 'osc'),
+];
 /** D'un fût : ses huit molettes, ce qu'il a dans le jeu du kit, ses quatre couches, puis les coupes de son fichier, s'il en
  * joue un. */
 const PREMIERE_COUCHE = 2;
@@ -53,12 +59,15 @@ const D_UN_FUT_A_SOI: readonly Groupe[] = D_UN_KIT.map((g) =>
 
 /** Ce que joue ce bras, ou son fût choisi, vient-il d'un fichier (ou du Lab) ? */
 export const deSonFichier = (p: Projet, tranche: number, fut: number): boolean =>
-  aUnKit(p, tranche) ? futJoueUnSample(p, tranche, fut) : sampleDeLaPiste(p, tranche) !== undefined;
-export const groupesDe = (kit: boolean, fichier = false): readonly Groupe[] =>
-  kit ? (fichier ? D_UN_FUT_A_SOI : D_UN_KIT) : fichier ? D_UN_SAMPLE : D_UN_INSTRUMENT;
+  aUnKit(p, tranche)
+    ? futJoueUnSample(p, tranche, fut)
+    : !joueLEntree(p, tranche) && sampleDeLaPiste(p, tranche) !== undefined;
+/** « entree » : il joue ce qui vient du dehors (joueLEntree). */
+export const groupesDe = (kit: boolean, fichier = false, entree = false): readonly Groupe[] =>
+  entree ? D_UNE_ENTREE : kit ? (fichier ? D_UN_FUT_A_SOI : D_UN_KIT) : fichier ? D_UN_SAMPLE : D_UN_INSTRUMENT;
 /** Le groupe de ce nom, ou le premier : une piste changée de type n'a plus les mêmes. */
-export const groupeDe = (kit: boolean, id: IdGroupe, fichier = false): Groupe => {
-  const l = groupesDe(kit, fichier);
+export const groupeDe = (kit: boolean, id: IdGroupe, fichier = false, entree = false): Groupe => {
+  const l = groupesDe(kit, fichier, entree);
   return l.find((g) => g.id === id) ?? (l[0] as Groupe);
 };
 
@@ -76,7 +85,10 @@ export interface Lieu {
 export function casesDe(p: Projet, l: Lieu): readonly Case[] {
   const { tranche } = l;
   const kit = aUnKit(p, tranche);
-  switch (groupeDe(kit, l.groupe).id) {
+  const entree = joueLEntree(p, tranche);
+  switch (groupeDe(kit, l.groupe, false, entree).id) {
+    case 'entree':
+      return casesDeLEntree(p, tranche);
     case 'tout':
       return l.page === 1 ? casesDuGrondement(p, tranche) : lesHuitCases(p, tranche, kit);
     case 'main':
@@ -90,7 +102,10 @@ export function casesDe(p: Projet, l: Lieu): readonly Case[] {
     case 'filtre':
       return casesDuFiltre(p, tranche, l.page === 1 ? 2 : 1);
     case 'env':
-      return casesDeLEnveloppe(p, tranche, l.page);
+      // Celle du volume ne ferait rien : c'est la machine qui tient ses notes.
+      return entree && l.page === 0
+        ? [...casesDeLEnveloppe(p, tranche, 0).slice(4), null, null, null, null]
+        : casesDeLEnveloppe(p, tranche, l.page);
     case 'lfo':
       return casesDuLfo(p, tranche, l.page);
     case 'fx':
@@ -111,7 +126,7 @@ export function casesDe(p: Projet, l: Lieu): readonly Case[] {
  * null : aucun. */
 export function mene(p: Projet, l: Lieu, choisi: string | null): Montre | null {
   const cases = casesDe(p, l);
-  const phare = groupeDe(aUnKit(p, l.tranche), l.groupe).phare;
+  const phare = groupeDe(aUnKit(p, l.tranche), l.groupe, false, joueLEntree(p, l.tranche)).phare;
   const ici = cases[phare];
   const vif = ici && !ici.vain ? ici : cases.find((c) => c !== null && !c.vain);
   return cases.find((c) => c?.id === choisi) ?? vif ?? ici ?? cases.find((c) => c !== null) ?? null;

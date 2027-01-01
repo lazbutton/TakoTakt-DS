@@ -1,7 +1,10 @@
 // SOUND dans la fenêtre du Mac (S620, S621), en capitales : la chaîne d'un bras, ses pages, le choix d'un effet.
+import { ENTREE } from './bras-entree';
+
 export const SOUND = {
   etapes: {
     synthe: 'SYNTH',
+    entree: ENTREE.etape,
     osc: 'OSC',
     filtre: 'FILTER',
     env: 'ENV',

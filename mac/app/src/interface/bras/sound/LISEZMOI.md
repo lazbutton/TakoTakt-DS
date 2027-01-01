@@ -11,6 +11,7 @@ L'iPhone debout règle un son par ses dessins : un doigt posé sur l'iris tourne
 | `chaine.ts`                               | les huit places de la chaîne d'effets, les quatre molettes de l'effet choisi                                                       |
 | `couches.ts`                              | les quatre couches d'un fût (BODY, SNAP, NOISE, COLOR), et l'accorder au morceau (TUNE TO KEY)                                     |
 | `sons.ts`                                 | la liste des sons : douze par page, comme les étoiles du ciel                                                                      |
+| `entree.ts`                               | INPUT, pour les deux apps : le gain et le côté d'une machine branchée, et ce que le bras en entend                                 |
 | `etat.svelte.ts`, `parcours.svelte.ts`    | où l'on est : le groupe, sa page, la place de la chaîne ; la famille qu'on parcourt. Rien ne s'en garde avec le morceau            |
 | `mener.ts`                                | un doigt qui règle, d'une case ou du dessin : un seul numéro, un seul « défaire »                                                  |
 | `haut.ts`                                 | le dessin du haut et le doigt dessus ; `case.ts` : une case                                                                        |
@@ -52,3 +53,5 @@ L'iPhone debout règle un son par ses dessins : un doigt posé sur l'iris tourne
 - **Un réglage de plus au registre** (portée « son ») doit être montré, ou entrer dans `LAISSES` avec sa raison : l'essai le réclame.
 
 Essais : `essais/unitaires/bras-sound.test.ts` (les lois), `essais/app/bras-sound.test.ts` (devant le vrai moteur ; ses photos dans `mac/build/bras-photos/`).
+
+**Un bras branché à l'entrée** (`joueLEntree`) a cinq groupes : INPUT, FILTER, ENV (celle du filtre, puis MOD), LFO, FX. Sous son nom, sur toutes les pages : le retard, ou ce qui manque (PLUG IN HEADPHONES). Il se branche dans la feuille des types, sous les six (`../feuilles/type/types.ts`) : ce n'en est pas un de plus.

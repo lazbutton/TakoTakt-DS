@@ -14,7 +14,7 @@ import { etapesDe, groupeDe, pagesDe } from '../../src/interface/bureau/sound/et
 import { sonDuFichier } from '../../src/interface/bras/fichiers/loi';
 import { operationCharger } from '../../src/interface/ecrans/sonotheque/charger';
 import { neuf } from '../../src/interface/etabli/pieces/chaine/loi';
-import { appliquer, prendreUnFut, versBase64, type Operation } from '../../src/modele';
+import { appliquer, brancherLEntree, prendreUnFut, versBase64, type Operation } from '../../src/modele';
 import type { IdReglage } from '../../src/gen/registre';
 import { laDemoReprise } from '../app/parcours';
 
@@ -25,7 +25,7 @@ const AILLEURS: readonly (readonly [RegExp, string])[] = [
   [/^scene\.(cycle|accords|basse|arpege|melodie|batterie|piste\d|variation_\w+)$/, 'LIVE'],
   [/^morceau\.(depart|nb_scenes|nb_accords)$/, 'LIVE, la suite des accords'],
   [/^morceau\.(horloge|envoi_horloge)$/, 'MIDI'],
-  [/^piste\.(sorte|imprime)$/, 'TYPE, PRINT'],
+  [/^piste\.(sorte|imprime|entree)$/, 'TYPE, PRINT, INPUT sous les types'],
   [/^(tranche|fut_jeu)\.(muet|solo)$/, 'la colonne, MIX, LIVE ; un fût, le bouton droit'],
   [/^osc\d\.actif$|^filtre\d\.actif$/, 'son niveau, son type : éteint tout en bas'],
   [/^lfo\d\.rapide$/, 'SYNC : son troisième choix, « Fast »'],
@@ -96,6 +96,9 @@ it('chaque réglage est à l’écran, ou RESTE.md dit qu’il manque', () => {
       if (REGLAGES.some((r) => r.id === `${sorte}.synchro`)) regler(1, 0, `${sorte}.synchro` as IdReglage, calee);
       for (let page = 0; page < 3; page++) voir(groupeDe({ tranche: 1, etape: 'fx0', page, fut: 0 }, p).lire(p));
     }
+  // Une machine branchée prend la place des voix d'un bras.
+  op(brancherLEntree(p, 0));
+  for (const etape of etapesDe(p, 0)) voir(groupeDe({ tranche: 0, etape, page: 0, fut: 0 }, p).lire(p));
   const reste = REGLAGES.filter(
     (r) =>
       r.retire !== true && r.portee !== 'app' && r.module !== 'plugin' && r.module !== 'emplacement' && !vus.has(r.id),

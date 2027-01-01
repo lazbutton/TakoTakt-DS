@@ -6,6 +6,7 @@ import {
   appliquer,
   aUnKit,
   ecrireCible,
+  joueLEntree,
   lireCible,
   valeurDe,
   type Adresse,
@@ -92,7 +93,7 @@ const effets = (p: Projet, tranche: number): readonly number[] =>
 export function groupesDeScene(p: Projet, tranche: number): readonly GroupeDeScene[] {
   const fichier = deSonFichier(p, tranche, futs.choisi);
   const fx = effets(p, tranche).length;
-  const siens = groupesDe(aUnKit(p, tranche), fichier).flatMap((g): GroupeDeScene[] => {
+  const siens = groupesDe(aUnKit(p, tranche), fichier, joueLEntree(p, tranche)).flatMap((g): GroupeDeScene[] => {
     if (g.id === 'kit') return [];
     if (g.id === 'fx') return fx === 0 ? [] : [{ id: g.id, nom: g.nom, pages: fx }];
     return [{ id: g.id, nom: g.nom, pages: g.pages }];

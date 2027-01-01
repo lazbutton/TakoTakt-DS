@@ -1,11 +1,12 @@
 // Ce qu'est le bras choisi : un autre type garde ses pas (S512).
+import { joueLEntree } from '../../../../modele';
 import { capture } from '../../../bras/boucle/capture.svelte';
 import { gardeEnKit } from '../../../bras/boucle/loi';
 import { atelier } from '../../../etat/atelier.svelte';
 import { BUREAU as T } from '../../../textes/bureau-socle';
 import { quiJoueCeBras } from '../../dessin';
 import { bureau } from '../../etat.svelte';
-import { changerLeType, peutChanger, rendreLaBoucle, typeDe, type Type } from '../../gestes';
+import { basculerLEntreeDuBras, changerLeType, peutChanger, rendreLaBoucle, typeDe, type Type } from '../../gestes';
 import type { Lieu } from '../../page';
 import { couleurDuBras } from '../../traits';
 import { zonesDesTypes } from './types';
@@ -31,6 +32,7 @@ export const feuille: Lieu = {
           teinte: couleurDuBras(bureau.place),
           la: typeDe(t),
           prendre: (type) => prendre(t, type),
+          entree: { la: joueLEntree(atelier.projet, t), faire: basculerLEntreeDuBras(t) },
           fermer: { mot: T.fini, faire: () => bureau.fermer() },
         };
       },

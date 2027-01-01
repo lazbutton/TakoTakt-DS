@@ -1,11 +1,13 @@
 // TakoTakt sur iPhone, debout : les textes de SOUND (S502). En anglais ; ce sont les dessins qui les mettent en
 // capitales. Une case fait un quart de l'écran : huit lettres au plus.
 import type { IdReglage } from '../../gen/registre';
+import { ENTREE } from './bras-entree';
 
 /** Les groupes, dans l'ordre de leurs mots : ceux d'un instrument, puis ceux qu'un kit a de plus. */
 export const GROUPES_DU_SON = {
   main: 'Main',
   osc: 'Osc',
+  entree: ENTREE.groupe,
   filtre: 'Filter',
   env: 'Env',
   lfo: 'LFO',
