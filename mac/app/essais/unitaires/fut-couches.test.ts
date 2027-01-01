@@ -1,18 +1,22 @@
-// Les couches d'un fût, sans écran : partir d'un kick de la DS, le régler couche par couche, et le retrouver
+// Les couches d'un fût, et TUNE TO KEY, sans écran : partir d'un kick de la DS, le régler couche par couche, et le retrouver
 // tel quel. Ce qui s'écrit est ce qu'on voyait ; ce qui ne ferait rien est éteint.
 import { describe, expect, it } from 'vitest';
 
-import type { IdReglage } from '../../src/gen/registre';
-import { casesDeLaCouche, COUCHES_DU_FUT, type CoucheDuFut } from '../../src/interface/bras/sound/couches'; // prettier-ignore
+import { reglage, type IdReglage } from '../../src/gen/registre';
+import { accorderAuMorceau, casesDeLaCouche, COUCHES_DU_FUT, type CoucheDuFut } from '../../src/interface/bras/sound/couches'; // prettier-ignore
 import { casesDe, laCouche, mene, type Lieu } from '../../src/interface/bras/sound/groupes';
 import type { Montre } from '../../src/interface/bras/sound/montre';
 import { groupeDe, pagesDe } from '../../src/interface/bureau/sound/etapes';
 import { couchesEcrites } from '../../src/interface/ecrans/batterie/fut';
 import {
   appliquer,
+  auMorceau,
   importerProjet,
   joueTelQuel,
+  prendreUnFut,
+  sonsDuFut,
   valeurDe,
+  versBase64,
   type Operation,
   type Projet,
   type Reglages,
@@ -20,11 +24,13 @@ import {
 import { DEMO, DEMO_SDS } from './demo';
 
 const KIT = 4;
-const KICK = 0;
+const [KICK, CAISSE, CHARLEY] = [0, 1, 2];
 const DEPART = importerProjet(DEMO, DEMO_SDS);
 const faire = (p: Projet, o: Operation | null): Projet => (o === null ? p : appliquer(p, o).projet);
 const fut = (p: Projet, f = KICK): Reglages => p.pistes[KIT]?.futs[f]?.reglages ?? {};
 const v = (p: Projet, id: IdReglage, f = KICK): number => valeurDe(p, { tranche: KIT, rang: f, id });
+const enTonalite = (p: Projet, tonique: string): Projet =>
+  faire(p, { op: 'regler', adresse: auMorceau('morceau.tonique'), valeur: reglage('morceau.tonique').choix.indexOf(tonique) }); // prettier-ignore
 const la = (p: Projet, couche: CoucheDuFut, nom: string, f = KICK): Montre => {
   const m = casesDeLaCouche(p, KIT, f, couche, true).find((x) => x.adresse.id === `fut_${couche}.${nom}`);
   if (m === undefined) throw new Error(`${couche} ${nom}`);
@@ -102,5 +108,70 @@ describe('les quatre couches d’un fût', () => {
     const q = faire(p, g.remettre?.(p, la(p, 'corps', 'declin'), DEPART) ?? null);
     expect(la(q, 'corps', 'declin').dit).toBe(la(DEPART, 'corps', 'declin').dit);
     expect(g.remettre?.(q, la(q, 'corps', 'declin'), DEPART)).toBe(null);
+  });
+});
+
+describe('TUNE TO KEY', () => {
+  it('la note est à côté des hertz, sans octave', () => {
+    const p = faire(DEPART, { op: 'regler', adresse: { tranche: KIT, rang: KICK, id: 'fut.couches' }, valeur: 1 });
+    const a = (hz: number): string =>
+      la(faire(p, { op: 'regler', adresse: { tranche: KIT, rang: KICK, id: 'fut_corps.accord' }, valeur: hz }), 'corps', 'accord').dit; // prettier-ignore
+    expect([a(43.654), a(440), a(1244)]).toEqual(['43.7 F', '440 A', '1.2K D#']);
+  });
+
+  it('un kick, à la tonique entre 32 et 65 Hz, dans les douze tonalités ; TUNE se repose ; une seule fois', () => {
+    for (const nom of reglage('morceau.tonique').choix) {
+      let p = enTonalite(DEPART, nom);
+      p = faire(p, { op: 'regler', adresse: { tranche: KIT, rang: KICK, id: 'fut_huit.accord' }, valeur: 5 });
+      const q = faire(p, accorderAuMorceau(p, KIT, KICK)?.operation ?? null);
+      const hz = v(q, 'fut_corps.accord');
+      expect(hz).toBeGreaterThan(32);
+      expect(hz).toBeLessThan(65);
+      expect(la(q, 'corps', 'accord').dit.split(' ')[1]).toBe(nom);
+      expect([v(q, 'fut_huit.accord'), joueTelQuel(fut(q))]).toEqual([0, false]);
+      expect(accorderAuMorceau(q, KIT, KICK)).toEqual({ operation: null });
+    }
+    const fa = enTonalite(DEPART, 'F');
+    expect(v(faire(fa, accorderAuMorceau(fa, KIT, KICK)?.operation ?? null), 'fut_corps.accord')).toBeCloseTo(
+      43.654,
+      3,
+    );
+  });
+
+  it('une caisse claire garde son octave ; du bruit seul, ou un fichier, n’ont pas de note', () => {
+    const p = enTonalite(DEPART, 'F');
+    const avant = la(p, 'corps', 'accord', CAISSE);
+    const q = faire(p, accorderAuMorceau(p, KIT, CAISSE)?.operation ?? null);
+    const apres = la(q, 'corps', 'accord', CAISSE);
+    expect(apres.dit.endsWith(' F')).toBe(true);
+    // À une demi-octave de là, au plus.
+    const octaves = Number.parseFloat(apres.dit) / Number.parseFloat(avant.dit);
+    expect(Math.abs(Math.log2(octaves))).toBeLessThanOrEqual(0.51);
+    expect(accorderAuMorceau(p, KIT, CHARLEY)).toBe(null);
+    const echantillon = {
+      nom: 'clac',
+      frequence: 44_100,
+      canaux: 1,
+      octets: versBase64(new Uint8Array(8820)),
+    } as const;
+    const reglages = { 'fut.couches': 1, 'fut_echantillon.actif': 1 };
+    const s = faire(p, prendreUnFut(p, KIT, KICK, { nom: 'clac', sorte: 'sample', de: '', reglages, echantillon }));
+    expect(accorderAuMorceau(s, KIT, KICK)).toBe(null);
+    expect(casesDeLaCouche(s, KIT, KICK, 'corps').every((m) => m.vain)).toBe(true);
+  });
+
+  it('la claque va dans la gamme, si elle s’entend', () => {
+    const avecClaque = sonsDuFut(KICK).find(
+      (x) => Number(x.reglages['fut_claque.niveau'] ?? 0) > 0 && Number(x.reglages['fut_claque.hauteur'] ?? 1e5) < 8000,
+    ); // prettier-ignore
+    if (avecClaque === undefined) throw new Error('aucun kick n’a de claque');
+    const p = enTonalite(faire(DEPART, prendreUnFut(DEPART, KIT, KICK, avecClaque)), 'F');
+    const q = faire(p, accorderAuMorceau(p, KIT, KICK)?.operation ?? null);
+    const note = 69 + 12 * Math.log2(v(q, 'fut_claque.hauteur') / 440);
+    expect(Math.abs(note - Math.round(note))).toBeLessThan(0.001);
+    expect(Math.abs(note - (69 + 12 * Math.log2(v(p, 'fut_claque.hauteur') / 440)))).toBeLessThanOrEqual(1.5);
+    // Celle du kick de la démo ne s'entend pas : on n'y touche pas.
+    const muette = faire(DEPART, accorderAuMorceau(DEPART, KIT, KICK)?.operation ?? null);
+    expect([la(muette, 'claque', 'niveau').dit, v(muette, 'fut_claque.hauteur')]).toEqual(['0', v(DEPART, 'fut_claque.hauteur')]); // prettier-ignore
   });
 });

@@ -1,4 +1,4 @@
-// Les quatre couches d'un fût : son corps, sa claque, son bruit, sa couleur. Les huit
+// Les quatre couches d'un fût : son corps, sa claque, son bruit, sa couleur ; et l'accorder au morceau (TUNE TO KEY). Les huit
 // molettes de MAIN s'écartent du son ; ici, c'est le son lui-même qu'on écrit.
 //
 // Un son de la DS joué tel quel n'a pas de couches : il en prend au premier geste, du même « défaire ». Une case montre déjà
@@ -6,7 +6,8 @@
 // refaire.
 import { reglage, type IdReglage } from '../../../gen/registre';
 import { appliquer, joueTelQuel, valeurParmi, type Operation, type Projet, type Reglages } from '../../../modele';
-import { joueUnSample, menerLesHuit } from '../../../modele/futs/huit';
+import { joueUnSample, menerLesHuit, noteDeHz } from '../../../modele/futs/huit';
+import { estDansLaGamme, gammeDuMorceau, mod } from '../../../modele/oreille/gamme';
 import { allumerCouleur, couleurAllumee, donnerLaCouleur, passerEnCouches } from '../../ecrans/batterie/fut';
 import { pageDUnFut } from '../../pupitre/pages';
 import { reglagesDuFut, rendre } from './kit';
@@ -83,6 +84,13 @@ function neFaitRien(r: Reglages, couche: CoucheDuFut, nom: string): boolean {
   return false;
 }
 
+const NOTES = reglage('morceau.tonique').choix;
+/** La lettre de la note la plus proche, sans son octave. */
+const lettreDe = (hz: number): string => NOTES[mod(noteDeHz(hz), 12)] ?? '';
+/** « 43.7 F » : à côté des hertz, la note, celle qu'on accorde à la basse. Dans le grave, un hertz fait un demi-ton : son
+ * dixième se lit. */
+const direLaNote = (hz: number, dit: string): string => `${hz < 100 ? hz.toFixed(1) : dit} ${lettreDe(hz)}`;
+
 /** Les réglages de cette couche ; « tout » : ceux que le téléphone laisse de côté aussi. */
 export function casesDeLaCouche(
   p: Projet,
@@ -101,6 +109,7 @@ export function casesDeLaCouche(
     const m = montrer(q, adresse, { dessin, vain: neFaitRien(la, couche, nom) });
     return {
       ...m,
+      dit: adresse.id === 'fut_corps.accord' ? direLaNote(lire(la, adresse.id), m.dit) : m.dit,
       projet: p,
       ecrire(vers, depart) {
         if (vers === depart?.place) return rendre(p, depart.projet, tranche, fut);
@@ -110,3 +119,53 @@ export function casesDeLaCouche(
     };
   });
 }
+
+// --- TUNE TO KEY ------------------------------------------------------------------------------------------
+
+const hertz = (note: number): number => 440 * 2 ** ((note - 69) / 12);
+/** L'octave d'un kick, de 32 à 65 Hz : du do au si. */
+const DO_GRAVE = 24;
+const KICK = 0;
+/** Deux hauteurs qu'on ne distingue pas : un millième de demi-ton. */
+const pareilles = (a: number, b: number): boolean => Math.abs(12 * Math.log2(a / b)) < 1e-3;
+const noteExacte = (hz: number): number => 69 + 12 * Math.log2(hz / 440);
+/** La note de la gamme la plus proche de la hauteur de cette claque, dans sa course. */
+function dansLaGamme(p: Projet, hz: number): number {
+  const g = gammeDuMorceau(p);
+  const { min, max } = reglage('fut_claque.hauteur');
+  const ici = noteExacte(hz);
+  const l = Array.from({ length: 14 }, (_, i) => Math.floor(ici) - 6 + i).filter(
+    (n) => estDansLaGamme(g, n) && hertz(n) >= min && hertz(n) <= max,
+  );
+  return l.toSorted((a, b) => Math.abs(a - ici) - Math.abs(b - ici))[0] ?? ici;
+}
+export interface Accord {
+  /** Ce qui l'accorde ; null : il l'est déjà. */
+  readonly operation: Operation | null;
+}
+/** Accorde ce fût à la tonique du morceau : le corps d'un kick entre 32 et 65 Hz, celui d'un autre fût à l'octave la plus
+ * proche ; TUNE se repose ; sa claque, si elle s'entend, va à la note de la gamme la plus proche. null : il n'a pas de note
+ * qu'on sache, un fichier ou du bruit seul. */
+export function accorderAuMorceau(p: Projet, tranche: number, fut: number): Accord | null {
+  const r = reglagesDuFut(p, tranche, fut);
+  if (joueUnSample(r)) return null;
+  const passe = joueTelQuel(r) ? passerEnCouches(tranche, fut, r) : null;
+  const la = passe === null ? r : reglagesDuFut(appliquer(p, passe).projet, tranche, fut);
+  if (neFaitRien(la, 'corps', 'accord')) return null;
+  const { tonique } = gammeDuMorceau(p);
+  const hz = lire(la, 'fut_corps.accord');
+  const octave = fut === KICK ? 0 : Math.max(Math.round((noteExacte(hz) - DO_GRAVE - tonique) / 12), 0);
+  const voulue = hertz(DO_GRAVE + tonique + 12 * octave);
+  const a = { tranche, rang: fut };
+  const faits: Operation[] = [];
+  if (!pareilles(hz, voulue)) faits.push(regler({ ...a, id: 'fut_corps.accord' }, voulue));
+  if (lire(la, 'fut_huit.accord') !== 0) faits.push({ op: 'regler', adresse: { ...a, id: 'fut_huit.accord' }, valeur: null }); // prettier-ignore
+  if (!neFaitRien(la, 'claque', 'hauteur')) {
+    const claque = lire(la, 'fut_claque.hauteur');
+    const juste = hertz(dansLaGamme(p, claque));
+    if (!pareilles(claque, juste)) faits.push(regler({ ...a, id: 'fut_claque.hauteur' }, juste));
+  }
+  return { operation: faits.length === 0 ? null : ensemble([...(passe === null ? [] : [passe]), ...faits]) };
+}
+/** Le nom de la tonique : ce que vise TUNE TO KEY. */
+export const laTonique = (p: Projet): string => NOTES[gammeDuMorceau(p).tonique] ?? '';

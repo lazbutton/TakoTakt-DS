@@ -4,6 +4,7 @@ import { FUTS, NOMBRES } from '../../../gen/registre';
 import { mesuresDeLaBoucle, SYNTHE } from '../../../modele';
 import { estAllume } from '../../etabli/pieces/chaine/loi';
 import { faireLeGeste, GESTES, laDecoupe, sePeut } from '../../bras/sound/decoupe.svelte';
+import { accorderAuMorceau, COUCHES_DU_FUT, laTonique } from '../../bras/sound/couches';
 import { redireLeSample } from '../../bras/sound/mener';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
@@ -19,7 +20,7 @@ import type { Boite } from '../place';
 import { poserLesLignes } from '../panneaux/reglage/ligne';
 import { MARGE } from '../panneaux/reglage/place';
 import { H_NOM, leNom } from '../panneaux/son/panneau';
-import { BLANC, bouton, coupe, couleurDuBras, MOT, mot, mots, type OptionsDeBouton } from '../traits';
+import { BLANC, bouton, coupe, couleurDuBras, ETEINT, MOT, mot, mots, type OptionsDeBouton } from '../traits';
 import { bougePar, ceQuIlMene, HAUT, onLie, pointsQuiBougent, reglagesALier } from './bouge';
 import { emplacementDe } from './etapes';
 import { montre, son } from './etat.svelte';
@@ -47,11 +48,14 @@ export function leCote(b: Boite): readonly Zone[] {
   const faire = etape === 'osc' && son.page === 0 && lier === null && window.atelier.lab !== undefined && seFabrique(montre(), atelier.piste); // prettier-ignore
   // Sous un fichier coupé (CHOP) : ce qu'on fait de ses coupes, à côté de SLICE et CUT.
   const coupes = etape === 'osc' && son.page === 0 && lier === null && laDecoupe(montre(), atelier.piste) !== null;
+  // Sous le corps d'un fût : l'accorder au morceau.
+  const corps = etape === 'fut' && COUCHES_DU_FUT[son.page - 1] === 'corps' && lier === null;
   // Sa hauteur ne dépend que de l'étape et de son fichier : tourner un réglage ne déplace rien.
   const dessous =
-    (etape === 'osc' && lesGreffons() !== null ? ACTES : 0) + (faire ? ACTES : 0) + (coupes ? ACTES : 0) + 8 + HAUT; // prettier-ignore
+    (etape === 'osc' && lesGreffons() !== null ? ACTES : 0) + (faire ? ACTES : 0) + (coupes ? ACTES : 0) + (corps ? ACTES : 0) + 8 + HAUT; // prettier-ignore
   const rang = Math.min(RANG, Math.floor((b.y + b.h - y - dessous) / son.rangs));
   zone('les réglages', son.rangs * rang + 4, (X) => lesReglages(X, rang));
+  if (corps) zone('accorder', ACTES, accorder);
   if (coupes) zone('les coupes', ACTES, lesCoupes);
   if (faire) zone('fabriquer', ACTES, lesFabriques);
   if (i !== null && lier === null) zone('l’effet', ACTES, (X, _, h) => lesActes(X, h, i));
@@ -94,6 +98,22 @@ function lesFuts(X: Contexte, l: number, h: number): void {
     const o: OptionsDeBouton = { nom: `fût ${FUTS[f]?.[0] ?? f}`, la: f === futs.choisi, teinte, z: 1.2, n: MOT };
     bouton(X, MARGE + f * w, 0, w, h, coupe(nomDuFut(piste, f), w - 5, 1.2), () => prendreLeFut(f), o);
   }
+}
+/** TUNE TO KEY, et la note où il va ; souligné quand il y est, éteint pour un fût dont on ne sait pas la note. */
+function accorder(X: Contexte, _: number, h: number): void {
+  const tranche = atelier.piste;
+  const a = accorderAuMorceau(montre(), tranche, futs.choisi);
+  const faire = (): void => {
+    const o = accorderAuMorceau(montre(), tranche, futs.choisi)?.operation ?? null;
+    if (o === null) return;
+    // On essaie un kit de la banque : y toucher, c'est le prendre.
+    const essaye = son.groupe.avant?.(atelier.projet) ?? null;
+    atelier.faire(essaye === null ? o : { op: 'ensemble', nom: 'accorder', operations: [essaye, o] });
+    son.groupe.apres?.();
+  };
+  const la = a !== null && a.operation === null;
+  const x = mots(X, DEBUT, 0, h, [[T.accorder, a === null ? null : faire, { nom: 'accorder au morceau', la, teinte: couleurDuBras(bureau.place) }]]); // prettier-ignore
+  mot(X.E, x + 8, h / 2 - 3.75, laTonique(montre()), { n: a === null ? ETEINT : MOT, z: 1.5 });
 }
 function prendreLeFut(f: number): void {
   const { croix } = bureau;

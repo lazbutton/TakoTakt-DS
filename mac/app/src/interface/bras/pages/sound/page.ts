@@ -6,7 +6,7 @@ import { estUneBoucle, sonDuFut } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { futs } from '../../../etat/futs.svelte';
 import { nomCourt } from '../../../etabli/sections/sound/ciel';
-import { kitDeLaPiste, lesKits } from '../../../etabli/sections/sound/etapes/kit/gestes.svelte';
+import { kitDeLaPiste, lesKits, redire } from '../../../etabli/sections/sound/etapes/kit/gestes.svelte';
 import { court } from '../../../pupitre/ecrans/lettres.js';
 import { FUTS } from '../../../pupitre/lecture';
 import { pageDeQuiJoue } from '../../../pupitre/pages';
@@ -24,6 +24,7 @@ import { placesDe } from '../../sound/chaine';
 import { montre, sound } from '../../sound/etat.svelte';
 import { laChaine, lEffet, rangeeDeCases, type UneChaine } from '../../sound/fx';
 import { faireLeGeste, GESTES, laDecoupe, sePeut, type Geste } from '../../sound/decoupe.svelte';
+import { accorderAuMorceau, laTonique } from '../../sound/couches';
 import { casesDe, deSonFichier, groupesDe, laCouche, surUneDecoupe } from '../../sound/groupes';
 import { doigtSurLeDessin, enHaut, leDessin } from '../../sound/haut';
 import { voisinDuFut } from '../../sound/fut.svelte';
@@ -42,16 +43,19 @@ import {
   grain,
   largeurMot,
   lib,
+  MOT,
   mot,
   trait,
 } from '../../traits';
 
 const [MARGE, LARGE] = [4, 248];
+/** La hauteur de TUNE TO KEY, sous les huit cases du corps : un doigt. */
+const ACCORDER = 30;
 
 export const page: Page = {
-  // Deux rangées de pads sous un kit : un doigt chacune, sur le plus petit téléphone aussi.
+  // Deux rangées de pads sous un kit : un doigt chacune, sur le plus petit téléphone aussi. Un mot de plus sous BODY.
   besoins: () => ({
-    page: 158,
+    page: surLeCorps() ? 158 + ACCORDER : 158,
     bande: sound.kit || laDecoupe(atelier.projet, atelier.piste) !== null ? 60 : 58,
     rail: true,
   }),
@@ -64,7 +68,8 @@ export const page: Page = {
     else if (duFut()) leNomDuFut(X, y, hl);
     else leNom(X, y, hl);
     lesGroupes(X, y + hl, hl, teinte, boucle);
-    const [y2, reste] = [y + 2 * hl, h - 2 * hl];
+    const y2 = y + 2 * hl;
+    let reste = h - 2 * hl;
     const { lieu } = sound;
     const id = sound.groupe.id;
     if (boucle && id !== 'fx') laBoucleEntiere(X, y2, reste);
@@ -84,6 +89,9 @@ export const page: Page = {
       lEffet(X, y2 + reste / 2, reste / 2, c);
     } else {
       const cases = casesDe(montre(), lieu);
+      const bas = surLeCorps() ? Math.max(ACCORDER, doigt) : 0;
+      if (bas > 0) leMotAccorder(X, y2 + reste - bas, bas, teinte);
+      reste -= bas;
       rangeeDeCases(X, y2, reste / 2, cases.slice(0, 4), lieu, teinte);
       if (sound.page === 0 && surUneDecoupe(montre(), lieu)) lesGestesDeLaDecoupe(X, y2 + reste / 2, reste / 2);
       else rangeeDeCases(X, y2 + reste / 2, reste / 2, cases.slice(4), lieu, teinte);
@@ -143,6 +151,29 @@ function leNomDuFut(X: Contexte, y: number, h: number): void {
   X.cible(MARGE, y, 44, h, { nom: 'son du fût d’avant', faire: () => voisinDuFut(-1) });
   X.cible(208, y, 44, h, { nom: 'son du fût d’après', faire: () => voisinDuFut(1) });
   X.cible(48, y, 160, h, { nom: 'la liste des sons', faire: () => bras.ouvrir('sons') });
+}
+
+/** La page BODY d'un fût. */
+const surLeCorps = (): boolean => laCouche(sound.lieu) === 'corps';
+/** TUNE TO KEY, et la note où il va ; souligné quand il y est, éteint pour un fût dont on ne sait pas la note. */
+function leMotAccorder(X: Contexte, y: number, h: number, teinte: Teinte): void {
+  const { E } = X;
+  const p = montre();
+  const a = accorderAuMorceau(p, atelier.piste, futs.choisi);
+  const [nom, note] = [T.accorder, laTonique(p)];
+  const [w, ecart] = [largeurMot(nom, 1.5), 7];
+  const x = 128 - (w + ecart + largeurMot(note, 1.5)) / 2;
+  const yy = y + h / 2 - 5;
+  choix(E, x + w / 2, yy, nom, a !== null && a.operation === null, { teinte, n: a === null ? ETEINT : CLAIR });
+  lib(E, x + w + ecart, yy, note, { n: a === null ? ETEINT : MOT });
+  if (a === null) return;
+  X.cible(MARGE, y, LARGE, h, { nom: 'accorder au morceau', faire: accorder });
+}
+function accorder(): void {
+  const o = accorderAuMorceau(atelier.projet, atelier.piste, futs.choisi)?.operation ?? null;
+  if (o === null) return;
+  atelier.faire(o);
+  redire();
 }
 
 function lesGroupes(X: Contexte, y: number, h: number, teinte: Teinte, boucle: boolean): void {

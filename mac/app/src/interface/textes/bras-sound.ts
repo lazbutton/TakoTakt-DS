@@ -61,6 +61,8 @@ export const SOUND = {
   surLeMac: 'On Mac only',
   /** Les couches d'un fût : le mot de leur page. */
   couches: { corps: 'Body', claque: 'Snap', bruit: 'Noise', couleur: 'Color' },
+  /** Le corps du fût va à la tonique du morceau. */
+  accorder: 'Tune to key',
   /** La liste des sons d'un fût : ses modèles, puis le sien dans chaque kit. */
   duFut: { modeles: 'Sounds', kits: 'From kits' },
 } as const;

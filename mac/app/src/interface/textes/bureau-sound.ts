@@ -22,6 +22,8 @@ export const SOUND = {
   grains: 'GRAINS',
   /** Celle d'un fût qui en joue un : ses coupes. */
   fichier: 'FILE',
+  /** Le corps du fût va à la tonique du morceau. */
+  accorder: 'TUNE TO KEY',
   /** Ce que TakoTakt Lab tire de ce fichier : une corde, une voix, une nappe, une bande. */
   faire: {
     mot: 'MAKE',
