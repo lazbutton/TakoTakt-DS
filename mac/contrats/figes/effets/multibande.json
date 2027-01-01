@@ -1,0 +1,14 @@
+{
+  "reglages": {
+    "multibande.quantite": {"code": 23040, "genre": "continu", "unite": "%", "choix": 0},
+    "multibande.graves": {"code": 23041, "genre": "continu", "unite": "dB", "choix": 0},
+    "multibande.medium": {"code": 23042, "genre": "continu", "unite": "dB", "choix": 0},
+    "multibande.aigus": {"code": 23043, "genre": "continu", "unite": "dB", "choix": 0},
+    "multibande.temps": {"code": 23044, "genre": "continu", "unite": "%", "choix": 0},
+    "multibande.coupe1": {"code": 23045, "genre": "continu", "unite": "Hz", "choix": 0},
+    "multibande.coupe2": {"code": 23046, "genre": "continu", "unite": "Hz", "choix": 0},
+    "multibande.melange": {"code": 23047, "genre": "continu", "unite": "%", "choix": 0},
+    "multibande.montee": {"code": 23048, "genre": "continu", "unite": "%", "choix": 0},
+    "multibande.sortie": {"code": 23049, "genre": "continu", "unite": "dB", "choix": 0}
+  }
+}
