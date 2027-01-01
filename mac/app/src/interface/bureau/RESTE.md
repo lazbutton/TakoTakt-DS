@@ -12,7 +12,6 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | **Taper une valeur** au clavier (deux clics sur un réglage, qui le remettent aujourd'hui)                             | je le ferais : Entrée sur le réglage encadré, les deux clics gardent leur sens        |
 | **Récupérer ce qu'on vient de jouer** sans avoir allumé REC (« Capture »)                                             | je le ferais : un mot à côté de REC, quand il y a quelque chose à reprendre           |
-| **Choisir par une fenêtre** le sample d'un fût au lieu de le glisser                                                  | je le ferais                                                                          |
 | **Dessiner la forme d'un LFO** (« Drawn »), point par point                                                           | je le ferais, plus tard : le grand dessin de l'étape LFO s'y prête                    |
 | **DS ORIGINAL** : la console joue un morceau repris de la DS                                                          | je le ferais : un mot dans la feuille des morceaux                                    |
 | **Ce que mène chacune des huit molettes** d'un son, et le changer                                                     | je le laisserais : la règle les câble bien, et on relie un réglage à un LFO d'un clic |
@@ -102,7 +101,7 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 | L'ancienne                                                                  | La nouvelle                                                               |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | changer de kit, prendre un fût d'un autre                                   | la banque                                                                 |
-| un fichier de son sur un fût                                                | COMPO : le glisser depuis le Finder                                       |
+| un fichier de son sur un fût                                                | COMPO : le glisser depuis le Finder ; la banque, FILES                    |
 | niveau et place d'un fût                                                    | SOUND, HIT                                                                |
 | ses couches : corps, claque, bruit, couleur                                 | **ajouté** : SOUND, HIT, BODY, SNAP, NOISE, COLOR ; TUNE TO KEY dans BODY |
 | ce qui l'étouffe                                                            | **ajouté** : SOUND, HIT, CHOKE (les fûts du même numéro se coupent)       |
