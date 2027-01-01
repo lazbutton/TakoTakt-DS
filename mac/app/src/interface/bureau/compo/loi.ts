@@ -404,6 +404,11 @@ export function faireMesures(v: Vue, m: number): { readonly v: Vue; readonly mot
   return { v: { ...apres, motif }, motif };
 }
 export const MESURES = [1, 2, 4, 8] as const;
+/** Celle de ces longueurs qu'elle fait ; null : une autre, qui se dit en pas. */
+export const enMesures = (lus: number): (typeof MESURES)[number] | null =>
+  MESURES.find((n) => n * PAS_PAR_VARIATION === lus) ?? null;
+/** Une longueur qu'on tire : un nombre de pas entier, de un à tous. */
+export const enPas = (x: number): number => Math.min(Math.max(Math.round(x), 1), NOMBRES.pas);
 
 // --- L'opération du modèle ---------------------------------------------------------------------------------------------
 

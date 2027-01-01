@@ -14,6 +14,8 @@ import {
   DEGRES,
   dedans,
   ecartDeDoublage,
+  enMesures,
+  enPas,
   enUne,
   faireMesures,
   hauteurDeLaLigne,
@@ -211,6 +213,14 @@ describe('ce qu’on écrit', () => {
     expect(dit(faireMesures({ ...change, n: 16, lus: 16 }, 4).v)).toBe(
       '0:60×1 4:64×1 8:67×1 24:67×1 32:60×1 36:64×1 40:67×1 48:60×1 52:64×1 56:67×1',
     );
+  });
+  it('une longueur au pas près : bornée, dite en mesures quand c’en est une, et la mesure gagnée redit la sienne', () => {
+    expect([-3, 0.4, 6.6, 11, 127.6, 400].map(enPas)).toEqual([1, 1, 7, 11, 128, 128]);
+    expect([16, 32, 64, 128, 7, 11, 48].map(enMesures)).toEqual([1, 2, 4, 8, null, null, null]);
+    // Sept pas : ce qui est écrit au-delà reste, et ne se lit plus ; deux mesures redisent la première entière.
+    const sept = vue(projetFait(ecrire(vierge(), vue(vierge()), v.motif), [regle(MELODIE, 'motif.longueur', 7)]));
+    expect([sept.n, sept.lus, dit(sept)]).toEqual([16, 7, '0:60×1 4:64×1 8:67×1']);
+    expect(dit(faireMesures(sept, 2).v)).toBe('0:60×1 4:64×1 8:67×1 16:60×1 20:64×1 24:67×1');
   });
   it('ce qui s’écrit ne touche que les pas changés, et se défait en une fois', () => {
     const p = vierge();

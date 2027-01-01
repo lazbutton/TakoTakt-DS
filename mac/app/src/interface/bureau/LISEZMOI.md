@@ -105,6 +105,7 @@ export const lieu: Lieu = {
 - **Quatre sortes** (`Sorte`) : `note`, `degre`, `accord`, `tranche` (une boucle : un kit dont chaque pas joue une seule de ses huit tranches). Une cinquième, `kit`, est plus bas.
 - **Un geste repart du motif où il a commencé**, jamais de ce qu'il vient d'écrire : une note poussée par-dessus une autre la rend intacte si l'on revient.
 - **Une mesure vide qu'on gagne redit la phrase** ; une mesure écrite se joue telle quelle ; raccourcir n'efface rien.
+- **Une longueur au pas près** : tirer sur 1, 2, 4, 8 (`longueur` d'`actes.ts`, de 1 à 128 pas). Elle seule change, rien ne se redit ni ne s'efface ; les pas au-delà s'éteignent. Quand aucun des quatre chiffres ne la dit, elle se lit sous eux : « 7 STEPS ».
 - **« Écrit »** veut dire qu'un pas joue ou porte un verrou (`estEcrite` de l'iPhone, `../bras/pas/ecrite.ts`) : un pas vide venu de la DS garde une note au repos, qui ne compte pas.
 - **Où l'on colle** : au pas touché depuis la copie, sinon à la même place, dans cette lettre ou une autre. ⇧ clic dans le vide choisit un pas sans rien poser.
 - **La vitesse** (`mac/build/bureau-grille-vitesse.txt`), à 2560 × 1440 sur quatre mesures en lecture : une note posée est dessinée en 3 ms, et à l'écran à l'image d'après.
