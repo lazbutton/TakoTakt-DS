@@ -413,7 +413,7 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         lancer_export({xd->chemin, xd->quoi, xd->format, xd->frequence, 0}, true);
     } else if (const auto* ip = std::get_if<msg::Imprimer>(&m)) {
         imprimer(*ip);
-    } else if (!recu_midi(m)) {
+    } else if (!recu_midi(m) && !recu_entree(m)) {
         // Un message d'une fiche à venir, ou d'un code inconnu : noté, jamais une erreur.
         serveur_.envoyer(msg::Ignore{1, 0, 0, code});
     }
