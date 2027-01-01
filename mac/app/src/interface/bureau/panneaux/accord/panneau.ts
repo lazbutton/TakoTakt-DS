@@ -224,6 +224,7 @@ function lesActes(X: Contexte, _l: number, h: number): void {
     0,
     h,
     [
+      [T.lier, n > 1 ? () => accord.lier() : null],
       [T.plusTot, rang > 0 ? () => accord.deplacer(rang - 1) : null],
       [T.plusTard, rang < n - 1 ? () => accord.deplacer(rang + 1) : null],
       [T.oter, n > 1 ? oter : null],

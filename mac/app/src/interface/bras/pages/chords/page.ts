@@ -11,6 +11,7 @@ import { CHORDS as T } from '../../../textes/bras-chords';
 import { actesDe, casesDesAccords, meneur } from '../../chords/cases';
 import { laDecoupe } from '../../sound/decoupe.svelte';
 import { dire } from '../../chords/dire';
+import { enchainer } from '../../chords/enchainer';
 import { chords } from '../../chords/etat.svelte';
 import {
   ACCORDS_MAX,
@@ -220,7 +221,13 @@ function lesActes(X: Contexte, y: number, h: number): void {
     atelier.faire({ op: 'deplacer_accord', de: rang, vers });
     regarder(vers);
   };
+  const lier = (): void => {
+    enchainer();
+    bras.croix = null;
+    chords.poteau = false;
+  };
   const actes = [
+    [T.lier, n > 1 ? lier : null],
     [T.gauche, rang > 0 ? deplacer(rang - 1) : null],
     [T.droite, rang < n - 1 ? deplacer(rang + 1) : null],
     [T.oter, n > 1 ? () => (atelier.faire({ op: 'retirer_accord', rang }), regarder(Math.min(rang, n - 2))) : null],

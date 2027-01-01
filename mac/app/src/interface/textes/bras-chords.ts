@@ -8,6 +8,7 @@ export const CHORDS = {
   gamme: 'Scale',
   /** Les gammes, au rang de « morceau.mode ». */
   gammes: ['MAJOR', 'MINOR', 'DORIAN', 'PHRYG', 'LYDIAN', 'MIXO', 'HARMIN', 'PHRDOM'],
+  lier: 'LINK',
   gauche: 'MOVE LEFT',
   droite: 'MOVE RIGHT',
   oter: 'REMOVE',

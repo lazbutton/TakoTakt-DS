@@ -5,6 +5,7 @@ export const HARMONIE = {
   toutAccord: 'ANY CHORD',
   ecart: 'Spread',
   octave: 'Octave',
+  lier: 'LINK',
   plusTot: 'EARLIER',
   plusTard: 'LATER',
   oter: 'REMOVE',
