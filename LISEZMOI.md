@@ -203,8 +203,8 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   notes General MIDI) ; au clavier MIDI, C et C# frappent le kick, de D à F la
   caisse, de F# à B le charley.
 - **Accords** : une progression de 16 accords au plus, chacun avec sa durée ;
-  21 qualités (maj, m, 7, maj7, m7, m7b5, dim7, sus2, sus4, 9, add9…),
-  renversements, voicings (serré, drop 2, ouvert, + basse), tonalité et mode
+  31 qualités (maj, m, 7, maj7, m7, m7b5, dim7, sus2, sus4, 9, add9, m11, 13,
+  7#9, 7alt, maj7#11, 69…), renversements, voicings (serré, drop 2, ouvert, + basse), tonalité et mode
   (majeur, mineur, dorien…), boutons de degrés (I, ii, iii… avec ou sans
   septième) et **apprentissage** : joue un accord sur ton clavier MIDI, la DS le
   reconnaît et l'écrit.
@@ -2010,7 +2010,12 @@ celles de Live, plus bas.
 - **Accords** : en haut, la tonalité, un bouton (« A mineur ») : touché, le
   panneau du bas montre en grand la tonalité et la gamme à la place de
   l'accord (le retoucher, ou changer de page, rend l'accord) ; puis
-  apprendre (●), insérer, supprimer. La progression (toucher un accord le
+  **Lier** (LINK sur la nouvelle interface), apprendre (●), insérer,
+  supprimer. Lier place l'accord choisi au plus près de celui d'avant (le
+  premier : du dernier) : il change son renversement, son octave et passe
+  en « + Basse », jamais sa fondamentale ni sa qualité ; on l'entend, puis
+  le suivant est choisi. Appuyer plusieurs fois parcourt donc toute la
+  suite. La progression (toucher un accord le
   choisit et le fait entendre ; glisser dessus, vers le haut ou le bas,
   change son octave ; la case « + » ajoute un accord), les degrés de la
   tonalité (« 7e » pour les septièmes), puis un panneau de cinq réglages de
