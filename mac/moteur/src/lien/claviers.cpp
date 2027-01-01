@@ -291,6 +291,10 @@ bool Claviers::sonne_dehors() const {
     return std::ranges::any_of(machines_, [](const Machine& x) { return x.jouees.any(); });
 }
 
+bool Claviers::une_machine() const {
+    return sonne_dehors() || std::ranges::any_of(machines_, [](const Machine& x) { return x.joue; });
+}
+
 bool Claviers::tirer(msg::MachineJoue& m) {
     for (Machine& x : machines_) {
         if (!x.a_dire) continue;

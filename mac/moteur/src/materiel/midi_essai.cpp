@@ -119,21 +119,26 @@ void MidiDEssai::debrancher(const std::string& id) {
     branchees_.erase(id);
 }
 
-void MidiDEssai::envoyer(const std::string& sortie, const MessageMidi& m) { envoyer(sortie, std::span(m.octets, m.nombre)); }
-void MidiDEssai::envoyer(const std::string& sortie, std::span<const std::uint8_t> octets) {
+void MidiDEssai::envoyer(const std::string& sortie, const MessageMidi& m) {
+    const double ici = static_cast<double>(heure()), due = static_cast<double>(m.heure) * secondes_par_top() * 1e6;
+    porter(sortie, std::span(m.octets, m.nombre), static_cast<long long>(due - ici));
+}
+void MidiDEssai::envoyer(const std::string& sortie, std::span<const std::uint8_t> octets) { porter(sortie, octets, 0); }
+void MidiDEssai::porter(const std::string& sortie, std::span<const std::uint8_t> octets, long long avance) {
     bool la = false;
     {
         const std::lock_guard garde(verrou_);
         la = a_ce_port(sorties_, sortie);
     }
-    dire(la ? "envoi" : "perdu", sortie, octets);
+    dire(la ? "envoi" : "perdu", sortie, octets, avance);
 }
 
-void MidiDEssai::dire(const char* quoi, const std::string& port, std::span<const std::uint8_t> octets) {
+void MidiDEssai::dire(const char* quoi, const std::string& port, std::span<const std::uint8_t> octets, long long avance) {
     const std::lock_guard garde(verrou_);
     if (dit_ == nullptr) return;
     std::fprintf(dit_, "%s\t%llu\t%llu\t%s\t", quoi, static_cast<unsigned long long>(trame()), static_cast<unsigned long long>(heure()), port.c_str());
     for (const std::uint8_t o : octets) std::fprintf(dit_, "%02x", o);
+    if (avance != 0) std::fprintf(dit_, "\t%lld", avance);
     std::fputc('\n', dit_);
     // Le moteur peut être tué : chaque ligne est écrite tout de suite.
     std::fflush(dit_);

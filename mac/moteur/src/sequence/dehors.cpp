@@ -47,7 +47,6 @@ void Dehors::oublier() noexcept {
         p.liee = -1;
         p.jouait = false;
     }
-    sert_.store(false, std::memory_order_relaxed);
 }
 
 void Dehors::tour(const Sequenceur& seq, std::uint64_t trame, const materiel::Ancre& ancre, double retard, FileEvenements& file) noexcept
@@ -56,7 +55,6 @@ void Dehors::tour(const Sequenceur& seq, std::uint64_t trame, const materiel::An
     const std::uint16_t machines = m != nullptr ? m->machines : 0;
     bool une_sonne = false;
     for (const Piste& p : pistes_) une_sonne = une_sonne || p.sonnent.une();
-    sert_.store(machines != 0 || une_sonne, std::memory_order_relaxed);
     suivre_les_molettes(machines);
     if (machines == 0 && !une_sonne) return;
 

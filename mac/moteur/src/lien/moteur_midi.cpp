@@ -124,7 +124,7 @@ int Moteur::porter_le_midi() {
     h.etat = est_ouverte_ ? static_cast<std::uint8_t>(direct.horloge()) : 0;
     h.tempo = h.etat == 0 ? 0 : static_cast<float>(std::round(direct.tempo() * 100) / 100);
     if (h != horloge_midi_ && serveur_.envoyer_si_libre(h)) horloge_midi_ = h;
-    if (retenu_ || (est_ouverte_ && direct.dehors().sert())) return RONDE_NOTE_MS;
+    if (retenu_ || (est_ouverte_ && claviers_.une_machine())) return RONDE_NOTE_MS;
     return direct.envoie() ? RONDE_HORLOGE_MS : RONDE_MS;
 }
 

@@ -108,6 +108,8 @@ public:
     void port(std::uint8_t tranche, const std::string& sortie);
     // Une note y sonne : tenue à la main, elle garde la carte ouverte, bien qu'ici rien ne s'entende.
     bool sonne_dehors() const;
+    // Un bras joue une machine : ses notes attendent d'être portées, la première comprise, que rien n'annonce.
+    bool une_machine() const;
     // Ce qu'un bras vient d'y jouer, à dire à l'app. Faux : rien de neuf.
     bool tirer(msg::MachineJoue& m);
     bool est_une_machine(std::uint8_t tranche) const { return tranche < machines_.size() && machines_[tranche].joue; }

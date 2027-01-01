@@ -44,8 +44,6 @@ public:
 
     // ---- Le fil des ordres.
     bool relever(VersUneMachine& v) noexcept { return partent_.tirer(v); }
-    // Une piste au moins joue une machine : la ronde se presse.
-    bool sert() const noexcept { return sert_.load(std::memory_order_relaxed); }
     // Une molette est à cette valeur (de 0 à 100) : tournée à la main, ou celle d'un morceau qui se construit à côté, que
     // « morceau_neuf » donne d'un coup sans que rien n'en parte.
     void molette(int tranche, int rang, double valeur) noexcept;
@@ -100,7 +98,6 @@ private:
     static constexpr double FRAPPE_S = 0.030;   // ce que dure la note d'un fût
 
     File<VersUneMachine> partent_{2048};
-    std::atomic<bool> sert_{false};
     std::array<std::array<std::atomic<std::uint8_t>, MOLETTES>, TRANCHES> tournees_{};
     std::atomic<std::uint32_t> morceaux_{0};        // impair : un morceau neuf donne les siennes, rien ne s'y lit
     // Au fil des ordres.
