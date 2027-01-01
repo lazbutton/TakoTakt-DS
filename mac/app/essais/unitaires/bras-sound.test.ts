@@ -149,14 +149,17 @@ function eprouver(p: Projet, l: Lieu, m: Montre): void {
   expect(m.dit, ici).not.toBe('');
   const { page, dessin, ecrits } = m.dessin;
   const ecran = la(dessin ?? ECRANS[page.ecran]);
-  const { v } = page.etat(p, D);
+  const etat = page.etat(p, D);
+  const { v } = etat;
+  // Un dessin qui écrit autre chose que la hauteur de ce qu'il montre le dit : la dose de MULTI, de 0 à 100.
+  const ecrit = etat['nombres'] as readonly (number | undefined)[] | undefined;
   expect(v.every(Number.isFinite), ici).toBe(true);
   if (page.molette >= 0) {
     // Le dessin nomme et écrit la même chose que la case.
     const molette = la(ecran.FICHE.molettes[page.molette]);
     const nom = page.noms?.(p)[page.molette] || molette.nom;
     if (page.ecran !== 'bougies') expect(nom, ici).toBeTruthy();
-    const x = v[page.molette] ?? NaN;
+    const x = ecrit?.[page.molette] ?? v[page.molette] ?? NaN;
     const dit = ecrits?.(p)[page.molette] ?? page.dits?.(p)[page.molette] ?? molette.choix?.[x];
     // SYNC allume RATE, qu'il change ; FILL, éteint, est un trait sur le parapluie.
     if (/synchro/.test(m.id) || (dit === '-' && m.dit === 'Off'))
