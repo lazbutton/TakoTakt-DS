@@ -24,7 +24,7 @@
 | 3 | La DS : dix sortes d'accords, LINK | Sonnet 5.6 · `high` | 4 $ | | 1 ou 2 | fait le 1er janvier · 2,7 $ · `826ca8d1` à `87a1fd96` |
 | 4 | Les mêmes accords et LINK, iPhone et Mac | Sonnet 5.6 · `high` | 4 $ | 3 | | fait le 1er janvier · 3,5 $ · `41760431` à `06dd1eab` |
 | 5 | Le moteur : note courte, retard par fût, cycles impairs, écho à deux côtés | **Opus 5.6** · `xhigh` | 12 $ | | 2 | fait le 1er janvier · 7,8 $ · `2c022a76`, `00adee9e`, `d1b258b7`, `555b15c3` |
-| 6 | Les écrans de la 5, Rumble, une longueur au pas près | **Opus 5.6** · `high` | 12 $ | 5 | | points 1 à 3 faits le 1er janvier, 4 à 6 et la fenêtre à faire · 5,5 $ · `970a80d9`, `67e0ccf7`, `e5d8b125` |
+| 6 | Les écrans de la 5, Rumble, une longueur au pas près | **Opus 5.6** · `high` | 12 $ | 5 | | fait le 1er janvier, en deux sessions · 12,8 $ · `970a80d9` à `b17dbf15` |
 | 7 | Les motifs prêts : sept batteries, trois basses | Sonnet 5.6 · `high` | 4 $ | 6 | 9 | à faire |
 | 8 | Le kick : ses couches à l'écran, accordé au morceau | **Opus 5.6** · `high` | 10 $ | 6 | | à faire |
 | 9 | La compression multibande | **Opus 5.6** · `xhigh` | 12 $ | | 7 ou 10 | à faire |
@@ -263,12 +263,12 @@ Aucun écran : la session 6 les fait. Quatre points indépendants, un commit cha
 **Vérifier** : `npx vitest run bras-pas bras-sound bras-sound-fut bras-grille bureau-reste bureau-sound bureau-grille --maxWorkers=2` ; puis les essais à fenêtre du même nom dans `essais/app/`, un fichier à la fois ; `npm run verifier` ; les captures. `bureau/RESTE.md`, `bras/sound/LISEZMOI.md` à jour.
 **Fini quand** : 7 pas contre 11 se règlent sur les deux apps, pour une piste et pour un fût.
 
-### Ce que laisse la session 6 (arrêtée au contexte, points 1 à 3 faits)
+### Ce que laisse la session 6
 
-- **Fait** : LENGTH par crans (`modele/tenue.ts`, `bras/pas/longueur.ts` ; au Mac `cranter`, et `allonger` pour le bout qu'on tire, au dixième dans son premier pas) ; LOOPS, LATE, CHOKE (`casesDuJeu`) et Rumble entier (`casesDuGrondement`, `bras/sound/kit.ts`), sur les deux apps. Au Mac, le troisième rang d'un fût en tient cinq (`Groupe.cinq`) : le panneau garde ses trois rangs. Sept contre onze se règlent pour un fût sur les deux apps ; pour une piste, sur l'iPhone seulement.
-- **Reste, point 4** : `bureau/compo/ligne.ts`, tirer sur les mesures, `motif.longueur` de 1 à 128 ; `faireMesures` (`loi.ts`) ne sait que des mesures entières, l'iPhone le fait dans `bras/pas/ligne.ts` ; `fond.muet` de `grille.ts` éteint déjà les pas au-delà de `v.lus`. **Point 5** : `bras/sound/mouvement.ts`, rien de commencé. **Point 6** : rien d'écrit dans `RESTE.md`, dont la ligne 28 tombe avec le point 4 et la 108 dit Rumble.
-- **Reste à vérifier** : aucun essai à fenêtre, aucune capture, ni `npm run verifier` en entier, ni `vitest related` ; un essai à fenêtre est à écrire pour LENGTH, LOOPS et RUMBLE. À regarder d'abord : les cinq du troisième rang au Mac dans la plus petite fenêtre, « 0.4 » et « 2.75 » dans le dessin des oiseaux, le trait d'une note très courte.
-- **Passé, 0 échec** : `tenue`, `bras-pas`, `bras-grille`, `bras-sound`, `bras-sound-fut`, `bureau-grille`, `bureau-sound`, `bureau-reste`, `grille-regles`, et les trois socles, sans fenêtre ; les types ; ESLint sur les fichiers changés.
+- **Fait**, les six points, sur les deux apps : LENGTH sous un pas (`modele/tenue.ts`) ; LOOPS, LATE, CHOKE et les quatre de RUMBLE (`bras/sound/kit.ts`) ; RATE et ses dix-neuf divisions (`DIVISIONS` de `bras/sound/mouvement.ts`). Au Mac, tirer sur 1, 2, 4, 8 règle la longueur au pas près (`longueur` d'`actes.ts`), qui se lit sous eux. `RESTE.md` à jour, l'écho compris. Sept contre onze se règlent partout, pour une piste et pour un fût.
+- **Vu aux captures et corrigé** : « 2.75 » et « 1/8 T » touchaient leur cadre (`nombreDansSaCase`) ; le dessin des oiseaux écrivait « 2.8586 », et sa molette LENGTH commençait à 1 (une ligne de RETOUCHES, `outils/pupitre.mjs`, le dessin inchangé).
+- **Passé, 0 échec** : `vitest related` sur les fichiers changés (2 177 essais), les quatre qui lisent les sources, `npm run verifier` ; avec fenêtre, `bras-pas`, `bras-sound`, `bras-grille`, `bras-tailles`, `bureau-reste`, `bureau-sound`, `bureau-grille`, `bureau-regler`. **Un échec d'avant, laissé** : `bureau-tour`, le cadre de KITS coupé dans la banque des kits, aux six tailles (`bureau/banque/kits.ts`, depuis `6fcdf4a5`) ; tous les autres écrans y passent.
+- **À savoir** : tirer ne change que la longueur, alors que cliquer 2, 4 ou 8 redit la phrase dans une mesure vide ; l'iPhone fait de même. Le bateau ne dessine que neuf vitesses : les autres prennent la plus proche, sous leur nom. Les pas au-delà s'éteignent, sans trait de fin.
 - **Pas vérifié** : l'écoute, le toucher sur un vrai iPhone.
 
 ## Session 7 · Les motifs prêts (Sonnet 5.6, `high`)
