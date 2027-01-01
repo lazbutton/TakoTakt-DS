@@ -241,6 +241,52 @@ describe('FILES dans la banque', () => {
     await rienDeTravers(b);
   });
 
+  it('un fichier lâché du Finder sur un bras : il le prend en SAMPLE, d’un « défaire » ; un kit, à son fût choisi', async () => {
+    const b = await ouvrirLeBureau('fichiers-lache', TAILLES.petite);
+    const tout = await pistes(b);
+    const octets = [...note(440)];
+    const tenir = async (type: string, ligne: string, nom: string, quoi = octets): Promise<void> => {
+      const q = await b.ou(ligne);
+      await b.app.page(`(() => { const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(new File([new Uint8Array(${s(quoi)})], ${s(nom)}, { type: 'audio/wav' }));
+        document.querySelector('.bureau canvas').dispatchEvent(new DragEvent(${s(type)}, { dataTransfer, bubbles: true, cancelable: true, clientX: ${q.mx}, clientY: ${q.my} })); })()`);
+      await b.image();
+    };
+    await b.app.page(`${ICI}.bureau.choisir(0)`);
+    await tenir('dragover', 'ligne 2', 'Cloche A4.wav');
+    await photo(b, 'lache-dessus');
+    expect(await pistes(b)).toBe(tout);
+    await tenir('drop', 'ligne 2', 'Cloche A4.wav');
+    await b.attendre('la basse le joue', `${A}.projet.pistes[${BASSE}].son.nom === 'Cloche A4'`);
+    let p = await projetDe(b);
+    expect([sorteDe(p, BASSE), p.pistes[BASSE]?.son.sample?.nom]).toEqual(['basse', 'Cloche A4']);
+    expect(await b.app.page(`${A}.piste`)).toBe(BASSE);
+    expect(Object.keys(p.pistes[BASSE]?.pas ?? {})).toEqual(Object.keys((JSON.parse(tout) as Projet['pistes'])[BASSE]?.pas ?? {})); // prettier-ignore
+    await photo(b, 'lache-bras');
+    await rienDeTravers(b);
+    const ecrit = ecrireProjet(p);
+    expect(ecrireProjet(lireProjet(ecrit))).toBe(ecrit);
+    await b.cliquer('défaire');
+    expect(await pistes(b)).toBe(tout);
+    // Le kit : le fût qu'on y a choisi.
+    await b.app.page(`(() => { ${ICI}.bureau.choisir(${KIT}); ${ICI}.futs.choisir(1); })()`);
+    await tenir('dragover', 'ligne 5', 'Cloche A4.wav');
+    await photo(b, 'lache-kit');
+    await tenir('drop', 'ligne 5', 'Cloche A4.wav');
+    await b.attendre('la caisse le joue', `${A}.projet.pistes[${KIT}].futs[1].echantillon?.nom === 'Cloche A4'`);
+    p = await projetDe(b);
+    expect(Array.from({ length: 8 }, (_, f) => sonDuFut(p, KIT, f).sorte).filter((x) => x === 'sample')).toHaveLength(
+      1,
+    );
+    await b.cliquer('défaire');
+    expect(await pistes(b)).toBe(tout);
+    // Ce qui n'est pas un son le dit, et ne change rien.
+    await tenir('drop', 'ligne 2', 'lisez.txt', [1, 2, 3, 4]);
+    await b.attendre('elle le dit', `${ICI}.briques.passage?.ecran === 'annonce-oups'`);
+    expect(await pistes(b)).toBe(tout);
+    await rienDeTravers(b);
+  });
+
   it('cinq cents fichiers : la liste reste fluide', async () => {
     const { b, d } = await ouvrir('fichiers-cinq-cents', BASSE, 500, TAILLES.grande);
     await versFiles(b);
