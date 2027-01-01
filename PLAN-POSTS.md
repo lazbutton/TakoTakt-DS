@@ -24,7 +24,7 @@
 | 3 | La DS : dix sortes d'accords, LINK | Sonnet 5.6 · `high` | 4 $ | | 1 ou 2 | fait le 1er janvier · 2,7 $ · `826ca8d1` à `87a1fd96` |
 | 4 | Les mêmes accords et LINK, iPhone et Mac | Sonnet 5.6 · `high` | 4 $ | 3 | | fait le 1er janvier · 3,5 $ · `41760431` à `06dd1eab` |
 | 5 | Le moteur : note courte, retard par fût, cycles impairs, écho à deux côtés | **Opus 5.6** · `xhigh` | 12 $ | | 2 | fait le 1er janvier · 7,8 $ · `2c022a76`, `00adee9e`, `d1b258b7`, `555b15c3` |
-| 6 | Les écrans de la 5, Rumble, une longueur au pas près | **Opus 5.6** · `high` | 12 $ | 5 | | fait le 1er janvier, en deux sessions · 12,8 $ · `970a80d9` à `b17dbf15` |
+| 6 | Les écrans de la 5, Rumble, une longueur au pas près | **Opus 5.6** · `high` | 12 $ | 5 | | fait le 1er janvier, en deux sessions · 15,1 $ · `970a80d9` à `b17dbf15` |
 | 7 | Les motifs prêts : sept batteries, trois basses | Sonnet 5.6 · `high` | 4 $ | 6 | 9 | à faire |
 | 8 | Le kick : ses couches à l'écran, accordé au morceau | **Opus 5.6** · `high` | 10 $ | 6 | | à faire |
 | 9 | La compression multibande | **Opus 5.6** · `xhigh` | 12 $ | | 7 ou 10 | à faire |
@@ -297,6 +297,8 @@ Les suites d'accords du fichier ne vont pas dans le dépôt, qui est public : ce
 **Vérifier** : `bras-sound`, `bras-sound-fut`, `bureau-sound`, `bureau-reste` (`fut_(corps|claque|bruit|couleur)` sort de `MANQUE`), `futs-modele` ; un essai devant le moteur : après TUNE TO KEY en fa, la hauteur mesurée du kick est à moins de dix centièmes de demi-ton de 43,65 Hz.
 **Fini quand** : on part d'un kick de la DS, on le règle couche par couche, et « défaire » le rend tel quel.
 
+**3. RUMBLE a le dessin d'un autre.** Quand on règle ses quatre, le grand dessin reste celui du kick (TUNE, TONE, DRIVE, NOISE). Lui donner un des dessins qui existent déjà, avec ses quatre mots ; s'il n'y en a pas qui convienne, le dire, sans en inventer.
+
 La queue séparée du post (un sub qui entre à 60 ms) demande un étage de plus dans `coup.cpp` : après ce plan.
 
 ## Session 9 · La compression multibande (Opus 5.6, `xhigh`)
@@ -350,6 +352,9 @@ Ce que `bureau/RESTE.md` marque « je le ferais », du plus utile au moins utile
 7. **Un fichier lâché depuis le Finder sur un bras** de la colonne : il le prend en SAMPLE. Un fût l'accepte déjà (`modes/zones/futs/samples.svelte.ts`).
 8. **La flèche du nom** dépasse de son cadre quand le nom est long (« ROUND · BRIGHT · 80 », panneau d'un fût : `bureau/panneaux/son/panneau.ts:71`).
 9. **« MAJ7#11 »** s'écrit trop petit dans la liste des 31 accords (`bureau/panneaux/accord/panneau.ts`) : « MA#11 », comme sur la DS et sur l'arc de l'établi.
+10. **Où finit une piste plus courte que la mesure** : à 7 pas, les notes d'après restent dessinées comme les autres (`mac/build/bureau-photos/longueur-7.png`). Un trait de fin dans la grille, et elles s'éteignent ; de même dans STEPS sur l'iPhone.
+11. **« HAT DUCK »** : quand on règle RUMBLE, le ruban sous le dessin nomme le fût choisi, alors que le réglage vaut pour tout le kit.
+12. **KNOBS, à deux doigts** : si l'un des bras visés n'a pas encore ses molettes, il peut rester un « défaire » de trop (`bras/live/knobs.svelte.ts`).
 
 **Vérifier** : `bureau-reste`, puis l'essai du lieu touché (`bureau-regler`, `bureau-mix`, `bureau-rec`, `bureau-live`), sans puis avec fenêtre.
 **Fini quand** : `RESTE.md` ne dit plus que ce que l'utilisateur a choisi de laisser.
