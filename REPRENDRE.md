@@ -16,17 +16,14 @@ L'utilisateur parle français et veut des réponses courtes, sans jargon. Il sui
 - `main` porte le plan « des pas et des prises » (S720 à S790) et, depuis la fusion de `claude/confident-raman-934de3`, les sons de la DS choisis à l'oreille : 159 instruments, 61 kicks, 51 caisses, 54 charleys.
 - Publiés le 31 décembre 2026, du même commit (releases GitHub) : `iphone-1887`, `3ds-1887`, `roms-1887` (la ROM de la DS y est celle de `pieuvre/`).
 - Vérifié avant de publier : essais de la DS, du Lab et de la nouvelle interface à 0 échec ; moteur 915 sur 915 (compilation normale) ; essais de l'app sans fenêtre 3 218, à fenêtre 1 270 (le dernier demande une ROM). Rien n'a été écouté, ni essayé sur une console.
-- **Pas à jour** : TakoTakt Atelier installé sur le Mac et sur l'iPhone (d'avant la fusion), la carte R4 (ROM du 28 décembre), la box.
+- Mis à jour le 1er janvier 2027 : l'Atelier sur le Mac et l'iPhone, la carte R4 (la DS de la version 1887) et la box (avec son visualiseur). L'app iPhone de la console se met à jour depuis ses Réglages.
 - L'Atelier garde ses 65 sons « DS » (dont Souffle, Vagues et Robot, retirés de la DS) ; les nouveaux instruments n'y sont pas ajoutés.
 
 ## Le travail qui n'est pas dans `main`
 
-| Branche | Sur GitHub | Ce qu'elle porte |
-|---|---|---|
-| `claude/laughing-lovelace-9bf7b1` | oui | Choisir l'écran de l'iPad (Aquarium) depuis l'Atelier |
-| `claude/moon` | **non, à dessein** | Un morceau et ses sons. Elle contient le rendu audio d'un morceau du commerce : ne pas la pousser (le dépôt est public) |
+Tout est fusionné (le 1er janvier 2027), sauf `claude/moon`, **à dessein jamais poussée** : elle contient le rendu audio d'un morceau du commerce (le dépôt est public). Son morceau « See You Soon » est dans `main` ; ses trois instruments (Sub pompé, Maracas, Tom sourd) n'y sont pas : les ajouter rebat le tirage au hasard du Lab, qui sort alors des sons muets (`labo/essais/hasard.c`).
 
-Les autres branches sont dans `main` (le 31 décembre 2026) ; le visualiseur de la box y compile mais la box n'est pas réinstallée. Fusionner ces deux-là se décide avec l'utilisateur. Ne supprimer ni branche ni worktree sans sa demande.
+Ne supprimer ni branche ni worktree sans la demande de l'utilisateur.
 
 ## Ce qui reste
 
