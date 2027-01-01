@@ -152,6 +152,15 @@ describe('les pas, à la mesure de la DS', () => {
     expect(pertes(dort, 3)).not.toContain('effets');
   });
 
+  it('un écho à deux temps n’en a qu’un sur la DS : celui de gauche', () => {
+    const avec = (reglages: Record<string, number>): Projet =>
+      faire(neuf, { op: 'poser_effet', tranche: 5, emplacement: 0, effet: { sorte: 'echo', reglages: { 'echo.temps_pas': 6, ...reglages } } }); // prettier-ignore
+    const lu = (p: Projet): unknown => [(demande(p).echo as Lu).temps, versDs(p).morceau];
+    expect([{}, { 'echo.droite': 1 }, { 'echo.ecart': -1.5 }].map((r) => lu(avec(r)))).toEqual([[6, []], [6, ['echo']], [6, ['echo']]]); // prettier-ignore
+    // Éteint, il n'y a rien à perdre.
+    expect(versDs(avec({ 'echo.droite': 1, 'emplacement.actif': 0 })).morceau).toEqual([]);
+  });
+
   it('un kit dont les fûts ont chacun leur longueur les déroule', () => {
     const p = faire(neuf, regler(4, 'fut_jeu.longueur', 12, 1), poser(4, 0, frappe), poser(4, 64, frappe));
     const d = demande(p).batterie as Lu;

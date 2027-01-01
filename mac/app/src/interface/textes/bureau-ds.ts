@@ -70,6 +70,7 @@ export const VERS_LA_DS = {
     general: 'NO EFFECTS ON ALL',
     retours: 'ONLY ECHO ON ITS RETURN',
     nom: 'SHORTER NAMES',
+    echo: 'ONE ECHO TIME FOR BOTH SIDES',
   } satisfies Record<PerteDuMorceau, string>,
   rien: 'NOTHING LOST',
 

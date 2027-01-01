@@ -3,6 +3,7 @@
 //
 //   - le temps, en millisecondes ou en pas du morceau, tombe sur une trame : une répétition est la copie
 //     exacte de ce qui est entré, à l'échantillon ;
+//   - le côté droit peut avoir le sien : une part du gauche, et un petit écart (queues.h, echo_part) ;
 //   - quand le temps change, il glisse comme une bande (lecture.h) : la hauteur des répétitions monte ou
 //     descend, rien ne claque ;
 //   - dans la boucle : un coupe-haut et un coupe-bas d'un pôle, et un garde-fou au-delà de +12 dB ;
@@ -84,10 +85,10 @@ public:
         for (auto& l : ligne_) l.vider();
         coupe_haut_.vider();
         coupe_bas_.vider();
-        glisseur_.vider();
+        for (Glisseur& g : glisseur_) g.vider();
         niveau_ = efface_ = 0;
         neuf_ = true;
-        vu_ms_ = vu_pas_ = vu_tempo_ = -1;
+        vu_ms_ = vu_pas_ = vu_tempo_ = vu_droite_ = vu_ecart_ = -1;
         vu_synchro_ = false;
     }
 
@@ -101,6 +102,8 @@ public:
         const double* efface = lot.r[N_EFFACE];
         const double* synchro = lot.r[N_SYNCHRO];
         const double* pas = lot.r[N_TEMPS_PAS];
+        const double* cote_droit = lot.r[N_DROITE];
+        const double* ecart = lot.r[N_ECART];
         const double tempo = lot.ctx->tempo;
         if (neuf_) {
             // Le hasard du pleurage : le même à chaque départ, un autre pour chaque tranche.
@@ -111,22 +114,27 @@ public:
         }
         for (int i = 0; i < lot.n; i++) {
             const bool cale = synchro[i] >= 0.5;
-            if (cale != vu_synchro_ || (cale ? pas[i] != vu_pas_ || tempo != vu_tempo_ : temps[i] != vu_ms_)) {
+            if (cale != vu_synchro_ || (cale ? pas[i] != vu_pas_ || tempo != vu_tempo_ : temps[i] != vu_ms_) || cote_droit[i] != vu_droite_ || ecart[i] != vu_ecart_) {
                 vu_synchro_ = cale;
                 vu_pas_ = pas[i];
                 vu_tempo_ = tempo;
                 vu_ms_ = temps[i];
-                glisseur_.viser(queues::echo_trames(cale, temps[i], pas[i], tempo, f_));
+                vu_droite_ = cote_droit[i];
+                vu_ecart_ = ecart[i];
+                glisseur_[0].viser(queues::echo_trames(cale, temps[i], pas[i], tempo, f_));
+                glisseur_[1].viser(queues::echo_trames(cale, temps[i], pas[i], tempo, f_, queues::echo_part(vu_droite_, vu_ecart_)));
             }
-            glisseur_.avancer(part_, RALENTIT, ACCELERE);
+            for (Glisseur& g : glisseur_) g.avancer(part_, RALENTIT, ACCELERE);
 
             // Ce qui sort des lignes : ce qui y est entré il y a « retard » trames.
             double lu[2];
             if (derive[i] > 0) {
-                const double fond = std::min(0.01 * derive[i] * DERIVE_MS * 0.001 * f_, 0.4 * (glisseur_.retard - 12));
-                for (int c = 0; c < 2; c++) lu[c] = lire_au(ligne_[c], glisseur_, fond * pleurage_[c].suivant(), *noyaux_);
+                for (int c = 0; c < 2; c++) {
+                    const double fond = std::min(0.01 * derive[i] * DERIVE_MS * 0.001 * f_, 0.4 * (glisseur_[c].retard - 12));
+                    lu[c] = lire_au(ligne_[c], glisseur_[c], fond * pleurage_[c].suivant(), *noyaux_);
+                }
             } else {
-                for (int c = 0; c < 2; c++) lu[c] = lire_au(ligne_[c], glisseur_, 0, *noyaux_);
+                for (int c = 0; c < 2; c++) lu[c] = lire_au(ligne_[c], glisseur_[c], 0, *noyaux_);
             }
 
             // Ce qui y entre : le son, et ce qui en sort (de l'autre côté si l'écho est croisé).
@@ -166,17 +174,19 @@ private:
     static constexpr int N_EFFACE = ports::effet(reg::id::echo_efface);
     static constexpr int N_SYNCHRO = ports::effet(reg::id::echo_synchro);
     static constexpr int N_TEMPS_PAS = ports::effet(reg::id::echo_temps_pas);
+    static constexpr int N_DROITE = ports::effet(reg::id::echo_droite);
+    static constexpr int N_ECART = ports::effet(reg::id::echo_ecart);
 
     double f_ = 48000;
     std::uint64_t graine_ = 0;
     const Noyaux* noyaux_ = nullptr;
     Tampon<double> ligne_[2];
-    Glisseur glisseur_;
+    Glisseur glisseur_[2];              // le temps de chaque côté
     CoupeDouce coupe_haut_, coupe_bas_;
     Pleurage pleurage_[2];
     double part_ = 0, pas_croise_ = 0, croise_ = 1;
     double niveau_monte_ = 0, niveau_descend_ = 0, monte_ = 0, descend_ = 0, niveau_ = 0, efface_ = 0;
-    double vu_ms_ = -1, vu_pas_ = -1, vu_tempo_ = -1;
+    double vu_ms_ = -1, vu_pas_ = -1, vu_tempo_ = -1, vu_droite_ = -1, vu_ecart_ = -1;
     bool vu_synchro_ = false, neuf_ = true;
 };
 

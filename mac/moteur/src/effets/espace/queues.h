@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 
 namespace atelier::effets::espace::queues {
 
@@ -20,12 +21,20 @@ inline constexpr double ECHO_RETARD_MIN = 16;       // trames
 
 // Le temps de l'écho, en trames : celui du réglage (en ms, ou en pas du morceau s'il est calé), ramené
 // à une trame entière.
-inline double echo_trames(bool cale, double ms, double pas, double tempo, double frequence) noexcept [[clang::nonblocking]] {
+// Le côté droit vaut « part » fois le gauche (echo.droite et echo.ecart) ; à 1, le même nombre, au bit près.
+inline double echo_trames(bool cale, double ms, double pas, double tempo, double frequence, double part = 1) noexcept [[clang::nonblocking]] {
     double trames = (cale ? pas * 15 / std::max(1.0, tempo) : 0.001 * ms) * frequence;
+    while (trames > ECHO_TEMPS_MAX_S * frequence) trames *= 0.5;
+    trames *= part;
     while (trames > ECHO_TEMPS_MAX_S * frequence) trames *= 0.5;
     return std::max(ECHO_RETARD_MIN, std::round(trames));
 }
-// « temps_s » : echo_trames / fréquence. Chaque répétition vaut « retour » fois la précédente ; les filtres
+// Ce que dure le côté droit, sur le gauche : le rang du choix (echo.droite), et l'écart en %.
+inline constexpr double ECHO_DROITE[] = {1, 1.0 / 4, 1.0 / 3, 1.0 / 2, 2.0 / 3, 3.0 / 4, 4.0 / 3, 3.0 / 2, 2};
+inline double echo_part(double droite, double ecart_pct) noexcept [[clang::nonblocking]] {
+    return ECHO_DROITE[std::clamp(static_cast<int>(droite), 0, static_cast<int>(std::size(ECHO_DROITE)) - 1)] * (1 + 0.01 * ecart_pct);
+}
+// « temps_s » : echo_trames / fréquence, du plus long des deux côtés. Chaque répétition vaut « retour » fois la précédente ; les filtres
 // de la boucle ne font que raccourcir.
 inline double echo(double temps_s, double retour_pct) noexcept {
     const double r = 0.01 * retour_pct;

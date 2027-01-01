@@ -9,6 +9,8 @@
     "echo.efface": {"code": 20230, "genre": "continu", "unite": "%", "choix": 0},
     "echo.melange": {"code": 20231, "genre": "continu", "unite": "%", "choix": 0},
     "echo.synchro": {"code": 20232, "genre": "bascule", "unite": "", "choix": 0},
-    "echo.temps_pas": {"code": 20233, "genre": "entier", "unite": "", "choix": 0}
+    "echo.temps_pas": {"code": 20233, "genre": "entier", "unite": "", "choix": 0},
+    "echo.droite": {"code": 20234, "genre": "choix", "unite": "", "choix": 9},
+    "echo.ecart": {"code": 20235, "genre": "continu", "unite": "%", "choix": 0}
   }
 }

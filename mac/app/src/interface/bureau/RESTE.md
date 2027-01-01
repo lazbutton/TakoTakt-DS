@@ -8,37 +8,38 @@ Relevé le 29 décembre 2026, dans le code : le registre (`essais/unitaires/bure
 
 Ce qui manque et demande une page, une place ou un choix, du plus utile au moins utile.
 
-| Quoi                                                                                                                  | Avis                                                                                  |
-| --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| **Taper une valeur** au clavier (deux clics sur un réglage, qui le remettent aujourd'hui)                             | je le ferais : Entrée sur le réglage encadré, les deux clics gardent leur sens        |
-| **Les effets de l'écho, de la réverbe et de ALL** : en ajouter un, ouvrir ses réglages. MIX ne sait qu'allumer, doser | je le ferais : SOUND saurait montrer leur chaîne                                      |
-| **Récupérer ce qu'on vient de jouer** sans avoir allumé REC (« Capture »)                                             | je le ferais : un mot à côté de REC, quand il y a quelque chose à reprendre           |
-| **Les couches d'un fût** : son corps, sa claque, son bruit, sa couleur (47 réglages, « All controls »)                | je le ferais : quatre pages de plus dans HIT. Les huit molettes, elles, y sont        |
-| **Choisir par une fenêtre** le sample d'un fût au lieu de le glisser                                                  | je le ferais, avec les couches                                                        |
-| **Dessiner la forme d'un LFO** (« Drawn »), point par point                                                           | je le ferais, plus tard : le grand dessin de l'étape LFO s'y prête                    |
-| **DS ORIGINAL** : la console joue un morceau repris de la DS                                                          | je le ferais : un mot dans la feuille des morceaux                                    |
-| **Ce que mène chacune des huit molettes** d'un son, et le changer                                                     | je le laisserais : la règle les câble bien, et on relie un réglage à un LFO d'un clic |
-| **Le détail d'un lien** : sa courbe, ses bornes, son décalage, son lissage, une source par-dessus une autre           | je le laisserais : la quantité suffit presque toujours                                |
-| **Le suiveur** : écouter autre chose que le kick, son attaque, sa tenue, sa relâche, son seuil                        | je le laisserais                                                                      |
-| **La molette, la pression, le hasard, la hauteur** comme sources d'un lien                                            | la molette et la pression, si un clavier branché sert ; le reste, je le laisserais    |
-| **L'énergie d'une scène**, et l'énergie à la main en LIVE                                                             | je le ferais : une ligne sous les scènes, quand il y a un kit                         |
-| **Tenir un fill en LIVE** (il est dans COMPO, HOLD FOR A FILL)                                                        | je le ferais avec elle                                                                |
-| **Une scène fût par fût** : le kick joue dans celle-ci, pas dans celle-là                                             | je le laisserais : une variation du kit le fait                                       |
-| **La frise du morceau** : ses scènes à leur longueur                                                                  | je la laisserais : la grille de LIVE la dit                                           |
-| **Une longueur de motif au pas près** (12 pas) ; la nouvelle compte en mesures                                        | à demander : LOOPS le fait déjà pour un fût                                           |
-| **Les notes hors de la gamme** dans la grille                                                                         | à demander                                                                            |
-| **« Follow tempo » d’un nuage de grains** (S751) : une boucle du Lab qui sait son tempo                               | je le laisserais : l’import la dit déjà, et l’iPhone ne le montre pas non plus        |
-| **Les autres bras en filigrane** derrière la grille (« Behind »)                                                      | je le laisserais                                                                      |
-| **Écouter un fût seul**, le couper seulement par le bouton droit                                                      | je laisserais SOLO                                                                    |
-| **Garder un fût dans ses sons**, le varier, la carte des fûts, une épingle qui le retient quand le kit change         | je le laisserais : la banque prend un fût d'un autre kit                              |
-| **Trier les sons à l'oreille**, en croiser quatre ; ôter un des siens                                                 | ôter un des siens, oui ; le reste, je le laisserais : VARY, BLEND et le ciel y sont   |
-| **Tout rendre** d'un clic quand des bras sont coupés                                                                  | je le ferais : le bouton droit sur un M                                               |
-| **La distorsion au doigt** en LIVE ; les faders d'une autre chose que le volume                                       | je le laisserais : CRUSH, et les lignes de MIX                                        |
-| **Le limiteur éteint, les envois avant le fader**                                                                     | je le laisserais                                                                      |
-| **Choisir la couleur d'un bras**                                                                                      | décidé : une teinte par place                                                         |
-| **La ligne d'aide**, la bascule Expert                                                                                | décidé : pas d'aide, une seule fenêtre pour tout                                      |
-| **Aller d'un bouton à l'autre au clavier** (⌃Tab), un lecteur d'écran                                                 | à demander : la nouvelle fenêtre est une image, rien n'y a de nom pour lui            |
-| **La pastille du son en peine** (un bloc raté, des fils mal rangés)                                                   | à voir                                                                                |
+| Quoi                                                                                                                                | Avis                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **Taper une valeur** au clavier (deux clics sur un réglage, qui le remettent aujourd'hui)                                           | je le ferais : Entrée sur le réglage encadré, les deux clics gardent leur sens        |
+| **Les effets de l'écho, de la réverbe et de ALL** : en ajouter un, ouvrir ses réglages. MIX ne sait qu'allumer, doser               | je le ferais : SOUND saurait montrer leur chaîne                                      |
+| **Récupérer ce qu'on vient de jouer** sans avoir allumé REC (« Capture »)                                                           | je le ferais : un mot à côté de REC, quand il y a quelque chose à reprendre           |
+| **Les couches d'un fût** : son corps, sa claque, son bruit, sa couleur (47 réglages, « All controls »)                              | je le ferais : quatre pages de plus dans HIT. Les huit molettes, elles, y sont        |
+| **Choisir par une fenêtre** le sample d'un fût au lieu de le glisser                                                                | je le ferais, avec les couches                                                        |
+| **Dessiner la forme d'un LFO** (« Drawn »), point par point                                                                         | je le ferais, plus tard : le grand dessin de l'étape LFO s'y prête                    |
+| **DS ORIGINAL** : la console joue un morceau repris de la DS                                                                        | je le ferais : un mot dans la feuille des morceaux                                    |
+| **Ce que mène chacune des huit molettes** d'un son, et le changer                                                                   | je le laisserais : la règle les câble bien, et on relie un réglage à un LFO d'un clic |
+| **Le détail d'un lien** : sa courbe, ses bornes, son décalage, son lissage, une source par-dessus une autre                         | je le laisserais : la quantité suffit presque toujours                                |
+| **Le suiveur** : écouter autre chose que le kick, son attaque, sa tenue, sa relâche, son seuil                                      | je le laisserais                                                                      |
+| **La molette, la pression, le hasard, la hauteur** comme sources d'un lien                                                          | la molette et la pression, si un clavier branché sert ; le reste, je le laisserais    |
+| **L'énergie d'une scène**, et l'énergie à la main en LIVE                                                                           | je le ferais : une ligne sous les scènes, quand il y a un kit                         |
+| **Tenir un fill en LIVE** (il est dans COMPO, HOLD FOR A FILL)                                                                      | je le ferais avec elle                                                                |
+| **Une scène fût par fût** : le kick joue dans celle-ci, pas dans celle-là                                                           | je le laisserais : une variation du kit le fait                                       |
+| **La frise du morceau** : ses scènes à leur longueur                                                                                | je la laisserais : la grille de LIVE la dit                                           |
+| **Une longueur de motif au pas près** (12 pas) ; la nouvelle compte en mesures                                                      | à demander : LOOPS le fait déjà pour un fût                                           |
+| **Une note plus courte qu'un pas** (`pas.part`, « Gate »), **un fût en retard** (`fut_jeu.decalage`, « Late ») : le moteur les joue | décidé : la session 6 de `PLAN-POSTS.md` les montre, sur les deux apps                |
+| **Les notes hors de la gamme** dans la grille                                                                                       | à demander                                                                            |
+| **« Follow tempo » d’un nuage de grains** (S751) : une boucle du Lab qui sait son tempo                                             | je le laisserais : l’import la dit déjà, et l’iPhone ne le montre pas non plus        |
+| **Les autres bras en filigrane** derrière la grille (« Behind »)                                                                    | je le laisserais                                                                      |
+| **Écouter un fût seul**, le couper seulement par le bouton droit                                                                    | je laisserais SOLO                                                                    |
+| **Garder un fût dans ses sons**, le varier, la carte des fûts, une épingle qui le retient quand le kit change                       | je le laisserais : la banque prend un fût d'un autre kit                              |
+| **Trier les sons à l'oreille**, en croiser quatre ; ôter un des siens                                                               | ôter un des siens, oui ; le reste, je le laisserais : VARY, BLEND et le ciel y sont   |
+| **Tout rendre** d'un clic quand des bras sont coupés                                                                                | je le ferais : le bouton droit sur un M                                               |
+| **La distorsion au doigt** en LIVE ; les faders d'une autre chose que le volume                                                     | je le laisserais : CRUSH, et les lignes de MIX                                        |
+| **Le limiteur éteint, les envois avant le fader**                                                                                   | je le laisserais                                                                      |
+| **Choisir la couleur d'un bras**                                                                                                    | décidé : une teinte par place                                                         |
+| **La ligne d'aide**, la bascule Expert                                                                                              | décidé : pas d'aide, une seule fenêtre pour tout                                      |
+| **Aller d'un bouton à l'autre au clavier** (⌃Tab), un lecteur d'écran                                                               | à demander : la nouvelle fenêtre est une image, rien n'y a de nom pour lui            |
+| **La pastille du son en peine** (un bloc raté, des fils mal rangés)                                                                 | à voir                                                                                |
 
 ## Écrire
 

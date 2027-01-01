@@ -95,8 +95,8 @@ export interface LigneVersDs {
   readonly pertes: readonly PerteDUnBras[];
 }
 /** Ce que le morceau entier perd : un tempo entre deux nombres, ou celui d'une scène ; les scènes d'après la huitième ; les effets du général, ceux du retour Écho autres que lui (la
- * réverbe se dit bras par bras), un nom coupé. */
-export type PerteDuMorceau = 'tempo' | 'scenes' | 'general' | 'retours' | 'nom';
+ * réverbe se dit bras par bras), un nom coupé ; un écho dont le côté droit a son temps à lui : la DS n'en a qu'un. */
+export type PerteDuMorceau = 'tempo' | 'scenes' | 'general' | 'retours' | 'nom' | 'echo';
 
 export interface VersDs {
   /** À donner au moteur. */
@@ -615,11 +615,22 @@ function sortDe(p: Projet, b: BrasVersDs, pertes: ReadonlySet<PerteDUnBras>): So
 const allumes = (b: Projet['general'] | undefined, sauf = ''): boolean =>
   (b?.effets ?? []).some((e) => e !== null && e.sorte !== sauf && vaut(e.reglages, 'emplacement.actif') !== 0);
 
-/** L'écho de la DS, d'après le premier du retour Écho ; null : il n'y en a pas. */
+/** Le premier écho du retour Écho, qui est celui de la DS ; null : il n'y en a pas, ou il se tait. */
+const lEcho = ({ retours: [bus] }: Projet): NonNullable<Piste['effets'][number]> | null =>
+  bus === undefined || vaut(bus.tranche, 'tranche.muet') !== 0
+    ? null
+    : (bus.effets.find((x) => x?.sorte === 'echo' && valeurParmi(x.reglages, reglage('emplacement.actif')) !== 0) ??
+      null);
+
+/** Son côté droit a son temps à lui ? */
+const aDeuxTemps = (p: Projet): boolean => {
+  const e = lEcho(p);
+  return e !== null && (['echo.droite', 'echo.ecart'] as const).some((id) => vaut(e.reglages, id) !== 0);
+};
+/** L'écho de la DS, d'après lui. */
 function echoDs(p: Projet): Json {
-  const bus = p.retours[0];
-  const e = bus?.effets.find((x) => x?.sorte === 'echo' && valeurParmi(x.reglages, reglage('emplacement.actif')) !== 0);
-  if (bus === undefined || e === undefined || e === null || vaut(bus.tranche, 'tranche.muet') !== 0) return null;
+  const [bus, e] = [p.retours[0], lEcho(p)];
+  if (bus === undefined || e === null) return null;
   const x = (id: IdReglage): number => vaut(e.reglages, id);
   const pas = 60_000 / valeurDe(p, auMorceau('morceau.tempo')) / 4;
   return {
@@ -720,6 +731,7 @@ export function versDs(p: Projet, choix: ChoixDs = choixDOffice(p)): VersDs {
       ...(vu('morceau.nb_scenes') > SCENES_DS ? (['scenes'] as const) : []),
       ...(allumes(p.general) ? (['general'] as const) : []),
       ...(allumes(p.retours[0], 'echo') ? (['retours'] as const) : []),
+      ...(aDeuxTemps(p) ? (['echo'] as const) : []),
       ...(octets(p.nom) > NOM_MAX || p.morceau.scenes.some((x) => octets(x.nom) > NOM_SCENE_MAX) ? (['nom'] as const) : []), // prettier-ignore
     ],
   };
