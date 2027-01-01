@@ -12,7 +12,7 @@
 | **D** | L'entrée son ; son contrat d'abord | Opus 5.6 · `xhigh` | `moteur/src/materiel/entree*`, `moteur/src/lien/`, `embarque/`, `iphone/`, `etat/entree*` | | réuni · 20,6 $ · `78589770` à `b6fe7de8` |
 | **E** | CATCH à huit mesures ; enregistrer, sur l'iPhone | Opus 5.6 · `high` | `moteur/src/live/filet*`, `etat/attraper.ts`, `bras/boucle/`, `bras/fichiers/`, `pont-coque/sons.ts` | le contrat de D, pour sa moitié | codé, dernières vérifications |
 | **F** | Enregistrer, sur le Mac | Opus 5.6 · `high` | `principal/sons.ts`, `bureau/banque/`, `bureau/panneaux/fichiers/`, les réglages du son | le contrat de D | réuni · 9,1 $ · `3c6b8ac2` à `cf4ab6ec` |
-| **G** | Un bras joue une machine | Opus 5.6 · `xhigh` | `moteur/src/materiel/midi*`, `moteur/src/lien/claviers*`, `etat/claviers.svelte.ts`, le son du bras | | codé, dernières vérifications |
+| **G** | Un bras joue une machine | Opus 5.6 · `xhigh` | `moteur/src/materiel/midi*`, `moteur/src/lien/claviers*`, `etat/claviers.svelte.ts`, le son du bras | | réuni · 24,2 $ · `5e983f9d` à `421e4093` |
 | **H** | Une machine dans les effets | Opus 5.6 · `xhigh` | la source d'un bras dans le moteur, l'export et PRINT, le son du bras | le contrat de D | codé, dernières vérifications |
 | **Pilote** | Réunir, la passe, pousser | la session qui a écrit ce plan | `claude/loving-swirles-489b9d`, les fichiers communs | tous | |
 
