@@ -10,7 +10,6 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 
 | Quoi                                                                                                                  | Avis                                                                                  |
 | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| **Taper une valeur** au clavier (deux clics sur un réglage, qui le remettent aujourd'hui)                             | je le ferais : Entrée sur le réglage encadré, les deux clics gardent leur sens        |
 | **Les effets de l'écho, de la réverbe et de ALL** : en ajouter un, ouvrir ses réglages. MIX ne sait qu'allumer, doser | je le ferais : SOUND saurait montrer leur chaîne                                      |
 | **Récupérer ce qu'on vient de jouer** sans avoir allumé REC (« Capture »)                                             | je le ferais : un mot à côté de REC, quand il y a quelque chose à reprendre           |
 | **Choisir par une fenêtre** le sample d'un fût au lieu de le glisser                                                  | je le ferais                                                                          |
@@ -77,6 +76,7 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 | L'ancienne                                                                        | La nouvelle                                                                                                        |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | les huit molettes                                                                 | COMPO, à droite ; SOUND, KIT et HIT                                                                                |
+| taper une valeur au clavier                                                       | **ajouté** : Entrée sur le réglage encadré ; un nombre, avec ou sans son unité                                     |
 | choisir un son, chercher, par famille, les siens                                  | la banque ; ‹ et › autour du nom                                                                                   |
 | Vary, Keep, tel quel ou poussé                                                    | la banque : VARY, KEEP IN YOUR SOUNDS, ORIGINAL et PUSHED                                                          |
 | la carte des sons, croiser                                                        | la banque : le ciel, BLEND avec le son d'avant                                                                     |

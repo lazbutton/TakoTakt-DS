@@ -20,6 +20,7 @@ Rien du morceau n'est gardé ici : il se lit dans `atelier` et s'écrit par `ate
 | `place.ts`                            | où va chaque chose, en une fonction pure ; `ligneDuBras` pour un trait qui part d'un bras                                                                        |
 | `souris.ts`                           | ce que fait une cible (`Actes`) : cliquer, double-cliquer, bouton droit, tirer, suivre, jouer, la molette, ⇧                                                     |
 | `clavier.ts`                          | les touches de la fenêtre ; un lieu, un panneau, une bande passent avant (`touche`)                                                                              |
+| `taper.ts`                            | taper la valeur du réglage encadré : ce qu’on lit, l’opération, le champ                                                                                         |
 | `traits.ts`                           | dessiner : tout ce que l'iPhone a (`trait`, `mot`, `lib`, `nombre`, `choix`, `sous`, `cadre`…), et `bouton`, `mots`, `champ`, `chevronBas`. N'importer que d'ici |
 | `dessin.ts`                           | `poserUnDessin` : un dessin du Pupitre, n'importe où, à n'importe quelle taille                                                                                  |
 | `toile.ts`, `ecran.svelte.ts`         | la toile en rectangles ; ce qui se redessine, quand, le fondu, le survol                                                                                         |
@@ -69,6 +70,7 @@ export const lieu: Lieu = {
 - **Le bouton droit** : `droit`. Une cible de l'iPhone qui a un `long` le reçoit là.
 - **Tout se lâche** quoi qu'il arrive (la souris lâchée dehors, l'app passée derrière) : `lacher(true)` est appelé. Ce qu'une zone tient d'elle-même se lâche là.
 - **Un nom qu'on écrit** : `bureau.nommer('scene', avant, (nom) => …)`, et `champ(X.E, x, y, bureau.saisie)` à sa place tant que `bureau.saisie?.quoi === 'scene'`.
+- **Taper une valeur** (`taper.ts`) : Entrée sur le réglage encadré ouvre un champ à la place de sa valeur, son unité à côté, ses bornes dessous. Une ligne de `panneaux/reglage/` l'a d'office ; une autre cible donne `taper` tant que c'est elle qu'on a encadrée. Un choix ne se tape pas, ni un bouton de plugin.
 - **Un seul cadre** (`cadre`) : ce que dit `bureau.croix`, la même que `bras.croix`. **L'ambre** (`AMBRE`, `attend`) est à ce qui attend la mesure, et à rien d'autre.
 - **Le fondu** se fait seul quand le lieu, la feuille ou le panneau change ; `page: () => 'filtre'` le demande à l'intérieur d'un lieu.
 - **Un emprunt à l'iPhone** : sa `Contexte` et ses `Actes` sont acceptés tels quels ; `X.dans(x, y, (Y) => dessinerCela(Y, …))` pose ailleurs une pièce qui compte de 0.
