@@ -209,6 +209,10 @@ public:
     }
 
     bool est_un_kit(int tranche) const noexcept [[clang::nonblocking]] { return (kits >> tranche & 1) != 0; }
+    // Son son vient de l'entrée (piste.entree) : ce qu'elle joue s'entend ici, et ses notes y relancent l'enveloppe de ses
+    // filtres. Un kit garde le réglage sans rien en faire.
+    std::uint16_t branchees = 0;
+    bool est_branchee(int tranche) const noexcept [[clang::nonblocking]] { return ((branchees & ~kits) >> tranche & 1) != 0; }
     bool est_une_machine(int tranche) const noexcept [[clang::nonblocking]] { return (machines >> tranche & 1) != 0; }
     bool est_imprimee(int tranche) const noexcept [[clang::nonblocking]] { return (imprimees & ~kits) >> tranche & 1; }
     bool joue_sa_boucle(int tranche, int variation) const noexcept [[clang::nonblocking]] {

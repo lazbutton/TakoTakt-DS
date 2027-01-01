@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "batterie/echantillon.h"
+#include "voix/machine.h"
 #include "voix/oscillateurs/sample.h"
 #include "voix/plugin.h"
 #include "impression/lecteur.h"
@@ -94,7 +95,7 @@ void Tranche::preparer(const Contexte& ctx) {
     preparer_attentes(ctx);
     if (maitre_) maitre_->preparer(ctx);
     if (attente_futs_ != nullptr) attente_futs_->preparer(4, ATTENTE_MAX, ctx.frequence);
-    for (Instrument* i : {instrument_.get(), kit_ != nullptr ? kit_->instrument.get() : nullptr, static_cast<Instrument*>(synthe_)}) {
+    for (Instrument* i : {instrument_.get(), kit_ != nullptr ? kit_->instrument.get() : nullptr, static_cast<Instrument*>(synthe_), static_cast<Instrument*>(machine_)}) {
         if (i == nullptr) continue;
         i->preparer(ctx);
         i->fils(plan_, fils_);
@@ -110,6 +111,7 @@ Tranche::~Tranche() {
     delete plan_;
     delete kit_;
     delete synthe_;
+    delete machine_;
     if (imprime_ != nullptr) imprime_->vider();
     delete imprime_;
     delete attente_futs_;
@@ -147,7 +149,7 @@ Kit* Tranche::changer_de_sorte(Kit* kit, const Contexte& ctx, const Ecoutes* eco
     kit_ = kit;
     if (kit != nullptr && attente_futs_ == nullptr) std::swap(attente_futs_, kit->attente);
     // (Un synthé en plugin attend le tour qui vient : suivre_le_synthe.)
-    passer_a(kit != nullptr ? kit->instrument.get() : instrument_.get());
+    passer_a(kit != nullptr ? kit->instrument.get() : (machine_ != nullptr ? static_cast<Instrument*>(machine_) : instrument_.get()));
     for (int f = 0; f < FUTS; f++) joue_->echantillon(f, echantillons_[f] != nullptr ? echantillons_[f]->son.get() : nullptr);
     return avant;
 }
@@ -172,8 +174,22 @@ voix::SynthePlugin* Tranche::poser_synthe(voix::SynthePlugin* synthe, const Cont
     return avant;
 }
 
+voix::Machine* Tranche::poser_machine(voix::Machine* machine, const Contexte& ctx, const Ecoutes* ecoutes, bool rien_ne_sonne) noexcept [[clang::nonblocking]] {
+    if (!est_instrument(rang_) || !instrument_) return machine;
+    voix::Machine* avant = std::exchange(machine_, machine);
+    if (kit_ != nullptr) return avant;
+    if (!rien_ne_sonne) {
+        rendre_la_fin(ctx, ecoutes);
+        joue_->taire();
+        if (joue_ == synthe_) synthe_->s_endormir();
+    }
+    // (Un synthé en plugin attend le tour qui vient : suivre_le_synthe.)
+    passer_a(machine != nullptr ? static_cast<Instrument*>(machine) : instrument_.get());
+    return avant;
+}
+
 void Tranche::suivre_le_synthe(const Contexte& ctx, const Ecoutes* ecoutes) noexcept [[clang::nonblocking]] {
-    if (synthe_ == nullptr || kit_ != nullptr) return;
+    if (synthe_ == nullptr || kit_ != nullptr || machine_ != nullptr) return;
     const bool la = !synthe_->passe();
     if ((joue_ == synthe_) == la) {
         if (la) synthe_->suivre_la_loge();
@@ -239,6 +255,7 @@ void Tranche::rendre_la_fin(const Contexte& ctx, const Ecoutes* ecoutes) noexcep
     if (joue_->au_repos()) return;
     fin_.reste = fin_.taille;
     joue_->sonder(nullptr);
+    joue_->finir();
     Contexte c = ctx;
     const double noires_par_trame = ctx.lecture ? ctx.tempo / (60 * ctx.frequence) : 0;
     for (int a = 0; a < fin_.taille; a += LOT_MAX) {

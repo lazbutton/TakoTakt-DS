@@ -7,7 +7,7 @@ import { BRAS } from '../../../textes/bras-socle';
 import { capture } from '../../boucle/capture.svelte';
 import { bras } from '../../etat.svelte';
 import { fichiers } from '../../fichiers/fichiers.svelte';
-import { ajouter, tient, type Type } from '../../gestes';
+import { ajouter, ajouterLEntree, tient, type Type } from '../../gestes';
 import type { Page } from '../../page';
 import { couleurDuBras } from '../../traits';
 import { dessinerLesTypes } from '../type/types';
@@ -37,6 +37,7 @@ export const feuille: Page = {
         { mot: FICHIERS.ouvrir, faire: tient('melodie') || tient('batterie') ? () => fichiers.ouvrir(true) : null },
       ],
       tient('batterie'),
+      { la: false, faire: tient('melodie') ? () => void ajouterLEntree() : null },
     );
   },
   dessin: () => ({

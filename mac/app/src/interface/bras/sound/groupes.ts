@@ -1,8 +1,9 @@
 // Ce que montre SOUND, sans écran : d'une piste vers ses groupes, d'un groupe vers ses cases. Un groupe tient sur huit
 // cases, deux rangées de quatre ; celui qui en a davantage a plusieurs pages (trois oscillateurs et la voix, deux filtres,
 // quatre LFO), et toucher son mot une seconde fois passe à la suivante.
-import { aUnKit, joueUneMachine, sampleDeLaPiste, type Projet } from '../../../modele';
+import { aUnKit, joueLEntree, joueUneMachine, sampleDeLaPiste, type Projet } from '../../../modele';
 import { casesDeLEffet, dessinDeLaPlace } from './chaine';
+import { casesDeLEntree } from './entree';
 import { casesDeLaVoix, casesDeLEnveloppe, casesDeLOsc, casesDuFiltre, lesHuitCases, type Case } from './instrument';
 import { casesDuFut, casesDuGrondement, casesDuJeu, casesDuKit } from './kit';
 import { laDecoupe } from './decoupe.svelte';
@@ -34,6 +35,11 @@ const D_UN_INSTRUMENT: readonly Groupe[] = [
   groupe('lfo', 4, 1),
   groupe('fx'),
 ];
+/** Une machine branchée joue à la place de ses voix : il n'en reste que ce par où elle passe, et ce qui le fait bouger. */
+const D_UNE_ENTREE: readonly Groupe[] = [
+  groupe('entree'),
+  ...D_UN_INSTRUMENT.filter((g) => g.id !== 'main' && g.id !== 'osc'),
+];
 /** D'un fût : ses huit molettes, ce qu'il a dans le jeu du kit, ses quatre couches, puis les coupes de son fichier, s'il en
  * joue un. */
 const PREMIERE_COUCHE = 2;
@@ -55,25 +61,25 @@ const D_UN_FUT_A_SOI: readonly Groupe[] = D_UN_KIT.map((g) =>
 /** Un bras qui joue une machine : où partent ses notes, ses huit molettes, et ses effets, pour ce qui revient d'elle. */
 const D_UNE_MACHINE: readonly Groupe[] = [groupe('machine', PAGES_DE_LA_MACHINE), groupe('main'), groupe('fx')];
 const D_UN_KIT_DEHORS: readonly Groupe[] = [groupe('machine', PAGES_DE_LA_MACHINE), groupe('tout'), groupe('fx')];
+/** Les deux à la fois : où partent ses notes, puis par où revient son son. Six mots au plus sur une rangée : les huit molettes,
+ * qui vont à la machine, sont la dernière page de la sienne. */
+const D_UNE_MACHINE_ENTENDUE: readonly Groupe[] = [groupe('machine', PAGES_DE_LA_MACHINE + 1), ...D_UNE_ENTREE];
 
 /** Ce que joue ce bras, ou son fût choisi, vient-il d'un fichier (ou du Lab) ? */
 export const deSonFichier = (p: Projet, tranche: number, fut: number): boolean =>
-  aUnKit(p, tranche) ? futJoueUnSample(p, tranche, fut) : sampleDeLaPiste(p, tranche) !== undefined;
-export const groupesDe = (kit: boolean, fichier = false, machine = false): readonly Groupe[] =>
-  machine
-    ? kit
-      ? D_UN_KIT_DEHORS
-      : D_UNE_MACHINE
-    : kit
-      ? fichier
-        ? D_UN_FUT_A_SOI
-        : D_UN_KIT
-      : fichier
-        ? D_UN_SAMPLE
-        : D_UN_INSTRUMENT;
+  aUnKit(p, tranche)
+    ? futJoueUnSample(p, tranche, fut)
+    : !joueLEntree(p, tranche) && sampleDeLaPiste(p, tranche) !== undefined;
+/** « machine » : ses notes partent (joueUneMachine) ; « entree » : son son vient du dehors (joueLEntree). Un bras peut faire
+ * les deux : il joue une machine, et c'est elle qu'on entend dans ses effets. */
+export const groupesDe = (kit: boolean, fichier = false, machine = false, entree = false): readonly Groupe[] => {
+  if (kit) return machine ? D_UN_KIT_DEHORS : fichier ? D_UN_FUT_A_SOI : D_UN_KIT;
+  if (entree) return machine ? D_UNE_MACHINE_ENTENDUE : D_UNE_ENTREE;
+  return machine ? D_UNE_MACHINE : fichier ? D_UN_SAMPLE : D_UN_INSTRUMENT;
+};
 /** Le groupe de ce nom, ou le premier : une piste changée de type n'a plus les mêmes. */
-export const groupeDe = (kit: boolean, id: IdGroupe, fichier = false, machine = false): Groupe => {
-  const l = groupesDe(kit, fichier, machine);
+export const groupeDe = (kit: boolean, id: IdGroupe, fichier = false, machine = false, entree = false): Groupe => {
+  const l = groupesDe(kit, fichier, machine, entree);
   return l.find((g) => g.id === id) ?? (l[0] as Groupe);
 };
 
@@ -91,9 +97,14 @@ export interface Lieu {
 export function casesDe(p: Projet, l: Lieu): readonly Case[] {
   const { tranche } = l;
   const kit = aUnKit(p, tranche);
-  switch (groupeDe(kit, l.groupe, false, joueUneMachine(p, tranche)).id) {
+  const entree = joueLEntree(p, tranche);
+  switch (groupeDe(kit, l.groupe, false, joueUneMachine(p, tranche), entree).id) {
     case 'machine':
-      return casesDeLaMachine(p, tranche, kit, l.page);
+      return entree && l.page === PAGES_DE_LA_MACHINE
+        ? lesHuitCases(p, tranche, kit)
+        : casesDeLaMachine(p, tranche, kit, l.page);
+    case 'entree':
+      return casesDeLEntree(p, tranche);
     case 'tout':
       return l.page === 1 ? casesDuGrondement(p, tranche) : lesHuitCases(p, tranche, kit);
     case 'main':
@@ -107,7 +118,10 @@ export function casesDe(p: Projet, l: Lieu): readonly Case[] {
     case 'filtre':
       return casesDuFiltre(p, tranche, l.page === 1 ? 2 : 1);
     case 'env':
-      return casesDeLEnveloppe(p, tranche, l.page);
+      // Celle du volume ne ferait rien : c'est la machine qui tient ses notes.
+      return entree && l.page === 0
+        ? [...casesDeLEnveloppe(p, tranche, 0).slice(4), null, null, null, null]
+        : casesDeLEnveloppe(p, tranche, l.page);
     case 'lfo':
       return casesDuLfo(p, tranche, l.page);
     case 'fx':
@@ -128,7 +142,13 @@ export function casesDe(p: Projet, l: Lieu): readonly Case[] {
  * null : aucun. */
 export function mene(p: Projet, l: Lieu, choisi: string | null): Montre | null {
   const cases = casesDe(p, l);
-  const phare = groupeDe(aUnKit(p, l.tranche), l.groupe, false, joueUneMachine(p, l.tranche)).phare;
+  const phare = groupeDe(
+    aUnKit(p, l.tranche),
+    l.groupe,
+    false,
+    joueUneMachine(p, l.tranche),
+    joueLEntree(p, l.tranche),
+  ).phare;
   const ici = cases[phare];
   const vif = ici && !ici.vain ? ici : cases.find((c) => c !== null && !c.vain);
   return cases.find((c) => c?.id === choisi) ?? vif ?? ici ?? cases.find((c) => c !== null) ?? null;

@@ -10,6 +10,7 @@ import { joueDAbord } from './conditions';
 import { estUneBoucle } from './boucle';
 import { ecrireFichierSon, sonDeLaPiste } from './sons';
 import { longueurDuFut } from './futs/longueur';
+import { joueLEntree } from './entree';
 import { etatDImpression, pluginsDuBras } from './imprimer';
 import { joueUneMachine } from './machines';
 import { aUnKit, lesPistes, nomDeLaPiste, reglageDeScene, sorteDe } from './pistes';
@@ -81,12 +82,13 @@ export type SortDsDUnBras =
  * egrenage : un accord égrené plus lentement que ne sait la DS ; superposes : deux tranches d'une boucle au même pas ;
  * coupe : ce qu'on a coupé, bouclé ou retourné d'un fichier (S712), que la DS joue entier ;
  * sons : ce que les scènes retiennent de lui (S730), la DS joue le sien partout ;
+ * entree : la machine qu'il joue (piste.entree) est branchée ici : la DS n'aurait que ses notes, avec un son à elle ;
  * condition : un pas qui ne joue pas à chaque tour, la DS le joue à tous, ou jamais : comme au premier tour (S721) ;
  * machine : il joue un synthé extérieur ; la DS n'a que ses voix à lui. */
 export const PERTES_D_UN_BRAS = [
   'plugin', 'effets', 'reverbe', 'largeur', 'variations', 'futs', 'verrous', 'glisse', 'decalage', 'roulement', 'duree',
   'division', 'longueur', 'swing', 'energie', 'relance', 'octaves', 'transposition', 'egrenage', 'superposes',
-  'coupe', 'sons', 'condition', 'part', 'machine',
+  'coupe', 'sons', 'condition', 'part', 'machine', 'entree',
 ] as const; // prettier-ignore
 export type PerteDUnBras = (typeof PERTES_D_UN_BRAS)[number];
 /** Ce que devient un bras du morceau. */
@@ -185,21 +187,24 @@ const joueLa = (piste: Piste, kit: boolean, variation: number): boolean =>
     ).some((s) => actif(s, kit)),
   );
 /** Ce qu'on propose : chacun à la place de sa sorte, le premier qui joue d'abord ; un bras qui a un plugin y va imprimé s'il
- * l'est, là où un bras imprimé peut jouer, et si ses notes sont encore celles-là. */
+ * l'est, là où un bras imprimé peut jouer, et si ses notes sont encore celles-là. Un bras branché à l'entrée reste là : on
+ * peut l'y envoyer, il y jouera ses notes avec le son qu'il a dessous. */
 export function choixDOffice(p: Projet): ChoixDs {
   const places: (BrasVersDs | null)[] = Array.from({ length: PLACES_DS }, () => null);
-  const pistes = lesPistes(p).map(({ tranche, piste }) => {
-    const variations = variationsJouees(p, tranche);
-    const imprime = !aUnKit(p, tranche) && pluginsDuBras(piste).length > 0 && etatDImpression(p, tranche)?.autresNotes === false && variations.some((v) => boucleDe(piste, v) !== null); // prettier-ignore
-    const variation = (imprime ? variations.find((v) => boucleDe(piste, v) !== null) : variations[0]) ?? 0;
-    const bras: BrasVersDs = {
-      tranche,
-      variation,
-      imprime,
-      ...(aUnKit(p, tranche) && !estUneBoucle(p, tranche) ? { futs: futsDOffice(piste, variation) } : {}),
-    };
-    return { bras, piste, sienne: SORTES.indexOf(sorteDe(p, tranche) ?? 'melodie') };
-  });
+  const pistes = lesPistes(p)
+    .filter(({ tranche }) => !joueLEntree(p, tranche))
+    .map(({ tranche, piste }) => {
+      const variations = variationsJouees(p, tranche);
+      const imprime = !aUnKit(p, tranche) && pluginsDuBras(piste).length > 0 && etatDImpression(p, tranche)?.autresNotes === false && variations.some((v) => boucleDe(piste, v) !== null); // prettier-ignore
+      const variation = (imprime ? variations.find((v) => boucleDe(piste, v) !== null) : variations[0]) ?? 0;
+      const bras: BrasVersDs = {
+        tranche,
+        variation,
+        imprime,
+        ...(aUnKit(p, tranche) && !estUneBoucle(p, tranche) ? { futs: futsDOffice(piste, variation) } : {}),
+      };
+      return { bras, piste, sienne: SORTES.indexOf(sorteDe(p, tranche) ?? 'melodie') };
+    });
   const asseoir = (bras: BrasVersDs, voulue: number | null): boolean => {
     const la = placesPour(p, bras.tranche, bras).filter((x) => places[x] === null);
     const place = voulue === null ? la[0] : la.find((x) => x === voulue);
@@ -424,6 +429,7 @@ function brasDs(p: Projet, b: BrasVersDs, place: number, noms: ReadonlyMap<numbe
   }
   if (estUneBoucle(p, b.tranche)) return { ...commun, ...enSon, ...tranchesDs(piste, b.variation, pertes) };
 
+  if (joueLEntree(p, b.tranche)) pertes.add('entree');
   if (pluginsDuBras(piste).length > 0) pertes.add('plugin');
   if (effetsDe(piste).some((s) => s !== PLUGIN)) pertes.add('effets');
   const motif = motifDs(p, piste, sorte, b.variation, pertes);
@@ -726,7 +732,8 @@ export function versDs(p: Projet, choix: ChoixDs = choixDOffice(p)): VersDs {
       const place = Array.from({ length: PLACES_DS }, (_, k) => k).find((k) => a(k)?.tranche === tranche);
       const b = place === undefined ? null : a(place);
       const s = perdus.get(tranche) ?? new Set<PerteDUnBras>();
-      if (place === undefined || b === null) return { tranche, place: null, sort: 'laisse', pertes: [] };
+      if (place === undefined || b === null)
+        return { tranche, place: null, sort: 'laisse', pertes: joueLEntree(p, tranche) ? ['entree'] : [] };
       return { tranche, place, sort: sortDe(p, b, s), pertes: PERTES_D_UN_BRAS.filter((x) => s.has(x)) };
     }),
     morceau: [

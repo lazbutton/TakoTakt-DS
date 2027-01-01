@@ -1,5 +1,6 @@
 // Ce qu'est le bras choisi : un autre type garde ses pas (S512). Dessous : l'écouter seul, le copier, l'ôter, et le
 // reste (MORE).
+import { joueLEntree } from '../../../../modele';
 import { instrumentDe } from '../../../etabli/pistes/loi';
 import { atelier } from '../../../etat/atelier.svelte';
 import { pageDeQuiJoue } from '../../../pupitre/pages';
@@ -9,6 +10,7 @@ import { capture } from '../../boucle/capture.svelte';
 import { gardeEnKit } from '../../boucle/loi';
 import { bras } from '../../etat.svelte';
 import {
+  basculerLEntree,
   changerDeType,
   copier,
   estSeule,
@@ -59,6 +61,7 @@ export const feuille: Page = {
         { mot: PLUS.ouvrir, faire: () => bras.ouvrir('plus') },
       ],
       attrape(t),
+      { la: joueLEntree(atelier.projet, t), faire: basculerLEntree(t) },
     );
   },
   dessin() {

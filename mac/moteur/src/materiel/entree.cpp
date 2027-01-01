@@ -141,6 +141,7 @@ struct Arrivee::Dedans {
     std::atomic<Flux*> flux{nullptr};
     std::atomic<int> dedans{0};
     std::atomic<int> retard{0};
+    std::atomic<int> a_l_entree{0};           // la part de l'entrée
     std::atomic<std::uint32_t> manques{0};
 
     // Au fil du son de la sortie.
@@ -176,7 +177,9 @@ struct Arrivee::Dedans {
     void dire_le_retard() noexcept [[clang::nonblocking]] {
         const double fs = ancre.frequence();
         const double dehors = avance != 0 ? ancre.secondes(avance) * fs + sortie.apres : static_cast<double>(sortie.retard);
-        retard.store(static_cast<int>(std::lround((recul + entree.retard / entree.frequence) * fs + dehors)), std::memory_order_relaxed);
+        const double sien = (recul + entree.retard / entree.frequence) * fs;
+        retard.store(static_cast<int>(std::lround(sien + dehors)), std::memory_order_relaxed);
+        a_l_entree.store(static_cast<int>(std::lround(sien)), std::memory_order_relaxed);
     }
 };
 
@@ -185,6 +188,7 @@ Arrivee::~Arrivee() { fermer(); }
 
 bool Arrivee::ouverte() const noexcept [[clang::nonblocking]] { return d_->flux.load(std::memory_order_acquire) != nullptr; }
 int Arrivee::retard() const noexcept [[clang::nonblocking]] { return ouverte() ? d_->retard.load(std::memory_order_relaxed) : 0; }
+int Arrivee::retard_d_entree() const noexcept [[clang::nonblocking]] { return ouverte() ? d_->a_l_entree.load(std::memory_order_relaxed) : 0; }
 const Ruban* Arrivee::ruban() const noexcept { return d_->garde ? &d_->garde->ruban : nullptr; }
 const EntreeOuverte& Arrivee::entree() const noexcept { return d_->entree; }
 std::uint32_t Arrivee::manques() const noexcept { return d_->manques.load(std::memory_order_relaxed); }
@@ -197,6 +201,7 @@ void Arrivee::ouvrir(const EntreeOuverte& entree) {
     d.garde = std::make_unique<Flux>(entree);
     // Ce qu'on en sait avant qu'elle ne parle ; le premier appel de la carte dira mieux.
     d.retard.store(static_cast<int>(d.sortie.retard + d.sortie.bloc + (entree.retard + entree.bloc) * std::max(d.sortie.frequence, 1.0) / entree.frequence), std::memory_order_relaxed);
+    d.a_l_entree.store(static_cast<int>((entree.retard + entree.bloc) * std::max(d.sortie.frequence, 1.0) / entree.frequence), std::memory_order_relaxed);
     d.flux.store(d.garde.get(), std::memory_order_seq_cst);
 }
 

@@ -2,15 +2,17 @@
 // de la chaîne et les quatre molettes de l'effet choisi. Un kit : huit des kits, ses molettes, celles du fût choisi (là,
 // ‹ son nom › est celui du son de ce fût). En
 // haut, le dessin du réglage qu'on a choisi, et on le règle là. Les lois sont dans ../../sound/ (son LISEZMOI.md).
-import { estUneBoucle, joueUneMachine, sonDuFut } from '../../../../modele';
+import { estUneBoucle, joueLEntree, joueUneMachine, sonDuFut } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { futs } from '../../../etat/futs.svelte';
 import { nomCourt } from '../../../etabli/sections/sound/ciel';
 import { kitDeLaPiste, lesKits, redire } from '../../../etabli/sections/sound/etapes/kit/gestes.svelte';
+import { brasEntree } from '../../../etat/bras-entree.svelte';
 import { court } from '../../../pupitre/ecrans/lettres.js';
 import { FUTS } from '../../../pupitre/lecture';
 import { pageDeQuiJoue } from '../../../pupitre/pages';
 import { BOUCLE as LOOP } from '../../../textes/bras-boucle';
+import { ENTREE } from '../../../textes/bras-entree';
 import { MACHINE } from '../../../textes/machine';
 import { SAMPLE } from '../../../textes/bras-sample';
 import { SOUND as T } from '../../../textes/bras-sound';
@@ -26,6 +28,7 @@ import { montre, sound } from '../../sound/etat.svelte';
 import { laChaine, lEffet, rangeeDeCases, type UneChaine } from '../../sound/fx';
 import { faireLeGeste, GESTES, laDecoupe, sePeut, type Geste } from '../../sound/decoupe.svelte';
 import { accorderAuMorceau, laTonique } from '../../sound/couches';
+import { ceQuIlEntend, enUneLigne, niveauDeLEntree } from '../../sound/entree';
 import { casesDe, deSonFichier, groupesDe, laCouche, surUneDecoupe } from '../../sound/groupes';
 import { doigtSurLeDessin, enHaut, leDessin } from '../../sound/haut';
 import { voisinDuFut } from '../../sound/fut.svelte';
@@ -98,7 +101,8 @@ export const page: Page = {
       if (bas > 0) leMotAccorder(X, y2 + reste - bas, bas, teinte);
       reste -= bas;
       rangeeDeCases(X, y2, reste / 2, cases.slice(0, 4), lieu, teinte);
-      if (sound.page === 0 && surUneDecoupe(montre(), lieu)) lesGestesDeLaDecoupe(X, y2 + reste / 2, reste / 2);
+      if (id === 'entree') laLigneDeLEntree(X, y2 + reste / 2, reste / 2, teinte);
+      else if (sound.page === 0 && surUneDecoupe(montre(), lieu)) lesGestesDeLaDecoupe(X, y2 + reste / 2, reste / 2);
       else rangeeDeCases(X, y2 + reste / 2, reste / 2, cases.slice(4), lieu, teinte);
     }
   },
@@ -121,7 +125,11 @@ export const quiJoueDuKit = () => enHaut({ page: pageDeQuiJoue(atelier.piste, 'j
 /** Un bras qui joue une machine : où partent ses notes, à la place du nom de son son. */
 function leNomDeLaMachine(X: Contexte, y: number, h: number): void {
   const la = (): boolean => sound.groupe.id === 'machine' && sound.page === 0;
-  mot(X.E, 128, y + h / 2 - 5, ouJoue(montre(), atelier.piste), { n: BLANC, a: 'c' });
+  // S'il l'entend aussi : ce qu'il en entend, dessous.
+  const dit = branche() ? enUneLigne() : null;
+  const m = y + h / 2;
+  mot(X.E, 128, (dit === null ? m : m - 5) - 5, ouJoue(montre(), atelier.piste), { n: BLANC, a: 'c' });
+  if (dit !== null) lib(X.E, 128, m + 5, dit, { n: CLAIR, a: 'c', z: 1.32 });
   X.cible(48, y, 160, h, { nom: 'la sortie', faire: () => (la() ? undefined : sound.aLaMachine()) });
 }
 /** La sortie, son canal, et rendre le bras à ses voix. */
@@ -157,7 +165,7 @@ function leNom(X: Contexte, y: number, h: number): void {
   chevron(E, 14, m, -1);
   chevron(E, 242, m, 1);
   // D'un bras du Mac, ce qu'on entend se dit dessous.
-  const dit = imprime.dit(atelier.piste);
+  const dit = branche() ? enUneLigne() : imprime.dit(atelier.piste);
   const haut = dit === null ? m : m - 5;
   const w = mot(E, 124, haut - 5, nom, { n: BLANC, a: 'c' });
   deroule(E, 124 + w / 2 + 7, haut - 2);
@@ -190,6 +198,23 @@ function leNomDuFut(X: Contexte, y: number, h: number): void {
   X.cible(48, y, 160, h, { nom: 'la liste des sons', faire: () => bras.ouvrir('sons') });
 }
 
+/** Ce bras joue-t-il ce qui entre ? */
+const branche = (): boolean => joueLEntree(montre(), atelier.piste);
+/** Sous le gain et le côté : ce qu'il entend, son niveau ; et de quoi l'allumer quand il n'entend rien. */
+function laLigneDeLEntree(X: Contexte, y: number, h: number, teinte: Teinte): void {
+  const { E } = X;
+  const { mot: dit, suite, allumer } = ceQuIlEntend();
+  const m = y + h / 2;
+  mot(E, 14, m - 14, dit, { n: BLANC });
+  lib(E, 14, m + 3, coupe(suite, allumer ? 150 : 228, 1.4), { n: CLAIR, z: 1.4 });
+  trait(E, [[14, m + 15], [242, m + 15]], ETEINT, { gras: 0.6 }); // prettier-ignore
+  const part = niveauDeLEntree();
+  if (part > 0) trait(E, [[14, m + 15], [14 + 228 * part, m + 15]], BLANC, { gras: 1, teinte }); // prettier-ignore
+  if (!allumer) return;
+  choix(E, 206, m - 14, ENTREE.allumer, false, { teinte, n: BLANC });
+  X.cible(164, y, 88, h, { nom: 'allumer l’entrée', faire: () => void brasEntree.allumer() });
+}
+
 /** La page BODY d'un fût. */
 const surLeCorps = (): boolean => laCouche(sound.lieu) === 'corps';
 /** TUNE TO KEY, et la note où il va ; souligné quand il y est, éteint pour un fût dont on ne sait pas la note. */
@@ -213,16 +238,26 @@ function accorder(): void {
   redire();
 }
 
+/** La place de chaque groupe : la même pour tous ; ou à la mesure de son mot, quand MACHINE et INPUT se toucheraient. */
+function partsDesGroupes(noms: readonly string[]): readonly number[] {
+  if (!(sound.machine && branche())) return noms.map(() => LARGE / noms.length);
+  // (Un mot court garde de quoi le toucher.)
+  const mots = noms.map((n) => Math.max(16, largeurMot(n, 1.5)));
+  const jeu = (LARGE - mots.reduce((a, b) => a + b, 0)) / noms.length;
+  return mots.map((w) => w + jeu);
+}
 function lesGroupes(X: Contexte, y: number, h: number, teinte: Teinte, boucle: boolean): void {
   const { E } = X;
   const fichier = deSonFichier(montre(), atelier.piste, futs.choisi);
-  const groupes = groupesDe(sound.kit, fichier, sound.machine).filter(
+  const groupes = groupesDe(sound.kit, fichier, sound.machine, branche()).filter(
     (g) => !boucle || g.id === 'kit' || g.id === 'fx',
   );
-  const l = LARGE / groupes.length;
+  const parts = partsDesGroupes(groupes.map((g) => g.nom));
   const ici = sound.groupe;
+  let x = MARGE;
   for (const [k, g] of groupes.entries()) {
-    const cx = MARGE + (k + 0.5) * l;
+    const l = parts[k] ?? 0;
+    const cx = x + l / 2;
     const la = g.id === ici.id || (boucle && (g.id === 'fx') === (ici.id === 'fx'));
     // Un fût se nomme : ses molettes ne sont qu'à lui.
     // Sur une de ses couches, c'est elle qu'on lit ; le fût est éclairé en bas.
@@ -249,7 +284,8 @@ function lesGroupes(X: Contexte, y: number, h: number, teinte: Teinte, boucle: b
     } else choix(E, cx, yy, nom, la, { teinte });
     if (g.id === 'fx' && !la && placesDe(montre(), atelier.piste).some((q) => q.sorte !== null && q.allume))
       grain(E, cx, bas, CLAIR, 0.9, teinte);
-    X.cible(MARGE + k * l, y, l, h, { nom: `groupe ${g.id}`, faire: () => sound.aller(g) });
+    X.cible(x, y, l, h, { nom: `groupe ${g.id}`, faire: () => sound.aller(g) });
+    x += l;
   }
 }
 

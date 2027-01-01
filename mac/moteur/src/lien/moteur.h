@@ -252,6 +252,7 @@ private:
     int suivre_les_plugins(int delai);
     int ronde_du_son();
     void dire_les_ondes();
+    void suivre_les_machines();
     void noter(std::uint8_t tranche, std::uint8_t note, std::uint8_t velocite);
 
     Serveur& serveur_;
@@ -291,6 +292,15 @@ private:
     std::uint8_t prise_dite_ = 255;
     Heure entree_dite_{};
     std::function<std::uint64_t()> horloge_;
+    // Les bras branchés à elle (moteur_machine.cpp) : ce que le fil du son en lit, et ce que l'app en sait.
+    struct VersLesBras final : Dehors {
+        explicit VersLesBras(materiel::Arrivee& a) : arrivee(a) {}
+        void lire(double* gauche, double* droite, int n) noexcept [[clang::nonblocking]] override { arrivee.lire(gauche, droite, n); }
+        materiel::Arrivee& arrivee;
+    } vers_les_bras_{arrivee_};
+    msg::EntreeDesBras machines_dites_{};
+    bool machines_sues_ = false;
+    Heure machines_demandees_{};                // la carte, pour les entendre
 
     // Qui mène. Le séquenceur Atelier : le rang du morceau qu'il joue, sa dernière place entendue, et
     // celles qu'on n'entend pas encore.

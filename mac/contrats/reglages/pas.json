@@ -1,5 +1,5 @@
 {
-  "fiche": "S04, S07, S21, S116, S301, S510, S642, S721, S730",
+  "fiche": "S04, S07, S21, S116, S301, S510, S642, S721, S730, fil H",
   "quoi": "La piste, son motif, ses pas ; les frappes d’un kit (un pas d’un fût).",
   "modules": [
     {
@@ -13,6 +13,9 @@
         {"n": 2, "id": "imprime", "nom": "Printed", "genre": "bascule", "defaut": 0, "note": "Set by the app, never by hand: this device lacks a plug-in of the track, which plays its printed loops instead (piste_imprimee)."},
         {"n": 3, "id": "machine", "nom": "Machine", "genre": "bascule", "defaut": 0, "note": "The track plays an outside synth over MIDI: its notes leave by the port the app gives it (piste_port), and its own voices keep quiet."},
         {"n": 4, "id": "canal", "nom": "Channel", "genre": "entier", "min": 1, "max": 16, "defaut": 1, "nom_long": "MIDI channel", "note": "Machine only."},
+        {"n": 10, "id": "entree", "nom": "Input", "genre": "bascule", "defaut": 0, "note": "The track's sound is what comes in from outside (a machine plugged in), instead of its voices or its plug-in synth: it goes through the track's filters, its effects, its mix, and the scenes cut it. Its steps make no sound here; they still move its filters. A kit waits with it. Nothing comes in while a file is rendered: the track is silent there."},
+        {"n": 11, "id": "entree_cote", "nom": "Channels", "genre": "choix", "choix": ["Both", "Left", "Right"], "defaut": 0, "note": "Which side of the input this track takes. One side alone plays in the middle: two mono machines on one stereo input are two tracks."},
+        {"n": 12, "id": "entree_gain", "nom": "Gain", "genre": "continu", "unite": "dB", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "note": "Before its filters and its effects. Never set by itself."},
         {"n": 15, "id": "cc1", "nom": "CC 1", "genre": "entier", "min": 0, "max": 119, "defaut": 74, "texte_min": "Off", "nom_long": "CC of Cutoff", "note": "Machine only. The control number the first knob sends. 0: nothing. The seven others follow."},
         {"n": 16, "id": "cc2", "nom": "CC 2", "genre": "entier", "min": 0, "max": 119, "defaut": 71, "texte_min": "Off", "nom_long": "CC of Reso"},
         {"n": 17, "id": "cc3", "nom": "CC 3", "genre": "entier", "min": 0, "max": 119, "defaut": 12, "texte_min": "Off", "nom_long": "CC of Drive"},

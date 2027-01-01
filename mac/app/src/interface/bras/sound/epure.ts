@@ -114,6 +114,25 @@ export function epure(nom: string): Ecran {
     },
   };
 }
+/** La prise, pour ce qui entre du dehors : ses perles disent des décibels et un côté (« ecrits »), pas des centièmes. Chacune
+ * écrit son nombre, puis son nom ; le titre vient après elles. */
+export function priseEcrite(): Ecran {
+  const e = leDessin('prise');
+  return {
+    FICHE: e.FICHE,
+    dessiner(T, etat, t) {
+      nu(e, T, etat, t, false);
+      const ecrits = (etat['ecrits'] as readonly (string | undefined)[] | undefined) ?? [];
+      let i = 0;
+      for (const m of [...motsDe(T)]) {
+        if (m.s === '') continue;
+        if (/^\d+$/.test(m.s)) poser(T, m, ecrits[i] ?? m.s, grisDe(etat.actif, i, true));
+        else if (m.h === 5) poser(T, m, m.s, grisDe(etat.actif, i++, false));
+        else poser(T, m, m.s, etat.actif < 0 ? 15 : 8);
+      }
+    },
+  };
+}
 const OISEAUX = epure('oiseaux');
 /** Le dessin d'un pas, sans ses cadres ; ce qu'il écrirait autrement (« ecrits ») : le rang d'une tranche, pas sa note. */
 export function dessinDUnPas(nom: string): Ecran {

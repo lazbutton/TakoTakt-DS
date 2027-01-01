@@ -30,7 +30,7 @@ class SortieALaMain final : public materiel::Sortie {
 public:
     std::vector<materiel::Description> lister() override { return {{"main", "À la main", {44100, 48000, 96000}}}; }
     materiel::Ouverte prevue(const materiel::Choix& c) override {
-        return {"main", c.frequence > 0 ? c.frequence : 48000, c.bloc > 0 ? c.bloc : 512, 0};
+        return {id, c.frequence > 0 ? c.frequence : 48000, c.bloc > 0 ? c.bloc : 512, 0};
     }
     bool ouvrir(const materiel::Choix& c, materiel::Ouverte& o, std::string&) override {
         o = ouverte = prevue(c);
@@ -46,6 +46,7 @@ public:
     Change changement() override { return Change::rien; }
     bool suspendue() const override { return prise; }
 
+    std::string id = "main";                    // celle que prendra la prochaine ouverture
     bool prise = false;                         // le système la prend (un appel, sur un téléphone)
     int ouvertures = 0;
     materiel::Ouverte ouverte;
@@ -119,7 +120,9 @@ struct Espion final : Meneur {
     void faire_les_ordres() noexcept [[clang::nonblocking]] override { vrai.faire_les_ordres(); }
     std::uint32_t jouent() const noexcept [[clang::nonblocking]] override { return vrai.jouent(); }
     std::uint32_t forcent() const noexcept [[clang::nonblocking]] override { return vrai.forcent(); }
+    std::uint32_t taisent() const noexcept [[clang::nonblocking]] override { return vrai.taisent(); }
     std::uint32_t projet() const noexcept [[clang::nonblocking]] override { return vrai.projet(); }
+    void retarder(int trames) noexcept [[clang::nonblocking]] override { vrai.retarder(trames); }
     void tour(Contexte& ctx, FileEvenements& file) noexcept [[clang::nonblocking]] override {
         const std::uint32_t avant = file.nombre;
         vrai.tour(ctx, file);

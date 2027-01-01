@@ -146,6 +146,7 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
             poser_bit(imprimees, tranche, v != 0);
             return true;
         case id::piste_machine: poser_bit(machines, tranche, v != 0); return true;
+        case id::piste_entree: poser_bit(branchees, tranche, v != 0); return true;
         case id::piste_canal: canaux[tranche] = octet(v - 1); return true;
         case id::piste_cc1:
         case id::piste_cc2:

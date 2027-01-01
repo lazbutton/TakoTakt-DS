@@ -23,9 +23,10 @@ constexpr double LOIN = 12;
 
 }  // namespace
 
-void Direct::repartir(double frequence, std::uint32_t retard) noexcept {
+void Direct::repartir(double frequence, std::uint32_t carte, std::uint32_t moteur) noexcept {
     ancre_.repartir(frequence);
-    retard_ = retard;
+    carte_ = carte;
+    retard_ = carte_ + moteur;
     passes_.fill({});
     // Ce qui attendait une trame de l'ancienne carte se fait tout de suite.
     for (int i = 0; i < nb_prevus_; i++) prevus_[static_cast<std::size_t>(i)].trame = 0;
@@ -158,6 +159,7 @@ void Direct::faire(Sequenceur& seq, const Prevu& p, std::uint64_t trame, FileEve
     e.quand = quand;
     e.tranche = p.recu.tranche;
     e.valeur = p.recu.velocite;
+    e.a_la_main = true;
     switch (p.recu.quoi) {
         case Recu::Quoi::note:
             e.sorte = p.recu.velocite > 0 ? Sorte::NoteJouee : Sorte::NoteRelachee;

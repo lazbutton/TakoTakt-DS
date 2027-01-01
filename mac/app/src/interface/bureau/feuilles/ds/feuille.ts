@@ -1,7 +1,7 @@
 // Avant d'envoyer un morceau à la DS : qui va à chacune de ses cinq places, ce que chacun devient, et ce qui se perd. Rien ne
 // part d'ici sans que tout cela se soit vu.
 import { FUTS } from '../../../../gen/registre';
-import { nomDeLaPiste, SORTES } from '../../../../modele';
+import { nomDeLaPiste, SORTES, type LigneVersDs } from '../../../../modele';
 import { VERS_LA_DS as T } from '../../../textes/bureau-ds';
 import { poserUnDessin } from '../../dessin';
 import { candidats, variationsPour, type Candidat } from '../../ds/choisir';
@@ -132,11 +132,14 @@ function ceuxQuiRestent(X: Contexte, l: number, h: number): void {
   const { E } = X;
   const { projet: p, devient } = versLaDs;
   const la = devient.bras.filter((x) => x.place === null);
+  // Un bras qui reste là de lui-même dit pourquoi.
+  const nomEtRaison = ({ tranche, pertes }: LigneVersDs): string =>
+    [court(nomDeLaPiste(p, tranche), 16), ...pertes.map((x) => T.pertes[x])].join(' · ');
   trait(E, [[0, 0], [l, 0]], 2, { gras: 0.5 }); // prettier-ignore
   const m = h / 2 - 3.5;
   if (la.length === 0) return void lib(E, 0, m, T.toutVa, { n: MOT });
   lib(E, 0, m, T.restent, { n: BLANC });
-  lib(E, CHOIX, m, coupe(la.map((x) => court(nomDeLaPiste(p, x.tranche), 16)).join('   '), l - CHOIX, 1.5), { n: MOT });
+  lib(E, CHOIX, m, coupe(la.map(nomEtRaison).join('   '), l - CHOIX, 1.5), { n: MOT });
 }
 
 /** Le pigeon attend, la lettre à ses pieds ; pendant l'envoi il vole avec elle, et la pose quand elle est arrivée. */

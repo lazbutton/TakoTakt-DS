@@ -60,6 +60,9 @@ public:
     // retard propre du moteur (Atelier::retard) n'y est pas : il s'y ajoute. De tout fil ; il peut changer quand une entrée ou
     // une sortie s'ouvre, et s'allonger d'un tampon si l'un d'eux arrive en retard.
     int retard() const noexcept [[clang::nonblocking]];
+    // Sa part à l'entrée : de la carte où le son entre à la trame du moteur qui le lit. C'est ce dont une note envoyée à une machine
+    // doit partir en avance, quoi que dise la carte de sortie (lien/moteur_machine.cpp).
+    int retard_d_entree() const noexcept [[clang::nonblocking]];
     bool ouverte() const noexcept [[clang::nonblocking]];
 
     // ---- Le fil de l'entrée.

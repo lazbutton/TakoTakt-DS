@@ -48,6 +48,8 @@ struct Evenement {
     uint8_t coup = 0, coups = 1;
     double depuis_le_pas = 0;
     double depuis_l_impulsion = 0;      // depuis l'impulsion la plus proche, en trames ; négatif : elle vient après
+    // Jouée à la main sur un clavier (sequence/direct.h) : elle sonne au plus tôt, sans attendre l'avance prise pour une machine.
+    bool a_la_main = false;
 };
 
 // Les événements d'un bloc, triés par instant ; à instant égal, dans l'ordre où le séquenceur les a

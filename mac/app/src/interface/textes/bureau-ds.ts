@@ -63,6 +63,7 @@ export const VERS_LA_DS = {
     sons: 'ONE SOUND FOR ALL SCENES',
     condition: 'EVERY TURN THE SAME',
     coupe: 'SAMPLE AS MADE',
+    entree: 'NO INPUT',
     machine: 'ITS OWN SOUND, NO MACHINE',
   } satisfies Record<PerteDUnBras, string>,
   duMorceau: 'THE SONG',

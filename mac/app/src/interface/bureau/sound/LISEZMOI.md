@@ -44,6 +44,10 @@ Ce qui fait bouger, et comparer (S621) :
 - **Le spectre** se demande par `regards` (`effets: tranche`), le temps que SOUND est là. Avant le fader ; rien d'un bras du côté DS.
 - **Une image** (`mac/build/bureau-sound-image-*.txt`) : 1,4 ms en lecture, 3,2 en réglant, à 2560 × 1440 comme au plus petit.
 
+## Un bras branché à l'entrée
+
+Ses étapes : `entree`, `filtre`, `env` (sans VOLUME), `lfo`, puis ses effets. On le branche par USE THE INPUT, sous OSC, ou dans la feuille des types ; REMOVE rend ses voix. Sous GAIN et SIDE : ce qu'il entend, le nom de l'entrée et son retard, le niveau qui arrive, TURN ON quand elle est fermée (`../../etat/LISEZMOI.md`, « Un bras branché à l'entrée »). S'il joue aussi une machine, l'étape MACHINE vient d'abord, avec USE THE INPUT tant qu'il n'est pas branché ; ses notes partent alors en avance, et la ligne de l'entrée dit quand l'avance n'est pas encore prise.
+
 ## L'écho, la réverbe et ALL
 
 MIX y mène (le nom d'un effet, ou ADD AN EFFECT) : `son.ouvrirLeBus(5)`. SOUND montre alors leur chaîne à eux, comme celle d'un bras, et `son.tranche` dit laquelle ; BACK TO MIX ou Échap ramènent à MIX, sur la même tranche. Aller ailleurs rend SOUND au bras.

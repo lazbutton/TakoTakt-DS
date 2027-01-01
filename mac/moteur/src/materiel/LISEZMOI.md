@@ -31,7 +31,7 @@
 
 **Une prise** (`lien/prise.h`) n'est qu'un début et une fin sur le ruban, trouvés après coup. Le fil de l'entrée écrit sur le ruban et ne sait rien d'elle : ni verrou, ni mémoire, ni compte à tenir. Un fil des ordres retenu cinq secondes n'y perd rien.
 
-**En direct** (`Arrivee::lire`) : le ruban, lu à une distance fixe de l'heure. Assez loin pour que le tampon attendu soit arrivé à coup sûr : le bloc de la sortie et un tour, le tampon de l'entrée et le temps qu'il met, une milliseconde. `retard()` y ajoute les deux cartes. La lecture avance au rapport des deux horloges et se recale d'un dixième de centième de ton au plus. Ce qui manque s'éteint en deux millisecondes, et le recul s'allonge d'une.
+**En direct** (`Arrivee::lire`) : le ruban, lu à une distance fixe de l'heure. Assez loin pour que le tampon attendu soit arrivé à coup sûr : le bloc de la sortie et un tour, le tampon de l'entrée et le temps qu'il met, une milliseconde. `retard()` y ajoute les deux cartes, `retard_d_entree()` celle de l'entrée seulement : ce dont une note doit partir en avance pour qu'une machine réponde à sa place. La lecture avance au rapport des deux horloges et se recale d'un dixième de centième de ton au plus. Ce qui manque s'éteint en deux millisecondes, et le recul s'allonge d'une.
 
 **La permission.** macOS donne le micro à l'app, pas au moteur : il écoute sous son nom. Refusé, il ne le dit pas, et la carte ne rend que du silence ; l'app regarde donc sa permission d'abord (`app/src/principal/micro.ts`). `lister()` n'en demande aucune.
 

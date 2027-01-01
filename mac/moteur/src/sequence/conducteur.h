@@ -69,7 +69,9 @@ public:
     void tour(Contexte& ctx, FileEvenements& file) noexcept [[clang::nonblocking]] override;
     std::uint32_t jouent() const noexcept [[clang::nonblocking]] override { return seq_.jouent(); }
     std::uint32_t forcent() const noexcept [[clang::nonblocking]] override { return seq_.forcent(); }
+    std::uint32_t taisent() const noexcept [[clang::nonblocking]] override { return seq_.taisent(); }
     std::uint32_t projet() const noexcept [[clang::nonblocking]] override { return commandes_.charges(); }
+    void retarder(int trames) noexcept [[clang::nonblocking]] override { direct_.retarder(trames); }
     void dire_les_pas(bool oui) noexcept [[clang::nonblocking]] override { seq_.dire_les_pas(oui); }
 
 private:

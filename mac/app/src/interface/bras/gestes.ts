@@ -3,8 +3,12 @@
 // une annulation chacun, et la pieuvre l'annonce en haut de l'écran.
 import { deNorme, reglage, versNorme } from '../../gen/registre';
 import {
+  aUnKit,
+  unBrasBranche,
   ErreurOperation,
   estUneBoucle,
+  joueLEntree,
+  nomLibre,
   peutDevenir,
   sorteDe,
   trancheEnSorte,
@@ -15,11 +19,13 @@ import {
 } from '../../modele';
 import { sonotheque } from '../ecrans/sonotheque/sonotheque.svelte';
 import { atelier } from '../etat/atelier.svelte';
+import { brasEntree } from '../etat/bras-entree.svelte';
 import { annoncer } from '../etabli/annonces/annoncer';
 import { couper as couperEtDire, isoler } from '../etabli/pieces/pistes';
 import { ajouter as ajouterUn, dupliquer, retirer } from '../etabli/pistes/gestes';
-import { INSTRUMENTS, seDuplique, seRetire } from '../etabli/pistes/loi';
+import { INSTRUMENTS, laNouvelle, seDuplique, seRetire } from '../etabli/pistes/loi';
 import { couper as couperTout, estSeule } from '../modes/zones/pistes/gestes';
+import { ENTREE } from '../textes/bras-entree';
 import { BRAS } from '../textes/bras-socle';
 import { gardeEnKit, sortirDeLaBoucle } from './boucle/loi';
 import { bras } from './etat.svelte';
@@ -52,6 +58,24 @@ export async function ajouter(sorte: Sorte): Promise<void> {
   await ajouterUn(i);
   bras.fermer();
 }
+/** Un bras de plus, qui joue l'entrée ; une machine branchée l'attend. */
+export async function ajouterLEntree(): Promise<void> {
+  const avant = atelier.projet;
+  const o = unBrasBranche(avant, nomLibre(avant, ENTREE.nom));
+  if (o === null) return;
+  atelier.faire(o);
+  const tranche = laNouvelle(avant, atelier.projet);
+  if (tranche !== null) atelier.choisirPiste(tranche);
+  bras.fermer();
+  await brasEntree.allumer();
+}
+/** Ce bras joue l'entrée, ou retrouve ses voix ; null : un kit ne la joue pas. */
+export const basculerLEntree = (tranche: number): (() => void) | null =>
+  aUnKit(atelier.projet, tranche)
+    ? null
+    : joueLEntree(atelier.projet, tranche)
+      ? () => brasEntree.debrancher(tranche)
+      : () => void brasEntree.brancher(tranche);
 export const seCopie = (tranche: number): boolean => seDuplique(atelier.projet, tranche);
 export function copier(tranche: number): void {
   try {

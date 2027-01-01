@@ -167,6 +167,16 @@ atelier.impressions.joue(tranche); // les entend-on en ce moment ?
 - **Le passage est seul** : un plugin que le moteur dit absent, refusé ou écarté fait passer aux boucles tous les bras imprimés qui le voulaient. Absent puis trouvé, il revient de lui-même ; écarté après un plantage, seulement quand on cherche de nouveau (`plugins.chercher(true)`). Sur un téléphone, il n'y a jamais de plugin.
 - **Qui dit le projet au moteur** passe par l'historique, qui sait ce que joue la machine (`jouerSur`). Un appel direct de `compilerEcart` prend `atelier.impressions.machine`.
 
+## Un bras branché à l'entrée
+
+`brasEntree` (`bras-entree.svelte.ts`) : un bras dont le son vient d'une machine branchée (`piste.entree`, `modele/entree.ts`). Il tient l'`entree` ouverte tant que le morceau en a un, et dit ce qu'on entend.
+
+- **`brancher(tranche)`** : ses filtres s'ouvrent, pour que la machine arrive telle qu'elle est ; ses effets, ses pas et son type restent. Un seul « défaire ». La première fois, le système demande le micro.
+- **Un morceau qu'on ouvre ne fait jamais demander le micro** : déjà permis, l'entrée s'ouvre ; sinon le bras attend `allumer()`.
+- **Un écran qui ferme `entree` en partant** (une prise) ne fait pas taire le bras : elle se rouvre aussitôt. Plus aucun bras n'en veut : elle se referme, sauf si c'est une prise qui l'avait ouverte.
+- **`etat`** : `ecoute`, `larsen` (le micro de l'appareil et son haut-parleur : il se tait), `fermee`, `interdite`, `partie`, `muette`. **`retard`** : celui que mesure le moteur, de ce qui entre à ce qui sort, en millisecondes.
+- Sans navigateur, un essai appelle `accorder()` lui-même : aucun effet n'y tourne.
+
 ## Un long sample (S731)
 
 `serre.svelte.ts` demande au moteur de ranger un sample en AAC, ou de le déplier pour l'écran ; la loi est dans `modele/serre.ts`.

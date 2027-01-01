@@ -41,6 +41,9 @@
 - **Les molettes** (`macro.valeur`) partent en contrôles (`piste.cc1` à `cc8`, 0 : aucun) quand elles tournent, qu'un pas ou une scène les retienne ou les rende. Ouvrir un morceau n'en envoie aucune : le son de la machine reste celui qu'on lui a fait.
 - **`machine_joue`** (57280) dit à l'app chaque note partie, port branché ou pas : ses voix se taisent, et rien d'autre ne ferait vivre son dessin.
 - **Hors ligne** (l'export, PRINT), rien ne part, et ce bras est muet.
+- **Il l'entend aussi par l'entrée** (`piste.machine` et `piste.entree` ensemble). L'heure d'une note est celle où on l'entendrait ici ; son son refait ce chemin, et celui de l'entrée en plus. Ses messages partent donc plus tôt d'autant (`sequence::Dehors::revenir`, d'après `Arrivee::retard_d_entree`), et le séquenceur les décide assez tôt pour cela : `Atelier::devancer` fait attendre tout le reste (`../mixage/LISEZMOI.md`), plus six millisecondes pour le fil des ordres. Mesuré sur le câble simulé, à 44,1, 48 et 96 kHz, l'entrée à une autre fréquence que la sortie ou non : le coup de la machine ressort à 0,05 ms au plus de la place de sa note, de 30 à 79 ms de chemin (`essais/lien/bras_entree.cpp`). Ce que la machine met elle-même à répondre n'y est pas : il ne se mesure pas ici. La sortie s'annule dans ce compte : une carte qui se trompe sur elle-même ne décale rien, une entrée qui se trompe, si.
+- **Cette avance se prend à l'arrêt** : en pleine lecture, elle ferait un trou. Branché en jouant, le bras est en retard, `tard` dit de combien, et l'arrêt suivant le remet à sa place.
+- **Ce qu'on joue à la main** n'attend pas l'avance, ni sur ce bras ni sur un autre ; sa machine, elle, s'entend après tout le chemin.
 
 ## Les surfaces de contrôle (S61)
 
@@ -93,6 +96,7 @@ Un plugin VST3 dans un emplacement : `../plugins/LISEZMOI.md`. Les messages se s
 | Message | Ce qu'il fait |
 |---|---|
 | `plugin` (20300) | Charge ce plugin et le met là. Répond `plugin_dit` : « attend » d'abord (charger peut être long), puis ce qu'il en est. Inconnu : une recherche part, si aucune n'a eu lieu, et le plugin arrive quand elle le trouve |
+| `entree_des_bras` (57290, vers l'app) | Les bras dont le son vient de l'entrée (`piste.entree`) : s'entendent-ils, de combien ce qui entre tarde à sortir, et, pour un bras qui joue aussi une machine, de combien elle arrive encore après sa place (`tard`) (`moteur_machine.cpp`). Part quand cela change, à 0,1 ms près ; un morceau qui n'en a aucun n'en dit rien |
 | `piste_synthe` (64100, S641) | Un synthé en plugin joue cette piste à la place de ses voix, ou n'en joue plus. Les messages ci-dessous le nomment par l'emplacement 8 |
 | `piste_imprimee` (64200, S642) | Une boucle imprimée d'une piste, décodée ici (6 ms pour huit secondes) : elle joue quand `piste.imprime` vaut 1 (`impression/LISEZMOI.md`). Illisible : `erreur` 11, et celle d'avant reste |
 | `imprimer` (64210, S642) | Rend un bras en boucles, d'un projet donné tout prêt, dans un processus à part (`atelier-moteur --imprimer`), à la place d'un export : un seul à la fois. Répond `impression_avance`, une `imprimee` par variation où quelque chose sonne, `impression_finie`. Un projet vide l'arrête. Sur un téléphone : `impression_finie` à 0 |

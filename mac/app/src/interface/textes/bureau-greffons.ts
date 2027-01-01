@@ -53,6 +53,7 @@ export const GREFFONS = {
       plugin: 'ITS PLUG-IN IS OFF',
       kit: 'NO PRINT FOR A KIT',
       ds: 'NO PRINT ON THE DS SIDE',
+      entree: 'NO PRINT OF THE INPUT',
       long: 'TOO LONG TO PRINT',
       lourd: 'NO ROOM LEFT',
       vide: 'NOTHING TO HEAR',

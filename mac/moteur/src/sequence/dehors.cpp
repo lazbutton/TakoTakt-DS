@@ -61,23 +61,28 @@ void Dehors::tour(const Sequenceur& seq, std::uint64_t trame, const materiel::An
     ancre_ = &ancre;
     // Sans heure (un rendu hors ligne), ces pistes se taisent, et rien ne part.
     const bool date = ancre.connue();
-    const auto heure = [&](double quand) noexcept [[clang::nonblocking]] { return ancre.seconde_a(static_cast<double>(trame) + quand + retard); };
+    // Une piste qui entend sa machine par l'entrée la fait jouer plus tôt : elle retombe alors à la place de ses notes.
+    const double revient = revient_.load(std::memory_order_relaxed);
+    const auto heure = [&](int t, double quand) noexcept [[clang::nonblocking]] {
+        return ancre.seconde_a(static_cast<double>(trame) + quand + retard) - (m != nullptr && m->est_branchee(t) ? revient : 0);
+    };
     for (const std::uint8_t t : LES_PISTES)
         if (Piste& p = pistes_[t]; p.a_finir.une())
             for (std::uint8_t n = 0; n < 128; n++)
-                if (p.a_finir[n]) finir(t, heure(0), n);
+                if (p.a_finir[n]) finir(t, heure(t, 0), n);
     for (const std::uint8_t t : LES_PISTES)
-        if (date && m != nullptr && m->est_une_machine(t)) dire_les_molettes(t, heure(0), *m);
+        if (date && m != nullptr && m->est_une_machine(t)) dire_les_molettes(t, heure(t, 0), *m);
 
     for (std::uint32_t i = 0; i < file.nombre; i++) {
         Evenement& e = file.place[i];
-        const double s = date ? heure(e.quand - e.fraction) : 0;
+        const double quand = e.quand - e.fraction;
         if (e.sorte == Sorte::Arret) {
-            for (const std::uint8_t t : LES_PISTES) tout_finir(t, s);
+            for (const std::uint8_t t : LES_PISTES) tout_finir(t, date ? heure(t, quand) : 0);
             continue;
         }
         const int t = e.tranche;
         if (!est_piste(e.tranche) || !m->est_une_machine(t)) continue;
+        const double s = date ? heure(t, quand) : 0;
         Piste& p = pistes_[static_cast<std::size_t>(t)];
         const auto ici = static_cast<std::int64_t>(trame) + e.quand;
         switch (e.sorte) {
@@ -86,8 +91,8 @@ void Dehors::tour(const Sequenceur& seq, std::uint64_t trame, const materiel::An
                     if (e.glisse != 0) p.liee = ici;
                     commencer(t, s, m->canaux[static_cast<std::size_t>(t)], e.note, e.valeur);
                 }
-                // Il garde sa place dans la file, et ne va à personne.
-                e.tranche = reg::tranche::morceau;
+                // Il garde sa place dans la file, et ne va à personne ; sauf à une piste branchée, qui n'en fait aucun son.
+                if (!m->est_branchee(t)) e.tranche = reg::tranche::morceau;
                 break;
             case Sorte::NoteRelachee:
                 // (Ses voix l'entendent aussi : une note qui y sonnait quand la piste est devenue une machine y finit.)
@@ -112,7 +117,7 @@ void Dehors::tour(const Sequenceur& seq, std::uint64_t trame, const materiel::An
         Piste& p = pistes_[t];
         const bool la = m != nullptr && m->est_une_machine(t), joue_ici = la && joue(seq, *m, t);
         // Elle se tait à l'instant : ce qui y sonne n'attend pas la fin de son pas. (Une note jouée à la main ensuite sonne.)
-        if (p.sonnent.une() && (!la || m->est_un_kit(t) || p.canal != m->canaux[t] || (p.jouait && !joue_ici))) tout_finir(t, heure(TOUR));
+        if (p.sonnent.une() && (!la || m->est_un_kit(t) || p.canal != m->canaux[t] || (p.jouait && !joue_ici))) tout_finir(t, heure(t, TOUR));
         p.jouait = joue_ici;
     }
 }

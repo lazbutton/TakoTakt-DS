@@ -8,6 +8,7 @@
 import { reglage, reglageNomme, type IdReglage } from '../gen/registre';
 import { CONDITIONS, conditionsDe, toursDe, type Conditionne } from './conditions';
 import { ecrireEffet, ecrirePas, ecrireSon, reglages } from './ecrire';
+import { joueLEntree } from './entree';
 import { aUnKit, reglageDeScene, trancheEcoutee } from './pistes';
 import {
   auMorceau,
@@ -122,10 +123,11 @@ export const placePourImprimer = (p: Projet, tranche: number): number =>
   poidsDUneImpression(p.pistes[tranche]?.imprime ?? { cle: '', ecrit: '', boucles: [] });
 
 /** Pourquoi ce bras ne s'imprime pas ; null : il s'imprime. « kit » : un kit suit ses scènes ; « ds » : la console le joue
- * déjà ; « long » : plus de deux minutes, ou plus
+ * déjà ; « entree » : son son vient du dehors, que le rendu n'entend pas ; « long » : plus de deux minutes, ou plus
  * de seize mesures quand ce sont des pas à condition qui l'allongent ; « lourd » : même légère, elle ne tiendrait pas dans le morceau. */
-export function pourquoiPasImprimer(p: Projet, tranche: number): 'kit' | 'ds' | 'long' | 'lourd' | null {
+export function pourquoiPasImprimer(p: Projet, tranche: number): 'kit' | 'ds' | 'entree' | 'long' | 'lourd' | null {
   if (p.pistes[tranche] === undefined || aUnKit(p, tranche)) return 'kit';
+  if (joueLEntree(p, tranche)) return 'entree';
   if (valeurDe(p, { tranche, rang: 0, id: 'piste.cote' }) === 0) return 'ds';
   if (secondesDuBras(p, tranche) > SECONDES_MAX) return 'long';
   const n = impulsionsDuBras(p, tranche);
@@ -337,6 +339,8 @@ export function brasVu(p: Projet, tranche: number, machine: Machine): Piste {
 export function joueSonImpression(p: Projet, tranche: number, machine: Machine): boolean {
   const piste = p.pistes[tranche];
   if (piste?.imprime === undefined || valeurParmi(piste.reglages, reglage('piste.cote')) === 0) return false;
+  // Branché à l'entrée, c'est la machine qu'on entend.
+  if (joueLEntree(p, tranche)) return false;
   if (machine.imprimes?.includes(tranche) === true) return true;
   return pluginsDuBras(piste).some(machine.manque) && !autresNotes(p, tranche);
 }

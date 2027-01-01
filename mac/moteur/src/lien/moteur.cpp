@@ -142,6 +142,7 @@ Moteur::Moteur(Serveur& serveur, const OptionsMoteur& options, std::unique_ptr<m
     if (options.plugins) plugins::dire_a_l_export(lieux_);
     // Un moteur neuf : le projet par défaut, vide, que mène déjà le séquenceur Atelier.
     atelier_.mener(&conducteur_);
+    atelier_.brancher(&vers_les_bras_);
     fil_.charger_menee(ds::ConsoleDS::projet_neuf(), {}, rang_);
     fil_.rappel().apport(&passage_);
     passage_.entree(arrivee_);
@@ -786,7 +787,7 @@ bool Moteur::ouvrir(const materiel::Choix& choix) {
     coupures_.clear();
     passage_.repartir(ouverte_);
     arrivee_.sortie(ouverte_);
-    conducteur_.direct().repartir(ouverte_.frequence, ouverte_.retard + static_cast<std::uint32_t>(atelier_.retard()));
+    conducteur_.direct().repartir(ouverte_.frequence, ouverte_.retard, static_cast<std::uint32_t>(atelier_.retard()));
     atelier_.equipe().rejoindre(sortie_->groupe(), avec_son_ ? ouverte_.bloc / ouverte_.frequence : 0);
     // Un fil resté hors du groupe calcule quand même, mais sans que le système le sache au service de la carte :
     // l'app le dit, plutôt que de laisser un décrochage sans explication.
@@ -1000,6 +1001,7 @@ void Moteur::dire_sorties() {
 int Moteur::ronde() {
     dire_les_ondes();
     if (const live::Filet* filet = atelier_.filet()) filet->devancer();
+    suivre_les_machines();
     return suivre_l_entree(donner_les_ranges(donner_la_boucle(suivre_les_plugins(ronde_du_son()))));
 }
 

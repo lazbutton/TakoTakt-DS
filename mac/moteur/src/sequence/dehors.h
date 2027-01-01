@@ -39,6 +39,9 @@ struct VersUneMachine {
 
 class Dehors {
 public:
+    // Le fil des ordres : ce que met le son d'une machine à revenir par l'entrée jusqu'à la sortie, en secondes ; 0 : on ne
+    // l'entend pas ici.
+    void revenir(double secondes) noexcept { revient_.store(secondes, std::memory_order_relaxed); }
     // La note General MIDI de chaque fût, pour un kit : celle que Claviers::fut_de relit.
     static constexpr std::array<std::uint8_t, FUTS> NOTES_DES_FUTS = {36, 38, 42, 46, 39, 45, 56, 51};
 
@@ -57,6 +60,7 @@ public:
     void tour(const Sequenceur& seq, std::uint64_t trame, const materiel::Ancre& ancre, double retard, FileEvenements& file) noexcept [[clang::nonblocking]];
 
 private:
+    std::atomic<double> revient_{0};
     // Les 128 notes, un bit chacune. (std::bitset lève une exception hors de ses bornes : il ne va pas au fil du son.)
     struct Notes {
         std::array<std::uint64_t, 2> bits{};

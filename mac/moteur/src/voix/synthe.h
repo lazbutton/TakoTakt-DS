@@ -34,6 +34,9 @@ public:
     enum class Etat : std::uint8_t { libre, jouee, relachee };
 
     Voix();
+    // Une voix qui ne finit pas, et dont les oscillateurs sont ceux-là (voix/machine.h) : ni enveloppe du volume ni vélocité
+    // sur son niveau ; ses filtres, ses sources et ses fils sont ceux d'une autre.
+    explicit Voix(std::unique_ptr<Oscillateur> tenue);
     void preparer(const Contexte& ctx);
 
     Etat etat() const noexcept [[clang::nonblocking]] { return etat_; }
@@ -100,6 +103,7 @@ private:
     double gain_g_ = 0, gain_d_ = 0;    // ceux de la dernière trame : l'ampli va en ligne droite de l'un à l'autre
     double etouffe_ = 1;                // de 1 à 0 quand elle s'éteint pour une autre note
     bool sonne_ = false, eteindre_ = false, attend_ = false, finie_ = false;
+    bool tenue_ = false;
     DebutNote debut_, attente_;
     double attente_glisse_ = 0;
     const double* const* vue_de_ = nullptr;

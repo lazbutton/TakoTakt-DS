@@ -5,6 +5,8 @@ import { metronome } from '../etat/metronome.svelte';
 import { mount, unmount } from 'svelte';
 
 import { atelier } from '../etat/atelier.svelte';
+import { brasEntree } from '../etat/bras-entree.svelte';
+import { entree } from '../etat/entree.svelte';
 import { etabli } from '../etat/etabli.svelte';
 import { live } from '../etat/live.svelte';
 import { magasin } from '../etat/magasin.svelte';
@@ -22,6 +24,7 @@ import { imprime } from './imprime/imprime.svelte';
 import { suivreLeLive, surface } from './live/tenus.svelte';
 import { ici } from './pas/ici.svelte';
 import { rec } from './rec/rec.svelte';
+import { direLeSilence } from './sound/entree';
 import { sousLeDoigt } from './sousledoigt.svelte';
 import { couche } from './spectacle/couche.svelte';
 import { spectacle } from './spectacle/vue.svelte';
@@ -40,7 +43,8 @@ export function poserLesBras(): void {
   // Ce que des doigts règlent ensemble (sousledoigt.svelte.ts).
   sousLeDoigt.tient = (numero) => ecran.doigts.tientLeGeste(numero);
   sousLeDoigt.direct = () => rec.ouverte;
-  const fins = [sousLeDoigt.suivre(), suivreLeLive(), imprime.suivre()];
+  brasEntree.auSilence = direLeSilence;
+  const fins = [sousLeDoigt.suivre(), suivreLeLive(), imprime.suivre(), entree.brancher(), brasEntree.suivre()];
   pose = { composant: mount(Toile, { target: cible }), cible, fin: () => fins.forEach((f) => f()) };
   // Pour les essais, et pour qui regarde la page de près.
   Object.assign(window, {
@@ -48,6 +52,7 @@ export function poserLesBras(): void {
       fichiers,
       atelier,
       bras,
+      brasEntree,
       ecran,
       ici,
       rec,

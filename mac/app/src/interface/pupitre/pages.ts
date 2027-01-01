@@ -901,6 +901,23 @@ export function pageDuLive(effet: EffetDuLive): Page {
   });
 }
 
+/** Ce qui entre du dehors (piste.entree) : la prise, et sur son câble le gain et le côté. */
+const lEntree = (a: Adresse, molette: number): Page =>
+  page('prise', a, molette, (p, d) => {
+    const lu = (id: 'piste.entree_gain' | 'piste.entree_cote'): number => {
+      const r = reglage(id);
+      return 100 * versNorme(r, valeurDe(p, { ...a, id }));
+    };
+    return {
+      v: [lu('piste.entree_gain'), lu('piste.entree_cote'), 50, 50],
+      nom: 'INPUT',
+      noms: ['GAIN', 'SIDE', '', ''],
+      fort: d.niveaux[a.tranche] ?? 0,
+      depuis: 0,
+      film: 0,
+    };
+  });
+
 // --- D'une adresse à sa page ----------------------------------------------------------------------
 
 const rang = (nom: string, ...noms: readonly string[]): number => noms.indexOf(nom);
@@ -964,6 +981,8 @@ export function pageDe(p: Projet, a: Adresse): Page | null {
       return placeDeLaTranche(p, a.tranche) === null
         ? null
         : espace(a, rang(nom, 'pano', 'largeur', 'envoi_echo', 'envoi_reverbe'));
+    case 'piste':
+      return nom.startsWith('entree') ? lEntree(a, rang(nom, 'entree_gain', 'entree_cote')) : null;
     case 'general':
       return pageDuGeneral(nom === 'continu' ? -1 : 1);
     case 'emplacement':

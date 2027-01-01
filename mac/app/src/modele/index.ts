@@ -10,6 +10,7 @@ export * from './ecrire';
 export * from './operations';
 export * from './compiler';
 export * from './imprimer';
+export * from './entree';
 export * from './machines';
 export * from './historique';
 export * from './etaler';

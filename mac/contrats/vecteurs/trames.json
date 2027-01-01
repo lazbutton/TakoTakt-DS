@@ -149,6 +149,7 @@
     {"nom": "une prise de quatre mesures", "message": {"type": "entree_prise", "jeton": 7, "canaux": 2, "frequence": 48000, "trames": 384000, "mesures": 4, "tempo": 120, "noire": 16, "crete": 0.5}, "hexa": "240000009cdf070000000280bb000000dc0500040000000000005e4000000000000030400000003f"},
     {"nom": "le début de la prise", "message": {"type": "entree_prise_son", "jeton": 7, "octets": "010000ffff7f"}, "hexa": "100000009ddf0700000006000000010000ffff7f"},
     {"nom": "la basse part vers une machine", "message": {"type": "piste_port", "tranche": 1, "id": "12"}, "hexa": "07000000b6df0102003132"},
-    {"nom": "la machine joue une note", "message": {"type": "machine_joue", "tranche": 1, "note": 36, "velocite": 100}, "hexa": "05000000c0df012464"}
+    {"nom": "la machine joue une note", "message": {"type": "machine_joue", "tranche": 1, "note": 36, "velocite": 100}, "hexa": "05000000c0df012464"},
+    {"nom": "ce qu’entend un bras branché", "message": {"type": "entree_des_bras", "etat": 1, "retard": 12.5, "tard": 0}, "hexa": "0b000000cadf010000484100000000"}
   ]
 }

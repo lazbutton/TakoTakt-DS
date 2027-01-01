@@ -4,7 +4,7 @@ import { atelier } from '../../../etat/atelier.svelte';
 import { secondes } from '../../../pupitre/morceau';
 import { BUREAU as T } from '../../../textes/bureau-socle';
 import { bureau } from '../../etat.svelte';
-import { ajouterUnBras, tient } from '../../gestes';
+import { ajouterUnBras, ajouterUneEntree, tient } from '../../gestes';
 import type { Lieu } from '../../page';
 import { BRAS_MAX } from '../../place';
 import { neuf } from '../../manettes/neuf.svelte';
@@ -40,6 +40,7 @@ export const feuille: Lieu = {
           return tient(type) ? () => void ajouterUnBras(type) : null;
         },
         attrape: tient('batterie'),
+        entree: { la: false, faire: tient('melodie') ? () => void ajouterUneEntree() : null },
         // Le premier bras d'un morceau vide ne se refuse pas.
         fermer: atelier.places.length > 0 ? { mot: T.annuler, faire: () => bureau.fermer() } : null,
       }),

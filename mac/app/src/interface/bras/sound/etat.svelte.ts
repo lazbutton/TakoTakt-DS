@@ -1,7 +1,7 @@
 // Où l'on est dans SOUND : le groupe, sa page, la place de la chaîne, la famille qu'on parcourt. Rien du morceau : ce
 // qu'on a choisi dans la page est bras.croix, le fût est futs.choisi. Rien ne se garde avec le morceau non plus : l'y noter
 // au milieu d'un geste le couperait en deux « défaire ».
-import { aUnKit, joueUneMachine, type Projet } from '../../../modele';
+import { aUnKit, joueLEntree, joueUneMachine, type Projet } from '../../../modele';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
 import { bras } from '../etat.svelte';
@@ -23,7 +23,9 @@ class Sound {
   }
   get groupe(): Groupe {
     const fichier = deSonFichier(montre(), atelier.piste, futs.choisi);
-    return groupeDe(this.kit, this.choisis[this.kit ? 'kit' : 'inst'], fichier, this.machine);
+    const { kit, machine } = this;
+    const entree = joueLEntree(montre(), atelier.piste);
+    return groupeDe(kit, this.choisis[kit ? 'kit' : 'inst'], fichier, machine, entree);
   }
   get page(): number {
     const g = this.groupe;
