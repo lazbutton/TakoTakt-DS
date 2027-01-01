@@ -41,7 +41,7 @@ Les mots : `textes/bras-pas.ts`.
 
 - **Toucher une lettre de la phrase qui joue la montre, sans rien lancer** : c'est ainsi qu'on écrit la seconde mesure d'une phrase. Une autre lettre y envoie la piste ; tenir une lettre l'y envoie toujours.
 - **À l'arrêt**, cela s'écrit (`motif.depart`, un « défaire »). **En jouant**, cela se lance (`atelier.lancerVariation`), part à la mesure et ne s'écrit pas : à l'arrêt la piste reste sur ce qu'on a lancé, mais le fichier n'en garde rien. Si une scène dit une variation, l'arrêt lance la lettre touchée par-dessus elle : la scène l'emporterait sinon sur `motif.depart`.
-- **La longueur** : un toucher double (16, 32, 64, puis 16), glisser règle pas à pas. Une mesure vide qu'on gagne redit la phrase ; une mesure écrite se joue telle quelle. Raccourcir n'efface rien.
+- **La longueur** : un toucher double (16, 32, 64, puis 16), glisser règle pas à pas. Une mesure vide qu'on gagne redit la phrase ; une mesure écrite se joue telle quelle. Raccourcir n'efface rien : un trait à la teinte du bras dit où la boucle finit, et ce qui est écrit après s'éteint (`colonnesLues`, `vue.ts`, la grille aussi).
 - **Les dessins du Pupitre** lisent la variation qui joue (`Instant.variations`, `pupitre/morceau.ts`) : la pieuvre de TRACKS joue les vraies notes.
 
 Essais : `essais/unitaires/bras-pas.test.ts`, `essais/app/bras-pas.test.ts` (photos `steps-…`). `hasard(graine, combien, h, 'steps')` d'`essais/app/bras.ts` : des gestes au hasard qui reviennent à cette page.

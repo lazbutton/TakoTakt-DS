@@ -1,8 +1,7 @@
 // La grille d'une mélodie et d'un kit (S521) : seize pas d'un bord à l'autre, dix notes de la gamme ou huit fûts. On peint
 // du doigt (loi.ts, peindre.ts). Le nom d'une ligne se touche pour l'entendre ; ceux d'une mélodie se glissent, et la grille
 // défile ; celui d'un fût le choisit. Dessous, la ligne A B C D et les réglages du pas, les mêmes que sous les pas.
-import { reglage } from '../../../gen/registre';
-import { PAS_PAR_VARIATION, pasEcrit, valeurParmi, rangDeFrappe } from '../../../modele';
+import { pasEcrit, rangDeFrappe } from '../../../modele';
 import { nomDeNote } from '../../composants/touches';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
@@ -15,11 +14,10 @@ import { sEntend } from '../gestes';
 import type { Contexte, DessinDuHaut, Page } from '../page';
 import { PREMIERE } from '../fichiers/decoupe';
 import { ici } from '../pas/ici.svelte';
-import { jouee } from '../pas/jouee';
-import { laPhrase, ligne, LIGNE } from '../pas/ligne';
+import { ligne, LIGNE } from '../pas/ligne';
 import { dessinDuPanneau, doigtDuPanneau, panneau } from '../pas/panneau';
 import { seTait } from '../pas/tours';
-import { surLaMesure, tete } from '../pas/vue';
+import { colonnesLues, surLaMesure, tete } from '../pas/vue';
 import { choisie } from '../sound/decoupe.svelte';
 import { dessinDUnPas } from '../sound/epure';
 import { montre } from '../sound/etat.svelte';
@@ -47,16 +45,6 @@ function laVue(): Vue | null {
   const haut = fenetre.pour(ou, tranche, proposee, nue.gamme, () => posees(nue).map((x) => x.note), nue.decoupe?.d.coupes.length); // prettier-ignore
   return { ...nue, haut };
 }
-/** Combien de colonnes de cette variation la boucle lit ; toutes, si elle n'en joue pas. */
-function colonnesLues(tranche: number, variation: number): number {
-  const piste = montre().pistes[tranche];
-  if (piste === undefined) return COLONNES;
-  const rang = laPhrase(piste, jouee(tranche)).indexOf(variation);
-  if (rang < 0) return COLONNES;
-  const reste = valeurParmi(piste.motif, reglage('motif.longueur')) - rang * PAS_PAR_VARIATION;
-  return reste <= 0 ? COLONNES : Math.min(reste, COLONNES);
-}
-
 export const grille: Page = {
   besoins: () => (atelier.kit ? { page: 206, bande: 60, rail: true } : { page: 226, bande: 0, rail: true }),
   dessiner(X, y, h) {
@@ -93,6 +81,12 @@ function dessinerLaGrille(X: Contexte, v: Vue, y: number, H: number): void {
     trait(E, [[x, y + 1], [x, y + H - 1]], CLAIR, { gras: 0.7 }); // prettier-ignore
   }
 
+  // La boucle finit avant la mesure : un trait dit où ; ce qui vient après ne joue pas.
+  if (lues < COLONNES) {
+    const x = NOMS + lues * COLONNE;
+    trait(E, [[x, y + 1], [x, y + H - 1]], teinte === null ? FAIBLE : MOT + 2, { gras: 1.1, teinte }); // prettier-ignore
+  }
+
   // Les noms, et une case vide : un point.
   const pleines = new Set(toutes.map((x) => `${Math.round(x.l)} ${x.c}`));
   const choisie = toutes.find((x) => x.c === ici.pas && (!kit || x.l === futs.choisi));
@@ -115,7 +109,7 @@ function dessinerLaGrille(X: Contexte, v: Vue, y: number, H: number): void {
   // Ce dont ce n'est pas le tour s'éteint, le temps de ce passage.
   const tue = (x: Posee): boolean =>
     X.joue && seTait(x.condition, tranche, pasEcrit(variation, x.c), X.pasEntier, kit ? x.l : undefined);
-  for (const x of toutes) dessinerUne(X, v, x, y, r, H, x.c < lues && !tue(x) ? teinte : null, neuve(x));
+  for (const x of toutes) dessinerUne(X, v, x, y, r, H, x.c < lues && !tue(x) ? teinte : null, neuve(x), x.c >= lues);
 
   X.cible(0, y, NOMS, H, { nom: 'noms de la grille', ...doigtDesNoms(y, r) });
   X.cible(NOMS, y, 256 - NOMS, H, {
@@ -137,10 +131,11 @@ function dessinerUne(
   H: number,
   teinte: ReturnType<typeof couleurDuBras> | null,
   neuve: boolean,
+  apres: boolean,
 ): void {
   const { E } = X;
   const cx = NOMS + (x.c + 0.5) * COLONNE;
-  const n = teinte === null ? FAIBLE : 7 + (8 * x.velocite) / 127;
+  const n = apres ? FOND : teinte === null ? FAIBLE : 7 + (8 * x.velocite) / 127;
   const tirets = neuve || x.chance < 100 || x.condition !== 0;
   if (v.kit) {
     const m = y + (x.l + 0.5) * r;

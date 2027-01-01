@@ -4,7 +4,7 @@
 //   tenir        tant qu'on le tient, le dessin du haut règle le son de ce pas seul (verrous.ts)
 //
 // Le trait d'un pas dit sa force et sa durée ; en tirets, il ne joue pas toujours (sa chance, sa condition), ou n'est que
-// proposé ; éteint pendant la lecture, ce n'est pas son tour ; de petits points, il roule ; un rond, il a un réglage à lui.
+// proposé ; éteint pendant la lecture, ce n'est pas son tour ; après le trait de fin, la boucle ne le lit pas ; de petits points, il roule ; un rond, il a un réglage à lui.
 import { vibration } from '../../etabli/bande/vibration.svelte';
 import { reglage, type IdReglage } from '../../../gen/registre';
 import { PAS_PAR_VARIATION, PAS_VIDE, pasEcrit, sorteDe, tenueDe, valeurParmi, type Pas } from '../../../modele';
@@ -20,7 +20,7 @@ import type { Contexte, DessinDuHaut, Page } from '../page';
 import { DOIGT } from '../place';
 import { dessinDUnPas, sansCadre } from '../sound/epure';
 import { montre } from '../sound/etat.svelte';
-import { cadre, BLANC, CLAIR, couleurDuBras, FAIBLE, forme, grain, lib, MOT, nombre, rond, sous, trait } from '../traits'; // prettier-ignore
+import { cadre, BLANC, CLAIR, couleurDuBras, FAIBLE, FOND, forme, grain, lib, MOT, nombre, rond, sous, trait } from '../traits'; // prettier-ignore
 import { surLaDalle } from './doigt';
 import { entendre } from './entendre';
 import { ici } from './ici.svelte';
@@ -29,7 +29,7 @@ import { dessinDuPanneau, doigtDuPanneau, panneau } from './panneau';
 import { TULIPES, type Coup } from './tulipes';
 import { seTait } from './tours';
 import { dessinTenu, suiteTenue } from './verrous';
-import { laMesure, surLaMesure, tete } from './vue';
+import { colonnesLues, laMesure, surLaMesure, tete } from './vue';
 
 const [MARGE, COLONNE, PAR_RANGEE] = [4, 31, 8];
 const v = (x: Pas, id: IdReglage): number => valeurParmi(x.reglages, reglage(id));
@@ -70,6 +70,8 @@ function lesSeize(X: Contexte, y: number, hp: number): void {
   const teinte = sEntend(tranche) ? couleurDuBras(bras.place) : null;
   const part = new Partition(p.morceau, piste, tranche);
   const lu = X.joue ? tete(tranche, X.pasEntier) : null;
+  /** La boucle peut finir avant la mesure : ce qui vient après ne joue pas, et s'éteint. */
+  const lues = colonnesLues(tranche, variation);
   const passe = lu === null ? -1 : Math.floor(lu);
   /** Jusqu'où tient la dernière note de la rangée : son trait passe là, pas celui d'un pas vide. */
   let tenu = -1;
@@ -79,6 +81,7 @@ function lesSeize(X: Contexte, y: number, hp: number): void {
     const [x, yy] = [MARGE + (j % PAR_RANGEE) * COLONNE, y + Math.floor(j / PAR_RANGEE) * hp];
     const [m, bas] = [yy + hp / 2, yy + hp / 2 + 8];
     const la = actif(q);
+    const apres = j >= lues;
     const choisi = j === ici.pas && bras.feuille === null;
     if (ici.tenu === k) forme(E, x + 1, m - 14, 29, 28, BLANC, { r: 5, teinte });
     // Un seul cadre blanc à l'écran : si c'est une case du panneau qu'on a choisie, celui du pas s'éteint à moitié.
@@ -86,8 +89,8 @@ function lesSeize(X: Contexte, y: number, hp: number): void {
     else if (choisi) forme(E, x + 1, m - 14, 29, 28, FAIBLE, { r: 5 });
 
     const dit = !la ? '' : ceQuIlDit(part, q);
-    if (dit !== '') nombre(E, x + 15.5, m - 7, dit, { z: 0.95, a: 'c' });
-    else lib(E, x + 6, m - 10, String(j + 1), { n: la || j === passe ? BLANC : j % 4 === 0 ? MOT : FAIBLE });
+    if (dit !== '') nombre(E, x + 15.5, m - 7, dit, { z: 0.95, a: 'c', ...(apres ? { n: FOND } : {}) });
+    else lib(E, x + 6, m - 10, String(j + 1), { n: apres ? FOND : la || j === passe ? BLANC : j % 4 === 0 ? MOT : FAIBLE }); // prettier-ignore
     if (la) {
       const l = Math.min(tenueDe(q.reglages), PAR_RANGEE - (j % PAR_RANGEE));
       tenu = j + Math.ceil(l) - 1;
@@ -95,7 +98,7 @@ function lesSeize(X: Contexte, y: number, hp: number): void {
       const condition = v(q, 'pas.condition');
       const tirets = propose || v(q, 'pas.chance') < 100 || condition !== 0 ? [2.4, 2.4] : null;
       const tu = X.joue && seTait(condition, tranche, k, X.pasEntier);
-      const [n, sienne] = tu ? [FAIBLE, null] : [6 + (9 * v(q, 'pas.velocite')) / 127, teinte];
+      const [n, sienne] = apres ? [FOND, null] : tu ? [FAIBLE, null] : [6 + (9 * v(q, 'pas.velocite')) / 127, teinte];
       trait(
         E,
         [
@@ -106,9 +109,10 @@ function lesSeize(X: Contexte, y: number, hp: number): void {
         { gras: 1.5, teinte: sienne, tirets },
       );
       const fois = v(q, 'pas.roulement');
-      if (fois > 1) for (let z = 0; z < fois; z++) grain(E, x + 8 + z * 4, bas + 4, CLAIR, 0.8, sienne);
-    } else if (j > tenu) sous(E, x + 7, x + 24, bas);
-    if (Object.keys(q.verrous).length > 0) rond(E, x + 25, m - 7.5, 1.8, BLANC);
+      if (fois > 1) for (let z = 0; z < fois; z++) grain(E, x + 8 + z * 4, bas + 4, apres ? FOND : CLAIR, 0.8, sienne);
+    } else if (j > tenu && !apres) sous(E, x + 7, x + 24, bas);
+    if (Object.keys(q.verrous).length > 0) rond(E, x + 25, m - 7.5, 1.8, apres ? FOND : BLANC);
+    if (j === lues - 1 && lues < PAS_PAR_VARIATION) trait(E, [[x + COLONNE, m - 13], [x + COLONNE, m + 12]], teinte === null ? FAIBLE : MOT + 2, { gras: 1.1, teinte }); // prettier-ignore
     if (j === passe) grain(E, x + 15.5, m - 12.5, BLANC, 1.3);
 
     X.cible(x, yy, COLONNE, hp, {

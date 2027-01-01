@@ -7,9 +7,23 @@ import { Partition } from '../../ecrans/pas/partition';
 import { enPhrase } from '../../ecrans/pas/phrase';
 import { atelier } from '../../etat/atelier.svelte';
 import type { Contexte } from '../page';
-import { arc, BLANC, CLAIR, ETEINT, FAIBLE, grain, largeurNombre, lib, MOT, nombre, rond, trait } from '../traits';
+import {
+  arc,
+  BLANC,
+  CLAIR,
+  ETEINT,
+  FAIBLE,
+  grain,
+  largeurNombre,
+  lib,
+  MOT,
+  nombre,
+  rond,
+  trait,
+  type Teinte,
+} from '../traits';
 import { ecriture } from './etat.svelte';
-import { cadreDeChoix, invite, neuves, teinteDuBras, tete, tue } from './grille';
+import { apresLaFin, cadreDeChoix, finDeLaPhrase, invite, neuves, teinteDuBras, tete, tue } from './grille';
 import { notes, type Note } from './loi';
 import { commencer, lacher, oterSous, suivre, type Ici, type Surface } from './souris';
 
@@ -41,14 +55,16 @@ export function bande(X: Contexte, l: number, h: number): void {
   const prises = new Set(ecriture.sel);
   const neuve = neuves(v);
   const teinte = teinteDuBras(v.tranche);
+  finDeLaPhrase(X, v, w, 0, sol, v.lus, teinte);
   const dit = ceQuIlDit(X);
   for (const x of toutes) {
     const [a, long] = [x.k * w + 1.5, Math.max(4, x.duree * w - 3)];
     const c = Math.min(4, long / 2);
     const cime = sol - BAS - (course * x.velocite) / 127;
     const prise = prises.has(x.c);
-    const sienne = x.k >= v.lus || tue(X, v, x) ? null : teinte;
-    const n = prise ? BLANC : sienne === null ? FAIBLE : 8 + (7 * x.velocite) / 127;
+    const apres = x.k >= v.lus;
+    const sienne = apres || tue(X, v, x) ? null : teinte;
+    const n = apres ? apresLaFin(prise) : prise ? BLANC : sienne === null ? FAIBLE : 8 + (7 * x.velocite) / 127;
     trait(
       E,
       [[a, sol - 1], [a, cime + c], ...arc(a + c, cime + c, c, c, 0.75, 1), ...arc(a + long - c, cime + c, c, c, 0, 0.25), [a + long, sol - 1]], // prettier-ignore
@@ -59,9 +75,10 @@ export function bande(X: Contexte, l: number, h: number): void {
         tirets: neuve(x) || x.chance < 100 || x.condition !== 0 ? [2.6, 2.6] : null,
       },
     );
-    dit(x, a, long, cime, sol, prise ? BLANC : CLAIR);
-    if (x.verrou) rond(E, a + long - 6, sol - 8, 1.8, BLANC);
-    if (x.roulement > 1) for (let i = 0; i < x.roulement; i++) grain(E, a + 6 + i * 4, sol - 6, BLANC, 0.9);
+    dit(x, a, long, cime, sol, apres ? n : prise ? BLANC : CLAIR, sienne);
+    const encre = apres ? n : BLANC;
+    if (x.verrou) rond(E, a + long - 6, sol - 8, 1.8, encre);
+    if (x.roulement > 1) for (let i = 0; i < x.roulement; i++) grain(E, a + 6 + i * 4, sol - 6, encre, 0.9);
   }
   if (toutes.length === 0) invite(X, l, sol);
   cadreDeChoix(X, w, sol);
@@ -83,7 +100,8 @@ export function bande(X: Contexte, l: number, h: number): void {
 }
 
 /** Ce qu'on lit dans un pavé : l'accord qui y sonne, la tranche d'une boucle, la montée d'un arpège. */
-function ceQuIlDit(X: Contexte): (x: Note, a: number, long: number, cime: number, sol: number, n: number) => void {
+type Dire = (x: Note, a: number, long: number, cime: number, sol: number, n: number, teinte: Teinte | null) => void;
+function ceQuIlDit(X: Contexte): Dire {
   const { E } = X;
   const v = ecriture.vue;
   const p = atelier.essai ?? atelier.projet;
@@ -92,12 +110,11 @@ function ceQuIlDit(X: Contexte): (x: Note, a: number, long: number, cime: number
   if (v.sorte === 'tranche') {
     // Son numéro, et son onde telle que le moteur la rend : plus haute, ou à l'envers, elle se voit ainsi.
     const formes = laForme(p, v.tranche);
-    const teinte = teinteDuBras(v.tranche);
-    return (x, a, long, cime, sol, n) => {
+    return (x, a, long, cime, sol, n, teinte) => {
       if (long > 8) lib(E, a + long / 2, cime + 5, String(x.hauteur + 1), { a: 'c', n, z: 1.3 });
       const [haut, bas] = [cime + 15, sol - 5];
       if (long > 14 && bas - haut > 8)
-        onde(X as unknown as Parameters<typeof onde>[0], formes[x.hauteur] ?? [], a + 3, long - 6, (haut + bas) / 2, (bas - haut) / 2, n - 3, teinte); // prettier-ignore
+        onde(X as unknown as Parameters<typeof onde>[0], formes[x.hauteur] ?? [], a + 3, long - 6, (haut + bas) / 2, (bas - haut) / 2, Math.max(n - 3, 2), teinte); // prettier-ignore
     };
   }
   if (sorteDe(p, v.tranche) === 'accords') {
