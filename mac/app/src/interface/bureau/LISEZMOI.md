@@ -78,6 +78,7 @@ export const lieu: Lieu = {
 ## À savoir
 
 - **La barre** est centrée sur les trois feux de macOS, et le nom du morceau commence après eux. Ses vides déplacent la fenêtre (`ecran.prises`) : une cible de plus dans la zone « barre » s'en ôte d'elle-même.
+- **Le point de retour** (`barre.ts`, le drapeau de `../bras/drapeau.ts`, à gauche de « défaire ») : un clic le pose, puis y ramène tout le morceau, en jouant, d'un seul « défaire » ; le bouton droit le repose. Les mêmes au menu Edit. Il n'est pas écrit dans le fichier.
 - **Le menu** suit la fenêtre que la page dit montrer (`menu.montrer` du pont) : ⌘1 à ⌘4 sont COMPO, SOUND, MIX, LIVE dans la nouvelle ; un lieu pas fait y est éteint.
 - **La taille de l'interface** (⌘+) grossit la page, comme dans l'autre fenêtre : `place.ts` n'en sait rien.
 - **Ce que coûte une image**, à deux pixels par point (calcul de la page, relevé dans `mac/build/bureau-image-*.txt`) : 0,9 ms en lecture et 1,4 ms pour tout redessiner à 2560 × 1440, à peu près autant aux trois autres tailles. Tout redessiner et attendre que les pixels soient peints : 11 à 13 ms à 2560 × 1440 ; cela n'arrive qu'en changeant de lieu ou de taille.

@@ -13,9 +13,9 @@ import { SCENES } from '../textes/bras-scenes';
 import { bras, MODES, ONGLETS } from './etat.svelte';
 import { ICI } from './ecran.svelte';
 import { couper, sEntend } from './gestes';
+import { drapeau } from './drapeau';
 import { FEUILLE, morceau } from './morceau/etat.svelte';
 import type { Contexte } from './page';
-import type { Toile } from './toile';
 import { rec } from './rec/rec.svelte';
 import { fleche, lecture, picto, signe } from './signes';
 import {
@@ -84,14 +84,6 @@ function toucherLePoint(): void {
   dire(BRAS.pointRendu);
 }
 const dire = (quoi: string): void => void briques.passer('bocal', { quoi, nom: '' }, 1.2, ICI);
-
-/** Éteint : pas de point. Clair : posé, le morceau n'en a pas bougé. Blanc : un toucher y ramène. */
-function drapeau(E: Toile, x: number, m: number): void {
-  const pose = atelier.point !== null;
-  const n = !pose ? FAIBLE : atelier.retour !== null ? BLANC : CLAIR;
-  trait(E, [[x - 4, m + 6], [x - 4, m - 6], [x + 6, m - 3], [x - 4, m]], n); // prettier-ignore
-  if (pose) for (const d of [-4.5, -3, -1.5]) trait(E, [[x - 4, m + d], [x + (d === -3 ? 4 : 1), m + d]], n); // prettier-ignore
-}
 
 export function charniere(X: Contexte, y: number, h: number): void {
   const { E } = X;

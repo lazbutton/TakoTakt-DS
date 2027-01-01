@@ -7,6 +7,8 @@ import { atelier } from '../etat/atelier.svelte';
 import { magasin } from '../etat/magasin.svelte';
 import { seul } from '../etat/seul.svelte';
 import { annulation } from '../etabli/defaire';
+import { drapeau } from '../bras/drapeau';
+import { BRAS } from '../textes/bras-socle';
 import { BUREAU_MORCEAUX } from '../textes/bureau-morceaux';
 import { BUREAU as T } from '../textes/bureau-socle';
 import { bureau, LIEUX } from './etat.svelte';
@@ -39,6 +41,12 @@ const PAR_UNITE = 0.25;
 
 export function lire(): void {
   if (magasin.moteur.etat !== 'absent') atelier.basculerLecture();
+}
+
+/** Sans point, il le pose ; posé, il y ramène le morceau, en jouant, d'une seule annulation. */
+function toucherLePoint(): void {
+  if (atelier.point === null) atelier.poserLePoint();
+  else atelier.revenirAuPoint();
 }
 
 export function barre(X: Contexte, L: number): void {
@@ -102,6 +110,11 @@ export function barre(X: Contexte, L: number): void {
   rondDeRec(E, xr, m, tourne, rec === null ? ETEINT : MOT, attend);
   lib(E, xr + 9, m - 3.5, T.rec, { n: tourne || attend ? BLANC : rec === null ? ETEINT : MOT });
   if (rec !== null) X.cible(xr - 10, y, 44, h, { nom: T.rec, faire: () => rec.basculer() });
+
+  // Le point de retour, à gauche de « défaire » : un clic le pose, puis y ramène ; le bouton droit le repose.
+  const xp = xr - 90;
+  drapeau(E, xp, m);
+  X.cible(xp - 14, y, 28, h, { nom: BRAS.point, faire: toucherLePoint, droit: () => atelier.poserLePoint() });
 
   for (const [xx, sens, peut, nom, faire] of [
     [xr - 62, -1, annulation.aDefaire, 'défaire', () => annulation.defaire()],
