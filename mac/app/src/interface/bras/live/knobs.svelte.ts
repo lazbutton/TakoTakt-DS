@@ -8,11 +8,11 @@
 //
 // On l'entend tant qu'on tient ; levé, cela s'écrit d'un seul « défaire » (../sousledoigt.svelte.ts). Au Mac, la souris écrit
 // à mesure, sous un seul numéro : un seul « défaire » aussi.
-import type { Projet } from '../../../modele';
+import { appliquer, type Projet } from '../../../modele';
 import { atelier } from '../../etat/atelier.svelte';
 import { live } from '../../etat/live.svelte';
 import { sousLeDoigt } from '../sousledoigt.svelte';
-import { auBout, bouge, cleDe, ecrire, lesPrises, ouVa, preparer, rendre, type Prise } from './knobs';
+import { auBout, bouge, cleDe, lesPrises, ouVa, preparer, rendre, tourner, type Prise } from './knobs';
 
 /** Le chemin d'un doigt pour toute la course, en unités : celui d'une case de SOUND. */
 export const COURSE = 90;
@@ -21,6 +21,7 @@ const PAR_UNITE = 100 / COURSE;
 interface Tenue {
   readonly numero: number;
   readonly k: number;
+  readonly bras: readonly number[];
   readonly prises: readonly Prise[];
   /** Le chemin déjà compté ; où il a mené. */
   fait: number;
@@ -71,11 +72,13 @@ class Knobs {
     if (t === undefined) {
       // Un doigt par molette : le second attend.
       if (this.tenues.some((x) => x.k === k)) return;
+      // Un bras sans molettes les reçoit avec ce qu'on y tourne : posées tout de suite, un second doigt couperait le geste
+      // en deux, et il resterait un « défaire » pour elles seules.
       const avant = preparer(atelier.projet, k, bras);
-      if (avant !== null) sousLeDoigt.pendant(() => atelier.faire(avant, numero));
-      const prises = lesPrises(atelier.projet, k, bras, live.moment.scene, this.vrais);
+      const p = avant === null ? atelier.projet : appliquer(atelier.projet, avant).projet;
+      const prises = lesPrises(p, k, bras, live.moment.scene, this.vrais);
       if (prises.length === 0) return;
-      t = { numero, k, prises, fait: 0, ici: 0 };
+      t = { numero, k, bras, prises, fait: 0, ici: 0 };
       this.tenues = [...this.tenues, t];
       this.tenue = k;
     }
@@ -84,7 +87,8 @@ class Knobs {
     t.fait = d;
     const pas = Math.round(t.ici);
     this.vrais = { ...this.vrais, ...Object.fromEntries(t.prises.map((q) => [cleDe(q), ouVa(q, pas)])) };
-    sousLeDoigt.ecrire(ecrire(atelier.projet, t.prises, pas), numero);
+    const { k: la, bras: eux, prises } = t;
+    sousLeDoigt.ecrire((p) => tourner(p, la, eux, prises, pas), numero);
   }
   lever(reste: (numero: number) => boolean): void {
     this.tenues = this.tenues.filter((x) => reste(x.numero));

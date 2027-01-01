@@ -27,7 +27,7 @@ Le doigt sur le son (TOUCH), les quatre gestes tenus sous toutes les pages de LI
 - **Un volume se prend où il est** : le doigt compte d'où il s'est posé, et un toucher ne fait que choisir le bras.
 - **KNOBS** (le « Control All ») : une molette pour tous les bras visés, sinon tous ceux qui se visent. Elle compte de combien elle a bougé, pas une valeur ; un trait par bras, sur sa jauge, dit où il en est. CUTOFF mène TONE sur un kit ; RESO et VIBRATO n'y touchent pas ; une molette réassignée (un autre nom) ne suit pas.
 - **Les écarts** tiennent au bout de la course, d'un geste à l'autre aussi (`vrais`), tant que rien d'autre n'a bougé la valeur : un « défaire » les oublie. Un bras au bout attend donc que les autres l'aient rejoint.
-- **Ce qui s'écrit** : `macro.valeur` du bras, ou ce que la scène qu'on entend en retient. Un bras sans macros les reçoit au premier mouvement, tout de suite, du même « défaire ».
+- **Ce qui s'écrit** : `macro.valeur` du bras, ou ce que la scène qu'on entend en retient. Un bras sans macros les reçoit avec ce qu'on y tourne, du même « défaire », à deux doigts aussi (`tourner`) : posées avant, le second doigt coupait le geste en deux.
 - **BACK** rend les huit de tous, scènes comprises, comme en arrivant sur la page avec KNOBS ; changer de mot et y revenir repart de là.
 - **Une loi changée dans `live.cpp`** se reporte dans `loi.ts`.
 
