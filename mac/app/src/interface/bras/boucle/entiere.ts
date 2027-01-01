@@ -20,7 +20,7 @@ import { BLANC, chevron, CLAIR, coupe, deroule, ETEINT, FAIBLE, lib, mot } from 
 import { allure, departDe } from './allure.svelte';
 import { laCapture } from './boucle';
 import { casesDeToute, leRuban } from './cases';
-import { dOu, laDuree } from './choix';
+import { dOu, laDuree, tailleDe } from './choix';
 import { melangerLesTranches } from './gestes';
 import { horsTempo } from './loi';
 
@@ -58,7 +58,8 @@ export function laBoucleEntiere(X: Contexte, y: number, h: number): void {
   laCapture(X, 4, y2, l, r);
   laDuree(X, 4 + l, y2, l, r);
   dOu(X, 4 + 2 * l, y2, l, r);
-  mot(X.E, 4 + 3.5 * l, m - 9, T.melanger, { a: 'c', n: CLAIR });
+  const z = tailleDe(l);
+  mot(X.E, 4 + 3.5 * l, m - 4 - 2.5 * z, T.melanger, { a: 'c', n: CLAIR, z });
   lib(X.E, 4 + 3.5 * l, m + 5, T.tranches, { a: 'c', n: FAIBLE, z: 1.1 });
   X.cible(4 + 3 * l, y2, l, r, { nom: T.melanger, faire: () => melangerLesTranches(tranche) });
   if (recaler) {

@@ -1,6 +1,7 @@
 // FILES : les sons à soi, choisis comme les autres (S710). Trois rayons (des samples, des boucles, ce qu'on a fait au Lab), dix
 // noms par page sur deux colonnes : un fichier a un long nom. Un doigt passe de l'un à l'autre et chacun s'entend ; le dernier
-// est pris quand il se lève. Dessous, IMPORT ouvre le sélecteur du système ; dans LAB, OPEN LAB ouvre l'éditeur. En haut, le
+// est pris quand il se lève. Dessous, IMPORT ouvre le sélecteur du système ; dans LAB, OPEN LAB ouvre l'éditeur ; le rond rouge
+// enregistre (../enregistrer/). En haut, le
 // ruban du fichier.
 import { estUneBoucle } from '../../../../modele';
 import { court } from '../../../pupitre/ecrans/lettres.js';
@@ -8,6 +9,7 @@ import { FICHIERS as T } from '../../../textes/bras-fichiers';
 import { SOUND } from '../../../textes/bras-sound';
 import { atelier } from '../../../etat/atelier.svelte';
 import { bras } from '../../etat.svelte';
+import { enregistreur } from '../../fichiers/enregistrer.svelte';
 import { fichiers, PAR_PAGE } from '../../fichiers/fichiers.svelte';
 import type { Contexte, Page } from '../../page';
 import { DOIGT } from '../../place';
@@ -22,12 +24,17 @@ import {
   coupe,
   ETEINT,
   FAIBLE,
+  grain,
   largeurMot,
   mot,
+  rond,
+  ROUGE,
   sous,
 } from '../../traits';
 
 const [MARGE, LARGE, RANGEE] = [4, 248, 30];
+/** Le rond de REC SAMPLE. */
+const REC = 32;
 const [COLONNES, LIGNES] = [2, PAR_PAGE / 2];
 const RAYONS = ['sample', 'boucle', 'lab'] as const;
 const RUBAN = rubanDUnFichier();
@@ -79,7 +86,11 @@ function lesRayons(X: Contexte, y: number, h: number, teinte: Teinte): void {
       faire: () => void (fichiers.rayon = r),
     })),
   ];
-  const l = LARGE / mots.length;
+  const l = (LARGE - REC) / mots.length;
+  // Le rond rouge, au bout : en faire un de plus.
+  rond(X.E, MARGE + LARGE - REC / 2, y + h / 2 - 1, 7, CLAIR, { teinte: ROUGE });
+  grain(X.E, MARGE + LARGE - REC / 2, y + h / 2 - 1, CLAIR, 3, ROUGE);
+  X.cible(MARGE + LARGE - REC, y, REC, h, { nom: 'enregistrer', faire: () => enregistreur.ouvrir() });
   for (const [i, { mot: dit, la, nom, faire }] of mots.entries()) {
     choix(X.E, MARGE + (i + 0.5) * l, y + h / 2 - 6, dit, la, { teinte });
     X.cible(MARGE + i * l, y, l, h, { nom, faire });

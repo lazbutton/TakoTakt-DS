@@ -18,6 +18,7 @@ import { entree, type MesuresDePrise } from '../../etat/entree.svelte';
 import { magasin } from '../../etat/magasin.svelte';
 import { SampleRefuse, type Sons } from '../batterie/sample';
 import { deLaBoucle, ENTIERE, enWav, estEntiere, garderDe, tempsGardes, tirer, type Bouts } from './loi';
+import { garderTelle } from './telles';
 
 export type Origine = 'entree' | 'tout' | number;
 export interface Faite {
@@ -159,6 +160,7 @@ class Prise {
       }
       // On l'a retaillée depuis : la version d'avant n'est plus à personne.
       if (avant !== null && avant.de === f) void pont.retirer(avant.x.chemin);
+      garderTelle(r.son);
       this.rangee = { x: r.son, de: f, bouts };
       return r.son;
     } catch (e) {

@@ -5,9 +5,10 @@ import { metronome } from '../etat/metronome.svelte';
 import { mount, unmount } from 'svelte';
 
 import { atelier } from '../etat/atelier.svelte';
+import { prise } from '../ecrans/prise/prise.svelte';
 import { brasEntree } from '../etat/bras-entree.svelte';
-import { entree } from '../etat/entree.svelte';
 import { etabli } from '../etat/etabli.svelte';
+import { entree } from '../etat/entree.svelte';
 import { live } from '../etat/live.svelte';
 import { magasin } from '../etat/magasin.svelte';
 import { vibration } from '../etabli/bande/vibration.svelte';
@@ -44,6 +45,7 @@ export function poserLesBras(): void {
   sousLeDoigt.tient = (numero) => ecran.doigts.tientLeGeste(numero);
   sousLeDoigt.direct = () => rec.ouverte;
   brasEntree.auSilence = direLeSilence;
+  // « entree » : sur le Mac, c'est la fenêtre qui la branche.
   const fins = [sousLeDoigt.suivre(), suivreLeLive(), imprime.suivre(), entree.brancher(), brasEntree.suivre()];
   pose = { composant: mount(Toile, { target: cible }), cible, fin: () => fins.forEach((f) => f()) };
   // Pour les essais, et pour qui regarde la page de près.
@@ -60,7 +62,9 @@ export function poserLesBras(): void {
       etabli,
       magasin,
       battement,
+      entree,
       live,
+      prise,
       surface,
       vibration,
       metronome,

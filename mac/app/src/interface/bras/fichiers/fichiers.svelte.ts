@@ -24,6 +24,7 @@ import {
   trancheEnSorte,
   tranchePour,
   valeurDe,
+  valeurParmi,
   variationDeScene,
   type Boucle,
   type Echantillon,
@@ -36,6 +37,7 @@ import {
 import { reglage, type IdReglage } from '../../../gen/registre';
 import type { SonAMoi, SorteDeSonAMoi } from '../../../pont/api';
 import { decoder, SampleRefuse, type Sons } from '../../ecrans/batterie/sample';
+import { estTelle } from '../../ecrans/prise/telles';
 import { operationCharger } from '../../ecrans/sonotheque/charger';
 import { briques } from '../../etabli/briques.svelte';
 import { avant } from '../../etabli/sections/sound/garde.svelte';
@@ -305,6 +307,12 @@ class Fichiers {
       this.occupe = false;
     }
   }
+  /** Montre ce fichier dans la liste, la sienne. */
+  montrer(x: SonAMoi): void {
+    this.choisi = x.sorte;
+    this.montre = this.liste.find((y) => y.chemin === x.chemin) ?? null;
+    if (this.montre !== null) this.page = Math.floor(this.liste.indexOf(this.montre) / PAR_PAGE);
+  }
   private dire(mot: Mot): void {
     briques.passer('annonce-oups', { quoi: T.rate[mot] }, 1.8, this.ou);
   }
@@ -389,7 +397,7 @@ class Fichiers {
     if (pour === 'boucle') return {};
     if (typeof pour === 'number') {
       if (m.sons === null) throw new Refus('pas_du_son');
-      const chop = chopDuFichier(m.sons, x.nom, pour, ceQuIlDit(x.nom, m.octets));
+      const chop = chopDuFichier(m.sons, x.nom, pour, ceQuIlDit(x.nom, m.octets), estTelle(x));
       return { chop: { ...chop, son: await serrerLeSon(chop.son, CROISE) } };
     }
     if (pour === 'fut') {
@@ -401,7 +409,7 @@ class Fichiers {
       const { echantillon, coupe } = futDuFichier(m.sons, x.nom);
       return { fut: { echantillon: await serrerLeFut(echantillon), coupe } };
     }
-    const lu = m.lab !== null ? { son: m.lab.son, coupe: false } : m.sons === null ? null : sonDuFichier(m.sons, x.nom, pour); // prettier-ignore
+    const lu = m.lab !== null ? { son: m.lab.son, coupe: false } : m.sons === null ? null : sonDuFichier(m.sons, x.nom, pour, estTelle(x)); // prettier-ignore
     if (lu === null) throw new Refus('pas_du_son');
     return { instrument: { son: await serrerLeSon(lu.son), coupe: lu.coupe } };
   }
@@ -416,7 +424,15 @@ class Fichiers {
     const rien = { note: null, boucle: null, fut: null, coupe: null } as const;
     if (x.sorte === 'boucle') {
       if (m.sons === null) throw new Refus('pas_du_son');
-      const b = boucleDuFichier(m.sons, x.nom, x.chemin, tempoDe(p), ceQuIlDit(x.nom, m.octets));
+      const b = boucleDuFichier(
+        m.sons,
+        x.nom,
+        x.chemin,
+        tempoDe(p),
+        ceQuIlDit(x.nom, m.octets),
+        undefined,
+        estTelle(x),
+      );
       const ou = !neuf && aUnePiste(p, t) && (!kit || enBoucle) && capture.prendrait(t) ? { tranche: t } : {};
       const vers = trancheDeLaBoucle(p, ou);
       if (vers === null) throw new Refus('pistes');
@@ -613,7 +629,11 @@ class Fichiers {
     }
   }
   /** Prend ce son : au bras où était le doigt, d'un seul « défaire ». */
-  prendre(x: SonAMoi, tranche = atelier.piste, neuf = this.neuf, facon = this.facon): Promise<void> {
+  async prendre(x: SonAMoi, tranche = atelier.piste, neuf = this.neuf, facon = this.facon): Promise<void> {
+    await this.donner(x, tranche, neuf, facon);
+  }
+  /** De même ; rend faux si rien n'est venu. */
+  donner(x: SonAMoi, tranche: number, neuf: boolean, facon: Facon): Promise<boolean> {
     this.essayee = null;
     this.montre = x;
     return this.poser(tranche, neuf, async () => {
@@ -649,7 +669,7 @@ class Fichiers {
       };
     });
   }
-  private async poser(tranche: number, neuf: boolean, lire: () => Promise<() => Pret>): Promise<void> {
+  private async poser(tranche: number, neuf: boolean, lire: () => Promise<() => Pret>): Promise<boolean> {
     const moi = ++this.tour;
     this.taire();
     this.occupe = true;
@@ -664,7 +684,7 @@ class Fichiers {
       };
       if (neuf) faire();
       else await atelier.enSourdine(tranche, faire);
-      if (pret === null) return;
+      if (pret === null) return false;
       this.depuis = null;
       if (pret.boucle !== null || pret.chop === true) atelier.lancerLaCase(pret.vers, null);
       if (atelier.piste === tranche || neuf) {
@@ -675,9 +695,11 @@ class Fichiers {
         this.jouer(pret);
       }
       if (pret.coupe !== null) briques.passer('annonce-tampon', { quoi: T.coupe(pret.coupe) }, 1.4, this.ou);
+      return true;
     } catch (e) {
       if (atelier.essai !== null) avant.rendre();
       this.refuser(e);
+      return false;
     } finally {
       this.occupe = false;
     }
@@ -707,9 +729,12 @@ class Fichiers {
     const dit = ceQuIlDit(x.nom, octets);
     const duree = (sons.voies[0]?.length ?? 0) / sons.frequence;
     const tempo = tempoDe(atelier.projet);
+    // Une prise se reconnaît au gain de ses fûts, qui lui rend son niveau : une boucle de la liste n'en a pas.
+    const futs = atelier.projet.pistes[tranche]?.futs ?? [];
+    const telle = valeurParmi(futs[0]?.reglages ?? {}, reglage('fut_echantillon.gain')) > 0;
     return {
-      lecture: o.lecture ?? { temps: tempsDe(duree, mesuresDe(duree, tempo, dit)), depart: 0 },
-      refaire: (l) => boucleDuFichier(sons, x.nom, x.chemin, tempo, dit, l),
+      lecture: o.lecture ?? { temps: tempsDe(duree, mesuresDe(duree, tempo, dit, telle ? 8 : 4)), depart: 0 },
+      refaire: (l) => boucleDuFichier(sons, x.nom, x.chemin, tempo, dit, l, telle),
     };
   }
   /** À l'arrêt, la boucle qu'on vient de changer s'entend une fois. */

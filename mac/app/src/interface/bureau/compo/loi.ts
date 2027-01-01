@@ -48,7 +48,7 @@ export interface Ecrit {
   readonly p: Pas;
   readonly fut: number;
 }
-/** Les soixante-quatre pas d'un bras, dans l'ordre où ils sont écrits ; pour un kit, soixante-quatre par fût, à la suite. */
+/** Les cent vingt-huit pas d'un bras, dans l'ordre où ils sont écrits ; pour un kit, cent vingt-huit par fût, à la suite. */
 export type Motif = readonly Ecrit[];
 const RIEN: Ecrit = { p: PAS_VIDE, fut: 0 };
 
@@ -125,7 +125,7 @@ export function voir(p: Projet, tranche: number, depart: number): Vue | null {
 }
 /** À chaque pas, la première de ses tranches qui y joue : elles se coupent l'une l'autre, une seule s'entend. */
 const motifDUneBoucle = (piste: Piste): Motif =>
-  Array.from({ length: PAS_PAR_MOITIE }, (_, w) => {
+  Array.from({ length: NOMBRES.pas }, (_, w) => {
     const fut = piste.futs.findIndex((f) => lire(f.frappes[w] ?? PAS_VIDE, 'frappe.actif') !== 0);
     return fut < 0 ? RIEN : { p: piste.futs[fut]?.frappes[w] ?? PAS_VIDE, fut };
   });
