@@ -986,6 +986,7 @@ void Moteur::dire_sorties() {
 
 int Moteur::ronde() {
     dire_les_ondes();
+    if (const live::Filet* filet = atelier_.filet()) filet->devancer();
     return donner_les_ranges(donner_la_boucle(suivre_les_plugins(ronde_du_son())));
 }
 

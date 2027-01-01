@@ -31,21 +31,35 @@ function prendre(t: number, type: Type): (() => void) | null {
   if (typeDe(t) === 'boucle') return null;
   // Il en a déjà été une : elle revient telle quelle. CATCH, dans STEPS et dans SOUND, en prend une autre.
   if (gardeEnKit(atelier.projet, t) === 'boucle') return () => rendreLaBoucle(t);
-  return typeDe(t) !== 'batterie' && capture.prendrait(t) ? () => capture.demander(t) : null;
+  return attrape(t) ? () => capture.demander(t) : null;
 }
+const attrape = (t: number): boolean =>
+  typeDe(t) !== 'batterie' &&
+  gardeEnKit(atelier.projet, t) !== 'boucle' &&
+  typeDe(t) !== 'boucle' &&
+  capture.prendrait(t);
 
 export const feuille: Page = {
   besoins: () => ({ page: 190, bande: 0, rail: true }),
   dessiner(X, y, h) {
     const t = atelier.piste;
-    dessinerLesTypes(X, y, h, couleurDuBras(bras.place), typeDe(t), (type) => prendre(t, type), [
-      { mot: BRAS.actes.fini, faire: () => bras.fermer() },
-      { mot: BRAS.actes.seule, faire: () => isoler(t), la: estSeule(t) },
-      { mot: BRAS.actes.copier, faire: seCopie(t) ? () => copier(t) : null },
-      { mot: BRAS.actes.oter, faire: sOte(t) ? () => oter(t) : null },
-      // Le reste d'un bras : son mélange, son nom, garder son son (feuilles/plus/).
-      { mot: PLUS.ouvrir, faire: () => bras.ouvrir('plus') },
-    ]);
+    dessinerLesTypes(
+      X,
+      y,
+      h,
+      couleurDuBras(bras.place),
+      typeDe(t),
+      (type) => prendre(t, type),
+      [
+        { mot: BRAS.actes.fini, faire: () => bras.fermer() },
+        { mot: BRAS.actes.seule, faire: () => isoler(t), la: estSeule(t) },
+        { mot: BRAS.actes.copier, faire: seCopie(t) ? () => copier(t) : null },
+        { mot: BRAS.actes.oter, faire: sOte(t) ? () => oter(t) : null },
+        // Le reste d'un bras : son mélange, son nom, garder son son (feuilles/plus/).
+        { mot: PLUS.ouvrir, faire: () => bras.ouvrir('plus') },
+      ],
+      attrape(t),
+    );
   },
   dessin() {
     const t = atelier.piste;

@@ -25,10 +25,19 @@ export const feuille: Page = {
   dessiner(X, y, h) {
     // Le premier bras d'un morceau vide ne se refuse pas.
     const fermer = atelier.places.length > 0 ? () => bras.fermer() : null;
-    dessinerLesTypes(X, y, h, couleurDuBras(atelier.places.length + 1), null, (type) => prendre(type), [
-      { mot: BRAS.actes.fermer, faire: fermer },
-      { mot: FICHIERS.ouvrir, faire: tient('melodie') || tient('batterie') ? () => fichiers.ouvrir(true) : null },
-    ]);
+    dessinerLesTypes(
+      X,
+      y,
+      h,
+      couleurDuBras(atelier.places.length + 1),
+      null,
+      (type) => prendre(type),
+      [
+        { mot: BRAS.actes.fermer, faire: fermer },
+        { mot: FICHIERS.ouvrir, faire: tient('melodie') || tient('batterie') ? () => fichiers.ouvrir(true) : null },
+      ],
+      tient('batterie'),
+    );
   },
   dessin: () => ({
     ecran: 'annonce-pousse',

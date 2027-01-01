@@ -108,7 +108,7 @@ export const estUneBoucle = (p: Projet, tranche: number): boolean => {
   const futs = p.pistes[tranche]?.futs ?? [];
   return futs.length > 0 && futs.every((f) => f.echantillon !== undefined && f.son?.de === BOUCLE);
 };
-/** Ses mesures : 1 ou 2 ; 4 pour une boucle venue d'un fichier. */
+/** Ses mesures : 1, 2, 4 ou 8. */
 export const mesuresDeLaBoucle = (p: Projet, tranche: number): number =>
   Math.round(valeurParmi(p.pistes[tranche]?.motif ?? {}, reglage('motif.longueur')) / PAS_PAR_VARIATION);
 

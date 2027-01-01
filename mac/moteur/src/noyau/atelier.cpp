@@ -812,6 +812,8 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
         }
     }
     if (vises != nullptr) passer_par_les_gestes(*vises, vers_general);
+    if (filet_)
+        for (const int t : LES_PISTES) filet_->une_piste(rang_de_piste(t), m.tranches[t]->sortie(0), m.tranches[t]->sortie(1));
     for (int cote = 0; cote < 2; cote++) {
         double* s = vers_general[cote];
         for (const int t : {RETOUR_ECHO, RETOUR_REVERBE}) {

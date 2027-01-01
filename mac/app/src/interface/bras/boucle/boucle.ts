@@ -23,6 +23,7 @@ import { LARGEUR } from '../sound/case';
 import { BLANC, cadre, CLAIR, couleurDuBras, FAIBLE, forme, grain, lib, MOT, mot, nombre, sous, trait } from '../traits'; // prettier-ignore
 import { capture } from './capture.svelte';
 import { laCase, laForme, leRuban } from './cases';
+import { glisserLaDuree, quoi } from './choix';
 import { emmener, prendreLaTranche, toucher } from './gestes';
 import { CASES, lesCases, ouEst } from './loi';
 import { onde } from './tranches';
@@ -100,13 +101,13 @@ function lesHuit(X: Contexte, y: number, h: number): void {
   }
 }
 
-/** CATCH : les deux dernières mesures prennent la place de cette boucle-ci. */
+/** CATCH : ce qu'on vient d'entendre prend la place de cette boucle-ci. Glisser dessus change combien de mesures. */
 export function laCapture(X: Contexte, x: number, y: number, l: number, h: number): void {
   const m = y + h / 2;
   const { mot: dit, ecoute } = capture;
   mot(X.E, x + l / 2, m - 9, T.attraper, { a: 'c', n: BLANC });
-  lib(X.E, x + l / 2, m + 5, dit ?? T.quoi, { a: 'c', n: dit === null ? FAIBLE : CLAIR, z: 1.1 });
+  lib(X.E, x + l / 2, m + 5, dit ?? quoi(), { a: 'c', n: dit === null ? FAIBLE : CLAIR, z: 1.1 });
   if (ecoute) sous(X.E, x + 12, x + l - 12, m + 15, { attend: true });
   const tranche = atelier.piste;
-  X.cible(x, y, l, h, { nom: T.attraper, faire: () => capture.demander(tranche) });
+  X.cible(x, y, l, h, { ...glisserLaDuree(), nom: T.attraper, faire: () => capture.demander(tranche) });
 }
