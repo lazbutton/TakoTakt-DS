@@ -20,7 +20,7 @@
 | # | Quoi | Modèle · effort | Prévu | Après | À côté de | État, coût réel, commit |
 |---|---|---|---|---|---|---|
 | 1 | Garder un pas, le point de retour, SPREAD, sur le Mac | Sonnet 5.6 · `high` | 3 $ | | 3 | fait le 1er janvier · 4,0 $ · `7f84000b`, `9a589158`, `c7d3f4ed` |
-| 2 | Tes fichiers, CHOP et KEYS, sur le Mac | Sonnet 5.6 · `high` | 7 $ | | 3 ou 5 | fait le 1er janvier (points 1 à 4) · 6,0 $ · `670b2b27`, `e99c5e98`, `6fcdf4a5`, `b4badc50` |
+| 2 | Tes fichiers, CHOP et KEYS, sur le Mac | Sonnet 5.6 · `high` | 7 $ | | 3 ou 5 | fait le 1er janvier (points 1 à 4) · 6,2 $ · `670b2b27`, `e99c5e98`, `6fcdf4a5`, `b4badc50` |
 | 3 | La DS : dix sortes d'accords, LINK | Sonnet 5.6 · `high` | 4 $ | | 1 ou 2 | fait le 1er janvier · 2,7 $ · `826ca8d1` à `87a1fd96` |
 | 4 | Les mêmes accords et LINK, iPhone et Mac | Sonnet 5.6 · `high` | 4 $ | 3 | | à faire |
 | 5 | Le moteur : note courte, retard par fût, cycles impairs, écho à deux côtés | **Opus 5.6** · `xhigh` | 12 $ | | 2 | à faire |
@@ -140,7 +140,7 @@ L'iPhone a les trois depuis S724, leurs lois sont sans écran : il ne manque au 
 
 **Ce que laisse la session 2**
 - Points 1 à 4 faits : FILES dans la banque (bras et fûts, sous-dossiers, la forme à droite), CHOP et KEYS, SPLIT JOIN EVEN HITS SHUFFLE dans SOUND › OSC 1. SPLIT est éteint à seize tranches, JOIN sur la première.
-- Reste le point 5 : un fichier lâché depuis le Finder sur un bras.
+- Le point 5, un fichier lâché depuis le Finder sur un bras, est passé à la session 11.
 - `bureau-fichiers` (un dossier fabriqué, 500 fichiers, le dossier au même octet après) ; le morceau relu et réécrit est au même octet et d'une version que l'iPhone lit : pas ouvert sur l'iPhone lui-même. Ces écrans ne sont pas dans `bureau-tour`.
 - Pas vérifié : l'écoute, la main sur l'app, la vraie boîte de choix de dossier, un vrai dossier à lui. Rien d'installé, de poussé ni de fusionné.
 
@@ -316,6 +316,8 @@ Ce que `bureau/RESTE.md` marque « je le ferais », du plus utile au moins utile
 4. **L'énergie d'une scène et un fill tenu, en LIVE** : `scene.energie`, `live.energie` et `live.relancer` (`etat/live.svelte.ts:243` et 258). Une ligne sous les scènes, quand il y a un kit.
 5. **Tout rendre** d'un clic quand des bras sont coupés : le bouton droit sur un M.
 6. **Choisir le sample d'un fût** autrement qu'en le glissant : la session 2 l'a fait ; vérifier, ôter la ligne.
+7. **Un fichier lâché depuis le Finder sur un bras** de la colonne : il le prend en SAMPLE. Un fût l'accepte déjà (`modes/zones/futs/samples.svelte.ts`).
+8. **La flèche du nom** dépasse de son cadre quand le nom est long (« ROUND · BRIGHT · 80 », panneau d'un fût : `bureau/panneaux/son/panneau.ts:71`).
 
 **Vérifier** : `bureau-reste`, puis l'essai du lieu touché (`bureau-regler`, `bureau-mix`, `bureau-rec`, `bureau-live`), sans puis avec fenêtre.
 **Fini quand** : `RESTE.md` ne dit plus que ce que l'utilisateur a choisi de laisser.
