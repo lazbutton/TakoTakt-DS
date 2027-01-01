@@ -263,6 +263,20 @@ Le plan est `mac/PLAN-PAS-ET-PRISES.md`, fait en entier le 31 décembre 2026 ; s
 - **MAKE** (sur le Mac) passe par `atelier-lab` : ce que fait le Lab, à l'octet près une fois optimisé (`labo/essais/atelier.c`). Un changement de `labo/source/` peut donc casser l'Atelier : la CI en part.
 - Le registre compte 595 réglages, le protocole 120 messages.
 
+## Les posts, l'entrée son, les machines (1er janvier 2027)
+
+Le plan est `PLAN-POSTS.md`, à la racine ; ses fiches faites disent ce que chacune laisse. Ce qu'il change aux sections du dessus :
+
+- **La machine, avant tout** : elle a redémarré sous huit sessions. Plusieurs sessions peuvent lire et écrire en même temps, pas compiler ni essayer : un seul travail lourd à la fois sur tout le Mac. Les sanitaires passent sur GitHub.
+- **La durée d'une note** est `duree − 1 + part / 100` pas : la lire et l'écrire par `modele/tenue.ts` (`tenueDe`, `deLaTenue`), jamais par `pas.duree` seul. Le retard d'un fût est `fut_jeu.decalage` ; REC l'ôte de ce qu'il écrit.
+- **Un glissé** se marque chez nous sur la note où l'on arrive ; sur une TB-303, sur celle d'où l'on part (`poserLaBasse`, `modele/motifs.ts`).
+- **Les divisions** d'un LFO ou d'un effet sont dix-neuf, `DIVISIONS` de `bras/sound/mouvement.ts` les range ; le rang écrit est celui du registre. Leurs durées sont en double dans trois tables du moteur et deux de l'app.
+- **Un fût a six pages** (ses huit, son jeu, ses quatre couches), sept s'il joue un fichier : `PAGE_DES_COUPES`, jamais un numéro écrit. Un son de la DS passe en couches au premier geste (`bras/sound/couches.ts`).
+- **Un dessin qui écrit autre chose que ce qu'il montre** le dit par `nombres` dans son état (la dose de Multi, sur les arbres de l'EQ).
+- **KNOBS** (`bras/live/knobs.ts`) écrit au morceau ; les quatre autres mots de TOUCH, jamais. L'essai au hasard de `bras-live` le vérifie.
+- **L'entrée son** : `moteur/src/materiel/LISEZMOI.md`, « L'entrée ». `Entree` et `Arrivee` (`entree.h`), `etat/entree.svelte.ts` côté app, sa fausse entrée pour les essais. Sur l'iPhone, le micro a un moteur de son à lui, jamais l'unité qui joue. Une prise : `ecrans/prise/`, commune aux deux apps ; elle se range par `sons.ranger` (`pont/api.ts`). Aucun essai n'ouvre une vraie entrée.
+- **CATCH** : `attraperCeQuiVientDePasser(mesures, magasin, tranche?)`, de 1 à 8 mesures.
+
 ## Git
 
 L'utilisateur a demandé, le 22 décembre 2026, que les sessions du plan committent et poussent.

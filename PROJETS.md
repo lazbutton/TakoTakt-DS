@@ -118,7 +118,7 @@ Treize plans, 311 fiches. Un plan fini reste l'histoire de ce qu'il a tranché :
 | `mac/PLAN-IPHONE-DEBOUT.md` : l'iPhone debout, huit pistes, à la pieuvre | S500 à S550 | rien |
 | `mac/PLAN-MAC.md` : la nouvelle fenêtre du Mac, à la pieuvre | S600 à S661 | fini le 29 décembre 2026 ; ce qui reste à trancher : `mac/app/src/interface/bureau/RESTE.md` |
 | `mac/PLAN-PAS-ET-PRISES.md` : des pas qui vivent, un morceau plus grand, le Lab dans les bras | S720 à S790 | rien ; l'entrée son et les machines externes (S740 à S761) sont dans `PLAN-POSTS.md` |
-| `PLAN-POSTS.md` : ce que disent ses posts, et ce qui manque encore face à la Digitakt II | sessions 1 à 17 | **tout** ; chacune sur un mot de l'utilisateur |
+| `PLAN-POSTS.md` : ce que disent ses posts, et ce qui manque encore face à la Digitakt II | fiches 1 à 8 et 10, puis les fils A à H | rien ; l'écoute, un vrai micro et de vraies machines, par l'utilisateur |
 | `labo/PLAN.md` : le Lab | L00 à L32 | rien |
 | `PLAN-SAMPLER.md` : le sampler et le grain | E00 à E31 | rien ; iCloud sur l'iPhone (E27) reste à voir sur le téléphone |
 | `labo/PLAN-TYPES.md` : la carte, les neuf types | T00 à T44 | **T31**, la bande dans Live, sur un mot |
