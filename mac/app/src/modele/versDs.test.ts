@@ -112,6 +112,15 @@ describe('les pas, à la mesure de la DS', () => {
     expect(pertes(faire(p, regler(3, 'motif.division', 4)), 3)).toEqual(['division']);
   });
 
+  it('une note qui lâche avant la fin d’un pas le tient entier ; à la noire, une moitié tombe juste', () => {
+    const avec = (duree: number, part: number, division = 3): Projet =>
+      faire(neuf, regler(3, 'motif.division', division), regler(3, 'motif.longueur', division === 0 ? 4 : 16), poser(3, 0, pas({ 'pas.duree': duree, 'pas.part': part }))); // prettier-ignore
+    const duree = (p: Projet): unknown => allumes(piste(demande(p), 3).pas)[0]?.[1].duree;
+    expect([avec(1, 40), avec(3, 75), avec(3, 20), avec(1, 50, 0), avec(2, 75, 0), avec(2, 70, 0)].map((p) => [duree(p), pertes(p, 3)])).toEqual(
+      [[1, ['part']], [3, ['part']], [2, ['part']], [2, []], [7, []], [7, ['part']]]); // prettier-ignore
+    expect(pertes(avec(5, 100), 3)).toEqual([]);
+  });
+
   it('une transposition va dans les notes d’une mélodie, dans l’octave d’un accord', () => {
     const p = faire(neuf, poser(3, 0, pas({ 'pas.note': 60 })), regler(3, 'motif.transposition', 5), regler(0, 'motif.transposition', 12)); // prettier-ignore
     const d = demande(p);

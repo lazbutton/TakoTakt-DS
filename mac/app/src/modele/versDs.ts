@@ -74,7 +74,7 @@ export type SortDsDUnBras = 'tel_quel' | 'proche' | 'sans_plugin' | 'sans_effets
  * plugin, effets : il joue sans ; reverbe : la DS n'en a pas ; largeur : la DS n'en a pas ;
  * variations : seule la sienne part ; futs : ceux d'après le troisième ; verrous : ceux de ses pas ; glisse : celle de ses pas ;
  * decalage : ses pas tombent sur la grille ; roulement : les coups répétés d'une note, ou le quatrième d'un fût ;
- * duree : une note tenue plus d'une mesure ; division, longueur : ses pas ne tombent pas juste sur ceux de la DS ;
+ * duree : une note tenue plus d'une mesure ; part : une note qui lâche avant la fin d'un pas de la DS ; division, longueur : ses pas ne tombent pas juste sur ceux de la DS ;
  * swing : le sien ; energie, relance : Energy et les fills ; octaves : la quatrième ; transposition : le reste d'une octave ;
  * egrenage : un accord égrené plus lentement que ne sait la DS ; superposes : deux tranches d'une boucle au même pas ;
  * coupe : ce qu'on a coupé, bouclé ou retourné d'un fichier (S712), que la DS joue entier ;
@@ -83,7 +83,7 @@ export type SortDsDUnBras = 'tel_quel' | 'proche' | 'sans_plugin' | 'sans_effets
 export const PERTES_D_UN_BRAS = [
   'plugin', 'effets', 'reverbe', 'largeur', 'variations', 'futs', 'verrous', 'glisse', 'decalage', 'roulement', 'duree',
   'division', 'longueur', 'swing', 'energie', 'relance', 'octaves', 'transposition', 'egrenage', 'superposes',
-  'coupe', 'sons', 'condition',
+  'coupe', 'sons', 'condition', 'part',
 ] as const; // prettier-ignore
 export type PerteDUnBras = (typeof PERTES_D_UN_BRAS)[number];
 /** Ce que devient un bras du morceau. */
@@ -277,9 +277,13 @@ function motifDs(
     false,
     (s) => {
       const x = (id: IdReglage): number => vaut(s.reglages, id);
-      const duree = Math.max(1, Math.round(x('pas.duree') * facteur));
+      // Elle tient une part de son dernier pas ; la DS, des pas entiers.
+      const part = x('pas.part') / 100;
+      const tenue = (x('pas.duree') - 1 + part) * facteur;
+      const duree = Math.max(1, Math.round(tenue));
       if (x('pas.actif') !== 0) {
         if (duree > DUREE_MAX) pertes.add('duree');
+        if (part < 1 && Math.abs(tenue - duree) > 1e-6) pertes.add('part');
         if (x('pas.roulement') > 1) pertes.add('roulement');
         if (x('pas.glisse') !== 0) pertes.add('glisse');
         if (x('pas.condition') !== 0) pertes.add('condition');

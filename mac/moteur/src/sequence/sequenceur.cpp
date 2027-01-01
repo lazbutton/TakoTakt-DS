@@ -659,6 +659,10 @@ void Sequenceur::jouer_notes(int voie, std::int64_t k, const Pas& p, const Insta
     const bool entier = egrene && std::round(impulsions) >= 1 && std::fabs(impulsions - std::round(impulsions)) < 1e-6;
     const double suivante = std::ceil(depart.place - RIEN);
 
+    // Une note dont la suivante glisse tient jusqu'à elle, quelle que soit sa part.
+    const Pas suivant = p.part < 100 && !fut ? pas_de(voie, k + p.duree) : Pas{};
+    const bool entiere = p.part >= 100 || (suivant.actif && suivant.glisse && pas_agit(voie, k + p.duree));
+
     for (int h = 0; h < frappes; h++) {
         // L'élan : chaque frappe monte vers la dernière, ou descend depuis la première.
         const double e = p.elan / 100;
@@ -696,10 +700,15 @@ void Sequenceur::jouer_notes(int voie, std::int64_t k, const Pas& p, const Insta
             // Au moins une impulsion après le début : une note que l'égrenage fait partir après la
             // fin de son pas n'a plus de durée, et en prend une (la DS aussi, depuis sa correction :
             // « jouer » de sequenceur.c).
-            double fin = std::floor(depart.place + 0.5) + p.duree * d;
-            if (j > 0 && entier) fin = base + p.duree * d - j * std::round(impulsions);
+            // Une part de son dernier pas (pas.part) : comptée du vrai départ, elle ne s'arrondit pas.
+            const double tient = entiere ? p.duree * d : (p.duree - 1 + p.part / 100) * d;
+            double fin = (entiere ? std::floor(depart.place + 0.5) : depart.place) + tient;
+            if (j > 0 && entier) fin = base + tient - j * std::round(impulsions);
             const double debut = a.quand.place + retard / par_impulsion_;
-            a.fin = instant(std::max(fin, debut + 1), depart.ecart);
+            // D'un roulement dans un seul pas, c'est la part de son dernier coup.
+            if (!entiere && frappes > 1 && p.duree == 1) fin = debut + (fin - tient + d - debut) * p.part / 100;
+            const double au_moins = entiere ? 1 : std::min(1.0, p.part / 100 * d / frappes);
+            a.fin = instant(std::max(fin, debut + au_moins), depart.ecart);
             a.duree = p.duree;
         }
     }

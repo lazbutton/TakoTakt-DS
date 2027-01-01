@@ -50,7 +50,8 @@
         {"n": 7, "id": "decalage", "nom": "Offset", "genre": "continu", "unite": "ms", "min": -125, "max": 125, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Timing offset"},
         {"n": 8, "id": "glisse", "nom": "Glide", "genre": "bascule", "defaut": 0},
         {"n": 9, "id": "degre", "nom": "Degree", "genre": "choix", "choix": ["R", "3", "5", "7", "8", "b5"], "defaut": 0, "ds": "pas_t.val (Basse)"},
-        {"n": 10, "id": "condition", "nom": "When", "genre": "choix", "choix": ["Always", "First", "Not first", "Last", "Fill", "No fill", "1:2", "2:2", "1:3", "2:3", "3:3", "1:4", "2:4", "3:4", "4:4", "1:8", "2:8", "3:8", "4:8", "5:8", "6:8", "7:8", "8:8"], "defaut": 0, "note": "When this step plays, counted in turns of its loop since the scene started. 3:4: the third turn of every four. Last: the last turn before the next scene. Fill: only while a fill plays, and a kit with one plays it instead of the ready-made fills. Chance still applies on top."}
+        {"n": 10, "id": "condition", "nom": "When", "genre": "choix", "choix": ["Always", "First", "Not first", "Last", "Fill", "No fill", "1:2", "2:2", "1:3", "2:3", "3:3", "1:4", "2:4", "3:4", "4:4", "1:8", "2:8", "3:8", "4:8", "5:8", "6:8", "7:8", "8:8"], "defaut": 0, "note": "When this step plays, counted in turns of its loop since the scene started. 3:4: the third turn of every four. Last: the last turn before the next scene. Fill: only while a fill plays, and a kit with one plays it instead of the ready-made fills. Chance still applies on top."},
+        {"n": 11, "id": "part", "nom": "Gate", "genre": "continu", "unite": "%", "min": 5, "max": 100, "defaut": 100, "note": "How much of its last step the note holds: a one-step note at 40% lasts 0.4 step, a three-step note at 75% lasts 2.75. With repeats, it shortens the last one. A note the next one glides from holds until it, whatever its gate."}
       ]
     },
     {

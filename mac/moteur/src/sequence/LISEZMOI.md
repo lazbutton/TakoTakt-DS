@@ -29,6 +29,7 @@ Une piste de plus joue ce que joue une des quatre premières à qui l'on dit la 
 - **Le temps** se compte en impulsions, 24 par noire. Un instant se calcule depuis le dernier changement de tempo : rien ne dérive, et la taille des blocs ne change rien.
 - **Le swing** : le pas impair tombe à « swing » % de sa paire. Celui du morceau vaut pour les doubles croches de toutes les pistes (une piste à la croche reste droite, les triples suivent) ; celui d'un motif, au-dessus de 50 %, le remplace pour les paires de ses propres pas. Les triolets restent droits.
 - **La durée** : la fin tombe sur l'impulsion la plus proche du pas, plus sa durée, comme sur la DS. Le décalage déplace la note entière.
+- **La part** (`pas.part`, « Gate ») : ce que la note tient de son dernier pas. Trois pas à 75 % : 2,75. Sous 100, la durée se compte du vrai départ et ne s'arrondit pas à l'impulsion ; à 100, rien ne change. D'un roulement dans un seul pas, c'est la part du dernier coup. Une note dont la suivante glisse tient jusqu'à elle, quelle que soit sa part. La DS n'en a pas : elle tient des pas entiers (`app/src/modele/versDs.ts`).
 - **Le roulement** partage le pas en frappes égales ; la dernière tient jusqu'à la fin de la note. **L'élan** : à +20 %, chaque frappe vaut 20 % de moins que la suivante, et la dernière est entière ; à −20 %, la première est entière et on descend.
 - **Humain** à 100 % : ±20 ms et ±30 de vélocité, au plus.
 - **Suit : Non** : la note du pas tient lieu d'accord. Un arpège monte alors ses octaves.

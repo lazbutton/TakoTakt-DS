@@ -49,6 +49,7 @@ export const VERS_LA_DS = {
     decalage: 'NO NUDGE',
     roulement: 'FEWER ROLLS',
     duree: 'SHORTER NOTES',
+    part: 'NO SHORT GATES',
     division: 'STEPS MOVED',
     longueur: 'LENGTH ROUNDED',
     swing: 'NO SWING OF ITS OWN',

@@ -110,6 +110,7 @@ struct Verrou {
 // ni glisse).
 struct Pas {
     double chance = 0, elan = 0, decalage = 0;
+    double part = 100;              // ce que la note tient de son dernier pas, en % ; une frappe n'en a pas
     std::uint8_t note = 0, velocite = 0, duree = 0, roulement = 0, degre = 0, condition = TOUJOURS;
     bool actif = false, glisse = false;
     std::uint16_t verrous = AUCUN_VERROU;   // le premier de ses verrous

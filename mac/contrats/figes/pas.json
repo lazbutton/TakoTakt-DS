@@ -27,6 +27,7 @@
     "pas.glisse": {"code": 2568, "genre": "bascule", "unite": "", "choix": 0},
     "pas.degre": {"code": 2569, "genre": "choix", "unite": "", "choix": 6},
     "pas.condition": {"code": 2570, "genre": "choix", "unite": "", "choix": 23},
+    "pas.part": {"code": 2571, "genre": "continu", "unite": "%", "choix": 0},
     "frappe.actif": {"code": 2816, "genre": "bascule", "unite": "", "choix": 0},
     "frappe.velocite": {"code": 2817, "genre": "entier", "unite": "", "choix": 0},
     "frappe.chance": {"code": 2818, "genre": "continu", "unite": "%", "choix": 0},
