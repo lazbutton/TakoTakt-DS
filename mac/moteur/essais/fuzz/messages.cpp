@@ -134,7 +134,10 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
         case 243: return msg::Ecoute{l.rang8(NB_TRANCHES), l.u8()};
         // Ce qui vient de passer (S511), même quand rien n'a joué ; une demande sur deux, pendant qu'une autre part encore.
         case 244:
-            if (l.u8() % 4 != 0) return msg::Attraper{l.u8(), l.rang8(3)};
+            if (const int n = l.u8() % 4; n != 0) {
+                if (n == 1) return msg::AttraperPiste{l.u8(), l.rang8(9), l.rang8(NB_TRANCHES)};
+                return msg::Attraper{l.u8(), l.rang8(9)};
+            }
             return msg::SortiesLire{};
         case 245: return msg::MidiLire{};
         case 246: return msg::MidiEntree{l.u8() % 2 != 0 ? "clavier" : "ds", static_cast<std::uint8_t>(l.u8() % 2), l.u8(), static_cast<std::uint8_t>(l.u8() % 2)};
