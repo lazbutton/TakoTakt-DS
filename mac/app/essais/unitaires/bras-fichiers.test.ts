@@ -434,6 +434,8 @@ describe('une prise, donnée à un bras', () => {
     const r = recoller(e, b.mesures, b.gain)?.sons;
     const rendu = crete(r ?? prise) * 0.7 * 10 ** (b.gain / 20);
     expect(20 * Math.log10(rendu / crete(prise))).toBeCloseTo(0, 1);
+    // À 240 comme à 45, et même si le nom du bras ressemble à un tempo.
+    for (const secondes of [8, 42.667]) expect(mesuresDe(secondes, 120, { tempo: 90, temps: 32 }, 8).mesures).toBe(8);
     // Un fichier de la liste : quatre mesures, à hauteur des autres.
     const f = boucleDuFichier(prise, 'Take', 'Samples/Take.wav', 120, dit);
     expect([f.mesures, f.gain]).toEqual([4, 0]);

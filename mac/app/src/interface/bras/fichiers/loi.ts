@@ -255,6 +255,8 @@ export interface Mesures {
 /** Combien de mesures dure cette boucle. Elle le dit elle-même ; sinon, celles qui la mettent le plus près du tempo du
  * morceau. Trois mesures en font deux, huit en font quatre (« plus » : huit, pour une prise). */
 export function mesuresDe(secondes: number, tempo: number, dit: Dit, plus: 4 | 8 = 4): Mesures {
+  // Une prise comptée sait ce qu'elle dure, à tout tempo du morceau, et quel que soit son nom.
+  if (plus === 8 && dit.temps !== null) return mesuresPour(secondes, dit.temps, plus);
   const parTempo = dit.tempo === null ? null : (secondes * dit.tempo) / 60;
   // Un tempo écrit ne vaut que s'il tombe juste, à un huitième de temps près, ou si la boucle traîne une queue.
   const temps = parTempo !== null && parTempo > 0.9 ? parTempo : dit.temps;
@@ -333,7 +335,8 @@ function enTranches(
   const mono = d === undefined || (g?.every((x, i) => Math.abs(x - (d[i] ?? 0)) < 1 / 65_536) ?? true);
   const voies = mono ? sons.voies.slice(0, 1) : sons.voies.slice(0, 2);
   // Attrapée, ou une prise : la règle de CATCH, qui laisse le même son à huit mesures qu'à deux.
-  const lourde = (cible * 48_000 * 2 * voies.length * 4) / 3 > (telle || gain !== undefined ? poidsPour(mesures) : POIDS);
+  const lourde =
+    (cible * 48_000 * 2 * voies.length * 4) / 3 > (telle || gain !== undefined ? poidsPour(mesures) : POIDS);
   const frequence = lourde ? 32_000 : Math.min(Math.max(Math.round(sons.frequence), 32_000), 48_000);
   const gardee = tourner(
     { ...sons, voies },
