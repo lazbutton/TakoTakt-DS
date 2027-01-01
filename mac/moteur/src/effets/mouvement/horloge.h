@@ -14,7 +14,7 @@
 namespace atelier::effets::mouvement {
 
 // Un cycle de chaque division, en noires : les mêmes que celles des LFO d'une voix.
-inline constexpr double CYCLES[] = {32, 16, 8, 4, 2, 1, 0.5, 0.25, 0.125, 4.0 / 3, 2.0 / 3, 1.0 / 3, 1.0 / 6, 1.5, 0.75, 0.375};
+inline constexpr double CYCLES[] = {32, 16, 8, 4, 2, 1, 0.5, 0.25, 0.125, 4.0 / 3, 2.0 / 3, 1.0 / 3, 1.0 / 6, 1.5, 0.75, 0.375, 64, 1.25, 1.75};
 
 inline double fraction(double x) noexcept [[clang::nonblocking]] { return x - std::floor(x); }
 

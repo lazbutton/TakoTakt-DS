@@ -236,14 +236,14 @@ Lfo du_lfo(const Vue& v, int l) {
 void du_mouvement(const Vue& v, int l, double* t) {
     enum { HASARD = 3, SINUS_LFO = 4, ESCALIER = 6, DESSINE = 7, DERIVE = 8 };
     // Les temps d'un tour, dans l'ordre de lfo.division.
-    constexpr double TEMPS[] = {32, 16, 8, 4, 2, 1, 0.5, 0.25, 0.125, 4.0 / 3, 2.0 / 3, 1.0 / 3, 1.0 / 6, 1.5, 0.75, 0.375};
+    constexpr double TEMPS[] = {32, 16, 8, 4, 2, 1, 0.5, 0.25, 0.125, 4.0 / 3, 2.0 / 3, 1.0 / 3, 1.0 / 6, 1.5, 0.75, 0.375, 64, 1.25, 1.75};
     const std::uint8_t m = LFOS[l];
     const int forme = v.choix(de(m, id::lfo1_forme));
     t[LFO_FORME] = forme == HASARD && v[de(m, id::lfo1_lissage)] > 0 ? DERIVE : forme == ESCALIER ? HASARD : forme == DESSINE ? SINUS_LFO : forme;
     const bool cale = v[de(m, id::lfo1_synchro)] >= 0.5;
     // Un LFO rapide dépasse la console : elle tourne au plus vite, à 20 Hz.
     const double fois = v[de(m, id::lfo1_rapide)] >= 0.5 ? 16 : 1;
-    const double hertz = cale ? 2 / TEMPS[std::clamp(v.choix(de(m, id::lfo1_division)), 0, 15)] : std::min(20.0, v[de(m, id::lfo1_vitesse)] * fois);      // à 120
+    const double hertz = cale ? 2 / TEMPS[std::clamp(v.choix(de(m, id::lfo1_division)), 0, static_cast<int>(std::size(TEMPS)) - 1)] : std::min(20.0, v[de(m, id::lfo1_vitesse)] * fois);      // à 120
     t[LFO_VITESSE] = std::log2(hertz / 0.05) / std::log2(400.0);
     t[LFO_CALE] = cale ? 1 : 0;
     t[LFO_DEPART] = v.choix(de(m, id::lfo1_depart)) != 0 ? 1 : 0;

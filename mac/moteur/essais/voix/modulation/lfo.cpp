@@ -108,24 +108,26 @@ ESSAI(modulation_un_lfo_libre_est_le_meme_pour_toutes_les_voix) {
 }
 
 ESSAI(modulation_les_departs_d_un_lfo) {
-    // À la mesure, une noire pointée repart à chaque mesure ; libre, elle roule par-dessus.
-    const double cycle = 1.5;
-    for (int depart : {0, 2}) {
-        SourceSeule s(reg::source::lfo1);
-        s.ctx.tempo = 120;
-        s.ctx.lecture = true;
-        s.regler("lfo1.synchro", 1);
-        s.regler("lfo1.division", 13);
-        s.regler("lfo1.depart", depart);
-        s.attaquer();
-        const Signal v = s.rendre(8);
-        // Au milieu de la troisième mesure (la noire 10,5), et juste avant.
-        for (double noire : {2.2, 5.0, 10.5, 15.3}) {
-            const double ici = depart == 2 ? std::fmod(noire, 4) : noire;
-            VERIFIER_PROCHE(v[static_cast<std::size_t>(noire * 24000)], sinus_de(ici / cycle), 1e-3);
+    // À la mesure, une noire pointée repart à chaque mesure ; libre, elle roule par-dessus. De même cinq et sept doubles croches,
+    // qui n'y retombent jamais ; seize mesures, plus longues que la mesure, n'y repartent pas.
+    for (const auto& [division, cycle] : {std::pair{13, 1.5}, {17, 1.25}, {18, 1.75}, {16, 64.0}}) {
+        for (int depart : {0, 2}) {
+            SourceSeule s(reg::source::lfo1);
+            s.ctx.tempo = 120;
+            s.ctx.lecture = true;
+            s.regler("lfo1.synchro", 1);
+            s.regler("lfo1.division", division);
+            s.regler("lfo1.depart", depart);
+            s.attaquer();
+            const Signal v = s.rendre(8);
+            // Au milieu de la troisième mesure (la noire 10,5), et juste avant.
+            for (double noire : {2.2, 5.0, 10.5, 15.3}) {
+                const double ici = depart == 2 && cycle <= 4 ? std::fmod(noire, 4) : noire;
+                VERIFIER_PROCHE(v[static_cast<std::size_t>(noire * 24000)], sinus_de(ici / cycle), 1e-3);
+            }
+            // La mesure coupe un cycle en deux : le saut se rattrape en 5 ms, il ne claque pas.
+            VERIFIER(plus_grand_pas(v, v[0]) < 0.02);
         }
-        // La mesure coupe un cycle en deux : le saut se rattrape en 5 ms, il ne claque pas.
-        VERIFIER(plus_grand_pas(v, v[0]) < 0.02);
     }
     // En Hz, à la mesure : il repart de sa phase à chaque mesure, et compte ses hertz entre deux.
     SourceSeule h(reg::source::lfo1);

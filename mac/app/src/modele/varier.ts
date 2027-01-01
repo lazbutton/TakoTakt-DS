@@ -116,12 +116,25 @@ export const BORNES_DU_SON: Regles = {
   'enveloppe.maintien': { ecart: 0.35 },
   'enveloppe.relache': { ecart: 0.2, bas: 15, haut: 6000 },
   'enveloppe.courbe': { ecart: 0.25 },
-  // Un LFO garde sa forme s'il est dessiné, et son tempo s'il est calé : une division voisine, jamais plus.
+  // Un LFO garde sa forme s'il est dessiné, et son tempo s'il est calé : une division voisine, jamais plus. Les
+  // impaires (16 : seize mesures, 5/16, 7/16) en sortent, aucune autre n'y mène.
   'lfo.vitesse': { ecart: 0.2, bas: 0.05, haut: 12 },
   'lfo.forme': { chance: 0.3, voisins: { 0: [4], 2: [5], 4: [0], 5: [2], 6: [3], 3: [6] } },
   'lfo.division': {
     chance: 0.3,
-    voisins: { 0: [1], 1: [0, 2], 2: [1, 3], 3: [2, 4], 4: [3, 5, 13], 5: [4, 6, 14], 6: [5, 7, 11], 7: [6, 12] },
+    voisins: {
+      0: [1],
+      1: [0, 2],
+      2: [1, 3],
+      3: [2, 4],
+      4: [3, 5, 13],
+      5: [4, 6, 14],
+      6: [5, 7, 11],
+      7: [6, 12],
+      16: [0],
+      17: [5, 13],
+      18: [4, 13],
+    },
   },
   'lfo.montee': { ecart: 0.25, haut: 3000 },
   'lfo.lissage': { ecart: 0.2, haut: 300 },

@@ -9,6 +9,6 @@
     "chorus.coupe_bas": {"code": 18438, "genre": "continu", "unite": "Hz", "choix": 0},
     "chorus.melange": {"code": 18439, "genre": "continu", "unite": "%", "choix": 0},
     "chorus.synchro": {"code": 18440, "genre": "bascule", "unite": "", "choix": 0},
-    "chorus.division": {"code": 18441, "genre": "choix", "unite": "", "choix": 16}
+    "chorus.division": {"code": 18441, "genre": "choix", "unite": "", "choix": 19}
   }
 }

@@ -65,7 +65,7 @@ function enveloppe(v: Reglages, prefixe: 'env_ampli' | 'env_filtre' | 'env_mod',
   return (t) => (t < tenue ? tenir(t) : t < tenue + relache ? fin * (1 - chemin((t - tenue) / relache, descente)) : 0);
 }
 
-const CYCLES = [32, 16, 8, 4, 2, 1, 0.5, 0.25, 0.125, 4 / 3, 2 / 3, 1 / 3, 1 / 6, 1.5, 0.75, 0.375];
+const CYCLES = [32, 16, 8, 4, 2, 1, 0.5, 0.25, 0.125, 4 / 3, 2 / 3, 1 / 3, 1 / 6, 1.5, 0.75, 0.375, 64, 1.25, 1.75];
 /** Un hasard semé par un rang, de −1 à 1 : le nombre d'or. En quelques tirages il a déjà sa moyenne et son étendue, et
  * c'est le niveau moyen qu'on cherche, pas celui d'un tirage. */
 const hasard = (n: number): number => 2 * (((n + 1) * 0.6180339887) % 1) - 1;

@@ -18,7 +18,7 @@
         {"n": 6, "id": "largeur", "nom": "Width", "genre": "continu", "unite": "oct.", "min": 0.1, "max": 6, "defaut": 2, "se_module": true, "se_verrouille": true, "note": "The sweep of the center, in octaves, at 100% depth: half above, half below."},
         {"n": 7, "id": "melange", "nom": "Mix", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true},
         {"n": 8, "id": "synchro", "nom": "Sync", "genre": "bascule", "defaut": 0},
-        {"n": 9, "id": "division", "nom": "Division", "genre": "choix", "choix": ["8 bars", "4 bars", "2 bars", "1 bar", "1/2", "1/4", "1/8", "1/16", "1/32", "1/2 T", "1/4 T", "1/8 T", "1/16 T", "1/4 D", "1/8 D", "1/16 D"], "defaut": 3}
+        {"n": 9, "id": "division", "nom": "Division", "genre": "choix", "choix": ["8 bars", "4 bars", "2 bars", "1 bar", "1/2", "1/4", "1/8", "1/16", "1/32", "1/2 T", "1/4 T", "1/8 T", "1/16 T", "1/4 D", "1/8 D", "1/16 D", "16 bars", "5/16", "7/16"], "defaut": 3}
       ]
     }
   ]

@@ -9,6 +9,6 @@
     "fx_filtre.suiveur": {"code": 17670, "genre": "continu", "unite": "%", "choix": 0},
     "fx_filtre.melange": {"code": 17671, "genre": "continu", "unite": "%", "choix": 0},
     "fx_filtre.synchro": {"code": 17672, "genre": "bascule", "unite": "", "choix": 0},
-    "fx_filtre.division": {"code": 17673, "genre": "choix", "unite": "", "choix": 16}
+    "fx_filtre.division": {"code": 17673, "genre": "choix", "unite": "", "choix": 19}
   }
 }

@@ -15,8 +15,28 @@ const enSecondes = (ms: number): number => ms / 1000;
 /** Autour du milieu : de 0 à 100, dit de −100 à 100. */
 const desDeuxCotes = (v: number): number => (v - 50) * 2;
 
-/** Ce que dure chaque division, en temps, au rang du choix (« 8 bars », « 4 bars »… « 1/16 D »). */
-const TEMPS_DES_DIVISIONS = [32, 16, 8, 4, 2, 1, 1 / 2, 1 / 4, 1 / 8, 4 / 3, 2 / 3, 1 / 3, 1 / 6, 3 / 2, 3 / 4, 3 / 8];
+/** Ce que dure chaque division, en temps, au rang du choix (« 8 bars », « 4 bars »… « 7/16 »). */
+const TEMPS_DES_DIVISIONS = [
+  32,
+  16,
+  8,
+  4,
+  2,
+  1,
+  1 / 2,
+  1 / 4,
+  1 / 8,
+  4 / 3,
+  2 / 3,
+  1 / 3,
+  1 / 6,
+  3 / 2,
+  3 / 4,
+  3 / 8,
+  64,
+  5 / 4,
+  7 / 4,
+];
 const tempoDe = (p: Projet): number => valeurDe(p, auMorceau('morceau.tempo'));
 
 /** Un réglage de ce module, au même endroit ; null : il n'existe pas. */
