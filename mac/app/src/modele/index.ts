@@ -13,6 +13,7 @@ export * from './imprimer';
 export * from './historique';
 export * from './etaler';
 export * from './tenue';
+export * from './motifs';
 export * from './retour';
 export * from './continu';
 export * from './importer';
