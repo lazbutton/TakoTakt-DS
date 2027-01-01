@@ -25,7 +25,9 @@ export const ENTREE = {
     muette: ['IT DOES NOT OPEN', ''],
   } satisfies Record<EtatDesBras, readonly [string, string]>,
   /** Sous WAV et TRACKS, avant le rendu : il n'entend pas ce qui vient du dehors. */
-  pasDansLeWav: 'WITHOUT WHAT COMES FROM THE INPUT',
+  pasDansLeWav: 'WITHOUT YOUR MACHINES',
+  /** La machine qu'il joue n'est pas encore à sa place : cela se prend à l'arrêt. */
+  tard: (ms: number): string => `NOTES ${Math.round(ms)} MS LATE UNTIL YOU STOP`,
   /** De ce qui entre à ce qui sort. */
   retard: (ms: number): string => `${ms < 99.95 ? ms.toFixed(1) : Math.round(ms)} MS IN TO OUT`,
 } as const;

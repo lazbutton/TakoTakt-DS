@@ -168,6 +168,33 @@ describe('les bras à part', () => {
     expect(atelier.projet.pistes[t]?.son).toEqual(nu);
     expect(atelier.aAnnuler).toBeNull();
   });
+  it('deux doigts sur des bras sans macros : un « défaire » chacun, dans quelque ordre qu’ils se lèvent', async () => {
+    for (const premier of [0, 1]) {
+      const p = aHuit();
+      const deux = p.places.slice(0, 2);
+      const nus = deux.map(() => projetNeuf('').pistes[p.places[0] ?? 0]);
+      await ouvrir({ ...p, pistes: p.pistes.map((x, i) => nus[deux.indexOf(i)] ?? x) });
+      const depart = atelier.projet.pistes;
+      const [a, b] = [++numero, ++numero];
+      doigts = [a, b];
+      for (const d of [-9, -18]) {
+        knobs.mener(a, CUTOFF, d, deux);
+        knobs.mener(b, NOISE, -d, deux);
+      }
+      // Tant qu'on tient, rien n'est écrit : leurs molettes viendront avec ce qu'on a tourné.
+      expect([atelier.projet.pistes, atelier.aAnnuler]).toEqual([depart, null]);
+      for (const reste of premier === 0 ? [[b], []] : [[a], []]) {
+        doigts = reste;
+        knobs.lever((n) => doigts.includes(n));
+        sousLeDoigt.lever();
+      }
+      expect(deux.flatMap((t) => [lu(t, CUTOFF), lu(t, NOISE)])).toEqual([80, 20, 80, 20]);
+      atelier.annuler();
+      expect(deux.map((t) => [lu(t, CUTOFF), lu(t, NOISE)][1 - premier])).toEqual(premier === 0 ? [0, 0] : [100, 100]);
+      atelier.annuler();
+      expect([atelier.projet.pistes, atelier.aAnnuler]).toEqual([depart, null]);
+    }
+  });
   it('la scène retient la molette : c’est elle qu’on tourne, et le bras ne bouge pas', async () => {
     const p = aHuit();
     const t = p.places[1] ?? 0;

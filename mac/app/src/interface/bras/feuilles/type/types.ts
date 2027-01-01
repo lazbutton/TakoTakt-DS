@@ -4,6 +4,7 @@
 import { ENTREE } from '../../../textes/bras-entree';
 import { BRAS } from '../../../textes/bras-socle';
 import { capture } from '../../boucle/capture.svelte';
+import { dOu, laDuree } from '../../boucle/choix';
 import type { Type } from '../../gestes';
 import type { Contexte } from '../../page';
 import { signe } from '../../signes';
@@ -13,6 +14,8 @@ import { BLANC, choix, CLAIR, ETEINT, FAIBLE, largeurMot, lib, MOT, mot, sous, t
 const TYPES = ['accords', 'basse', 'arpege', 'melodie', 'batterie', 'boucle'] as const;
 /** Une rangée des types, et le bas de la feuille. */
 const [RANGEE, BAS] = [62, 34];
+/** Ce que demandent, dessous, les deux choix de CATCH. */
+const CHOIX = 30;
 
 export interface Acte {
   readonly mot: string;
@@ -25,7 +28,8 @@ export interface Entree {
   readonly la: boolean;
   readonly faire: (() => void) | null;
 }
-/** « la » : ce que le bras est déjà ; « prendre » : null, ce type ne se prend pas. */
+/** « la » : ce que le bras est déjà ; « prendre » : null, ce type ne se prend pas ; « attrape » : LOOP
+ * attraperait ce qui vient de passer. */
 export function dessinerLesTypes(
   X: Contexte,
   y: number,
@@ -34,10 +38,12 @@ export function dessinerLesTypes(
   la: Type | null,
   prendre: (type: Type) => (() => void) | null,
   actes: readonly Acte[],
+  attrape: boolean,
   entree: Entree,
 ): void {
   const { E } = X;
-  const r = Math.min(RANGEE, (h - BAS) / 4);
+  const choix = attrape ? CHOIX : 0;
+  const r = Math.min(RANGEE, (h - BAS - choix) / 4);
   for (const [k, t] of TYPES.entries()) {
     const [x, yy] = [4 + (k % 2) * 124, y + Math.floor(k / 2) * r];
     const m = yy + r / 2;
@@ -53,8 +59,14 @@ export function dessinerLesTypes(
     if (sien) sous(E, x + 32, x + 32 + largeurMot(nom, 2.4), m + 18, { n: BLANC, teinte });
     if (faire !== null) X.cible(x, yy, 124, r, { nom: `type ${t}`, faire });
   }
-  lEntree(X, y + 3 * r, r, teinte, entree);
-  rangeeDActes(X, y + 4 * r, h - 4 * r, actes, teinte);
+  // Sous LOOP : combien de mesures, et de qui.
+  if (attrape) {
+    laDuree(X, 128, y + 3 * r, 62, choix);
+    dOu(X, 190, y + 3 * r, 62, choix);
+  }
+  lEntree(X, y + 3 * r + choix, r, teinte, entree);
+  const bas = y + 4 * r + choix;
+  rangeeDActes(X, bas, y + h - bas, actes, teinte);
 }
 function lEntree(X: Contexte, y: number, r: number, teinte: Teinte, { la, faire }: Entree): void {
   const { E } = X;

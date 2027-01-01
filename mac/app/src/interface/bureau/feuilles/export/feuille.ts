@@ -1,6 +1,6 @@
 // EXPORT : ce qu'on fait sortir, comment, et où. La planche `mac/maquettes/bureau/export.png` ; en plus, où va le fichier. La
 // bouteille part du bord et s'éloigne avec ce qui est fait ; au repos, elle n'a pas bougé.
-import { auMorceau, brasDeLEntree } from '../../../../modele';
+import { auMorceau, brasDuDehors } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { fichier } from '../../../feuilles/exporter/format.svelte';
 import {
@@ -67,8 +67,8 @@ function quoi(X: Contexte, l: number): void {
   const w = lib(E, 76, OU + 10, coupe(ou, l - 76 - 90, 1.5), { n: CLAIR });
   bouton(X, 76 + w + 14, OU, 70, 28, T.changer, () => void sortie.changer(), { a: 'g', n: MOT });
   // Ce que le rendu n'aura pas se dit avant : une ligne chacun, entre le chemin et le bouton.
-  const [sans, entree] = [atelier.plugins.muets(p).length, brasDeLEntree(p).length];
-  const manque = [...(entree > 0 ? [T.entree(entree)] : []), ...(sans > 0 ? [T.sans(sans)] : [])];
+  const [sans, dehors] = [atelier.plugins.muets(p).length, brasDuDehors(p).length];
+  const manque = [...(dehors > 0 ? [T.dehors(dehors)] : []), ...(sans > 0 ? [T.sans(sans)] : [])];
   for (const [i, ligne] of manque.entries())
     lib(E, 0, OU + (manque.length > 1 ? 34 + i * 12 : 42), coupe(ligne, l, 1.35), { n: CLAIR, z: 1.35 });
 

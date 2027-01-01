@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { IdReglage } from '../../src/gen/registre';
 import { appliquer } from '../../src/modele';
-import { ETAT, IPHONES, ouvrirLesBras, toutFermerLesCoques, type BrasOuverts, type IPhone } from './bras';
+import { ETAT, IPHONES, ouvrirLesBras, plaintes, toutFermerLesCoques, type BrasOuverts, type IPhone } from './bras';
 import { auHasard, morceau } from './bras-hasard';
 import { plein } from './bras-tailles';
 import { BASSE, laDemoReprise } from './parcours';
@@ -21,7 +21,6 @@ const photo = async (b: BrasOuverts, nom: string): Promise<void> => {
   await b.image();
   copyFileSync(await b.photo(nom), join(PHOTOS, `general-${nom}.png`));
 };
-const plaintes = (b: BrasOuverts): string[] => b.journal().split('\n').filter((l) => /bras, |Error|erreur/i.test(l)); // prettier-ignore
 const [ECHO, REVERBE, GENERAL] = [5, 6, 7];
 const a = (tranche: number, id: IdReglage, rang = 0) => ({ tranche, rang, id });
 

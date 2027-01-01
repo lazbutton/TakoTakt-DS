@@ -4,6 +4,10 @@
 #include <algorithm>
 #include <chrono>
 
+#include <mach/mach.h>
+#include <mach/mach_time.h>
+#include <pthread.h>
+
 #include "materiel/ancre.h"
 
 namespace atelier::materiel {
@@ -12,6 +16,22 @@ namespace {
 
 const char* const ID = "muette";
 const std::vector<Plage> PLAGES = {{44100, 44100}, {48000, 48000}, {88200, 88200}, {96000, 96000}};
+
+// Ce que macOS promet au fil d'une vraie carte : la moitié de chaque période, avant tout le reste. Sans cela, une machine
+// dont la page occupe tous les cœurs (celles de GitHub, sans carte graphique) laisse ce fil attendre : le morceau prend des
+// dizaines de millisecondes de retard sur l'heure, et une note jouée juste s'écrit un pas trop tôt (1er janvier 2027).
+void priorite_du_son(double periode_s) {
+    mach_timebase_info_data_t base{};
+    mach_timebase_info(&base);
+    auto tops = [&base](double s) { return static_cast<std::uint32_t>(s * 1e9 * base.denom / base.numer); };
+    thread_time_constraint_policy_data_t p{};
+    p.period = tops(periode_s);
+    p.computation = tops(periode_s / 2);
+    p.constraint = tops(periode_s);
+    p.preemptible = 1;
+    thread_policy_set(pthread_mach_thread_np(pthread_self()), THREAD_TIME_CONSTRAINT_POLICY, reinterpret_cast<thread_policy_t>(&p),
+                      THREAD_TIME_CONSTRAINT_POLICY_COUNT);
+}
 
 }  // namespace
 
@@ -48,6 +68,7 @@ void SortieMuette::tourner(Rappel& rappel) {
     using horloge = std::chrono::steady_clock;
     const std::chrono::duration<double> duree(ouverte_.bloc / ouverte_.frequence);
     const double s_par_top = secondes_par_top(), ecart = de_steady_a_mach();
+    priorite_du_son(duree.count());
     horloge::time_point suivant = horloge::now();
     while (tourne_.load()) {
         // Ce bloc sortirait de la carte quand celui d'avant a fini de jouer.

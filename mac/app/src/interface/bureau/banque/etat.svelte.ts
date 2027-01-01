@@ -53,6 +53,8 @@ const SANS = { tranche: -1, varie: 0, mele: 0 } as const;
 
 class Banque {
   recherche = $state('');
+  /** REC SAMPLE est ouvert, à la place de la liste de ses fichiers (enregistrer.svelte.ts). */
+  enregistre = $state(false);
   private va = $state.raw<{ readonly tranche: number; readonly rayon: Rayon } | null>(null);
   /** La première rangée qu'on voit ; null : on n'a pas fait défiler, celle du son du bras se voit. */
   haut = $state<number | null>(null);
@@ -71,6 +73,8 @@ class Banque {
   // --- Ce qu'on regarde ------------------------------------------------------------------------------------------
 
   get rayon(): Rayon {
+    // On enregistre, quel que soit le bras qu'on choisit pendant ce temps.
+    if (this.enregistre) return { quoi: 'fichiers' };
     if (this.va?.tranche === atelier.piste) return this.va.rayon;
     // Le son du bras vient d'un de ses fichiers : c'est là qu'on ouvre.
     if (atelier.projet.pistes[atelier.piste] !== undefined && estAMoi(atelier.projet, atelier.piste))
@@ -312,6 +316,7 @@ class Banque {
     } finally {
       this.prend = false;
       this.x = null;
+      this.enregistre = false;
       if (bureau.feuille === BANQUE) bureau.fermer();
       else this.fermee();
     }
@@ -356,6 +361,7 @@ class Banque {
   fermee(): void {
     if (this.prend) return;
     this.rendre();
+    this.enregistre = false;
     this.va = null;
     this.recherche = '';
     this.haut = null;

@@ -32,6 +32,8 @@ export interface Saisie {
   readonly a: number;
   readonly max: number;
   readonly poser: (texte: string) => void;
+  /** D'une valeur qu'on tape (taper.ts) : ce qui s'écrit à côté, et dessous. */
+  readonly plus?: { readonly unite: string; readonly bornes: string } | undefined;
 }
 
 export class Bureau {
@@ -114,9 +116,9 @@ export class Bureau {
   // --- Un nom qu'on écrit ---------------------------------------------------------------------------------------
 
   /** Entrée le pose, Échap le laisse, un clic ailleurs le pose. Vide, ou le même : rien ne change. */
-  nommer(quoi: string, avant: string, poser: (texte: string) => void, max = 24): void {
+  nommer(quoi: string, avant: string, poser: (texte: string) => void, max = 24, plus?: Saisie['plus']): void {
     this.poserLaSaisie();
-    this.saisie = { quoi, avant, texte: avant, de: 0, a: avant.length, max, poser };
+    this.saisie = { quoi, avant, texte: avant, de: 0, a: avant.length, max, poser, plus };
   }
   ecrire(texte: string, de: number, a: number): void {
     if (this.saisie !== null) this.saisie = { ...this.saisie, texte, de, a };

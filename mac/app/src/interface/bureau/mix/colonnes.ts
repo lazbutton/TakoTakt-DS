@@ -4,7 +4,7 @@
 // Tirer règle, double-cliquer remet, comme partout ; toucher une colonne la choisit, et le panneau de droite la montre.
 import { atelier } from '../../etat/atelier.svelte';
 import { couper as couperUnBus, estCoupee, estEntendue } from '../../modes/tiroirs/mixage/pieces/gestes';
-import { isoler as isolerUnBus } from '../../modes/zones/pistes/gestes';
+import { isoler as isolerUnBus, toutRendre } from '../../modes/zones/pistes/gestes';
 import { couper, isoler } from '../../bras/gestes';
 import { MIX as T } from '../../textes/bureau-mix';
 import { bureau } from '../etat.svelte';
@@ -198,7 +198,7 @@ export function volumes(X: Contexte, l: number, h: number, colonnes = lesColonne
 
 // --- M et S -------------------------------------------------------------------------------------------------------------
 
-/** Deux rangées. */
+/** Deux rangées. Le bouton droit sur un M rend tous les bras : plus un coupé, plus rien d'écouté seul. */
 export const BOUTONS = 44;
 export function boutons(X: Contexte, l: number, h: number, colonnes = lesColonnes(l)): void {
   const { E } = X;
@@ -216,7 +216,11 @@ export function boutons(X: Contexte, l: number, h: number, colonnes = lesColonne
     // Ce qui sort ne s'écoute pas seul : tout y passe déjà.
     for (const [k, b] of (t === GENERAL ? deux.slice(0, 1) : deux).entries()) {
       choix(E, cx, (k + 0.5) * r - 4, b.lettre, b.la, { n: MOT, z: 1.6, teinte: b.teinte });
-      X.cible(cx - c.l / 2, k * r, c.l, r, { nom: `${b.nom} ${nomDe(c)}`, faire: b.faire });
+      X.cible(cx - c.l / 2, k * r, c.l, r, {
+        nom: `${b.nom} ${nomDe(c)}`,
+        faire: b.faire,
+        ...(k === 0 ? { droit: () => toutRendre() } : {}),
+      });
     }
   }
 }

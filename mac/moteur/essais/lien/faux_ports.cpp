@@ -1,9 +1,12 @@
 // TakoTakt Atelier : les faux ports de l'app à l'essai (materiel/midi_essai.h), au moteur lancé pour de vrai (S73) : on y
 // joue, on y lit ce qui en sort, on branche et débranche ; et ce que S71 n'avait que lu dans le serveur : les rôles
 // dits avant d'ouvrir le MIDI, les adieux aux pads dans le même envoi que l'au revoir.
+#include <algorithm>
 #include <csignal>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <initializer_list>
 #include <memory>
@@ -27,6 +30,7 @@
 #include "noyau/outils.h"
 #include "outils/lecture.h"
 #include "protocole_gen.h"
+#include "registre_gen.h"
 #include "sequence/direct.h"
 
 using namespace atelier;
@@ -255,4 +259,32 @@ ESSAI(faux_ports_un_pad_relache_se_dit_apres_la_touche_d_avant) {
         r.moteur->fermer();
         r.moteur->ronde();
     }
+}
+
+// De combien une note part avant l'heure qu'elle porte, dans le moteur lancé, sur cette machine telle qu'elle est chargée. La
+// sortie muette n'a aucun retard à elle : une vraie carte en ajoute plusieurs millièmes, qui sont autant d'avance en plus.
+BANC(dehors_l_avance_d_une_note) {
+    const FauxPorts faux;
+    faux.ports("s\tsynthe\tSynthé\n");
+    essais::Moteur m;
+    m.options = {"--faux-midi", faux.d.chemin};
+    App app;
+    if (!m.lancer() || !app.connecter(m.chemin) || !app.saluer()) return;
+    Envoi e;
+    e.et(msg::MidiLire{}).et(msg::PistePort{1, "synthe"}).et(msg::ProjetDebut{});
+    e.et(msg::Reglages{1, {{0, reg::id::piste_machine, 1}, {0, reg::id::motif_sens, 5}, {0, reg::id::motif_suit, 0}}});
+    for (std::uint16_t k = 0; k < 16; k++) e.et(msg::Reglages{1, {{k, reg::id::pas_actif, 1}, {k, reg::id::pas_note, 40.0 + k}}});
+    app.brut(e.et(msg::ProjetFin{}).et(msg::Transport{1, 0}).octets);
+    msg::Position p;
+    app.guetter(p, [](const msg::Position& x) { return x.pas_morceau > 160; });
+    std::ifstream lu(faux.d / "dit.txt");
+    std::vector<double> avances;
+    for (std::string ligne; std::getline(lu, ligne);)
+        if (ligne.find("\tsynthe\t90") != std::string::npos) avances.push_back(std::atof(ligne.c_str() + ligne.rfind('\t') + 1) / 1000);
+    if (avances.empty()) return;
+    const double premiere = avances.front();
+    std::sort(avances.begin(), avances.end());
+    const auto tard = std::count_if(avances.begin(), avances.end(), [](double x) { return x < 0; });
+    std::printf("  %zu notes : parties %.1f ms avant leur heure d'ordinaire, la première %.1f, la pire %.1f ; en retard : %d\n", avances.size(),
+                avances[avances.size() / 2], premiere, avances.front(), static_cast<int>(tard));
 }

@@ -22,7 +22,7 @@ import { magasin } from './magasin.svelte';
  *   « muette »     elle ne s'ouvre pas.
  */
 export type EtatDesBras = 'ecoute' | 'larsen' | 'fermee' | 'interdite' | 'partie' | 'muette';
-const LARSEN = 2;
+const [ECOUTE, LARSEN] = [1, 2] as const;
 
 class BrasDeLEntree {
   private dite = $state.raw<MsgEntreeDesBras | null>(null);
@@ -48,6 +48,11 @@ class BrasDeLEntree {
   /** En millisecondes ; null : le moteur ne l'a pas encore dit, ou rien n'est ouvert. */
   get retard(): number | null {
     return entree.ouverte === null || this.dite === null || this.dite.retard <= 0 ? null : this.dite.retard;
+  }
+  /** La machine que joue un de ces bras arrive encore tant de millisecondes après sa place ; 0 : à sa place. Le moteur prend
+   * l'avance qu'il faut à l'arrêt : branchée en pleine lecture, elle attend le prochain. */
+  get tard(): number {
+    return entree.ouverte === null || this.dite?.etat !== ECOUTE || this.dite.tard < 0.5 ? 0 : this.dite.tard;
   }
   /** Le nom de l'entrée qui s'écoute ; vide : aucune. */
   get nom(): string {

@@ -1,4 +1,4 @@
-// Sculpter (S78) : les pages Mouvement et Effets. Dans la galerie, devant un faux moteur : les vingt-cinq effets se
+// Sculpter (S78) : les pages Mouvement et Effets. Dans la galerie, devant un faux moteur : les vingt-six effets se
 // posent, un effet se déplace, se retire, se coupe, se dose ; un fil se pose, se règle, se retire ; chaque geste
 // change le projet, s'annule d'un coup, et s'entend (le projet d'avant et celui d'après, rendus par le vrai moteur
 // hors ligne) ; rien ne sort d'une petite fenêtre. Les zones contre les planches : grille-vues.test.ts (les vues
@@ -320,18 +320,18 @@ describe('Effets', () => {
   const carte = (rang: number): string => `[data-emplacement="${rang}"] [role=button]`;
   const DEPART = ['saturation', 'egaliseur', 'chorus', 'grains', 'echo', 'reverbe', 'largeur', null];
 
-  it('les vingt-cinq effets se posent dans l’emplacement libre, et chaque pose s’annule d’un coup', async () => {
+  it('les vingt-six effets se posent dans l’emplacement libre, et chaque pose s’annule d’un coup', async () => {
     await ouvrir(EFFETS_VUE);
     const depart = await projet();
     expect(await sortes()).toEqual(DEPART);
     const poses: [string, Projet][] = [];
     for (const m of EFFETS_DU_REGISTRE) {
       await cliquer(carte(7));
-      // Les vingt-cinq, derrière la ligne qui mène aux plugins du Mac (S223).
+      // Tous, derrière la ligne qui mène aux plugins du Mac (S223).
       const lignes = await lire<string[]>(
         `[...document.querySelectorAll('[role=option]')].map((o) => o.innerText.trim())`,
       );
-      expect([lignes.length, lignes[0]], m.nom).toEqual([26, SIMPLE_PLUGINS.lesTiens]);
+      expect([lignes.length, lignes[0]], m.nom).toEqual([EFFETS_DU_REGISTRE.length + 1, SIMPLE_PLUGINS.lesTiens]);
       await choisir(m.nom);
       expect((await sortes())[7], m.nom).toBe(m.module);
       // Ses réglages sont là, dans au plus trois rangées, et dans la page, quitte à la faire défiler.

@@ -36,6 +36,7 @@ export const feuille: Page = {
         { mot: BRAS.actes.fermer, faire: fermer },
         { mot: FICHIERS.ouvrir, faire: tient('melodie') || tient('batterie') ? () => fichiers.ouvrir(true) : null },
       ],
+      tient('batterie'),
       { la: false, faire: tient('melodie') ? () => void ajouterLEntree() : null },
     );
   },

@@ -15,11 +15,11 @@ export const EXPORT = {
   part: (x: number): string => `${Math.round(100 * x)}%`,
   fermer: 'CLOSE',
   fait: 'DONE',
-  /** Des bras dont le son vient de l'entrée : le rendu ne l'entend pas. */
-  entree: (n: number): string =>
+  /** Des bras qui jouent une machine, ou dont le son vient de l'entrée : le rendu ne les entend pas. */
+  dehors: (n: number): string =>
     n === 1
-      ? 'ONE TRACK PLAYS THE INPUT, IT WILL BE SILENT IN IT'
-      : `${n} TRACKS PLAY THE INPUT, THEY WILL BE SILENT IN IT`,
+      ? 'ONE TRACK PLAYS A MACHINE, IT WILL BE SILENT IN IT'
+      : `${n} TRACKS PLAY A MACHINE, THEY WILL BE SILENT IN IT`,
   sans: (n: number): string =>
     n === 1 ? 'ONE PLUG-IN IS MISSING, IT WILL NOT BE IN IT' : `${n} PLUG-INS ARE MISSING, THEY WILL NOT BE IN IT`,
 } as const;

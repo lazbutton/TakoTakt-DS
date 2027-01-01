@@ -10,7 +10,7 @@ import { magasin } from '../../src/interface/etat/magasin.svelte';
 import { casesDeLEntree, ceQuIlEntend, enUneLigne, partDuNiveau } from '../../src/interface/bras/sound/entree';
 import { casesDe, groupesDe } from '../../src/interface/bras/sound/groupes';
 import { etapesDe, groupeDe, pagesDe } from '../../src/interface/bureau/sound/etapes';
-import { brasDeLEntree, brancherLEntree, joueLEntree, type Projet } from '../../src/modele';
+import { appliquer, brasDeLEntree, brancherLEntree, jouerUneMachine, joueLEntree, type Projet } from '../../src/modele';
 import type { MomentDeVie } from '../../src/pont/api';
 import { laDemoReprise } from '../app/parcours';
 
@@ -25,7 +25,7 @@ const calme = async (): Promise<void> => {
   }
 };
 const envoyes = (type: string): number => pont.envoyes.filter((x) => x.type === type).length;
-const entend = (etat: number, retard: number): void => pont.dire([{ type: 'entree_des_bras', etat, retard }]);
+const entend = (etat: number, retard: number, tard = 0): void => pont.dire([{ type: 'entree_des_bras', etat, retard, tard }]); // prettier-ignore
 
 beforeEach(() => {
   pont = new FauxPont();
@@ -95,6 +95,9 @@ describe('l’entrée suit le morceau', () => {
     await calme();
     entend(1, 12.34);
     expect([ceQuIlEntend().suite, enUneLigne()]).toEqual(['MICROPHONE  12.3 MS IN TO OUT', '12.3 MS IN TO OUT']);
+    entend(1, 12.34, 11.6);
+    expect(ceQuIlEntend().suite).toBe('NOTES 12 MS LATE UNTIL YOU STOP');
+    expect(enUneLigne()).toBe('NOTES 12 MS LATE UNTIL YOU STOP');
     const silences: number[] = [];
     brasEntree.auSilence = (t) => void silences.push(t);
     entend(2, 12.34);
@@ -113,9 +116,20 @@ describe('ce que SOUND en montre', () => {
   it('sur l’iPhone : INPUT, FILTER, ENV, LFO, FX ; sur le Mac : les mêmes étapes', async () => {
     await atelier.ouvrirImporte(laDemoReprise());
     await brasEntree.brancher(BASSE);
-    expect(groupesDe(false, false, true).map((g) => g.id)).toEqual(['entree', 'filtre', 'env', 'lfo', 'fx']);
+    expect(groupesDe(false, false, false, true).map((g) => g.id)).toEqual(['entree', 'filtre', 'env', 'lfo', 'fx']);
     expect(etapesDe(p(), BASSE).slice(0, 4)).toEqual(['entree', 'filtre', 'env', 'lfo']);
     expect(pagesDe(p(), BASSE, 'env')).toEqual(['FILTER', 'MOD']);
+    // Il joue en plus cette machine : où partent ses notes d'abord, puis par où revient son son.
+    expect(groupesDe(false, false, true, true).map((g) => g.id)).toEqual([
+      'machine',
+      'entree',
+      'filtre',
+      'env',
+      'lfo',
+      'fx',
+    ]);
+    const deux = appliquer(p(), jouerUneMachine(BASSE, true)).projet;
+    expect(etapesDe(deux, BASSE).slice(0, 5)).toEqual(['machine', 'entree', 'filtre', 'env', 'lfo']);
     const ids = (cases: readonly ({ readonly id: string } | null)[]) => cases.flatMap((c) => c?.id ?? []);
     const env = groupeDe({ tranche: BASSE, etape: 'env', page: 0, fut: 0 }, p()).lire(p());
     expect(ids(env)[0]).toBe('env_filtre.attaque@0');

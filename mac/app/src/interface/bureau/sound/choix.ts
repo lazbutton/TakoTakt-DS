@@ -10,10 +10,9 @@ import { EFFETS_COURTS } from '../../textes/bras-sound';
 import { SOUND as T } from '../../textes/bureau-sound';
 import { taper } from '../banque/liste';
 import { poserUnDessin } from '../dessin';
-import { bureau } from '../etat.svelte';
 import type { Contexte, Zone } from '../page';
 import type { Boite } from '../place';
-import { BLANC, bouton, CLAIR, couleurDuBras, FAIBLE, lib, MOT, mot, mots, trait, voile } from '../traits';
+import { BLANC, bouton, CLAIR, FAIBLE, lib, MOT, mot, mots, trait, voile } from '../traits';
 import { FAMILLES, type Famille } from './effets';
 import { son } from './etat.svelte';
 import { lesGreffons } from './greffons';
@@ -32,7 +31,7 @@ const lesPlugins = (): boolean => son.choix === 'synthe' || (son.rayon === 'plug
 /** Chaque effet tel qu'il est neuf, sur un morceau à part : son dessin se lit là. */
 let vitrine: { readonly tranche: number; readonly pages: ReadonlyMap<string, Page | null> } | null = null;
 function pageDe(p: Projet, sorte: string): Page | null {
-  const { piste: tranche } = atelier;
+  const { tranche } = son;
   if (vitrine?.tranche !== tranche)
     vitrine = {
       tranche,
@@ -58,7 +57,7 @@ export function leChoix(b: Boite): readonly Zone[] {
 
 function laTete(X: Contexte, l: number, h: number): void {
   const { E } = X;
-  const teinte = couleurDuBras(bureau.place);
+  const teinte = son.teinte;
   const m = h / 2;
   if (son.choix === 'synthe') mot(E, 0, m - 5, T.synthes, { n: BLANC });
   else if (lesGreffons() === null) mot(E, 0, m - 5, T.effets, { n: BLANC });

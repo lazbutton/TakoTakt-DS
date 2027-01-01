@@ -217,6 +217,8 @@ private:
     // Le MIDI (moteur_midi.cpp). Un de ses messages : vrai. Une ronde : ce que les claviers ont fait, la place
     // des notes jouées, l'horloge ; rend les millisecondes d'ici la prochaine, si l'horloge envoyée presse.
     bool recu_midi(const msg::Message& m);
+    // Une molette d'un bras (macro.valeur) : la machine qu'il joue la suit.
+    void tourner(std::uint8_t tranche, std::uint8_t rang, double valeur);
     int porter_le_midi();
     void accorder_la_gamme(std::uint16_t id, double valeur);
 

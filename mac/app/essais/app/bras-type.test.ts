@@ -2,14 +2,13 @@
 // toucher, ses pas restent, sa place aussi, et chaque passage se défait d'un coup. Le moteur joue pendant tout ce temps.
 import { afterEach, expect, it } from 'vitest';
 
-import { ETAT, ouvrirLesBras, toutFermerLesCoques, type BrasOuverts } from './bras';
+import { ETAT, ouvrirLesBras, plaintes, toutFermerLesCoques } from './bras';
 
 afterEach(toutFermerLesCoques);
 
 const A = `${ETAT}.atelier`;
 /** Combien de pas allumés a le bras choisi : ceux d'un instrument, ou toutes les frappes d'un kit. */
 const PAS = `(() => { const p = ${A}.projet.pistes[${A}.piste]; return [...p.pas, ...p.futs.flatMap((f) => f.frappes)].filter((x) => x.reglages?.['pas.actif'] || x.reglages?.['frappe.actif']).length; })()`;
-const plaintes = (b: BrasOuverts): string[] => b.journal().split('\n').filter((l) => /bras, |Error|erreur/i.test(l)); // prettier-ignore
 
 it('un bras change de type en jouant ; ses pas et sa place restent, et tout se défait', async () => {
   const b = await ouvrirLesBras('bras-type');

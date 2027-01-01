@@ -9,7 +9,16 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { Projet } from '../../src/modele';
 import { reglage } from '../../src/gen/registre';
-import { ETAT, hasard, IPHONES, ouvrirLesBras, toutFermerLesCoques, type Bilan, type BrasOuverts } from './bras';
+import {
+  ETAT,
+  hasard,
+  IPHONES,
+  ouvrirLesBras,
+  plaintes,
+  toutFermerLesCoques,
+  type Bilan,
+  type BrasOuverts,
+} from './bras';
 import { laDemoReprise, projetFait, projetNu, regle } from './parcours';
 
 afterEach(toutFermerLesCoques);
@@ -32,7 +41,6 @@ interface PasLu {
 }
 const lePas = (b: BrasOuverts, k: number, tranche = BASSE): Promise<PasLu> =>
   b.page(`${A}.projet.pistes[${tranche}].pas[${k}]`);
-const plaintes = (b: BrasOuverts): string[] => b.journal().split('\n').filter((l) => /bras, |Error|erreur/i.test(l)); // prettier-ignore
 
 /** Une basse d'un seul son, une scie sous un filtre presque fermé : quatre notes par mesure. */
 function basseSourde(): Projet {
@@ -104,6 +112,26 @@ describe('les seize pas', () => {
     await photo(b, 'longueur-grille');
     await b.page(`(() => { for (let n = 0; n < 60 && ${A}.aAnnuler !== null; n++) ${A}.annuler(); })()`);
     expect(await projet(b)).toBe(neuf);
+    expect(plaintes(b)).toEqual([]);
+  });
+
+  it('une piste de sept pas : un trait dit où elle finit, ce qui vient après s’éteint sans s’effacer', async () => {
+    const b = await ouvrirLaBasse('steps-fin');
+    const tout = await projet(b);
+    for (const [tranche, pas] of [
+      [BASSE, 7],
+      [3, 7],
+      [3, 20],
+    ] as const) {
+      await b.page(`${ETAT}.bras.choisir(${tranche})`);
+      await b.page(`[0, 4, 9].forEach((rang) => ${A}.regler({ tranche: ${tranche}, rang, id: 'pas.actif' }, 1))`);
+      await b.page(`${A}.regler({ tranche: ${tranche}, rang: 0, id: 'motif.longueur' }, ${pas})`);
+      await b.image();
+      await photo(b, `fin-${tranche}-${pas}`);
+      expect((await lePas(b, 9, tranche)).reglages['pas.actif']).toBe(1);
+    }
+    await b.page(`(() => { for (let n = 0; n < 60 && ${A}.aAnnuler !== null; n++) ${A}.annuler(); })()`);
+    expect(await projet(b)).toBe(tout);
     expect(plaintes(b)).toEqual([]);
   });
 
@@ -439,8 +467,10 @@ describe('à l’œil', () => {
         expect(await b.petites(/^touche .*#/)).toEqual([]);
         // Un seul cadre par écran : celui du pas, ou celui d'une case.
         await b.toucher('réglage pas.velocite');
-        await b.page(`(() => { ${ETAT}.ecran.posee = ''; ${ETAT}.ecran.image(); })()`);
-        expect(await b.page(`${ETAT}.ecran.cadres`)).toBe(1);
+        // Compté aussitôt : en lecture, l'image d'après n'en refait qu'un bout, et n'en compte aucun.
+        expect(await b.page(`(() => { const e = ${ETAT}.ecran; e.posee = ''; e.image(); return e.cadres; })()`)).toBe(
+          1,
+        );
       }
       expect(plaintes(b)).toEqual([]);
     });

@@ -66,6 +66,8 @@ Ce que le séquenceur décide au même instant arrive au même instant au géné
 - Un effet posé en jouant décale les autres pistes : elles y vont en 5 ms, sans clic (−106 dB au-dessus de 3,5 kHz, S46).
 - Au-delà de 16 320 trames (0,34 s à 48 kHz), plus rien ne s'aligne.
 
+**Décider plus tôt** (`Atelier::devancer`) : pour un bras qui joue une machine et l'entend par l'entrée (`../lien/LISEZMOI.md`), le son d'ici attend de 22 à 42 ms de plus (mesuré sur le câble), comme il attend déjà la console quand elle est plus lente. Le plus grand des deux vaut, en tours entiers puis en trames. Il ne change qu'à l'arrêt (`Atelier::avance` : ce qui est pris). Sans un tel bras, 0, et les mêmes octets qu'avant.
+
 `Atelier::retard()` : de l'instant décidé à la sortie, tout compris. `Atelier::alignement()` : le détail.
 
 **Mesuré**, le même kick des deux côtés (`make -C mac banc`, `aligner_les_deux_cotes`) :

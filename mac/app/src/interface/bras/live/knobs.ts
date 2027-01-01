@@ -9,6 +9,7 @@
 // Un bras arrivé au bout attend les autres, et garde son écart : il compte alors au-delà de sa course (« v » sort de 0 à
 // 100), et n'en revient que quand les autres l'ont rejoint.
 import {
+  appliquer,
   aUnKit,
   ecrireCible,
   HUIT_D_UN_INSTRUMENT,
@@ -114,6 +115,21 @@ export const ecrire = (p: Projet, prises: readonly Prise[], d: number): Operatio
 /** Ce qu'il faut à ces bras avant qu'on les tourne : leurs macros, à ceux qui n'en ont pas. null : rien. */
 export const preparer = (p: Projet, k: number, bras: readonly number[]): Operation | null =>
   ensemble(bras.flatMap((t) => (rangChez(p, k, t) === null ? [] : (poserLesMacros(p, t) ?? []))));
+
+/** Ce que tourne un doigt dans ce morceau-là : les molettes que ces bras n'ont pas encore, puis où il les mène. Revenu au
+ * départ, rien : elles ne se posent pas pour lui. */
+export function tourner(
+  p: Projet,
+  k: number,
+  bras: readonly number[],
+  prises: readonly Prise[],
+  d: number,
+): Operation | null {
+  // prettier-ignore
+  const avant = preparer(p, k, bras);
+  const o = ecrire(avant === null ? p : appliquer(p, avant).projet, prises, d);
+  return o === null || avant === null ? o : ensemble([avant, o]);
+}
 
 /** Les huit de tous les bras comme dans « depart », chez eux et dans les scènes qui les retiennent ; « k » : une seule.
  * null : rien n'en a bougé. */

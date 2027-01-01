@@ -239,7 +239,7 @@ export function lireOrigine(origine: string): { readonly chemin: string; readonl
 }
 
 export interface Mesures {
-  readonly mesures: 1 | 2 | 4;
+  readonly mesures: 1 | 2 | 4 | 8;
   /** Ce qu'on en garde, en secondes du fichier. */
   readonly secondes: number;
   /** Une boucle de moins d'une mesure se redit autant de fois. */
@@ -266,14 +266,14 @@ export function mesuresDe(secondes: number, tempo: number, dit: Dit): Mesures {
   return { mesures: (pres / 4) as 1 | 2 | 4, secondes, fois: 1 };
 }
 
-/** Tant de temps dans tout le fichier, quoi qu'il en dise : on en garde quatre mesures au plus. */
-export function mesuresPour(secondes: number, temps: number): Mesures {
+/** Tant de temps dans tout le fichier, quoi qu'il en dise : on en garde quatre mesures au plus ; huit, attrapée. */
+export function mesuresPour(secondes: number, temps: number, plus: 4 | 8 = 4): Mesures {
   const juste = Math.abs(temps - Math.round(temps)) < 0.13 ? Math.max(Math.round(temps), 1) : Math.max(temps, 1);
-  const garde = [16, 8, 4, 2, 1].find((x) => juste >= x) ?? 1;
+  const garde = [32, 16, 8, 4, 2, 1].find((x) => x <= 4 * plus && juste >= x) ?? 1;
   const s = (garde * secondes) / juste;
   return garde < 4
     ? { mesures: 1, secondes: s, fois: 4 / garde }
-    : { mesures: (garde / 4) as 1 | 2 | 4, secondes: s, fois: 1 };
+    : { mesures: (garde / 4) as Mesures['mesures'], secondes: s, fois: 1 };
 }
 /** Combien de temps on compte dans tout le fichier, d'après ce qu'on en garde. */
 export const tempsDe = (secondes: number, m: Mesures): number =>
@@ -405,7 +405,7 @@ export function recoller(tranches: readonly Echantillon[], mesures: number, gain
 export function boucleRefaite({ sons, mesures, gain }: Recollee, tempo: number, fois = 1, depart = 0): Boucle {
   const duree = (sons.voies[0]?.length ?? 0) / sons.frequence;
   const temps = (4 * mesures) / fois;
-  return enTranches(sons, mesuresPour(duree, temps), tempo, { depart: (depart * duree) / (4 * mesures) / 4, gain });
+  return enTranches(sons, mesuresPour(duree, temps, 8), tempo, { depart: (depart * duree) / (4 * mesures) / 4, gain });
 }
 
 // --- Un son du Lab ---------------------------------------------------------------------------------------------------

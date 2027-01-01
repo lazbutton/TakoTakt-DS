@@ -1,7 +1,7 @@
 // Où l'on est dans SOUND : le groupe, sa page, la place de la chaîne, la famille qu'on parcourt. Rien du morceau : ce
 // qu'on a choisi dans la page est bras.croix, le fût est futs.choisi. Rien ne se garde avec le morceau non plus : l'y noter
 // au milieu d'un geste le couperait en deux « défaire ».
-import { aUnKit, joueLEntree, type Projet } from '../../../modele';
+import { aUnKit, joueLEntree, joueUneMachine, type Projet } from '../../../modele';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
 import { bras } from '../etat.svelte';
@@ -18,9 +18,14 @@ class Sound {
   get kit(): boolean {
     return aUnKit(atelier.projet, atelier.piste);
   }
+  get machine(): boolean {
+    return joueUneMachine(atelier.projet, atelier.piste);
+  }
   get groupe(): Groupe {
     const fichier = deSonFichier(montre(), atelier.piste, futs.choisi);
-    return groupeDe(this.kit, this.choisis[this.kit ? 'kit' : 'inst'], fichier, joueLEntree(montre(), atelier.piste));
+    const { kit, machine } = this;
+    const entree = joueLEntree(montre(), atelier.piste);
+    return groupeDe(kit, this.choisis[kit ? 'kit' : 'inst'], fichier, machine, entree);
   }
   get page(): number {
     const g = this.groupe;
@@ -46,6 +51,12 @@ class Sound {
   auSample(page = 0): void {
     this.choisis = this.kit ? { ...this.choisis, kit: 'fut' } : { ...this.choisis, inst: 'osc' };
     this.pages = { ...this.pages, ...(this.kit ? { fut: PAGE_DES_COUPES } : { osc: page }) };
+    bras.croix = null;
+  }
+  /** Va à la sortie d'un bras qui joue une machine. */
+  aLaMachine(): void {
+    this.choisis = { ...this.choisis, [this.kit ? 'kit' : 'inst']: 'machine' };
+    this.pages = { ...this.pages, machine: 0 };
     bras.croix = null;
   }
   /** Va à ce groupe ; on y est déjà : sa page suivante, et la première après la dernière. */

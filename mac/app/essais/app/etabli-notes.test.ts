@@ -54,6 +54,13 @@ async function ici(e: EtabliOuvert, p: number, r: number, dans = 0.5): Promise<P
   const m = mesures(g.l / k, g.h / k, g.lignes, g.pas, MARGES[g.genre]);
   return [g.x + (m.x0 + (p + dans) * m.cw) * k, g.y + m.y(r) * k];
 }
+/** Attend que la lecture entre dans la première page : la grille montre celle qui joue, et un geste
+ * doit tenir avant qu'elle ne tourne. Elles se comptent de zéro. */
+const premierePage = (e: EtabliOuvert): Promise<unknown> =>
+  e.attendre(
+    'le début de la première page',
+    `document.querySelector('[data-grille]')?.dataset.page.startsWith('0/') && window.ici.pas_morceau % 16 < 4`,
+  );
 /** Un mot de la grille : le premier compté de la droite. */
 async function mot(e: EtabliOuvert, texte: string): Promise<void> {
   const g = await e
@@ -101,17 +108,21 @@ describe('COMPOSE, la grille', () => {
     await e.attendre('la mélodie se tait', `window.releves.length > 60 && window.haut(${MELODIE}, 40) < -100`);
     const avant = await morceau(e);
 
+    await premierePage(e);
     await e.doigt(...(await ici(e, 4, 3)));
     expect((await notes(e)).map(([k, l]) => [k, l])).toEqual([[4, 1]]);
     await e.page('window.oublier()');
     await e.attendre('la note posée s’entend', `window.haut(${MELODIE}, 2) > -60`);
+    await premierePage(e);
     await tirer(e, await ici(e, 4, 3, 0.85), await ici(e, 7, 3));
     expect((await notes(e)).map(([k, l]) => [k, l])).toEqual([[4, 4]]);
     const [[, , haute = 0] = []] = await notes(e);
+    await premierePage(e);
     await tirer(e, await ici(e, 4, 3, 0.4), await ici(e, 8, 5, 0.4));
     const [[k, l, basse = 0] = []] = await notes(e);
     expect([k, l]).toEqual([8, 4]);
     expect(basse).toBeLessThan(haute);
+    await premierePage(e);
     await e.doigt(...(await ici(e, 9, 5)));
     expect(await notes(e)).toEqual([]);
     for (let i = 0; i < 4; i++) await e.annuler();

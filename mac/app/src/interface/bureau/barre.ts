@@ -1,6 +1,6 @@
 // La barre du haut : le nom du morceau ; COMPO, SOUND, MIX, LIVE ; défaire, refaire, REC, le tempo, où l'on en est, la
-// lecture. Aux places de la maquette (barreDuHaut de source/bureau.js), sauf deux : tout y est centré sur les trois feux de
-// macOS, et le nom commence après eux. Ce qui est vide entre deux cibles déplace la fenêtre (ecran.svelte.ts).
+// lecture. Aux places de la maquette (barreDuHaut de source/bureau.js), sauf trois : tout y est centré sur les trois feux de
+// macOS, le nom commence après eux, et REC a la place de CAPTURE à sa gauche. Ce qui est vide entre deux cibles déplace la fenêtre (ecran.svelte.ts).
 import { reglage } from '../../gen/registre';
 import { auMorceau } from '../../modele';
 import { atelier } from '../etat/atelier.svelte';
@@ -36,6 +36,8 @@ import { feuilleNommee, leRec } from './trouver.svelte';
 /** Le nom du morceau ouvre sa feuille (feuilles/songs/, S650). */
 const MORCEAUX = 'songs';
 const TEMPO = reglage('morceau.tempo');
+/** La place de CAPTURE, à gauche de REC. */
+const REPRENDRE = largeurMot(T.reprendre, 1.5) + 6;
 /** Une unité tirée, en BPM. */
 const PAR_UNITE = 0.25;
 
@@ -111,14 +113,21 @@ export function barre(X: Contexte, L: number): void {
   lib(E, xr + 9, m - 3.5, T.rec, { n: tourne || attend ? BLANC : rec === null ? ETEINT : MOT });
   if (rec !== null) X.cible(xr - 10, y, 44, h, { nom: T.rec, faire: () => rec.basculer() });
 
+  // Ce qu'on vient de jouer sans lui, tant qu'il n'est pas écrit. Sa place est gardée : rien ne bouge quand il vient.
+  if (rec?.aReprendre === true) {
+    lib(E, xr - 14, m - 3.5, T.reprendre, { n: BLANC, a: 'd' });
+    X.cible(xr - 14 - REPRENDRE, y, REPRENDRE + 4, h, { nom: T.reprendre, faire: () => rec.reprendre() });
+  }
+  const xh = xr - REPRENDRE;
+
   // Le point de retour, à gauche de « défaire » : un clic le pose, puis y ramène ; le bouton droit le repose.
-  const xp = xr - 90;
+  const xp = xh - 90;
   drapeau(E, xp, m);
   X.cible(xp - 14, y, 28, h, { nom: BRAS.point, faire: toucherLePoint, droit: () => atelier.poserLePoint() });
 
   for (const [xx, sens, peut, nom, faire] of [
-    [xr - 62, -1, annulation.aDefaire, 'défaire', () => annulation.defaire()],
-    [xr - 34, 1, annulation.aRefaire, 'refaire', () => annulation.refaire()],
+    [xh - 62, -1, annulation.aDefaire, 'défaire', () => annulation.defaire()],
+    [xh - 34, 1, annulation.aRefaire, 'refaire', () => annulation.refaire()],
   ] as const) {
     fleche(E, xx, m, sens, peut ? CLAIR : ETEINT);
     if (peut) X.cible(xx - 13, y, 27, h, { nom, faire });

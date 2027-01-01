@@ -26,6 +26,7 @@ export const GREFFONS = {
     sansLui: 'NO PLUG-IN',
     dehors: 'LEFT OUT',
     sansEffets: 'NO EFFECTS',
+    sansMachine: 'NO MACHINE',
     plusSimple: 'SIMPLER',
     charge: 'LOADING',
     manque: 'NOT ON THIS MAC',

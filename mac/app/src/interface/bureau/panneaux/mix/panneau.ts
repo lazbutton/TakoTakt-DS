@@ -13,7 +13,7 @@ import { estAMix, GENERAL } from '../../mix/chaine';
 import { mix } from '../../mix/etat.svelte';
 import { etapeDe } from '../../sound/etapes';
 import { son } from '../../sound/etat.svelte';
-import { deLaTranche, estUnRetour, leBallon } from '../../mix/reglages';
+import { deLaTranche, estUnBus, estUnRetour, leBallon } from '../../mix/reglages';
 import type { Contexte, Panneau } from '../../page';
 import { BLANC, bouton, coupe, couleurDuBras, court, FAIBLE, lib, mot, type Teinte } from '../../traits';
 import { poserLeDessin } from '../reglage/dessin';
@@ -66,9 +66,11 @@ function lesReglages(X: Contexte, _: number, h: number): void {
   const g = deLaTranche(t);
   poserLesLignes(X, MARGE, 0, g.lire(atelier.projet), g, { teinte: teinteDe(t) });
 }
-/** Cet effet dans SOUND ; null : en choisir un de plus. */
+/** Cet effet dans SOUND, d'un bras, d'un retour ou de ce qui sort ; null : en choisir un de plus. */
 function ouvrirDansSound(place: number | null): void {
-  if (!bureau.aller('sound')) return;
+  const t = mix.choisie;
+  if (estUnBus(t)) son.ouvrirLeBus(t);
+  else if (!bureau.aller('sound')) return;
   if (place === null) son.choisir('ajouter');
   else son.aller(etapeDe(place));
 }
@@ -78,8 +80,7 @@ function lesEffets(X: Contexte, _: number, h: number): void {
   X.dans(MARGE, 0, (Y) =>
     effetsEnLigne(Y, t, LARGE, h - bas, {
       teinte: teinteDe(t),
-      // SOUND ne montre que la chaîne d'un bras.
-      ouvrir: atelier.projet.pistes[t] === undefined ? null : ouvrirDansSound,
+      ouvrir: ouvrirDansSound,
       sauf: estAMix,
     }),
   );

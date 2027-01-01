@@ -1,0 +1,25 @@
+{
+  "fiche": "Fil A",
+  "quoi": "L’effet Multi, la compression multibande : trois bandes, baissées quand elles sont fortes, remontées quand elles sont faibles.",
+  "modules": [
+    {
+      "module": "multibande",
+      "nom": "Multi",
+      "portee": "effet",
+      "code": 90,
+      "famille": "Dynamics",
+      "reglages": [
+        {"n": 0, "id": "quantite", "nom": "Depth", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true, "note": "How far each band moves. At 0%, with the three gains at 0 dB, the sound goes through untouched."},
+        {"n": 1, "id": "graves", "nom": "Low", "genre": "continu", "unite": "dB", "min": -12, "max": 12, "defaut": 0, "nom_long": "Gain of the low band", "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "medium", "nom": "Mid", "genre": "continu", "unite": "dB", "min": -12, "max": 12, "defaut": 0, "nom_long": "Gain of the mid band", "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
+        {"n": 3, "id": "aigus", "nom": "High", "genre": "continu", "unite": "dB", "min": -12, "max": 12, "defaut": 0, "nom_long": "Gain of the high band", "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "temps", "nom": "Time", "genre": "continu", "unite": "%", "min": 25, "max": 400, "defaut": 100, "courbe": "exp", "se_verrouille": true, "note": "Scales the attack and the release of the three bands."},
+        {"n": 5, "id": "coupe1", "nom": "Split 1", "genre": "continu", "unite": "Hz", "min": 60, "max": 400, "defaut": 120, "courbe": "exp", "ecriture": "frequence", "nom_long": "Split between low and mid", "se_verrouille": true},
+        {"n": 6, "id": "coupe2", "nom": "Split 2", "genre": "continu", "unite": "Hz", "min": 1000, "max": 6000, "defaut": 2500, "courbe": "exp", "ecriture": "frequence", "nom_long": "Split between mid and high", "se_verrouille": true},
+        {"n": 7, "id": "melange", "nom": "Mix", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true},
+        {"n": 8, "id": "montee", "nom": "Upward", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true, "note": "How much of what is weak is raised. At 0%, the bands are only pushed down."},
+        {"n": 9, "id": "sortie", "nom": "Output", "genre": "continu", "unite": "dB", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true}
+      ]
+    }
+  ]
+}

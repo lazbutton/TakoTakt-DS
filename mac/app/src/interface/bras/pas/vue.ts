@@ -1,12 +1,14 @@
 // Les dessins du haut qui montrent une mesure : ceux du Pupitre (../../pupitre/pages.ts), à qui l'on donne la variation
 // qu'on regarde comme si la piste n'en avait pas d'autre. Leur tête de lecture ne passe que si c'est elle qu'on entend.
-import { sampleDeLaPiste, type Projet } from '../../../modele';
+import { reglage } from '../../../gen/registre';
+import { sampleDeLaPiste, valeurParmi, type Projet } from '../../../modele';
 import { avecLaPiste, enMesure } from '../../ecrans/pas/phrase';
 import { atelier } from '../../etat/atelier.svelte';
 import type { Direct, Page as PageDuPupitre } from '../../pupitre/pages';
 import { rangDeLaNote } from '../fichiers/decoupe';
 import { ici } from './ici.svelte';
-import { luA } from './jouee';
+import { jouee, luA } from './jouee';
+import { laPhrase } from './ligne';
 
 const PAS = 16;
 /** À l'arrêt, et quand la boucle est ailleurs : la tête attend là, passé le dernier temps. */
@@ -41,4 +43,13 @@ export function surLaMesure(page: PageDuPupitre): PageDuPupitre {
     etat: (p, d) => enTranches(vue(p), page, d),
     pas: (_, d: Direct) => tete(tranche, d.pas) ?? AILLEURS,
   };
+}
+/** Combien de colonnes de cette variation la boucle lit ; toutes, si elle n'en joue pas. */
+export function colonnesLues(tranche: number, variation: number): number {
+  const piste = (atelier.essai ?? atelier.projet).pistes[tranche];
+  if (piste === undefined) return PAS;
+  const rang = laPhrase(piste, jouee(tranche)).indexOf(variation);
+  if (rang < 0) return PAS;
+  const reste = valeurParmi(piste.motif, reglage('motif.longueur')) - rang * PAS;
+  return reste <= 0 ? PAS : Math.min(reste, PAS);
 }

@@ -240,7 +240,14 @@ void Promise.all([app.whenReady(), repris]).then(() => {
     wifi,
     versDs,
     aquarium,
-    sons: new SonsAMoi({ donnees: app.getPath('userData'), programme: PROGRAMME, arret: arret.signal }),
+    sons: new SonsAMoi({
+      donnees: app.getPath('userData'),
+      programme: PROGRAMME,
+      arret: arret.signal,
+      // Dans les essais, des données de l'essai, comme les exports.
+      prises: join(app.getPath(enEssai() ? 'userData' : 'music'), 'TakoTakt', 'Samples'),
+      jeter,
+    }),
     volumes,
     travail,
     arret: arret.signal,

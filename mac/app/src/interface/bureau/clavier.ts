@@ -5,6 +5,7 @@
 //   1 à 8             les bras
 //   ⌘Z, ⇧⌘Z           défaire, refaire
 //   ⌘N ⌘O ⌘S ⇧⌘S ⌘E   ceux de l'app
+//   Entrée            taper la valeur du réglage encadré (taper.ts)
 //   Échap             ce qui est ouvert se referme
 //   A à ;             joue ce que montre la bande du bas (bandes/jouer/) : le piano, à partir de sa première touche, que Z et
 //                     X décalent d'une octave ; les fûts, les tranches ; les sept accords de la gamme, de A à J
@@ -57,6 +58,11 @@ export class Clavier {
         return true;
       case 'Escape':
         return bureau.echapper();
+      case 'Enter': {
+        const taper = ecran.cibles.findLast((c) => c.taper !== undefined)?.taper;
+        if (taper !== undefined && !e.repeat) taper();
+        return taper !== undefined;
+      }
     }
     // Par leur place, pas par leur signe : sur un clavier français, la rangée du haut donne « & é " ».
     const chiffre = /^Digit([1-8])$/.exec(e.code)?.[1];

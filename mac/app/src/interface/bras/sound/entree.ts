@@ -41,16 +41,18 @@ export function casesDeLEntree(p: Projet, tranche: number): readonly Case[] {
 
 /** Ce que le bras entend, en deux lignes : l'état, puis d'où ça vient et de combien ça tarde, ou ce qu'il faut faire. */
 export function ceQuIlEntend(): { readonly mot: string; readonly suite: string; readonly allumer: boolean } {
-  const { etat, retard, nom } = brasEntree;
+  const { etat, retard, nom, tard } = brasEntree;
   const [mot, aFaire] = T.etats[etat];
+  if (tard > 0) return { mot, suite: T.tard(tard), allumer: false };
   const suite =
     etat === 'ecoute' ? [court(nom, 18), ...(retard === null ? [] : [T.retard(retard)])].join('  ') : aFaire;
   return { mot, suite, allumer: etat !== 'ecoute' && etat !== 'larsen' };
 }
 /** En une ligne, sous le nom du son : le retard, ou ce qui manque. */
 export function enUneLigne(): string {
-  const { etat, retard } = brasEntree;
+  const { etat, retard, tard } = brasEntree;
   const [mot, aFaire] = T.etats[etat];
+  if (tard > 0) return T.tard(tard);
   if (etat === 'ecoute') return retard === null ? mot : T.retard(retard);
   return etat === 'larsen' ? aFaire : mot;
 }

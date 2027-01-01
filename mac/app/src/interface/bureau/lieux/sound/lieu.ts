@@ -17,14 +17,17 @@ import { bureau } from '../../etat.svelte';
 import type { Lieu, Zone } from '../../page';
 import type { Boite, Place } from '../../place';
 import { poserLeDessin } from '../../panneaux/reglage/dessin';
-import { CLAIR, couleurDuBras, trait } from '../../traits';
+import { CLAIR, trait } from '../../traits';
 
-const ouTout = (b: Boite, P: Place): PlaceDeSound => placeDeSound(b, P, Math.max(bureau.place - 1, 0));
+const ouTout = (b: Boite, P: Place): PlaceDeSound =>
+  placeDeSound(b, P, Math.max(bureau.place - 1, 0), son.bus !== null);
 
 export const lieu: Lieu = {
-  besoins: () => ({ bras: true, droite: false, bas: JOUER }),
+  // L'écho, la réverbe, ALL : aucun bras n'y est choisi, et rien ne s'y joue au clavier.
+  besoins: () =>
+    son.bus === null ? { bras: true, droite: false, bas: JOUER } : { bras: false, droite: false, bas: 0 },
   bas: () => 'jouer',
-  page: () => `${son.choix ?? ''} ${son.etape} ${son.page}`,
+  page: () => `${son.bus ?? ''} ${son.choix ?? ''} ${son.etape} ${son.page}`,
   zones(b, P) {
     if (atelier.places.length === 0) return [];
     const L = ouTout(b, P);
@@ -50,17 +53,21 @@ export const lieu: Lieu = {
     return [
       ...chaine,
       dessin,
-      ...(son.lier === null ? pasAPas : []),
+      ...(son.lier === null && son.bus === null ? pasAPas : []),
       { nom: 'le spectre', ...L.spectre, air: [1, 0, 2, 0], dessiner: leSpectre },
       ...leCote(L.cote),
-      { nom: 'comparer', ...L.comparer, air: [0, 0, 6, 0], dessiner: comparer },
-      ...(lesGreffons()?.ailleurs?.(L.ailleurs) ?? []),
+      ...(son.bus === null
+        ? [
+            { nom: 'comparer', ...L.comparer, air: [0, 0, 6, 0], dessiner: comparer } satisfies Zone,
+            ...(lesGreffons()?.ailleurs?.(L.ailleurs) ?? []),
+          ]
+        : []),
     ];
   },
   /** Le départ du fil est dans la colonne des bras. */
   traverser(X, P) {
     if (atelier.places.length > 0)
-      trait(X.E, debutDuFil(ouTout(P.milieu, P)), CLAIR, { teinte: couleurDuBras(bureau.place), gras: 1.1 });
+      trait(X.E, debutDuFil(ouTout(P.milieu, P)), CLAIR, { teinte: son.teinte, gras: 1.1 });
   },
   touche(e) {
     if (bureau.saisie !== null) return false;
@@ -69,6 +76,7 @@ export const lieu: Lieu = {
       son.finirDeLier();
       return true;
     }
+    if (e.key === 'Escape' && son.bus !== null) return bureau.aller('mix');
     if (e.metaKey || e.ctrlKey || e.altKey) return false;
     if (e.key === 'ArrowLeft') son.voisine(-1);
     else if (e.key === 'ArrowRight') son.voisine(1);

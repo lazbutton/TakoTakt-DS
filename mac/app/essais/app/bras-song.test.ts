@@ -9,7 +9,16 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { ecrireProjet, lireProjet } from '../../src/modele';
 import type { EntreeCommune } from '../../src/pont-coque/coque';
-import { ETAT, hasard, IPHONES, ouvrirLesBras, toutFermerLesCoques, type Bilan, type BrasOuverts } from './bras';
+import {
+  ETAT,
+  hasard,
+  IPHONES,
+  ouvrirLesBras,
+  plaintes,
+  toutFermerLesCoques,
+  type Bilan,
+  type BrasOuverts,
+} from './bras';
 import { morceau } from './bras-hasard';
 import { plein, poserLeJuge, TAILLES, type Releve } from './bras-tailles';
 import { auMorceauDe, FICHIER_DEMO, laDemoReprise, projetFait } from './parcours';
@@ -20,7 +29,6 @@ const PHOTOS = join(import.meta.dirname, '..', '..', '..', 'build', 'bras-photos
 mkdirSync(PHOTOS, { recursive: true });
 const photo = async (b: BrasOuverts, nom: string): Promise<void> =>
   copyFileSync(await b.photo(nom), join(PHOTOS, `song-${nom}.png`));
-const plaintes = (b: BrasOuverts): string[] => b.journal().split('\n').filter((l) => /bras, |Error|erreur/i.test(l)); // prettier-ignore
 const A = `${ETAT}.atelier`;
 const MORCEAU = 255;
 const dossier = (b: BrasOuverts): string[] =>

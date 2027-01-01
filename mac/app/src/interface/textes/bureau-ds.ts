@@ -34,6 +34,7 @@ export const VERS_LA_DS = {
     proche: 'SIMPLER',
     sans_plugin: 'NO PLUG-IN',
     sans_effets: 'NO EFFECTS',
+    sans_machine: 'NO MACHINE',
     imprime: 'PRINTED',
     laisse: 'LEFT OUT',
   } satisfies Record<SortDsDUnBras, string>,
@@ -63,6 +64,7 @@ export const VERS_LA_DS = {
     condition: 'EVERY TURN THE SAME',
     coupe: 'SAMPLE AS MADE',
     entree: 'NO INPUT',
+    machine: 'ITS OWN SOUND, NO MACHINE',
   } satisfies Record<PerteDUnBras, string>,
   duMorceau: 'THE SONG',
   morceau: {

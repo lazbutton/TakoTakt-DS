@@ -33,8 +33,13 @@ function prendre(t: number, type: Type): (() => void) | null {
   if (typeDe(t) === 'boucle') return null;
   // Il en a déjà été une : elle revient telle quelle. CATCH, dans STEPS et dans SOUND, en prend une autre.
   if (gardeEnKit(atelier.projet, t) === 'boucle') return () => rendreLaBoucle(t);
-  return typeDe(t) !== 'batterie' && capture.prendrait(t) ? () => capture.demander(t) : null;
+  return attrape(t) ? () => capture.demander(t) : null;
 }
+const attrape = (t: number): boolean =>
+  typeDe(t) !== 'batterie' &&
+  gardeEnKit(atelier.projet, t) !== 'boucle' &&
+  typeDe(t) !== 'boucle' &&
+  capture.prendrait(t);
 
 export const feuille: Page = {
   besoins: () => ({ page: 190, bande: 0, rail: true }),
@@ -55,6 +60,7 @@ export const feuille: Page = {
         // Le reste d'un bras : son mélange, son nom, garder son son (feuilles/plus/).
         { mot: PLUS.ouvrir, faire: () => bras.ouvrir('plus') },
       ],
+      attrape(t),
       { la: joueLEntree(atelier.projet, t), faire: basculerLEntree(t) },
     );
   },

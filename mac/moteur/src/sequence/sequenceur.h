@@ -215,6 +215,10 @@ public:
         if (fut < 0 || fut >= FUTS || !est_piste(tranche)) return false;
         return m_ == nullptr || (m_->est_un_kit(tranche) && joue(voie_du_fut(tranche, fut)));
     }
+    // Une note jouée à la main sur cet instrument s'entend-elle ? Une scène qui ne le joue pas n'y fait rien.
+    bool s_entend_a_la_main(int tranche) const noexcept [[clang::nonblocking]] {
+        return joue(voie_de(tranche)) || (seules_ == 0 && (m_->muets >> cible_de_piste(tranche) & 1) == 0);
+    }
     // Le morceau, pour ce que le conducteur y lit (l'horloge). Nul : aucun.
     const Morceau* morceau() const noexcept [[clang::nonblocking]] { return m_; }
     // La durée d'une impulsion, en échantillons.

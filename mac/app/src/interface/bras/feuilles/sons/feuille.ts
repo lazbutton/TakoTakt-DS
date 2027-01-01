@@ -12,6 +12,7 @@ import { court } from '../../../pupitre/ecrans/lettres.js';
 import { pageDuCiel } from '../../../pupitre/pages';
 import { ETABLI_PICK } from '../../../textes/etabli-sound';
 import { FICHIERS } from '../../../textes/bras-fichiers';
+import { MACHINE } from '../../../textes/machine';
 import { SOUND as T } from '../../../textes/bras-sound';
 import { bras } from '../../etat.svelte';
 import { fichiers } from '../../fichiers/fichiers.svelte';
@@ -22,6 +23,7 @@ import { cielEpure } from '../../sound/epure';
 import { lacher, viser } from '../../sound/essayer';
 import { montre, sound } from '../../sound/etat.svelte';
 import { enHaut } from '../../sound/haut';
+import { brancher } from '../../sound/machine';
 import {
   lacherLeSon,
   nomDansLaListe,
@@ -93,10 +95,11 @@ export const feuille: Page = {
   dessiner(X, y, h) {
     const teinte = couleurDuBras(bras.place);
     const doigt = DOIGT / X.E.s;
-    const hf = duFut() ? Math.max(h * 0.135, doigt) : sound.kit ? 0 : 2 * Math.max(h * 0.135, doigt);
+    const hf = (sound.kit ? 1 : 2) * Math.max(h * 0.135, doigt);
     const hb = Math.max(h * 0.145, doigt);
     if (duFut()) lesRayons(X, y, hf, teinte);
-    else if (hf > 0) lesFamilles(X, y, hf, teinte);
+    else if (sound.kit) deuxMots(X, y, hf, teinte);
+    else lesFamilles(X, y, hf, teinte);
     const l = laListe();
     lesNoms(X, y + hf, h - hf - hb, teinte, l);
     leBas(X, y + h - hb, hb, teinte, l);
@@ -131,20 +134,49 @@ export const feuille: Page = {
 /** Au-delà de ces bords, le doigt est sorti du ciel. */
 const PRES = 7;
 
+/** Des mots sur une rangée : chacun sa largeur et le même air entre eux, jamais moins qu'un doigt. */
+function enRang(noms: readonly string[], doigt: number): readonly (readonly [x: number, l: number])[] {
+  const siens = noms.map((nom) => largeurMot(nom, 1.5));
+  const avec = (air: number): readonly number[] => siens.map((l) => Math.max(l + air, doigt));
+  let [bas, haut] = [0, LARGE];
+  for (let k = 0; k < 24; k++) {
+    const air = (bas + haut) / 2;
+    if (avec(air).reduce((a, b) => a + b, 0) > LARGE) haut = air;
+    else bas = air;
+  }
+  let x = MARGE;
+  return avec(bas).map((l) => [(x += l) - l, l] as const);
+}
 function lesFamilles(X: Contexte, y: number, h: number, teinte: Teinte): void {
   const r = h / 2;
   const { familles } = ETABLI_PICK;
-  const siens = [familles.slice(0, PAR_RANG), [...familles.slice(PAR_RANG), FICHIERS.ouvrir]];
+  const siens = [familles.slice(0, PAR_RANG), [...familles.slice(PAR_RANG), FICHIERS.ouvrir, MACHINE.mot]];
   for (const [j, rang] of siens.entries()) {
-    const l = LARGE / rang.length;
+    // Le second en tient six : ils ne sont plus tous de la même largeur.
+    const places = j === 0 ? rang.map((_, i) => [MARGE + (i * LARGE) / PAR_RANG, LARGE / PAR_RANG] as const) : enRang(rang, DOIGT / X.E.s); // prettier-ignore
     for (const [i, nom] of rang.entries()) {
       const f = j * PAR_RANG + i;
-      const x = MARGE + i * l;
+      const [x, l] = places[i] ?? [MARGE, 0];
       choix(X.E, x + l / 2, y + j * r + r / 2 - 6, nom, f === parcours.ou.famille, { teinte });
-      const faire = f === familles.length ? () => fichiers.ouvrir() : () => parcours.aller(f, 0);
+      const faire =
+        f < familles.length ? () => parcours.aller(f, 0) : f === familles.length ? () => fichiers.ouvrir() : uneMachine;
       X.cible(x, y + j * r, l, r, { nom: `famille ${f + 1}`, faire });
     }
   }
+}
+
+/** Le bras joue une machine : on va choisir où. */
+function uneMachine(): void {
+  brancher(atelier.piste, true);
+  sound.aLaMachine();
+  bras.fermer();
+}
+/** Un kit entier : les kits, ou une machine. */
+function deuxMots(X: Contexte, y: number, h: number, teinte: Teinte): void {
+  const l = LARGE / 2;
+  choix(X.E, MARGE + l / 2, y + h / 2 - 6, MACHINE.kits, true, { teinte });
+  choix(X.E, MARGE + 1.5 * l, y + h / 2 - 6, MACHINE.mot, false, { teinte });
+  X.cible(MARGE + l, y, l, h, { nom: 'une machine', faire: uneMachine });
 }
 
 /** Les rayons d'un fût : ses modèles, les kits ; et les sons à soi. */

@@ -14,7 +14,7 @@ import type { Case } from './instrument';
 import { choixDe, motDuChoix, montrer, surLaMolette, type Dessin } from './montre';
 
 export { PLACES };
-/** Les vingt-cinq, dans l'ordre de la liste. */
+/** Les vingt-six, dans l'ordre de la liste. */
 export const EFFETS: readonly string[] = Object.keys(EFFETS_COURTS);
 
 export interface Place {
@@ -95,9 +95,12 @@ export function casesDeLEffet(p: Projet, tranche: number, place: number): readon
   const molettes: readonly Molette[] = ECRANS[dessine.ecran]?.FICHE.molettes ?? [];
   const etat = dessin.page.etat(p, ARRET);
   const { v } = etat;
+  // Ce que le dessin écrit, quand ce n'est pas la hauteur de ce qu'il trace.
+  const nombres = etat['nombres'] as readonly (number | undefined)[] | undefined;
   // Un temps calé, l'écho le dit en fraction de ronde : 3/8.
   const fraction = typeof etat['mot'] === 'string' && etat['mot'] !== '' ? etat['mot'] : undefined;
   const dits = dessin.page.dits?.(p);
+  const noms = dessin.page.noms?.(p);
   const nomme = (court: string): IdReglage | null => reglageNomme(`${e.sorte}.${court}`)?.id ?? null;
   const synchro = nomme('synchro');
   const calee = synchro !== null && valeurDe(p, { tranche, rang: place, id: synchro }) === 1;
@@ -116,7 +119,7 @@ export function casesDeLEffet(p: Projet, tranche: number, place: number): readon
       p,
       { tranche, rang: place, id },
       {
-        nom: molettes[i]?.nom ?? '',
+        nom: noms?.[i] ?? molettes[i]?.nom ?? '',
         dessin: surLaMolette(dessin, i),
         // Le hachoir libre montre sa division : la tourner, c'est le caler.
         ...(court === 'division' && synchro !== null ? { avec: { id: synchro, vaut: 1 } } : {}),
@@ -124,7 +127,12 @@ export function casesDeLEffet(p: Projet, tranche: number, place: number): readon
     );
     return {
       ...montre,
-      dit: mot === undefined ? (calee && id !== nomme(court) ? montre.dit : nombre(v[i] ?? 0)) : motDuChoix(mot),
+      dit:
+        mot === undefined
+          ? calee && id !== nomme(court)
+            ? montre.dit
+            : nombre(nombres?.[i] ?? v[i] ?? 0)
+          : motDuChoix(mot),
     };
   });
 }

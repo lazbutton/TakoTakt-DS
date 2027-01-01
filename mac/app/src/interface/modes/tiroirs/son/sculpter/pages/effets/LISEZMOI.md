@@ -2,14 +2,14 @@
 
 La planche `grille/SculpterEffets` : la chaîne des huit emplacements, l'effet choisi en grand, ses réglages.
 
-- `Page.svelte` : la chaîne, l'écran, au plus trois rangées de huit réglages. L'emplacement choisi se garde avec le projet (`sculpter.emplacement`). Un emplacement vide propose les vingt-cinq effets, rangés par famille.
+- `Page.svelte` : la chaîne, l'écran, au plus trois rangées de huit réglages. L'emplacement choisi se garde avec le projet (`sculpter.emplacement`). Un emplacement vide propose les vingt-six effets, rangés par famille.
 - `Emplacement.svelte`, `MiniEffet.svelte` : une carte. Un clic la choisit, on la traîne ; au clavier les flèches la déplacent et Suppr la retire ; le menu (clic droit, ou le chevron au survol) coupe, remplace, déplace, retire.
 - `Egaliseur.svelte` : la courbe et ses quatre poignées (la molette règle la largeur). `EcranEffet.svelte` : les autres effets, avec les dessins de l'ancien écran Effets.
 - `effets.ts` : les rangées d'un effet et les axes de l'Égaliseur ; `montres.ts` : les réglages d'une rangée tels qu'ils s'écrivent, pour cette page et pour la rangée d'effets de L'essentiel.
 
 Dans ce dossier aussi, ce qui se décide sans écran : `facade.ts` (les familles, les cases d'un effet, les bascules sans case : tout vient du registre), `chaine.ts` (poser, déplacer, retirer, couper, en opérations du modèle), `glisser.svelte.ts`, `dessins.ts` et `traces.ts` avec `Traces.svelte` (le dessin de chaque effet), `courbes.ts` (les lois recopiées du moteur), `Baisse.svelte` et `baisse.ts` (le rail d'une baisse), `SpectreDerriere.svelte` (le spectre derrière l'Égaliseur).
 
-**Un effet du registre s'affiche seul** : sa façade vient du registre (`facade` du module), et un essai vérifie qu'aucun réglage des 25 effets n'est hors d'atteinte. Un effet sans dessin à lui montre ses huit places en barres.
+**Un effet du registre s'affiche seul** : sa façade vient du registre (`facade` du module), et un essai vérifie qu'aucun réglage des 26 effets n'est hors d'atteinte. Un effet sans dessin à lui montre ses huit places en barres.
 
 ## Les dessins
 

@@ -627,15 +627,18 @@ void Atelier::aligner(Montage& m) noexcept [[clang::nonblocking]] {
     // La dernière piste de la DS passée à l'Atelier en jouant, on garde l'attente jusqu'à l'arrêt : la rendre
     // ferait sauter la musique en avant.
     const bool joue = mene_.lecture || premier_differe_ != nb_differes_;
-    if (retard_console_ > 0 && (une_ds || (joue && alignement_.tours > 0))) {
+    // L'avance pour les machines, de même : elle ne change qu'à l'arrêt.
+    if (!joue) avance_ = std::clamp((avance_voulue_.load(std::memory_order_relaxed) + TOUR - 1) / TOUR, 0, TOURS_MAX - 1) * TOUR;
+    pour_la_console_ = retard_console_ > 0 && (une_ds || (joue && pour_la_console_ && alignement_.tours > 0));
+    int attend = avance_;
+    if (pour_la_console_) {
         const int manque = retard_console_ - a.pistes - a.retours;
-        if (manque >= 0) {
-            a.tours = std::min(manque / TOUR, TOURS_MAX - 1);
-            a.reste = manque % TOUR;
-        } else {
-            a.console = -manque;
-        }
+        attend = std::max({attend, manque, 0});
+        a.console = attend - manque;
     }
+    a.tours = std::min(attend / TOUR, TOURS_MAX - 1);
+    a.reste = attend % TOUR;
+    avance_prise_.store(a.tours * TOUR, std::memory_order_relaxed);
     a.general = m.tranches[GENERAL]->retard() + (decale_ ? TOUR : 0);
     for (const int t : LES_PISTES) {
         const int envois = a.pistes - retards[t];
@@ -658,7 +661,8 @@ void Atelier::ecouter_le_dehors(Montage& m, std::uint32_t jouent, std::uint32_t 
     int de_plus = -1;
     for (const int t : LES_PISTES)
         if (const voix::Machine* machine = m.tranches[t]->machine(); machine != nullptr) de_plus = machine->retard_d_entree();
-    retard_dehors_.store(alignement_.total() + std::max(de_plus, 0), std::memory_order_relaxed);
+    montee_dehors_.store(std::max(de_plus, 0), std::memory_order_relaxed);
+    retard_dehors_.store(alignement_.total() - alignement_.tours * TOUR + std::max(de_plus, 0), std::memory_order_relaxed);
     if (de_plus < 0) {
         if (du_dehors_.sonne) du_dehors_ = {};
         return;
@@ -714,6 +718,7 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
         meneur_->tour(mene_, file);
     }
     aligner(m);
+    if (meneur_ != nullptr) meneur_->retarder(alignement_.total());
     // La lecture commence, ou recommence : l'intensité et la vraie crête du morceau aussi, quand on l'entendra.
     if (mene_.lecture && (!lisait || mene_.noires < noires)) mesures_dans_ = alignement_.total();
 
@@ -750,6 +755,11 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
             a_la_ds(e.quand, e);
         } else if (e.sorte != Sorte::Arret && est_piste(e.tranche) && cote_ds_[e.tranche] && est_note(e.sorte)) {
             a_la_ds(e.quand, e);
+        } else if (e.a_la_main && attente > 0 && !pour_la_console_ && e.tranche < TRANCHES) {
+            // Jouée à la main pendant qu'une machine fait décider le reste plus tôt : tout de suite, avant ce qui attendait.
+            Evenement ici_meme = e;
+            ici_meme.quand = 0;
+            if (e.sorte != Sorte::NoteJouee || !m.tranches[e.tranche]->est_un_kit()) m.tranches[e.tranche]->recevoir(ici_meme);
         } else if (i >= du_clavier) {
             // Ce que décide le séquenceur attend, s'il le faut, que la console le joue aussi.
             Evenement plus_tard = e;
@@ -870,6 +880,8 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
         }
     }
     if (vises != nullptr) passer_par_les_gestes(*vises, vers_general);
+    if (filet_)
+        for (const int t : LES_PISTES) filet_->une_piste(rang_de_piste(t), m.tranches[t]->sortie(0), m.tranches[t]->sortie(1));
     for (int cote = 0; cote < 2; cote++) {
         double* s = vers_general[cote];
         for (const int t : {RETOUR_ECHO, RETOUR_REVERBE}) {

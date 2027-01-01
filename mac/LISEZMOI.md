@@ -47,6 +47,19 @@ La grille de pads d'un kit a disparu, en Expert aussi. Un morceau d'avant s'ouvr
 - **Sur le Mac** : MAKE tire d'un sample une corde, une voix, une nappe ou une bande, par les calculs du Lab.
 - **Sur le Mac** : tes samples et tes boucles, lus dans les dossiers que tu choisis (FILES, dans les sons d'un bras ou sous un fût) ; CHOP et KEYS, et la découpe retouchée à la souris dans SOUND.
 
+**Ce que disent ses posts, enregistrer, ses machines** (`PLAN-POSTS.md` à la racine, 1er janvier 2027), sur le Mac et l'iPhone :
+- **Dix sortes d'accords de plus** (31 en tout), et LINK, qui renverse un accord pour le mener au suivant, comme sur la DS.
+- **Une note plus courte qu'un pas** (LENGTH descend à 0.1), un fût qui boucle à sa longueur, en avance ou en retard (LOOPS, LATE, CHOKE), un LFO ou un effet sur 5/16, 7/16 ou seize mesures, un écho dont le côté droit a son temps.
+- **Dix motifs prêts** derrière IDEA : sept batteries et trois basses, relevés sur des posts.
+- **Le kick, couche par couche** (BODY, SNAP, NOISE, COLOR), et TUNE TO KEY, qui l'accorde à la tonique du morceau.
+- **Multi**, un vingt-sixième effet : trois bandes baissées quand elles sont fortes, remontées quand elles sont faibles.
+- **KNOBS**, dans LIVE : une molette tourne tous les bras visés à la fois, chacun depuis sa valeur.
+- **CATCH reprend jusqu'à huit mesures**, du morceau ou d'un seul bras.
+- **REC SAMPLE**, dans FILES : le micro, une entrée de la carte son, le morceau ou un bras, sur 1, 2, 4 ou 8 mesures. Une prise garde son niveau. Sur le Mac elle se range dans `Musique/TakoTakt/Samples` ; l'entrée se choisit dans SETTINGS.
+- **Sur le Mac** : taper une valeur (Entrée), reprendre ce qu'on a joué sans REC (CAPTURE), la chaîne d'effets de l'écho, de la réverbe et de ALL, un fichier lâché du Finder sur un bras.
+
+Essayé devant le moteur et par de fausses entrées ; **rien n'a été écouté, aucun vrai micro ouvert, aucune machine branchée**.
+
 Un double-clic sur un `.atelier` l'ouvre dans l'app, et mène un `.sds` à la reprise. À la reprise, la feuille montre les deux écrans de la DS du projet regardé, tels que la console les rend.
 
 Pour l'essayer sans carte : `make -C mac lancer`, « Import from the DS », choisir un dossier, puis `mac/contrats/vecteurs/import/`, qui contient la démo.

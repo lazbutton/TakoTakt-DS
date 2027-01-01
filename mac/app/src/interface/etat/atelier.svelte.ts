@@ -502,6 +502,7 @@ export class Atelier {
     this.modifie = this.h.modifie;
     this.aAnnuler = this.h.aAnnuler;
     this.aRefaire = this.h.aRetablir;
+    this.claviers.direLesPorts();
     this.direLeDocument();
   }
   private direLeDocument(): void {

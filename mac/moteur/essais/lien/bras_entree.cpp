@@ -83,6 +83,7 @@ struct Scene {
             r.sortie->rappel->sortira(Regie::tops(sort));
             r.rendre(1);
             r.heure = avant + n / f;
+            if (entre) entre(avant);
             m->jusqu_a(r.heure, air);
         }
     }
@@ -101,6 +102,7 @@ struct Scene {
     Machine* m = nullptr;
     std::vector<msg::EntreeDesBras> dits;
     std::function<double(double)> air = [](double) { return 0.0; };
+    std::function<void(double)> entre;      // ce que le moteur vient d'envoyer, avant que l'air n'en sonne : l'heure de ce bloc
     double debut = -1;          // la seconde où s'entend la première trame de ce qu'a reçu la carte
 };
 double note(double s) { return 0.25 * std::sin(2 * std::numbers::pi * 110 * s); }
@@ -242,4 +244,114 @@ ESSAI(bras_entree_les_scenes_et_break_la_font_taire) {
     s.jouer_s(0.5);
     VERIFIER(s.crete(0.1) > 0.2);
     VERIFIER(banc::cassure_db(s.r.g) < -50);
+}
+
+ESSAI(bras_entree_sa_machine_revient_a_sa_place) {
+    // Un bras joue une machine par le MIDI et l'entend par l'entrée. La machine : un coup, dès que sa note arrive. Il doit ressortir
+    // à la place que le séquenceur a donnée à la note, pas un chemin plus tard ; et rien d'autre ne bouge.
+    struct Cas {
+        double sortie, entree;
+        std::uint32_t bloc;
+        bool effets;
+    };
+    for (const Cas& c : {Cas{48000, 48000, 256, false}, Cas{48000, 44100, 512, true}, Cas{44100, 48000, 512, false}, Cas{96000, 48000, 512, true}}) {
+        Scene s(c.sortie, c.entree, c.bloc);
+        std::vector<double> coups;              // les secondes où elle frappe
+        s.air = [&coups](double x) {
+            double v = 0;
+            for (const double quand : coups)
+                if (const double d = (x - quand) / 0.00025; std::fabs(d) < 1) v += 0.4 * (1 + std::cos(std::numbers::pi * d)) / 2;
+            return v;
+        };
+        const msg::Effet sien{BASSE, 0, reg::code_module::limiteur}, autre{8, 0, reg::code_module::limiteur}, autre2{8, 1, reg::code_module::limiteur};
+        const msg::Reglages motif{BASSE, {{0, id::piste_machine, 1}, {0, id::motif_sens, 5}, {0, id::motif_suit, 0}, {0, id::pas_actif, 1}, {4, id::pas_actif, 1}, {8, id::pas_actif, 1}, {12, id::pas_actif, 1}}};
+        if (c.effets) s.morceau(motif, sien, autre, autre2);
+        else s.morceau(motif);
+        s.r.dire(msg::MidiLire{});
+        s.r.dire(msg::PistePort{BASSE, "sortie"});
+        s.r.dire(msg::EntreeOuvrir{""});
+        s.jouer_s(0.5);
+        VERIFIER(s.dit().etat == 1 && s.dit().tard == 0);
+        s.r.dire(msg::Transport{1, 0});
+        // Ce qui vient de partir arrive à la machine à l'heure dite, ou tout de suite si elle est passée.
+        std::size_t lus = s.r.midi->partis.size();
+        int en_retard = 0;
+        s.entre = [&](double ici) {
+            for (; lus < s.r.midi->partis.size(); lus++) {
+                const materiel::MessageMidi& m = s.r.midi->partis[lus].second;
+                if ((m.octets[0] & 0xF0) != 0x90 || m.octets[2] == 0) continue;
+                const double voulue = static_cast<double>(m.heure) * materiel::secondes_par_top();
+                if (voulue < ici) en_retard++;
+                coups.push_back(std::max(voulue, ici));
+            }
+        };
+        for (int blocs = 0; coups.size() < 6 && blocs < 4 * s.f / s.n; blocs++) s.jouer_s(s.n / s.f);
+        VERIFIER(coups.size() >= 6);
+        s.jouer_s(0.4);
+        VERIFIER(en_retard == 0);
+        // La place de chaque note : la trame où elle a été décidée, et ce que le moteur met à la sortir.
+        int k = 0;
+        double pire = 0;
+        const auto retard = static_cast<std::uint64_t>(s.r.moteur->atelier().retard());
+        for (std::size_t i = 0; i < s.r.espion->nombre && k < 5; i++) {
+            const Espion::Vu& v = s.r.espion->vus[i];
+            if (v.e.sorte != atelier::Sorte::NoteJouee) continue;
+            const auto place = static_cast<std::ptrdiff_t>(v.trame + retard), large = static_cast<std::ptrdiff_t>(0.05 * s.f);
+            const auto debut = s.r.g.begin() + place - large, fin = s.r.g.begin() + place + large;
+            const auto ou = std::max_element(debut, fin, [](double a, double b) { return std::fabs(a) < std::fabs(b); });
+            VERIFIER(std::fabs(*ou) > 0.02);
+            pire = std::max(pire, std::fabs(static_cast<double>(ou - s.r.g.begin() - place)) / s.f * 1000);
+            k++;
+        }
+        std::printf("    %.0f Hz, entrée %.0f, blocs de %u : chemin %.1f ms, avance %.1f ms, à %.2f ms de sa place\n", s.f, c.entree, c.bloc, static_cast<double>(s.dit().retard),
+                    1000 * s.r.moteur->atelier().avance() / s.f, pire);
+        VERIFIER(k == 5 && pire < 0.25);
+    }
+}
+
+ESSAI(bras_entree_l_avance_se_prend_a_l_arret) {
+    // Branché en pleine lecture, le bras n'a pas encore son avance : l'app sait de combien la machine arrive en retard. Un arrêt, et
+    // elle est à sa place.
+    Scene s;
+    s.morceau(msg::Reglages{BASSE, {{0, id::motif_sens, 5}, {0, id::pas_actif, 1}}});
+    s.r.dire(msg::MidiLire{});
+    s.r.dire(msg::PistePort{BASSE, "sortie"});
+    s.r.dire(msg::EntreeOuvrir{""});
+    s.r.dire(msg::Transport{1, 0});
+    s.jouer_s(0.4);
+    VERIFIER(s.dit().tard == 0 && s.r.moteur->atelier().avance() == 0);
+    s.r.dire(msg::Reglage{BASSE, 0, id::piste_machine, 1});
+    s.jouer_s(0.4);
+    std::printf("    en pleine lecture : %.1f ms après sa place\n", static_cast<double>(s.dit().tard));
+    VERIFIER(s.dit().tard > 5 && s.r.moteur->atelier().avance() == 0);
+    s.r.dire(msg::Transport{0, 0});
+    s.jouer_s(0.4);
+    VERIFIER(s.dit().tard == 0 && s.r.moteur->atelier().avance() > 0);
+    // Il ne joue plus cette machine : tout le reste cesse d'attendre.
+    s.r.dire(msg::Reglage{BASSE, 0, id::piste_machine, 0});
+    s.jouer_s(0.2);
+    VERIFIER(s.r.moteur->atelier().avance() == 0);
+}
+
+ESSAI(bras_entree_une_note_jouee_a_la_main_n_attend_pas_l_avance) {
+    // Le même clavier, la même note sur une autre piste, avec et sans une machine qui fait décider le reste plus tôt.
+    const auto de_la_touche_au_son = [](bool machine) {
+        Scene s;
+        s.morceau(msg::Reglage{BASSE, 0, id::piste_machine, machine ? 1.0 : 0.0}, msg::Reglage{2, 0, id::env_ampli_attaque, 0});
+        s.r.dire(msg::MidiLire{});
+        s.r.dire(msg::MidiEntree{"clavier", 1, 2, 0});
+        s.r.dire(msg::EntreeOuvrir{""});
+        s.jouer_s(0.5);
+        VERIFIER((s.r.moteur->atelier().avance() > 0) == machine);
+        const std::size_t avant = s.r.g.size();
+        s.r.midi->jouer("clavier", Regie::tops(s.r.heure), {0x90, 60, 100});
+        s.jouer_s(0.3);
+        std::size_t i = avant;
+        while (i < s.r.g.size() && std::fabs(s.r.g[i]) < 1e-3) i++;
+        VERIFIER(i < s.r.g.size());
+        return 1000 * static_cast<double>(i - avant) / s.f;
+    };
+    const double sans = de_la_touche_au_son(false), avec = de_la_touche_au_son(true);
+    std::printf("    de la touche au son : %.1f ms, avec une machine %.1f ms\n", sans, avec);
+    VERIFIER(std::fabs(avec - sans) < 1.4);
 }

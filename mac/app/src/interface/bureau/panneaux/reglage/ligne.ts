@@ -18,6 +18,7 @@ import {
   type Teinte,
 } from '../../traits';
 import { bureau } from '../../etat.svelte';
+import { onTape, poserLeChamp, taperCela } from '../../taper';
 import { ouVa, type Case, type Groupe, type Montre } from './groupe';
 import { cliquer, remettre, tirer } from './mener';
 
@@ -53,6 +54,7 @@ export function poserUneLigne(X: Contexte, x: number, y: number, m: Montre, g: G
     // Un choix avance à chaque clic : deux clics vifs ne sont pas un double, ils avancent deux fois.
     ...(m.choix === null ? { double: (a) => remettre(g, id, a.numero) } : {}),
     glisser: (d, _, a) => tirer(g, id, d, a.numero),
+    ...taperCela(g, m),
   });
 }
 /** Des réglages par rangs de quatre (de cinq : Groupe.cinq), « rang » unités l'un sous l'autre. */
@@ -83,6 +85,7 @@ export function dessinerUneLigne(X: Contexte, x: number, y: number, l: number, m
   const large = l - 8;
   const zn = largeurMot(m.nom, 1.5) <= large ? 1.5 : 1.25;
   lib(E, cx, y + 2, coupe(m.nom, large, zn), { n: la ? BLANC : m.vain ? ETEINT : MOT, a: 'c', z: zn });
+  if (onTape(m.id)) return poserLeChamp(E, x, y, l);
   if (largeurNombre(m.dit) <= large) nombreDansSaCase(E, cx, y + 13.5, m.dit, l, encre);
   else {
     const z = [2, 1.5].find((k) => largeurMot(m.dit, k) <= large) ?? 1.25;

@@ -4,6 +4,7 @@ import { ENTREE } from './bras-entree';
 export const SOUND = {
   etapes: {
     synthe: 'SYNTH',
+    machine: 'MACHINE',
     entree: ENTREE.etape,
     osc: 'OSC',
     filtre: 'FILTER',
@@ -14,6 +15,7 @@ export const SOUND = {
     boucle: 'LOOP',
   },
   pages: {
+    machine: ['KNOBS', 'CC THEY SEND'],
     osc: ['OSC 1', 'OSC 2', 'OSC 3', 'BODY'],
     filtre: ['FILTER 1', 'FILTER 2'],
     env: ['VOLUME', 'FILTER', 'MOD'],
@@ -82,4 +84,6 @@ export const SOUND = {
   lire: 'PRESS PLAY TO SEE IT',
   tout: 'ALL SETTINGS',
   ajouter: 'ADD AN EFFECT',
+  /** Depuis l'écho, la réverbe ou ALL. */
+  retourAMix: 'BACK TO MIX',
 } as const;

@@ -1,4 +1,4 @@
-// La liste des vingt-cinq effets, et NONE : la même pour un bras et pour une sortie du mixage.
+// La liste des vingt-six effets, et NONE : la même pour un bras et pour une sortie du mixage.
 import { EFFETS_COURTS, SOUND as T } from '../../textes/bras-sound';
 import type { Contexte } from '../page';
 import type { Teinte } from '../toile';
@@ -23,6 +23,8 @@ export function dessinerLesEffets(X: Contexte, y: number, h: number, l: ListeDes
     choix(X.E, x + LARGEUR / 2, yy + r / 2 - 5, nom, sorte === l.ici, { teinte: l.teinte, n: sorte === null ? MOT : CLAIR }); // prettier-ignore
     X.cible(x, yy, LARGEUR, r, { nom: `prendre ${sorte ?? 'rien'}`, faire: () => l.prendre(sorte) });
   }
-  mot(X.E, MARGE + 3 * LARGEUR, y + (RANGS - 0.5) * r - 5, T.fini, { n: BLANC, a: 'c' });
-  X.cible(128, y + (RANGS - 1) * r, 124, r, { nom: 'fini', faire: l.fini });
+  // La dernière case : NONE est juste avant.
+  const dernier = MARGE + (COLONNES - 1) * LARGEUR;
+  mot(X.E, dernier + LARGEUR / 2, y + (RANGS - 0.5) * r - 5, T.fini, { n: BLANC, a: 'c' });
+  X.cible(dernier, y + (RANGS - 1) * r, LARGEUR, r, { nom: 'fini', faire: l.fini });
 }

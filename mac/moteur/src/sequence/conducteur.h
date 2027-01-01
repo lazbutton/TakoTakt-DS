@@ -57,6 +57,8 @@ public:
     void frequence(double f) { seq_.preparer(f); }
     void a_l_arret();
     Place place() const { return seq_.place(); }
+    // Le contrôle MIDI qu'envoie cette molette (piste.cc1 à cc8).
+    std::uint8_t controle(std::uint8_t tranche, std::uint8_t rang) const { return seq_.morceau() != nullptr ? seq_.morceau()->controles[tranche][rang] : std::uint8_t{0}; }
 
     // Ce qui arrive du dehors : les claviers, l'horloge MIDI (voir direct.h).
     Direct& direct() noexcept { return direct_; }
@@ -69,6 +71,7 @@ public:
     std::uint32_t forcent() const noexcept [[clang::nonblocking]] override { return seq_.forcent(); }
     std::uint32_t taisent() const noexcept [[clang::nonblocking]] override { return seq_.taisent(); }
     std::uint32_t projet() const noexcept [[clang::nonblocking]] override { return commandes_.charges(); }
+    void retarder(int trames) noexcept [[clang::nonblocking]] override { direct_.retarder(trames); }
     void dire_les_pas(bool oui) noexcept [[clang::nonblocking]] override { seq_.dire_les_pas(oui); }
 
 private:

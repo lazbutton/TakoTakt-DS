@@ -89,7 +89,8 @@ function lesNoms(X: Contexte, l: number, h: number, quoi: Quoi): void {
 }
 /** Le poser tel qu'il est neuf ; sa fenêtre s'ouvrira d'elle-même : c'est là qu'il se règle. */
 function prendre(t: Trouve, quoi: Quoi): void {
-  const { projet: p, piste: tranche } = atelier;
+  const { projet: p } = atelier;
+  const { tranche } = son;
   const plugin = { id: t.id, nom: t.nom, editeur: t.editeur, etat: '' };
   if (quoi === 'synthe') {
     atelier.plugins.poserUnSynthe(tranche, t);

@@ -3,9 +3,10 @@
 //
 // Ce qu'on choisit est à l'app, pas au projet : gardé dans le rangement de la fenêtre (localStorage), et redit à
 // chaque moteur neuf.
-import type { EntreeMidi, MsgControleMidi, MsgHorlogeMidi, MsgMidiPorts } from '../../gen/protocole';
+import type { EntreeMidi, MsgControleMidi, MsgHorlogeMidi, MsgMachineJoue, MsgMidiPorts } from '../../gen/protocole';
 import { deNorme, NOMBRES, reglage } from '../../gen/registre';
-import { BATTERIE, TRANCHES_DE_PISTE } from '../../modele';
+import { BATTERIE, joueUneMachine, TRANCHES_DE_PISTE } from '../../modele';
+import { reconnaitre } from '../../modele/manettes';
 import type { MessageDeLInterface, MessageDuMoteur } from '../../pont/api';
 import { nouveauGeste } from '../composants/gestes';
 import { CLAVIERS } from '../textes/claviers';
@@ -29,11 +30,19 @@ export interface Lien {
   numero: number;
   macro: number;
 }
+/** Une sortie où un bras peut jouer une machine. « numero » : son rang parmi toutes, de 1, celui de la page de l'horloge. */
+export interface SortieDeMachine {
+  readonly id: string;
+  readonly numero: number;
+}
 type Rangement = Pick<Storage, 'getItem' | 'setItem'>;
 
 const CLE = 'claviers';
 /** Un bouton qui se repose ce temps-là (en ms) commence un autre geste : une autre annulation. */
 const REPOS = 800;
+/** Ce que fait le dessin d'un bras dont on n'entend pas le son : plein à l'attaque, il descend vers un tiers, puis s'éteint
+ * quand la note finit. En ms. */
+const [RETOMBE, TIENT, FIN] = [260, 0.35, 70] as const;
 
 export class Claviers {
   /** Les ports du Mac ; null : le moteur ne les a pas dits. */
@@ -46,6 +55,13 @@ export class Claviers {
   private choix: Record<string, ChoixClavier> = {};
   /** Le port choisi pour l'horloge du morceau ; vide : nulle part. */
   sortie = $state('');
+  /** Le port de chaque bras qui joue une machine, par tranche ; et le dernier choisi, que prend un bras qui n'en a pas. */
+  private ports_ = $state.raw<Readonly<Record<number, string>>>({});
+  private dernier = $state('');
+  /** Ce que le moteur en sait. */
+  private dits: Record<number, string> = {};
+  /** La dernière note partie de chaque bras, et quand elle a fini. Lue à chaque image : pas un état de Svelte. */
+  private readonly jouees: Record<number, { force: number; quand: number; fin: number | null }> = {};
   private geste: { cle: string; numero: number; quand: number } | null = null;
   /** La piste que jouent les claviers quand ce n'est pas celle de l'écran : un contrôleur détaché a la sienne
    * (etat/manettes.svelte.ts). null : celle de l'écran. */
@@ -65,6 +81,8 @@ export class Claviers {
   messages(): MessageDeLInterface[] {
     const l: MessageDeLInterface[] = Object.entries(this.choix).map(([id, c]) => enMessage(id, c));
     if (this.sortie !== '') l.push({ type: 'midi_sortie', id: this.sortie });
+    this.dits = {};
+    l.push(...this.portsADire());
     l.push({ type: 'midi_piste', tranche: this.pisteJouee?.() ?? this.a.piste }, { type: 'midi_lire' });
     return l;
   }
@@ -78,12 +96,16 @@ export class Claviers {
       case 'midi_ports':
         this.ports = m;
         this.direPiste();
+        this.direLesPorts();
         break;
       case 'horloge_midi':
         this.horloge = m;
         break;
       case 'controle_midi':
         this.tourner(m);
+        break;
+      case 'machine_joue':
+        this.noter(m);
         break;
       default:
         break;
@@ -109,6 +131,55 @@ export class Claviers {
     this.sortie = id;
     this.ranger();
     this.a.magasin.envoyer({ type: 'midi_sortie', id }, { type: 'midi_lire' });
+  }
+
+  // Les bras qui jouent une machine
+
+  /** Où un bras peut jouer : ni une session réseau, ni un contrôleur, qui n'a pas de son. */
+  readonly sortiesDeMachine: readonly SortieDeMachine[] = $derived.by(() => {
+    const entrees = this.ports?.entrees ?? [];
+    return (this.ports?.sorties ?? []).flatMap(({ id, nom }, i) =>
+      reconnaitre(nom) !== null || entrees.some((e) => e.reseau !== 0 && e.nom === nom) ? [] : [{ id, numero: i + 1 }],
+    );
+  });
+  /** Le port de ce bras : le sien, le dernier qu'on a choisi pour un autre, ou le seul branché ; vide : aucun. */
+  portDe(tranche: number): string {
+    const [seule, autre] = this.sortiesDeMachine;
+    return this.ports_[tranche] ?? (this.dernier || (autre === undefined ? (seule?.id ?? '') : ''));
+  }
+  choisirPort(tranche: number, id: string): void {
+    this.ports_ = { ...this.ports_, [tranche]: id };
+    this.dernier = id;
+    this.ranger();
+    this.direLesPorts();
+  }
+  private portsADire(): MessageDeLInterface[] {
+    return TRANCHES_DE_PISTE.flatMap((tranche): MessageDeLInterface[] => {
+      const id = this.portDe(tranche);
+      if (!joueUneMachine(this.a.projet, tranche) || (this.dits[tranche] ?? '') === id) return [];
+      this.dits[tranche] = id;
+      return [{ type: 'piste_port', tranche, id }];
+    });
+  }
+  /** Le morceau a changé, ou les ports : ceux des bras qui jouent une machine, s'il y a du neuf. */
+  direLesPorts(): void {
+    const l = this.portsADire();
+    if (l.length > 0) this.a.magasin.envoyer(...l);
+  }
+  private noter(m: MsgMachineJoue): void {
+    const quand = this.maintenant();
+    const avant = this.jouees[m.tranche];
+    if (m.velocite > 0) this.jouees[m.tranche] = { force: m.velocite / 127, quand, fin: null };
+    else if (avant !== undefined) avant.fin ??= quand;
+  }
+  /** Ce que vaut, pour son dessin, un bras dont le son est ailleurs : de 0 à 1. */
+  force(tranche: number): number {
+    const j = this.jouees[tranche];
+    if (j === undefined) return 0;
+    const ici = this.maintenant();
+    const tenue = j.force * (TIENT + (1 - TIENT) * Math.exp(-(ici - j.quand) / RETOMBE));
+    const f = j.fin === null ? tenue : tenue * Math.exp(-(ici - j.fin) / FIN);
+    return f < 0.01 ? 0 : f;
   }
 
   // Les boutons
@@ -166,7 +237,16 @@ export class Claviers {
   // Garder
 
   private ranger(): void {
-    this.rangement?.setItem(CLE, JSON.stringify({ choix: this.choix, sortie: this.sortie, liens: this.liens }));
+    this.rangement?.setItem(
+      CLE,
+      JSON.stringify({
+        choix: this.choix,
+        sortie: this.sortie,
+        liens: this.liens,
+        machines: this.ports_,
+        machine: this.dernier,
+      }),
+    );
   }
   /** Ce qui est écrit peut venir d'une autre version : ce qui ne se lit pas s'oublie. */
   private relire(): void {
@@ -184,6 +264,15 @@ export class Claviers {
       }
     }
     if (typeof lu['sortie'] === 'string') this.sortie = lu['sortie'];
+    if (typeof lu['machine'] === 'string') this.dernier = lu['machine'];
+    if (objet(lu['machines'])) {
+      const siens = Object.entries(lu['machines']);
+      this.ports_ = Object.fromEntries(
+        siens.filter(
+          (x): x is [string, string] => TRANCHES_DE_PISTE.includes(Number(x[0])) && typeof x[1] === 'string',
+        ),
+      );
+    }
     if (Array.isArray(lu['liens'])) this.liens = (lu['liens'] as unknown[]).filter(estUnLien);
   }
 }

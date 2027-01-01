@@ -8,6 +8,7 @@ Il joue un morceau dans le fil du son et rend des événements datés à l'écha
 - `commandes.*` : `Commandes`, ce qu'un autre fil lui demande. Sans attente ; un envoi se prend en entier ou pas du tout ; un morceau entier passe par la même file (`charger`), et celui d'avant revient par `rendu()`, à libérer hors du fil du son.
 - `conducteur.*` : `Conducteur`, le séquenceur à sa place dans le moteur (`Meneur` de `noyau/atelier.h`) : il fait les commandes au début d'un tour, joue 64 trames, dit le tempo et la place. Une file pleine n'y perd rien, le reste attend dans le fil des ordres. Chaque morceau a un rang, que portent ses places et ses événements.
 - `direct.*` : `Direct`, ce qui arrive du dehors pendant qu'il joue (les claviers, l'horloge reçue), et ce qui en repart (l'horloge envoyée, la place des notes jouées). Le conducteur lui confie chaque tour, qu'il coupe là où quelque chose tombe.
+- `dehors.*` : `Dehors`, les bras qui jouent une machine : leurs notes et leurs molettes en messages MIDI, datés comme l'horloge envoyée, et ce qui y sonne encore (`../lien/LISEZMOI.md`, « Un bras qui joue une machine »). `Direct` le lui demande à la fin de chaque tour ; une note qui part garde sa place dans la file et ne va à personne.
 - `suiveur.*` : `Suiveur`, le tempo et la place d'une horloge reçue, d'après ses impulsions.
 - `depuis_ds.*` : le morceau d'un `projet_t`, par les mêmes réglages que l'import de l'app (`contrats/PROJET.md`).
 

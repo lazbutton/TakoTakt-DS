@@ -17,8 +17,13 @@ function prendre(t: number, type: Type): (() => void) | null {
   if (typeDe(t) === 'boucle') return null;
   // Il en a déjà été une : elle revient telle quelle. CATCH, à droite, en prend une autre.
   if (gardeEnKit(atelier.projet, t) === 'boucle') return () => rendreLaBoucle(t);
-  return typeDe(t) !== 'batterie' && capture.prendrait(t) ? () => capture.demander(t) : null;
+  return attrape(t) ? () => capture.demander(t) : null;
 }
+const attrape = (t: number): boolean =>
+  typeDe(t) !== 'batterie' &&
+  gardeEnKit(atelier.projet, t) !== 'boucle' &&
+  typeDe(t) !== 'boucle' &&
+  capture.prendrait(t);
 
 export const feuille: Lieu = {
   besoins: () => ({ bras: true, droite: false, bas: 0 }),
@@ -32,6 +37,7 @@ export const feuille: Lieu = {
           teinte: couleurDuBras(bureau.place),
           la: typeDe(t),
           prendre: (type) => prendre(t, type),
+          attrape: attrape(t),
           entree: { la: joueLEntree(atelier.projet, t), faire: basculerLEntreeDuBras(t) },
           fermer: { mot: T.fini, faire: () => bureau.fermer() },
         };

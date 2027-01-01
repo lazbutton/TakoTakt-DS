@@ -18,9 +18,17 @@ const PHOTOS = { bras: join(BUILD, 'bras-photos'), bureau: join(BUILD, 'bureau-p
 for (const ou of Object.values(PHOTOS)) mkdirSync(ou, { recursive: true });
 const [MELODIE, LARSEN] = [3, 2] as const;
 const entree = { tranche: MELODIE, rang: 0, id: 'piste.entree' } as const;
+const machine = { op: 'regler', adresse: { ...entree, id: 'piste.machine' }, valeur: 1 } as const;
+/** Deux sorties MIDI, comme si des machines étaient là : rien ne part. */
+const BRANCHES = {
+  type: 'midi_ports',
+  entrees: [],
+  sorties: [{ id: 'synthe', nom: 'Synthe' }, { id: 'autre', nom: 'Autre' }], // prettier-ignore
+  sortie: '',
+};
 /** Le moteur n'a ici ni micro ni haut-parleur : on dit à l'écran ce qu'il dirait. */
 const larsen = (ou: string): string =>
-  `void (${ou}.brasEntree.dite = { type: 'entree_des_bras', etat: ${LARSEN}, retard: 21 })`;
+  `void (${ou}.brasEntree.dite = { type: 'entree_des_bras', etat: ${LARSEN}, retard: 21, tard: 0 })`;
 const ETATS = (ou: string): string =>
   `[${ou}.brasEntree.etat, ${ou}.brasEntree.retard > 1 && ${ou}.brasEntree.retard < 200]`;
 
@@ -56,6 +64,28 @@ describe('sur l’iPhone', () => {
     expect(await b.valeur(entree)).toBe(0);
     await b.attendre('l’entrée se referme', `${ETAT}.brasEntree.etat === 'fermee'`);
   });
+  it.each(['pro', 'petit'] as const)(
+    'il joue une machine et l’entend, et dit son retard jusqu’à l’arrêt : %s',
+    async (iphone) => {
+      const b = await ouvrirLesBras(`entree-machine-${iphone}`, IPHONES[iphone]);
+      await b.page(`${ETAT}.atelier.claviers.prendre(${JSON.stringify(BRANCHES)})`);
+      await b.page(`void (${ETAT}.bras.choisir(${MELODIE}), ${ETAT}.bras.aller('sound'))`);
+      await b.page(`void ${ETAT}.brasEntree.brancher(${MELODIE})`);
+      await b.attendre('l’entrée', `${ETAT}.brasEntree.retard > 1`);
+      await b.page(`${ETAT}.atelier.faireJouer()`);
+      await b.attendre('elle joue', `${ETAT}.atelier.joue`);
+      await b.page(`${ETAT}.atelier.faire(${JSON.stringify(machine)})`);
+      await b.attendre('en retard', `${ETAT}.brasEntree.tard > 1`);
+      for (const groupe of ['machine', 'entree']) {
+        await b.toucher(`groupe ${groupe}`);
+        await photo(b, `deux-${iphone}-${groupe}`);
+        expect([await b.hors(), await b.petites(/^touche/)], groupe).toEqual([[], []]);
+      }
+      await b.page(`${ETAT}.atelier.basculerLecture()`);
+      await b.attendre('à sa place', `!${ETAT}.atelier.joue && ${ETAT}.brasEntree.tard === 0`);
+      await photo(b, `deux-${iphone}-place`);
+    },
+  );
 });
 
 describe('sur le Mac', () => {
@@ -88,6 +118,30 @@ describe('sur le Mac', () => {
     expect(await b.valeur(entree)).toBe(0);
     expect(await b.plaintes()).toEqual([]);
     expect(T.oter).toBe('REMOVE');
+  });
+  it('il joue une machine et l’entend : USE THE INPUT est à l’étape MACHINE ; en retard, puis à sa place', async () => {
+    const b = await ouvrirLeBureau('entree-machine', TAILLES.petite);
+    await b.app.page(`void (${ICI}.atelier.choisirPiste(${MELODIE}), ${ICI}.bureau.aller('sound'))`);
+    await b.image();
+    await b.cliquer('étape osc');
+    expect([await b.hors(), await b.petites()]).toEqual([[], []]);
+    await photo(b, 'osc-petite');
+    await b.app.page(`${ICI}.atelier.faireJouer()`);
+    await b.attendre('elle joue', `${ICI}.atelier.joue`);
+    await b.cliquer('une machine');
+    await photo(b, 'machine-seule');
+    await b.cliquer('jouer l’entrée');
+    await b.attendre('en retard', `${ICI}.brasEntree.tard > 1`);
+    await b.cliquer('étape entree');
+    expect([await b.hors(), await b.petites()]).toEqual([[], []]);
+    await photo(b, 'deux-tard');
+    await b.app.page(`${ICI}.atelier.basculerLecture()`);
+    await b.attendre('à sa place', `!${ICI}.atelier.joue && ${ICI}.brasEntree.tard === 0`);
+    await photo(b, 'deux-place');
+    await b.cliquer('étape machine');
+    await photo(b, 'deux-machine');
+    expect(await b.hors()).toEqual([]);
+    expect(await b.plaintes()).toEqual([]);
   });
   it('tient dans la plus petite fenêtre', async () => {
     const b = await ouvrirLeBureau('entree-petite', TAILLES.petite);

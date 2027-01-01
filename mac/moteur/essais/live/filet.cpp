@@ -43,26 +43,27 @@ struct Aller {
     Ecart ecart;
 };
 
-// Le morceau joue quatre mesures et demie ; on attrape la fin des quatre premières ; un autre moteur la rejoue deux fois, et
-// sa seconde fois tombe à la même place.
+// Le morceau joue quatre mesures et demie (huit pour plus longue) ; on attrape la fin des quatre premières ; un autre moteur la
+// rejoue, et la fois qu'on compare tombe à la même place. « seule » : on n'en attrape, et on n'en compare, que cette piste-là.
 template <typename Avant>
-Aller aller_retour(double tempo, std::uint8_t mesures, Avant avant, double general = GENERAL_DB) {
+Aller aller_retour(double tempo, std::uint8_t mesures, Avant avant, double general = GENERAL_DB, int seule = -1) {
     Aller a;
+    const int joue = std::max<int>(4, mesures);
     {
         Regie r;
         poser_les_maquettes(r, tempo);
         baisser(r, general);
         avant(r);
-        const std::size_t la = lire_jusqu_a(r, tempo, 4.5);
-        a.prise = attraper(r, mesures);
-        a.origine = extrait(r, la + duree(tempo, 4 - mesures), duree(tempo, mesures));
+        const std::size_t la = lire_jusqu_a(r, tempo, joue + 0.5);
+        a.prise = attraper(r, mesures, 0, seule);
+        a.origine = extrait(r, la + duree(tempo, joue - mesures), duree(tempo, mesures));
     }
     if (!a.prise.faite()) return a;
     Regie r;
     poser_la_boucle(r, a.prise, tempo);
     baisser(r, general);
-    const std::size_t la = lire_jusqu_a(r, tempo, 4.5);
-    a.rejouee = extrait(r, la + duree(tempo, 4 - mesures), duree(tempo, mesures));
+    const std::size_t la = lire_jusqu_a(r, tempo, joue + 0.5);
+    a.rejouee = extrait(r, la + duree(tempo, joue - mesures), duree(tempo, mesures));
     a.ecart = comparer(a.origine, a.rejouee, coupes(tempo, mesures));
     return a;
 }
@@ -85,6 +86,81 @@ void rejouer(std::uint8_t mesures) {
 
 ESSAI(attraper_puis_rejouer_deux_mesures) { rejouer(2); }
 ESSAI(attraper_puis_rejouer_une_mesure) { rejouer(1); }
+ESSAI(attraper_puis_rejouer_quatre_mesures) { rejouer(4); }
+ESSAI(attraper_puis_rejouer_huit_mesures) { rejouer(8); }
+
+ESSAI(attraper_une_seule_piste) {
+    // Tout le morceau joue, avec un effet au général et un geste tenu ; on ne prend qu'une piste. Rejouée seule, elle est ce que
+    // rend le même morceau quand on n'écoute qu'elle, ses envois coupés : ses effets, son volume et son côté y sont.
+    for (const int piste : {0, 1, 3, 4}) {
+        for (const int mesures : {2, 8}) {
+            constexpr double TEMPO = 124;
+            const auto poser = [piste](Regie& r) {
+                poser_les_maquettes(r, TEMPO);
+                const auto t = static_cast<std::uint8_t>(piste);
+                r.dire(msg::Effet{t, 0, reg::code_module::limiteur});
+                r.dire(msg::Reglage{t, 0, id::tranche_volume, -5});
+                r.dire(msg::Reglage{t, 0, id::tranche_pano, 30});
+                for (const std::uint8_t e : {std::uint8_t{5}, std::uint8_t{6}}) r.dire(msg::Reglage{e, 0, id::tranche_muet, 1});
+                baisser(r);
+            };
+            const int joue = std::max(4, mesures);
+            Prise p;
+            {
+                Regie r;
+                poser(r);
+                r.dire(msg::Effet{GENERAL, 0, reg::code_module::limiteur});     // il retarde le général, pas la piste
+                r.dire(msg::LiveDose{geste::filtre, 0.6f});
+                lire_jusqu_a(r, TEMPO, joue + 0.5);
+                p = attraper(r, static_cast<std::uint8_t>(mesures), 0, piste);
+            }
+            VERIFIER(p.faite() && p.dite.mesures == mesures);
+            if (!p.faite()) return;
+            const auto rendre = [&](auto preparer) {
+                Regie r;
+                preparer(r);
+                const std::size_t la = lire_jusqu_a(r, TEMPO, joue + 0.5);
+                return extrait(r, la + duree(TEMPO, joue - mesures), duree(TEMPO, mesures));
+            };
+            const banc::Son seule = rendre([&](Regie& r) {
+                poser(r);
+                r.dire(msg::Reglage{static_cast<std::uint8_t>(piste), 0, id::tranche_solo, 1});
+                r.rendre(8);
+            });
+            const banc::Son rejouee = rendre([&](Regie& r) {
+                poser_la_boucle(r, p, TEMPO);
+                baisser(r);
+            });
+            const Ecart e = comparer(seule, rejouee, coupes(TEMPO, mesures));
+            std::printf("    la piste %d, %d mesures : écart %.0f dB, %.0f dB sur les coutures, %.0f dB où elle se referme\n", piste, mesures, e.loin, e.dessus, e.fermeture);
+            VERIFIER(e.loin < -55 && e.dessus < -30);
+        }
+    }
+}
+
+ESSAI(attraper_une_piste_qui_ne_joue_pas) {
+    // Elle se tait : huit tranches de silence, à leur longueur. Ce qui n'est pas une piste : rien. Et l'on dit ce qui manque, comme
+    // pour tout.
+    Regie r;
+    poser_les_maquettes(r, 124);
+    lire_jusqu_a(r, 124, 1.5);
+    VERIFIER(attraper(r, 8, 0, 0).dite.suite == 2);
+    lire_jusqu_a(r, 124, 2.5);
+    const Prise p = attraper(r, 2, 0, 10);
+    VERIFIER(p.faite());
+    for (const auto& o : p.octets) VERIFIER(std::all_of(o.begin(), o.end(), [](std::uint8_t x) { return x == 0; }));
+    VERIFIER(attraper(r, 2, 0, GENERAL).dite.suite == 1 && attraper(r, 2, 0, 200).dite.suite == 1);
+    // Une autre série : ce qu'une piste a laissé au tempo d'avant ne revient pas, même là où elle s'est tue depuis.
+    r.dire(msg::Reglage{0, 0, id::tranche_muet, 1});
+    r.dire(msg::Reglage{MORCEAU, 0, id::morceau_tempo, 150});
+    lire_jusqu_a(r, 150, 9.5);
+    const Prise muette = attraper(r, 8, 0, 0);
+    VERIFIER(muette.faite());
+    double reste = 0;
+    for (std::size_t k = 0; k < 8 && muette.faite(); k++)
+        for (std::size_t i = 0; i < muette.dite.trames[k]; i++) reste = std::max(reste, std::fabs(muette.lire(k, i, 0)));
+    VERIFIER(reste == 0);
+}
 
 ESSAI(attraper_coupe_sur_la_grille) {
     // Un coup sur chaque noire, et une piste que des effets retardent : la coupe tombe sur l'attaque, à une trame près.

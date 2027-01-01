@@ -6,6 +6,7 @@ import type { Type } from '../../../bras/gestes';
 import { ENTREE } from '../../../textes/bras-entree';
 import { BRAS } from '../../../textes/bras-socle';
 import { poserUnDessin, type DessinDuHaut } from '../../dessin';
+import { lesChoix } from '../../boucle/attraper.svelte';
 import type { Boite, Contexte, Zone } from '../../page';
 import {
   BLANC,
@@ -26,6 +27,8 @@ import {
 const TYPES = ['accords', 'basse', 'arpege', 'melodie', 'batterie', 'boucle'] as const;
 /** Les six types, au plus ; ce qu'il faut au bouton dessous. */
 const [LARGE, HAUTE, SOUS] = [320, 270, 44];
+/** Ce que demandent, sous LOOP, les deux choix de CATCH. */
+const CHOIX = 34;
 
 export interface Choix {
   /** Le bras qu'il est, ou qu'il sera : sa teinte. */
@@ -34,6 +37,8 @@ export interface Choix {
   readonly la: Type | null;
   /** null : ce type ne se prend pas. */
   readonly prendre: (type: Type) => (() => void) | null;
+  /** LOOP attraperait ce qui vient de passer : combien, et de qui. */
+  readonly attrape: boolean;
   /** INPUT : son son vient d'une machine branchée, quel que soit son type. */
   readonly entree: Entree;
   readonly fermer: { readonly mot: string; readonly faire: () => void } | null;
@@ -42,7 +47,8 @@ export interface Choix {
 /** Le dessin en haut, les types dessous : il cède la place qu'il leur faut. */
 export function zonesDesTypes(b: Boite, dessin: () => DessinDuHaut | null, choix: () => Choix): readonly Zone[] {
   const h = Math.min(HAUTE, b.h * 0.45);
-  const z = Math.min(b.l / 128, 3.1, (b.h - h - SOUS - 18) / 64);
+  const sous = SOUS + CHOIX;
+  const z = Math.min(b.l / 128, 3.1, (b.h - h - sous - 18) / 64);
   const [l, haut] = [Math.min(LARGE, b.l), b.y + 4];
   return [
     {
@@ -58,13 +64,13 @@ export function zonesDesTypes(b: Boite, dessin: () => DessinDuHaut | null, choix
       x: b.x + (b.l - l) / 2,
       y: haut + 64 * z + 10,
       l,
-      h: h + SOUS,
+      h: h + sous,
       dessiner: (X) => lesTypes(X, l, h, choix()),
     },
   ];
 }
 
-function lesTypes(X: Contexte, l: number, h: number, { teinte, la, prendre, entree, fermer }: Choix): void {
+function lesTypes(X: Contexte, l: number, h: number, { teinte, la, prendre, attrape, entree, fermer }: Choix): void {
   const { E } = X;
   const [w, r] = [l / 2, h / 4];
   for (const [k, t] of TYPES.entries()) {
@@ -83,8 +89,9 @@ function lesTypes(X: Contexte, l: number, h: number, { teinte, la, prendre, entr
     if (sien) sous(E, x + 34, x + 34 + largeurMot(nom, 2.4), m + 17, { n: BLANC, teinte });
     if (faire !== null) X.cible(x, y, w - 6, r, { nom: `type ${t}`, faire });
   }
-  lEntree(X, l, 3 * r, r, teinte, entree);
-  if (fermer !== null) bouton(X, l / 2 - 40, h + 8, 80, 30, fermer.mot, fermer.faire, { z: 2, n: BLANC });
+  if (attrape) lesChoix(X, w, 3 * r, w - 6, CHOIX);
+  lEntree(X, l, 3 * r + (attrape ? CHOIX : 0), r, teinte, entree);
+  if (fermer !== null) bouton(X, l / 2 - 40, h + CHOIX + 8, 80, 30, fermer.mot, fermer.faire, { z: 2, n: BLANC });
 }
 function lEntree(X: Contexte, l: number, y: number, r: number, teinte: Teinte, { la, faire }: Entree): void {
   const { E } = X;

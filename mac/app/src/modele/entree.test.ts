@@ -4,6 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { laDemoReprise } from '../../essais/app/parcours';
 import {
   appliquer,
+  avecLesMacros,
+  brasDuDehors,
+  filsDeMacro,
+  jouerUneMachine,
+  joueUneMachine,
   brancherLEntree,
   unBrasBranche,
   brasDeLEntree,
@@ -47,10 +52,13 @@ describe('un bras branché à l’entrée', () => {
     const [a, b] = [avant.pistes[BASSE], apres.pistes[BASSE]];
     expect(b?.effets).toEqual(a?.effets);
     expect([b?.pas, b?.motif, b?.tranche]).toEqual([a?.pas, a?.motif, a?.tranche]);
-    // Le LFO qui menait le filtre s'en va ; celui de l'écho reste.
-    expect(b?.son.fils.filter((f) => f !== null).map((f) => f.cible)).toEqual(
-      a?.son.fils.filter((f) => f !== null && !/^(filtre|ampli)/.test(f.cible)).map((f) => f?.cible),
-    );
+    // Le LFO qui menait le filtre s'en va, celui de l'écho reste ; une molette y a encore la main, au repos.
+    const fils = (x: typeof a): string[] =>
+      (x?.son.fils ?? []).flatMap((f) => (f === null ? [] : [`${f.source} ${f.cible}`]));
+    const surLesFiltres = (f: string): boolean => / (filtre|ampli\.(volume|pano))/.test(f);
+    expect(fils(b).filter((f) => surLesFiltres(f) && !f.startsWith('macro'))).toEqual([]);
+    expect(fils(b)).toContain('lfo1 echo.melange@1');
+    expect(fils(b).filter((f) => !surLesFiltres(f))).toEqual(fils(a).filter((f) => !surLesFiltres(f)));
   });
   it('un « défaire » rend tout ; le débrancher rend ses voix', () => {
     const h = new Historique(avant);
@@ -99,5 +107,31 @@ describe('un bras branché à l’entrée', () => {
     const choix = choixDOffice(avant);
     expect(versDs(apres, choix).bras.find((l) => l.tranche === BASSE)?.pertes).toContain('entree');
     expect(ligne(faire(apres, debrancherLEntree(BASSE)))?.place).toBe(1);
+  });
+});
+
+describe('un bras qui joue une machine et l’entend', () => {
+  const p = laDemoReprise();
+  const deux = faire(p, jouerUneMachine(BASSE, true), brancherLEntree(faire(p, jouerUneMachine(BASSE, true)), BASSE));
+
+  it('garde les deux ; le rendu n’en entend aucun, et ne le compte qu’une fois', () => {
+    expect([joueUneMachine(deux, BASSE), joueLEntree(deux, BASSE)]).toEqual([true, true]);
+    expect(brasDuDehors(deux)).toEqual([BASSE]);
+    expect(brasDuDehors(faire(p, jouerUneMachine(BATTERIE, true), brancherLEntree(p, BASSE)))).toEqual([
+      BASSE,
+      BATTERIE,
+    ]);
+  });
+  it('ses molettes mènent encore ses filtres, et ne changent rien au repos', () => {
+    const son = deux.pistes[BASSE]?.son;
+    const cibles = (rang: number): string[] =>
+      son === undefined ? [] : filsDeMacro(son, rang).flatMap((i) => son.fils[i]?.cible ?? []);
+    expect(cibles(0)).toContain('filtre1.coupure');
+    expect(cibles(1)).toContain('filtre1.reso');
+    expect([vaut(deux, 'filtre1.coupure'), vaut(deux, 'filtre1.reso')]).toEqual([20000, 0]);
+    const neuf = avecLesMacros(p, unBrasBranche(p, 'Input') as Operation);
+    const q = faire(p, neuf);
+    const sien = q.pistes[brasDeLEntree(q)[0] ?? -1]?.son;
+    expect(sien !== undefined && filsDeMacro(sien, 0).length > 0).toBe(true);
   });
 });

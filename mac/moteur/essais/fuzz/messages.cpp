@@ -17,8 +17,6 @@ namespace {
 
 constexpr int NB_TRANCHES = TRANCHES;
 constexpr std::uint8_t MORCEAU = reg::tranche::morceau;
-// Leurs codes se suivent (contrats/reglages/effets/).
-constexpr int PREMIER_EFFET = reg::code_module::saturation, NB_EFFETS = 25;
 
 // Une tranche où ce réglage a sa place, presque toujours.
 std::uint8_t tranche_de(Lecteur& l, const reg::Reglage& r) {
@@ -75,7 +73,7 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
         }
         return m;
     }
-    if (quoi < 155) return msg::Effet{l.rang8(NB_TRANCHES), l.rang8(EMPLACEMENTS), l.u8() < 240 ? static_cast<std::uint8_t>(PREMIER_EFFET + l.u8() % NB_EFFETS) : l.u8()};
+    if (quoi < 155) return msg::Effet{l.rang8(NB_TRANCHES), l.rang8(EMPLACEMENTS), l.u8() < 240 ? reg::EFFETS[l.u8() % reg::NB_EFFETS] : l.u8()};
     if (quoi < 160) return msg::EffetDeplacer{l.rang8(NB_TRANCHES), l.rang8(EMPLACEMENTS), l.rang8(EMPLACEMENTS)};
     if (quoi < 185) {
         const reg::Reglage& r = l.reglage();
@@ -141,7 +139,9 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
             return msg::SortiesLire{};
         case 245: return msg::MidiLire{};
         case 246: return msg::MidiEntree{l.u8() % 2 != 0 ? "clavier" : "ds", static_cast<std::uint8_t>(l.u8() % 2), l.u8(), static_cast<std::uint8_t>(l.u8() % 2)};
-        case 247: return msg::MidiSortie{l.u8() % 2 != 0 ? "sortie" : ""};
+        case 247:
+            if (l.u8() % 2 != 0) return msg::PistePort{piste_de(l), l.u8() % 3 != 0 ? "sortie" : ""};
+            return msg::MidiSortie{l.u8() % 2 != 0 ? "sortie" : ""};
         case 248: return msg::MidiPiste{piste_de(l)};
         // Rare : fermer une carte prend un dixième de seconde.
         case 249: {
