@@ -146,6 +146,7 @@ L'utilisateur peut choisir un second dossier, une fois, dans le sélecteur du sy
 ### Ce que la page fait d'elle-même, et qu'une coque ne lui donne pas
 
 - **La mini-fenêtre** du Pupitre : `window.open('about:blank', 'mini')`. Une vue web qui ne crée pas de fenêtre rend `null`, et rien ne s'ouvre, sans erreur (`interface/pupitre/mini.svelte.ts`). La coque d'essai refuse de même.
+- **Le micro** : `Pont.micro` ne fait que demander la permission (« systeme.micro »). C'est le moteur qui demande à la coque de l'ouvrir et de le fermer, sans la page (`atelier_options.micro`).
 - **Les réglages de l'app et « Mes sons »** sont dans le `localStorage` de la page : ils durent ce que dure le stockage de la vue web (à vérifier par S403).
 - **Le clic droit, la molette, le survol** : la fenêtre d'aujourd'hui s'en sert (une dizaine d'endroits ont un menu au clic droit). Sous un doigt ils n'existent pas : c'est l'établi (S410) qui les remplace.
 

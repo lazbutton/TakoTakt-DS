@@ -48,7 +48,7 @@ bool Moteur::recu_entree(const msg::Message& m) {
             return true;
         }
         const materiel::EntreeOuverte& e = arrivee_.entree();
-        prise_.emplace(*p, *arrivee_.ruban(), e.retard / e.frequence, atelier_.reperes(), maintenant_s());
+        prise_.emplace(*p, *arrivee_.ruban(), e.retard / e.frequence, atelier_.reperes(), tempo_du_morceau(), maintenant_s());
         prise_dite_ = 255;
         suivre_la_prise(true);
     } else if (const auto* a = std::get_if<msg::EntreeArreter>(&m)) {
@@ -63,6 +63,15 @@ bool Moteur::recu_entree(const msg::Message& m) {
         return false;
     }
     return true;
+}
+
+// Le dernier que le séquenceur a pris, même à l'arrêt, même avant que l'écran ne le sache. La sortie fermée, personne d'autre ne
+// le lit ; quand la console mène, c'est ce qu'elle a dit.
+double Moteur::tempo_du_morceau() {
+    if (!atelier_mene_) return static_cast<double>(position_.tempo);
+    if (!est_ouverte_) return conducteur_.place().tempo;
+    noter_les_places();
+    return a_entendre_.empty() ? place_.tempo : a_entendre_.back().place.tempo;
 }
 
 void Moteur::dire_les_entrees() {

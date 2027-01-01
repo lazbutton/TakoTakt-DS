@@ -115,6 +115,11 @@ export class FausseEntree {
     this.dire(lot);
   }
 
+  /** L'app d'un téléphone passe derrière : le moteur s'endort, et n'écoute plus. */
+  endormir(): void {
+    this.dire([...this.finir(), this.fermee(0)]);
+  }
+
   /** On la débranche : une prise en route s'arrête, et reste. */
   debrancher(): void {
     const fin = this.finir();

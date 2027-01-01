@@ -40,7 +40,6 @@ private:
     std::atomic<std::uint64_t> tops_{0};
     materiel::Arrivee* arrivee_ = nullptr;
     std::uint64_t retard_ = 0, apres_ = 0, loin_ = 0;       // en tops : Ouverte::retard, Ouverte::apres, dix millisecondes
-    double par_trame_ = 0;
 };
 
 }  // namespace atelier::lien

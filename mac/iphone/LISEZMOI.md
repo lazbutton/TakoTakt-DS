@@ -1,6 +1,6 @@
 # iphone : l'Atelier sur l'iPhone et l'iPad
 
-Une app en Swift, iOS 17 au moins, sans aucune dépendance : une vue web plein écran sur la page de l'Atelier, et le moteur du Mac compilé en bibliothèque, dans le même programme. Elle ne demande qu'une permission, le micro, à qui ouvre la page Record du Lab ; le réseau ne sert qu'à chercher une mise à jour, quand on le demande (« Mettre à jour »).
+Une app en Swift, iOS 17 au moins, sans aucune dépendance : une vue web plein écran sur la page de l'Atelier, et le moteur du Mac compilé en bibliothèque, dans le même programme. Elle ne demande qu'une permission, le micro, à qui enregistre une entrée ou ouvre la page Record du Lab ; le réseau ne sert qu'à chercher une mise à jour, quand on le demande (« Mettre à jour »).
 
 ## La lancer sur ton iPhone
 
@@ -54,7 +54,7 @@ Au jour où ce fichier a été écrit, `publier.sh` **n'a jamais été lancé** 
 
 ## Les fichiers
 
-- `Atelier/Atelier.swift` : l'app. `Page.swift` : la vue web, et ce qui lui sert ses fichiers. `Coque.swift` : ce que la page demande, ce qu'on lui dit. `Moteur.swift` : le moteur, lancé et arrêté. `Tuyau.swift` : les octets entre les deux. `Dossier.swift` : le dossier de l'app. `Essai.swift` : le parcours, dans le simulateur seulement. `Raccourci.swift` : l'appui long sur l'icône (« Bench », « Update »).
+- `Atelier/Atelier.swift` : l'app. `Page.swift` : la vue web, et ce qui lui sert ses fichiers. `Coque.swift` : ce que la page demande, ce qu'on lui dit. `Moteur.swift` : le moteur, lancé et arrêté. `Tuyau.swift` : les octets entre les deux. `Dossier.swift` : le dossier de l'app. `Micro.swift` : le micro, que le moteur demande et que la coque ouvre avec un moteur de son à elle (`moteur/src/materiel/LISEZMOI.md`, « L'entrée »). `Essai.swift` : le parcours, dans le simulateur seulement. `Raccourci.swift` : l'appui long sur l'icône (« Bench », « Update »).
 - `Atelier/Fichiers/` : ce qui passe par le système (S411). `Aiguillage.swift` : ce que `Coque.swift` lui passe ; `Feuilles.swift` : le sélecteur de Fichiers et la feuille de partage ; `Recus.swift` : « Ouvrir avec » ; `DossierDePlus.swift` : renommer, faire un dossier, le chemin d'un export.
 - `Atelier/Vie/` : devant, derrière, l'écran verrouillé, un casque (S452). `Vie.swift` : ce que le système fait à l'app, et l'ordre dans lequel la page et le moteur l'apprennent ; `EcranVerrouille.swift` : lire, arrêter et le nom du morceau, sur l'écran verrouillé, au centre de contrôle et aux boutons d'un casque ; `Loi.swift` : ce qui s'y décide, sans rien d'iOS, essayé sur le Mac.
 - `Atelier/Lab/` : TakoTakt Lab (S711). `Lab.swift` : l'ouvrir et en revenir, et à qui est le son ; `LabEcran.swift` : ses écrans, ses touches, les doigts ; `LabSon.swift` : le son et le micro ; `LabFichiers.swift` : son IMPORT et son partage. Trois fichiers viennent tels quels de `ios/TakoTaktDS/` (`Ecran`, `Icones`, `Touches`), que le projet Xcode nomme là-bas.
@@ -85,6 +85,8 @@ Au jour où ce fichier a été écrit, `publier.sh` **n'a jamais été lancé** 
 ## Pas vérifié
 
 **La vie de l'app** (S452), à faire l'iPhone en main : un vrai appel, accepté puis refusé (la musique s'arrête, et ne repart qu'en touchant ▶) ; Siri ; l'écran éteint une heure en jouant ; lire et arrêter depuis l'écran verrouillé et les boutons d'un casque, y compris une minute après l'arrêt, quand iOS a figé l'app ; un casque Bluetooth, qui se dit une fois ; ce que la musique d'une autre app devient. Le simulateur ne fige pas les programmes comme un iPhone : il ne dit rien de ce qui se passe après quelques minutes.
+
+**Enregistrer une entrée** : tout. La permission, le niveau, une prise de quatre mesures sur la grille, le son qui continue quand le micro s'ouvre et quand il se ferme (c'est là qu'une app restait muette), avec le haut-parleur, un casque à fil, un casque Bluetooth (iOS peut changer la qualité ou la sortie dès que le micro s'ouvre), une carte USB ; un appel pendant une prise.
 
 **Le Lab et tes sons** (S710, S711) : le toucher, l'écoute, et tout ce qui passe par le micro (la permission, la prise, le haut-parleur qui revient après). Le simulateur prouve que les sélecteurs de fichiers existent, pas qu'on y choisit.
 

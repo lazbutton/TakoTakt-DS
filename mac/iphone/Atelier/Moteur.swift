@@ -49,6 +49,11 @@ final class Moteur {
                 let moi = Unmanaged<Moteur>.fromOpaque(pour!).takeUnretainedValue()
                 DispatchQueue.main.async { moi.dire(joue != 0) }
             }
+            options.micro = { _, ouvrir in
+                if ouvrir != 0 { return Micro.ouvrir() ? 1 : 0 }
+                Micro.fermer()
+                return 1
+            }
             var pourquoi = [CChar](repeating: 0, count: 256)
             guard let moteur = atelier_lancer(bouts.moteur, &options, &pourquoi, pourquoi.count) else {
                 close(bouts.tuyau)
@@ -57,6 +62,7 @@ final class Moteur {
                 return DispatchQueue.main.async { suite(.failure(Refus(detail: detail))) }
             }
             courant = moteur
+            Micro.moteur = moteur
             if veille != .reveil { atelier_veille(moteur, veille.rawValue) }
             DispatchQueue.main.async { [self] in
                 // Remplacé avant d'avoir servi : la file l'a déjà arrêté, ou va le faire.

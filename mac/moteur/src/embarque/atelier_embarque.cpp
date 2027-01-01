@@ -14,6 +14,7 @@
 #include <mutex>
 #include <span>
 #include <string>
+#include <utility>
 
 #include <fcntl.h>
 #include <sys/socket.h>
@@ -24,6 +25,7 @@
 #include "embarque/un_seul.h"
 #include "lien/moteur.h"
 #include "lien/serveur.h"
+#include "materiel/entree_poussee.h"
 #include "materiel/midi.h"
 #include "materiel/sortie.h"
 #include "noyau/modules.h"
@@ -39,6 +41,7 @@ struct atelier_moteur {
     // Le fil des ordres y tient lieu d'entrée standard : un octet le réveille, sa fermeture l'arrête.
     int vie[2] = {-1, -1};
     std::atomic<bool> tourne{true};
+    std::atomic<materiel::EntreePoussee*> micro{nullptr};       // au moteur qui tourne, le temps qu'il tourne
 
     mutable std::mutex verrou;
     std::condition_variable fait;
@@ -127,6 +130,11 @@ void atelier_moteur::tourner() {
         o.facteur = static_cast<int>(std::min(options.facteur, 8u));
         o.fils = static_cast<int>(std::min(options.fils, 8u));
         lien::Moteur moteur(serveur, o, materiel::creer_sortie(avec_son), materiel::creer_midi(avec_son), std::make_unique<embarque::ExportIci>());
+        if (options.micro != nullptr) {
+            auto e = std::make_unique<materiel::EntreePoussee>([this](bool oui) { return options.micro(options.pour, oui ? 1 : 0) != 0; });
+            micro.store(e.get(), std::memory_order_release);
+            moteur.entree(std::move(e));
+        }
         serveur.servir(
             vie[0], [&moteur](const msg::Message& m, std::uint16_t code, lien::Serveur&) { moteur.recu(m, code); },
             [this, &moteur] { return une_ronde(moteur); });
@@ -199,7 +207,10 @@ void atelier_lecture(atelier_moteur* m, int lire) {
     if (write(m->vie[1], &c, 1) != 1) return;
 }
 
-void atelier_entree(atelier_moteur*, const float* const*, uint32_t, uint32_t, double, uint64_t) {}
+void atelier_entree(atelier_moteur* m, const float* const* trames, uint32_t n, uint32_t canaux, double frequence, uint64_t heure) {
+    if (m == nullptr) return;
+    if (materiel::EntreePoussee* e = m->micro.load(std::memory_order_acquire)) e->donner(trames, n, canaux, frequence, heure);
+}
 
 void atelier_regarder(const atelier_moteur* m, atelier_etat* etat) {
     if (m == nullptr || etat == nullptr) return;

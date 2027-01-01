@@ -123,7 +123,7 @@ bool PriseFaite::suivant(msg::EntreePriseSon& m) {
 
 // ---- Une prise qui se fait
 
-Prise::Prise(const msg::EntreePrendre& demande, const materiel::Ruban& ruban, double retard, const live::Reperes& reperes, double maintenant)
+Prise::Prise(const msg::EntreePrendre& demande, const materiel::Ruban& ruban, double retard, const live::Reperes& reperes, double tempo, double maintenant)
     : demande_(demande),
       ruban_(ruban),
       retard_(retard),
@@ -132,6 +132,7 @@ Prise::Prise(const msg::EntreePrendre& demande, const materiel::Ruban& ruban, do
       geste_(maintenant),
       epoque_(reperes.epoque()),
       cherchee_(ruban.ecrites()),
+      tempo_(tempo > 0 ? tempo : 120),
       serie_(ruban.serie()) {
     if (demande_.mesures != 1 && demande_.mesures != 2 && demande_.mesures != 4 && demande_.mesures != 8) demande_.mesures = 0;
     if (!std::isfinite(demande_.seuil)) demande_.seuil = -36;
@@ -156,14 +157,16 @@ void Prise::partir(double heure) {
     const double f = reperes_.frequence();
     const auto points = reperes_.points(s_par_top_);
     const auto series = reperes_.series();
-    if (!series.empty()) tempo_ = series.back().tempo;
+    epoque_ = reperes_.epoque();
     materiel::Droite d;
     if (materiel::tracer(points, heure, f, d)) {
         const double ici = d.trame_a(heure);
         for (auto s = series.rbegin(); s != series.rend(); ++s) {
             if (s->trame > ici + 2 * TOUR) continue;
-            tempo_ = s->tempo;
-            if (s->joue) noire_ = std::max(s->noires_a(ici, f), 0.0);
+            if (s->joue) {
+                tempo_ = s->tempo;
+                noire_ = std::max(s->noires_a(ici, f), 0.0);
+            }
             break;
         }
     }
