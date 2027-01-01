@@ -35,7 +35,8 @@ static void bouton_tonalite(void)
 // La fin du nom d'un accord, dans une case de la progression.
 // (dans l'ordre de QUALITES, coeur/accords.c)
 static const char *const COURTES[] = { "", "MI", "7", "MA7", "MI7", "-7B5", "DIM", "DIM7", "AUG", "SUS2", "SUS4", "7SUS", "6", "MI6",
-                                       "ADD9", "MI+9", "9", "MA9", "MI9", "-MA7", "5" };
+                                       "ADD9", "MI+9", "9", "MA9", "MI9", "-MA7", "5",
+                                       "MI11", "13", "13SU", "7B9", "7#9", "7ALT", "MA#11", "-MA9", "69", "MI69" };
 
 // Un accord de la progression : sa fondamentale, puis le reste de son nom ; dessous, un trait : celui qui joue (de la teinte des
 // accords), celui qu'on a choisi quand la croix est ailleurs. Le toucher le choisit et le fait entendre ; glisser dessus change son
