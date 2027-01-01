@@ -22,7 +22,7 @@
 | 1 | Garder un pas, le point de retour, SPREAD, sur le Mac | Sonnet 5.6 · `high` | 3 $ | | 3 | fait le 1er janvier · 4,0 $ · `7f84000b`, `9a589158`, `c7d3f4ed` |
 | 2 | Tes fichiers, CHOP et KEYS, sur le Mac | Sonnet 5.6 · `high` | 7 $ | | 3 ou 5 | fait le 1er janvier (points 1 à 4) · 6,2 $ · `670b2b27`, `e99c5e98`, `6fcdf4a5`, `b4badc50` |
 | 3 | La DS : dix sortes d'accords, LINK | Sonnet 5.6 · `high` | 4 $ | | 1 ou 2 | fait le 1er janvier · 2,7 $ · `826ca8d1` à `87a1fd96` |
-| 4 | Les mêmes accords et LINK, iPhone et Mac | Sonnet 5.6 · `high` | 4 $ | 3 | | à faire |
+| 4 | Les mêmes accords et LINK, iPhone et Mac | Sonnet 5.6 · `high` | 4 $ | 3 | | fait le 1er janvier · 3,5 $ · `41760431` à `06dd1eab` |
 | 5 | Le moteur : note courte, retard par fût, cycles impairs, écho à deux côtés | **Opus 5.6** · `xhigh` | 12 $ | | 2 | à faire |
 | 6 | Les écrans de la 5, Rumble, une longueur au pas près | **Opus 5.6** · `high` | 12 $ | 5 | | à faire |
 | 7 | Les motifs prêts : sept batteries, trois basses | Sonnet 5.6 · `high` | 4 $ | 6 | 9 | à faire |
@@ -209,6 +209,13 @@ Pas de « / » dans un nom : la page s'en sert pour la basse (`C/E`), d'où « 6
 
 **Vérifier**, depuis `mac/` : `FILS=2 make moteur app`, puis dans `app/` : `npx vitest run accords bras-grille bras-socle composer grille-retouches grille-accords oreille bureau-harmonie --maxWorkers=2` ; `npm run verifier` ; les deux captures regardées ; un morceau aller et retour avec la DS (`vers-ds-moteur`).
 **Fini quand** : un morceau avec les 31 sortes passe de la DS au Mac et en revient, les mêmes notes.
+
+### Ce que laisse la session 4
+
+- Les 31 sortes et LINK sont sur l'iPhone et le Mac, pas installés. Une copie de la liste n'était pas dans la fiche : `modele/oreille/gamme.ts`.
+- LINK : 40 000 paires comparées au C, sans écart. En lecture il n'est pas joué à part. Rien écouté, rien touché au doigt.
+- Une app pas mise à jour ne connaît pas les dix sortes neuves (le `.atelier` n'a pas changé de version).
+- La suite entière n'a pas tourné (session 17).
 
 ## Session 5 · Le moteur (Opus 5.6, `xhigh`)
 
