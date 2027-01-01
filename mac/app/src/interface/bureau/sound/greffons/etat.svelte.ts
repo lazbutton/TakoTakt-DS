@@ -18,7 +18,7 @@ import { placePour } from './loi';
 /** Le plugin que montre SOUND : son bras, son rang ; null : l'étape n'en est pas un. */
 export function lePlugin(p: Projet = montre()): { readonly tranche: number; readonly rang: number } | null {
   if (bureau.lieu !== 'sound') return null;
-  const { piste: tranche } = atelier;
+  const { tranche } = son;
   const rang = son.etape === 'synthe' ? SYNTHE : emplacementDe(son.etape);
   return rang !== null && effetDe(p, tranche, rang)?.plugin !== undefined ? { tranche, rang } : null;
 }

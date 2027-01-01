@@ -7,21 +7,7 @@ import type { Contexte } from '../page';
 import { dessinerUneLigne, LARGEUR } from '../panneaux/reglage/ligne';
 import { nomme, ouVa, type Case } from '../panneaux/reglage/groupe';
 import { MARGE } from '../panneaux/reglage/place';
-import {
-  BLANC,
-  bouton,
-  choix,
-  CLAIR,
-  coupe,
-  couleurDuBras,
-  FAIBLE,
-  grain,
-  largeurMot,
-  lib,
-  MOT,
-  plus,
-  trait,
-} from '../traits';
+import { BLANC, bouton, choix, CLAIR, coupe, FAIBLE, grain, largeurMot, lib, MOT, plus, trait } from '../traits';
 import { montre, son } from './etat.svelte';
 import {
   cibleDe,
@@ -49,9 +35,9 @@ const [LIGNE, SERREE] = [22, 20] as const;
 
 /** Relie, ou dose : le même geste, du premier fil à la dernière quantité. */
 function doserIci(source: Source, cible: string, q: number, numero: number): void {
-  if (q === 0 && filVers(atelier.projet, atelier.piste, source, cible) === null) return;
+  if (q === 0 && filVers(atelier.projet, son.tranche, source, cible) === null) return;
   son.preparer(numero);
-  const [p, tranche] = [atelier.projet, atelier.piste];
+  const [p, tranche] = [atelier.projet, son.tranche];
   const f = filVers(p, tranche, source, cible);
   const o = f === null ? relier(p, tranche, source, cible, q) : doserLeLien(tranche, [f.rang], q);
   if (o !== null && (f === null || quantiteDe(f.fil) !== q)) atelier.faire(o, numero);
@@ -61,11 +47,11 @@ function doserIci(source: Source, cible: string, q: number, numero: number): voi
 export function bougePar(X: Contexte): void {
   const { E } = X;
   const p = montre();
-  const { piste: tranche } = atelier;
+  const { tranche } = son;
   const m = nomme(son.groupe, p, bureau.croix);
   const cible = m === null || m.vain ? null : cibleDe(p, m.adresse);
   if (m === null || cible === null) return;
-  const teinte = couleurDuBras(bureau.place);
+  const teinte = son.teinte;
   lib(E, DEBUT, 2, coupe(T.mene(m.nom.toUpperCase()), 232, 1.35), { n: MOT, z: 1.35 });
   const y = 14;
   const sources = sourcesDe(p, tranche);
@@ -83,7 +69,7 @@ export function bougePar(X: Contexte): void {
       curseur: 'pointer',
       faire: (g) => {
         son.preparer(g.numero);
-        const [q, t] = [atelier.projet, atelier.piste];
+        const [q, t] = [atelier.projet, son.tranche];
         const la = filVers(q, t, source, cible);
         const o = la === null ? relier(q, t, source, cible) : delier(t, [la.rang]);
         if (o !== null) atelier.faire(o, g.numero);
@@ -100,9 +86,9 @@ export function bougePar(X: Contexte): void {
 export function ceQuIlMene(X: Contexte, l: number, h: number): void {
   const { E } = X;
   const p = montre();
-  const { piste: tranche } = atelier;
+  const { tranche } = son;
   const source = `lfo${son.page + 1}` as Source;
-  const teinte = couleurDuBras(bureau.place);
+  const teinte = son.teinte;
   const tous = menes(p, tranche, source);
   const r = Math.max(SERREE, Math.min(LIGNE, h / (tous.length + 1)));
   const vus = tous.slice(0, Math.max(Math.floor(h / r) - 1, 0));
@@ -116,12 +102,12 @@ export function ceQuIlMene(X: Contexte, l: number, h: number): void {
       molette: true,
       valeur: () => enPlace(x.quantite, x.cible),
       glisser: (d, v0, g) => {
-        const o = doserLeLien(atelier.piste, x.rangs, enQuantite(v0 + d / COURSE, x.cible));
+        const o = doserLeLien(son.tranche, x.rangs, enQuantite(v0 + d / COURSE, x.cible));
         if (o !== null) atelier.faire(o, g.numero);
       },
     });
     bouton(X, 184, m - r / 2, l - 192, r, T.oter, () => {
-      const o = delier(atelier.piste, x.rangs);
+      const o = delier(son.tranche, x.rangs);
       if (o !== null) atelier.faire(o);
     }, { z: 1.2, n: MOT, nom: `délier ${x.cle}` }); // prettier-ignore
   }
@@ -143,7 +129,7 @@ export function onLie(X: Contexte, l: number, source: Source): void {
 /** Les réglages, pendant ce temps : ceux qu'on peut mener ont leur jauge en pointillé, et se cliquent. */
 export function reglagesALier(X: Contexte, cases: readonly Case[], rang: number, source: Source): void {
   const p = montre();
-  const { piste: tranche } = atelier;
+  const { tranche } = son;
   for (const [i, m] of cases.entries()) {
     if (m === null) continue;
     const ou = ouVa(i, son.groupe.cinq);
@@ -158,7 +144,7 @@ export function reglagesALier(X: Contexte, cases: readonly Case[], rang: number,
     X.cible(x, y - 4, w, rang, {
       nom: `lier ${m.id}`,
       faire: () => {
-        const o = relier(atelier.projet, atelier.piste, source, cible);
+        const o = relier(atelier.projet, son.tranche, source, cible);
         if (o !== null) atelier.faire(o);
         son.finirDeLier();
       },
@@ -171,7 +157,7 @@ export function reglagesALier(X: Contexte, cases: readonly Case[], rang: number,
 export function pointsQuiBougent(X: Contexte, cases: readonly Case[], rang: number): void {
   if (!X.joue) return;
   const p = montre();
-  const dites = atelier.regards.modulations(atelier.piste);
+  const dites = atelier.regards.modulations(son.tranche);
   if (dites === null) return;
   const vaut = (source: string): number | null => {
     const k = /^lfo([1-4])$/.exec(source)?.[1];
@@ -185,6 +171,6 @@ export function pointsQuiBougent(X: Contexte, cases: readonly Case[], rang: numb
     const ou = ouVa(i, son.groupe.cinq);
     const w = LARGEUR * ou.part;
     const [x, y] = [MARGE + ou.colonne * w + 9, ou.rang * rang + (rang - 39) / 2 + 36];
-    grain(X.E, x + (w - 18) * place, y, BLANC, 1.7, couleurDuBras(bureau.place));
+    grain(X.E, x + (w - 18) * place, y, BLANC, 1.7, son.teinte);
   }
 }

@@ -28,6 +28,8 @@ import {
 export type Retour = 5 | 6;
 export const RETOURS = [5, 6] as const;
 export const estUnRetour = (t: number): t is Retour => t === 5 || t === 6;
+/** L'écho, la réverbe, ou ce qui sort : une tranche qui n'est pas un bras. */
+export const estUnBus = (t: number): boolean => estUnRetour(t) || t === GENERAL;
 const nombre = (v: number): string => String(Math.round(v * 10) / 10 || 0);
 const signe = (v: number): string => (v > 0 ? `+${nombre(v)}` : nombre(v));
 

@@ -98,6 +98,33 @@ describe('les étapes', () => {
   });
 });
 
+describe('l’écho, la réverbe et ALL', () => {
+  const [ECHO, TOUT] = [5, 7];
+  it('ce qu’ils ont d’eux-mêmes, puis leurs effets ; on en pose un, on l’ôte, le morceau est celui d’avant', () => {
+    for (const t of [ECHO, 6, TOUT])
+      expect(etapesDe(DEPART, t)).toEqual(['bus', ...pris(DEPART, t).map((i) => `fx${i}`)]);
+    expect([ECHO, 6, TOUT].map((t) => nomDeLEtape(DEPART, t, 'bus'))).toEqual(['ECHO', 'REVERB', 'ALL']);
+    const ids = (t: number) => groupeDe({ tranche: t, etape: 'bus', page: 0, fut: 0 }, DEPART).lire(DEPART).map((m) => m?.adresse.id); // prettier-ignore
+    expect(ids(ECHO)).toEqual(['tranche.volume', 'tranche.pano', 'tranche.largeur']);
+    expect(ids(TOUT)).toEqual(['tranche.volume', 'tranche.largeur', 'general.plafond']);
+    for (const t of [ECHO, 6, TOUT]) {
+      const fait = inserer(DEPART, t, null, neuf(t, 'phaser'));
+      const p = faire(DEPART, fait?.operation ?? null);
+      const etape: Etape = `fx${fait?.emplacement ?? -1}`;
+      expect(etapesDe(p, t).at(-1)).toBe(etape);
+      // Il a tous ses réglages, et chacun s'écrit dans sa chaîne.
+      const cases = groupeDe({ tranche: t, etape, page: 0, fut: 0 }, p).lire(p);
+      expect(cases.length).toBeGreaterThan(4);
+      for (const m of cases)
+        if (m !== null && !m.vain) {
+          const o = m.ecrire(m.choix === null ? (m.place > 0.5 ? 0.1 : 0.9) : (m.place + 1) % m.choix);
+          expect(valeurDe(faire(p, o), m.adresse), m.adresse.id).not.toBe(valeurDe(p, m.adresse));
+        }
+      expect(pris(faire(p, oter(t, fait?.emplacement ?? 0)), t)).toEqual(pris(DEPART, t));
+    }
+  });
+});
+
 describe('la chaîne', () => {
   it('chaque effet est dans une famille, et une seule', () => {
     expect(Object.values(FAMILLES).flat().toSorted()).toEqual([...EFFETS].toSorted());
@@ -162,12 +189,29 @@ describe('la place', () => {
     [2560, 1440],
     [1180, 1200],
   ] as const)('%i × %i : rien ne se recouvre, rien ne sort', (l, h) => {
-    // prettier-ignore
-    const P = mettreEnPlace(l, h, { bras: true, droite: false, bas: JOUER });
-    for (const i of [0, 3, 7]) {
-      const L = placeDeSound(P.milieu, P, i);
+    const avecBras = mettreEnPlace(l, h, { bras: true, droite: false, bas: JOUER });
+    // L'écho, la réverbe ou ALL : ni la colonne des bras, ni ce qu'on joue, ni le ruban.
+    const sansBras = mettreEnPlace(l, h, { bras: false, droite: false, bas: 0 });
+    for (const [P, i, bus] of [
+      [avecBras, 0, false],
+      [avecBras, 3, false],
+      [avecBras, 7, false],
+      [sansBras, 0, true],
+    ] as const) {
+      // prettier-ignore
+      const L = placeDeSound(P.milieu, P, i, bus);
       const { chaine, montee, descente, dessin, ruban, spectre, cote, comparer, ailleurs } = L;
-      const tout = Object.entries({ chaine, montee, descente, dessin, ruban, spectre, cote, comparer, ailleurs });
+      const tout = Object.entries({
+        chaine,
+        montee,
+        descente,
+        dessin,
+        ...(bus ? {} : { ruban }),
+        spectre,
+        cote,
+        comparer,
+        ailleurs,
+      });
       for (const [k, [nom, a]] of tout.entries()) {
         expect(a.l > 0 && a.h > 0, nom).toBe(true);
         expect(a.x >= 0 && a.x + a.l <= P.L && a.y >= P.barre.h && a.y + a.h <= P.H, nom).toBe(true);

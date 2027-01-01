@@ -10,6 +10,8 @@ export const VIGNETTE = 0.74;
 const [HAUT, SOL, SOUS_ELLE] = [2, 58, 28];
 /** Le panneau : une page de l'iPhone, et le fil qui redescend à sa droite. */
 const [PANNEAU, BORD, FIL] = [256, 28, 13];
+/** D'où part le fil, avant la première vignette. */
+const AVANT = 24;
 /** Le ruban, avec son titre, et l'air au-dessus de lui. */
 const [RUBAN, AVANT_LUI] = [84, 6];
 
@@ -34,9 +36,11 @@ export interface PlaceDeSound {
 }
 
 /** « b » : le milieu, sans panneau de droite. « i » : le rang du bras choisi, de 0. */
-export function placeDeSound(b: Boite, P: Place, i: number): PlaceDeSound {
+/** « bus » : rien ne s'y joue pas à pas, le dessin prend la place du ruban. */
+export function placeDeSound(b: Boite, P: Place, i: number, bus = false): PlaceDeSound {
   const bas = b.y + b.h + 6;
-  const [x, bout] = [b.x, P.L - BORD];
+  // Sans la colonne des bras, le fil a besoin de sa place au bord de la fenêtre.
+  const [x, bout] = [Math.max(b.x, AVANT), P.L - BORD];
   const sol = b.y + SOL;
   const y1 = sol + SOUS_ELLE;
   const haut = Math.min(150, Math.max(100, (P.H - 400) * 0.22 + 60));
@@ -44,10 +48,10 @@ export function placeDeSound(b: Boite, P: Place, i: number): PlaceDeSound {
   const xc = bout - PANNEAU;
   const large = xc - 22 - x;
   const yr = yo - RUBAN;
-  const dispo = yr - AVANT_LUI - (y1 + 4);
+  const dispo = (bus ? yo : yr) - AVANT_LUI - (y1 + 4);
   const z = Math.min(4, dispo / 64, (large - 8) / 128);
   const bras = P.bras === null ? null : ligneDuBras(P.bras, i);
-  const depart = [x - 24, bras === null ? sol : bras.y + bras.h - 4] as const;
+  const depart = [x - AVANT, bras === null ? sol : bras.y + bras.h - 4] as const;
   const fin = [P.L - FIL, yo + 4] as const;
   const arrivee = Math.max(depart[1] + 6, sol + 8);
   return {

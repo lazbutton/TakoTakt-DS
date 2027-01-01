@@ -22,6 +22,13 @@ const PHOTOS = join(BUILD, 'bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
 const photo = async (b: BureauOuvert, nom: string): Promise<void> =>
   copyFileSync(await b.photo(nom), join(PHOTOS, `mix-${nom}.png`));
+/** Le fondu d'un lieu à l'autre fini, et la souris ailleurs. */
+const photoPosee = async (b: BureauOuvert, nom: string): Promise<void> => {
+  await b.souris('mouseMoved', 4, 4, { button: 'none' });
+  await new Promise((ok) => setTimeout(ok, 250));
+  await b.image();
+  await photo(b, nom);
+};
 
 afterEach(toutFermer);
 
@@ -184,6 +191,83 @@ describe('les tranches', () => {
     await b.cliquer('COMPO');
     await b.attendre('plus de spectre', `${A}.regards.spectre(${TOUT}) === null`);
     expect((await b.app.page<number[]>(demandes)).at(-1)).toBe(0);
+    expect(await b.plaintes()).toEqual([]);
+  });
+});
+
+describe('les effets de l’écho, de la réverbe et de ALL', () => {
+  it('le nom d’un effet l’ouvre dans SOUND, + en pose un ; Échap ou BACK TO MIX y ramènent, sur la même tranche', async () => {
+    const b = await ouvrirLeBureau('bureau-mix-bus', TAILLES.petite, { projet: melange() });
+    const tout = await morceau(b);
+    const ou = (): Promise<unknown> => b.app.page(`[${ICI}.bureau.lieu, ${ICI}.son.tranche, ${ICI}.son.etape]`);
+    const sortes = (t: number): Promise<string[]> =>
+      b.app.page(
+        `(${t} === 7 ? ${A}.projet.general : ${A}.projet.retours[${t} - 5]).effets.filter((e) => e !== null).map((e) => e.sorte)`,
+      );
+    for (const [t, nom] of [
+      [ECHO, 'ECHO'],
+      [REVERBE, 'REVERB'],
+      [TOUT, 'ALL'],
+    ] as const) {
+      // prettier-ignore
+      await aMix(b);
+      await b.cliquer(`tranche ${nom}`);
+      const de = await sortes(t);
+      await b.cliquer('ajouter un effet');
+      await sain(b);
+      await b.cliquer('prendre phaser');
+      expect(await sortes(t)).toEqual([...de, 'phaser']);
+      expect(await ou()).toEqual(['sound', t, `fx${de.length}`]);
+      await photoPosee(b, `bus-${nom}`);
+      await sain(b);
+      // Chaque réglage se tire et se défait ; ce qui est au bras n'est pas là.
+      const pose = await morceau(b);
+      for (const c of (await noms(b)).filter((n) => n.startsWith('réglage '))) {
+        await b.tirer(c, 30, 0);
+        if ((await morceau(b)) === pose) await b.tirer(c, -30, 0);
+        expect(await morceau(b), `${nom}, ${c}`).not.toBe(pose);
+        await b.cliquer('défaire');
+      }
+      expect((await noms(b)).filter((n) => /^(bouge |comparer|le ruban)/.test(n))).toEqual([]);
+      await b.cliquer('étape bus');
+      await photoPosee(b, `bus-${nom}-debut`);
+      await sain(b);
+      if (t === ECHO) await b.frapper('Escape');
+      else await b.cliquer('BACK TO MIX');
+      expect(await b.app.page(`[${ICI}.bureau.lieu, ${ICI}.mix.choisie]`)).toEqual(['mix', t]);
+      await b.cliquer(`ouvrir l’effet ${de.length + 1}`);
+      await b.cliquer('allumer');
+      expect(await b.valeur({ tranche: t, rang: de.length, id: 'emplacement.actif' })).toBe(0);
+      await b.cliquer('défaire');
+      await b.cliquer('ôter');
+      expect(await sortes(t)).toEqual(de);
+      await b.cliquer('défaire');
+      await b.cliquer('défaire');
+      expect(await morceau(b)).toBe(tout);
+    }
+    // Ailleurs puis de retour par la barre : SOUND est au bras.
+    await b.cliquer('COMPO');
+    await b.cliquer('SOUND');
+    expect((await ou()) as unknown[]).toEqual(['sound', await b.app.page(`${A}.piste`), expect.any(String)]);
+    expect((await ou()) as unknown[]).not.toContain('bus');
+    expect(await b.plaintes()).toEqual([]);
+  });
+
+  it('avant et après ses effets, d’un retour comme de ce qui sort', async () => {
+    const b = await ouvrirLeBureau('bureau-mix-bus-spectre', TAILLES.portable, { projet: melange() });
+    await aMix(b);
+    await b.cliquer('lecture');
+    for (const [t, nom] of [
+      [ECHO, 'ECHO'],
+      [TOUT, 'ALL'],
+    ] as const) {
+      // prettier-ignore
+      await aMix(b);
+      await b.cliquer(`tranche ${nom}`);
+      await b.cliquer(t === ECHO ? 'ouvrir l’effet 1' : 'ouvrir l’effet 2');
+      await b.attendre('le spectre', `(${A}.regards.spectreDesEffets(${t})?.apres ?? []).some((x) => x > -60)`);
+      await photoPosee(b, `bus-${nom}-joue`);
+    }
     expect(await b.plaintes()).toEqual([]);
   });
 });

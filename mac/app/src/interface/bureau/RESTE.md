@@ -11,7 +11,6 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 | Quoi                                                                                                                  | Avis                                                                                  |
 | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | **Taper une valeur** au clavier (deux clics sur un réglage, qui le remettent aujourd'hui)                             | je le ferais : Entrée sur le réglage encadré, les deux clics gardent leur sens        |
-| **Les effets de l'écho, de la réverbe et de ALL** : en ajouter un, ouvrir ses réglages. MIX ne sait qu'allumer, doser | je le ferais : SOUND saurait montrer leur chaîne                                      |
 | **Récupérer ce qu'on vient de jouer** sans avoir allumé REC (« Capture »)                                             | je le ferais : un mot à côté de REC, quand il y a quelque chose à reprendre           |
 | **Choisir par une fenêtre** le sample d'un fût au lieu de le glisser                                                  | je le ferais                                                                          |
 | **Dessiner la forme d'un LFO** (« Drawn »), point par point                                                           | je le ferais, plus tard : le grand dessin de l'étape LFO s'y prête                    |
