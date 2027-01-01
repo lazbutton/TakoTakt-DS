@@ -24,17 +24,13 @@ import {
   ecrireCible,
   effetDe,
   ErreurOperation,
-  estUneBoucle,
   idDeLaPlace,
   sorteDe,
   SYNTHE,
   TRANCHES_DE_PISTE,
   valeurDe,
-  valeurParmi,
   type Adresse,
   type Operation,
-  pasDuRang,
-  rangDeFrappe,
 } from '../../../modele';
 import type { MessageDuMoteur } from '../../../pont/api';
 import {
@@ -63,6 +59,7 @@ import { ecran } from '../ecran.svelte';
 import { bureau } from '../etat.svelte';
 import { idee } from '../harmonie/idee.svelte';
 import { greffes } from '../sound/greffons/etat.svelte';
+import { lesAutresTranches } from './boucle';
 
 const PAR_MESURE = 16;
 const AUCUNE = 255;
@@ -144,6 +141,8 @@ class PriseDuBureau {
     this.ecrireCeQuiAttend(true);
     this.ouverte = false;
     atelier.prises.auJouer = null;
+    // Ce qu'elle a écrit n'est plus à reprendre (reprendre.ts).
+    atelier.prises.vider();
     this.fin?.();
     this.fin = null;
   }
@@ -296,7 +295,7 @@ class PriseDuBureau {
         if (!vaut(n)) return [];
         n.ecrite = true;
         const o = ecrireLaNote(p, { ...n.note, duree: n.duree });
-        return o === null ? [] : [...lesAutresTranches(n), o];
+        return o === null ? [] : [...lesAutresTranches(atelier.projet, n.note.tranche, n.note.rang, n.note.note), o];
       }),
     );
     if (mures.some((n) => n.note.tranche === atelier.piste && !n.kit)) ecriture.recadrer();
@@ -462,16 +461,5 @@ function essayer(o: Operation): boolean {
 /** Son bras est-il toujours là, et de la même sorte ? */
 function vaut({ note: { tranche }, kit }: Jouee): boolean {
   return sorteDe(atelier.projet, tranche) !== null && atelier.estUnKit(tranche) === kit;
-}
-/** Une boucle ne joue qu'une tranche à la fois : celle qu'on joue prend la place de celle qui était à ce pas. */
-function lesAutresTranches({ note: { tranche, rang, note } }: Jouee): readonly Operation[] {
-  const p = atelier.projet;
-  if (!estUneBoucle(p, tranche)) return [];
-  const pas = pasDuRang(rang);
-  return (p.pistes[tranche]?.futs ?? []).flatMap((f, fut): readonly Operation[] =>
-    fut === note || valeurParmi(f.frappes[pas]?.reglages ?? {}, reglage('frappe.actif')) === 0
-      ? []
-      : [{ op: 'regler', adresse: { tranche, rang: rangDeFrappe(fut, pas), id: 'frappe.actif' }, valeur: 0 }],
-  );
 }
 export const prise = new PriseDuBureau();

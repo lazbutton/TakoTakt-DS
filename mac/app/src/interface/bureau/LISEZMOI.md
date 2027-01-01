@@ -159,6 +159,7 @@ Un kit dont chaque pas joue une seule de ses huit tranches (`Sorte` : `tranche`)
 - **La fenêtre d'un plugin** s'écrit de même, où que l'on soit dans l'app : un bouton des huit, pas après pas ; un autre vient d'abord dans les huit, et s'écrit à partir de là. Les huit prises et menées, il ne s'écrit pas : le plugin le garde, la pieuvre dit « Eight knobs at most », une fois par prise. Ce que le plugin bouge de lui-même (un réglage tout fait) va au morceau, jamais dans les pas. Ce que valait un bouton hors des huit se lit à l'ouverture de la prise (`lireLesBoutons`), pour que le son y revienne. Un plugin sur un retour ou sur le général ne s'écrit pas : ils n'ont pas de pas. Essai : `essais/app/bureau-rec-greffons.test.ts`.
 - **Dans une boucle**, la tranche qu'on joue prend la place de celle qui était à ce pas.
 - **Une idée qui attend** s'en va quand on allume REC.
+- **CAPTURE** (`rec/reprendre.ts`), à gauche de REC : ce qu'on a joué en lecture sans lui, sur le bras choisi. Le dernier tour de la boucle, écrit comme REC l'aurait fait, dans la variation qu'on entend. Il n'y est que s'il y a de quoi ; sa place, elle, est gardée. Une prise de REC finie, il ne reste rien à reprendre.
 
 ## LIVE (S630, S631)
 

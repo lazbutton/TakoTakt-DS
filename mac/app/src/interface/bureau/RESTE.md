@@ -11,7 +11,6 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 | Quoi                                                                                                                  | Avis                                                                                  |
 | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | **Les effets de l'écho, de la réverbe et de ALL** : en ajouter un, ouvrir ses réglages. MIX ne sait qu'allumer, doser | je le ferais : SOUND saurait montrer leur chaîne                                      |
-| **Récupérer ce qu'on vient de jouer** sans avoir allumé REC (« Capture »)                                             | je le ferais : un mot à côté de REC, quand il y a quelque chose à reprendre           |
 | **Choisir par une fenêtre** le sample d'un fût au lieu de le glisser                                                  | je le ferais                                                                          |
 | **Dessiner la forme d'un LFO** (« Drawn »), point par point                                                           | je le ferais, plus tard : le grand dessin de l'étape LFO s'y prête                    |
 | **DS ORIGINAL** : la console joue un morceau repris de la DS                                                          | je le ferais : un mot dans la feuille des morceaux                                    |
@@ -59,6 +58,7 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 | couper un fût                                         | **ajouté** : COMPO, le bouton droit sur son nom                                        |
 | le tour qu'un fût fait à lui, son retard (« Late »)   | **ajouté** : SOUND, HIT, LOOPS et LATE                                                 |
 | REC                                                   | la barre                                                                               |
+| reprendre ce qu'on vient de jouer (« Capture »)       | **ajouté** : CAPTURE, à gauche de REC, quand il y a de quoi                            |
 
 ## Accords
 
