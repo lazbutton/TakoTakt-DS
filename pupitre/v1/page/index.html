@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le Pupitre V1</title>
+<meta name="claude:search" content="A playable mock-up of a home-built MIDI controller: five push encoders and a small white-on-black dot-matrix screen on a black box, over hot pink. Turn, click or hold the knobs with the mouse to write patterns, shape a synth sound, mix and play live, and hear it. Search any setting of the music app and the screen goes there. Thin line drawings with an octopus. Virtual synth controller, hardware prototype.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<section id="pupitre" aria-label="Le Pupitre V1">
+  <header>
+    <h1><svg viewBox="0 0 16 16" aria-hidden="true"><path d="{{pieuvre}}"/></svg>Le Pupitre V1</h1>
+    <nav><a href="#gestes">Gestes</a><a href="#ecrans">Écrans</a></nav>
+  </header>
+  <div class="scene">
+    <div class="appareil">
+      {{facade}}
+      <ol id="sous" aria-label="Ce que fait chaque molette en ce moment"><li><b></b><span class="clic"></span><span class="tenir"></span></li><li><b></b><span class="clic"></span><span class="tenir"></span></li><li><b></b><span class="clic"></span><span class="tenir"></span></li><li><b></b><span class="clic"></span><span class="tenir"></span></li></ol>
+    </div>
+    <p id="ou" aria-live="polite">Un morceau entier sous cinq molettes.</p>
+    <p id="tako"></p>
+    <div class="commandes">
+      <button id="montre" type="button">Montre-moi</button>
+      <button id="lecture" class="rond" type="button" aria-label="Arrêter" data-joue="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="lire" d="M8 5.5v13l10.5-6.5z"/><path class="stop" d="M7 7h10v10H7z"/></svg></button>
+      <button id="bouton-son" class="rond" type="button" aria-pressed="false" aria-label="Le son"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="ondes" d="M15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <button id="vrai" type="button" hidden>Brancher le vrai</button>
+    </div>
+  </div>
+  <div class="chercher">
+    <label for="cherche">Touche un réglage dans l’app, il vient sous tes molettes</label>
+    <input id="cherche" type="search" placeholder="Chercher parmi les {{reglages}} réglages" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div id="trouves"></div>
+  </div>
+</section>
+<section id="gestes" aria-labelledby="titre-gestes">
+  <h2 id="titre-gestes">Les gestes</h2>
+  <div class="tables">
+    <div class="table large"><h3>Les quatre molettes</h3>
+      <table><thead><tr><th scope="col"><span class="cache">Lieu</span></th><th scope="col">Tourner</th><th scope="col">Cliquer</th><th scope="col">Tenir et tourner</th></tr></thead><tbody>
+        <tr><th scope="row"><button type="button" data-geste="compo">COMPO</button></th><td>règle</td><td>pose, retire</td><td>toutes les notes</td></tr>
+        <tr><th scope="row"><button type="button" data-geste="son">SOUND</button></th><td>règle</td><td>avant, après</td><td>il bouge tout seul</td></tr>
+        <tr><th scope="row"><button type="button" data-geste="mix">MIX</button></th><td>règle</td><td>coupe, rend</td><td>toutes les pistes</td></tr>
+        <tr><th scope="row"><button type="button" data-geste="live">LIVE</button></th><td>règle</td><td>lance, coupe</td><td>le temps du geste</td></tr>
+      </tbody></table></div>
+    <div class="table"><h3>Tako, à gauche de l’écran</h3>
+      <table><tbody>
+        <tr><th scope="row"><button type="button" data-geste="page">Tourner</button></th><td>l’écran d’après</td></tr>
+        <tr><th scope="row"><button type="button" data-geste="derriere">Cliquer</button></th><td>ce qu’il y a derrière</td></tr>
+        <tr><th scope="row"><button type="button" data-geste="lieu">Deux clics</button></th><td>l’autre lieu : le son, le live</td></tr>
+        <tr><th scope="row"><button type="button" data-geste="piste">Enfoncer, tourner</button></th><td>la piste, puis chaque fût</td></tr>
+        <tr><th scope="row"><button type="button" data-geste="plan">Tenir</button></th><td>le plan, et les huit commandes</td></tr>
+      </tbody></table></div>
+    <div class="table"><h3>Tako tenue, les signes gravés</h3>
+      <table><thead><tr><th scope="col"><span class="cache">Signe</span></th><th scope="col">Cliquer</th><th scope="col">Tenir</th></tr></thead><tbody>
+        <tr><th scope="row">{{signe0}}<span class="cache">Première</span></th><td>le son : avant, après</td><td>cette piste seule</td></tr>
+        <tr><th scope="row">{{signe1}}<span class="cache">Deuxième</span></th><td>lire, arrêter</td><td>enregistrer la main</td></tr>
+        <tr><th scope="row">{{signe2}}<span class="cache">Troisième</span></th><td>annuler</td><td>revenir au drapeau</td></tr>
+        <tr><th scope="row">{{signe3}}<span class="cache">Quatrième</span></th><td>garder le son</td><td>poser le drapeau</td></tr>
+      </tbody></table></div>
+  </div>
+  <ul class="notes">
+    <li><button type="button" data-geste="mien">Un réglage à toi</button> Tiens sa molette et clique Tako : il vient dans MINE.</li>
+    <li><button type="button" data-geste="temps">Le fil du temps</button> Juste après <span class="ligne">{{signe2}}</span>, tourne la même molette : tu annules et tu refais, cran par cran.</li>
+  </ul>
+  <p class="aide souris">À la souris : glisse une molette ou prends la roulette, appuie une demi-seconde pour la tenir. Un clic droit la garde enfoncée, pour en toucher une autre.</p>
+  <p class="aide doigt">Au doigt : glisse une molette, appuie une demi-seconde pour la tenir.</p>
+</section>
+<section id="ecrans" aria-label="Les écrans, lieu par lieu"></section>
+</main>
+<script src="ecrans.js"></script>
+<script src="reglages.js"></script>
+<script src="synthe.js"></script>
+<script src="motifs.js"></script>
+<script src="coeur.js"></script>
+<script src="ecran.js"></script>
+<script src="gestes.js"></script>
+<script src="dits.js"></script>
+<script src="appareil.js"></script>
+<script src="son.js"></script>
+<script src="demo.js"></script>
+<script src="chercher.js"></script>
+<script src="vrai.js"></script>
+<script src="galerie.js"></script>
+</body>
+</html>

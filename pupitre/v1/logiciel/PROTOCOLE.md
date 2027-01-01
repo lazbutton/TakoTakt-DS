@@ -1,0 +1,39 @@
+# Ce que se disent l'app et le Pupitre
+
+Par le MIDI de sa prise USB, port « Pupitre ». L'app dessine, le Pupitre affiche et rend les gestes. Un exemple complet : `../page/vrai.js` ; le codeur des images : `outils/suites.mjs` ; le lecteur : `pupitre/src/coeur/dialogue.c`.
+
+## Ses gestes
+
+| Message | Quoi |
+|---|---|
+| contrôle 16 à 20, canal 1 | la molette 1 à 4, Tako : 64 plus ou moins les crans (un cran : 65 ou 63) |
+| note 0 à 4, canal 1 | leur clic : vélocité 127 enfoncée, 0 levée |
+
+Les crans sont bruts : à l'app d'aller plus loin quand on tourne vite. « Tenir » se déduit des deux notes. Les molettes 1 et 4 tenues ensemble presque une seconde ouvrent les pages de la carte (réseau, lumière) par-dessus l'app ; l'app les voit alors se lever, et plus rien n'arrive tant qu'on y est.
+
+## Les messages
+
+`F0 7D 54 4B <mot> … F7`, tous les octets sous 128. La réponse porte le mot plus 0x40.
+
+| Mot | De l'app | Réponse |
+|---|---|---|
+| 1 | bonjour, `01` (la version) : à redire chaque seconde ; trois secondes sans un mot, et la carte reprend son écran | `41`, `01`, version du logiciel sur deux octets (100 : 1.0), 5 molettes, 16 × 8 et 8 × 8 points, son adresse en douze demi-octets |
+| 2 | une image : première ligne, nombre de lignes moins un, les suites | |
+| 3 | la lumière, de 5 à 100 | |
+| 4 | adieu : la carte reprend son écran tout de suite | |
+| 5 | `FLASH` en cinq lettres : elle redémarre pour recevoir un logiciel | |
+| 6 | son état | `46`, un texte : version, durée, mémoire, radio, trames passées et perdues, qui est là, qui frappe |
+| 7 | le réseau : `01` l'allume, `00` l'éteint | |
+| 8 | la porte : `01` laisse entrer celui qui frappe, `00` le renvoie | |
+| 9 | le Wi-Fi de la maison : la longueur du nom (0 à 32), le nom, la longueur du mot de passe (0 à 64), le mot de passe ; chaque octet en deux moitiés, la haute d'abord. Un nom vide l'oublie | rien ne le redit ; l'état porte `home` : 1 il cherche, 2 relié, 3 mot de passe refusé, 4 pas trouvée, puis la force du signal |
+| 10 | le chemin : `00` la maison d'abord, le câble sinon ; `01` toujours le câble | |
+
+## Une image
+
+128 × 64 points, seize gris. Seulement les lignes qui changent, trente fois par seconde suffisent. Ligne après ligne, des suites de points du même gris :
+
+- gris de 1 à 15, de 1 à 8 points : `gris × 8 + (n − 1)`
+- noir, de 1 à 4 points : `n − 1`
+- noir, de 5 à 516 points : `4 + (n − 5) / 128`, puis `(n − 5) % 128`
+
+Une image qui ne remplit pas exactement ses lignes est ignorée en entier. Mesuré sur 565 images des dessins : 1 414 octets en moyenne, 3 068 au plus.

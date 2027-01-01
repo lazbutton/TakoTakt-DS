@@ -1,0 +1,87 @@
+partdown 3
+part "Écran OLED 2,7 pouces" {
+  bought
+  designation "Newhaven NHD-2.7-12864WDW3-M (le tien)"
+  mass 25 g
+  color "#23262e"
+
+  param pcb_t: length = 1 mm in 0.8..1.8 mm "Épaisseur du circuit"
+  param rise: length = 2.25 mm in 0..5 mm "Fenêtre au-dessus du milieu des vis"
+  param parts_h: length = 2 mm in 1..3.5 mm "Composants les plus hauts derrière la dalle"
+  let r = rise
+  let e = pcb_t
+
+  // rough: l'ouverture est dessinée centrée dans le cadre ; sa hauteur exacte se mesure sur la pièce.
+  // Le circuit, 82 x 47,5.
+  sketch pcb_plan on xy(-2.4 mm - e) { board = rect(82 mm, 47.5 mm, center: [0, -r]) }
+  pcb = extrude(pcb_plan, e)
+  color pcb "#1f6a48"
+
+  // Le cadre et la dalle, 2,4 au-dessus du circuit.
+  sketch bezel_plan on xy(-2.45 mm) { rim = rect(74.2 mm, 43 mm, center: [0, 2.25 mm - r]) }
+  bezel = extrude(bezel_plan, 2.45 mm)
+
+  // L'ouverture du cadre, 66 x 33 : la dalle se voit au fond.
+  sketch glass_plan on xy { glass = rect(66 mm, 33 mm) }
+  glass = cut(glass_plan, depth: 0.3 mm)
+  color glass.floor "#050509"
+
+  // L'image : l'écran TONE de la V1, l'iris d'un objectif, avec ses quatre valeurs au-dessus de leurs molettes.
+  sketch image_plan on xy(-0.3 mm) {
+    lame_0 = stroke([[2.96 mm, 8.90 mm], [3.84 mm, 8.07 mm], [4.65 mm, 7.18 mm], [5.39 mm, 6.24 mm], [6.07 mm, 5.24 mm], [6.68 mm, 4.19 mm], [7.22 mm, 3.09 mm], [7.70 mm, 1.93 mm], [8.11 mm, 0.71 mm], [8.45 mm, -0.56 mm], [8.72 mm, -1.88 mm], [8.93 mm, -3.26 mm], [9.07 mm, -4.69 mm]], width: 0.42 mm)
+    lame_1 = stroke([[6.46 mm, 4.60 mm], [6.35 mm, 3.39 mm], [6.16 mm, 2.20 mm], [5.89 mm, 1.04 mm], [5.53 mm, -0.11 mm], [5.09 mm, -1.25 mm], [4.57 mm, -2.36 mm], [3.96 mm, -3.45 mm], [3.26 mm, -4.53 mm], [2.48 mm, -5.59 mm], [1.62 mm, -6.63 mm], [0.67 mm, -7.65 mm], [-0.36 mm, -8.65 mm]], width: 0.42 mm)
+    lame_2 = stroke([[5.27 mm, -0.82 mm], [4.26 mm, -1.49 mm], [3.22 mm, -2.08 mm], [2.13 mm, -2.60 mm], [1.01 mm, -3.04 mm], [-0.15 mm, -3.40 mm], [-1.35 mm, -3.68 mm], [-2.58 mm, -3.89 mm], [-3.86 mm, -4.01 mm], [-5.17 mm, -4.06 mm], [-6.52 mm, -4.04 mm], [-7.91 mm, -3.93 mm], [-9.34 mm, -3.75 mm]], width: 0.42 mm)
+    lame_3 = stroke([[0.30 mm, -3.27 mm], [-0.86 mm, -2.90 mm], [-1.97 mm, -2.45 mm], [-3.05 mm, -1.93 mm], [-4.09 mm, -1.32 mm], [-5.10 mm, -0.64 mm], [-6.07 mm, 0.12 mm], [-7.00 mm, 0.96 mm], [-7.89 mm, 1.88 mm], [-8.75 mm, 2.87 mm], [-9.57 mm, 3.94 mm], [-10.36 mm, 5.09 mm], [-11.10 mm, 6.32 mm]], width: 0.42 mm)
+    lame_4 = stroke([[-4.72 mm, -0.91 mm], [-5.15 mm, 0.22 mm], [-5.49 mm, 1.37 mm], [-5.76 mm, 2.55 mm], [-5.93 mm, 3.74 mm], [-6.03 mm, 4.95 mm], [-6.04 mm, 6.18 mm], [-5.96 mm, 7.43 mm], [-5.80 mm, 8.70 mm], [-5.56 mm, 9.99 mm], [-5.23 mm, 11.30 mm], [-4.82 mm, 12.64 mm], [-4.33 mm, 13.99 mm]], width: 0.42 mm)
+    lame_5 = stroke([[-6.00 mm, 4.49 mm], [-5.38 mm, 5.53 mm], [-4.70 mm, 6.51 mm], [-3.95 mm, 7.45 mm], [-3.13 mm, 8.33 mm], [-2.24 mm, 9.16 mm], [-1.28 mm, 9.93 mm], [-0.26 mm, 10.66 mm], [0.84 mm, 11.32 mm], [2.00 mm, 11.94 mm], [3.23 mm, 12.50 mm], [4.52 mm, 13.01 mm], [5.89 mm, 13.47 mm]], width: 0.42 mm)
+    lame_6 = stroke([[-2.58 mm, 8.85 mm], [-1.39 mm, 9.02 mm], [-0.19 mm, 9.10 mm], [1.01 mm, 9.09 mm], [2.22 mm, 9.00 mm], [3.42 mm, 8.82 mm], [4.62 mm, 8.56 mm], [5.82 mm, 8.21 mm], [7.03 mm, 7.77 mm], [8.23 mm, 7.25 mm], [9.44 mm, 6.63 mm], [10.64 mm, 5.94 mm], [11.85 mm, 5.15 mm]], width: 0.42 mm)
+    bord = polygon([[2.35 mm, 7.60 mm], [5.05 mm, 4.26 mm], [4.14 mm, 0.07 mm], [0.28 mm, -1.83 mm], [-3.60 mm, -0.00 mm], [-4.59 mm, 4.18 mm], [-1.95 mm, 7.56 mm]]) - offset(polygon([[2.35 mm, 7.60 mm], [5.05 mm, 4.26 mm], [4.14 mm, 0.07 mm], [0.28 mm, -1.83 mm], [-3.60 mm, -0.00 mm], [-4.59 mm, 4.18 mm], [-1.95 mm, 7.56 mm]]), -0.3 mm)
+    bague = circle(d: 24.4 mm, center: [0.24 mm, 3.12 mm]) - circle(d: 23.6 mm, center: [0.24 mm, 3.12 mm])
+    son = text("ACID", height: 5.7 mm, stroke: 0.45 mm, at: [-30.00 mm, 8.88 mm], align: left)
+    piste = text("BASS", height: 1.9 mm, stroke: 0.36 mm, at: [29.04 mm, 11.76 mm], align: right)
+    coupure = text("CUTOFF", height: 1.9 mm, stroke: 0.36 mm, at: [-22.80 mm, 1.68 mm], align: center)
+    v_coupure = text("58", height: 5.7 mm, stroke: 0.45 mm, at: [-22.80 mm, -5.52 mm], align: center)
+    reso = text("RESO", height: 1.9 mm, stroke: 0.36 mm, at: [-13.20 mm, -7.92 mm], align: center)
+    v_reso = text("35", height: 5.7 mm, stroke: 0.45 mm, at: [-9.84 mm, -15.12 mm], align: center)
+    drive = text("DRIVE", height: 1.9 mm, stroke: 0.36 mm, at: [13.68 mm, -7.92 mm], align: center)
+    v_drive = text("60", height: 5.7 mm, stroke: 0.45 mm, at: [10.32 mm, -15.12 mm], align: center)
+    bruit = text("NOISE", height: 1.9 mm, stroke: 0.36 mm, at: [23.28 mm, 1.68 mm], align: center)
+    v_bruit = text("25", height: 5.7 mm, stroke: 0.45 mm, at: [23.28 mm, -5.52 mm], align: center)
+  }
+  image = cut(image_plan, depth: 0.02 mm)
+  color image.floor "#dfe3f4"
+
+  // La prise de la nappe, au dos, en haut.
+  sketch plug_plan on xy(-5.4 mm - e) { plug = rect(26 mm, 5.5 mm, center: [0, 20.5 mm - r]) }
+  connector = extrude(plug_plan, 3.05 mm)
+  color connector "#e6e0d0"
+
+  // rough: les composants du dos, placés d'après une photo de la pièce ; hauteurs estimées.
+  // La languette souple de la dalle, puis sa prise blanche.
+  sketch tail_plan on xy(-2.6 mm - e) { tail = rect(15.6 mm, 21.4 mm, center: [0, -14.9 mm]) }
+  tail = extrude(tail_plan, 0.25 mm)
+  color tail "#b8742c"
+  sketch tail_plug_plan on xy(-2.4 mm - e - parts_h) { plug = rect(20 mm, 4.6 mm, center: [0, -2 mm]) }
+  tail_plug = extrude(tail_plug_plan, parts_h + 0.05 mm)
+  color tail_plug "#e9e6df"
+  // La bobine du convertisseur, la plus haute.
+  sketch coil_plan on xy(-5.4 mm - e) { coil = rect(6.6 mm, 6.6 mm, center: [25 mm, -16 mm], corner: 1.2 mm) }
+  coil = extrude(coil_plan, 3.05 mm)
+  color coil "#3a3c42"
+  // Les petits composants.
+  sketch chips_plan on xy(-3.3 mm - e) {
+    wide = repeat(rect(3.4 mm, 1.7 mm), at: [[-14.8 mm, -15.3 mm], [-14.8 mm, -13.2 mm], [-14.8 mm, -11 mm], [-14.6 mm, -8.4 mm], [-33.2 mm, -2.5 mm], [-33.2 mm, 0], [13.6 mm, -18.7 mm], [13.6 mm, -16.2 mm], [13.4 mm, -13.4 mm], [21.2 mm, -11.2 mm], [21.2 mm, -9 mm], [21.2 mm, -6.6 mm], [21.2 mm, -4.4 mm], [13.2 mm, 5.4 mm], [-17.5 mm, 18 mm]])
+    tall = repeat(rect(1.6 mm, 3.3 mm), at: [[12.6 mm, -5.2 mm], [14.8 mm, -5.2 mm], [18 mm, -5.4 mm], [12.6 mm, 0.4 mm], [14.8 mm, 0.4 mm]])
+    square = repeat(rect(2 mm, 2 mm), at: [[19.4 mm, -15.7 mm], [-15.4 mm, 5.2 mm], [-4.4 mm, 5.1 mm], [-1.9 mm, 5.1 mm], [0.6 mm, 5.1 mm]])
+    big = repeat(rect(3.4 mm, 3.8 mm), at: [[-8.6 mm, 4.6 mm], [7.8 mm, 4.5 mm]])
+  }
+  chips = extrude(chips_plan, 0.95 mm)
+  color chips "#26282c"
+
+  // Les quatre trous de fixation, 2,5 mm.
+  mount_holes = hole(pcb.start, at: [[-38.5 mm, -r - 21.25 mm, -2.4 mm - e], [38.5 mm, -r - 21.25 mm, -2.4 mm - e], [-38.5 mm, -r + 21.25 mm, -2.4 mm - e], [38.5 mm, -r + 21.25 mm, -2.4 mm - e]], d: 2.5 mm)
+
+  frame face = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // La place de l'adaptateur, sur les composants les plus hauts, au milieu : la nappe reste droite.
+  frame back_seat = place(origin: [0, -12 mm, -2.4 mm - e - parts_h], z: [0, 0, -1], x: [-1, 0, 0])
+}

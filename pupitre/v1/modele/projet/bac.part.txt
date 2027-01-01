@@ -1,0 +1,47 @@
+partdown 3
+part "Bac de la boîte" {
+  bought
+  designation ""
+  material "Greyboard" (density: 0.0007 g/mm3)
+  color "#17171b"
+
+  // rough: cotes tirées des photos avec une pièce de 2 €, à 1 mm près.
+  param width: length = 125.5 mm in 122..129 mm "Largeur"
+  param depth: length = 101 mm in 98..104 mm "Profondeur"
+  param height: length = 60 mm in 45..62 mm "Hauteur"
+  param board: length = 2 mm in 1.5..2.5 mm "Épaisseur du carton"
+  param board_x: length = 30 mm in 24..40 mm "Place de la carte, depuis le milieu"
+  param usb_side: count = 1 in 0..1 "Prise marquée USB : 0 vers le milieu, 1 vers le bord"
+  param usb_w: length = 14 mm in 13..18 mm "Largeur de l'ouverture USB"
+  param usb_h: length = 9 mm in 8..12 mm "Hauteur de l'ouverture USB"
+
+  let wall_y = depth / 2 - board
+  // La carte est retournée : ses composants reposent sur deux épaisseurs de carton.
+  let pad_t = 4 mm
+  let comp_h = 3.2 mm
+  // why: sur la carte d'Espressif, la prise USB est du côté de TX et RX, donc vers le bord une fois la carte retournée ; UART est du côté du 3V3.
+  let port = 7 mm
+  let usb_x = board_x + [-port, port][usb_side]
+  let usb_z = board + pad_t + comp_h / 2
+
+  // Le fond et les parois, en carton rigide noir.
+  sketch plan on xy { outline = rect(width, depth, corner: 0.8 mm) }
+  body = extrude(plan, height)
+  hollow = shell(open: body.top, wall: board)
+
+  // L'ouverture par où passe la fiche USB, en face de la prise de la carte.
+  sketch usb_plan on body.back { opening = rect(usb_w, usb_h, center: [-usb_x, usb_z], corner: 1 mm) }
+  usb_opening = cut(usb_plan, depth: board + 1 mm)
+  color usb_opening.walls "#8d7c69"
+
+  frame home = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // Le couvercle s'appuie sur le haut des parois.
+  frame lid_seat = place(origin: [0, 0, height], z: [0, 0, 1], x: [1, 0, 0])
+  // Deux piles de deux cales : sous les prises, et sous le module radio.
+  frame pad_low = place(origin: [board_x, wall_y - 8.55 mm, board], z: [0, 0, 1], x: [1, 0, 0])
+  frame pad_high = place(origin: [board_x, wall_y - 8.55 mm, board + 2 mm], z: [0, 0, 1], x: [1, 0, 0])
+  frame pad_low_front = place(origin: [board_x, wall_y - 57.65 mm, board], z: [0, 0, 1], x: [1, 0, 0])
+  frame pad_high_front = place(origin: [board_x, wall_y - 57.65 mm, board + 2 mm], z: [0, 0, 1], x: [1, 0, 0])
+  // La carte, broches vers le haut, ses prises contre la paroi arrière.
+  frame board_seat = place(origin: [board_x, wall_y - 0.4 mm, board + pad_t + comp_h], z: [0, 0, -1], x: [-1, 0, 0])
+}

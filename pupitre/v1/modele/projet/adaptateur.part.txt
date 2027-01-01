@@ -1,0 +1,17 @@
+partdown 3
+part "Adaptateur de la nappe" {
+  bought
+  designation "Adaptateur FFC 20 contacts au pas de 1,0 mm vers trous de 2,54 mm"
+  mass 4 g
+  color "#1f5c3d"
+
+  // rough: circuit de 28 x 25 supposé, posé sur un ruban double-face ; à mesurer.
+  // Le circuit.
+  sketch pcb_plan on xy(1 mm) { board = rect(28 mm, 25 mm) }
+  pcb = extrude(pcb_plan, 1.6 mm)
+  // why: le connecteur de la nappe regarde l'arrière, vers celui de l'écran.
+  sketch plug_plan on xy(2.55 mm) { plug = rect(25 mm, 5 mm, center: [0, 9.3 mm]) }
+  plug = extrude(plug_plan, 2.55 mm)
+
+  frame glue = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

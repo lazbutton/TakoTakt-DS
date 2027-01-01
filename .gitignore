@@ -53,3 +53,14 @@ essais/recevoir-essai/
 essais/samples-essai/
 essais/reglages
 essais/reglages_32
+pupitre/v1/sortie/
+pupitre/v1/logiciel/.compile/
+pupitre/v1/logiciel/.compile.log
+pupitre/v1/logiciel/pupitre.bin
+pupitre/v1/logiciel/essais/essais
+pupitre/v1/logiciel/essais/radio
+pupitre/v1/logiciel/essais/dessins.bin
+pupitre/v1/logiciel/essais/captures/
+pupitre/v1/logiciel/essais/*.dSYM/
+pupitre/v1/modele/fils/fils
+pupitre/v1/modele/fils/passe

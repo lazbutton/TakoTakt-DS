@@ -19,7 +19,7 @@ Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code e
 | **TakoTakt Atelier** | L'app Mac : moteur C++, Compo et Live, plugins | `mac/` | installée à la main, le 1er janvier 2027 |
 | **L'Atelier sur iPhone et iPad** | Le moteur de l'Atelier en bibliothèque, dans une app ; même protocole, même `.atelier`. L'établi sur l'iPad ; sur l'iPhone, huit bras à la pieuvre debout et le morceau en plein écran couché | `mac/iphone/`, `mac/app/src/pont-coque/`, `mac/app/src/interface/etabli/`, `mac/app/src/interface/bras/`, `mac/moteur/src/embarque/` | le premier plan fini le 28 décembre 2026, le second le 29, réunis dans `main` le 31 ; installée à la main sur l'iPhone 14 Pro de l'utilisateur, le 1er janvier 2027 ; aucune version publiée |
 | **Aquarium** | L'écran de l'Atelier sur un iPad mini 2 | `mac/ipad/`, `mac/app/src/aquarium/` | installée à la main, le 27 décembre 2026 |
-| **Le Pupitre** | Le contrôleur maison : une console, une carte ESP32, 187 dessins | hors de git, sauf les dessins recopiés dans l'Atelier | rien de monté |
+| **Le Pupitre** | Le contrôleur maison : cinq molettes, un écran, une carte ESP32-S3, et un Wi-Fi ouvert pour la DS | `pupitre/` : le logiciel de la carte, la maquette, le plan de montage, 194 dessins. Hors de git : les boîtes à imprimer, la console | logiciel installé sur la carte le 29 décembre 2026 ; rien de monté |
 | **Le site du Pupitre** | Le Pupitre virtuel et ses dessins | hors de git | en ligne |
 | **Le Pupitre autonome** | Le même, avec un Raspberry Pi 5 : le moteur de l'Atelier sans ordinateur | hors de git | des plans |
 | **TakoTakt**, la première app Mac | Studio sur le moteur SuperSonic | `../TakoTakt`, un autre dépôt | à l'arrêt depuis le 16 décembre 2026 |
@@ -50,7 +50,8 @@ Rien en cours (le 1er janvier 2027).
 | iPhone, iPad mini 1 | iCloud Drive | une copie du dossier de l'app | iPad : marche ; iPhone : signé et publié, pas encore vu sur le téléphone |
 | Atelier | DS | un `.sds` et ses `.son`, sur la carte branchée au Mac, ou par `colis` : UDP 5009, quand la DS attend (IMPORT) | essayé dans melonDS, un paquet sur cinq perdu ; pas avec une vraie DS ; la ROM de la carte ne sait pas encore attendre |
 | **Un son du Lab, seul** | **Atelier** | sur l'iPhone, le Lab est dans l'app, et ses sons dans la liste (S711, 30 décembre 2026) ; ce qu'on garde d'un sample, l'allure d'une boucle (S712) ; sur le Mac, MAKE tire d'un fichier une corde, une voix, une nappe ou une bande (S752) | sur l'iPhone, marche au simulateur, pas écouté ; sur le Mac, MAKE marche dans les essais, pas écouté, et un `.son` d'ailleurs n'entre qu'avec un morceau qui le nomme |
-| **Pupitre** | **Atelier** | rien | manque : le programme de la carte, et son profil dans l'app |
+| **Pupitre** | **Atelier** | MIDI par USB, `F0 7D 54 4B` : `pupitre/v1/logiciel/PROTOCOLE.md` | la carte marche avec la maquette ; manque son profil dans l'app |
+| DS, iPhone, iPad | Mac | le Wi-Fi « Pupitre » de la carte, puis son câble USB ou la box de la maison | une vraie DS connectée ; pas essayé avec une vraie box |
 
 ## Les formats
 
@@ -86,7 +87,7 @@ Chacune a **une source** ; ailleurs, ce sont des copies faites par un outil, jam
 | L'interface de la DS | `source/ds/ui.c` ; pour la DS seule, `pieuvre/source/` | la ROM d'avant, `ios/`, `ipad/`, `3ds/` ; la nouvelle ROM | deux interfaces, une seule vue du miroir (`ui_ids.h`) : `pieuvre/essais/duel` les fait jouer l'une contre l'autre |
 | Le moteur de l'Atelier | `mac/moteur/` | l'Atelier, et l'app de l'iPhone et de l'iPad (`mac/iphone/`) ; plus tard le Pi et le plugin | onze fichiers sur 270 l'attachent à macOS, plugins à part : ne pas en ajouter |
 | Les contrats | `mac/contrats/` | le moteur, l'app, les contrôleurs | on ajoute, on ne renomme ni ne retire |
-| Les 187 dessins | hors de git (`ecrans-trait/`) | la mini-fenêtre, Aquarium, le site (qui en a encore 181), les maquettes de l'Atelier, de la DS et de la groovebox | les recopier par `mac/app/outils/pupitre.mjs`, puis `pousser.sh` du site |
+| Les 194 dessins | `pupitre/ecrans-trait/` | la mini-fenêtre, Aquarium, le site (qui en a encore 181), le logiciel de la carte, les maquettes de l'Atelier, de la DS et de la groovebox | la copie de l'app est en avance (`metronome`, `nid`, `pages`, `roue`, `vague`, et trois `tablette-…`) : les rapporter ici avant de la refaire par `mac/app/outils/pupitre.mjs`, qui efface ce qu'il ne trouve pas ; puis `graver.mjs` de la carte, et `pousser.sh` du site |
 | Les rôles des contrôleurs | `mac/app/src/modele/manettes/` | l'Atelier, la maquette de la groovebox, plus tard le Pi | `mac/contrats/MANETTES.md` |
 | Les sons | 159 instruments (`synthe.c`), 265 sons (`mac/sons/`, dont 65 de la DS : l'Atelier n'a pas les nouveaux), 44 sons techno CC0 (`../TakoTakt/sons/`) | chacun chez soi ; l'import traduit ceux de la DS | l'ordre des `P_…` ne change jamais |
 | Police, icônes, palettes | `outils/polices/`, `outils/images.swift`, `source/ds/dessin.h` | la DS, le Lab, l'iPhone, la 3DS, la box | `swift outils/images.swift` refait les deux sorties |
