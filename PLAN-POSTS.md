@@ -1,103 +1,209 @@
-# Plan : ce qui reste, en dix-sept sessions Claude
+# Plan : tout ce qui reste, en même temps
 
-Écrit le 31 décembre 2026 d'après les 27 posts de l'utilisateur (`takotakt.json`), repris le 1er janvier 2027 sur `main` (18eb5f32). Il porte maintenant tout ce qui reste : ce que disent les posts, et ce qui manque encore face à la Digitakt II. Chaque session se lit seule : « Les règles », puis la sienne.
+Écrit le 31 décembre 2026 d'après les 27 posts de l'utilisateur (`takotakt.json`), refait le 1er janvier 2027 à 19 h sur son mot : « le max de sessions ensemble, je veux aller le plus vite possible ». Neuf fiches sont faites. **Le reste part d'un coup, en huit fils**, chacun dans son dossier ; le pilote réunit. Une session lit « Comment on travaille », « Les noms convenus », « Les règles » et son fil. Rien d'autre.
 
-## Les étapes
+## Les fils
 
-| Étape | Sessions | Ce que tu y gagnes | Prévu |
-|---|---|---|---|
-| **1 · Le Mac au niveau de l'iPhone** | 1, 2 | Garder un pas, le point de retour, SPREAD ; tes fichiers, CHOP et KEYS | 10 $ |
-| **2 · Ce que disent tes posts** | 3 à 9 | Dix sortes d'accords et LINK ; notes courtes, retard par fût, cycles impairs, écho à deux côtés ; dix motifs ; les couches du kick ; la compression multibande | 58 $ |
-| **3 · Tout ensemble** | 10, 11 | Une molette pour tous les bras à la fois ; les finitions du Mac | 22 $ |
-| **4 · Enregistrer** | 12 à 14 | Le micro et l'entrée son dans l'app, au tempo ; reprendre huit mesures | 42 $ |
-| **5 · Tes machines** | 15, 16 | Un bras joue un synthé en MIDI ; le son d'une machine passe dans les effets | 24 $ |
-| **La passe** | 17 | Tout essayer, une fois, après la dernière session que tu lances | 20 $ |
+| Fil | Quoi | Modèle · effort | Écrit surtout dans | Attend | État |
+|---|---|---|---|---|---|
+| **A** | La compression multibande | Opus 5.6 · `xhigh` | `contrats/reglages/effets/`, `moteur/src/effets/dynamique/`, les listes d'effets de l'app | | |
+| **B** | Mac : COMPO et LIVE | Opus 5.6 · `high` | `bureau/compo/`, `bureau/live/`, `bureau/rec/`, `bureau/etat.svelte.ts`, `bras/pas/`, `bras/live/` | | |
+| **C** | Mac : MIX, SOUND, la banque | Opus 5.6 · `high` | `bureau/mix/`, `bureau/sound/`, `bureau/panneaux/`, `bureau/colonne.ts` | | |
+| **D** | L'entrée son ; son contrat d'abord | Opus 5.6 · `xhigh` | `moteur/src/materiel/entree*`, `moteur/src/lien/`, `embarque/`, `iphone/`, `etat/entree*` | | |
+| **E** | CATCH à huit mesures ; enregistrer, sur l'iPhone | Opus 5.6 · `high` | `moteur/src/live/filet*`, `etat/attraper.ts`, `bras/boucle/`, `bras/fichiers/`, `pont-coque/sons.ts` | le contrat de D, pour sa moitié | |
+| **F** | Enregistrer, sur le Mac | Opus 5.6 · `high` | `principal/sons.ts`, `bureau/banque/`, `bureau/panneaux/fichiers/`, les réglages du son | le contrat de D | |
+| **G** | Un bras joue une machine | Opus 5.6 · `xhigh` | `moteur/src/materiel/midi*`, `moteur/src/lien/claviers*`, `etat/claviers.svelte.ts`, le son du bras | | |
+| **H** | Une machine dans les effets | Opus 5.6 · `xhigh` | la source d'un bras dans le moteur, l'export et PRINT, le son du bras | le contrat de D | |
+| **Pilote** | Réunir, la passe, pousser | la session qui a écrit ce plan | `claude/loving-swirles-489b9d`, les fichiers communs | tous | |
 
-176 $ en tout ; 110 en s'arrêtant après l'étape 3, passe comprise. S'arrêter à la fin d'une étape laisse l'app entière. Les étapes 4 et 5 étaient mises de côté depuis le 30 décembre : lancer leur première session, c'est dire oui.
+Un fil a duré de 15 à 45 minutes jusqu'ici. Le plus long décide : D, puis ceux qui l'attendent.
 
-## Où on en est
+## Comment on travaille
 
-| # | Quoi | Modèle · effort | Prévu | Après | À côté de | État, coût réel, commit |
-|---|---|---|---|---|---|---|
-| 1 | Garder un pas, le point de retour, SPREAD, sur le Mac | Sonnet 5.6 · `high` | 3 $ | | 3 | fait le 1er janvier · 4,0 $ · `7f84000b`, `9a589158`, `c7d3f4ed` |
-| 2 | Tes fichiers, CHOP et KEYS, sur le Mac | Sonnet 5.6 · `high` | 7 $ | | 3 ou 5 | fait le 1er janvier (points 1 à 4) · 6,2 $ · `670b2b27`, `e99c5e98`, `6fcdf4a5`, `b4badc50` |
-| 3 | La DS : dix sortes d'accords, LINK | Sonnet 5.6 · `high` | 4 $ | | 1 ou 2 | fait le 1er janvier · 2,7 $ · `826ca8d1` à `87a1fd96` |
-| 4 | Les mêmes accords et LINK, iPhone et Mac | Sonnet 5.6 · `high` | 4 $ | 3 | | fait le 1er janvier · 3,5 $ · `41760431` à `06dd1eab` |
-| 5 | Le moteur : note courte, retard par fût, cycles impairs, écho à deux côtés | **Opus 5.6** · `xhigh` | 12 $ | | 2 | fait le 1er janvier · 7,8 $ · `2c022a76`, `00adee9e`, `d1b258b7`, `555b15c3` |
-| 6 | Les écrans de la 5, Rumble, une longueur au pas près | **Opus 5.6** · `high` | 12 $ | 5 | | fait le 1er janvier, en deux sessions · 15,1 $ · `970a80d9` à `b17dbf15` |
-| 7 | Les motifs prêts : sept batteries, trois basses | Sonnet 5.6 · `high` | 4 $ | 6 | 9 | fait le 1er janvier · 3,3 $ · `fc4b8e23`, `adb277a5`, `c9abd005` |
-| 8 | Le kick : ses couches à l'écran, accordé au morceau | **Opus 5.6** · `high` | 10 $ | 6 | | fait le 1er janvier · 11 $ · `30eb036f`, `86df7fa2`, `b3924b40`, `17bd151c` |
-| 9 | La compression multibande | **Opus 5.6** · `xhigh` | 12 $ | | 7 ou 10 | à faire |
-| 10 | Régler tous les bras d'un geste | **Opus 5.6** · `high` | 10 $ | | 9 | fait le 1er janvier · 5,8 $ · `be5b2d56`, `dbcb1c47`, `d3db2f14` |
-| 11 | Les finitions du Mac | **Opus 5.6** · `high` | 12 $ | 2 | 12 | à faire |
-| 12 | L'entrée son | **Fable 5.2** · `high` | 22 $ | | 11 | à faire |
-| 13 | Reprendre huit mesures ; enregistrer, sur l'iPhone | **Opus 5.6** · `high` | 10 $ | 12 | | à faire |
-| 14 | Enregistrer, sur le Mac | **Opus 5.6** · `high` | 10 $ | 2, 13 | | à faire |
-| 15 | Un bras joue une machine | **Opus 5.6** · `xhigh` | 12 $ | | | à faire |
-| 16 | Une machine dans les effets | **Opus 5.6** · `xhigh` | 12 $ | 12 | | à faire |
-| 17 | La passe finale | **Opus 5.6** · `high` | 20 $ | la dernière | | à faire |
+1. **Ton dossier** est un worktree neuf, parti de `claude/loving-swirles-489b9d`. À sa racine, d'abord : `sh outils/dossier_neuf.sh ../loving-swirles-489b9d` (deux secondes : les modules, l'app construite, les programmes du moteur). Un fil qui touche au moteur le compile ensuite chez lui, en arrière-plan, pendant qu'il lit : `FILS=2 make -C mac moteur`.
+2. **Tu n'écris que dans tes dossiers.** Ailleurs, une ligne quand il la faut vraiment, et tu la dis à la fin. Jamais les fichiers du pilote : ce plan, `mac/CLAUDE.md`, `mac/LISEZMOI.md`, `PROJETS.md`, `REPRENDRE.md`, `LISEZMOI.md`, `README.md`. Ce qui doit y entrer va dans ton message de fin.
+3. **Les fichiers où plusieurs écrivent** (`contrats/messages.json`, `contrats/reglages/pas.json`, leurs `figes/`, `vecteurs/trames.json`, `bureau/RESTE.md`, `MANQUE` et `LAISSES` des essais) : seulement tes lignes, à la fin ou à ta place, sans rien reformater. Les numéros sont réservés : messages **D** 57230 à 57259, **E** 57260 à 57269, **G** 57270 à 57289, **H** 57290 à 57299 ; module `piste`, **G** `n` 3 à 9, **H** `n` 10 à 14 ; effet 90, **A**.
+4. **Attendre un autre fil** : ses commits se voient tout de suite, les dossiers partagent le dépôt. En arrière-plan : `until git log --all --oneline -1 --grep='^Contrat de l.entrée' | grep -q .; do sleep 20; done`, puis `git merge <ce commit>`. En attendant, fais ce qui n'en dépend pas.
+5. **Un commit par point**, en français. Ni `push`, ni fusion dans `main`, ni installation, ni publication.
+6. **Fini** : tout est committé, ton dossier est propre, et ton message dit ce qui est fait, mesuré, pas vérifié, tes lignes hors de tes dossiers, et les captures à montrer. Le pilote réunit ; un conflit, ou un essai d'un autre fil qui casse à la réunion, c'est son affaire.
 
-L'ordre est une proposition ; seule la colonne « Après » oblige. Pour enregistrer d'abord, par exemple : 12, puis 13.
+## Les noms convenus
 
-## Comment lancer (l'utilisateur)
+**L'entrée** (D les écrit en premier, les autres s'appuient dessus sans attendre la suite) :
+- **Le moteur** : `moteur/src/materiel/entree.h`, `Entree`, sur le modèle de `Sortie` (`lister`, `ouvrir`, `fermer`, `changement`) ; et `Arrivee`, ce que le fil du son en lit : `lire(gauche, droite, n)`, du silence quand rien n'arrive, et `retard()`, en trames, de l'entrée à la sortie. Une fausse entrée pour les essais, retards connus.
+- **La bibliothèque de l'iPhone** : `atelier_entree(moteur, trames, n, canaux, frequence, heure)`, que la coque Swift appelle à chaque tampon du micro.
+- **L'app** : `etat/entree.svelte.ts`, `entree` : `permise`, `choix`, `choisie`, `ouvrir()`, `fermer()`, `niveau` (la crête, 0 à 1), `mesures` (0, libre, ou 1, 2, 4, 8), `depart` (`now`, `sound`, `bar`), `commencer()`, `arreter()`, `etat` (`repos`, `attend`, `enregistre`, `prete`, `refusee`), `pourquoi`, `prise` (ses canaux, sa fréquence, ses mesures) ou null, `garder(nom)`, qui la range et rend le son, `jeter()`. Et de quoi la jouer sans moteur dans un essai.
+- **Ranger une prise** : `sons.ranger(sorte, nom, wav)` au pont (`pont/api.ts`), qui rend le `SonAMoi` écrit, sous un nom libre. F l'écrit pour le Mac (`Musique/TakoTakt/Samples`), E pour l'iPhone (`Samples` de l'app).
 
-1. Dans Claude, une session neuve dans **le dossier de cette branche** (`.claude/worktrees/loving-swirles-489b9d`), sans nouveau worktree.
-2. Choisir le modèle et l'effort du tableau **avant** d'écrire.
-3. Coller, avec le bon numéro : `Fais la session 1 de PLAN-POSTS.md, puis arrête-toi.`
-4. Elle finie, une session neuve pour la suivante. À la fin d'une étape, lui répondre « installe » pour l'avoir en main. **Jamais pendant qu'une autre session écrit dans ce dossier** : l'app prendrait son travail à moitié fait (c'est arrivé le 1er janvier).
-
-**Deux à la fois, au plus**, et seulement une paire de la colonne « À côté de ». La seconde va dans un worktree neuf, qui part de `main` : `Fusionne d'abord la branche claude/loving-swirles-489b9d, puis fais la session 3 de PLAN-POSTS.md à côté de la 1, et arrête-toi.` **Sans cette fusion, elle lirait l'ancien plan de `main`, dont les numéros disent autre chose.** Celle qui vient après, dans le dossier du plan, commence par fusionner sa branche. Leurs essais à fenêtre, chacune son tour.
-
-**Ne pas archiver la session d'où vient ce dossier** (« Takotakt, fonctionnalités à ajouter ») tant que le plan tourne : le dossier partirait avec elle.
-
-**Avant de commencer, sans rien dépenser** : écouter ce qui est installé depuis le 1er janvier (les grains, CHOP, le son par scène, un sample d'une minute), et lancer le banc sur l'iPhone (appui long sur l'icône, « Bench », « Sound engine only », ligne « Grains » : moins de 80 %). Un défaut trouvé maintenant coûte moins cher qu'après dix sessions.
-
-## Ce que je propose, sauf un mot de toi
-
-1. **SPREAD se range dans PATTERN**, sur le Mac : la ligne des lettres est pleine.
-2. **Tes dossiers de samples se lisent là où ils sont**, sur le Mac : rien n'y est copié, écrit ni effacé. Ce que tu enregistres va dans `Musique/TakoTakt/Samples`.
-3. **La molette pour tous** déplace chaque bras depuis sa valeur à lui : les écarts restent.
-4. **Une prise garde son niveau** : rien ne le corrige d'office.
-
-## Les modèles et les efforts
-
-Montés d'un cran le 1er janvier 2027, sur un mot de l'utilisateur : la qualité d'abord.
-
-- **Opus 5.6, `high`** : tout ce qui se touche (6, 8, 10, 11, 13, 14), et la passe (17). Un geste mal choisi coûte plus à reprendre qu'à bien poser ; la passe d'avant, en Sonnet, s'était arrêtée à 19 échecs.
-- **Opus 5.6, `xhigh`** : le moteur et le MIDI (5, 9, 15, 16). Un défaut du fil du son s'entend, et ne se voit pas toujours dans un essai. Les fiches du moteur du plan d'avant (S721, S730, S751) ont été faites ainsi.
-- **Fable 5.2, `high`** : la 12 seulement, la plus risquée (deux horloges, le fil du son, deux systèmes). C'est le modèle le plus capable, et `high` est l'effort qu'Anthropic lui conseille. S'il n'est pas dans la liste de l'app : Opus 5.6, `xhigh`.
-- **Sonnet 5.6, `high`** : la 4 et la 7, des listes et des motifs à recopier, que des essais comptent ; les 1 à 3, lancées ainsi.
-- **Deux échecs au même endroit** : monter d'un cran, dans une session neuve. **Ne pas changer de modèle en route** : tout le contexte se repaie.
-- **Pas `max`** : beaucoup plus de jetons, rarement mieux. **Pas Haiku** : jamais essayé ici.
-
-**Pour dépenser moins** sans toucher au son ni aux gestes neufs : la 11 et la 17 en Sonnet 5.6, `high`. 16 $ de moins.
-
-**« Prévu »** : au prix de l'API, hors taxes, d'après ce qu'ont coûté les sessions du même genre (S720 à S790, puis les 1 et 3 de ce plan). À jetons égaux, Opus coûte deux fois Sonnet, et Fable 1,6 fois Opus (mesuré sur la 1 et la 3). Par million de jetons, lus et écrits : Sonnet 2 et 10 $, Opus 4 et 20, Fable 8 et 40. Avec un abonnement, c'est la limite d'usage qui baisse d'autant.
+**CATCH** (E) : `attraperCeQuiVientDePasser(mesures, magasin, tranche?)`, `mesures` de 1 à 8, `tranche` pour un seul bras.
 
 ## Les règles
 
-1. **Lire cette partie et sa session**, rien d'autre du plan. Ouvrir les fichiers qu'elle nomme, aux lignes dites. `CLAUDE.md` et `mac/CLAUDE.md` se chargent seuls : ne pas les relire.
-2. **N'essayer que ce qu'on a touché.** Deux fils (`FILS=2`, `-j2`, `--maxWorkers=2`) ; un seul essai à fenêtre à la fois, sous `caffeinate -dimu`. La suite entière est à la session 17.
-3. **La sortie d'un essai va dans un fichier**, on en lit la fin. Plus de deux minutes : en arrière-plan.
-4. **Contexte : pas de nouveau point au-delà de 400 000 jetons**, mais finir celui qu'on tient et ses vérifications (essais, captures), jusqu'à 550 000. Une session en tient déjà 125 000 en s'ouvrant, et `mac/CLAUDE.md`, 100 Ko, en ajoute environ 30 000 au premier fichier lu sous `mac/` : lire les gros fichiers par plages. Ensuite : committer, écrire sous la fiche ce qui reste, s'arrêter ; une session neuve reprend, et rouvrir coûte environ 2 $. Ne pas réveiller une session après une heure de pause : tout son contexte se repaie.
-5. Pas de sous-agent, pas de recherche web.
-6. **Un commit par point**, en français, sur la branche. Jamais de `push`, de fusion dans `main`, d'installation ni de publication sans un mot de l'utilisateur dans la session.
-7. **À la fin** : sa ligne du tableau (fait, coût réel, commit) et, sous sa fiche, « Ce que laisse la session N », cinq lignes au plus, ce qui n'est pas vérifié compris (l'écoute, le toucher). Une session lancée à côté d'une autre ne touche pas au tableau : la suivante le fait en fusionnant.
-8. **À une fois et demie le prix prévu**, s'arrêter et le dire.
+- **La machine** : deux fils par session (`FILS=2`, `--maxWorkers=2`). Trois apps de l'Atelier au plus à la fois, toutes sessions comprises : avant un essai à fenêtre, `until [ $(ps ax -o command | grep -c '[E]lectron.app/Contents/MacOS/Electron ') -lt 3 ]; do sleep 5; done`. Un fichier à la fois, sous `caffeinate -dimu`, après `node outils/construire.mjs`. Rien en mode watch ; ferme ce que tu as lancé. Un délai dépassé sous la charge se repasse une fois, seul, avant de conclure.
+- **N'essaie que ce que tu touches**, et ce qui en dépend : `npx vitest related <tes fichiers de src/> --run --maxWorkers=2`, ceux qui lisent les sources (`grille-regles`, `etabli-socle`, `bras-socle`, `bureau-socle`), et `npm run verifier` une fois, à la fin. Aucun essai relâché : garde ce qu'il vérifiait.
+- **Au repos, rien ne bouge** : un morceau d'avant rend les mêmes octets. Un réglage neuf est neutre par défaut, à la fin de son module, puis `make -C mac figer` ; il ne change pas la version du `.atelier`. S'il le fallait : arrête-toi et dis-le.
+- **L'écran** parle anglais, en capitales ; ses mots sont dans `interface/textes/`. Les dessins de la pieuvre restent ceux de l'utilisateur, tels quels. Un seul cadre, ce qu'on a choisi. Aucune cible sous 44 points sur l'iPhone. Jamais un réglage caché au survol.
+- **Le fil du son** ne prend ni mémoire ni verrou ; tes essais une fois sous RealtimeSanitizer (`make -C mac moteur-temps-reel`).
+- **Ne dis jamais « ça sonne »** : ce que tu as mesuré, et un WAV dans `mac/build/ecoute/`.
+- **Contexte** : pas de nouveau point au-delà de 400 000 jetons, mais finis celui que tu tiens et ses vérifications. Pas de sous-agent, pas de recherche web.
+- **Le dépôt est public** : aucun nom privé, aucun chemin de la machine ; les dossiers de samples de l'utilisateur se lisent, ne s'écrivent pas, ne se nomment pas.
 
-Les numéros de ligne ont été relus le 1er janvier 2027 (18eb5f32) : un décalage de quelques lignes est normal, chercher alors le nom. La première session du dossier compile tout et installe les dépendances de l'app.
+Les chemins sans racine partent de `mac/app/src/interface/`, de `mac/app/src/` (`modele/`, `pont/`, `principal/`) ou de `mac/` (`moteur/`, `contrats/`, `iphone/`). Les numéros de ligne datent du 1er janvier au matin : cherche le nom s'ils ont glissé.
 
-**Ce qui vaut partout**
-- Un réglage neuf : dans le JSON de son module (`mac/contrats/reglages/`), au premier `n` libre, à la fin ; un choix neuf, à la fin de ses choix. Puis `make -C mac figer`. **Ni l'un ni l'autre ne change la version du `.atelier`** (`contrats/PROJET.md`, « Une version de plus »).
-- Un message neuf : à partir du code 57230 (de 57200 à 57221, ils sont pris).
-- Au repos, rien ne bouge : un morceau d'avant rend les mêmes octets. C'est l'essai de chaque point du moteur.
-- Un réglage de plus décale les tirages des essais au hasard (`sortes.test.ts`, `kits-de-plus.test.ts`, `croiser.test.ts`) : regarder ce que le tirage a fait avant d'y toucher.
-- `bureau-reste.test.ts` et `bras-sound.test.ts` réclament que chaque réglage soit à l'écran, ou dans `MANQUE` / `LAISSES` avec sa raison.
-- L'écran parle anglais, en capitales ; ses mots sont dans `mac/app/src/interface/textes/`. Les dessins de la pieuvre restent ceux de l'utilisateur, tels quels. Jamais un volume ni un réglage caché au survol.
+## Ce que je propose, sauf un mot de toi
 
-Les chemins sans racine partent de `mac/app/src/interface/` (`bras/` : l'iPhone ; `bureau/` : le Mac ; `etat/`, `pupitre/`, `textes/`), de `mac/app/src/` (`modele/`, `pont/`, `principal/`) ou de `mac/` (`moteur/`, `contrats/`, `iphone/`).
+1. **Une prise garde son niveau** : rien ne le corrige d'office.
+2. **Ce que tu enregistres** va dans `Musique/TakoTakt/Samples` ; tes autres dossiers se lisent là où ils sont.
+3. **Au micro de l'iPhone sans casque**, un bras qui joue une machine se tait : le haut-parleur ferait un larsen.
 
 ---
+
+## Fil A · La compression multibande
+
+Un vingt-sixième effet, `multibande`, « Multi », famille `Dynamics`, code 90 (libre). Quatre posts s'en servent (OTT, Multiband Dynamics).
+
+**1. Le contrat**, `contrats/reglages/effets/multibande.json`. Les huit premiers font sa façade : `quantite` Depth 0–100 % (50) ; `graves`, `medium`, `aigus` ±12 dB (0) ; `temps` Time 25–400 %, exp (100) ; `coupe1` 60–400 Hz (120) ; `coupe2` 1000–6000 Hz (2500) ; `melange`. Puis `montee` Upward 0–100 % (100) et `sortie` ±24 dB.
+
+**2. Le son**, `moteur/src/effets/dynamique/multibande.cpp`, sur le modèle de `compresseur.cpp` ; un `Niveau` (`niveau.h`) par bande.
+- Trois bandes qui se complètent : les graves par un passe-bas, les aigus par ce qui reste après l'autre, le milieu par différence. **Leur somme est le son d'entrée, exactement** : pas de creux quand MIX mélange, et Depth à 0 avec les gains à 0 ne change rien.
+- Chaque bande est baissée au-dessus d'un seuil et remontée au-dessous d'un autre (`montee`), jamais de plus de 24 dB, et jamais sous −60 dB : un silence reste un silence. Départ, lu sur un post : milieu −29 / −24 dB, 1:6,5, 13 ms et 430 ms ; graves −26 / −24 dB, 1:5,7. `temps` multiplie les durées, `quantite` dose le tout.
+- Aucun retard, aucune allocation, `vider()`, `reduction_db()` pour l'écran.
+
+**3. Où un effet se déclare** : `pupitre/effets.ts` (`EFFETS_DESSINES` : l'écran `arbres` de l'égaliseur, ses mots devenant LOW, MID, HIGH, DEPTH par des `noms` dans son état, comme `prise` ; pas de dessin neuf), `pupitre/pages.ts` (`LAMPIONS`, 9), `textes/bras-sound.ts` (`EFFETS_COURTS`), `etabli/pieces/chaine/loi.ts` (`RANGES`, `DOSES`), `bureau/sound/effets.ts` (`FAMILLES`, comp), `modes/…/effets/dessins.ts` et `MiniEffet.svelte`, `modele/varier.ts`, `modele/macros.ts` (`DOSES`), `modele/varier.niveau.ts`, `moteur/src/embarque/morceaux.cpp` si le banc les veut tous.
+**4. Ceux qui comptent 25** : `contrats.test.ts:76`, `bras-sound.test.ts:569`, `grille-sculpter-mouvement.test.ts:82`, `effets-facade.test.ts`.
+
+**Vérifier** : `moteur/essais/effets/dynamique/multibande.cpp` : la somme des bandes contre l'entrée (visée −120 dB) ; un son faible remonte, un fort baisse, bande par bande ; le silence reste muet ; 44,1, 48 et 96 kHz ; toutes tailles de lots ; son coût au banc (visée : sous 0,5 % d'un cœur). Une fois sous RealtimeSanitizer. Un WAV dans `build/ecoute/`.
+**Fini quand** : on le pose sur les deux apps, et l'utilisateur a de quoi l'écouter avant et après.
+
+## Fil B · Mac : COMPO et LIVE
+
+Ce que `bureau/RESTE.md` marque « je le ferais », et ce que les sessions d'avant ont vu. Un commit chacun ; sa ligne quitte `RESTE.md` avec lui.
+
+1. **Taper une valeur** : Entrée sur le réglage encadré ouvre un champ (`bureau.nommer`, `bureau/etat.svelte.ts:117`), avec son unité et ses bornes du registre ; Échap n'écrit rien. Les deux clics gardent leur sens.
+2. **CAPTURE** : reprendre ce qu'on vient de jouer sans avoir allumé REC. La loi est dans `etat/capture.ts`, l'établi s'en sert (`etabli/sections/compose/notes/phrase.ts`). Un mot à côté de REC, seulement quand il y a quelque chose à reprendre.
+3. **L'énergie d'une scène et un fill tenu, en LIVE** : `scene.energie`, `live.energie` et `live.relancer` (`etat/live.svelte.ts:243` et 258). Une ligne sous les scènes, quand il y a un kit.
+4. **Tout rendre** d'un clic quand des bras sont coupés : le bouton droit sur un M.
+5. **Où finit une piste plus courte que la mesure** : à 7 pas, les notes d'après restent dessinées comme les autres (`mac/build/bureau-photos/longueur-7.png`). Un trait de fin dans la grille, et elles s'éteignent ; de même dans STEPS sur l'iPhone.
+6. **KNOBS, à deux doigts** : si l'un des bras visés n'a pas encore ses molettes, il peut rester un « défaire » de trop (`bras/live/knobs.svelte.ts`).
+
+**Vérifier** : `bureau-regler`, `bureau-rec`, `bureau-live`, `bureau-grille`, `bras-pas`, `bras-live`, `bras-knobs`, sans puis avec fenêtre.
+
+## Fil C · Mac : MIX, SOUND, la banque
+
+De même. Un commit chacun.
+
+1. **Les effets de l'écho, de la réverbe et de ALL** : en ajouter un, ouvrir ses réglages. MIX ne sait que les allumer et les doser (`bureau/mix/chaine.ts`) ; SOUND sait montrer une chaîne (`bureau/sound/effets.ts`).
+2. **Un fichier lâché depuis le Finder sur un bras** de la colonne : il le prend en SAMPLE. Un fût l'accepte déjà (`modes/zones/futs/samples.svelte.ts`).
+3. **« HAT DUCK »** : quand on règle RUMBLE, le ruban sous le dessin nomme le fût choisi, alors que le réglage vaut pour tout le kit.
+4. **La flèche du nom** dépasse de son cadre quand le nom est long (« ROUND · BRIGHT · 80 », panneau d'un fût : `bureau/panneaux/son/panneau.ts:71`).
+5. **« MAJ7#11 »** s'écrit trop petit dans la liste des 31 accords (`bureau/panneaux/accord/panneau.ts`) : « MA#11 », comme sur la DS et sur l'arc de l'établi.
+6. **Choisir le sample d'un fût** autrement qu'en le glissant : la session 2 l'a fait ; vérifier, ôter la ligne.
+
+**Vérifier** : `bureau-mix`, `bureau-sound`, `bureau-banque`, `bureau-fichiers`, `bureau-harmonie`, `bureau-reste`, sans puis avec fenêtre, et `bureau-tour`.
+
+## Fil D · L'entrée son
+
+Aucun écran : E et F les font. Le moteur apprend à écouter.
+
+**0. Le contrat d'abord**, dans le premier quart d'heure, avant tout le reste : « Les noms convenus », plus haut, en code qui se compile (les messages, `entree.h`, `entree.svelte.ts` avec sa fausse entrée, `ranger` au pont, l'appel de la bibliothèque), sans encore rien écouter. Un seul commit, dont le titre commence par « Contrat de l'entrée ». **E, F et H l'attendent.** Ce que tu y changes ensuite se dit dans un commit au même début de titre.
+
+**1. L'iPhone : pas par l'unité qui sort le son**, contrairement à ce que disait `mac/PLAN-PAS-ET-PRISES.md`. Sur un vrai iPhone, un moteur qui a ouvert l'entrée ne repart plus une fois revenu à « jouer » seul, l'app restait muette, et le simulateur ne le montre pas (`CLAUDE.md`, « Les deux jeux de l'app iPhone »). Un moteur à part pour le micro, fait à l'ouverture, jeté à la fermeture : le modèle est `iphone/Atelier/Lab/LabSon.swift` (139 à 175). La phrase de permission est déjà dans `Info.plist`.
+**2. Le Mac** : un second rappel, sur l'entrée choisie ; celui de la sortie continue de dire qu'il n'en veut pas (`sans_entrees`, `moteur/src/materiel/sortie_coreaudio.cpp:101`). `NSMicrophoneUsageDescription` dans `app/electron-builder.cjs` (`extendInfo`) et `com.apple.security.device.audio-input` dans `app/ressources/droits.plist`. La permission se juge dans l'app installée, pas par `make lancer` ; signée « ad hoc », elle redemandera sans doute le micro à chaque version.
+**3. Deux horloges.** L'entrée et la sortie ne comptent pas ensemble : la place d'une prise se calcule par l'heure de la machine de chaque tampon, moins les deux retards. Une prise de quatre mesures tombe sur la grille.
+**4. Le départ** : au doigt, au premier son, ou à la mesure ; 1, 2, 4 ou 8 mesures, une minute au plus. Le niveau d'entrée part vers l'écran ; **rien ne normalise la prise d'office**, c'est un des premiers reproches faits à la Digitakt II.
+**5. Le fil du son** n'attend personne et ne prend pas de mémoire : il écrit dans un anneau, un autre fil le vide, comme `moteur/src/live/filet.h`. Messages : 57230 à 57259.
+
+**Ouvrir** : `moteur/src/materiel/` (`session.h`, `sortie.h`, `sortie_coreaudio.cpp`, `sortie_ios.mm`, `sortie_muette.cpp`), `moteur/src/live/filet.*`, `contrats/messages.json`, `LabSon.swift`.
+**Vérifier** : une fausse entrée qui rend la sortie, retards connus : la prise revient à moins de 2 ms de sa place, à 44,1, 48 et 96 kHz ; les horloges qui dérivent ; RealtimeSanitizer ; une app qui n'enregistre pas rend les octets d'avant.
+Quand le moteur écoute pour de vrai, un commit dont le titre commence par « Entrée : le moteur écoute ».
+**Fini quand** : sur le Mac, ce que joue l'app, repris par l'entrée, revient à moins de 2 ms de sa place.
+**À l'utilisateur, sur l'iPhone** : avec et sans casque Bluetooth. iOS peut changer la qualité ou la sortie dès que le micro s'ouvre.
+
+## Fil E · CATCH à huit mesures, et enregistrer sur l'iPhone
+
+**1. CATCH va jusqu'à huit mesures** : 1, 2, 4 ou 8 (`MESURES_MAX`, `SECONDES`, `moteur/src/live/filet.h:52`), toujours en huit tranches : huit mesures font une tranche par mesure et un motif de 128 pas. L'anneau passe de 18 à 54 s, 21 Mo à 48 kHz : le mesurer au banc, et rester à quatre mesures sur l'iPhone s'il pèse trop. CATCH peut aussi ne prendre **qu'un bras**, après ses effets.
+La signature d'abord : `attraperCeQuiVientDePasser(mesures: 1 | 2 | 4 | 8, …, tranche?)` (`etat/attraper.ts`), un commit « Contrat de CATCH », que F attend. Les deux apps : LOOP sur l'iPhone, `bureau/boucle/attraper.svelte.ts` au Mac. Messages : 57260 à 57269 (un message qui existe ne change pas).
+**2. REC SAMPLE**, dans FILES (`bras/feuilles/fichiers/`) : le niveau, d'où ça vient (MIC, ALL, un bras), combien de mesures. La prise arrive sur le ruban, on la taille, puis SAMPLE, DRUM, LOOP ou CHOP. Elle se range dans `Samples/`, donc aussi dans Fichiers : `ranger`, du contrat, que tu écris dans `pont-coque/sons.ts` et côté Swift. MIC vient d'`entree` (D), ALL et un bras viennent de CATCH.
+**3.** Ce qu'on pose passe par `serrerLeFut` ou `serrerLeSon` avant l'opération, comme FILES (`faconner`, puis `preparer`).
+
+**Vérifier** : `atelier-essais live` ; `bras-fichiers`, `bras-boucle`, `bureau-boucle`, sans puis avec fenêtre ; la boucle d'un bras, rejouée, redonne ce bras à la jointure près.
+**Fini quand** : du micro à un bras qui joue, sans arrêter le morceau.
+
+## Fil F · Enregistrer sur le Mac
+
+Le même écran que sur l'iPhone (fil E, point 2), à la souris, dans FILES. Commence par ranger et lister, qui n'attendent personne.
+- Les dossiers de l'utilisateur ne s'écrivent pas : une prise va dans `Musique/TakoTakt/Samples`, à côté des exports (`principal/canaux.ts:111`), et FILES montre ce dossier en premier : `ranger`, du contrat, que tu écris dans `principal/sons.ts`.
+- L'entrée se choisit dans SETTINGS, à côté de la sortie. Une carte qui s'en va pendant une prise : la prise s'arrête et reste.
+
+**Vérifier** : `bureau-banque`, `bureau-boucle`, `bureau-reglages`, sans puis avec fenêtre, avec la fausse entrée du contrat.
+**Fini quand** : une prise faite sur l'iPhone s'ouvre sur le Mac avec son morceau, et l'inverse.
+
+## Fil G · Un bras joue une machine
+
+**1. Un bras envoie ses notes** : un port, un canal, et ses huit molettes en CC. Le port de sortie existe et ne porte que l'horloge (`midi_sortie`, code 4002 ; `Claviers::porter`, `moteur/src/lien/claviers.h:101`) : les notes partent par le même chemin, datées comme elle. Mac, et iPhone par un câble.
+**2. Ce qu'attend une TD-3** : un pas qui glisse envoie deux notes liées, un accent une note forte. À vérifier sur la sienne.
+**3. Aucune note ne reste tenue** : arrêt, scène qui fait taire le bras, bras coupé, port débranché, moteur relancé (il commence par tout relâcher).
+**4. L'écran** : le choix du port et du canal dans le son du bras, sur les deux apps. Le bras se tait dans l'app, son dessin vit quand même. Vers la DS : une perte de plus, dite avant l'envoi.
+
+Messages : 57270 à 57289. Réglages du module `piste` : `n` 3 à 9.
+
+**Ouvrir** : `moteur/src/lien/claviers.*`, `moteur_midi.cpp` ; `moteur/src/materiel/midi*.{h,cpp}` ; `moteur/src/sequence/conducteur.*` ; `contrats/messages.json`, `contrats/reglages/pas.json` (module `piste`) ; `etat/claviers.svelte.ts`.
+**Vérifier** : sur un port d'essai (`midi_essai.cpp`), dix minutes de notes et d'horloge ensemble à 1 ms près ; chaque cas du point 3 ; RealtimeSanitizer.
+**Fini quand** : un synthé branché joue le motif du bras, les conditions et les roulements compris.
+
+## Fil H · Une machine dans les effets
+
+**En attendant le contrat de D** : ce que dit le morceau (un réglage du module `piste`, `n` 10 à 14), le type de bras, ce que l'export, PRINT et la DS en disent, les écrans. Messages : 57290 à 57299.
+
+Un bras dont le son vient de l'entrée (fil D), avec ses effets, sa place au mixage et dans les scènes.
+- Le retard, de l'entrée à la sortie, est mesuré et dit à l'écran. Le bras qui joue cette machine (fil G) envoie ses notes en avance d'autant, si le moteur peut les décider assez tôt ; sinon, le dire.
+- **Au micro de l'iPhone, le haut-parleur ferait un larsen** : ce bras se tait tant que ni casque ni carte son n'est branché, et l'écran le dit.
+- L'entrée coupée ou débranchée : du silence, jamais un bruit.
+- L'export et PRINT ne peuvent pas rendre ce qui vient du dehors : le dire avant.
+
+**Vérifier** : la fausse entrée du contrat, à travers une chaîne d'effets : le retard mesuré est celui qui s'affiche ; RealtimeSanitizer ; le banc.
+**Fini quand** : la machine se joue dans le morceau, avec l'écho et le filtre de son bras.
+
+---
+
+## Le pilote
+
+1. **Réunir** chaque fil dès qu'il a fini, dans `claude/loving-swirles-489b9d` : relire ses commits, fusionner, refaire les contrats (`make -C mac figer` ne doit rien changer), passer ce que la réunion touche, noter l'état plus haut. Un conflit dans une liste commune : garder les deux.
+2. **Tout réuni** : `FILS=2 make -C mac moteur app`, la suite sans fenêtre, les essais du moteur, la DS (`make -C essais`, `make -C pieuvre/essais`, `make -C labo/essais`, sa mémoire libre), le poids du moteur à huit pistes (`atelier-essais --banc`). Les fichiers communs, à la bonne ligne : `LISEZMOI.md`, `README.md`, `mac/LISEZMOI.md`, `PROJETS.md`, `REPRENDRE.md`, les comptes de `mac/CLAUDE.md`.
+3. **Pousser dans `main`**, comme l'utilisateur l'a dit (« À la fin de la série »), avec la branche qui répare les essais de GitHub. **GitHub fait la passe entière** sur cinq machines, en une heure et demie, au lieu de trois heures ici ; ce qui y est rouge se corrige derrière.
+4. **Installer, publier** : sur un mot de l'utilisateur. Puis la liste de ce qu'il doit écouter, dix lignes au plus.
+
+---
+
+## Déjà fait
+
+| Fiche | Quoi | Coût | Commits |
+|---|---|---|---|
+| 1 | Garder un pas, le point de retour, SPREAD, sur le Mac | 4,0 $ | `7f84000b` `9a589158` `c7d3f4ed` |
+| 2 | Tes fichiers, CHOP et KEYS, sur le Mac | 6,2 $ | `670b2b27` `e99c5e98` `6fcdf4a5` `b4badc50` |
+| 3 | La DS : dix sortes d'accords, LINK | 2,7 $ | `826ca8d1` à `87a1fd96` |
+| 4 | Les mêmes accords et LINK, iPhone et Mac | 3,5 $ | `41760431` à `06dd1eab` |
+| 5 | Le moteur : note courte, retard par fût, cycles impairs, écho à deux côtés | 7,8 $ | `2c022a76` `00adee9e` `d1b258b7` `555b15c3` |
+| 6 | Les écrans de la 5, Rumble, une longueur au pas près | 15,1 $ | `970a80d9` à `b17dbf15` |
+| 7 | Les motifs prêts : sept batteries, trois basses | 3,3 $ | `fc4b8e23` `adb277a5` `c9abd005` |
+| 8 | Le kick : ses couches à l'écran, accordé au morceau | 11 $ | `30eb036f` `86df7fa2` `b3924b40` `17bd151c` |
+| 10 | Régler tous les bras d'un geste | 5,8 $ | `be5b2d56` `dbcb1c47` `d3db2f14` |
+
+Et le 1er janvier : une seule interface pour la DS, l'iPad et la 3DS (`f16ecd43`). Leurs fiches, avec ce que chacune laisse, sont plus bas.
+
+## Laissé de côté, et pourquoi
+
+- **Un accord d'un demi-temps, des suites de plus de seize accords** : le format des projets de la DS changerait.
+- **Le reste de l'acid** (l'accent de 303 par pas, un filtre par oscillateur) : aucun post ne le montre ; il attend un choix de l'utilisateur, à part.
+- **La gamme Pelog, le décaleur de fréquence** : un post chacun.
+- **La queue du kick, un transient shaper, lire un fichier MIDI** : utiles, après.
+- **128 patterns par morceau, 64 tranches par sample, dix-sept vitesses de roulement, les pistes séparées en direct** : la Digitakt II les a. Seize scènes et huit variations suffisent à un morceau, seize tranches passent sur la DS, et l'export rend chaque piste.
+- **Un autre instrument selon la scène** : une scène change les réglages d'un bras, pas son instrument. Un autre bras, que les scènes font entrer, le fait déjà.
+- **Sur le Mac** : dessiner un LFO point par point, DS ORIGINAL, la frise du morceau. `bureau/RESTE.md` dit pourquoi.
+
+---
+
+# Les fiches faites
 
 ## Session 1 · Garder un pas, revenir en arrière, SPREAD, sur le Mac (Sonnet 5.6, `high`)
 
@@ -143,8 +249,6 @@ L'iPhone a les trois depuis S724, leurs lois sont sans écran : il ne manque au 
 - Le point 5, un fichier lâché depuis le Finder sur un bras, est passé à la session 11.
 - `bureau-fichiers` (un dossier fabriqué, 500 fichiers, le dossier au même octet après) ; le morceau relu et réécrit est au même octet et d'une version que l'iPhone lit : pas ouvert sur l'iPhone lui-même. Ces écrans ne sont pas dans `bureau-tour`.
 - Pas vérifié : l'écoute, la main sur l'app, la vraie boîte de choix de dossier, un vrai dossier à lui. Rien d'installé, de poussé ni de fusionné.
-
----
 
 ## Session 3 · La DS : dix sortes d'accords et LINK (Sonnet 5.6, `high`)
 
@@ -317,24 +421,6 @@ La queue séparée du post (un sub qui entre à 60 ms) demande un étage de plus
 - **Passé, 0 échec** : `vitest related` sur les fichiers changés (361 essais), ceux de la fiche, les quatre qui lisent les sources, `npm run verifier` ; avec fenêtre, `bras-sound`, `bras-tailles`, `bras-fichiers`, `bureau-sound`, `bureau-reste`, `bureau-tour`, `bureau-fichiers`. Les essais d'avant qui cherchaient les coupes d'un fichier les cherchent à leur nouvelle page.
 - **À savoir, pas vérifié** : en couches, un kick de la DS est refait, pas rejoué : son timbre change un peu. Sur l'iPhone, six touchers font le tour des pages d'un fût. Ni l'écoute, ni le toucher sur un vrai iPhone.
 
-## Session 9 · La compression multibande (Opus 5.6, `xhigh`)
-
-Un vingt-sixième effet, `multibande`, « Multi », famille `Dynamics`, code 90 (libre). Quatre posts s'en servent (OTT, Multiband Dynamics).
-
-**1. Le contrat**, `contrats/reglages/effets/multibande.json`. Les huit premiers font sa façade : `quantite` Depth 0–100 % (50) ; `graves`, `medium`, `aigus` ±12 dB (0) ; `temps` Time 25–400 %, exp (100) ; `coupe1` 60–400 Hz (120) ; `coupe2` 1000–6000 Hz (2500) ; `melange`. Puis `montee` Upward 0–100 % (100) et `sortie` ±24 dB.
-
-**2. Le son**, `moteur/src/effets/dynamique/multibande.cpp`, sur le modèle de `compresseur.cpp` ; un `Niveau` (`niveau.h`) par bande.
-- Trois bandes qui se complètent : les graves par un passe-bas, les aigus par ce qui reste après l'autre, le milieu par différence. **Leur somme est le son d'entrée, exactement** : pas de creux quand MIX mélange, et Depth à 0 avec les gains à 0 ne change rien.
-- Chaque bande est baissée au-dessus d'un seuil et remontée au-dessous d'un autre (`montee`), jamais de plus de 24 dB, et jamais sous −60 dB : un silence reste un silence. Départ, lu sur un post : milieu −29 / −24 dB, 1:6,5, 13 ms et 430 ms ; graves −26 / −24 dB, 1:5,7. `temps` multiplie les durées, `quantite` dose le tout.
-- Aucun retard, aucune allocation, `vider()`, `reduction_db()` pour l'écran.
-
-**3. Où un effet se déclare** : `pupitre/effets.ts` (`EFFETS_DESSINES` : l'écran `arbres` de l'égaliseur, ses mots devenant LOW, MID, HIGH, DEPTH par des `noms` dans son état, comme `prise` ; pas de dessin neuf), `pupitre/pages.ts` (`LAMPIONS`, 9), `textes/bras-sound.ts` (`EFFETS_COURTS`), `etabli/pieces/chaine/loi.ts` (`RANGES`, `DOSES`), `bureau/sound/effets.ts` (`FAMILLES`, comp), `modes/…/effets/dessins.ts` et `MiniEffet.svelte`, `modele/varier.ts`, `modele/macros.ts` (`DOSES`), `modele/varier.niveau.ts`, `moteur/src/embarque/morceaux.cpp` si le banc les veut tous.
-**4. Ceux qui comptent 25** : `contrats.test.ts:76`, `bras-sound.test.ts:569`, `grille-sculpter-mouvement.test.ts:82`, `effets-facade.test.ts`.
-
-**Vérifier** : `moteur/essais/effets/dynamique/multibande.cpp` : la somme des bandes contre l'entrée (visée −120 dB) ; un son faible remonte, un fort baisse, bande par bande ; le silence reste muet ; 44,1, 48 et 96 kHz ; toutes tailles de lots ; son coût au banc (visée : sous 0,5 % d'un cœur). Une fois sous RealtimeSanitizer. Un WAV dans `build/ecoute/`.
-**Fini quand** : on le pose sur les deux apps, et l'utilisateur a de quoi l'écouter avant et après.
-**Puis l'installation**, la ROM de la session 3 comprise, sur un mot de l'utilisateur.
-
 ## Session 10 · Régler tous les bras d'un geste (Opus 5.6, `high`)
 
 Le « Control All » de la Digitakt II : on tourne un bouton, toutes les pistes suivent. Nos 294 sons portent les mêmes huit molettes, dans le même ordre (`modele/huit.ts`) : c'est elles qu'on tourne.
@@ -354,113 +440,3 @@ Le « Control All » de la Digitakt II : on tourne un bouton, toutes les pistes 
 - **Mesuré** sur la démo à huit bras : CUTOFF à fond vers le bas, 4,6 dB de moins en tout (le grave du kick reste : TONE ne le coupe pas), et 0,4 dB d'écart une fois rendu. L'essai de `bras-live` au hasard écrit désormais au morceau par KNOBS : il vérifie que seules des molettes y sont écrites, puis défait tout.
 - **Reste** : deux doigts à la fois, dont l'un pose ses macros à un bras qui n'en a pas, peuvent laisser un « défaire » de trop.
 - **Pas vérifié** : le toucher sur un vrai iPhone, l'écoute, un bras à plug-in, REC pendant qu'on tourne. Captures : `mac/build/bras-photos/knobs-*.png`, `mac/build/bureau-photos/live-knobs-*.png`.
-
-## Session 11 · Les finitions du Mac (Opus 5.6, `high`)
-
-Ce que `bureau/RESTE.md` marque « je le ferais », du plus utile au moins utile. Un commit chacun ; s'arrêter où l'on veut. Sa ligne quitte le tableau de `RESTE.md` avec chaque point fait.
-
-1. **Taper une valeur** : Entrée sur le réglage encadré ouvre un champ (`bureau.nommer`, `bureau/etat.svelte.ts:117`), avec son unité et ses bornes du registre ; Échap n'écrit rien. Les deux clics gardent leur sens.
-2. **Les effets de l'écho, de la réverbe et de ALL** : en ajouter un, ouvrir ses réglages. MIX ne sait que les allumer et les doser (`bureau/mix/chaine.ts`) ; SOUND sait montrer une chaîne (`bureau/sound/effets.ts`).
-3. **CAPTURE** : reprendre ce qu'on vient de jouer sans avoir allumé REC. La loi est dans `etat/capture.ts`, l'établi s'en sert (`etabli/sections/compose/notes/phrase.ts`). Un mot à côté de REC, seulement quand il y a quelque chose à reprendre.
-4. **L'énergie d'une scène et un fill tenu, en LIVE** : `scene.energie`, `live.energie` et `live.relancer` (`etat/live.svelte.ts:243` et 258). Une ligne sous les scènes, quand il y a un kit.
-5. **Tout rendre** d'un clic quand des bras sont coupés : le bouton droit sur un M.
-6. **Choisir le sample d'un fût** autrement qu'en le glissant : la session 2 l'a fait ; vérifier, ôter la ligne.
-7. **Un fichier lâché depuis le Finder sur un bras** de la colonne : il le prend en SAMPLE. Un fût l'accepte déjà (`modes/zones/futs/samples.svelte.ts`).
-8. **La flèche du nom** dépasse de son cadre quand le nom est long (« ROUND · BRIGHT · 80 », panneau d'un fût : `bureau/panneaux/son/panneau.ts:71`).
-9. **« MAJ7#11 »** s'écrit trop petit dans la liste des 31 accords (`bureau/panneaux/accord/panneau.ts`) : « MA#11 », comme sur la DS et sur l'arc de l'établi.
-10. **Où finit une piste plus courte que la mesure** : à 7 pas, les notes d'après restent dessinées comme les autres (`mac/build/bureau-photos/longueur-7.png`). Un trait de fin dans la grille, et elles s'éteignent ; de même dans STEPS sur l'iPhone.
-11. **« HAT DUCK »** : quand on règle RUMBLE, le ruban sous le dessin nomme le fût choisi, alors que le réglage vaut pour tout le kit.
-12. **KNOBS, à deux doigts** : si l'un des bras visés n'a pas encore ses molettes, il peut rester un « défaire » de trop (`bras/live/knobs.svelte.ts`).
-
-**Vérifier** : `bureau-reste`, puis l'essai du lieu touché (`bureau-regler`, `bureau-mix`, `bureau-rec`, `bureau-live`), sans puis avec fenêtre.
-**Fini quand** : `RESTE.md` ne dit plus que ce que l'utilisateur a choisi de laisser.
-**Puis l'installation**, sur un mot de l'utilisateur.
-
-## Session 12 · L'entrée son (S740) (Fable 5.2, `high`)
-
-Aucun écran : la 13 et la 14 les font. Le moteur apprend à écouter.
-
-**1. L'iPhone : pas par l'unité qui sort le son**, contrairement à ce que disait `mac/PLAN-PAS-ET-PRISES.md`. Sur un vrai iPhone, un moteur qui a ouvert l'entrée ne repart plus une fois revenu à « jouer » seul, l'app restait muette, et le simulateur ne le montre pas (`CLAUDE.md`, « Les deux jeux de l'app iPhone »). Un moteur à part pour le micro, fait à l'ouverture, jeté à la fermeture : le modèle est `iphone/Atelier/Lab/LabSon.swift` (139 à 175). La phrase de permission est déjà dans `Info.plist`.
-**2. Le Mac** : un second rappel, sur l'entrée choisie ; celui de la sortie continue de dire qu'il n'en veut pas (`sans_entrees`, `moteur/src/materiel/sortie_coreaudio.cpp:101`). `NSMicrophoneUsageDescription` dans `app/electron-builder.cjs` (`extendInfo`) et `com.apple.security.device.audio-input` dans `app/ressources/droits.plist`. La permission se juge dans l'app installée, pas par `make lancer` ; signée « ad hoc », elle redemandera sans doute le micro à chaque version.
-**3. Deux horloges.** L'entrée et la sortie ne comptent pas ensemble : la place d'une prise se calcule par l'heure de la machine de chaque tampon, moins les deux retards. Une prise de quatre mesures tombe sur la grille.
-**4. Le départ** : au doigt, au premier son, ou à la mesure ; 1, 2, 4 ou 8 mesures, une minute au plus. Le niveau d'entrée part vers l'écran ; **rien ne normalise la prise d'office**, c'est un des premiers reproches faits à la Digitakt II.
-**5. Le fil du son** n'attend personne et ne prend pas de mémoire : il écrit dans un anneau, un autre fil le vide, comme `moteur/src/live/filet.h`. Messages à partir de 57230.
-
-**Ouvrir** : `moteur/src/materiel/` (`session.h`, `sortie.h`, `sortie_coreaudio.cpp`, `sortie_ios.mm`, `sortie_muette.cpp`), `moteur/src/live/filet.*`, `contrats/messages.json`, `LabSon.swift`.
-**Vérifier** : une fausse entrée qui rend la sortie, retards connus : la prise revient à moins de 2 ms de sa place, à 44,1, 48 et 96 kHz ; les horloges qui dérivent ; RealtimeSanitizer ; une app qui n'enregistre pas rend les octets d'avant.
-**Fini quand** : sur le Mac, ce que joue l'app, repris par l'entrée, revient à moins de 2 ms de sa place.
-**À l'utilisateur, sur l'iPhone** : avec et sans casque Bluetooth. iOS peut changer la qualité ou la sortie dès que le micro s'ouvre.
-
-## Session 13 · Reprendre huit mesures, et enregistrer sur l'iPhone (S741, S742) (Opus 5.6, `high`)
-
-**1. CATCH va jusqu'à huit mesures** : 1, 2, 4 ou 8 (`MESURES_MAX`, `SECONDES`, `moteur/src/live/filet.h:52`), toujours en huit tranches : huit mesures font une tranche par mesure et un motif de 128 pas. L'anneau passe de 18 à 54 s, 21 Mo à 48 kHz : le mesurer au banc, et rester à quatre mesures sur l'iPhone s'il pèse trop. CATCH peut aussi ne prendre **qu'un bras**, après ses effets.
-**2. REC SAMPLE**, dans FILES (`bras/feuilles/fichiers/`) : le niveau, d'où ça vient (MIC, ALL, un bras), combien de mesures. La prise arrive sur le ruban, on la taille, puis SAMPLE, DRUM, LOOP ou CHOP. Elle se range dans `Samples/`, donc aussi dans Fichiers : un appel de plus à `window.atelier.sons` (`pont/api.ts:509`, `pont-coque/sons.ts`).
-**3.** Ce qu'on pose passe par `serrerLeFut` ou `serrerLeSon` avant l'opération, comme FILES (`faconner`, puis `preparer`).
-
-**Vérifier** : `atelier-essais live` ; `bras-fichiers`, `bras-boucle`, `bureau-boucle`, sans puis avec fenêtre ; la boucle d'un bras, rejouée, redonne ce bras à la jointure près.
-**Fini quand** : du micro à un bras qui joue, sans arrêter le morceau.
-
-## Session 14 · Enregistrer sur le Mac (S743) (Opus 5.6, `high`)
-
-Le même écran à la souris, dans FILES (session 2).
-- Les dossiers de l'utilisateur ne s'écrivent pas : une prise va dans `Musique/TakoTakt/Samples`, à côté des exports (`principal/canaux.ts:111`), et FILES montre ce dossier en premier.
-- L'entrée se choisit dans SETTINGS, à côté de la sortie. Une carte qui s'en va pendant une prise : la prise s'arrête et reste.
-- CATCH à huit mesures et d'un seul bras, sur le Mac aussi (`bureau/boucle/attraper.svelte.ts`).
-
-**Vérifier** : `bureau-banque`, `bureau-boucle`, `bureau-reglages`, sans puis avec fenêtre, avec la fausse entrée de la 12.
-**Fini quand** : une prise faite sur l'iPhone s'ouvre sur le Mac avec son morceau, et l'inverse.
-**Puis l'installation**, sur un mot de l'utilisateur.
-
-## Session 15 · Un bras joue une machine (S760) (Opus 5.6, `xhigh`)
-
-**1. Un bras envoie ses notes** : un port, un canal, et ses huit molettes en CC. Le port de sortie existe et ne porte que l'horloge (`midi_sortie`, code 4002 ; `Claviers::porter`, `moteur/src/lien/claviers.h:101`) : les notes partent par le même chemin, datées comme elle. Mac, et iPhone par un câble.
-**2. Ce qu'attend une TD-3** : un pas qui glisse envoie deux notes liées, un accent une note forte. À vérifier sur la sienne.
-**3. Aucune note ne reste tenue** : arrêt, scène qui fait taire le bras, bras coupé, port débranché, moteur relancé (il commence par tout relâcher).
-**4. L'écran** : le choix du port et du canal dans le son du bras, sur les deux apps. Le bras se tait dans l'app, son dessin vit quand même. Vers la DS : une perte de plus, dite avant l'envoi.
-
-**Ouvrir** : `moteur/src/lien/claviers.*`, `moteur_midi.cpp` ; `moteur/src/materiel/midi*.{h,cpp}` ; `moteur/src/sequence/conducteur.*` ; `contrats/messages.json`, `contrats/reglages/pas.json` (module `piste`) ; `etat/claviers.svelte.ts`.
-**Vérifier** : sur un port d'essai (`midi_essai.cpp`), dix minutes de notes et d'horloge ensemble à 1 ms près ; chaque cas du point 3 ; RealtimeSanitizer.
-**Fini quand** : un synthé branché joue le motif du bras, les conditions et les roulements compris.
-
-## Session 16 · Une machine dans les effets (S761) (Opus 5.6, `xhigh`)
-
-Un bras dont le son vient de l'entrée (session 12), avec ses effets, sa place au mixage et dans les scènes.
-- Le retard, de l'entrée à la sortie, est mesuré et dit à l'écran. Le bras qui joue cette machine (session 15) envoie ses notes en avance d'autant, si le moteur peut les décider assez tôt ; sinon, le dire.
-- **Au micro de l'iPhone, le haut-parleur ferait un larsen** : ce bras se tait tant que ni casque ni carte son n'est branché, et l'écran le dit.
-- L'entrée coupée ou débranchée : du silence, jamais un bruit.
-- L'export et PRINT ne peuvent pas rendre ce qui vient du dehors : le dire avant.
-
-**Vérifier** : la fausse entrée de la 12, à travers une chaîne d'effets : le retard mesuré est celui qui s'affiche ; RealtimeSanitizer ; le banc.
-**Fini quand** : la machine se joue dans le morceau, avec l'écho et le filtre de son bras.
-**Puis l'installation**, sur un mot de l'utilisateur.
-
-## Session 17 · La passe (Opus 5.6, `high`)
-
-Une seule fois, après la dernière session lancée ; une seconde, plus tard, si les étapes 4 et 5 viennent après.
-
-**Avant, l'utilisateur lance lui-même les essais longs**, dans un terminal, sans rien dépenser : trois heures environ, le Mac branché et ouvert. La session ne lit que les échecs.
-
-```sh
-cd mac && mkdir -p build && caffeinate -dimu sh -c '(FILS=2 make essais-contrats essais-moteur-tel-quel essais-app-unitaires; FILS=2 make essais-app-entiere) > build/passe.log 2>&1'
-```
-
-1. `grep -nE "✗|FAIL|échec|Error" mac/build/passe.log | head -60`. Corriger ce qui vient du plan ; dire ce qui échouait déjà avant.
-2. Le moteur sous AddressSanitizer et RealtimeSanitizer (`make essais-moteur-adresse`, puis `-temps-reel`, 20 à 25 minutes chacun, en arrière-plan), si une session d'Opus y a touché.
-3. La DS : `make`, `make -C pieuvre`, `make -C essais`, `make -C labo/essais` et `make -C pieuvre/essais` en arrière-plan, l'un après l'autre ; et sa mémoire libre (session 3).
-4. Le poids du moteur : huit pistes pleines, une avec MULTI (`atelier-essais --banc`).
-5. Les documents, à la bonne ligne et sans les relire en entier : `LISEZMOI.md`, `README.md` (en anglais) si les fonctions qu'il liste changent, `mac/LISEZMOI.md`, `PROJETS.md`, `REPRENDRE.md`, le nombre de réglages dans `mac/CLAUDE.md`.
-6. La liste de ce que l'utilisateur doit écouter, dix lignes au plus.
-
-**Fini quand** : tout est committé, et une phrase dit quoi installer et comment. Pousser, installer, publier : sur son mot.
-
----
-
-## Laissé de côté, et pourquoi
-
-- **Un accord d'un demi-temps, des suites de plus de seize accords** : le format des projets de la DS changerait.
-- **Le reste de l'acid** (l'accent de 303 par pas, un filtre par oscillateur) : aucun post ne le montre ; il attend un choix de l'utilisateur, à part.
-- **La gamme Pelog, le décaleur de fréquence** : un post chacun.
-- **La queue du kick, un transient shaper, lire un fichier MIDI** : utiles, après.
-- **128 patterns par morceau, 64 tranches par sample, dix-sept vitesses de roulement, les pistes séparées en direct** : la Digitakt II les a. Seize scènes et huit variations suffisent à un morceau, seize tranches passent sur la DS, et l'export rend chaque piste.
-- **Un autre instrument selon la scène** : une scène change les réglages d'un bras, pas son instrument. Un autre bras, que les scènes font entrer, le fait déjà.
-- **Sur le Mac** : dessiner un LFO point par point, DS ORIGINAL, la frise du morceau. `bureau/RESTE.md` dit pourquoi.
