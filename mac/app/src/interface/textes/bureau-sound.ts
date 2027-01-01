@@ -15,10 +15,13 @@ export const SOUND = {
     filtre: ['FILTER 1', 'FILTER 2'],
     env: ['VOLUME', 'FILTER', 'MOD'],
     lfo: ['LFO 1', 'LFO 2', 'LFO 3', 'LFO 4'],
+    fut: ['MAIN', 'BODY', 'SNAP', 'NOISE', 'COLOR'],
     egaliseur: ['BANDS 1 AND 2', 'BANDS 3 AND 4', 'OUT'],
   },
   /** La page de plus d'un bras qui joue un fichier. */
   grains: 'GRAINS',
+  /** Celle d'un fût qui en joue un : ses coupes. */
+  fichier: 'FILE',
   /** Ce que TakoTakt Lab tire de ce fichier : une corde, une voix, une nappe, une bande. */
   faire: {
     mot: 'MAKE',

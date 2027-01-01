@@ -32,6 +32,10 @@ const AILLEURS: readonly (readonly [RegExp, string])[] = [
   [/^ampli\.(volume|pano|longueur)$/, 'le volume et la place du bras, DECAY'],
   [/^melange\.(unisson|glisse_loi)$|^fut\.(modele|couches|ds_\w+)$/, 'ce que pose l’import de la DS, ou un kit'],
   [/^fut_couleur\.volume$/, 'LEVEL d’un fût en couches'],
+  [
+    /^fut_(corps|claque|bruit|couleur)\.actif$/,
+    'une couche est éteinte tout en bas de LEVEL ; la couleur, au premier geste',
+  ],
   [/^fut_echantillon\.(actif|gain|niveau)$/, 'un fichier lâché sur un fût'],
   [/^general\.continu$|^lfo\d\.stereo$|^fut\.note$|^fil\.sens$/, 'ce que l’app pose seule, ou qui ne fait rien'],
 ];
@@ -46,7 +50,6 @@ const MANQUE: readonly RegExp[] = [
   /^suiveur\./,
   /^tranche\.envois_avant$/,
   /^general\.limiteur$/,
-  /^fut_(corps|claque|bruit|couleur)\./,
   /^nuage\.suivi_tempo$/,
 ];
 

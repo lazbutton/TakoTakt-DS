@@ -71,7 +71,8 @@ const etats: Etat[] = [
   ...[0, 1, 2].map((k) => ({ nom: `SOUND ENV ${k + 1}`, faire: `${B}.aller('sound'); ${choisir(0)}; ${ICI}.son.aller('env', ${k})` })), // prettier-ignore
   { nom: 'SOUND LFO', faire: `${B}.aller('sound'); ${choisir(0)}; ${ICI}.son.aller('lfo', 0)` },
   { nom: 'SOUND KIT', faire: `${B}.aller('sound'); ${choisir(4)}; ${ICI}.son.aller('kit')` },
-  { nom: 'SOUND HIT', faire: `${B}.aller('sound'); ${choisir(4)}; ${ICI}.son.aller('fut')` },
+  { nom: 'SOUND HIT', faire: `${B}.aller('sound'); ${choisir(4)}; ${ICI}.son.aller('fut', 0)` },
+  ...[1, 2, 3, 4].map((k) => ({ nom: `SOUND HIT, sa couche ${k}`, faire: `${B}.aller('sound'); ${choisir(4)}; ${ICI}.son.aller('fut', ${k})` })), // prettier-ignore
   { nom: 'SOUND + un effet', faire: `${B}.aller('sound'); ${choisir(0)}; ${ICI}.son.aller('osc', 0); ${ICI}.son.choisir('ajouter')` }, // prettier-ignore
   ...EFFETS.map((e) => ({ nom: `SOUND ${e}`, faire: `${B}.aller('sound'); ${choisir(1)}; ${A}.faire({ op: 'poser_effet', tranche: ${A}.places[1], emplacement: 0, effet: ${s(neuf(1, e))} }, 7); ${ICI}.son.aller('fx0')` })), // prettier-ignore
   ...[0, 5, 6, 7].map((t) => ({ nom: `MIX ${t}`, faire: `${B}.aller('mix'); ${ICI}.mix.choisir(${t})` })),

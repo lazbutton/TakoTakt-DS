@@ -26,6 +26,7 @@ export const NOMS_COURTS: Readonly<Record<string, string>> = {
   'melange.osc3': 'Level',
   'lfo.synchro': 'Sync',
   'lfo.montee': 'Fade',
+  'fut_claque.durete': 'Hard',
   'motif.energie': 'Energy',
   'motif.relance': 'Fill',
 } satisfies Readonly<Record<string, string>>;
@@ -58,6 +59,8 @@ export const SOUND = {
   plugin: 'Plugin',
   pluginBref: 'Plug',
   surLeMac: 'On Mac only',
+  /** Les couches d'un fût : le mot de leur page. */
+  couches: { corps: 'Body', claque: 'Snap', bruit: 'Noise', couleur: 'Color' },
   /** La liste des sons d'un fût : ses modèles, puis le sien dans chaque kit. */
   duFut: { modeles: 'Sounds', kits: 'From kits' },
 } as const;

@@ -26,7 +26,7 @@ export const casesDuKit = (p: Projet, tranche: number): readonly Case[] =>
     montrer(p, { tranche, rang: 0, id }),
   );
 
-const reglagesDuFut = (p: Projet, tranche: number, fut: number): Reglages =>
+export const reglagesDuFut = (p: Projet, tranche: number, fut: number): Reglages =>
   p.pistes[tranche]?.futs[fut]?.reglages ?? VIDE;
 
 /** Le fût tel que le premier geste le laissera : un son de la DS joué tel quel passe alors en couches. C'est là qu'on voit si
@@ -86,7 +86,7 @@ export function casesDuJeu(p: Projet, tranche: number, fut: number, sous?: Dessi
   ];
 }
 /** Tout ce fût tel qu'il était : les couches s'en vont avec la molette. */
-function rendre(p: Projet, avant: Projet, tranche: number, fut: number): Operation | null {
+export function rendre(p: Projet, avant: Projet, tranche: number, fut: number): Operation | null {
   const [ici, la] = [reglagesDuFut(p, tranche, fut), reglagesDuFut(avant, tranche, fut)];
   return ensemble(
     [...new Set([...Object.keys(ici), ...Object.keys(la)])].flatMap((cle): readonly Operation[] => {

@@ -19,7 +19,14 @@ import {
 import { reglageDuNiveau } from '../../../modele/futs/niveau';
 import { casesDeLaVoix, casesDeLOsc, casesDuFiltre, lesHuitCases } from '../../bras/sound/instrument';
 import { casesDuGrondement, casesDuJeu } from '../../bras/sound/kit';
-import { AVANT_LES_GRAINS, casesDesCoupes, casesDuSample, PAGES_DU_SAMPLE } from '../../bras/sound/sample';
+import { casesDeLaCouche, COUCHES_DU_FUT, type CoucheDuFut } from '../../bras/sound/couches';
+import {
+  AVANT_LES_GRAINS,
+  casesDesCoupes,
+  casesDuSample,
+  futJoueUnSample,
+  PAGES_DU_SAMPLE,
+} from '../../bras/sound/sample';
 import { dessinDe, montrer, surLaMolette, type Montre } from '../../bras/sound/montre';
 import { casesDuLfo, casesDuMod } from '../../bras/sound/mouvement';
 import { effetDe, nomDe, PLACES } from '../../etabli/pieces/chaine/loi';
@@ -70,11 +77,13 @@ export function nomDeLEffet(p: Projet, tranche: number, emplacement: number): st
   return e === null ? '' : (EFFETS_COURTS[e.sorte]?.[0] ?? nomDe(e));
 }
 
-export function pagesDe(p: Projet, tranche: number, e: Etape): readonly string[] {
+/** « fut » : celui qu'on a choisi, pour un kit. */
+export function pagesDe(p: Projet, tranche: number, e: Etape, fut = 0): readonly string[] {
   const i = emplacementDe(e);
   if (i !== null) return pagesDeLEffet(effetDe(p, tranche, i));
   // Un fichier à la place du premier oscillateur : une page de plus, comment il se lit (S751).
   if (e === 'osc' && sampleDeLaPiste(p, tranche) !== undefined) return [...T.pages.osc, T.grains];
+  if (e === 'fut') return futJoueUnSample(p, tranche, fut) ? [...T.pages.fut, T.fichier] : T.pages.fut;
   return e === 'osc' || e === 'filtre' || e === 'env' || e === 'lfo' ? T.pages[e] : [];
 }
 
@@ -151,8 +160,7 @@ const duKit = (p: Projet, tranche: number): readonly Case[] => [
 ];
 
 /** Les huit d'un fût, puis son niveau et sa place dans le kit, le tour qu'il fait à lui, son retard, les fûts qui le
- * coupent ; et,
- * quand il joue un fichier, le début, la fin, le sens et le niveau de ce qu'il en garde (GAIN : LEVEL est déjà là-haut). */
+ * coupent. */
 function duFut(tranche: number, fut: number): Groupe {
   const huit = lesHuitDuFut(tranche, fut);
   const sien = (id: string): boolean =>
@@ -170,14 +178,33 @@ function duFut(tranche: number, fut: number): Groupe {
         // Un son de la DS joué tel quel n'a pas de côté.
         montrer(p, { tranche, rang: fut, id: 'fut_couleur.pano' }, { nom: T.pano, vain: joueTelQuel(r) }),
         ...casesDuJeu(p, tranche, fut, dessin),
-        ...casesDesCoupes(p, tranche, fut).map((m) =>
-          m.adresse.id === 'fut_echantillon.niveau' ? { ...m, nom: T.gain } : m,
-        ),
       ];
     },
     remettre: (p, m) => (sien(m.id) ? auDepart(m) : huit.remettre === undefined ? auDepart(m) : huit.remettre(p, m)),
   };
 }
+/** Le fichier que joue un fût : le début, la fin, le sens et le niveau de ce qu'il en garde (GAIN : LEVEL est dans MAIN). */
+const duFichier = (tranche: number, fut: number): Groupe => ({
+  ...lesHuitDuFut(tranche, fut),
+  lire: (p) =>
+    casesDesCoupes(p, tranche, fut).map((m) => (m.adresse.id === 'fut_echantillon.niveau' ? { ...m, nom: T.gain } : m)),
+  remettre: (_, m) => auDepart(m),
+});
+/** Une couche d'un fût : celles du téléphone, puis le reste. Un double clic rend ce qu'avait le son quand on l'a pris. */
+const deLaCouche = (tranche: number, fut: number, couche: CoucheDuFut): Groupe => {
+  const lire = (p: Projet): readonly Montre[] => casesDeLaCouche(p, tranche, fut, couche, true);
+  return {
+    ...lesHuitDuFut(tranche, fut),
+    // Le bruit en a quatorze, sur trois rangs.
+    ...(couche === 'bruit' ? { cinq: 1 } : {}),
+    lire,
+    remettre(_, m, repere = null) {
+      const la = repere === null ? undefined : lire(repere).find((x) => x.id === m.id);
+      if (la === undefined) return auDepart(m);
+      return la.place === m.place ? null : m.ecrire(la.place);
+    },
+  };
+};
 const auDepart = (m: Montre): Operation | null => {
   const { adresse } = m;
   return valeurDe(m.projet, adresse) === reglage(adresse.id).defaut ? null : { op: 'regler', adresse, valeur: null };
@@ -215,8 +242,11 @@ export function groupeDe({ tranche, etape, page, fut }: Ici, p: Projet): Groupe 
         remettre: (q, m) =>
           m.adresse.id.startsWith('grondement.') ? auDepart(m) : (lesHuitDuSon(tranche).remettre?.(q, m) ?? null),
       };
-    case 'fut':
-      return duFut(tranche, fut);
+    case 'fut': {
+      if (page === 0) return duFut(tranche, fut);
+      const couche = COUCHES_DU_FUT[page - 1];
+      return couche === undefined ? duFichier(tranche, fut) : deLaCouche(tranche, fut, couche);
+    }
     case 'boucle':
       return laBoucleEntiere(tranche);
     default:

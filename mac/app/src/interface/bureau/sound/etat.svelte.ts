@@ -11,6 +11,7 @@ import { untrack } from 'svelte';
 
 import { joueTelQuel, type Effet, type Operation, type Projet } from '../../../modele';
 import { passerEnCouches } from '../../ecrans/batterie/fut';
+import { preparerLaCouche } from '../../bras/sound/couches';
 import { avant } from '../../etabli/sections/sound/garde.svelte';
 import { deplacer, neuf } from '../../etabli/pieces/chaine/loi';
 import { atelier } from '../../etat/atelier.svelte';
@@ -81,7 +82,7 @@ class Son {
     const avantLui = i === null ? undefined : l.findLast((x) => (emplacementDe(x) ?? i) < i);
     return avantLui ?? premiereEtape(l);
   });
-  readonly lesPages: readonly string[] = $derived(pagesDe(montre(), atelier.piste, this.etape));
+  readonly lesPages: readonly string[] = $derived(pagesDe(montre(), atelier.piste, this.etape, futs.choisi));
   get page(): number {
     return Math.min(this.pages[this.etape] ?? 0, Math.max(this.lesPages.length - 1, 0));
   }
@@ -113,8 +114,14 @@ class Son {
     const m = nomme(this.groupe, p, bureau.croix);
     if (m === null) return;
     const { tranche, rang, id } = m.adresse;
-    const r = id.startsWith('fut_huit.') ? p.pistes[tranche]?.futs[rang]?.reglages : undefined;
-    if (r !== undefined && joueTelQuel(r)) atelier.faire(passerEnCouches(tranche, rang, r), numero);
+    const r = id.startsWith('fut') ? p.pistes[tranche]?.futs[rang]?.reglages : undefined;
+    if (r === undefined) return;
+    const o = id.startsWith('fut_huit.')
+      ? joueTelQuel(r)
+        ? passerEnCouches(tranche, rang, r)
+        : null
+      : preparerLaCouche(tranche, rang, r, id);
+    if (o !== null) atelier.faire(o, numero);
   }
 
   // --- Les effets ---------------------------------------------------------------------------------------
@@ -186,8 +193,8 @@ export const son = new Son();
 
 /** Un double clic rend le réglage tel que le son l'avait quand on l'a pris ; un effet venu depuis, ce qu'il a de neuf. */
 function commeAvant(g: Groupe, p: Projet, m: Montre): Operation | null {
-  if (g.remettre !== undefined) return g.remettre(p, m);
   const repere = avant.de(p, m.adresse.tranche);
+  if (g.remettre !== undefined) return g.remettre(p, m, repere);
   const la = repere === null ? null : nomme(g, repere, m.id);
   if (la !== null && !la.vain) return m.ecrire(la.place, la);
   return remise({ lire: g.lire }, p, m);

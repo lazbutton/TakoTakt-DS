@@ -42,14 +42,14 @@ export function leCote(b: Boite): readonly Zone[] {
   };
   if (i === null) zone('le nom', H_NOM, etape === 'boucle' ? leNomDeLaBoucle : leNom);
   if (etape === 'fut') zone('les fûts', MOTS, lesFuts);
-  else if (lesPages.length > 0) zone('les pages', MOTS, lesPagesDeLEtape);
+  if (lesPages.length > 0) zone('les pages', MOTS, lesPagesDeLEtape);
   // Sous le fichier d'un bras : ce que le Lab sait en tirer.
   const faire = etape === 'osc' && son.page === 0 && lier === null && window.atelier.lab !== undefined && seFabrique(montre(), atelier.piste); // prettier-ignore
   // Sous un fichier coupé (CHOP) : ce qu'on fait de ses coupes, à côté de SLICE et CUT.
   const coupes = etape === 'osc' && son.page === 0 && lier === null && laDecoupe(montre(), atelier.piste) !== null;
   // Sa hauteur ne dépend que de l'étape et de son fichier : tourner un réglage ne déplace rien.
   const dessous =
-    (etape === 'osc' && lesGreffons() !== null ? ACTES : 0) + (faire ? ACTES : 0) + (coupes ? ACTES : 0) + 8 + HAUT;
+    (etape === 'osc' && lesGreffons() !== null ? ACTES : 0) + (faire ? ACTES : 0) + (coupes ? ACTES : 0) + 8 + HAUT; // prettier-ignore
   const rang = Math.min(RANG, Math.floor((b.y + b.h - y - dessous) / son.rangs));
   zone('les réglages', son.rangs * rang + 4, (X) => lesReglages(X, rang));
   if (coupes) zone('les coupes', ACTES, lesCoupes);
@@ -81,7 +81,7 @@ function lesPagesDeLEtape(X: Contexte, l: number, h: number): void {
     0,
     h,
     lesPages.map((nom, k) => [nom, () => son.aller(etape, k), { la: k === page, nom: `page ${k + 1}` }]),
-    { ecart: Math.min(26, 20 + (4 - lesPages.length) * 3), teinte: couleurDuBras(bureau.place), n: MOT },
+    { ecart: Math.min(26, Math.max(20 + (4 - lesPages.length) * 3, 14)), teinte: couleurDuBras(bureau.place), n: MOT },
   );
   void l;
 }

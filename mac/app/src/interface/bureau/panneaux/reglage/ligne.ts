@@ -55,7 +55,7 @@ export function poserUneLigne(X: Contexte, x: number, y: number, m: Montre, g: G
     glisser: (d, _, a) => tirer(g, id, d, a.numero),
   });
 }
-/** Des réglages par rangs de quatre (un de cinq : Groupe.cinq), « rang » unités l'un sous l'autre. */
+/** Des réglages par rangs de quatre (de cinq : Groupe.cinq), « rang » unités l'un sous l'autre. */
 export function poserLesLignes(
   X: Contexte,
   x: number,

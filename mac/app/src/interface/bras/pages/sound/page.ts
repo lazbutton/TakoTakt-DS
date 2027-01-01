@@ -12,6 +12,7 @@ import { FUTS } from '../../../pupitre/lecture';
 import { pageDeQuiJoue } from '../../../pupitre/pages';
 import { BOUCLE as LOOP } from '../../../textes/bras-boucle';
 import { SAMPLE } from '../../../textes/bras-sample';
+import { SOUND as T } from '../../../textes/bras-sound';
 import { dessinDeLaBoucle, doigtDeLaBoucle, laBoucleEntiere, leNomDeLaBoucle } from '../../boucle/entiere';
 import { bras } from '../../etat.svelte';
 import { estAMoi, fichiers } from '../../fichiers/fichiers.svelte';
@@ -23,7 +24,7 @@ import { placesDe } from '../../sound/chaine';
 import { montre, sound } from '../../sound/etat.svelte';
 import { laChaine, lEffet, rangeeDeCases, type UneChaine } from '../../sound/fx';
 import { faireLeGeste, GESTES, laDecoupe, sePeut, type Geste } from '../../sound/decoupe.svelte';
-import { casesDe, deSonFichier, groupesDe, surUneDecoupe } from '../../sound/groupes';
+import { casesDe, deSonFichier, groupesDe, laCouche, surUneDecoupe } from '../../sound/groupes';
 import { doigtSurLeDessin, enHaut, leDessin } from '../../sound/haut';
 import { voisinDuFut } from '../../sound/fut.svelte';
 import { redireLeSample } from '../../sound/mener';
@@ -154,7 +155,16 @@ function lesGroupes(X: Contexte, y: number, h: number, teinte: Teinte, boucle: b
     const cx = MARGE + (k + 0.5) * l;
     const la = g.id === ici.id || (boucle && (g.id === 'fx') === (ici.id === 'fx'));
     // Un fût se nomme : ses molettes ne sont qu'à lui.
-    const nom = g.id === 'fut' ? (FUTS[futs.choisi] ?? g.nom) : boucle && g.id === 'kit' ? LOOP.groupe : g.nom;
+    // Sur une de ses couches, c'est elle qu'on lit ; le fût est éclairé en bas.
+    const couche = la ? laCouche(sound.lieu) : null;
+    const nom =
+      couche !== null
+        ? T.couches[couche]
+        : g.id === 'fut'
+          ? (FUTS[futs.choisi] ?? g.nom)
+          : boucle && g.id === 'kit'
+            ? LOOP.groupe
+            : g.nom;
     const [yy, bas] = [y + h / 2 - 5, y + h / 2 + 8];
     if (la && g.pages > 1) {
       // Un trait par page, celle où l'on est allumée.

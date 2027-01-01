@@ -8,6 +8,7 @@ import { casesDuFut, casesDuGrondement, casesDuJeu, casesDuKit } from './kit';
 import { laDecoupe } from './decoupe.svelte';
 import type { Dessin, Montre } from './montre';
 import { casesDuLfo } from './mouvement';
+import { casesDeLaCouche, COUCHES_DU_FUT, type CoucheDuFut } from './couches';
 import { casesDesCoupes, casesDuSample, futJoueUnSample, PAGES_DU_SAMPLE } from './sample';
 import { SAMPLE } from '../../textes/bras-sample';
 import { GROUPES_DU_SON } from '../../textes/bras-sound';
@@ -32,9 +33,14 @@ const D_UN_INSTRUMENT: readonly Groupe[] = [
   groupe('lfo', 4, 1),
   groupe('fx'),
 ];
-/** D'un fût : ses huit molettes, ce qu'il a dans le jeu du kit, puis les coupes de son fichier, s'il en joue un. */
-export const PAGE_DES_COUPES = 2;
-const D_UN_KIT: readonly Groupe[] = [groupe('kit'), groupe('tout', 2), groupe('fut', 2), groupe('fx')];
+/** D'un fût : ses huit molettes, ce qu'il a dans le jeu du kit, ses quatre couches, puis les coupes de son fichier, s'il en
+ * joue un. */
+const PREMIERE_COUCHE = 2;
+export const PAGE_DES_COUPES = PREMIERE_COUCHE + COUCHES_DU_FUT.length;
+const D_UN_KIT: readonly Groupe[] = [groupe('kit'), groupe('tout', 2), groupe('fut', PAGE_DES_COUPES), groupe('fx')];
+/** La couche d'un fût que montre cet endroit ; null : ce n'en est pas une. */
+export const laCouche = (l: Pick<Lieu, 'groupe' | 'page'>): CoucheDuFut | null =>
+  (l.groupe === 'fut' ? COUCHES_DU_FUT[l.page - PREMIERE_COUCHE] : undefined) ?? null;
 
 /** Un fichier prend la place du premier oscillateur : le groupe prend son nom, et ses quatre pages à lui. Un fût qui en joue un
  * a une page de plus, ses coupes. */
@@ -91,18 +97,24 @@ export function casesDe(p: Projet, l: Lieu): readonly Case[] {
       return casesDeLEffet(p, tranche, l.place);
     case 'kit':
       return casesDuKit(p, tranche);
-    case 'fut':
+    case 'fut': {
+      const couche = laCouche(l);
+      if (couche !== null) return casesDeLaCouche(p, tranche, l.fut, couche);
       if (l.page === PAGE_DES_COUPES && futJoueUnSample(p, tranche, l.fut)) return casesDesCoupes(p, tranche, l.fut);
       if (l.page === 1) return casesDuJeu(p, tranche, l.fut);
       return casesDuFut(p, tranche, l.fut);
+    }
   }
 }
 
-/** Le réglage que mène un doigt sur le dessin : celui qu'on a choisi, sinon le premier du groupe ; null : aucun. */
+/** Le réglage que mène un doigt sur le dessin : celui qu'on a choisi, sinon le premier du groupe qui fasse quelque chose ;
+ * null : aucun. */
 export function mene(p: Projet, l: Lieu, choisi: string | null): Montre | null {
   const cases = casesDe(p, l);
   const phare = groupeDe(aUnKit(p, l.tranche), l.groupe).phare;
-  return cases.find((c) => c?.id === choisi) ?? cases[phare] ?? cases.find((c) => c !== null) ?? null;
+  const ici = cases[phare];
+  const vif = ici && !ici.vain ? ici : cases.find((c) => c !== null && !c.vain);
+  return cases.find((c) => c?.id === choisi) ?? vif ?? ici ?? cases.find((c) => c !== null) ?? null;
 }
 /** Le dessin du haut : celui du réglage choisi ; tant qu'on n'en a pas choisi, celui du groupe, sans rien d'allumé. */
 export function dessinDuHaut(p: Projet, l: Lieu, choisi: string | null, dePres: string | null = null): Dessin {

@@ -3,7 +3,14 @@ import { describe, expect, it } from 'vitest';
 
 import { FUTS, NOMS_MODELES, reglage } from '../../src/gen/registre';
 import { aCote, nomDansLaListe, ouEstIl, sonsDuRayon } from '../../src/interface/bras/sound/fut.svelte';
-import { casesDe, deSonFichier, groupeDe, surUnRuban, type Lieu } from '../../src/interface/bras/sound/groupes';
+import {
+  casesDe,
+  deSonFichier,
+  groupeDe,
+  PAGE_DES_COUPES,
+  surUnRuban,
+  type Lieu,
+} from '../../src/interface/bras/sound/groupes';
 import type { Montre } from '../../src/interface/bras/sound/montre';
 import {
   appliquer,
@@ -83,10 +90,14 @@ describe('le son d’un seul fût', () => {
     } as const;
     const reglages = { 'fut.couches': 1, 'fut_echantillon.actif': 1 };
     p = appliquer(p, prendreUnFut(p, KIT, 0, { nom: 'clac', sorte: 'sample', de: '', reglages, echantillon })).projet;
-    expect([groupeDe(true, 'fut').pages, groupeDe(true, 'fut', deSonFichier(p, KIT, 0)).pages]).toEqual([2, 3]);
-    expect([0, 1, 2].map((page) => surUnRuban(p, lieu(0, page)))).toEqual([false, false, true]);
+    // Ses huit, son jeu, ses quatre couches ; un fichier a une page de plus, la dernière, et elle seule montre le ruban.
+    const pages = groupeDe(true, 'fut', deSonFichier(p, KIT, 0)).pages;
+    expect([groupeDe(true, 'fut').pages, pages]).toEqual([6, 7]);
+    expect(PAGE_DES_COUPES).toBe(pages - 1);
+    const rubans = Array.from({ length: pages }, (_, page) => surUnRuban(p, lieu(0, page)));
+    expect(rubans).toEqual([false, false, false, false, false, false, true]);
     expect(casesDe(p, lieu(0, 1))[0]?.nom).toBe('Loops');
-    expect(casesDe(p, lieu(0, 2))[0]?.adresse.id).toBe('fut_echantillon.debut');
+    expect(casesDe(p, lieu(0, PAGE_DES_COUPES))[0]?.adresse.id).toBe('fut_echantillon.debut');
   });
   it('prendre un son ne change que ce fût', () => {
     const p = beton();
