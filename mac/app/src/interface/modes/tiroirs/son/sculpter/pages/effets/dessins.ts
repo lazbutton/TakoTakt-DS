@@ -641,6 +641,8 @@ const DESSINS: Readonly<Record<string, (vue: Vue) => Dessin>> = {
   resonateur,
   largeur,
   compresseur,
+  // Trois bandes : ses réglages en barres, sans dessin à elle.
+  multibande: defaut,
   porte,
   pompe,
   limiteur,

@@ -1,5 +1,5 @@
 // Ce que les pages Mouvement et Effets calculent sans écran (S78) : les notes d'un LFO, le sens de ses fils, les
-// noms des cibles, la barre d'un fil, ce qu'on propose de lier, les rangées des vingt-cinq effets. À l'écran et à
+// noms des cibles, la barre d'un fil, ce qu'on propose de lier, les rangées des vingt-six effets. À l'écran et à
 // l'oreille : essais/app/grille-sculpter-mouvement.test.ts.
 import { describe, expect, it } from 'vitest';
 
@@ -79,8 +79,8 @@ describe('la page Mouvement', () => {
 });
 
 describe('la page Effets', () => {
-  it('a vingt-cinq effets', () => {
-    expect(EFFETS_DU_REGISTRE).toHaveLength(25);
+  it('a vingt-six effets', () => {
+    expect(EFFETS_DU_REGISTRE).toHaveLength(26);
   });
 
   it.each(EFFETS_DU_REGISTRE.map((m) => [m.module]))(

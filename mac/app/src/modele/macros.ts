@@ -736,6 +736,7 @@ const DOSES: Readonly<Record<string, IdReglage>> = {
   grains: 'grains.melange',
   gel: 'gel.melange',
   pompe: 'pompe.quantite',
+  multibande: 'multibande.quantite',
   echo: 'echo.melange',
   reverbe: 'reverbe.melange',
 };

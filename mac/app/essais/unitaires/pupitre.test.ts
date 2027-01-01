@@ -283,11 +283,17 @@ describe('chaque réglage a son dessin', () => {
   it('chaque effet de l’app en a un, et ses molettes existent', () => {
     const effets = MODULES.filter((m) => m.famille !== null || m.module === 'plugin').map((m) => m.module);
     expect(Object.keys(EFFETS_DESSINES).sort()).toEqual([...effets].sort());
+    // Un écran par effet ; celui qui prend l'écran d'un autre y met ses mots.
     expect(
       Object.values(EFFETS_DESSINES)
+        .filter((e) => e.noms === undefined)
         .map((e) => e.ecran)
         .sort(),
     ).toEqual([...EFFETS].sort());
+    for (const e of Object.values(EFFETS_DESSINES)) {
+      expect(EFFETS).toContain(e.ecran);
+      if (e.noms !== undefined) expect(e.noms).toHaveLength(4);
+    }
     for (const [module, e] of Object.entries(EFFETS_DESSINES)) {
       expect(e.molettes, module).toHaveLength(4);
       const connus = MODULES.find((m) => m.module === module)?.reglages ?? [];

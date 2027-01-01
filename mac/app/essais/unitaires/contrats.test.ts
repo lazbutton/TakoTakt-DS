@@ -73,9 +73,9 @@ describe('le registre', () => {
     expect(reglageDeCode(65535)).toBeUndefined();
   });
 
-  it('a ses 25 effets, de huit cases chacun', () => {
+  it('a ses 26 effets, de huit cases chacun', () => {
     const effets = MODULES.filter((m) => m.famille !== null);
-    expect(effets.length).toBe(25);
+    expect(effets.length).toBe(26);
     expect(new Set(effets.map((m) => m.famille))).toEqual(new Set(['Color', 'Motion', 'Space', 'Dynamics']));
     for (const m of effets) {
       expect(m.facade.length, m.module).toBe(8);

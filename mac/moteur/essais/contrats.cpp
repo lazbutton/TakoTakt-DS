@@ -32,7 +32,7 @@ ESSAI(registre_trie_et_sans_double) {
     VERIFIER(reg::trouver(std::string_view("rien.du_tout")) == nullptr);
     const reg::Reglage* coupure = reg::trouver(reg::id::filtre1_coupure);
     VERIFIER(coupure != nullptr && std::strcmp(coupure->id, "filtre1.coupure") == 0);
-    VERIFIER(reg::NB_EFFETS == 25);
+    VERIFIER(reg::NB_EFFETS == 26);
 }
 
 ESSAI(registre_jauge_aller_et_retour) {

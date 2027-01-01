@@ -694,7 +694,9 @@ function pageDUnEffet(a: Adresse, module: string, nom: string): Page | null {
     m === null ? null : typeof m === 'string' ? { nom: m, dire: undefined } : { nom: m[0], dire: m[1] },
   );
   const molette = liens.findIndex((l) => l?.nom === nom);
-  return page(e.ecran, a, molette >= 0 ? molette : (e.aussi?.[nom] ?? -1), (p, d) => {
+  const noms = e.noms;
+  const siens = noms === undefined ? {} : { noms: () => noms };
+  const etat: Page['etat'] = (p, d) => {
     const o = { p, tranche: a.tranche, rang: a.rang };
     const v = liens.map((l, i) => (l === null ? 0 : lire(e.ecran, i, o, reglage(idDe(module, l.nom)), l.dire)));
     const fort = d.niveaux[a.tranche] ?? 0;
@@ -721,6 +723,14 @@ function pageDUnEffet(a: Adresse, module: string, nom: string): Page | null {
       case 'egaliseur':
         plus['bandes'] = [fort, fort, fort, fort];
         break;
+      case 'multibande':
+        // Le quatrième arbre est la dose : il s'écrit de 0 à 100.
+        Object.assign(plus, {
+          bandes: [fort, fort, fort, fort],
+          nombres: [undefined, undefined, undefined, Math.round(valeurDe(p, { ...a, id: 'multibande.quantite' }))],
+          mot: 'MB',
+        });
+        break;
       case 'exciteur':
         plus['eclat'] = 0.35 + 0.65 * fort;
         break;
@@ -739,7 +749,8 @@ function pageDUnEffet(a: Adresse, module: string, nom: string): Page | null {
         plus['force'] = fort;
     }
     return { v, ...plus };
-  });
+  };
+  return page(e.ecran, a, molette >= 0 ? molette : (e.aussi?.[nom] ?? -1), etat, siens);
 }
 /** Des doubles croches en fraction de ronde : 6, « 3/8 ». */
 function fraction(pas: number): string {
@@ -769,6 +780,7 @@ export const LAMPIONS: Readonly<Record<string, number>> = {
   anneau: 8,
   compresseur: 9,
   limiteur: 9,
+  multibande: 9,
   porte: 10,
   pompe: 11,
   distorsion: 12,

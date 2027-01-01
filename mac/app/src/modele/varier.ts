@@ -188,6 +188,9 @@ export const BORNES_DES_EFFETS: Regles = {
   'hachoir.profondeur': FIXE,
   'hachoir.largeur': FIXE,
   'pompe.quantite': FIXE,
+  // Ce qu'elle baisse et ce qu'elle remonte sont son niveau.
+  'multibande.quantite': FIXE,
+  'multibande.montee': FIXE,
   // Un vibrato plus large que 30 centièmes déplace la note.
   'vibrato.profondeur': { ecart: 0.04, haut: 30 },
   'grains.hauteur': FIXE,

@@ -29,6 +29,8 @@ import {
   surUnRuban,
   type Lieu,
 } from '../../src/interface/bras/sound/groupes';
+import { dessinerLesEffets } from '../../src/interface/bras/sound/liste';
+import type { Contexte } from '../../src/interface/bras/page';
 import type { Montre } from '../../src/interface/bras/sound/montre';
 import { futDuFichier, sonDuFichier } from '../../src/interface/bras/fichiers/loi';
 import { epure, sansCadre } from '../../src/interface/bras/sound/epure';
@@ -206,7 +208,7 @@ describe('chaque réglage que SOUND montre', () => {
   it('un kit repris de la DS aussi, joué tel quel', () => {
     for (const l of lieuxDe(DEPART, KIT)) for (const m of casesDe(DEPART, l)) if (m !== null) eprouver(DEPART, l, m);
   });
-  it('les vingt-cinq effets aussi, calés sur le morceau ou non', () => {
+  it('les vingt-six effets aussi, calés sur le morceau ou non', () => {
     for (const sorte of EFFETS)
       for (const cale of [0, 1]) {
         let p = faire(DEPART, prendre(DEPART, BASSE, 7, sorte));
@@ -589,9 +591,41 @@ describe('la chaîne', () => {
     expect(placesDe(p, BASSE)[0]).toMatchObject({ nom: 'Echo', bref: 'Echo', allume: false });
     expect(libreDe(placesDe(p, BASSE))).toBe(1);
     const brefs = EFFETS.map((s) => la(placesDe(faire(p, prendre(p, BASSE, 1, s)), BASSE)[1]).bref);
-    expect(EFFETS.length).toBe(25);
-    expect(new Set(brefs).size).toBe(25);
+    expect(EFFETS.length).toBe(26);
+    expect(new Set(brefs).size).toBe(26);
     expect(Math.max(...brefs.map((b) => b.length))).toBe(4);
+  });
+});
+
+describe('la compression multibande', () => {
+  const p = faire(DEPART, prendre(DEPART, BASSE, 7, 'multibande'));
+  it('prend les arbres de l’EQ sous ses mots, et sa dose se lit de 0 à 100', () => {
+    const { page } = dessinDeLaPlace(p, BASSE, 7);
+    expect([page.ecran, page.noms?.(p)]).toEqual(['arbres', ['LOW', 'MID', 'HIGH', 'DEPTH']]);
+    const cases = casesDeLEffet(p, BASSE, 7).map(la);
+    expect(cases.map((c) => [c.nom, c.dit])).toEqual([
+      ['LOW', '0'],
+      ['MID', '0'],
+      ['HIGH', '0'],
+      ['DEPTH', '50'],
+    ]);
+    const q = faire(p, la(cases[3]).ecrire(0.8));
+    expect(la(casesDeLEffet(q, BASSE, 7)[3]).dit).toBe('80');
+    expect(valeurDe(q, { tranche: BASSE, rang: 7, id: 'multibande.quantite' })).toBe(80);
+  });
+  it('dans la liste, chacun a sa case : NONE ne passe pas sous DONE', () => {
+    const cases: { nom: string; x: number; y: number; l: number; h: number }[] = [];
+    // Une toile qui ne dessine rien.
+    const T: object = { sansTexte: true, textes: [], trait: () => T, finir: () => T };
+    const X = {
+      E: { vue: () => T },
+      cible: (x: number, y: number, l: number, h: number, c: { nom: string }) => cases.push({ nom: c.nom, x, y, l, h }),
+    };
+    dessinerLesEffets(X as unknown as Contexte, 100, 210, { ici: null, teinte: null, prendre: () => undefined, fini: () => undefined }); // prettier-ignore
+    expect(cases.map((c) => c.nom)).toEqual([...EFFETS.map((s) => `prendre ${s}`), 'prendre rien', 'fini']);
+    for (const [i, a] of cases.entries())
+      for (const b of cases.slice(i + 1))
+        expect(a.x + a.l <= b.x || b.x + b.l <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${a.nom}, ${b.nom}`).toBe(true); // prettier-ignore
   });
 });
 
