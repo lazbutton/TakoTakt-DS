@@ -1,5 +1,5 @@
-// TakoTakt Atelier : la sortie muette (--sans-son). Un fil appelle le rappel à la cadence d'une carte
-// et jette ce qu'il en reçoit : tout avance comme en vrai, sans qu'aucune carte ne s'ouvre.
+// TakoTakt Atelier : la sortie muette (--sans-son). Un fil appelle le rappel à la cadence d'une carte,
+// à la priorité du sien, et jette ce qu'il en reçoit : tout avance comme en vrai, sans qu'aucune carte ne s'ouvre.
 #pragma once
 
 #include <atomic>

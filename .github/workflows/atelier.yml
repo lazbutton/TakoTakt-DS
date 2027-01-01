@@ -13,10 +13,10 @@
 # machine se relance seul, les autres gardant leur verdict, une fois le passage fini :
 # gh run rerun <numéro du passage> --failed.
 #
-# Les durées dites ici ont été mesurées sur ces machines le 1er janvier 2027, sur un passage coupé à ses limites ; ce
-# qu'il n'avait pas fini est estimé, et le dit. Chaque limite vaut une fois et demie la durée attendue : trop courte,
-# elle coupe le passage, et il n'y a plus de verdict du tout (du 27 décembre au 1er janvier). Un essai ajouté compte
-# ici : relire les durées du dernier passage de temps en temps.
+# Les durées dites ici ont été mesurées sur ces machines le 1er janvier 2027 (passage 53148093791). Chaque limite vaut une
+# fois et demie la durée attendue, ou un peu plus : trop courte, elle coupe le passage, et il n'y a plus de verdict du
+# tout (du 27 décembre au 1er janvier). Un essai ajouté compte ici : relire les durées du dernier passage de temps en
+# temps.
 name: Atelier
 
 # « main » est le tronc depuis le 27 décembre 2026 ; « atelier » reste écoutée tant qu'une session y pousse. Un push qui
@@ -44,8 +44,8 @@ jobs:
   moteur:
     name: le moteur, tel quel puis sous RealtimeSanitizer
     runs-on: macos-15
-    # 93 minutes, estimé : LLVM, une demi-minute ; le moteur compilé en 9 minutes et demie, ses 916 essais tels quels en
-    # 31 et demie ; sous RealtimeSanitizer, 9 minutes de compilation et 42 d'essais (estimé d'après le premier tiers).
+    # 81 minutes : LLVM, une demi-minute ; le moteur tel quel, compilé puis ses 916 essais, 40 ; sous RealtimeSanitizer,
+    # 7 de compilation et 33 d'essais.
     timeout-minutes: 140
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -61,7 +61,7 @@ jobs:
   moteur-adresse:
     name: le moteur sous AddressSanitizer et UBSan
     runs-on: macos-15
-    # 72 minutes, estimé : 15 et demie de compilation, 57 d'essais (34 minutes pour les trois premiers cinquièmes).
+    # 72 minutes : 17 et demie de compilation, 55 d'essais.
     timeout-minutes: 110
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -71,11 +71,10 @@ jobs:
   app:
     name: l'app (${{ matrix.part }} sur 3)
     runs-on: macos-15
-    # 88, 67 et 88 minutes, estimé, avec 153 fichiers d'essai : 8 pour compiler le moteur que l'app lance ; dans la
-    # première, 12 pour les types, la forme et les essais unitaires ; puis 68, 57 et 78 minutes d'app entière (52
-    # fichiers mesurés, les autres estimés d'après leur durée sur un Mac, deux fois plus courte). Vitest répartit les
-    # fichiers d'après leur nom, pas d'après leur durée : un fichier de plus les redistribue, et « grille-exporter »,
-    # qui rend le morceau entier, pèse à lui seul un quart d'heure.
+    # 65 minutes pour la deuxième, 71 pour la troisième, dont 8 pour compiler le moteur que l'app lance ; 90 pour la
+    # première, estimé : 22 pour compiler et passer les types, la forme et les essais unitaires, puis 68 d'app entière.
+    # Il y a 153 fichiers d'essai. Vitest les répartit d'après leur nom, pas d'après leur durée : un fichier de plus les
+    # redistribue, et « grille-exporter », qui rend le morceau entier, pèse à lui seul un quart d'heure.
     timeout-minutes: 135
     strategy:
       # Une part rouge n'arrête pas l'autre : on veut tout le verdict.
@@ -108,4 +107,4 @@ jobs:
         if: always()
         run: |
           find mac/build/essais-app -name navigateur.txt -exec cat {} + 2>/dev/null \
-            | sed -E 's/[0-9]{3,}/N/g' | cut -c1-240 | sort | uniq -c | sort -rn | head -40
+            | sed -E 's/[0-9]+/N/g' | cut -c1-240 | sort | uniq -c | sort -rn | head -40

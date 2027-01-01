@@ -21,6 +21,8 @@ const PHOTOS = join(BUILD, 'bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
 /** Celles de la maquette, moins la plus petite, qu'une fenêtre ne prend pas ; et l'écran de l'utilisateur. */
 const TAILLES: readonly (readonly [number, number])[] = [[1180, 760], [1280, 800], [1440, 900], [1531, 800], [1920, 1080], [2560, 1300]]; // prettier-ignore
+/** Ce que prend l'étalon (bureau-mots.ts) sur le Mac de l'utilisateur, au milieu des 372 mesures du tour : de 4,7 à 4,9 ms. */
+const ETALON = 4.8;
 const A = `${ICI}.atelier`;
 const B = `${ICI}.bureau`;
 
@@ -95,7 +97,8 @@ describe('le tour, aux six tailles', () => {
       `(${A}.lire(), ${A}.fichier = { ...${A}.fichier, nom: 'Mammoth warehouse at midnight.atelier' }, null)`,
     );
     const dits: string[] = [];
-    const lents: string[] = [];
+    const images: (readonly [string, number])[] = [];
+    const etalons: number[] = [];
     let [pireTout, pireImage] = [
       ['', 0],
       ['', 0],
@@ -113,16 +116,26 @@ describe('le tour, aux six tailles', () => {
         expect(r.combien, ou).toBeGreaterThan(5);
         for (const x of [...r.mots, ...r.cadres]) dits.push(`${ou} : ${x}`);
         for (const x of r.cibles.filter((q) => !GRILLE.test(q))) dits.push(`${ou} : ${x}`);
+        etalons.push(r.etalon);
         if (r.tout > pireTout[1]) pireTout = [ou, r.tout];
         if (r.image > pireImage[1]) pireImage = [ou, r.image];
-        if (r.image > 4) lents.push(`${ou} : ${r.image} ms`);
+        images.push([ou, r.image]);
         if (process.env['PHOTOS'] === String(taille[0])) {
           await b.app.page('new Promise((ok) => setTimeout(ok, 400))');
           copyFileSync(await b.photo('tour'), join(PHOTOS, `tour-${taille[0]}-${nom.replace(/\W+/g, '-')}.png`)); // prettier-ignore
         }
       }
     }
-    const t = [`tout redessiner, au pire : ${pireTout.join(' : ')} ms`, `une image, au pire : ${pireImage.join(' : ')} ms`]; // prettier-ignore
+    const etalon = etalons.sort((x, y) => x - y)[etalons.length >> 1] ?? NaN;
+    // Les quatre millisecondes valent sur un Mac. Une machine plus lente en a d'autant plus, pas une machine plus rapide.
+    const borne = 4 * Math.max(1, etalon / ETALON);
+    const lents = images.filter(([, ms]) => ms > borne).map(([ou, ms]) => `${ou} : ${ms} ms, pour ${borne.toFixed(1)}`);
+    const t = [
+      `tout redessiner, au pire : ${pireTout.join(' : ')} ms`,
+      `une image, au pire : ${pireImage.join(' : ')} ms, pour ${borne.toFixed(1)}`,
+      `l’étalon : ${etalon.toFixed(2)} ms`,
+    ];
+    console.log(t.join('\n'));
     writeFileSync(join(BUILD, 'bureau-tour.txt'), `${[...t, ...lents, ...dits].join('\n')}\n`);
     expect(await b.plaintes()).toEqual([]);
     expect(dits).toEqual([]);

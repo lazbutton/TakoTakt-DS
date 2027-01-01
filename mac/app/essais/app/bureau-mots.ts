@@ -13,6 +13,8 @@ export interface Releve {
   readonly cadres: readonly string[];
   readonly tout: number;
   readonly image: number;
+  /** Un calcul toujours le même, qui ne doit rien à l'interface, au même moment : ce que vaut la machine. */
+  readonly etalon: number;
 }
 /** Les cases d'une grille, et ce qui n'est fait que pour être tiré le long d'une ligne, échappent aux 24 points. */
 export const DETECTEUR = `(() => {
@@ -91,6 +93,12 @@ export const DETECTEUR = `(() => {
     }
     const mesurer = (avant, fois) => { avant(); ecran.image(); let t = []; for (let i = 0; i < fois; i++) { avant(); const de = performance.now(); ecran.image(); t.push(performance.now() - de); } t.sort((a, b) => a - b); return +t[Math.floor(fois / 2)].toFixed(2); };
     const tout = mesurer(() => { ecran.rangees = ''; }, 7), image = Math.min(...Array.from({ length: 3 }, () => mesurer(() => {}, 5)));
-    return { combien: M.filter((m) => m.sorte === 'mot').length, mots: [...new Set(dit)], cibles: [...new Set(cibles)], cadres: [...new Set(cadres)], tout, image };
+    const etalon = Math.min(...Array.from({ length: 3 }, () => {
+      const de = performance.now(), t = Array.from({ length: 64 }, (_, k) => ({ v: k }));
+      for (let k = 0, h = 1; k < 1e6; k++) { h = (Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) + k) | 0; t[k & 63].v = h; }
+      window.etalon = t;
+      return performance.now() - de;
+    }));
+    return { etalon, combien: M.filter((m) => m.sorte === 'mot').length, mots: [...new Set(dit)], cibles: [...new Set(cibles)], cadres: [...new Set(cadres)], tout, image };
   };
 })()`;
