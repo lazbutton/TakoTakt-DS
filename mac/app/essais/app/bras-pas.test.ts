@@ -9,7 +9,16 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { Projet } from '../../src/modele';
 import { reglage } from '../../src/gen/registre';
-import { ETAT, hasard, IPHONES, ouvrirLesBras, toutFermerLesCoques, type Bilan, type BrasOuverts } from './bras';
+import {
+  ETAT,
+  hasard,
+  IPHONES,
+  ouvrirLesBras,
+  plaintes,
+  toutFermerLesCoques,
+  type Bilan,
+  type BrasOuverts,
+} from './bras';
 import { laDemoReprise, projetFait, projetNu, regle } from './parcours';
 
 afterEach(toutFermerLesCoques);
@@ -32,7 +41,6 @@ interface PasLu {
 }
 const lePas = (b: BrasOuverts, k: number, tranche = BASSE): Promise<PasLu> =>
   b.page(`${A}.projet.pistes[${tranche}].pas[${k}]`);
-const plaintes = (b: BrasOuverts): string[] => b.journal().split('\n').filter((l) => /bras, |Error|erreur/i.test(l)); // prettier-ignore
 
 /** Une basse d'un seul son, une scie sous un filtre presque fermé : quatre notes par mesure. */
 function basseSourde(): Projet {

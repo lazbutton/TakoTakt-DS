@@ -9,7 +9,16 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { REGLAGES } from '../../src/gen/registre';
 import type { Projet } from '../../src/modele';
-import { ETAT, hasard, IPHONES, ouvrirLesBras, toutFermerLesCoques, type Bilan, type BrasOuverts } from './bras';
+import {
+  ETAT,
+  hasard,
+  IPHONES,
+  ouvrirLesBras,
+  plaintes,
+  toutFermerLesCoques,
+  type Bilan,
+  type BrasOuverts,
+} from './bras';
 import { projetNu, regle, s } from './parcours';
 
 afterEach(toutFermerLesCoques);
@@ -20,7 +29,6 @@ const photo = async (b: BrasOuverts, nom: string): Promise<void> =>
   copyFileSync(await b.photo(nom), join(BUILD, 'bras-photos', `rec-${nom}.png`));
 const A = `${ETAT}.atelier`;
 const [BASSE, MELODIE, KIT] = [1, 3, 4];
-const plaintes = (b: BrasOuverts): string[] => b.journal().split('\n').filter((l) => /bras, |Error|erreur/i.test(l)); // prettier-ignore
 const projet = (b: BrasOuverts): Promise<string> =>
   // Sans ce que l'écran garde (l'onglet) : enregistrer le note, et ce n'est pas du morceau.
   b.page(`JSON.stringify({ ...${A}.projet, ecran: null }, (_, v) => v && typeof v === 'object' && !Array.isArray(v)

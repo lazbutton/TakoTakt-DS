@@ -7,7 +7,16 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { Adresse } from '../../src/modele';
-import { ETAT, hasard, IPHONES, ouvrirLesBras, toutFermerLesCoques, type Bilan, type BrasOuverts } from './bras';
+import {
+  ETAT,
+  hasard,
+  IPHONES,
+  ouvrirLesBras,
+  plaintes,
+  toutFermerLesCoques,
+  type Bilan,
+  type BrasOuverts,
+} from './bras';
 import { FICHIER_DEMO, laDemoReprise, projetFait, s } from './parcours';
 
 const BUILD = join(import.meta.dirname, '../../../build');
@@ -23,7 +32,6 @@ const volume = (tranche: number): Adresse => ({ tranche, rang: 0, id: 'tranche.v
 const muet = (tranche: number): Adresse => ({ tranche, rang: 0, id: 'tranche.muet' });
 const pas = (b: BrasOuverts): Promise<number> => b.page<number>(`${ETAT}.battement.direct.pas`);
 /** Ce que la page a dit d'elle-même : rien, si tout va bien. */
-const plaintes = (b: BrasOuverts): string[] => b.journal().split('\n').filter((l) => /bras, |Error|erreur/i.test(l)); // prettier-ignore
 
 /** Retient ce que le moteur dit avoir joué. */
 const RECUS = `(() => { window.joues = []; ${ETAT}.magasin.entendre((m) => {
