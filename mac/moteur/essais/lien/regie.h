@@ -30,7 +30,7 @@ class SortieALaMain final : public materiel::Sortie {
 public:
     std::vector<materiel::Description> lister() override { return {{"main", "À la main", {44100, 48000, 96000}}}; }
     materiel::Ouverte prevue(const materiel::Choix& c) override {
-        return {"main", c.frequence > 0 ? c.frequence : 48000, c.bloc > 0 ? c.bloc : 512, 0};
+        return {id, c.frequence > 0 ? c.frequence : 48000, c.bloc > 0 ? c.bloc : 512, 0};
     }
     bool ouvrir(const materiel::Choix& c, materiel::Ouverte& o, std::string&) override {
         o = ouverte = prevue(c);
@@ -46,6 +46,7 @@ public:
     Change changement() override { return Change::rien; }
     bool suspendue() const override { return prise; }
 
+    std::string id = "main";                    // celle que prendra la prochaine ouverture
     bool prise = false;                         // le système la prend (un appel, sur un téléphone)
     int ouvertures = 0;
     materiel::Ouverte ouverte;

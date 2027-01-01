@@ -181,6 +181,26 @@ ESSAI(bras_entree_au_micro_et_au_haut_parleur_du_mac_elle_se_tait) {
     VERIFIER(materiel::ferait_un_larsen("BuiltInMicrophoneDevice", "BuiltInSpeakerDevice"));
     VERIFIER(!materiel::ferait_un_larsen("BuiltInMicrophoneDevice", "BuiltInHeadphoneOutputDevice"));
     VERIFIER(!materiel::ferait_un_larsen("une carte", "BuiltInSpeakerDevice"));
+
+    // Dans le moteur entier : le micro de l'appareil et son haut-parleur, du silence, et l'app l'apprend. Un casque, on l'entend ;
+    // retiré, plus rien.
+    Scene s;
+    s.air = note;
+    s.m->nom = "BuiltInMicrophoneDevice";
+    const auto sortir_par = [&s](const char* id) {
+        s.r.sortie->id = id;
+        s.r.dire(msg::Sortie{"", s.f, s.n});
+        s.debut = -1;
+        s.jouer_s(0.4);
+    };
+    s.morceau();
+    s.r.dire(msg::EntreeOuvrir{""});
+    sortir_par("BuiltInSpeakerDevice");
+    VERIFIER(s.crete(0.4) == 0 && s.dit().etat == 2);
+    sortir_par("BuiltInHeadphoneOutputDevice");
+    VERIFIER(s.crete(0.1) > 0.2 && s.dit().etat == 1);
+    sortir_par("BuiltInSpeakerDevice");
+    VERIFIER(s.crete(0.3) < 1e-6 && s.dit().etat == 2);
 }
 
 ESSAI(bras_entree_un_morceau_sans_elle_n_en_dit_rien) {

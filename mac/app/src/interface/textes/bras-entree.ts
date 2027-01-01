@@ -5,7 +5,7 @@ export const ENTREE = {
   /** Le nom d'un bras qu'on ajoute ainsi. */
   nom: 'Input',
   /** Sa ligne parmi les types : ce n'en est pas un de plus, le bras garde le sien. */
-  type: ['INPUT', 'YOUR MACHINE, THROUGH THIS TRACK'],
+  type: ['INPUT', 'A MACHINE THROUGH THIS TRACK'],
   groupe: 'Input',
   /** L'étape, dans la chaîne du Mac. */
   etape: 'INPUT',
@@ -21,7 +21,7 @@ export const ENTREE = {
     larsen: ['SILENT', 'PLUG IN HEADPHONES'],
     fermee: ['INPUT IS OFF', ''],
     interdite: ['NOT ALLOWED', 'ALLOW THE MICROPHONE IN SETTINGS'],
-    partie: ['UNPLUGGED', 'PLUG IT IN, THEN TURN ON'],
+    partie: ['UNPLUGGED', 'PLUG IT IN AND TURN ON'],
     muette: ['IT DOES NOT OPEN', ''],
   } satisfies Record<EtatDesBras, readonly [string, string]>,
   /** Sous WAV et TRACKS, avant le rendu : il n'entend pas ce qui vient du dehors. */
