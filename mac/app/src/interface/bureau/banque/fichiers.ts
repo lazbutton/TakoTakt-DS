@@ -175,8 +175,8 @@ function lesFacons(X: Contexte, l: number, h: number): void {
   trait(X.E, [[0, 1], [l, 1]], ETEINT, { gras: 0.7 }); // prettier-ignore
   if (fichiers.rayon === 'lab') return;
   const rec = largeurMot(PRISE.ouvrir, 1.5);
-  rond(X.E, l - rec - 23, 4 + (h - 4) / 2, 4, CLAIR, { teinte: ROUGE });
-  bouton(X, l - rec - 10, 4, rec, h - 4, PRISE.ouvrir, () => enregistreur.ouvrir(), { n: CLAIR, a: 'd', marge: 19 });
+  rond(X.E, l - rec - 31, 4 + (h - 4) / 2, 4, CLAIR, { teinte: ROUGE });
+  bouton(X, l - rec - 18, 4, rec, h - 4, PRISE.ouvrir, () => enregistreur.ouvrir(), { n: CLAIR, a: 'd', marge: 24 });
   const liste: Parameters<typeof mots>[4][number][] = [
     [FICHIERS.decouper, () => banque.vouloir('decoupe'), { la: fichiers.facon === 'decoupe', teinte, n: MOT }],
   ];
