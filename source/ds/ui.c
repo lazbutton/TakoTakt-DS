@@ -2337,7 +2337,7 @@ static const char *qualite_courte(int q)
     if (!strcmp(n, "13sus"))
         return "13su";
     if (!strcmp(n, "maj7#11"))
-        return "ma#11";
+        return "M#11";
     if (!strcmp(n, "mMaj9"))
         return "mM9";
     return n;
