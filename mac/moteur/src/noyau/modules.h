@@ -204,6 +204,8 @@ public:
     // Sa piste a changé de sorte (piste.sorte) : un autre la joue. Il rend d'un coup tout ce qu'il tenait, et ne garde rien
     // pour le jour où il y reviendra. Dans le fil d'evenement(), entre deux tours.
     virtual void taire() noexcept [[clang::nonblocking]] {}
+    // On va lui demander sa fin en avance (Tranche::rendre_la_fin) : ce qu'il lit du dehors n'est pas encore arrivé.
+    virtual void finir() noexcept [[clang::nonblocking]] {}
     // Un kit : le sample de ce fût (nul : il n'en a plus), à partir de la frappe suivante. Il reste à la tranche, qui ne le
     // rend que quand plus personne ne le lit : lit_echantillon() le demande, lacher_echantillon() l'impose, sans fondu.
     virtual void echantillon(int fut, const batterie::Echantillon* e) noexcept [[clang::nonblocking]] {

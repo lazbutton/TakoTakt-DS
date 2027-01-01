@@ -39,6 +39,7 @@ class Lecteur;
 struct BoucleTenue;
 }
 namespace voix {
+class Machine;
 class SynthePlugin;
 namespace osc {
 struct SonDePisteTenu;
@@ -89,6 +90,11 @@ public:
     // Au début d'un tour, avant ses événements : le plugin vient d'arriver, ou de s'en aller, et la piste passe de ses voix à
     // lui, ou l'inverse. Ce qui la jouait finit en 5 ms ; les notes tenues ne se rejouent pas.
     void suivre_le_synthe(const Contexte& ctx, const Ecoutes* ecoutes) noexcept [[clang::nonblocking]];
+    // Une machine branchée à l'entrée (voix/machine.h) prend sa place, avant ses voix et avant son synthé ; nulle : il n'y en a
+    // plus. Rend celle d'avant (ou celle-ci, si elle n'en veut pas), à libérer hors du fil du son. Un kit la garde sans la jouer.
+    voix::Machine* poser_machine(voix::Machine* machine, const Contexte& ctx, const Ecoutes* ecoutes, bool rien_ne_sonne) noexcept [[clang::nonblocking]];
+    // Celle qui la joue en ce moment ; nulle : aucune.
+    voix::Machine* machine() noexcept [[clang::nonblocking]] { return kit_ == nullptr ? machine_ : nullptr; }
     mixage::Fader& fader() noexcept [[clang::nonblocking]] { return fader_; }
 
     // Avant rendre(), par un seul fil, dans l'ordre : un événement du tour qui vient.
@@ -205,7 +211,8 @@ private:
     std::unique_ptr<Instrument> instrument_;    // celui d'une piste, à elle pour toujours ; nul pour la batterie
     Kit* kit_ = nullptr;                        // elle est un kit ; à elle aussi
     voix::SynthePlugin* synthe_ = nullptr;      // son synthé en plugin ; à elle aussi
-    Instrument* joue_ = nullptr;                // l'un des trois
+    voix::Machine* machine_ = nullptr;          // la machine branchée à l'entrée ; à elle aussi
+    Instrument* joue_ = nullptr;                // l'un des quatre
     impression::Lecteur* imprime_ = nullptr;    // ses boucles imprimées, par-dessus ce que joue le clavier ; nul : jamais eu
     effets::Chaine chaine_;
     mixage::Fader fader_;

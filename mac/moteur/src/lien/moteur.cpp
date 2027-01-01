@@ -141,6 +141,7 @@ Moteur::Moteur(Serveur& serveur, const OptionsMoteur& options, std::unique_ptr<m
     if (options.plugins) plugins::dire_a_l_export(lieux_);
     // Un moteur neuf : le projet par défaut, vide, que mène déjà le séquenceur Atelier.
     atelier_.mener(&conducteur_);
+    atelier_.brancher(&vers_les_bras_);
     fil_.charger_menee(ds::ConsoleDS::projet_neuf(), {}, rang_);
     fil_.rappel().apport(&passage_);
     fil_.rappel().a_zero(options.a_zero);
@@ -986,6 +987,7 @@ void Moteur::dire_sorties() {
 
 int Moteur::ronde() {
     dire_les_ondes();
+    suivre_les_machines();
     return donner_les_ranges(donner_la_boucle(suivre_les_plugins(ronde_du_son())));
 }
 

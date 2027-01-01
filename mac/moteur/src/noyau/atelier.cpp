@@ -63,6 +63,7 @@ Atelier::~Atelier() {
         else if (c.quoi == Commande::Quoi::tenir) delete static_cast<BoutonsTenus*>(c.objet);
         else if (c.quoi == Commande::Quoi::synthe) delete static_cast<voix::SynthePlugin*>(c.objet);
         else if (c.quoi == Commande::Quoi::boucle) delete static_cast<impression::BoucleTenue*>(c.objet);
+        else if (c.quoi == Commande::Quoi::machine) delete static_cast<voix::Machine*>(c.objet);
     }
     ramasser();
     delete montage_;
@@ -161,7 +162,28 @@ Atelier::Suite Atelier::regler(std::uint8_t tranche, std::uint16_t rang, std::ui
     }
     // (Il n'a rien à dire de la batterie, qui est un kit quoi qu'il arrive.)
     if (id == reg::id::piste_sorte) return tranche == PISTE_BATTERIE ? Suite::pas_pour_lui : changer_de_sorte(tranche, c.valeur >= 0.5);
+    if (id == reg::id::piste_entree) return tranche == PISTE_BATTERIE ? Suite::pas_pour_lui : brancher_une_machine(tranche, c.valeur >= 0.5);
     return ordonner(c);
+}
+
+// Une machine branchée se construit ici : sa voix, ses filtres.
+Atelier::Suite Atelier::brancher_une_machine(std::uint8_t tranche, bool oui) {
+    Miroir& miroir = chantier_ != nullptr ? miroir_chantier_ : miroir_;
+    if (miroir.machines[tranche] == oui) return Suite::fait;
+    std::unique_ptr<voix::Machine> machine;
+    if (oui) {
+        machine = std::make_unique<voix::Machine>(du_dehors_);
+        machine->preparer(ctx_);
+    }
+    Commande c;
+    c.quoi = Commande::Quoi::machine;
+    c.tranche = tranche;
+    c.objet = machine.get();
+    const Suite s = ordonner(c);
+    if (s != Suite::fait) return s;
+    (void)machine.release();    // elle est au moteur, qui la rendra par la poubelle
+    miroir.machines[tranche] = oui;
+    return Suite::fait;
 }
 
 // Un kit se construit ici, tout entier : ses fûts, leurs coups, les tampons des sons de la DS, la ligne de ses envois (deux mégaoctets).
@@ -427,6 +449,7 @@ void Atelier::liberer(const Dechet& d) {
         case Dechet::Quoi::son: delete static_cast<voix::osc::SonDePisteTenu*>(d.objet); break;
         case Dechet::Quoi::tenir: delete static_cast<BoutonsTenus*>(d.objet); break;
         case Dechet::Quoi::synthe: delete static_cast<voix::SynthePlugin*>(d.objet); break;
+        case Dechet::Quoi::machine: delete static_cast<voix::Machine*>(d.objet); break;
         case Dechet::Quoi::boucle: delete static_cast<impression::BoucleTenue*>(d.objet); break;
     }
 }
@@ -531,6 +554,9 @@ void Atelier::appliquer(Montage& m, const Commande& c, bool a_cote, Dechet* rend
         case Commande::Quoi::synthe:
             rendre(Dechet::Quoi::synthe, t.poser_synthe(static_cast<voix::SynthePlugin*>(c.objet), ctx_, &ecoutes_, a_cote));
             break;
+        case Commande::Quoi::machine:
+            rendre(Dechet::Quoi::machine, t.poser_machine(static_cast<voix::Machine*>(c.objet), ctx_, &ecoutes_, a_cote));
+            break;
         case Commande::Quoi::boucle: rendre(Dechet::Quoi::boucle, t.poser_boucle(c.a, static_cast<impression::BoucleTenue*>(c.objet))); break;
         case Commande::Quoi::sorte: rendre(Dechet::Quoi::kit, t.changer_de_sorte(static_cast<Kit*>(c.objet), ctx_, &ecoutes_, a_cote)); break;
         default: break;
@@ -625,6 +651,37 @@ void Atelier::a_la_ds(std::uint32_t quand, const Evenement& e) noexcept [[clang:
     if (!vers_la_ds_.pousser({ctx_.trame + quand, meneur_ != nullptr ? meneur_->projet() : 0, e})) perdus_.fetch_add(1, std::memory_order_relaxed);
 }
 
+// Ce qui arrive du dehors pendant ce tour, et si les pistes branchées l'entendent. À l'arrêt, oui : on règle sa machine. En
+// lecture, la scène, les coupures et Break décident, comme pour les notes d'une autre piste ; ce qui sonnait dans les effets
+// finit.
+void Atelier::ecouter_le_dehors(Montage& m, std::uint32_t jouent, std::uint32_t taisent) noexcept [[clang::nonblocking]] {
+    int de_plus = -1;
+    for (const int t : LES_PISTES)
+        if (const voix::Machine* machine = m.tranches[t]->machine(); machine != nullptr) de_plus = machine->retard_d_entree();
+    retard_dehors_.store(alignement_.total() + std::max(de_plus, 0), std::memory_order_relaxed);
+    if (de_plus < 0) {
+        if (du_dehors_.sonne) du_dehors_ = {};
+        return;
+    }
+    double* const g = du_dehors_.cotes[0];
+    double* const d = du_dehors_.cotes[1];
+    du_dehors_.sonne = false;
+    if (dehors_ != nullptr) {
+        dehors_->lire(g, d, TOUR);
+        // Une carte peut rendre n'importe quoi : ce qui n'est pas du son n'entre pas.
+        if (!garde::est_du_son(g, TOUR) || !garde::est_du_son(d, TOUR)) du_dehors_ = {};
+        for (int i = 0; i < TOUR; i++) du_dehors_.sonne = du_dehors_.sonne || g[i] != 0 || d[i] != 0;
+    }
+    const bool muettes = machines_muettes_.load(std::memory_order_relaxed);
+    for (const int t : LES_PISTES) {
+        voix::Machine* machine = m.tranches[t]->machine();
+        if (machine == nullptr) continue;
+        const int cible = cible_de_piste(t);
+        const bool de_la_scene = !ctx_.lecture || ((jouent >> cible & 1) != 0 && (taisent >> cible & 1) == 0);
+        machine->ouvrir(!muettes && (de_la_scene || forcees_[t]));
+    }
+}
+
 void Atelier::rendre_piste(void* moi, int k) noexcept [[clang::nonblocking]] {
     auto* a = static_cast<Atelier*>(moi);
     const std::size_t t = LES_PISTES[static_cast<std::size_t>(k)];
@@ -664,9 +721,9 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
     const std::uint64_t ici = tours_++;
     constexpr std::uint64_t TOUS = TOURS_MAX - 1;
     moments_[static_cast<std::size_t>(ici & TOUS)] = {mene_.tempo, mene_.noires, mene_.lecture, meneur_ != nullptr ? meneur_->jouent() : 0,
-                                                    meneur_ != nullptr ? meneur_->forcent() : 0};
+                                                    meneur_ != nullptr ? meneur_->forcent() : 0, meneur_ != nullptr ? meneur_->taisent() : 0};
     const auto attente = static_cast<std::uint64_t>(alignement_.tours);
-    const Moment entendu = ici >= attente ? moments_[static_cast<std::size_t>((ici - attente) & TOUS)] : Moment{mene_.tempo, 0, false, 0, 0};
+    const Moment entendu = ici >= attente ? moments_[static_cast<std::size_t>((ici - attente) & TOUS)] : Moment{mene_.tempo, 0, false, 0, 0, 0};
     ctx_.tempo = entendu.tempo;
     ctx_.noires = entendu.noires;
     ctx_.lecture = entendu.lecture;
@@ -744,6 +801,7 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
         forcees_[t] = (entendu.forcent >> cible & 1) != 0 || (forcees_[t] && !m.tranches[t]->au_repos());
         entendues_[t] = entendues_[t] || forcees_[t];
     }
+    ecouter_le_dehors(m, jouent, entendu.taisent);
     // De même entre les deux retours : dès que l'un est écouté seul, seuls ceux-là s'entendent, même coupés. Le son des
     // pistes se tait alors, et celui de la console avec lui, mais elles les alimentent toujours. Une piste écoutée seule
     // en même temps garde son son : on l'entend, avec ce retour, qu'elle est seule à alimenter. Un geste du live fait

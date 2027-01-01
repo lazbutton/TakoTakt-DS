@@ -196,6 +196,8 @@ public:
     void rouler_un_fut(int tranche, int fut, int pas, double velocite) noexcept [[clang::nonblocking]];
     // Les pistes qu'un geste fait entendre même coupées, un bit par cible.
     std::uint32_t forcent() const noexcept [[clang::nonblocking]];
+    // Et les instruments qu'un geste fait taire (Break), de même : une machine branchée n'attend pas de note pour se taire.
+    std::uint32_t taisent() const noexcept [[clang::nonblocking]];
 
     // La graine du hasard (chances, humain, arpège au hasard). Un même morceau, lu du même endroit avec
     // la même graine, joue toujours pareil.

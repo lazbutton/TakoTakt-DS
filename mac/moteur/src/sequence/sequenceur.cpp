@@ -1191,6 +1191,13 @@ std::uint32_t Sequenceur::forcent() const noexcept [[clang::nonblocking]] {
     return qui;
 }
 
+std::uint32_t Sequenceur::taisent() const noexcept [[clang::nonblocking]] {
+    std::uint32_t qui = 0;
+    for (const std::uint8_t t : LES_PISTES)
+        if (est_instrument(t) && live_.tait(voie_de(t))) qui |= 1u << cible_de_piste(t);
+    return qui;
+}
+
 Sequenceur::Instant Sequenceur::instant_du_rouleau(const Rouleau& r) const noexcept [[clang::nonblocking]] {
     return instant(swinguer(m_->motifs[z(piste_de(r.voie))], static_cast<double>(r.n) * futs::PAS_DU_ROULEAU[r.pas]), 0);
 }

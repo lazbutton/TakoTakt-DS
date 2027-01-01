@@ -80,6 +80,7 @@ Un plugin VST3 dans un emplacement : `../plugins/LISEZMOI.md`. Les messages se s
 | Message | Ce qu'il fait |
 |---|---|
 | `plugin` (20300) | Charge ce plugin et le met là. Répond `plugin_dit` : « attend » d'abord (charger peut être long), puis ce qu'il en est. Inconnu : une recherche part, si aucune n'a eu lieu, et le plugin arrive quand elle le trouve |
+| `entree_des_bras` (57290, vers l'app) | Les bras dont le son vient de l'entrée (`piste.entree`) : s'entendent-ils, et de combien ce qui entre tarde à sortir (`moteur_machine.cpp`). Part quand cela change, à 0,1 ms près ; un morceau qui n'en a aucun n'en dit rien |
 | `piste_synthe` (64100, S641) | Un synthé en plugin joue cette piste à la place de ses voix, ou n'en joue plus. Les messages ci-dessous le nomment par l'emplacement 8 |
 | `piste_imprimee` (64200, S642) | Une boucle imprimée d'une piste, décodée ici (6 ms pour huit secondes) : elle joue quand `piste.imprime` vaut 1 (`impression/LISEZMOI.md`). Illisible : `erreur` 11, et celle d'avant reste |
 | `imprimer` (64210, S642) | Rend un bras en boucles, d'un projet donné tout prêt, dans un processus à part (`atelier-moteur --imprimer`), à la place d'un export : un seul à la fois. Répond `impression_avance`, une `imprimee` par variation où quelque chose sonne, `impression_finie`. Un projet vide l'arrête. Sur un téléphone : `impression_finie` à 0 |

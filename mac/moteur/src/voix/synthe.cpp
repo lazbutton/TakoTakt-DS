@@ -39,17 +39,20 @@ void noter_etage(const Lot& lot, const double* gauche, const double* droite, dou
 
 }  // namespace
 
-Voix::Voix()
-    : p_glisse_(ports::piste(reg::id::melange_glisse)),
+Voix::Voix() : Voix(nullptr) {}
+
+Voix::Voix(std::unique_ptr<Oscillateur> tenue)
+    : tenue_(tenue != nullptr),
+      p_glisse_(ports::piste(reg::id::melange_glisse)),
       p_glisse_loi_(ports::piste(reg::id::melange_glisse_loi)),
       p_molette_(ports::piste(reg::id::ampli_molette)),
       p_volume_(ports::piste(reg::id::ampli_volume)),
       p_pano_(ports::piste(reg::id::ampli_pano)),
       p_velocite_(ports::piste(reg::id::ampli_velocite)) {
-    osc_ = fabrique::oscillateur();
+    osc_ = tenue_ ? std::move(tenue) : fabrique::oscillateur();
     filtre_ = fabrique::filtre();
     for (std::uint8_t k = 0; k < SOURCES; k++)
-        if (fabrique::niveau_de(k) == fabrique::Niveau::voix) sources_[k] = fabrique::source(k);
+        if (fabrique::niveau_de(k) == fabrique::Niveau::voix && !(tenue_ && k == reg::source::env_ampli)) sources_[k] = fabrique::source(k);
     bus_.assign(static_cast<std::size_t>(SOURCES) * LOT_MAX, 0.0);
     vue_.assign(static_cast<std::size_t>(ports::nb_piste()), nullptr);
     g_.assign(HAUT_MAX, 0.0);
@@ -169,7 +172,7 @@ void Voix::relacher() noexcept [[clang::nonblocking]] {
     etat_ = Etat::relachee;
     for (auto& s : sources_)
         if (s) s->relacher();
-    if (!sources_[reg::source::env_ampli]) eteindre_ = true;       // sans enveloppe : elle s'éteint en 2 ms
+    if (!sources_[reg::source::env_ampli] && !tenue_) eteindre_ = true;       // sans enveloppe : elle s'éteint en 2 ms
 }
 
 void Voix::rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fils, double* gauche, double* droite, EtagesVoix* etages) noexcept [[clang::nonblocking]] {
@@ -271,7 +274,8 @@ void Voix::rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fil
     for (int i = 0; i < n; i++) {
         if (eteindre_) etouffe_ = std::max(0.0, etouffe_ - pas_etouffe);
         if (velocite_reste_ > 0) velocite_reste_ = std::max(0.0, velocite_reste_ - pas_velocite);
-        const double a = (env != nullptr ? env[i] : 1.0) * 0.01 * volume[i] * (1 - 0.01 * velo[i] * (1 - velocite_entendue())) * etouffe_;
+        const double force = tenue_ ? 1.0 : 1 - 0.01 * velo[i] * (1 - velocite_entendue());
+        const double a = (env != nullptr ? env[i] : 1.0) * 0.01 * volume[i] * force * etouffe_;
         // Le pano à puissance constante, exact au centre : les deux côtés y sont les mêmes, au bit près.
         double cg = a, cd = a;
         if (pano[i] != 0) {
