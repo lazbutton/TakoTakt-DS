@@ -566,6 +566,10 @@ static void champ_valeur(int id, int v, char *t, int taille)
         snprintf(t, (size_t)taille, "%d.%d", v / 1000, v / 100 % 10);    // « 4,0 s » : en dessous d'une seconde, des millisecondes
     else if (id == F_PARAM + P_UNISSON)
         snprintf(t, (size_t)taille, "%d", v + 1);    // « Non », « 2 voix » : combien de voix, une comprise
+    else if (id == F_QUALITE && !strcmp(b, "maj7#11"))
+        snprintf(t, (size_t)taille, "MA#11");        // en entier, la case le couperait
+    else if (id == F_QUALITE && !strncmp(b, "mMaj", 4))
+        snprintf(t, (size_t)taille, "-MA%.8s", b + 4);
     else if (id == F_QUALITE && b[0] == 'm' && strncmp(b, "maj", 3))
         snprintf(t, (size_t)taille, "MIN%.12s", b + 1);
     else

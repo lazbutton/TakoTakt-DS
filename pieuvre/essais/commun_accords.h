@@ -8,13 +8,29 @@ static void accords_haut(const char *etat)
 // Tout l'écran du bas, sauf la barre d'onglets (déjà comparée) : la grille, les degrés, le panneau.
 #define ACCORDS_GRILLE 0, 26, 256, 54
 // Les degrés sans la case 7TH : dans la maquette elle dit la septième de l'accord choisi, dans le jeu le réglage du projet (éteint dans
-// la démo). La case, à part, le réglage mis. Le panneau sans ses jauges : le jeu a 21 sortes d'accords et 16 temps, la maquette 12 et 32.
+// la démo). La case, à part, le réglage mis. Le panneau sans ses jauges : le jeu a 31 sortes d'accords et 16 temps, la maquette 12 et 32.
 #define ACCORDS_DEGRES 0, 80, 222, 34
 #define ACCORDS_PANNEAU 0, 114, 256, 36
+// Le haut sans LINK, que la maquette n'a pas, ni le compte d'accords, réduit à son nombre pour lui faire place : de x = 98 à 173,
+// les deux images sont éteintes avant d'être comparées.
+static void accords_titre(const char *nom, const char *etat)
+{
+    char f[128], png[160]; snprintf(f, sizeof f, "../maquette/reference/%s-bas.png", etat); snprintf(png, sizeof png, "captures/%s.png", nom);
+    controles++; noter(f, 0, 0, 98, 26); noter(f, 174, 0, 82, 26);
+    image_t a = image_ecran(&ecran_image[BAS][0][0], accent_hote), b;
+    if (!image_lire(&b, f)) { printf("ÉCHEC  %s : %s ne se lit pas\n", nom, f); echecs++; free(a.o); return; }
+    for (int y = 0; y < 26; y++) { memset(a.o + (y * a.l + 98) * 3, 0, 76 * 3); memset(b.o + (y * b.l + 98) * 3, 0, 76 * 3); }
+    const ecart_t E = comparer(&a, &b, 0, 0, 256, 26);
+    const double faux = E.allumes ? 100.0 * E.faux / E.allumes : 0;
+    const bool ok = faux <= SEUIL_FAUX && E.moyen <= MOYEN_INTERFACE;
+    printf("%s %-22s %6d allumés, écart moyen %.2f, %d faux (%.2f %%)\n", ok ? "  ok  " : "ÉCHEC ", nom, E.allumes, E.moyen, E.faux, faux);
+    image_ecrire(&a, png); if (!ok) echecs++;
+    free(a.o); free(b.o);
+}
 static void essai_accords(void)
 {
     demarrer(); attendre(92); toucher(W_ONGLET, 1); toucher(W_ACCORD, 0); attendre(200);
-    accords_haut("accords"); compare("accords-titre", "accords", BAS, 0, 0, 256, 26, MOYEN_INTERFACE); compare("accords-grille", "accords", BAS, ACCORDS_GRILLE, MOYEN_INTERFACE);
+    accords_haut("accords"); accords_titre("accords-titre", "accords"); compare("accords-grille", "accords", BAS, ACCORDS_GRILLE, MOYEN_INTERFACE);
     compare("accords-degres", "accords", BAS, ACCORDS_DEGRES, MOYEN_INTERFACE); compare("accords-panneau", "accords", BAS, ACCORDS_PANNEAU, MOYEN_INTERFACE); cadres("accords"); accords_captures("repos");
     P.septiemes = 1; attendre(4); compare("accords-septieme", "accords", BAS, 222, 90, 34, 24, MOYEN_INTERFACE);
     // la croix sur un degré : le poteau (le premier degré est déjà celui de l'accord choisi ; en septièmes, il le reste)
@@ -25,7 +41,7 @@ static void essai_accords(void)
     compare("accords-ton-degres", "accords-ton", BAS, ACCORDS_DEGRES, MOYEN_INTERFACE); compare("accords-ton-panneau", "accords-ton", BAS, ACCORDS_PANNEAU, MOYEN_INTERFACE); cadres("tonalité"); accords_captures("ton");
     // la croix dans le panneau : les deux cases, et un seul cadre ; la tonalité s'y règle
     toucher(W_CHAMP, F_TONIQUE); attendre(4); cadres("tonalité, la croix dans le panneau"); accords_captures("ton-croix");
-    compare("accords-ton-titre", "accords-ton", BAS, 0, 0, 256, 26, MOYEN_INTERFACE);       // (la croix est dans le panneau : le bouton n'a pas de cadre)
+    accords_titre("accords-ton-titre", "accords-ton");       // (la croix est dans le panneau : le bouton n'a pas de cadre)
     const int tonique = P.tonique; image(KEY_A, false, 0, 0); image(KEY_A | KEY_LEFT, false, 0, 0); image(KEY_A, false, 0, 0); image(0, false, 0, 0); attendre(4); verifier(P.tonique == tonique - 1, "A et gauche : la tonique descend"); P.tonique = (uint8_t)tonique;
     toucher(W_BOUTON, B_TONALITE); attendre(4); cadres("tonalité refermée");
     // les deux moments : le bas reste celui de la page
@@ -47,6 +63,19 @@ static void essai_accords(void)
     toucher(W_CHAMP, F_RENV); attendre(4); accords_captures("regle-renv"); toucher(W_CHAMP, F_FOND); attendre(4); accords_captures("regle-fond");
     toucher(W_DEGRE, 4); attendre(30); accords_captures("degre-v"); cadres("degré V");
     P.septiemes = 0; P.mode = 1; toucher(W_DEGRE, 1); attendre(30); accords_captures("degre-ii");
+    // les dix dernières sortes : leurs noms dans les cases et à la flûte ; puis LINK, touché deux fois
+    demarrer(); attendre(92); toucher(W_ONGLET, 1);
+    P.nb_accords = 16;
+    for (int i = 0; i < 16; i++) P.accords[i] = (accord_t){ .fond = (uint8_t)(1 + i % 12), .qualite = (uint8_t)(21 + i % 10), .voicing = (uint8_t)(i < 10 ? 0 : 3), .octave = 3, .duree = 4 };
+    attendre(4);
+    for (int i = 0; i < 10; i++)
+    {
+        char t[32]; toucher(W_ACCORD, i); attendre(60); snprintf(t, sizeof t, "sorte-%d", i); accords_captures(t); snprintf(t, sizeof t, "sorte neuve %d", i); cadres(t);
+    }
+    toucher(W_ACCORD, 1); toucher(W_BOUTON, B_LIER); attendre(60);
+    verifier(P.accords[1].voicing == 3 && P.accords[1].qualite == 22, "LINK : l'accord choisi est relié, sa sorte reste");
+    toucher(W_BOUTON, B_LIER); attendre(60);
+    verifier(P.accords[2].voicing == 3 && P.accords[3].voicing == 0, "LINK encore : le suivant, et lui seul"); accords_captures("lie"); cadres("LINK");
     // en lecture : la flûte suit ce qu'on entend, dix images par seconde au plus
     demarrer(); attendre(92); toucher(W_ONGLET, 1); cadence_libre = false; touche(KEY_START);
     static uint8_t avant[128][256]; int n = 0;

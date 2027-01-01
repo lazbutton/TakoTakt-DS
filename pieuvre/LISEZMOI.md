@@ -57,6 +57,8 @@ La table entière : `source/ui/textes.c`.
 - Sur les réseaux, CONSOLE SETTINGS et OFF sont en bas.
 - Sur GROUP, MIRROR est toujours affiché.
 - La flûte écrit l'octave d'un accord quand ce n'est pas la 3 (OCT 4).
+- Sur CHORD, LINK place l'accord choisi au plus près de celui d'avant (renversement, octave, + BASS ; le premier : du dernier), le fait entendre, puis choisit le suivant. Le compte d'accords, à côté, n'est plus qu'un nombre.
+- TYPE a dix sortes de plus : m11, 13, 13sus, 7b9, 7#9, 7alt, maj7#11, mMaj9, 69 et m69. Dans les cases : MI11, 13, 13SU, 7B9, 7#9, 7ALT, M#11, -MA9, 69, MI69.
 - Dans LIVE, ce qui attend se lit aussi en haut, avec le compte à rebours.
 
 La liste des morceaux ne dit ni leur tempo ni leur ton, que la maquette montrait : le jeu ne les connaît qu'une fois le morceau ouvert.
