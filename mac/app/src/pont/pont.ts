@@ -79,6 +79,11 @@ const pont: Pont = {
     retirer: (chemin) => demander(CANAUX.sonsRetirer, chemin),
     lireDuLab: (chemin) => demander(CANAUX.sonsDuLab, chemin),
     ouvrirLeLab: () => demander(CANAUX.sonsLab),
+    ranger: (sorte, nom, wav) => demander(CANAUX.sonsRanger, sorte, nom, wav),
+  },
+  micro: {
+    permission: () => demander(CANAUX.microPermission),
+    demander: () => demander(CANAUX.microDemander),
   },
   aquarium: {
     ecouter: (oui) => demander(CANAUX.aquariumEcouter, oui),

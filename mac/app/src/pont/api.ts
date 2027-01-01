@@ -103,6 +103,8 @@ export interface SonLu {
   nom: string;
   octets: Uint8Array<ArrayBuffer>;
 }
+/** Ce que le système dit du micro. « refusee » : il ne le redemandera pas, c'est dans ses réglages que cela se change. */
+export type PermissionMicro = 'accordee' | 'refusee' | 'a_demander';
 /** Les sons à soi, sur un téléphone (S710) : des samples, des boucles, et ce qu'on a fait au Lab. */
 export type SorteDeSonAMoi = 'sample' | 'boucle' | 'lab';
 export interface SonAMoi {
@@ -520,6 +522,20 @@ export interface Pont {
     lireDuLab(chemin: string): Promise<Resultat<{ octets: Uint8Array<ArrayBuffer>; relu: unknown }>>;
     /** Ouvre TakoTakt Lab par-dessus la page, et répond quand on en revient. « refuse » : cette app ne le porte pas. */
     ouvrirLeLab(): Promise<Resultat<object>>;
+    /**
+     * Range un WAV parmi les sons à soi, sous ce nom ou, s'il est pris, le suivant de libre (« Bass 2 »), et rend le son tel
+     * que lister() le dirait : une prise de l'entrée (etat/entree.svelte.ts). Dans une coque, dans le dossier de sa sorte ;
+     * sur le Mac, dans Musique/TakoTakt/Samples, puisque les dossiers de l'utilisateur ne s'écrivent pas. Jamais par-dessus
+     * un fichier. Pas pour « lab ».
+     */
+    ranger(sorte: SorteDeSonAMoi, nom: string, wav: Uint8Array): Promise<Resultat<{ son: SonAMoi }>>;
+  };
+  /** La permission d'écouter le micro, ou toute entrée son : c'est la même pour le système. Absent : rien à demander. */
+  micro?: {
+    /** Où elle en est, sans rien demander. */
+    permission(): Promise<PermissionMicro>;
+    /** Le système pose sa question à l'utilisateur, une fois dans la vie de l'app ; rend sa réponse, ou celle d'avant. */
+    demander(): Promise<PermissionMicro>;
   };
   /** Les morceaux et leur dossier (S650), que l'app tient elle-même : « TakoTakt » d'iCloud Drive, ou de Documents. Un
    * faux pont, et une coque, n'en ont pas. */
@@ -616,6 +632,9 @@ export const CANAUX = {
   sonsRetirer: 'sons:retirer',
   sonsDuLab: 'sons:du-lab',
   sonsLab: 'sons:lab',
+  sonsRanger: 'sons:ranger',
+  microPermission: 'micro:permission',
+  microDemander: 'micro:demander',
   documentDire: 'document:dire',
   documentQuoiFaire: 'document:quoi-faire',
   documentEnregistrer: 'document:enregistrer',

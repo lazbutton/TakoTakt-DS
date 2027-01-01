@@ -72,7 +72,8 @@ public:
     void ecrire(bool lecture, double noires, double tempo, double volume, bool gestes) noexcept [[clang::nonblocking]];
 
     // ---- Un autre fil. Les « mesures » (1 ou 2) dernières mesures entières ; en pleine mesure, celles d'avant.
-    Attrapee attraper(int mesures) const;
+    // « tranche » : d'une seule piste ; −1, de tout ce qui joue.
+    Attrapee attraper(int mesures, int tranche = -1) const;
 
 private:
     // Où tombe une croche.

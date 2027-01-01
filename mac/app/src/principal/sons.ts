@@ -111,6 +111,11 @@ export class SonsAMoi {
     return l;
   }
 
+  /** Une prise, dans Musique/TakoTakt/Samples (Pont.sons.ranger). Le contrat seul : rien ne s'écrit encore. */
+  ranger(sorte: unknown, nom: unknown, wav: unknown): Promise<Resultat<{ son: SonAMoi }>> {
+    return Promise.resolve(refus(`not yet: ${typeof sorte}, ${typeof nom}, ${typeof wav}`));
+  }
+
   /** Où est vraiment ce qu'on a listé ; après un redémarrage, on relit les dossiers d'abord. */
   private async trouver(chemin: unknown): Promise<Resultat<{ vrai: string }>> {
     if (typeof chemin !== 'string') return refus('not one of your sounds');

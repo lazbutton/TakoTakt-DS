@@ -378,7 +378,9 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
     } else if (const auto* ax = std::get_if<msg::LiveAxe>(&m)) {
         incliner(*ax, code);
     } else if (const auto* at = std::get_if<msg::Attraper>(&m)) {
-        attraper(*at);
+        attraper(at->jeton, at->mesures, -1);
+    } else if (const auto* ap = std::get_if<msg::AttraperPiste>(&m)) {
+        attraper(ap->jeton, ap->mesures, ap->tranche);
     } else if (const auto* fr = std::get_if<msg::FutRouler>(&m)) {
         // Le lâcher passe toujours ; le prendre ouvre la carte, comme une frappe.
         if (!est_piste(fr->tranche) || fr->fut >= FUTS) return;
@@ -411,7 +413,7 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         lancer_export({xd->chemin, xd->quoi, xd->format, xd->frequence, 0}, true);
     } else if (const auto* ip = std::get_if<msg::Imprimer>(&m)) {
         imprimer(*ip);
-    } else if (!recu_midi(m)) {
+    } else if (!recu_midi(m) && !recu_entree(m)) {
         // Un message d'une fiche à venir, ou d'un code inconnu : noté, jamais une erreur.
         serveur_.envoyer(msg::Ignore{1, 0, 0, code});
     }
@@ -576,9 +578,9 @@ void Moteur::incliner(const msg::LiveAxe& a, std::uint16_t code) {
 }
 
 // Ce qui vient de passer (S511). La réponse part tout de suite, et le son après elle, un morceau à chaque ronde.
-void Moteur::attraper(const msg::Attraper& a) {
+void Moteur::attraper(std::uint32_t jeton, int mesures, int tranche) {
     const live::Filet* filet = atelier_.filet();
-    boucle_.emplace(filet != nullptr ? filet->attraper(a.mesures) : live::Attrapee{}, a.jeton);
+    boucle_.emplace(filet != nullptr ? filet->attraper(mesures, tranche) : live::Attrapee{}, jeton);
     serveur_.envoyer(boucle_->annonce());
     if (const auto mesure = boucle_->mesure()) serveur_.envoyer(*mesure);
 }

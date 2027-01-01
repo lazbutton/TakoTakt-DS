@@ -36,6 +36,7 @@
 #include "lien/projet.h"
 #include "lien/serveur.h"
 #include "lien/verrous.h"
+#include "materiel/entree.h"
 #include "materiel/midi.h"
 #include "materiel/sortie.h"
 #include "mixage/intensite.h"
@@ -91,6 +92,7 @@ public:
     ds::FilConsole& console() { return fil_; }
     plugins::Rangement& plugins() { return plugins_; }
     const batterie::Ondes& ondes() const { return ondes_; }
+    materiel::Arrivee& arrivee() { return arrivee_; }
     // Ce message ôte, pose ou refait un plugin : il ne peut pas se faire pendant que l'un d'eux est sur la pile, au milieu
     // d'un événement de sa fenêtre (plugins/cocoa.h).
     static bool touche_aux_plugins(const msg::Message& m);
@@ -187,7 +189,7 @@ private:
     void doser(const msg::LiveDose& l, std::uint16_t code);
     void viser(const msg::LiveViser& v, std::uint16_t code);
     void incliner(const msg::LiveAxe& a, std::uint16_t code);
-    void attraper(const msg::Attraper& a);
+    void attraper(std::uint32_t jeton, int mesures, int tranche);       // tranche −1 : tout ce qui joue
     int donner_la_boucle(int delai);
     void dire_la_largeur(const mixage::Niveaux& general, double commun);
     // Ce que les coupures et la scène laissent jouer, tout ordre envoyé compris.
@@ -212,6 +214,9 @@ private:
     bool recu_midi(const msg::Message& m);
     int porter_le_midi();
     void accorder_la_gamme(std::uint16_t id, double valeur);
+
+    // L'entrée son (moteur_entree.cpp) : l'écouter, et en faire une prise. Un de ses messages : vrai.
+    bool recu_entree(const msg::Message& m);
 
     // Les plugins (plugins/LISEZMOI.md). Un message qui change ce que porte un emplacement ; l'état d'un plugin ; la liste
     // de ceux du Mac. Une ronde : ce que la recherche a trouvé, ce que les plugins ont fait ; rend les millisecondes d'ici
@@ -257,6 +262,8 @@ private:
     materiel::Choix choix_;
     materiel::Ouverte ouverte_;
     bool est_ouverte_ = false;
+    // Ce qui entre. Toujours là : fermée, elle ne donne que du silence (materiel/entree.h).
+    materiel::Arrivee arrivee_;
 
     // Qui mène. Le séquenceur Atelier : le rang du morceau qu'il joue, sa dernière place entendue, et
     // celles qu'on n'entend pas encore.
