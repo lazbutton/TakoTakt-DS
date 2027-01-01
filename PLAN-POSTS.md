@@ -289,7 +289,8 @@ Les suites d'accords du fichier ne vont pas dans le dépôt, qui est public : ce
 - **Fait** : les dix motifs (`modele/motifs.ts`), posés tels quels ; sur l'iPhone et le Mac, IDEA donne ‹ nom › avec son tempo, KEEP, BACK (toucher « IDEA » en tire une autre). Les suites d'accords ne sont pas dans le dépôt.
 - **À savoir** : une basse prend l'octave des notes de la piste (sur la mélodie de la démo, B5). Un motif ne change ni le tempo, ni STEP, ni la longueur : une piste ou un fût plus court n'en joue qu'un bout.
 - **Passé, 0 échec** : `vitest related` (2 181), les quatre qui lisent les sources, `verifier` ; avec fenêtre, `bras-grille`, `bras-pas`, `bureau-harmonie`, `bureau-grille`, `bureau-garder`.
-- **Pas vérifié** : l'écoute (dont le sens des glissés d'ACID : le moteur glisse **vers** la note marquée), le toucher sur un vrai iPhone.
+- **Corrigé à la relecture** : les glissés d'ACID partaient un pas trop tôt. Le post vient d'une imitation de TB-303, où la note marquée tient jusqu'à la suivante et glisse vers elle ; notre moteur glisse vers la note marquée. Les données n'ont pas bougé, `poserLaBasse` traduit.
+- **Pas vérifié** : l'écoute, le toucher sur un vrai iPhone.
 
 ## Session 8 · Le kick (Opus 5.6, `high`)
 

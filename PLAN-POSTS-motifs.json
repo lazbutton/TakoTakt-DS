@@ -1,5 +1,5 @@
 {
- "quoi": "Les motifs de PLAN-POSTS.md, session 7 : sept batteries et trois basses, relevés sur les posts Instagram de l'utilisateur (takotakt.json, 31 décembre 2026). Rien n'y est composé. Une mesure de doubles croches, pas de 1 à 16 ; « ecart » : une part de pas, à changer en millisecondes au tempo du morceau ; « quand » : le choix de frappe.condition ; « duree » : en pas. Les forces ne viennent pas des posts : 112 fort, 84 moyen, 52 fantôme.",
+ "quoi": "Les motifs de PLAN-POSTS.md, session 7 : sept batteries et trois basses, relevés sur les posts Instagram de l'utilisateur (takotakt.json, 31 décembre 2026). Rien n'y est composé. Une mesure de doubles croches, pas de 1 à 16 ; « ecart » : une part de pas, à changer en millisecondes au tempo du morceau ; « quand » : le choix de frappe.condition ; « duree » : en pas ; « glisse » : comme sur la machine du post, une TB-303, la note marquée tient jusqu'à la suivante et c'est vers celle-ci qu'on glisse. Les forces ne viennent pas des posts : 112 fort, 84 moyen, 52 fantôme.",
  "futs": ["kick", "snare", "hat", "open", "clap", "tom", "perc", "ride"],
  "batteries": [
   {

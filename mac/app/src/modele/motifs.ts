@@ -35,7 +35,7 @@ export interface MotifDeKit {
   readonly tempo: number;
   readonly futs: Readonly<Partial<Record<NomDeFut, readonly Coup[]>>>;
 }
-/** « duree » : en pas (tenue.ts). */
+/** « duree » : en pas (tenue.ts). « glisse » : marqué comme sur la machine du post, une TB-303, sur la note d'où l'on part. */
 export type NoteDeBasse = readonly [pas: number, demiTons: number, force: number, duree: number, glisse?: boolean];
 export interface MotifDeBasse {
   readonly nom: string;
@@ -424,6 +424,10 @@ function toniqueDeLaPhrase(p: Projet, piste: Piste): number {
 
 function poserLaBasse(p: Projet, piste: Piste, tranche: number, variation: number, m: MotifDeBasse): Operation[] {
   const base = toniqueDeLaPhrase(p, piste) - plusDe(piste);
+  // Sur une TB-303, la note marquée tient jusqu'à la suivante, et c'est vers celle-ci qu'on glisse. Chez nous, le glissé
+  // se marque sur la note où l'on arrive, et le moteur tient celle d'avant. Devant un silence, il n'en reste que la tenue.
+  const joues = new Set(m.notes.map(([pas]) => pas));
+  const arrivees = new Set(m.notes.flatMap(([pas, , , duree, glisse]) => (glisse ? [pas + Math.ceil(duree)] : [])));
   const pose = m.notes.map(([pas, demiTons, force, duree, glisse]): [number, Pas] => [
     pas,
     {
@@ -432,8 +436,8 @@ function poserLaBasse(p: Projet, piste: Piste, tranche: number, variation: numbe
         'pas.actif': 1,
         'pas.note': borne('pas.note', base + demiTons),
         'pas.velocite': force,
-        ...deLaTenue(duree),
-        ...(glisse === true ? { 'pas.glisse': 1 } : {}),
+        ...deLaTenue(glisse && !joues.has(pas + Math.ceil(duree)) ? Math.ceil(duree) : duree),
+        ...(arrivees.has(pas) ? { 'pas.glisse': 1 } : {}),
       },
     },
   ]);

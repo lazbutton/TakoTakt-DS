@@ -187,12 +187,29 @@ describe('les motifs prêts', () => {
     const vide = regler(a(projetNeuf(''), tempo), 'morceau.tonique', 9);
     for (const [rang, releve] of RELEVE.basses.entries()) {
       const p = appliquer(vide, poserLeMotif(vide, MELODIE, 2, rang)).projet;
+      const a = (pas: number): (typeof releve.pas)[number] | undefined => releve.pas.find((x) => x.pas === pas);
       expect(notes(p, 2), releve.nom).toEqual(
-        releve.pas.map((x) => [x.pas, 36 + 9 + (x.demi_tons ?? 0), x.force, x.duree, x.glisse ?? false]),
+        releve.pas.map((x) => [
+          x.pas,
+          36 + 9 + (x.demi_tons ?? 0),
+          x.force,
+          x.glisse && !a(x.pas + 1) ? 1 : x.duree,
+          a(x.pas - 1)?.glisse ?? false,
+        ]),
       );
       expect([notes(p, 0), notes(p, 1), notes(p, 3)]).toEqual([[], [], []]);
       expect(valeurDe(p, auMorceau('morceau.tempo'))).toBe(tempo);
     }
+  });
+
+  it('ACID glisse comme une TB-303 : de la note marquée vers la suivante', () => {
+    const rang = BASSES.findIndex((m) => m.nom === 'ACID');
+    expect(BASSES[rang]?.notes.flatMap(([pas, , , , g]) => (g ? [pas] : []))).toEqual([3, 5, 12, 15]);
+    const vide = projetNeuf('');
+    const posees = notes(appliquer(vide, poserLeMotif(vide, MELODIE, 0, rang)).projet, 0);
+    // Le 5 est devant un silence : il tient son pas entier, et rien ne glisse.
+    expect(posees.flatMap(([pas, , , , g]) => (g ? [pas] : []))).toEqual([4, 13, 16]);
+    expect(posees.flatMap(([pas, , , tenue]) => (tenue === 0.4 ? [] : [[pas, tenue]]))).toEqual([[5, 1]]);
   });
 
   it('se pose à l’octave de la phrase, et sous l’octave et la transposition du motif', () => {
