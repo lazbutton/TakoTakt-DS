@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Pupitre : essai des molettes</title>
+<!-- Les cinq molettes du Pupitre V1, branché en USB : à ouvrir dans Chrome. Le protocole : v1/logiciel/PROTOCOLE.md.
+     Contrôles 16 à 20 : 64 plus ou moins les crans. Notes 0 à 4 : le clic. Un bonjour par seconde, sans quoi la carte
+     garde Tako pour ses propres pages. -->
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#000;color:#eee;font:15px/1.4 system-ui,sans-serif;padding:28px;display:flex;flex-direction:column;gap:28px}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:18px;font-weight:600;margin:0}
+#etat{color:#aaa;flex:1}#etat.ok{color:#7fe0a0}#etat.non{color:#ff9a8a}
+button{background:none;color:#eee;border:1px solid #666;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+button:hover{border-color:#eee}
+main{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:20px;max-width:1200px;width:100%;margin:0 auto}
+@media(max-width:860px){main{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
+section{text-align:center}
+h2{font-size:16px;margin:0 0 8px;font-weight:600}
+svg{width:130px;max-width:100%;display:block;margin:0 auto;fill:none;stroke:#eee;stroke-width:2}
+.rond{transition:fill .08s}.bas .rond{fill:#ff8fb8}
+.crans{font-size:34px;font-variant-numeric:tabular-nums;margin:6px 0 2px}
+ul{list-style:none;margin:10px auto;padding:0;width:max-content;text-align:left;color:#999}
+li::before{content:'○ '}li.fait{color:#7fe0a0}li.fait::before{content:'● '}
+.broches{color:#999;font-size:13px}
+.avis{color:#ffd27a;font-size:13px;min-height:38px;margin-top:6px}
+details{max-width:1200px;width:100%;margin:0 auto;color:#bbb}summary{cursor:pointer;color:#eee}
+pre{font:13px/1.5 ui-monospace,monospace;color:#aaa;min-height:120px;margin:10px 0 0}
+</style></head><body>
+<header><h1>Pupitre : les molettes</h1><span id="etat" role="status">…</span><button id="zero">Tout remettre à zéro</button></header>
+<main id="molettes"></main>
+<details open><summary>Si quelque chose cloche</summary>
+<ul style="width:auto;margin:8px 0">
+<li>Le clic marche, tourner ne fait rien : le fil A ou le fil B de cette molette.</li>
+<li>Tourner marche, le clic non : le fil du clic, ou la masse de l'autre côté du poussoir.</li>
+<li>Rien du tout : la masse de cette molette. Rien sur aucune : la masse commune.</li>
+<li>Elle compte à l'envers : A et B échangés.</li>
+<li>C'est une autre qui bouge : deux prises échangées.</li>
+</ul></details>
+<details><summary>Ce que la carte envoie</summary><pre id="journal"></pre></details>
+<script>
+'use strict';
+// L'ordre sur la façade : Tako à gauche, puis les quatre. `no` : le numéro dans le MIDI.
+const MOLETTES = [['Tako', 4, '41', '40', '39'], ['Molette 1', 0, '4', '5', '6'], ['Molette 2', 1, '7', '15', '16'], ['Molette 3', 2, '17', '18', '8'], ['Molette 4', 3, '1', '2', '42']];
+const $ = (id) => document.getElementById(id), vues = {}, lignes = [];
+for (const [nom, no, a, b, clic] of MOLETTES) {
+  const s = document.createElement('section');
+  s.innerHTML = `<h2>${nom}</h2><svg viewBox="0 0 120 120"><circle class="rond" cx="60" cy="60" r="44"/><line class="trait" x1="60" y1="20" x2="60" y2="38" stroke-width="4" stroke-linecap="round"/></svg>
+<div class="crans">0</div><ul><li class="d">à droite</li><li class="g">à gauche</li><li class="c">clic</li></ul><div class="broches">A ${a} · B ${b} · clic ${clic}</div><div class="avis"></div>`;
+  $('molettes').append(s);
+  const q = (c) => s.querySelector(c);
+  vues[no] = { nom, s, trait: q('.trait'), crans: q('.crans'), d: q('.d'), g: q('.g'), c: q('.c'), avis: q('.avis') };
+}
+function zero() {
+  for (const v of Object.values(vues)) { Object.assign(v, { total: 0, droite: 0, gauche: 0, clics: 0, bas: false, sens: 0, quand: 0, sauts: 0 }); montrer(v); }
+  lignes.length = 0; $('journal').textContent = '';
+}
+function montrer(v) {
+  v.trait.setAttribute('transform', `rotate(${v.total * 18} 60 60)`);       // vingt crans par tour
+  v.crans.textContent = (v.total > 0 ? '+' : v.total < 0 ? '−' : '') + Math.abs(v.total);
+  for (const [l, mot, n] of [[v.d, 'à droite', v.droite], [v.g, 'à gauche', v.gauche], [v.c, 'clic', v.clics]]) { l.textContent = n ? `${mot} : ${n}` : mot; l.classList.toggle('fait', n > 0); }
+  v.s.classList.toggle('bas', v.bas);
+  v.avis.textContent = v.sauts >= 3 ? `${v.sauts} retours en arrière pendant la rotation : un contact qui saute ?` : '';
+}
+function noter(t) { lignes.unshift(`${new Date().toLocaleTimeString('fr-FR')}  ${t}`); lignes.length = Math.min(lignes.length, 12); $('journal').textContent = lignes.join('\n'); }
+function recu([etat, no, valeur]) {
+  const sorte = etat & 0xf0;
+  if (sorte === 0xb0 && vues[no - 16]) {
+    const v = vues[no - 16], n = valeur - 64, t = performance.now(), sens = Math.sign(n);
+    if (!n) return;
+    if (v.sens === -sens && t - v.quand < 50) v.sauts++;                     // une main ne change pas de sens si vite
+    v.sens = sens; v.quand = t; v.total += n; if (n > 0) v.droite += n; else v.gauche -= n;
+    montrer(v); noter(`${v.nom} : ${n > 0 ? '+' : '−'}${Math.abs(n)}`);
+  } else if ((sorte === 0x90 || sorte === 0x80) && vues[no]) {
+    const v = vues[no], bas = sorte === 0x90 && valeur > 0;
+    if (bas && !v.bas) v.clics++;
+    v.bas = bas; montrer(v); noter(`${v.nom} : ${bas ? 'enfoncée' : 'levée'}`);
+  }
+}
+let sortie = null, vu = 0;
+const mot = (...o) => [0xf0, 0x7d, 0x54, 0x4b, ...o, 0xf7], dire = (t, c = '') => { if ($('etat').textContent !== t) $('etat').textContent = t; $('etat').className = c; };
+const envoyer = (...o) => { try { sortie?.send(mot(...o)); } catch { sortie = null; } };
+async function brancher() {
+  if (!navigator.requestMIDIAccess) return dire('Ce navigateur ne lit pas le MIDI : ouvre cette page dans Chrome.', 'non');
+  dire('Autorise le MIDI quand Chrome le demande.');
+  let acces;
+  try { acces = await navigator.requestMIDIAccess({ sysex: true }); } catch { return dire('MIDI refusé : autorise-le à gauche de l’adresse, puis recharge.', 'non'); }
+  const lui = (p) => p.state !== 'disconnected' && /pupitre/i.test(`${p.manufacturer} ${p.name}`);
+  const chercher = () => {
+    for (const p of acces.inputs.values()) if (lui(p)) p.onmidimessage = ({ data: d }) => { if (d[0] === 0xf0) { if (d[4] === 0x41) { vu = performance.now(); etat(); } } else recu(d); };
+    sortie = [...acces.outputs.values()].find(lui) ?? null;
+    if (!sortie) { vu = 0; for (const v of Object.values(vues)) if (v.bas) { v.bas = false; montrer(v); } }
+    envoyer(1, 1); etat();
+  };
+  const etat = () => !sortie ? dire('Pupitre absent : branche-le par sa prise USB.', 'non') : vu && performance.now() - vu < 3500 ? dire('Pupitre branché. Tourne et clique chaque molette.', 'ok') : dire('Pupitre vu, il ne répond pas encore…');
+  acces.onstatechange = chercher; chercher();
+  setInterval(() => {
+    envoyer(1, 1); etat();
+  }, 1000);
+}
+// Les molettes 1 et 4 tenues ensemble ouvrent les pages de la carte, et plus rien n'arrive : l'adieu les referme.
+let duo = 0;
+setInterval(() => { if (!(vues[0].bas && vues[3].bas)) { if (duo && Date.now() - duo > 700) setTimeout(() => { envoyer(4); envoyer(1, 1); }, 400); duo = 0; } else duo ||= Date.now(); }, 50);
+addEventListener('pagehide', () => envoyer(4));
+$('zero').addEventListener('click', zero);
+zero(); brancher();
+</script></body></html>
