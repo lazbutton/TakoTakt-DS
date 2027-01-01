@@ -1551,7 +1551,7 @@ void seq_appliquer(void)
     synthe_volume(p->volume);
     synthe_solo(p->solo != 0);
     // Le nuage de chaque piste, et le sens où elle lit son sample. (Son second
-    // sample vient de la carte : l'interface le donne, ui_grain.h.)
+    // sample vient de la carte : l'interface le donne, lot_grain.h.)
     for (int i = 0; i < NB_PISTES; i++)
     {
         synthe_grain(i, p->grains[i]);

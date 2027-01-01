@@ -2,7 +2,8 @@
 # TakoTakt DS : la nouvelle interface proposée, en maquettes (la page
 # « Proposition » de la toile « Maquettes TakoTakt DS »). Les mêmes écrans,
 # dans les mêmes états, que les maquettes de l'interface actuelle
-# (maquettes.py), redessinés.
+# (maquettes.py), redessinés. Une interface retirée le 1er janvier 2027 ; gardé
+# pour les planches du Lab.
 #
 # Ce qui change :
 # - l'écran du haut devient un afficheur : fond plus noir, une barre d'état
@@ -34,7 +35,7 @@
 # plus : les capitales 9 SemiBold espacées) ; des rectangles arrondis de rayon
 # 8 au plus (d_arrondi) ; des filets d'un pixel ; ni dégradé ni transparence.
 #
-# Se lance par maquettes.py, qui écrit la toile entière.
+# Ne se lance pas : maquettes_labo.py s'en sert.
 
 import math
 import random

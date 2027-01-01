@@ -1,8 +1,8 @@
-# pieuvre/ : la nouvelle interface de TakoTakt DS
+# pieuvre/ : l'interface de TakoTakt DS
 
-Une ROM à part, comme `labo/` : l'interface de la maquette sur le code de TakoTakt DS. Le plan, ses règles et où il en est : `PLAN.md`, à lire d'abord. `../CLAUDE.md` vaut ici aussi.
+L'interface de la DS, de l'app iPhone, de l'iPad mini et de la 3DS : la seule depuis le 1er janvier 2027 (celle d'avant, `source/ds/ui.c`, a été retirée). La ROM se compile ici. Le plan qui l'a construite, fini : `PLAN.md`. `../CLAUDE.md` vaut ici aussi.
 
-- **On ne change rien hors de `pieuvre/`.** Le cœur, la carte, le Wi-Fi, le son, l'ensemble se compilent en place, depuis `../source/`. Un besoin ailleurs se dit, il ne se fait pas.
+- **Le cœur, la carte, le Wi-Fi, le son, l'ensemble** se compilent en place, depuis `../source/`. Les numéros des champs et des boutons sont dans `../source/ds/ui_ids.h`.
 - **La maquette fait foi** : `maquette/reference/<état>-haut.png` et `-bas.png`, aux vrais pixels de la DS. `maquette/LISEZMOI.md` : les règles du dessin et quel dessin pour quelle situation. `maquette/planche.mjs` (`PAGES`) dit comment on arrive à chaque état. La changer : seulement avec l'accord de l'utilisateur, puis `node reference.mjs`.
 - **Les dessins** (`maquette/dessins/`, `dessins-ds/`, `dessins-neufs/`) suivent `maquette/dessins/REGLES.md`. `dessins/` : copies des siens, jamais retouchées. `dessins-ds/` : fabriqués par `adapter.mjs`.
 - **L'écran est en anglais**, en capitales, sans accent ; le reste (commentaires, commits, documents) en français.
@@ -14,9 +14,10 @@ Une ROM à part, comme `labo/` : l'interface de la maquette sur le code de TakoT
 - **Les moments** (MUTE, CLEAR, SAVED… et les cartons de scène) : `source/moments/moments.h`, le mode d'emploi en tête. `films.c` est cuit d'après la maquette : `node outils/cuire.mjs` les recuit tous, dit leur taille, et explique en tête comment en ajouter un.
 - **Les essais** : `make -C pieuvre/essais`, 0 échec ; comparer un écran à la maquette, et ce que disent les seuils : `essais/LISEZMOI.md`. Regarder la planche, toujours.
 - **Un dessin montre ce qui joue vraiment** : `musique.js` est le morceau de démonstration de la maquette, pas une source.
-- **La ROM** : `make -C pieuvre` (`pieuvre/takotakt.nds`, du même nom que celle de la racine ; les variantes de mesure s'appellent `takotakt-pieuvre-…`) ; `MESURE=2`, `MESURE=2 PAGE=…` (sa charge, page par page ; `PAGE=9` : elle se promène seule sur toutes, puis ouvre un projet de la carte donnée ; `PAGE=10` à `19` : la page Pas, piste par piste ; `20` à `72` : les autres pages, `44` : Tenir, tout tenu ; la liste est en tête du `Makefile`), `SAUTS=1` ; `outils/promenade.sh 10 <carte>` : dix minutes de promenade, décrochages comptés, ce que coûte l'arrivée de chaque page et d'où vient chaque pointe ; `outils/profil.sh <page>` : où passe le temps, fonction par fonction ; `outils/sauts.sh` : huit démarrages entre cette ROM et le Lab. Elle compile `../source` en place, sauf `ui.c` et `dessin.c`. L'interface, les dessins et les moments sont en `-Os`. **La mémoire** : 2 800 000 octets libres au moins (`MESURE=2`, ligne « Memoire » ; 2 889 512 après P05) : elle se lit à chaque fiche.
+- **La ROM** : `make -C pieuvre` (`pieuvre/takotakt.nds` ; `make` à la racine fait la même et la pose là-bas ; les variantes s'appellent ici `takotakt-pieuvre-…`, à la racine `takotakt-…`) ; `MESURE=2`, `MESURE=2 PAGE=…` (sa charge, page par page ; `PAGE=9` : elle se promène seule sur toutes, puis ouvre un projet de la carte donnée ; `PAGE=10` à `19` : la page Pas, piste par piste ; `20` à `72` : les autres pages, `44` : Tenir, tout tenu ; la liste est en tête du `Makefile`), `SAUTS=1`, `BANC=1`, `RADIO=1` ; `outils/promenade.sh 10 <carte>` : dix minutes de promenade, décrochages comptés, ce que coûte l'arrivée de chaque page et d'où vient chaque pointe ; `outils/profil.sh <page>` : où passe le temps, fonction par fonction ; `outils/sauts.sh` : huit démarrages entre cette ROM et le Lab. Elle compile `../source` en place, sauf `dessin.c` (le dessin du Lab). L'interface, les dessins et les moments sont en `-Os`. **La mémoire** : 2 800 000 octets libres au moins (`MESURE=2`, ligne « Memoire » ; 2 889 512 après P05) : elle se lit à chaque fiche.
 - **L'app iPhone** compile `source/` telle quelle, sauf `trait/ecrans.c`, avec `CRAYON_FIN` : chaque tracé du crayon s'y fait aussi à la définition du téléphone (`source/trait/fin.h`, `../ios/TakoTaktDS/crayon.c`). Une primitive ajoutée au crayon, ou un dessin qui écrirait des pixels lui-même (`brin` de `ciseaux.c`), a sa ligne `FIN(…)`, sinon l'iPhone ne le montre pas : `./interface_fin` le dit (« l'image fine n'a pas ce que montre la DS »). Sans `CRAYON_FIN`, rien ne change : la ROM est la même à l'octet près. Un bouton, un champ, un dessin nouveau arrivent donc aussi sur l'iPhone, et partent avec sa prochaine version.
-- **L'icône** (`icon.gif`) : le logo, la pieuvre, fabriquée par `outils/icone.py` d'après celle de l'app Mac ; ne pas la retoucher à la main. La ROM de la racine garde le T en pads : dans le menu de la DS, c'est ce qui les distingue.
+- **L'iPad mini et la 3DS** compilent `source/` telle quelle, sans `CRAYON_FIN` ; `../ios/TakoTaktDS/pixels.c` y prend la place de `trait/ecrans.c`.
+- **L'icône** (`icon.gif`) : le logo, la pieuvre, fabriquée par `outils/icone.py` d'après celle de l'app Mac ; ne pas la retoucher à la main.
 - **Pour l'utilisateur** : `LISEZMOI.md` (le mode d'emploi : un mot, un signe ou un dessin changé s'y reporte), `ESSAYER.md` (quoi regarder sur la DS).
 - **La carte** : `outils/carte.sh` (`sauver`, `essayer`, `poser`, `revenir`). `poser` et `revenir` écrivent sur la carte de l'utilisateur : seulement quand il le demande, carte branchée. L'essayer après un changement : sur une image disque FAT32 (`hdiutil create -fs "MS-DOS FAT32"`), jamais d'abord sur la vraie.
 - **La passe** : `essais/passe.sh` met chaque planche de la maquette à côté de l'écran de la ROM ; `./commun` finit par la part de la maquette qu'il a comparée tout seul.
@@ -52,7 +53,7 @@ Un seul programme en plusieurs fichiers : `ui.c` les inclut tous, tout y est `st
 | P21 (faite) | `page_son_env.h` |
 | P22 (faite) | `page_sons.h`, `lot_sons.h` |
 | P23 (faite) | `page_futs.h`, `page_sample.h`, `lot_futs.h`, `lot_grain.h`, `lot_sequence.h` |
-| P30 (faite) | `miroir.h`, `lot_rendus.h` (l'écran des rendus d'un iPhone chef : la logique de `source/ds/ui_rendus.h`, un changement de l'un se reporte dans l'autre) ; `essais/duel*` |
+| P30 (faite) | `miroir.h`, `lot_rendus.h` (l'écran des rendus d'un iPhone chef) ; `essais/duel*` |
 | P31 (faite) | les étages de `dessin.[ch]`, l'amortissement de `cadence.[ch]`, `promenade.h`, `profil.h` ; le crayon |
 
 Chacune a aussi ses dessins, posés vides dans `source/dessins/` (`dessins.h` dit lesquels).
@@ -86,8 +87,8 @@ Chacune a sa branche ; le pilote les fusionne l'une après l'autre. Pour que cel
 - Un changement du crayon se vérifie au pixel : `EMPREINTES=<fichier> ./planche_…`, avant et après (`essais/LISEZMOI.md`).
 - Les petites capitales n'ont pas de « m » : un accord mineur s'écrit en lettres fines (`FIN_9`, `FIN_18`), sinon Cm devient CM.
 - `interface_32` compare avec des écrans de miroir que `interface` écrit : les passer dans cet ordre, sinon il échoue sur de vieilles images.
-- `./duel` : l'interface d'aujourd'hui contre la nouvelle, dans les deux sens. Tout changement de la vue du miroir, d'un geste ou d'une page passe par lui.
+- `./duel` : deux consoles, une DS ou un iPhone, chef et miroir dans les deux sens. Tout changement de la vue du miroir, d'un geste ou d'une page passe par lui.
 - L'essai compare chaque image à un écran redessiné d'un coup : un dessin y suit l'état sans attendre (`cadence_libre`). Un dessin qui se souviendrait de quelque chose s'y verrait.
-- Sur la carte, le Lab ouvre `takotakt.nds` au retour : la nouvelle porte ce nom, l'ancienne (`takotakt-avant.nds`) passe au Lab et revient dans la nouvelle.
+- Sur la carte, le Lab ouvre `takotakt.nds` au retour.
 
 Essais de la maquette : `cd maquette && node essai.mjs 6000 1` et `node reference.mjs --verifier`, 0 échec.

@@ -1,4 +1,4 @@
-// L'essai d'interface d'aujourd'hui (../../essais/interface.c) compilé en place avec la nouvelle interface : inclus d'office avant
+// L'essai d'interface (interface.c) a été écrit pour l'interface d'avant, et vaut toujours : ceci est inclus d'office avant
 // lui (-include). Il lit des écrans de seize bits ; ceux de la nouvelle ont un octet par pixel. Ces noms-là passent par pont.c, qui
 // les traduit ; tout le reste (les gestes, les éléments, les messages, la carte, le miroir) est l'interface telle quelle.
 #ifndef PONT_H

@@ -8602,7 +8602,7 @@ static void essai_etouffement(void)
 // Le grain dans le séquenceur (fiche E20 de PLAN-SAMPLER.md). La DS, que cet essai
 // compile, n'a pas de nuage : on y suit ce que le séquenceur donne au synthé, et une
 // table d'ondes, que mène aussi la place d'un pas. Les nuages eux-mêmes (les grains sur
-// les divisions du pas, la boucle au tempo) s'entendent dans essais/interface_sequence.h.
+// les divisions du pas, la boucle au tempo) s'entendent dans pieuvre/essais/interface_sequence.h.
 
 #define PLACES_VUES 256
 typedef struct

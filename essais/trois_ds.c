@@ -22,11 +22,13 @@
 #include "../3ds/source/agrandir.h"
 #include "../3ds/source/console.h"
 #include "../source/coeur/sequenceur.h"
-#include "../source/ds/dessin.h"
+#include "../pieuvre/source/ui/dessin.h"
 #include "../source/ds/plateforme.h"
 #include "faux_ds.h"
 
 int console_main(void);         // le main de 3ds/source/console.c
+
+#define RVB5(r, v, b) ((uint16_t)(0x8000 | (r) | (v) << 5 | (b) << 10))
 
 static int echecs, essais;
 
@@ -123,6 +125,7 @@ static uint32_t tour;               // les images de la boucle
 static uint16_t ecrans[2][GRAND_L * GRAND_H];
 static int sale0[2] = { 999, 999 }, sale1[2] = { -1, -1 };
 static char carte[600];
+static const uint16_t *images_ds[2];    // les écrans de la DS, tels que la console les donne
 
 static void avancer(uint64_t jusqu)
 {
@@ -164,6 +167,7 @@ void materiel_sale(int e, int y0, int y1)
 
 void materiel_montrer(int e, const uint16_t *im)
 {
+    images_ds[e] = im;
     if (sale0[e] > sale1[e])
         return;
     agrandir(im, sale0[e], sale1[e], ecrans[e]);
@@ -214,8 +218,8 @@ bool materiel_tourner(void)
         VERIFIER(seq_joue(), "START n'a pas lancé la démo");
     if (tour == 600)
     {
-        png_ecrire(dsp ? "captures/3ds-demo.png" : "captures/3ds-sans-dsp.png", dessin_image(HAUT),
-                   dessin_image(BAS), 2);
+        png_ecrire(dsp ? "captures/3ds-demo.png" : "captures/3ds-sans-dsp.png", images_ds[HAUT],
+                   images_ds[BAS], 2);
         VERIFIER(!audio_decrochages(), "%u décrochages en jouant", audio_decrochages());
         if (dsp)
         {

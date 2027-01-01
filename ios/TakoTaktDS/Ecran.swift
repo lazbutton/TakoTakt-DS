@@ -7,9 +7,8 @@
 // DS : ce qui est allumé éclaire (un dégradé, un halo), les surfaces prennent
 // la lumière par le haut, les filets sont fins.
 //
-// Les règles sont celles des maquettes (outils/maquettes_iphone.py : lire() et
-// la classe Ecran, rendu « lumière ») : un changement de l'un se reporte dans
-// l'autre. Le net est dessiné ici (draw), seulement là où la liste a changé ;
+// Les règles sont celles des maquettes de l'app (leur rendu « lumière », page
+// « App iPhone » de la toile « Maquettes TakoTakt DS »). Le net est dessiné ici (draw), seulement là où la liste a changé ;
 // les halos sont des ombres que Core Animation floute et pose par-dessus.
 
 import CoreText

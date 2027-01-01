@@ -48,7 +48,7 @@
 // Le dessin : chaque élément dans sa zone (if (zone(clé, signature)) { place_neuve(…); … }), sa signature faite de
 // nombres ; un décor : DECOR_LOT(LOT_GRAIN, n) ; les outils : outils.h, elements.h.
 // En Compo, aucune cible sous 24 × 22 (cibles_grain de ton essai le vérifie). Un texte de l'écran : court, en français.
-// Ton essai : essais/interface_grain.h.
+// Ton essai : pieuvre/essais/interface_grain.h.
 //
 // Ta place : la page Son d'une piste du synthé qui nomme un sample.
 //   grain_onglet()         cette piste a-t-elle l'onglet Grain ? (ui.c a déjà vérifié qu'elle est du synthé et

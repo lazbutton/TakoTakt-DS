@@ -1,8 +1,7 @@
 // TakoTakt avec la pieuvre. Réglages › Rendus : rendre le morceau en WAV, en reprendre une part dans le Lab, l'écho en grains. Fiche P30.
 //
-// La DS n'a pas cette section : elle ne la montre que comme miroir d'une machine forte qui l'a ouverte (l'iPhone). Tout ce qui n'est pas
-// dessiné est celui de ../../../source/ds/ui_rendus.h, mot pour mot (les champs, les boutons, la vue du miroir, le rendu qui avance) : un
-// changement de l'un se reporte dans l'autre. Son mode d'emploi, et ce que tout lot fournit, y sont en tête. Son essai : ../../../essais/interface_rendus.h.
+// La DS n'a pas cette section : elle ne la montre que comme miroir d'une machine forte qui l'a ouverte (l'iPhone). Ce que
+// tout lot fournit est en tête de lot_grain.h. Son essai : ../../essais/interface_rendus.h.
 #include "../../../source/ds/rendu_projet.h"
 
 // La page, ses trois lignes : RENDRE EN WAV (ce que fait le set, « Rendre » ;

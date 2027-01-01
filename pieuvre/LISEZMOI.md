@@ -1,10 +1,10 @@
-# TakoTakt DS, la nouvelle interface
+# TakoTakt DS, l'interface
 
-Le même jeu, dessiné au trait fin, avec la pieuvre. Les pages, les places, les gestes et les touches sont ceux de TakoTakt DS : le [`LISEZMOI.md`](../LISEZMOI.md) de la racine reste le mode d'emploi, « Jouer » compris. Ici : ce qui se lit autrement, les mots (l'écran est en anglais), et comment la mettre sur la carte.
+Le jeu, dessiné au trait fin, avec la pieuvre. Les pages, les places, les gestes et les touches sont ceux de TakoTakt DS : le [`LISEZMOI.md`](../LISEZMOI.md) de la racine reste le mode d'emploi, « Jouer » compris. Ici : ce qui se lit autrement, les mots (l'écran est en anglais), et comment la mettre sur la carte.
 
-Dans le menu de la DS, son icône est la pieuvre ; l'ancienne garde le T en pads.
+Dans le menu de la DS, son icône est la pieuvre.
 
-Depuis le 29 décembre 2026, c'est aussi l'interface de l'app iPhone, tracée à la définition du téléphone ([`LISEZMOI.md`](../LISEZMOI.md), « Sur l'iPhone, sans émulateur »). L'iPad mini et la 3DS gardent la leur.
+C'est aussi l'interface de l'app iPhone, tracée à la définition du téléphone ([`LISEZMOI.md`](../LISEZMOI.md), « Sur l'iPhone, sans émulateur »), et, depuis le 1er janvier 2027, celle de l'iPad mini et de la 3DS. Celle d'avant n'existe plus.
 
 ## Lire l'écran
 

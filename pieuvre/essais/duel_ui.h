@@ -1,5 +1,4 @@
-// Le duel (duel.c) : ce qu'il lit d'une interface, celle d'aujourd'hui comme la nouvelle. Inclus à la suite de l'une ou de l'autre
-// (duel_ancienne.c, duel_nouvelle.c), dont tout est « static » : les deux ont gardé les mêmes noms pour leur état.
+// Le duel (duel.c) : ce qu'il lit de l'interface. Inclus à sa suite (duel_interface.c) : tout y est « static ».
 #include "duel.h"
 
 // Tout ce que montre un écran, en texte, une chose par ligne : celui du chef et celui du miroir doivent être le même.

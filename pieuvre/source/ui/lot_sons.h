@@ -47,7 +47,7 @@
 // Le dessin : chaque élément dans sa zone (if (zone(clé, signature)) { const vue_t V = place_neuve(BAS, x, y, l, h); … }), sa
 // signature faite de nombres ; un décor : DECOR_LOT(LOT_BIBLIO, n). Les teintes viennent de la palette (C_…, COUL).
 // En Compo, aucune cible sous 24 × 22 (cibles_biblio de ton essai le vérifie). Un texte de l'écran : court, en français.
-// Ton essai : essais/interface_sons.h.
+// Ton essai : pieuvre/essais/interface_sons.h.
 //
 // Ta place : la vue des sons de la page Son. Dans ui.c, elle est à toi aussi (vue_sons, lister_sons, donner_son,
 // toucher_son) : aucune autre fiche de ta vague n'y touche. Depuis E13, elle sert aussi à un fût (la batterie

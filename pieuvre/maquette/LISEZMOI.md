@@ -18,7 +18,7 @@ Demandée le 27 décembre 2026. Ses mots, dans l'ordre :
 
 ## Les règles (les mêmes sur toutes les pages)
 
-- **L'UX ne bouge pas** : mêmes pages, mêmes places, mêmes cibles (la géométrie est recopiée de `source/ds/ui.c`), mêmes onglets, mêmes gestes, mêmes touches.
+- **L'UX ne bouge pas** : mêmes pages, mêmes places, mêmes cibles (la géométrie est celle de l'interface d'avant), mêmes onglets, mêmes gestes, mêmes touches.
 - **Un seul crayon** : tout passe par la toile en trait fin des dessins (`dessins/toile-hd.js`), sur du noir, 5 bits par couleur comme la DS. Un trait d'interface a l'épaisseur d'un trait de dessin.
 - **Les mêmes lettres** : celles des dessins (`dessins/lettres.js`), en anglais et en capitales. Trois tailles : les libellés (7 pixels et demi), les noms (10), les valeurs en trait fin (18) ; une quatrième, fine (9), là où il faut un dièse ou un « m » dans une petite case (la note d'un pas, un degré). On abrège quand c'est évident (VEL, CHORD, MELO, MA7).
 - **L'écran du haut** : une ligne d'état, UN dessin (248 × 124, tel quel, à peine réduit), une bande, le pied. Ses marges sont celles de l'écran du bas : 4 pixels pour les traits (`essai.mjs` vérifie que rien ne s'y allume), 6 pour les mots, le pied à la hauteur des noms d'onglets. Le dessin est celui de ce qu'on règle en bas : il suit la croix. Quand elle est sur un réglage, sa part du dessin passe en blanc et le reste s'éteint (la « molette tournée » de la charte).
@@ -100,7 +100,7 @@ Ce qui a un dessin chez lui et que la maquette ne déclenche pas encore : la sur
 - `publier.mjs` : la liste des fichiers que la page charge (`--json` pour l'outil des artefacts). Republier : les mêmes fichiers, avec `slug` 4ae786f9-0705-4621-9f3a-f44cade7ce3e et la dernière version.
 - `banc-trait/` : la ROM d'essai qui mesure le trait sur la puce de la DS.
 
-Les captures d'aujourd'hui viennent de `essais/captures/` : `make -C essais interface && (cd essais && ./interface)`.
+Les captures « avant » venaient de l'interface d'avant, retirée le 1er janvier 2027 : sans elles, la planche ne montre que la maquette.
 Voir la page sans l'artefact : `python3 -m http.server 8139 --bind 127.0.0.1` dans ce dossier, puis http://127.0.0.1:8139/ (à fermer ensuite).
 
 ## Ce que la maquette ne fait pas

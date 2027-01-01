@@ -1,6 +1,6 @@
 // TakoTakt avec la pieuvre : l'interface (les deux écrans, les touches, l'écran tactile).
 //
-// Celle de TakoTakt DS (../../../source/ds/ui.c), copiée le 28 décembre 2026 et découpée, une page par fichier : mêmes pages, mêmes
+// Celle d'avant (source/ds/ui.c, retirée le 1er janvier 2027), copiée le 28 décembre 2026 et découpée, une page par fichier : mêmes pages, mêmes
 // places, mêmes gestes, mêmes touches ; le dessin seul change, page après page (PLAN.md). La carte de ce dossier et la marche à suivre
 // pour refaire une page : ../../CLAUDE.md.
 //
@@ -706,13 +706,13 @@ void ui_init(projet_t *projet, config_t *config)
     keysSetRepeat(20, 5);
 }
 
-#ifdef CRAYON_FIN
-// L'app iPhone (ios/TakoTaktDS/crayon.c) : ses touches tenues s'allument de l'accent en Compo, en blanc en Live.
+#ifndef ARM9
+// L'app iPhone (ios/TakoTaktDS/crayon.c) et celle de l'iPad (ipad/source/ecrans_ipad.c) : leurs touches tenues s'allument de l'accent en Compo, en blanc en Live.
 bool ui_en_live(void) { return live(); }
 #endif
 
 #ifdef ESSAI_HOTE
-// Pour le banc d'essai (essais/interface.c)
+// Pour le banc d'essai (pieuvre/essais/interface.c)
 int ui_essai_page(void) { return U.page; }
 const musique_t *ui_essai_musique(void) { return &MUSIQUE; }
 int ui_essai_moment(void) { return MO.quel; }

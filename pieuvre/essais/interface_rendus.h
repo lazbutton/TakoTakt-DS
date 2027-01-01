@@ -1,4 +1,4 @@
-// Essai d'interface, fiche E21 de PLAN-SAMPLER.md (source/ds/ui_rendus.h) :
+// Essai d'interface, fiche E21 de PLAN-SAMPLER.md (../source/ui/lot_rendus.h) :
 // Réglages › Rendus : rendre, reprendre, l'écho granulaire.
 //
 // Un fragment d'interface.c, qui l'inclut juste avant main : tout ce qu'il
@@ -13,8 +13,8 @@
 
 #include <unistd.h>
 
-#include "../source/coeur/wav.h"
-#include "../source/ds/rendu_projet.h"
+#include "../../source/coeur/wav.h"
+#include "../../source/ds/rendu_projet.h"
 
 enum { R_QUOI = F_RENDUS, R_MESURES, R_ECHO };      // R_ECHO + EG_…
 enum { R_RENDRE = B_RENDUS, R_ANNULER, R_PARTAGER, R_REPRENDRE };

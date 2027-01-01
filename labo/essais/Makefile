@@ -6,6 +6,7 @@
 #
 #   modele      la table des réglages, le son en cours, les gestes, la recette, le moteur
 #   interface   toute l'interface sur la fausse DS (captures/ : les deux écrans, au nom de la planche)
+#   liste       le même, avec la liste de dessin de l'app iPhone à la place de dessin.c
 #   rendu       le rendu en sample, relu par le synthé contre ce que le Lab a calculé (./rendu voir : ses chiffres)
 #   …           ceux des autres fiches (effets, mouvement, prise, vues…)
 #
@@ -30,6 +31,8 @@ COEUR ?= $(RACINE)/source/coeur
 DS := $(RACINE)/source/ds
 FAUX := $(RACINE)/essais
 LAB := ../source
+IOS := $(RACINE)/ios/TakoTaktDS
+LISTE_LAB := $(RACINE)/ios/TakoTaktLab/liste_lab.c
 
 OPTIONS := -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations \
            -fsanitize=address,undefined -fno-sanitize-recover=undefined \
@@ -58,9 +61,9 @@ OBJ_INSCRITS := $(foreach s,$(SRC_INSCRITS),$(call objet,$(s)))
 LISTE := $(SRC_SOCLE) $(SRC_INSCRITS)
 $(shell mkdir -p build; echo "$(LISTE)" | cmp -s - build/sources.txt || echo "$(LISTE)" > build/sources.txt)
 
-tout: $(PROGS)
+tout: $(PROGS) liste
 	@mkdir -p captures
-	@for p in $(PROGS); do echo "== $$p"; ./$$p || exit 1; done
+	@for p in $(PROGS) liste; do echo "== $$p"; ./$$p || exit 1; done
 
 define REGLE_OBJET
 $(call objet,$(1)): $(1) $(ENTETES)
@@ -82,7 +85,17 @@ $(1): $(call objet,$(1).c) $(OBJ_INSCRITS) build/libsocle.a build/sources.txt
 endef
 $(foreach p,$(PROGS),$(eval $(call REGLE_PROG,$(p))))
 
+# L'essai d'interface avec la liste de dessin de l'app iPhone (ios/TakoTaktLab/liste_lab.c) à la place de dessin.c : à chaque image, la
+# liste rejouée en pixels redonne l'écran ; son bilan, « 0 écarts », suit celui de l'essai.
+$(call objet,$(LISTE_LAB)): $(LISTE_LAB) $(IOS)/liste.c $(IOS)/Pont.h $(DS)/dessin.c $(ENTETES)
+	@mkdir -p build
+	@echo "  CC      $(LISTE_LAB)"
+	@cc $(OPTIONS) $(INCLUDES) -c -o $@ $(LISTE_LAB)
+liste: $(call objet,interface.c) $(call objet,$(LISTE_LAB)) $(OBJ_INSCRITS) build/libsocle.a build/sources.txt
+	@echo "  LD      liste"
+	@cc $(OPTIONS) -o $@ $(call objet,interface.c) $(call objet,$(LISTE_LAB)) $(OBJ_INSCRITS) build/libsocle.a -lm
+
 clean:
-	rm -rf build captures $(PROGS) *.dSYM
+	rm -rf build captures liste $(PROGS) *.dSYM
 
 .PHONY: tout clean

@@ -46,7 +46,7 @@
 // Le dessin : chaque élément dans sa zone (if (zone(clé, signature)) { place_neuve(…); … }), sa signature faite de
 // nombres ; un décor : DECOR_LOT(LOT_FUTS, n) ; les outils : outils.h, elements.h.
 // En Compo, aucune cible sous 24 × 22 (cibles_futs de ton essai le vérifie). Un texte de l'écran : court, en français.
-// Ton essai : essais/interface_futs.h.
+// Ton essai : pieuvre/essais/interface_futs.h.
 //
 // Ta place : la page Son de la batterie (page_son_batterie), le fût choisi étant U.fut.
 //   futs_segment()         le bouton « Sample » est-il là, à droite du nom du son du fût choisi ? ui.c le dessine ;

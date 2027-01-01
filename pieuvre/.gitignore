@@ -17,7 +17,7 @@ essais/interface_fin
 essais/interface_fin_sur
 essais/commun
 essais/duel
-essais/duel_ancienne_*
-essais/duel_nouvelle_*
+essais/duel_16
+essais/duel_32
 essais/planche_*
 !essais/planche_*.c

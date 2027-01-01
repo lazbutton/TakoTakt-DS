@@ -18,6 +18,7 @@ L'utilisateur parle français et veut des réponses courtes, sans jargon. Il sui
 - Publiés le 31 décembre 2026, du même commit (releases GitHub) : `iphone-1887`, `3ds-1887`, `roms-1887` (la ROM de la DS y est celle de `pieuvre/`).
 - Vérifié avant de publier : essais de la DS, du Lab et de la nouvelle interface à 0 échec ; moteur 915 sur 915 (compilation normale) ; essais de l'app sans fenêtre 3 218, à fenêtre 1 270 (le dernier demande une ROM). Rien n'a été écouté, ni essayé sur une console.
 - Mis à jour le 1er janvier 2027 : l'Atelier sur le Mac et l'iPhone, la carte R4 (la DS de la version 1887) et la box (avec son visualiseur). L'app iPhone de la console se met à jour depuis ses Réglages.
+- L'interface d'avant (`source/ds/ui.c`) est retirée du code depuis le 1er janvier 2027 : la DS, l'iPhone, l'iPad mini et la 3DS compilent toutes `pieuvre/source/`. Ni l'iPad ni la 3DS n'ont été réinstallés ou republiés avec elle.
 - L'Atelier garde ses 65 sons « DS » (dont Souffle, Vagues et Robot, retirés de la DS) ; les nouveaux instruments n'y sont pas ajoutés.
 
 ## Le travail qui n'est pas dans `main`

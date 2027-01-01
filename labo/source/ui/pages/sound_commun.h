@@ -11,7 +11,7 @@
 #include "modele/son.h"
 
 // Les sept familles des sons d'usine, les mêmes que dans l'interface de
-// TakoTakt DS (FAMILLES, source/ds/ui.c) : chacune commence au préréglage
+// TakoTakt DS (FAMILLES, pieuvre/source/ui/sons.h) : chacune commence au préréglage
 // qu'elle nomme et s'arrête à la suivante.
 #define NB_FAMILLES_USINE 7
 extern const char *const FAMILLES_USINE[NB_FAMILLES_USINE];    // « PADS »…

@@ -1,4 +1,4 @@
-// Essai d'interface, fiche E12 de PLAN-SAMPLER.md (source/ds/ui_nuage_live.h) :
+// Essai d'interface, fiche E12 de PLAN-SAMPLER.md (../source/ui/lot_nuage.h) :
 // Live › Gestes : le nuage au doigt, le gel, le bégaiement.
 //
 // Un fragment d'interface.c, qui l'inclut juste avant main : tout ce qu'il
@@ -7,7 +7,7 @@
 // verifier_ecrans, verifier_projet, cibles_compo, ouvrir_projet, sons_du_lab,
 // poser_sample…). verifier_ecrans() compare les deux écrans à un dessin
 // complet : appelle-le après chaque geste, puis capture("…") (les captures
-// vont dans essais/captures/ : regarde-les). Le miroir : mène par la box et
+// vont dans captures/interface/captures/ : regarde-les). Le miroir : mène par la box et
 // garde tes pages (garder_page), puis rejoins un faux chef qui les montre
 // (faux_chef_miroir) et compare l'écran du bas, comme essai_miroir.
 

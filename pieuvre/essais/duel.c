@@ -1,17 +1,14 @@
-// LE DUEL : l'interface d'aujourd'hui et la nouvelle, l'une contre l'autre. Deux programmes entiers (le cœur, le séquenceur, le synthé, une
-// interface) reliés par le vrai protocole de l'ensemble, paquet par paquet : l'un mène, l'autre en est le miroir, ou un membre.
+// LE DUEL : deux consoles, l'une contre l'autre. Deux programmes entiers (le cœur, le séquenceur, le synthé, l'interface) reliés par le vrai protocole de l'ensemble, paquet par paquet : l'un mène, l'autre en est le miroir, ou un membre.
 //
 //   ./duel                tous les duels, dans les deux sens (ce que fait make)
 //   ./duel <gestes> <graine>
-//   ./duel_<interface>_<voix> <rôle> …     une console : lancée par duel, avec son fil
+//   ./duel_<voix> <rôle> …     une console : lancée par duel, avec son fil
 //
 // - miroir : le chef passe par toutes ses pages, puis fait des gestes au hasard, joue, change de projet, se tait, revient. Après chaque
 //   geste ou presque, les deux consoles disent ce que montre leur écran (duel_regard, duel_ui.h) : la même page, la même piste, la même
 //   case, les mêmes valeurs. Les écrans du miroir sont ceux d'un dessin complet ; ses touches ne font rien ; et la vue de son chef,
 //   abîmée au hasard, ne le fait pas planter.
 // - groupe : un chef et un membre, par la box et sans box ; ils jouent ensemble, le projet part et s'ouvre.
-// - jumelles : les deux interfaces, chacune de son côté, reçoivent les mêmes gestes ; à chaque fois, la vue qu'elles écriraient pour un
-//   miroir est la même à l'octet près.
 // Une console de 32 voix est une machine forte (l'iPhone) ; de 16, une DS. Les écrans des miroirs : captures/duel/.
 #include <stdbool.h>
 #include <stdio.h>
@@ -280,52 +277,12 @@ static void groupe_membre(bool box)
     VERIFIER(ouvert && joue, "projet ouvert %d, joué %d", ouvert, joue); VERIFIER(ensemble_etat() == ENS_E_PERDU, "le chef parti : %s", ensemble_texte()); capture("membre-perdu"); VERIFIER(!duel_ecrans(), "chef perdu : ses écrans");
 }
 
-// --- Les jumelles : les mêmes gestes, la même vue, à l'octet près -----------------------------------------------------------------------
-static void executer(const uint8_t *q)
-{
-    const int genre = q[1], id = q[2] | q[3] << 8, dx = (int8_t)q[4], tenu = q[5]; const uint32_t k = (uint32_t)(q[6] | q[7] << 8); int x, y;
-    if (q[0] == 0) { if (!ui_essai_centre(genre, id, &x, &y)) { VERIFIER(false, "l'élément %d/%d n'y est pas", genre, id); attendre(tenu + 1); return; } for (int i = 0; i < tenu; i++) image(0, true, x, y); image(0, false, x, y); }
-    else if (q[0] == 1) { if (!ui_essai_centre(genre, id, &x, &y)) { VERIFIER(false, "l'élément %d/%d n'y est pas", genre, id); attendre(6); return; } for (int i = 0; i <= 4; i++) { const int a = x + dx * i / 4; image(0, true, a < 0 ? 0 : a > 255 ? 255 : a, y); } image(0, false, x, y); }
-    else if (q[0] == 2) { for (int i = 0; i < tenu; i++) image(k, false, 0, 0); image(0, false, 0, 0); }
-    else { image(KEY_A, false, 0, 0); image(KEY_A | k, false, 0, 0); image(KEY_A, false, 0, 0); image(0, false, 0, 0); }
-}
-static void comparer_vues(void)
-{
-    static uint8_t v[ENS_VUE]; duel_vue_ecrire(v); radio_dire(VUE, v, ENS_VUE); image(0, false, 0, 0); image(0, false, 0, 0); if (!vue_la) { VERIFIER(false, "pas de vue en face"); return; }
-    vue_la = false; int faux = 0, premier = -1; const char *dit = duel_message();
-    // (une piste coupée se dit en ambre dans l'interface d'aujourd'hui, en blanc dans la nouvelle, où l'ambre attend : l'octet de la sorte)
-    if (!dit[0] || strstr(dit, " coupé")) v[21] = vue_recue[21];
-    for (int i = 0; i < ENS_VUE; i++) if (v[i] != vue_recue[i]) { faux++; if (premier < 0) premier = i; }
-    VERIFIER(!faux, "%d octets de la vue diffèrent, le premier est l'octet %d : %d ici, %d en face", faux, premier, premier < 0 ? 0 : v[premier], premier < 0 ? 0 : vue_recue[premier]);
-    if (faux) printf("      ici « %s »\n", duel_message());
-}
-static void jumelle(bool mene, int gestes)
-{
-    static const uint16_t K[] = { KEY_B, KEY_X, KEY_Y, KEY_L, KEY_R, KEY_SELECT, KEY_START }; demarrer(true); comparer_vues();
-    for (int e = 0; e < gestes && echecs < 4 && radio_vivant() && !fini; e++)
-    {
-        uint8_t q[8] = { 0 };
-        if (mene)
-        {   // elle choisit, dit le geste, et le fait en même temps que l'autre
-            int genre, id, x, y, l, h; for (;;) { ui_essai_element_n((int)hasard((uint32_t)ui_essai_nb_elements()), &genre, &id, &x, &y, &l, &h); if (!interdit(genre, id) && !(genre == W_BOUTON && (id == B_MIROIR || id == B_MENER || id == B_REJOINDRE)) && !(genre == W_CHAMP && id >= F_MIX_VOLUME && id < F_LOTS)) break; }     // (une tranche du mixage se règle à la hauteur du doigt : les deux n'ont pas la même taille)
-            const uint32_t r = hasard(100); q[1] = (uint8_t)genre; q[2] = (uint8_t)id; q[3] = (uint8_t)(id >> 8); q[5] = (uint8_t)(hasard(8) ? 2 : 30); q[4] = (uint8_t)(int8_t)((int)hasard(61) - 30);
-            q[0] = r < 60 ? 0 : r < 72 && genre == W_CHAMP ? 1 : r < 90 ? 2 : 0; const uint16_t k = K[hasard(7)]; q[6] = (uint8_t)k; q[7] = (uint8_t)(k >> 8); radio_dire(GESTE, q, 8);
-        }
-        image(0, false, 0, 0); image(0, false, 0, 0); if (!mene) { if (!geste_la) { VERIFIER(fini, "pas de geste"); break; } geste_la = false; memcpy(q, geste, 8); }
-        snprintf(contexte, sizeof contexte, "geste %d (%d), %d/%d, touche %x", e, q[0], q[1], q[2] | q[3] << 8, q[6] | q[7] << 8); executer(q);
-        if (rendu_projet_en_cours()) rendu_projet_annuler();
-        attendre(2); comparer_vues();
-    }
-    if (mene) { radio_dire(BILAN, NULL, 0); image(0, false, 0, 0); }
-}
-
 int main(int argc, char **argv)
 {   // rôle, nom, fil, gestes, graine, perte
     if (argc < 7) { printf("lancée par ./duel\n"); return 2; }
     const char *role = argv[1]; NOM = argv[2]; const int fil = atoi(argv[3]), gestes = atoi(argv[4]); graine = (uint32_t)atoi(argv[5]) * 7919u + (uint32_t)role[0]; radio_relier(1, &fil, atoi(argv[6])); radio_entendre = entendre;
     if (!strcmp(role, "chef")) { faux_temps(5000000); chef_miroir(gestes); } else if (!strcmp(role, "miroir")) suivre_miroir();
     else if (!strcmp(role, "chef-box")) { faux_temps(3000000); groupe_chef(true); } else if (!strcmp(role, "membre-box")) groupe_membre(true); else if (!strcmp(role, "chef-sans")) { faux_temps(3000000); groupe_chef(false); } else if (!strcmp(role, "membre-sans")) groupe_membre(false);
-    else if (!strcmp(role, "jumelle-a")) jumelle(true, gestes); else jumelle(false, gestes);
     printf("  %s %s, %s : %d images, %d contrôles, %d échecs\n", echecs ? "ÉCHEC" : "ok  ", NOM, role, images, controles, echecs); fflush(stdout); return echecs ? 1 : 0;
 }
 
@@ -333,11 +290,10 @@ int main(int argc, char **argv)
 // Le lanceur : deux consoles, un fil entre elles, un duel à la fois (deux programmes).
 typedef struct { const char *nom, *a, *role_a, *b, *role_b; int perte; bool gestes; } duel_t;
 static const duel_t DUELS[] = {
-    { "iphone-vers-nouvelle", "duel_ancienne_32", "chef", "duel_nouvelle_16", "miroir", 0, true }, { "nouvelle-vers-iphone", "duel_nouvelle_16", "chef", "duel_ancienne_32", "miroir", 0, true },
-    { "ds-vers-nouvelle", "duel_ancienne_16", "chef", "duel_nouvelle_16", "miroir", 20, true }, { "nouvelle-vers-ds", "duel_nouvelle_16", "chef", "duel_ancienne_16", "miroir", 20, true },
-    { "nouvelle-vers-nouvelle", "duel_nouvelle_16", "chef", "duel_nouvelle_16", "miroir", 0, true }, { "jumelles", "duel_ancienne_16", "jumelle-a", "duel_nouvelle_16", "jumelle-b", 0, true },
-    { "groupe-box", "duel_nouvelle_16", "chef-box", "duel_nouvelle_16", "membre-box", 0, false }, { "groupe-sans", "duel_nouvelle_16", "chef-sans", "duel_nouvelle_16", "membre-sans", 0, false },
-    { "groupe-box-ancien", "duel_ancienne_16", "chef-box", "duel_nouvelle_16", "membre-box", 0, false }, { "groupe-sans-ancien", "duel_nouvelle_16", "chef-sans", "duel_ancienne_16", "membre-sans", 0, false } };
+    { "iphone-vers-ds", "duel_32", "chef", "duel_16", "miroir", 0, true }, { "ds-vers-iphone", "duel_16", "chef", "duel_32", "miroir", 0, true },
+    { "ds-vers-ds", "duel_16", "chef", "duel_16", "miroir", 0, true }, { "ds-vers-ds-pertes", "duel_16", "chef", "duel_16", "miroir", 20, true },
+    { "groupe-box", "duel_16", "chef-box", "duel_16", "membre-box", 0, false }, { "groupe-box-iphone", "duel_32", "chef-box", "duel_16", "membre-box", 0, false },
+    { "groupe-sans", "duel_16", "chef-sans", "duel_16", "membre-sans", 0, false } };
 #define NB_DUELS ((int)(sizeof DUELS / sizeof DUELS[0]))
 static pid_t lancer(const char *prog, const char *role, const duel_t *d, int fil, int autre, const char *gestes, const char *graine)
 {

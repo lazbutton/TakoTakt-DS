@@ -15,7 +15,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-// La teinte de ce qui est choisi à l'écran de TakoTakt DS (dessin_ipad.c) :
+// La teinte de ce qui est choisi à l'écran de TakoTakt DS (ecrans_ipad.c) :
 // l'accent de l'interface en Compo, son blanc en Live ; 15 bits, comme la DS.
 // 0 tant que rien n'a été dessiné.
 uint16_t ipad_teinte(void);
