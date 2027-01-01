@@ -6,7 +6,7 @@ Ce que Composer montre quand la progression est choisie, dans les deux modes (`g
 | -------------------- | ------------------------------------------------------------------------------------------------ |
 | `Lieu.svelte`        | l'en-tête (l'accord, sa mesure, sa durée, Écouter, avancer, reculer, retirer) et les trois zones |
 | `Tuile.svelte`       | un accord de la palette : plein, c'est l'accord choisi ; teinté, la progression l'a déjà         |
-| `Tous.svelte`        | « Autre accord » : douze fondamentales, vingt et une qualités ; en clair, celles de la tonalité  |
+| `Tous.svelte`        | « Autre accord » : douze fondamentales, trente et une qualités ; en clair, celles de la tonalité  |
 | `Progression.svelte` | les accords à la suite : choisir, glisser, tirer le bord, ajouter, le clavier du Mac             |
 | `Couleur.svelte`     | Notes, Renversement, Étalé, Octave ; `Clavier.svelte`, les notes telles qu'elles sonnent         |
 | `harmonie.ts`        | l'harmonie, sans écran (voir plus bas)                                                           |

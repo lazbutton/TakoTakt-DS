@@ -1,6 +1,6 @@
 // TakoTakt sur iPhone, debout : les mots de CHORDS (S522). En anglais ; ce sont les dessins qui les mettent en capitales.
 export const CHORDS = {
-  /** Combien de notes : les vingt et une qualités sous cinq mots. */
+  /** Combien de notes : les trente et une qualités sous cinq mots. */
   couleurs: ['TRIAD', '7TH', '9TH', 'SUS', 'POWER'],
   temps: 'Beats',
   renversement: 'Invert',

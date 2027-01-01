@@ -74,7 +74,7 @@ Elle dessine par `etabli/ecrans/grille.ts` et écrit par les lois de la grille d
 - **L'arc et la flûte règlent le même accord du morceau** : `rangChoisi()` de `chords/accords.ts`, gardé avec le morceau (`etabli.quelDe('arc')`). Le changer d'un côté le montre de l'autre. À l'arrêt, on l'entend, comme dans la palette du Mac.
 - **La corde** pose l'accord de la tonalité dont la tension est la plus proche (`oreille.accordALaTension`) : deux accords de même tension n'en font qu'un sous le doigt, CHORD donne l'autre. Le renversement, l'octave et la durée restent.
 - **Plus de quatre accords** : ils vont par quatre, « 2/3 » en haut à droite ; glisser le long de la ligne passe de l'un à l'autre. En ajouter, en ôter, changer leur durée : sur le Mac.
-- **TYPE** : le dessin a douze types, l'app vingt et une qualités (`typeDeLaQualite`, `qualiteDuType` de `pupitre/pages.ts`). Un accord garde la sienne tant qu'on ne tourne pas TYPE.
+- **TYPE** : le dessin a douze types, l'app trente et une qualités (`typeDeLaQualite`, `qualiteDuType` de `pupitre/pages.ts`). Un accord garde la sienne tant qu'on ne tourne pas TYPE.
 - **LENGTH** : tourner change la longueur pas par pas, la toucher va à la mesure d'après. Ce que le motif gagne redit ce qu'on y entendait.
 - **ARP** n'a rien à régler sur un kit, et le dit.
 

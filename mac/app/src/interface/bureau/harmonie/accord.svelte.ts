@@ -13,7 +13,7 @@ class Accord {
   /** Ce qu'on a demandé pour cet accord-là ; ailleurs, d'après ce qu'il est. */
   private demande = $state.raw<{ readonly rang: number; readonly tous: boolean } | null>(null);
 
-  /** ANY CHORD : les douze fondamentales, les vingt et une sortes. D'office pour un accord que la tonalité n'a pas. */
+  /** ANY CHORD : les douze fondamentales, les trente et une sortes. D'office pour un accord que la tonalité n'a pas. */
   get tous(): boolean {
     const rang = rangChoisi();
     if (this.demande?.rang === rang) return this.demande.tous;

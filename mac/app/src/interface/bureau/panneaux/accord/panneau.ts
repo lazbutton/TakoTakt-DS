@@ -53,9 +53,11 @@ const [MOTS, CHOIX, REGLAGES, ACTES] = [SOUS, SOUS + 30, SOUS + 148, SOUS + 200]
 const ROSE = COULEURS[2] ?? null;
 const FONDAMENTALES = reglage('accord.fondamentale').choix;
 const SORTES = reglage('accord.qualite').choix;
-/** Les vingt et une, les trois notes d'abord. */
+/** Les trente et une, les trois notes d'abord. */
 const RANGEES = LES_COULEURS.flat();
-const PAR_RANG = 7;
+const PAR_RANG = 8;
+/** Quatre rangées dans la place du milieu. */
+const HAUT_DE_RANG = 20;
 
 export const panneau: Panneau = {
   touche,
@@ -199,11 +201,11 @@ function parmiTous(X: Contexte): void {
   }
   const l = LARGE / PAR_RANG;
   for (const [i, q] of RANGEES.entries()) {
-    const [x, y] = [MARGE + (i % PAR_RANG) * l, 34 + Math.floor(i / PAR_RANG) * 25];
+    const [x, y] = [MARGE + (i % PAR_RANG) * l, 34 + Math.floor(i / PAR_RANG) * HAUT_DE_RANG];
     const la = q === sorte;
-    nomDAccord(X, x + l / 2, y + 10, l, SORTES[q] ?? '', la ? BLANC : CLAIR, 1.2);
-    if (la) sous(X.E, x + 5, x + l - 5, y + 20, { n: BLANC, teinte: ROSE });
-    X.cible(x, y, l, 25, {
+    nomDAccord(X, x + l / 2, y + 8, l, SORTES[q] ?? '', la ? BLANC : CLAIR, 1.2);
+    if (la) sous(X.E, x + 5, x + l - 5, y + 16, { n: BLANC, teinte: ROSE });
+    X.cible(x, y, l, HAUT_DE_RANG, {
       nom: `sorte ${SORTES[q] ?? ''}`,
       faire: () => accord.poser(rang, fond, q, { tous: true }),
     });

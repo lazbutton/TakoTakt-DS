@@ -107,7 +107,7 @@
     font-weight: 500;
     color: var(--legende);
   }
-  /* « Autre accord » dans moins de 1000 : ses vingt et une qualités prennent la largeur, la couleur s'efface. */
+  /* « Autre accord » dans moins de 1000 : ses trente et une qualités prennent la largeur, la couleur s'efface. */
   @container (max-width: 999px) {
     .deplie {
       grid-template-areas:

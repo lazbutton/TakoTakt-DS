@@ -13,7 +13,7 @@ L'onglet CHORDS de l'iPhone debout : la suite, un accord large de ce qu'il dure 
 ## À savoir
 
 - **L'accord qu'on règle** est celui de l'établi (`rangChoisi`) : il se garde avec le morceau.
-- **Les vingt et une qualités** sont sous cinq mots : retoucher le mot allumé passe à la suivante.
+- **Les trente et une qualités** sont sous cinq mots : retoucher le mot allumé passe à la suivante.
 - **KEY emmène** les accords et les mélodies écrites, tout d'un seul « défaire » ; revenu au départ sans lever le doigt, les notes sont celles d'avant. **SCALE garde les degrés** des accords.
 - **En pointillé**, trois degrés au plus : ceux que l'oreille ne trouve pas à redire à cette place (`accordQuiIraitMieux`).
 - **Le dessin du haut** : la flûte, qu'on règle (CHORD choisit, ROOT, TYPE, INVERT) ; en lecture, elle montre l'accord qui joue. Un degré posé montre le poteau : toucher une flèche écrit cet accord à la place suivante. KEY et SCALE ont le métronome.

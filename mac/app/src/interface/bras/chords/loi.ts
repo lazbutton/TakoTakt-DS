@@ -45,12 +45,12 @@ export const nomDe = (fondamentale: number, qualite: number): string =>
 
 // --- Les couleurs ---------------------------------------------------------------------------------------
 
-/** Les vingt et une qualités de l'app sous cinq mots ; dans chacun, retoucher le mot passe à la suivante. */
+/** Les trente et une qualités de l'app sous cinq mots ; dans chacun, retoucher le mot passe à la suivante. */
 export const COULEURS: readonly (readonly number[])[] = [
   ['maj', 'm', 'dim', 'aug'],
-  ['7', 'maj7', 'm7', 'm7b5', 'dim7', 'mMaj7', '6', 'm6'],
-  ['9', 'maj9', 'm9', 'add9', 'madd9'],
-  ['sus4', 'sus2', '7sus4'],
+  ['7', 'maj7', 'm7', 'm7b5', 'dim7', 'mMaj7', '6', 'm6', '7b9', '7#9', '7alt'],
+  ['9', 'maj9', 'm9', 'add9', 'madd9', 'mMaj9', '69', 'm69', 'm11', '13', 'maj7#11'],
+  ['sus4', 'sus2', '7sus4', '13sus'],
   ['5'],
 ].map((noms) => noms.map(rangDe));
 const VIDE = 4;

@@ -32,9 +32,9 @@ export const CHOIX_DE_NOTES: readonly Notes[] = [TROIS, SEPTIEME, NEUVIEME, SUSP
 /** Les qualités de chaque choix. Celles qui n'y sont pas (6, m6, 5) ne sont d'aucun. */
 const PAR_NOTES: readonly (readonly number[])[] = [
   ['maj', 'm', 'dim', 'aug'],
-  ['7', 'maj7', 'm7', 'm7b5', 'dim7', 'mMaj7'],
-  ['9', 'maj9', 'm9', 'add9', 'madd9'],
-  ['sus4', 'sus2', '7sus4'],
+  ['7', 'maj7', 'm7', 'm7b5', 'dim7', 'mMaj7', '7b9', '7#9', '7alt'],
+  ['9', 'maj9', 'm9', 'add9', 'madd9', 'mMaj9', '69', 'm69', 'm11', '13', 'maj7#11'],
+  ['sus4', 'sus2', '7sus4', '13sus'],
 ].map((noms) => noms.map(rang));
 
 /** Celles qu'on trouve en empilant les notes d'une gamme, de la plus attendue à la moins. */
@@ -47,18 +47,19 @@ const EMPILEES: readonly (readonly number[])[] = [
 
 /** Hors des deux gammes, chacun garde sa famille : les mêmes notes, une de plus ou une de moins. */
 const HORS_GAMME: readonly { readonly de: readonly number[]; readonly vers: readonly (number | null)[] }[] = [
-  { de: ['m', 'm7', 'm6', 'madd9', 'm9', 'mMaj7'], vers: ['m', 'm7', 'm9', 'sus4'] },
-  { de: ['7', '9', '7sus4'], vers: ['maj', '7', '9', '7sus4'] },
+  { de: ['m', 'm7', 'm6', 'madd9', 'm9', 'mMaj7', 'm11', 'mMaj9', 'm69'], vers: ['m', 'm7', 'm9', 'sus4'] },
+  { de: ['7', '9', '7sus4', '13', '13sus', '7b9', '7#9', '7alt'], vers: ['maj', '7', '9', '7sus4'] },
   { de: ['dim', 'dim7', 'm7b5'], vers: ['dim', 'm7b5', null, null] },
   { de: ['aug'], vers: ['aug', null, null, null] },
-  { de: ['maj', 'maj7', '6', 'add9', 'maj9', 'sus2', 'sus4', '5'], vers: ['maj', 'maj7', 'maj9', 'sus4'] },
+  { de: ['maj', 'maj7', '6', 'add9', 'maj9', 'sus2', 'sus4', '5', 'maj7#11', '69'], vers: ['maj', 'maj7', 'maj9', 'sus4'] },
 ].map(({ de, vers }) => ({ de: de.map(rang), vers: vers.map((n) => (n === null ? null : rang(n))) }));
 
-/** Les trois rangées de « Tous les accords » : les majeurs, les mineurs, les autres. */
+/** Les rangées de « Tous les accords » : les majeurs, les mineurs, les autres, puis les grands. */
 export const TOUTES_LES_QUALITES: readonly (readonly number[])[] = [
   ['maj', 'maj7', '7', '6', 'add9', 'maj9', '9'],
   ['m', 'm7', 'm6', 'madd9', 'm9', 'mMaj7', 'm7b5'],
   ['sus2', 'sus4', '7sus4', 'dim', 'dim7', 'aug', '5'],
+  ['m11', '13', '13sus', '7b9', '7#9', '7alt', 'maj7#11', 'mMaj9', '69', 'm69'],
 ].map((noms) => noms.map(rang));
 
 /** Les demi-tons d'une qualité depuis sa fondamentale : [0, 3, 7, 10]. */

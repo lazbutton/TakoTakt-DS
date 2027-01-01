@@ -1,5 +1,5 @@
 <script lang="ts">
-  // « Autre accord » : les douze fondamentales, puis les vingt et une qualités sur celle qu'on regarde. À la place de
+  // « Autre accord » : les douze fondamentales, puis les trente et une qualités sur celle qu'on regarde. À la place de
   // la palette, dans la même hauteur : la progression ne bouge pas. Les mêmes gestes : un clic écoute et pose.
   import { reglage } from '../../../../../gen/registre';
   import { valeurParmi, type Reglages } from '../../../../../modele';
@@ -41,7 +41,7 @@
     {/each}
   </div>
   {#each rangees as rangee, r (r)}
-    <div class="rangee">
+    <div class={['rangee', { serree: rangee.length > 7 }]}>
       {#each rangee as a (a.qualite)}
         {const tenu = $derived(estLui(a, choisi))}
         <button
@@ -101,7 +101,7 @@
     font-weight: 680;
   }
   .accord {
-    height: 48px;
+    height: 40px;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -117,6 +117,17 @@
     font-size: 10px;
     font-weight: 550;
     color: var(--discret);
+  }
+  /* La rangée des grands : dix de front, en plus petit. */
+  .serree .accord {
+    padding: 0 5px;
+    overflow: hidden;
+  }
+  .serree .nom {
+    font-size: 12px;
+  }
+  .serree .notes {
+    font-size: 8.5px;
   }
   .rangee .clair {
     color: var(--blanc);

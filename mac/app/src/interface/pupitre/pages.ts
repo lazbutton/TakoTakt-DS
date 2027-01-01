@@ -443,8 +443,8 @@ export function premierPasChange(avant: Projet, apres: Projet, tranche: number):
   return i < 0 ? null : i;
 }
 
-/** Les vingt et une qualités de l'app dans les douze du dessin. */
-const QUALITES = [0, 1, 2, 3, 4, 5, 5, 5, 6, 7, 8, 8, 9, 9, 10, 10, 11, 11, 11, 1, 0];
+/** Les trente et une qualités de l'app dans les douze du dessin. */
+const QUALITES = [0, 1, 2, 3, 4, 5, 5, 5, 6, 7, 8, 8, 9, 9, 10, 10, 11, 11, 11, 1, 0, 11, 11, 8, 2, 2, 2, 3, 11, 9, 9];
 export function pageDUnAccord(rang: number, molette: number): Page {
   const combien = (p: Projet): number => valeurDe(p, auMorceau('morceau.nb_accords'));
   const lireUn = (p: Projet, k: number): number[] => {
@@ -1123,7 +1123,7 @@ export function pageDuBoulier(tranche: number, osc: number): Page {
   });
 }
 
-/** Le type que montre la flûte pour une qualité de l'app (vingt et une, dans les douze du dessin), et, à l'envers, la
+/** Le type que montre la flûte pour une qualité de l'app (trente et une, dans les douze du dessin), et, à l'envers, la
  * première qualité de chaque type : ce qu'écrit l'établi quand on tourne TYPE (S431). */
 export const TYPES_DE_LA_FLUTE = 12;
 export const typeDeLaQualite = (qualite: number): number => QUALITES[qualite] ?? 0;

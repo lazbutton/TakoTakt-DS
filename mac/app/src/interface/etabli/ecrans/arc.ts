@@ -120,7 +120,7 @@ export function dessiner(T: Fine, { accords, tensions, choisi, joue, propose, ti
     const cx = 16 + i * 32;
     const { r, dy } = ajuste(a, 3, COLONNE);
     const gris = i === joue || (joue < 0 && i === choisi) ? 15 : 7;
-    // Les plus longs de tous (« F#mMaj7 ») : en petites capitales.
+    // Les plus longs de tous (« F#maj7#11 ») : en petites capitales.
     if (largeurFin(a, r) > COLONNE + 1) petitAuCentre(T, cx, 57, a, gris, largeurPetit(a) > COLONNE ? 0.5 : 1);
     else finAuCentre(T, cx, 50 + dy, a, r, gris);
     if (i === choisi)
