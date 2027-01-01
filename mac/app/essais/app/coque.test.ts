@@ -145,8 +145,12 @@ describe('le pont', () => {
       'menu',
       'moteur',
       'prete',
+      'sons',
       'versDs',
     ]);
+    // Les sons à soi : aucun dossier choisi, rien à montrer ; et rien ne s'en retire.
+    expect(await app.page(`window.atelier.sons.lister()`)).toEqual([]);
+    expect(await app.page(`window.atelier.sons.retirer('Samples/a.wav').then((r) => r.raison)`)).toBe('refuse');
     expect(
       await app.page(`[typeof require, typeof process, typeof module, typeof Buffer].every((t) => t === 'undefined')`),
     ).toBe(true);
