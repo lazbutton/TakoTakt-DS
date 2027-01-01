@@ -10,7 +10,16 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { coder } from '../../src/gen/protocole';
 import { compiler, ecrireSonLab, estUneBoucle, lireProjet, lireSonLab, type Projet } from '../../src/modele';
 import { wav } from '../unitaires/futs-sons';
-import { ETAT, hasard, IPHONES, ouvrirLesBras, toutFermerLesCoques, type Bilan, type BrasOuverts } from './bras';
+import {
+  ETAT,
+  hasard,
+  IPHONES,
+  ouvrirLesBras,
+  plaintes,
+  toutFermerLesCoques,
+  type Bilan,
+  type BrasOuverts,
+} from './bras';
 import { morceau } from './bras-hasard';
 import { BASSE, BATTERIE, projetNu, regle } from './parcours';
 
@@ -24,7 +33,6 @@ const photo = async (b: BrasOuverts, nom: string): Promise<void> => {
   await b.image();
   copyFileSync(await b.photo(nom), join(PHOTOS, `fichiers-${nom}.png`));
 };
-const plaintes = (b: BrasOuverts): string[] => b.journal().split('\n').filter((l) => /bras, |Error|erreur/i.test(l)); // prettier-ignore
 const A = `${ETAT}.atelier`;
 const attendre = (ms: number): Promise<void> => new Promise((ok) => setTimeout(ok, ms));
 

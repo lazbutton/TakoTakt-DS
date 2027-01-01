@@ -275,7 +275,26 @@ describe('les morceaux de la DS', () => {
   });
 });
 
+describe('le fondu', () => {
+  it('d’un lieu à l’autre, un ; aucun quand macOS demande de réduire les animations', async () => {
+    const b = await ouvrirLeBureau('bureau-fondu');
+    const fondus = async (): Promise<number> => {
+      const avant = await b.app.page<number>(`${ICI}.ecran.fondus`);
+      for (const lieu of ['MIX', 'COMPO']) await b.cliquer(lieu);
+      return (await b.app.page<number>(`${ICI}.ecran.fondus`)) - avant;
+    };
+    await b.moinsDeMouvement(null);
+    console.log(`cette machine, d’elle-même : ${await fondus()} fondus sur 2`);
+    await b.moinsDeMouvement(true);
+    expect(await fondus()).toBe(0);
+    await b.moinsDeMouvement(false);
+    expect(await fondus()).toBe(2);
+    expect(await b.plaintes()).toEqual([]);
+  });
+});
+
 describe('des gestes au hasard', () => {
+  // Une minute et demie sur le Mac, le double sur une machine de GitHub.
   it('vingt mille, sans erreur', async () => {
     const b = await ouvrirLeBureau('bureau-hasard');
     await b.app.page('void (window.peutPartir = true)');
@@ -290,7 +309,7 @@ describe('des gestes au hasard', () => {
       expect(r.fondus).toBeGreaterThan(20);
     }
     expect(await b.plaintes()).toEqual([]);
-  });
+  }, 400_000);
 });
 
 describe('à l’œil', () => {

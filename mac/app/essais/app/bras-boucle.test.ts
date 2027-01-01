@@ -10,7 +10,16 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { coder } from '../../src/gen/protocole';
 import { compiler, estUneBoucle, lireProjet, poidsDesSamples, type Operation, type Projet } from '../../src/modele';
-import { ETAT, hasard, IPHONES, ouvrirLesBras, toutFermerLesCoques, type Bilan, type BrasOuverts } from './bras';
+import {
+  ETAT,
+  hasard,
+  IPHONES,
+  ouvrirLesBras,
+  plaintes,
+  toutFermerLesCoques,
+  type Bilan,
+  type BrasOuverts,
+} from './bras';
 import { morceau } from './bras-hasard';
 import { ARPEGE, BASSE, BATTERIE, laDemoReprise, projetNu, regle } from './parcours';
 
@@ -21,7 +30,6 @@ const PHOTOS = join(BUILD, 'bras-photos');
 mkdirSync(PHOTOS, { recursive: true });
 const photo = async (b: BrasOuverts, nom: string): Promise<void> =>
   copyFileSync(await b.photo(nom), join(PHOTOS, `boucle-${nom}.png`));
-const plaintes = (b: BrasOuverts): string[] => b.journal().split('\n').filter((l) => /bras, |Error|erreur/i.test(l)); // prettier-ignore
 
 const A = `${ETAT}.atelier`;
 const places = (b: BrasOuverts): Promise<number[]> => b.page(`${A}.places`);

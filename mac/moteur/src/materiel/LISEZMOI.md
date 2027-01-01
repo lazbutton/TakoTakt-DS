@@ -9,7 +9,7 @@
 - `sortie.*` : ce qu'est une sortie. Trois existent :
   - `sortie_coreaudio.*` : la carte, par `AudioDevice`, sans AudioUnit ni conversion de macOS. La fréquence de la carte ne change que si on la demande. Ses entrées, si elle en a, sont écartées avant de démarrer : sinon macOS demanderait le micro. Si elle est débranchée, change de fréquence, ou si le système en choisit une autre, `changement()` dit de la rouvrir. `groupe()` donne son groupe de travail audio (`os_workgroup`), où entrent les fils de piste.
   - `sortie_ios.*` : celle d'un iPhone ou d'un iPad (plus bas).
-  - `sortie_muette.*` : `--sans-son`. Un fil appelle le rappel à la cadence d'une carte ; rien ne s'ouvre, et la liste des cartes n'est même pas lue.
+  - `sortie_muette.*` : `--sans-son`. Un fil appelle le rappel à la cadence d'une carte, à la priorité du sien ; rien ne s'ouvre, et la liste des cartes n'est même pas lue.
 
 - `entree.*` : ce qu'est une entrée, et `Arrivee`, ce que le fil du son de la sortie en lit en direct (plus bas, « L'entrée »). Trois existent :
   - `entree_coreaudio.*` : un second rappel sur une carte du Mac, celle qui joue ou une autre. Il ne fait qu'écouter.

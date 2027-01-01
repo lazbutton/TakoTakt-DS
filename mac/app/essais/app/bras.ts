@@ -71,6 +71,13 @@ export type Doigt = readonly [x: number, y: number, id?: number];
 
 export const ETAT = 'window.brasOuverts';
 
+/** Ce que la page, la coque ou le moteur ont dit de travers : rien, si tout va bien. */
+export const plaintes = (b: CoqueDEssai): string[] =>
+  b
+    .dits()
+    .split('\n')
+    .filter((l) => /bras, |Error|erreur/i.test(l));
+
 export async function ouvrirLesBras(
   nom: string,
   iphone: IPhone = IPHONES.pro,

@@ -9,7 +9,16 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { Projet } from '../../src/modele';
 import { reglage } from '../../src/gen/registre';
-import { ETAT, hasard, IPHONES, ouvrirLesBras, toutFermerLesCoques, type Bilan, type BrasOuverts } from './bras';
+import {
+  ETAT,
+  hasard,
+  IPHONES,
+  ouvrirLesBras,
+  plaintes,
+  toutFermerLesCoques,
+  type Bilan,
+  type BrasOuverts,
+} from './bras';
 import { laDemoReprise, projetFait, projetNu, regle } from './parcours';
 
 afterEach(toutFermerLesCoques);
@@ -32,7 +41,6 @@ interface PasLu {
 }
 const lePas = (b: BrasOuverts, k: number, tranche = BASSE): Promise<PasLu> =>
   b.page(`${A}.projet.pistes[${tranche}].pas[${k}]`);
-const plaintes = (b: BrasOuverts): string[] => b.journal().split('\n').filter((l) => /bras, |Error|erreur/i.test(l)); // prettier-ignore
 
 /** Une basse d'un seul son, une scie sous un filtre presque fermé : quatre notes par mesure. */
 function basseSourde(): Projet {
@@ -459,8 +467,10 @@ describe('à l’œil', () => {
         expect(await b.petites(/^touche .*#/)).toEqual([]);
         // Un seul cadre par écran : celui du pas, ou celui d'une case.
         await b.toucher('réglage pas.velocite');
-        // Compté dans l'image même : en lecture, celle d'après n'en refait qu'une part.
-        expect(await b.page(`(() => { ${ETAT}.ecran.posee = ''; ${ETAT}.ecran.image(); return ${ETAT}.ecran.cadres; })()`)).toBe(1); // prettier-ignore
+        // Compté aussitôt : en lecture, l'image d'après n'en refait qu'un bout, et n'en compte aucun.
+        expect(await b.page(`(() => { const e = ${ETAT}.ecran; e.posee = ''; e.image(); return e.cadres; })()`)).toBe(
+          1,
+        );
       }
       expect(plaintes(b)).toEqual([]);
     });

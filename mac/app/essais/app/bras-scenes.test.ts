@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { Operation, Projet } from '../../src/modele';
-import { ETAT, hasard, IPHONES, ouvrirLesBras, toutFermerLesCoques, type Bilan, type BrasOuverts, type IPhone } from './bras'; // prettier-ignore
+import { ETAT, hasard, IPHONES, ouvrirLesBras, plaintes, toutFermerLesCoques, type Bilan, type BrasOuverts, type IPhone } from './bras'; // prettier-ignore
 import { morceau } from './bras-hasard';
 import { ACCORDS, ARPEGE, auMorceauDe, BASSE, BATTERIE, laDemoReprise, projetFait, regle } from './parcours';
 
@@ -18,7 +18,6 @@ const PHOTOS = join(import.meta.dirname, '..', '..', '..', 'build', 'bras-photos
 mkdirSync(PHOTOS, { recursive: true });
 const photo = async (b: BrasOuverts, nom: string): Promise<void> =>
   copyFileSync(await b.photo(nom), join(PHOTOS, `scenes-${nom}.png`));
-const plaintes = (b: BrasOuverts): string[] => b.journal().split('\n').filter((l) => /bras, |Error|erreur/i.test(l)); // prettier-ignore
 
 /** Le morceau de la planche : six scènes, sept bras, une mesure par lettre. « court » : des scènes de deux mesures. */
 const PLANCHE = [
