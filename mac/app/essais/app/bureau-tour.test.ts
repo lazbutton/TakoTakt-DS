@@ -83,6 +83,8 @@ const etats: Etat[] = [
   ...['type', 'neuf', 'songs', 'ds', 'midi', 'export'].map((f) => ({ nom: f, faire: `${B}.aller('compo'); ${choisir(0)}; ${B}.ouvrir(${s(f)})` })), // prettier-ignore
   { nom: 'la banque', faire: `${B}.aller('compo'); ${choisir(0)}; ${B}.ouvrir('banque')` },
   { nom: 'la banque des kits', faire: `${B}.aller('compo'); ${choisir(4)}; ${B}.ouvrir('banque')` },
+  // FILES, sur un kit : KITS y ramène.
+  { nom: 'les fichiers d’un kit', faire: `${B}.aller('compo'); ${choisir(4)}; ${B}.ouvrir('banque'); ${ICI}.ecran.image(); ${ICI}.ecran.cibles.find((q) => q.nom === 'FILES').faire()` }, // prettier-ignore
 ];
 
 describe('le tour, aux six tailles', () => {

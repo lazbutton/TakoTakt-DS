@@ -86,6 +86,7 @@ function retourAuxKits(b: Boite, y: number): Zone {
     y,
     l: 80,
     h: 24,
+    air: [8, 0, 0, 0],
     dessiner(X, _, h) {
       mots(X, 0, 0, h, [[BANQUE.kits, () => banque.aller({ quoi: 'tous' }), { n: MOT }]]);
     },

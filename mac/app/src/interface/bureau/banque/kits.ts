@@ -51,7 +51,8 @@ export function lesKits(b: Boite): readonly Zone[] {
       y: b.y + 8,
       l: b.l,
       h: TETE,
-      air: [6, 0, 14, 0],
+      // À gauche, le filet de KITS et le blanc qui l'entoure.
+      air: [10, 0, 14, 0],
       dessiner(X, l, h) {
         mots(X, 0, 0, h, [
           [T.kits, () => undefined, { la: true, n: BLANC }],
