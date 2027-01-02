@@ -1,16 +1,13 @@
 // Ce que dit la ligne d'un son : sa forme et sa durée. Celles des sons de l'app sont dans l'index ; celles des siens se
 // mesurent quand on les garde, ou la première fois qu'on les écoute, et restent dans le stockage de l'app.
 //
-// C'est le moteur qui rend la note, dans un processus à part, comme une impression (PRINT) : rien n'en va au morceau, et ce
-// qui joue continue. Il n'a qu'un rendu à la fois, export compris : on mesure donc un son après l'autre, et jamais pendant
-// qu'un bras s'imprime.
-import { deBase64, type BoucleImprimee, type FichierSon } from '../../../modele';
+// C'est le moteur qui rend la note, à part (../../etat/rendre.ts) : rien n'en va au morceau, et ce qui joue continue. Il n'a
+// qu'un rendu à la fois : on mesure un son après l'autre.
+import type { FichierSon } from '../../../modele';
 import type { Entree } from '../../ecrans/sonotheque/catalogue';
 import { stockage, type Rangement } from '../../ecrans/sonotheque/miens';
 import { sonotheque } from '../../ecrans/sonotheque/sonotheque.svelte';
-import { atelier } from '../../etat/atelier.svelte';
-import { Impressions } from '../../etat/impressions.svelte';
-import { magasin } from '../../etat/magasin.svelte';
+import { rendreUnBras } from '../../etat/rendre';
 import { BRAS, COLONNES_DE_LA_FORME, laNote, mesurer, type Mesure } from './mesurer';
 
 export const CLE_MESURES = 'banque.mesures';
@@ -26,50 +23,10 @@ const estUneMesure = (v: unknown): v is Mesure =>
   v.forme.length === COLONNES_DE_LA_FORME &&
   v.forme.every((x) => typeof x === 'number');
 
-/** Loin de ceux d'etat/serre.svelte.ts, qui pose la même question au moteur. */
-let jeton = 0x8090_0000;
-/** Cette boucle, décodée par le moteur ; null : il n'est pas là. */
-function deplier({ trames, tete, octets }: BoucleImprimee): Promise<Int16Array | null> {
-  const mien = jeton++;
-  return new Promise((rendre) => {
-    const finir = (x: Int16Array | null): void => {
-      finEcoute();
-      finGuet();
-      rendre(x);
-    };
-    const finEcoute = magasin.entendre((r) => {
-      if (r.type === 'sample_deplie' && r.jeton === mien) finir(new Int16Array(r.octets.slice().buffer));
-    });
-    const finGuet = magasin.auChangement(() => finir(null));
-    const demande = { type: 'sample_deplier', jeton: mien, canaux: 2, trames, tete, octets: deBase64(octets) } as const;
-    if (!magasin.envoyer(demande)) finir(null);
-  });
-}
-
 /** La note de ce son, rendue par le moteur ; null : il est occupé, il n'est pas là, ou rien ne sonne. */
 async function rendreLaNote(son: FichierSon): Promise<Mesure | null> {
-  if (!magasin.pret || atelier.impressions.enCours !== null) return null;
-  const projet = laNote(son);
-  const boucles: BoucleImprimee[] = [];
-  const presse = new Impressions({
-    projet: () => projet,
-    leNotre: () => true,
-    envoyer: (m) => magasin.envoyer(m),
-    relire: () => null,
-    muets: () => [],
-    operer: (o) => void (o.op === 'imprimer' && boucles.push(...(o.imprime?.boucles ?? []))),
-    jouerSur: () => undefined,
-  });
-  const fins = [magasin.entendre(presse.prendre), magasin.auChangement(() => presse.moteurNeuf())];
-  try {
-    const fin = await presse.imprimer(BRAS);
-    const boucle = boucles[0];
-    if (!fin.ok || boucle === undefined) return null;
-    const x = await deplier(boucle);
-    return x === null ? null : mesurer(x);
-  } finally {
-    for (const f of fins) f();
-  }
+  const x = await rendreUnBras(laNote(son), BRAS);
+  return x === null ? null : mesurer(x);
 }
 
 export class Mesures {

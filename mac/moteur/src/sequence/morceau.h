@@ -127,6 +127,14 @@ struct Motif {
     std::uint8_t depart = 0;        // la variation qu'elle joue, de 0 à 7
 };
 
+// Un accord d'une suite. Un morceau a seize suites, A à P, de seize accords au plus (S802) : celle d'A est la sienne, qui suit sa
+// place ; les autres sont aux scènes qui les jouent (scene.suite), et commencent avec elles. Le rang d'un accord est toujours
+// son adresse entière : suite × 16 + place.
+inline constexpr int SUITES = static_cast<int>(reg::nb::suites);
+inline constexpr int ACCORDS = static_cast<int>(reg::nb::accords);
+constexpr int rang_d_accord(int suite, int place) noexcept [[clang::nonblocking]] { return suite * ACCORDS + place; }
+static_assert(SUITES * ACCORDS == 256);
+
 struct Accord {
     std::uint8_t fondamentale = 0, qualite = 0, renversement = 0, voicing = 0, duree = 0;
     std::int8_t octave = 0;
@@ -138,6 +146,7 @@ struct Scene {
     double energie = 0;             // ce qu'elle ajoute à celle de la batterie
     std::array<std::uint8_t, TRANCHES> variations{};    // par tranche : 0, celle de la piste ; 1 à 8, A à H
     double tempo = 0;               // 0 : celui du morceau
+    std::uint8_t suite = 0;         // la suite d'accords qu'elle joue, de 0 (A) à 15 (P)
     // Les réglages qu'elle retient (S730), par tranche : le premier, dans la réserve des verrous.
     std::array<std::uint16_t, TRANCHES> sons = rien_de_retenu();
 
@@ -155,9 +164,13 @@ public:
     Morceau() noexcept;
 
     double tempo = 0, swing = 0;
-    std::uint8_t nb_accords = 0, nb_scenes = 0, depart = 0;
+    std::uint8_t nb_scenes = 0, depart = 0;
+    // morceau.repart : chaque section repart de son premier pas, motifs et accords. Sinon, tout se compte depuis le début du
+    // morceau, et une scène prend une boucle où elle en est.
+    bool repart = false;
     bool externe = false, envoi_horloge = false;    // morceau.horloge : EXT ; le conducteur les lit
-    std::array<Accord, reg::nb::accords> accords{};
+    std::array<std::uint8_t, SUITES> nb_accords{};          // combien d'accords a chaque suite
+    std::array<Accord, SUITES * ACCORDS> accords{};         // à leur rang (rang_d_accord)
     std::array<Scene, reg::nb::scenes> scenes{};
     std::array<Motif, TRANCHES> motifs{};   // par tranche ; ceux des retours et du général ne servent pas
     std::array<std::array<Pas, PAS>, VOIES> pas{};

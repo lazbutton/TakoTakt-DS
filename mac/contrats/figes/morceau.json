@@ -10,6 +10,22 @@
     "morceau.envoi_horloge": {"code": 263, "genre": "bascule", "unite": "", "choix": 0},
     "morceau.depart": {"code": 264, "genre": "choix", "unite": "", "choix": 4},
     "morceau.nb_scenes": {"code": 265, "genre": "entier", "unite": "", "choix": 0},
+    "morceau.nb_accords_b": {"code": 266, "genre": "entier", "unite": "", "choix": 0},
+    "morceau.nb_accords_c": {"code": 267, "genre": "entier", "unite": "", "choix": 0},
+    "morceau.nb_accords_d": {"code": 268, "genre": "entier", "unite": "", "choix": 0},
+    "morceau.nb_accords_e": {"code": 269, "genre": "entier", "unite": "", "choix": 0},
+    "morceau.nb_accords_f": {"code": 270, "genre": "entier", "unite": "", "choix": 0},
+    "morceau.nb_accords_g": {"code": 271, "genre": "entier", "unite": "", "choix": 0},
+    "morceau.nb_accords_h": {"code": 272, "genre": "entier", "unite": "", "choix": 0},
+    "morceau.nb_accords_i": {"code": 273, "genre": "entier", "unite": "", "choix": 0},
+    "morceau.nb_accords_j": {"code": 274, "genre": "entier", "unite": "", "choix": 0},
+    "morceau.nb_accords_k": {"code": 275, "genre": "entier", "unite": "", "choix": 0},
+    "morceau.nb_accords_l": {"code": 276, "genre": "entier", "unite": "", "choix": 0},
+    "morceau.nb_accords_m": {"code": 277, "genre": "entier", "unite": "", "choix": 0},
+    "morceau.nb_accords_n": {"code": 278, "genre": "entier", "unite": "", "choix": 0},
+    "morceau.nb_accords_o": {"code": 279, "genre": "entier", "unite": "", "choix": 0},
+    "morceau.nb_accords_p": {"code": 280, "genre": "entier", "unite": "", "choix": 0},
+    "morceau.repart": {"code": 281, "genre": "bascule", "unite": "", "choix": 0},
     "accord.fondamentale": {"code": 512, "genre": "choix", "unite": "", "choix": 12},
     "accord.qualite": {"code": 513, "genre": "choix", "unite": "", "choix": 31},
     "accord.renversement": {"code": 514, "genre": "entier", "unite": "", "choix": 0},
@@ -42,6 +58,7 @@
     "scene.variation_piste6": {"code": 791, "genre": "choix", "unite": "", "choix": 9},
     "scene.variation_piste7": {"code": 792, "genre": "choix", "unite": "", "choix": 9},
     "scene.variation_piste8": {"code": 793, "genre": "choix", "unite": "", "choix": 9},
-    "scene.tempo": {"code": 794, "genre": "continu", "unite": "BPM", "choix": 0}
+    "scene.tempo": {"code": 794, "genre": "continu", "unite": "BPM", "choix": 0},
+    "scene.suite": {"code": 795, "genre": "choix", "unite": "", "choix": 16}
   }
 }
