@@ -31,6 +31,7 @@
   import { metronome } from '../etat/metronome.svelte';
   import { avantLaScene, avantLeBras } from './live/attente.svelte';
   import { mix } from './mix/etat.svelte';
+  import * as mouvement from './mouvement';
   import { mouvements } from './mouvement/registre';
   import { placeDuVolume } from './mix/reglages';
   import { sortie } from './feuilles/export/etat.svelte';
@@ -214,6 +215,7 @@
         poserUneBande,
         poserUnePiece,
         poserUnDessus,
+        mouvement,
         mouvements,
         compose,
         lecture,

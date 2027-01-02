@@ -29,11 +29,11 @@ export type { Allure } from './mouvement/lois';
 /** Les traits de la maquette sont plus fins que ceux de l'app : cette part-là de leur gras. */
 export const FIN = 0.6;
 
-/** L'âge de ce mouvement, et la zone se refait tant qu'il vit ; null : au repos. */
-// Un bouchon, tant que la fenêtre n'a pas Contexte.age (S800) : rien ne bouge.
+/** L'âge de ce mouvement, et la zone se refait tant qu'il vit ; null : au repos. Elle le demande même au calme : on peut
+ * rendre ses animations à macOS app ouverte, et la corde suivante doit la trouver. */
 function ageDe(X: Contexte, cle: string, duree: number): number | null {
-  if (calme()) return null;
-  return (X as Contexte & { age?(cle: string, duree: number): number | null }).age?.(cle, duree) ?? null;
+  const a = X.age(cle, duree);
+  return calme() ? null : a;
 }
 const montre = new loi.Montre();
 

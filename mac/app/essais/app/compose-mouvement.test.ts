@@ -5,9 +5,10 @@ import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { build } from 'vite';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { lancerGalerie, type GalerieOuverte } from '../../outils/galerie';
+import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 
 const APP = join(import.meta.dirname, '..', '..');
 const BUILD = join(APP, '..', 'build');
@@ -23,6 +24,7 @@ const laMaquette = (): string =>
     .join('\n')
     .replace(/const partir = [\s\S]*$/, '');
 
+afterEach(toutFermer);
 beforeAll(async () => {
   mkdirSync(DOSSIER, { recursive: true });
   mkdirSync(PHOTOS, { recursive: true });
@@ -140,5 +142,111 @@ describe('les cinq mouvements, à côté de la maquette', () => {
     expect(await photo(400.33, 0.1)).not.toBe(a);
     // Le navigateur conseille une autre toile à qui relit souvent ses pixels : c'est l'essai qui les relit.
     expect((await g.erreurs()).filter((x) => !x.startsWith('Canvas2D: Multiple readback'))).toEqual([]);
+  });
+});
+
+// Une pièce d'essai à la place de la carte : des cordes, chacune sa zone, l'ambre, une voisine qui ne bouge pas, et trois
+// courants sur la toile du dessus.
+const PIECE = `(() => {
+  const { mouvement: m, poserUnePiece, battement } = ${ICI};
+  window.courent = [];
+  const zone = (C, nom, y, dessiner, plus = {}) => ({ nom, x: C.carte.x, y: C.carte.y + y, l: C.carte.l, h: 8, dessiner, ...plus });
+  poserUnePiece('carte', { zones: (C) => [
+    ...Array.from({ length: 10 }, (_, i) => zone(C, 'corde ' + i, 10 * i, (X, l) => m.corde(X, 'essai ' + i, 0, l, 4, 11))),
+    zone(C, 'ambre', 100, (X, l) => m.ambre(X, 0, l / 4, 4)),
+    zone(C, 'voisine', 110, (X, l) => m.corde(X, 'personne', 0, l, 4, 4)),
+    ...[0, 1, 2].map((i) => zone(C, 'courant ' + i, 20 * i, (X, l) => {
+      const age = X.age('note ' + i, 0.55);
+      m.courant(X, [{ x: 0, y: 4 }, { x: l, y: 4 }], age === null ? [] : [{ age, de: 0, force: 1 }], null);
+    }, { dessus: true })),
+  ] });
+})()`;
+type Releve = Readonly<Record<string, readonly [number, number]>>;
+const releve = (b: BureauOuvert): Promise<Releve> => b.app.page(`${ICI}.ecran.releve`);
+const images = (b: BureauOuvert): Promise<number> => b.app.page(`${ICI}.ecran.images`);
+const attendre = (ms: number): Promise<void> => new Promise((ok) => setTimeout(ok, ms));
+/** Attend que plus rien ne se dessine ; rend combien d'images en tout. */
+async function auRepos(b: BureauOuvert): Promise<number> {
+  for (let i = 0, avant = -1; i < 40; i++) {
+    const ici = await images(b);
+    if (ici === avant) return ici;
+    avant = ici;
+    await attendre(300);
+  }
+  throw new Error('la fenêtre ne se repose jamais');
+}
+/** Les zones refaites entre deux relevés, et combien de fois. */
+const refaites = (avant: Releve, apres: Releve): Record<string, number> =>
+  Object.fromEntries(
+    Object.entries(apres)
+      .map(([nom, [fois]]) => [nom, fois - (avant[nom]?.[0] ?? 0)] as const)
+      .filter(([, n]) => n > 0),
+  );
+
+describe('dans la vraie fenêtre', () => {
+  it('une corde ne refait que sa zone, puis tout se repose ; au calme, rien ne part', async () => {
+    const b = await ouvrirLeBureau('mouvement', TAILLES.grande, { lieu: 'compose' });
+    await b.app.page(PIECE);
+    await auRepos(b);
+
+    const avant = await releve(b);
+    await b.app.page(`${ICI}.mouvement.pincer('essai 3')`);
+    await auRepos(b);
+    const vues = refaites(avant, await releve(b));
+    console.log('une corde pincée refait :', JSON.stringify(vues));
+    expect(Object.keys(vues)).toEqual(['corde 3']);
+    expect(vues['corde 3']).toBeGreaterThan(10);
+    // Une seconde huit, à soixante images par seconde au plus.
+    expect(vues['corde 3']).toBeLessThanOrEqual(112);
+
+    // Dix cordes et trois courants à la fois : ce que coûte une image d'eux tous.
+    const a = await releve(b);
+    await b.app.page(`(() => { const m = ${ICI}.mouvement;
+      for (let i = 0; i < 10; i++) m.pincer('essai ' + i);
+      for (let i = 0; i < 3; i++) m.lancer('note ' + i, 0.55); })()`);
+    await auRepos(b);
+    const z = await releve(b);
+    const parImage = Object.keys(refaites(a, z)).map((nom) => {
+      const [[f0, c0], [f1, c1]] = [a[nom] ?? [0, 0], z[nom] ?? [0, 0]];
+      return (c1 - c0) / (f1 - f0);
+    });
+    const cout = parImage.reduce((s, x) => s + x, 0);
+    console.log(
+      `dix cordes et trois courants à 2560 × 1440 : ${cout.toFixed(3)} ms par image, ${parImage.length} zones`,
+    );
+    expect(parImage).toHaveLength(13);
+    expect(cout).toBeLessThan(1);
+
+    await b.moinsDeMouvement(true);
+    const calme = await auRepos(b);
+    await b.app.page(`(() => { const m = ${ICI}.mouvement; m.pincer('essai 3'); m.lancer('note 1', 0.55); })()`);
+    await attendre(400);
+    expect(await images(b)).toBe(calme);
+    // Rendus, ils repartent aussitôt, sans que rien d'autre ait dû se redessiner.
+    await b.moinsDeMouvement(false);
+    await auRepos(b);
+    const rendus = await releve(b);
+    await b.app.page(`${ICI}.mouvement.pincer('essai 3')`);
+    await auRepos(b);
+    expect(refaites(rendus, await releve(b))['corde 3']).toBeGreaterThan(10);
+    expect(await b.plaintes()).toEqual([]);
+  });
+
+  it('l’ambre marche tant que la lecture tourne, et s’arrête avec elle', async () => {
+    const b = await ouvrirLeBureau('mouvement-ambre', TAILLES.portable, { lieu: 'compose' });
+    await b.app.page(PIECE);
+    await auRepos(b);
+    const a = await releve(b);
+    await b.app.page(`${ICI}.atelier.faireJouer()`);
+    await b.attendre(
+      'la lecture',
+      `${ICI}.atelier.joue && ${ICI}.ecran.releve.ambre[0] > ${(a['ambre']?.[0] ?? 0) + 20}`,
+    );
+    const vues = refaites(a, await releve(b));
+    expect(vues['voisine'] ?? 0).toBeLessThanOrEqual(1);
+    await b.frapper(' ');
+    await b.attendre('l’arrêt', `!${ICI}.atelier.joue`);
+    await auRepos(b);
+    expect(await b.plaintes()).toEqual([]);
   });
 });
