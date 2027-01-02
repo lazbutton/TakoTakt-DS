@@ -1,6 +1,6 @@
 // Du morceau au .sds, et retour (S643) : la DS, l'import, l'app, le moteur. Ce que la DS sait en revient à l'octet près ; ce
 // qu'elle ne sait pas se dit.
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -36,6 +36,13 @@ import {
   type Projet,
   type ReponseVersDs,
 } from '../../src/modele';
+import { Hasard } from '../../src/modele/essais/hasard';
+import {
+  accordsDeLaDs,
+  accordsDeLAtelier,
+  desProgressionsAuHasard,
+  type ProjetDs,
+} from '../../src/modele/essais/progressions';
 
 const RACINE = join(import.meta.dirname, '..', '..', '..', '..');
 const MAC = join(RACINE, 'mac');
@@ -77,9 +84,57 @@ function ecrire(p: Projet, choix?: ChoixDs): Ecrit {
   return { reponse, sds: readFileSync(join(ou, 'projets', `${reponse.fichier ?? ''}.sds`)), sons: Object.fromEntries(sons) as Ecrit['sons'], ou }; // prettier-ignore
 }
 
+describe('les accords de chaque scène (S841)', () => {
+  const PERSONNE: ChoixDs = [null, null, null, null, null];
+  const lancer = (args: readonly string[], entree = ''): Promise<string> =>
+    new Promise((ok, non) => {
+      const p = execFile(MOTEUR, args, { encoding: 'utf8', maxBuffer: 1 << 26 }, (e, sortie) => (e ? non(e) : ok(sortie))); // prettier-ignore
+      p.stdin?.end(entree);
+    });
+  /** À la DS, puis au retour ; rend la version qu'il y a fallu. */
+  async function aller(i: number, p: Projet): Promise<number> {
+    const ou = dossier();
+    const { demande, version } = versDs(p, PERSONNE);
+    const reponse = JSON.parse(await lancer(['--vers-ds', '-', ou], demande)) as ReponseVersDs;
+    const chemin = join(ou, 'projets', 'tide.sds');
+    const sds = readFileSync(chemin);
+    expect([i, reponse.corrige, sds.readUInt16LE(4), sds.length]).toEqual([i, 0, version, version === 10 ? 3632 : 4312]); // prettier-ignore
+    // Ce que la DS en joue, d'après son propre code qui le relit ; et ce que l'Atelier joue de ce qui en revient.
+    const dit = await lancer(['--importer', chemin]);
+    const [attendu, revenu] = [accordsDeLAtelier(p), importerProjet(dit, sds)];
+    expect([i, accordsDeLaDs(JSON.parse(dit) as ProjetDs)]).toEqual([i, attendu]);
+    expect([i, accordsDeLAtelier(revenu)]).toEqual([i, attendu]);
+    rmSync(ou, { recursive: true });
+    // Un second aller ne change plus un octet.
+    if (i % 10 === 0) {
+      const encore = ecrire(revenu);
+      expect([i, encore.reponse.pareil, encore.sds.equals(sds)]).toEqual([i, 1, true]);
+      rmSync(encore.ou, { recursive: true });
+    }
+    return version;
+  }
+  it(
+    'mille morceaux au hasard vont à la DS et en reviennent, le même accord à chaque temps',
+    { timeout: 300_000 },
+    async () => {
+      const h = new Hasard(1841);
+      const morceaux = Array.from({ length: 1000 }, () => desProgressionsAuHasard(h));
+      const versions: number[] = [];
+      // Deux programmes de front.
+      await Promise.all(
+        [0, 1].map(async (de) => {
+          for (const [i, p] of morceaux.entries()) if (i % 2 === de) versions.push(await aller(i, p));
+        }),
+      );
+      const neufs = versions.filter((v) => v === 11).length;
+      expect([versions.length, neufs > 500, neufs < 950]).toEqual([1000, true, true]);
+    },
+  );
+});
+
 describe('ce que la DS sait en revient à l’octet près', () => {
   const morceaux = [
-    ...['demo.sds', 'samples.sds'].map((f) => join(IMPORT, f)),
+    ...['demo.sds', 'samples.sds', 'progressions.sds'].map((f) => join(IMPORT, f)),
     ...['red_blue.sds', 'moon_and_it_went_like.sds'].map((f) => join(RACINE, 'morceaux', f)),
     ...['demo_v9.sds', 'projet_v8.sds'].map((f) => join(RACINE, 'essais', 'references', f)),
   ];
@@ -94,7 +149,7 @@ describe('ce que la DS sait en revient à l’octet près', () => {
       expect([morceau, bras.map((b) => [b.tranche, b.place, b.sort, b.pertes])]).toEqual([[], [0, 1, 2, 3, 4].map((t) => [t, t, 'tel_quel', []])]); // prettier-ignore
       const e = ecrire(p);
       expect(e.reponse).toMatchObject({ pareil: 1, corrige: 0, baisse: 0 });
-      if (sds.readUInt16LE(4) === 10) expect(e.sds.equals(sds)).toBe(true);
+      if (sds.readUInt16LE(4) >= 10) expect(e.sds.equals(sds)).toBe(true);
       expect(Object.keys(e.sons).sort()).toEqual(Object.keys(sons).sort());
     }
   });
@@ -128,9 +183,9 @@ describe('ce que la DS sait en revient à l’octet près', () => {
     // Des octets quelconques, que le jeu remet dans leurs bornes en les relisant : tout champ, tout réglage.
     let graine = 643;
     const hasard = (): number => (graine = (Math.imul(graine, 1103515245) + 12345) >>> 0) >>> 16;
-    const demo = readFileSync(join(IMPORT, 'demo.sds'));
+    const deux = ['demo.sds', 'progressions.sds'].map((f) => readFileSync(join(IMPORT, f)));
     for (let i = 0; i < 40; i++) {
-      const sds = Buffer.from(demo);
+      const sds = Buffer.from(deux[(i >> 1) % 2] ?? Buffer.alloc(0));
       for (let k = 32; k < sds.length; k++) if (hasard() % 3 !== 0) sds[k] = hasard() & 255;
       // (Des octets quelconques ne font pas un nom : ceux des samples restent vides, les scènes en ont un.)
       for (const [de, a] of NOMS_DES_SAMPLES) sds.fill(0, de, a);

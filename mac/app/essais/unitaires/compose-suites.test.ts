@@ -61,7 +61,7 @@ import {
   scenesDeLaSuite,
   suiteDeLaScene,
   suiteDuRang,
-  suitePourLaDs,
+  progressionsPourLaDs,
   valeurDe,
   valeurParmi,
   VERSION_PROJET,
@@ -879,38 +879,28 @@ describe('une boucle imprimée', () => {
 });
 
 describe('vers la DS', () => {
-  const fonds = (p: Projet): number[] => (JSON.parse(versDs(p).demande) as { accords: { fond: number }[] }).accords.map((a) => a.fond); // prettier-ignore
-  it('la suite que jouent le plus de ses scènes ; ce qui s’en écarte se dit', () => {
+  it('chaque section y garde ses accords ; rien ne s’en perd', () => {
     const p = morceau([4, 4, 8], [4, 4, 4]);
-    expect([suitePourLaDs(p), versDs(p).morceau]).toEqual([0, []]);
-    let q = faire(p, detacher(p, 1));
-    // Une suite à part qui dit la même chose : rien ne se perd encore.
-    expect(versDs(q).morceau).toEqual([]);
-    q = faire(q, regler('accord.fondamentale', 9, 16));
-    expect([suitePourLaDs(q), fonds(q), versDs(q).morceau]).toEqual([0, [0, 1, 2], ['accords']]);
-    q = faire(q, prendreLaSuite(q, 1, 2));
-    expect([suitePourLaDs(q), fonds(q), versDs(q).morceau]).toEqual([1, [9, 1, 2], ['accords']]);
-  });
-  it('une section détachée au milieu de la suite : rien ne change à l’oreille, rien ne se dit perdu', () => {
-    const p = morceau([8, 8, 8], [4, 4]);
     const q = faire(p, detacher(p, 1));
-    expect(accordsEntendus(p, 1).map((x) => x.rang)).toEqual([2, 0, 1]);
-    expect(versDs(q).morceau).toEqual([]);
-    expect(versDs(faire(q, regler('accord.fondamentale', 9, 16))).morceau).toEqual(['accords']);
-    // La même suite qu'A, mais reprise de son début : la DS la continue.
-    expect(versDs(faire(p, regler('morceau.repart', 1))).morceau).toEqual(['repart']);
-    // Un bras qui n'a rien d'écrit, ou que la section fait taire, n'y perd rien.
-    const vide = faire(morceau([4, 4, 8], [4, 4], 1), { op: 'regler', adresse: { tranche: 1, rang: 0, id: 'motif.longueur' }, valeur: 24 }); // prettier-ignore
-    const joue = faire(vide, { op: 'poser_pas', tranche: 1, rang: 0, pas: [pasDe({ 'pas.actif': 1 })] });
-    // Ni un bras qui n'y va pas.
-    const sans = choixDOffice(joue).map((b) => (b?.tranche === 1 ? null : b));
-    expect(versDs(joue, sans).morceau).toEqual([]);
-    expect([vide, joue, faire(joue, regler('scene.basse', 0, 1))].map((x) => versDs(x).morceau)).toEqual([[], ['repart'], []]); // prettier-ignore
+    const r = faire(q, regler('accord.fondamentale', 9, 16));
+    // (Détacher fait repartir les sections : celles qui jouent A prennent une lettre qui repart avec elles.)
+    expect([p, q, r].map((x) => progressionsPourLaDs(x).scenes)).toEqual([[0, 0, 0], [2, 1, 2], [2, 1, 2]]); // prettier-ignore
+    expect(progressionsPourLaDs(faire(r, prendreLaSuite(r, 1, 2))).scenes).toEqual([2, 1, 1]);
+    expect([p, q, r].map((x) => versDs(x).morceau)).toEqual([[], [], []]);
+  });
+  it('les sections repartent : la suite A prend une lettre qui repart aussi, sauf si elle tombe juste', () => {
+    expect(progressionsPourLaDs(morceau([4, 4, 8], [4, 4, 8], 1)).scenes).toEqual([0, 0, 0]);
+    const p = morceau([8, 8, 8], [4, 4], 1);
+    expect([progressionsPourLaDs(p).scenes, versDs(p).morceau]).toEqual([[1, 1], []]);
   });
   it('une section qui recommence au milieu d’un motif : la DS, elle, continue', () => {
     const p = morceau([4, 4, 8], [4, 4], 1);
     const trois: Operation = { op: 'regler', adresse: { tranche: 1, rang: 0, id: 'motif.longueur' }, valeur: 24 };
     const note: Operation = { op: 'poser_pas', tranche: 1, rang: 0, pas: [pasDe({ 'pas.actif': 1 })] };
-    expect([versDs(p).morceau, versDs(faire(p, trois, note)).morceau]).toEqual([[], ['repart']]);
+    const joue = faire(p, trois, note);
+    // Un bras qui n'a rien d'écrit, que la section fait taire, ou qui n'y va pas, n'y perd rien.
+    expect([p, faire(p, trois), joue, faire(joue, regler('scene.basse', 0, 1))].map((x) => versDs(x).morceau)).toEqual([[], [], ['repart'], []]); // prettier-ignore
+    const sans = choixDOffice(joue).map((b) => (b?.tranche === 1 ? null : b));
+    expect(versDs(joue, sans).morceau).toEqual([]);
   });
 });

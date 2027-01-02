@@ -351,6 +351,7 @@ L'import à l'envers. Cinq places (`PLACES_DS` : accords, basse, arpège, mélod
 const choix = choixDOffice(p); // qui va où : (BrasVersDs | null)[], cinq places
 placesPour(p, tranche, { variation, imprime }); // celles où ce bras peut aller, pour en choisir une autre
 const { demande, bras, morceau } = versDs(p, choix); // ce qu'on donne au moteur, et tout ce qui se perd
+const { version } = versDs(p, choix); // 11 : des scènes ont leurs accords, une DS d'avant ne le lira pas ; 10 sinon
 ```
 
 - **`bras`** : tous ceux du morceau, `place` (null : il reste là), `sort` et `pertes`. Les sorts : `tel_quel`, `proche`, `sans_plugin`, `sans_effets`, `imprime`, `laisse`. Les pertes sont des codes (`PERTES_D_UN_BRAS`) ; leurs mots sont à l'écran.
