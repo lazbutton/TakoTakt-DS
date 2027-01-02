@@ -33,7 +33,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S808 | Voir le son | Opus 5.6 · `high` | L |  | réunie (`c520cb98` à `7ecff448`) |
 | S809 | La banque | Opus 5.6 · `high` | L |  | réunie (`7bbc28ab` à `dbced532`) |
 | S810 | MIX et LIVE | Sonnet 5.6 · `high` | M |  | réunie (`ea3e20df` à `cef21e17`) |
-| S811 | Les morceaux et l'export | Sonnet 5.6 · `high` | M |  | |
+| S811 | Les morceaux et l'export | Sonnet 5.6 · `high` | M |  | réunie (`191212a6` à `3b79a65c`) |
 | S812 | Ce que le moteur doit encore dire | Opus 5.6 · `high` | M | S802 | |
 | S820 | La carte du morceau | Opus 5.6 · `high` | L | S800*, S801* | réunie (`0b9f7ad1` à `9b74089a`) |
 | S821 | Les bras et la pieuvre | Opus 5.6 · `high` | L | S800* | réunie (`c41a2520` à `69a8be9a`) |
@@ -370,6 +370,7 @@ Les pièces du nouvel écran, et ce qui manque au moteur. Chacune part à la min
 - **En un mot** : Quatre mesures qui manquent aux écrans : la charge de chaque bras, les niveaux le long de la chaîne, l'enveloppe, l'intensité d'un export.
 - **Écrit dans** : `mac/moteur/src/mixage/`, `mac/moteur/src/effets/`, `mac/moteur/src/voix/`, `mac/moteur/src/lien/`, `mac/moteur/src/outils/`, `mac/moteur/essais/`, `mac/app/src/interface/etat/magasin.svelte.ts`, `mac/app/src/interface/etat/regards.svelte.ts`
 - **Aujourd'hui** : la charge est celle du tout ; l'onde se mesure à chaque étage de la voix, pas entre deux effets ; une enveloppe ne dit pas où elle en est ; l'intensité d'un export se calcule au rendu et se perd.
+- **Trois bouchons à ôter côté écran**, chacun prêt à lire ta mesure : `bureau/barre/bouchons.ts` (la charge de chaque bras, S806), `ouEnEstLEnveloppe` de `bureau/sound/voir/communs.ts` (S808), `sortie.mesure` de `bureau/feuilles/export/etat.svelte.ts` (l'intensité d'un export, à effacer quand le morceau change, S811).
 - **Deux choses que S808 t'a laissées** : l'enveloppe se branche au bouchon `ouEnEstLEnveloppe` (`bureau/sound/voir/communs.ts`), qui sait déjà lire le message 57304 ; et `onde()` (`mixage/spectre.cpp`) borne à ±1 ce qu'elle envoie, donc un son poussé montre des plateaux qui ne sont pas dans le son.
 - **Seulement quand on les regarde**, comme les sondes et les spectres (`ecoute`), sauf l'export. Le fil du son ne prend ni mémoire ni verrou pour elles.
 - **Les écrans** les lisent par `atelier.regards` : S806 (la charge), S825 (les niveaux), S808 (l'enveloppe), S811 (l'export) se servent d'un bouchon d'ici là.
@@ -626,3 +627,4 @@ Ce que chaque fiche a demandé d'écrire ailleurs, et ce qu'elle laisse. Le pilo
 - **S820** : à seize sections, un nom garde trois lettres et le bord d'une section se tire sur moins de 24 points ; à huit bras, les deux traits vers la grille sont presque plats. Après un « défaire », la carte garde le rang montré, pas la section. `morceau.repart` est à revoir devant le moteur de S802. Le morceau des essais : `essais/app/morceau-des-sections.ts`.
 - **S827** : le roulement d'ARRANGE porte la condition « Last » : quand le BUILD tourne seul en LOOP, il ne roule que si une autre section attend. Un dé se pose chez S822 et S825 par `tirage.demander('accords')` ou `('effets')` (`compose/ligne/tirage.svelte.ts`). `detacher` écrit des durées d'office que la relecture ôte, sans effet sur le son.
 - **S806** : dans LIVE, la section qui attend se lit trois fois (la barre, la frise, le grand titre) ; à trancher à l'œil (S832). La charge de chaque bras attend S812 (`barre/bouchons.ts`). Jamais vus à l'écran : la charge au-dessus de 70 %, le nombre de coupures. Le tour de tous les écrans (`bureau-tour`) est à repasser après S808 et S810, qui corrigent des cadres de survol.
+- **S811** : `mac/LISEZMOI.md` et `bureau/RESTE.md`, la recherche en tapant dans SONGS (Échap efface), le tri, et ce que l'export annonce. Cent morceaux à 2560 × 1440 : 4,2 ms au pire, au-dessus des 4 demandées, à revoir (S832). Le temps d'un export est une estimation, jusqu'à 35 % à côté sur une machine chargée ; son poids ne compte pas la traîne d'un plug-in.
