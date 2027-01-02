@@ -174,10 +174,13 @@ const groupe = (tranche: number, rang: number): Groupe => ({
 
 // --- Ce que le bras devient ailleurs --------------------------------------------------------------------------------------
 
-const LIGNE = 22;
+/** Une ligne, au plus ; et dessous, celle de PRINT, son air compris. */
+const [LIGNE, PRINT] = [22, 26] as const;
 
-function lesAppareils(X: Contexte, l: number): void {
+function lesAppareils(X: Contexte, l: number, h: number): void {
   const { E } = X;
+  // Sous le panneau de COMPOSE, une fenêtre basse en laisse moins : elles se serrent, et PRINT reste à l'écran.
+  const r = Math.min(LIGNE, (h - PRINT) / 3);
   const p = montre();
   const { piste: tranche } = atelier;
   // Toute la conversion vers la DS pour un mot : une fois la main posée, pas à chaque cran d'un réglage.
@@ -192,7 +195,7 @@ function lesAppareils(X: Contexte, l: number): void {
     ['ds', T.appareils.ds, T.ailleurs[ds], bien(ds)],
   ];
   for (const [k, [glyphe, nom, dit, va]] of lignes.entries()) {
-    const m = (k + 0.5) * LIGNE;
+    const m = (k + 0.5) * r;
     appareil(E, glyphe, 20, m, va ? BLANC : MOT, va ? teinte : null);
     lib(E, 42, m - 4, nom, { n: CLAIR });
     lib(E, 88, m - 4, coupe(court(dit, 40), 160, 1.5), { n: va ? BLANC : MOT });
@@ -200,11 +203,11 @@ function lesAppareils(X: Contexte, l: number): void {
   // Ce qui est imprimé se voit même tant que son app ne sait pas ouvrir le morceau.
   if (p.pistes[tranche]?.imprime !== undefined && aUnPlugin(p, tranche)) {
     const x = 88 + largeurMot(T.ailleurs[telephone], 1.5) + 12;
-    lesLettres(X, x, 1.5 * LIGNE - 4, p, tranche);
+    lesLettres(X, x, 1.5 * r - 4, p, tranche);
     if (atelier.impressions.etat(tranche)?.perime === true)
-      lib(E, x + 62, 1.5 * LIGNE - 3, T.ailleurs.change, { n: CLAIR, z: 1.25 });
+      lib(E, x + 62, 1.5 * r - 3, T.ailleurs.change, { n: CLAIR, z: 1.25 });
   }
-  laLigne(X, 3 * LIGNE + 2, l, p, tranche, teinte);
+  laLigne(X, 3 * r + 2, l, p, tranche, teinte);
 }
 const bien = (d: Devient): boolean => d === 'telQuel' || d === 'imprime';
 /** Pourquoi l'un de ses plugins ne joue pas ici ; null : ils jouent tous. */
@@ -240,6 +243,6 @@ export const greffons: Greffons = {
     return etat === 'charge' ? [] : [{ mot: T.encore, faire: () => atelier.plugins.chercher(true), fort: true }];
   },
   ailleurs: (b) => [
-    { nom: 'ailleurs', ...b, h: Math.min(3 * LIGNE + 28, b.h), air: [2, 1, 2, 1], dessiner: lesAppareils },
+    { nom: 'ailleurs', ...b, h: Math.min(3 * LIGNE + PRINT + 2, b.h), air: [2, 1, 2, 1], dessiner: lesAppareils },
   ],
 };

@@ -50,6 +50,8 @@ describe('la place', () => {
             }
             // Ses pages, trois rangs, un mot d'acte, MOVED BY. Un réglage a 34 unités de son mot à sa jauge : il lui en reste.
             expect((L.cote.h - 26 - 4 - 28 - 8 - 48) / 3, ou).toBeGreaterThanOrEqual(37.5);
+            // MAC, PHONE et DS, puis PRINT, sous le panneau : trois lignes qui se lisent, un mot qui se touche.
+            expect((C.mesures.h - 26) / 3, ou).toBeGreaterThanOrEqual(16);
             expect(C.carte.y + C.carte.h).toBeLessThanOrEqual(b.y + 1e-9);
           }
   });
