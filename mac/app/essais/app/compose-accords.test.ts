@@ -294,6 +294,9 @@ describe('la règle et la ligne HARMONY, à la souris', () => {
     await b.frapper('Escape');
     await b.frapper('Escape');
     expect(await noms(b)).not.toContain('TAP');
+    // Celle de la barre l'ouvre ici aussi, sans quitter la page.
+    await b.cliquer('la tonalité');
+    expect([await b.app.page(`${ICI}.bureau.lieu`), (await noms(b)).includes('TAP')]).toEqual(['compose', true]);
     expect(await b.plaintes()).toEqual([]);
   });
 });
