@@ -11,7 +11,6 @@ import { BLANC, CLAIR, coupe, ETEINT, FAIBLE, grain, largeurMot, lib, MOT, trait
 import { montre, son } from '../etat.svelte';
 import { ouEnEstLEnveloppe, TITRE, titre } from './communs';
 import { courbeDeLEnveloppe, segmentsDe, surLEnveloppe, type Segment } from './loi';
-import { regarder } from './regarder.svelte';
 
 const Z = 1.2;
 type Rang = 0 | 1 | 2;
@@ -45,7 +44,6 @@ const ecrit = ({ nom, vaut }: Segment): string => {
 export function lEnveloppe(X: Contexte, l: number, h: number): void {
   const { E } = X;
   const { tranche, teinte } = son;
-  regarder({ sondes: tranche });
   const p = montre();
   const rang = laquelle(p, tranche);
   const e = lire(p, tranche, rang);

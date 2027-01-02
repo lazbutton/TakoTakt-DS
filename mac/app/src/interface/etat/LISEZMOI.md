@@ -68,6 +68,8 @@ regarder(() => ({ sondes: atelier.piste, spectres: true }));
 
 La demande part, suit la piste, se rend quand l'écran s'en va, et se redit à un moteur neuf après le projet. Une seule vaut pour toute l'app : ne jamais envoyer `ecoute` soi-même. Pour lire : `atelier.regards.onde(tranche, etage)`, `.modulations(tranche)`, `.spectre(tranche)`, qui valent `null` tant qu'on ne sait pas, ou pour une autre piste. `jouent` et `baisses` arrivent toujours.
 
+De même (S812) : `mesures`, une tranche dont on veut le niveau après chaque étage de la voix et chaque effet (`.niveaux(tranche)`, en dB) et où en sont les enveloppes (`.enveloppes(tranche)`) ; `charge`, ce que chaque tranche prend de calcul (`.chargeDesTranches`). Ce qu'un export vient d'écrire se lit dans `magasin.exportMesures`, un par fichier, jusqu'à l'export suivant.
+
 ## L'onde d'un fût
 
 Une onde vient toujours du moteur (`fut_onde_lire`, `fut_onde`), jamais d'une loi recopiée. On la demande en la lisant, dans un `$derived`, un `$effect` ou le dessin d'une toile : ce qui l'a lue se refait quand elle arrive.

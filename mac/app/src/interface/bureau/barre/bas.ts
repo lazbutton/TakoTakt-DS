@@ -6,8 +6,7 @@ import { placeDuNiveau, SILENCE } from '../../etat/niveaux.svelte';
 import { BARRE_T as T } from '../../textes/compose-barre';
 import type { Contexte } from '../page';
 import { AMBRE, BLANC, CLAIR, coupe, ETEINT, grain, lib, MOT, ROUGE, sous, trait } from '../traits';
-import { chargeDesBras } from './bouchons';
-import { laBarre } from './etat.svelte';
+import { chargeDesBras, laBarre } from './etat.svelte';
 import { CHARGE_HAUTE, LARGE_DU_TRAIT, rangs } from './loi';
 
 /** La taille des petits mots à droite. */
@@ -64,7 +63,7 @@ export function leTemps(X: Contexte, droite: number): void {
 
 /** La charge de chaque bras, à la place de ce qui sort et du temps : une barre chacun. */
 export function lesBras(X: Contexte, x: number, large: number): void {
-  const parts = chargeDesBras() ?? [];
+  const parts = chargeDesBras();
   const { mot, trait: bas } = rangs(X.place.ligne);
   const pas = large / Math.max(parts.length, 1);
   for (const [i, part] of parts.entries()) {
