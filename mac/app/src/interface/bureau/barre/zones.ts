@@ -6,7 +6,6 @@ import type { Contexte, Place, Zone } from '../page';
 import { BARRE } from '../place';
 import { ceQuiSort, lesBras, lesDecrochages, laSection, laSuivante, leTemps, leTrait } from './bas';
 import { laColonne } from './charge';
-import { chargeDesBras } from './bouchons';
 import { laBarre } from './etat.svelte';
 import { laFrise, laTete } from './frise';
 import { colonneDroite, deLaSection, LARGE_DU_TRAIT, laSortie, lesTrous, leTemps as ouEstLeTemps, rangs } from './loi';
@@ -34,7 +33,7 @@ export function zonesDeLaBarre(P: Place): readonly Zone[] {
     zone('barre-trous', trous.x, bas, trous.l, BARRE - bas, (X) => lesDecrochages(X, trous.x + trous.l)),
   ];
   const droite =
-    laBarre.detail && chargeDesBras() !== null
+    laBarre.detail && laBarre.chargeSue
       ? [
           zone('barre-bras', sortie.x, bas, temps.x + temps.l - sortie.x, BARRE - bas, (X) =>
             lesBras(X, sortie.x, temps.x + temps.l - sortie.x),

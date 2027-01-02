@@ -21,6 +21,7 @@
 #include <memory>
 #include <vector>
 
+#include "mixage/etages.h"
 #include "noyau/modules.h"
 #include "noyau/boutons.h"
 #include "noyau/ports.h"
@@ -140,7 +141,8 @@ public:
     void echanger(int de, int vers) noexcept [[clang::nonblocking]];
     // Fait après le fondu : la table doit alors déplacer ses réglages. Rend vrai pour chaque échange, l'un après l'autre.
     bool a_deplacer(int& de, int& vers) noexcept [[clang::nonblocking]];
-    void traiter(const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]];
+    // « niveaux » : où écrire ceux de ce lot, en entrant et après chaque emplacement, pour l'écran (nul : nulle part).
+    void traiter(const Lot& lot, double* gauche, double* droite, mixage::NiveauxDesEffets* niveaux = nullptr) noexcept [[clang::nonblocking]];
     void assainir() noexcept [[clang::nonblocking]] {
         for (Emplacement& e : emplacements_) e.assainir();
     }

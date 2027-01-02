@@ -41,18 +41,18 @@ class Sortie {
   /** Le dernier export parti d'ici s'est fini sans erreur. */
   faite = $state(false);
   private partie = false;
+  /** Ce qu'on a mesuré sur le dernier fichier écrit, du morceau tel qu'il est parti. */
+  private mesuree = $state.raw<{ readonly lufs: number; readonly projet: Projet; readonly choix: Choix } | null>(null);
   /** Ce qu'on a choisi pour l'un reste le sien tant que la feuille est ouverte. */
   private choisis: Partial<Record<Choix, string>> = {};
   private tour = 0;
   /** Quand l'export en cours est parti, et ce qu'il doit jouer, en secondes. */
-  private depuis: { readonly a: number; readonly son: number } | null = null;
+  private depuis: { readonly a: number; readonly son: number; readonly projet: Projet; readonly choix: Choix } | null =
+    null;
   private rapport = $state.raw<number | null>(lireLeRapport());
   /** L'intensité de ce qui vient de jouer : le morceau entier et la boucle ne sonnent pas pareil (une scène du déroulé
    * tait des pistes), chacun garde la sienne. */
   entendues = $state.raw<Readonly<Partial<Record<'morceau' | 'boucle', Entendue>>>>({});
-  /** Ce qu'on a mesuré sur le fichier écrit (« export_mesure », S812). */
-  readonly mesure: { readonly lufs: number } | null = null;
-
   get choix(): Choix {
     return this.c;
   }
@@ -72,6 +72,12 @@ class Sortie {
   get entendu(): Entendue | null {
     const e = this.c === 'pistes' ? undefined : this.entendues[this.c];
     return e?.projet === atelier.projet ? e : null;
+  }
+  /** L'intensité du fichier qu'on vient d'écrire, tant que le morceau n'a pas changé ; null : on ne la sait pas, ou ce sont des
+   * pistes, qui ont chacune la leur. */
+  get mesure(): { readonly lufs: number } | null {
+    const m = this.mesuree;
+    return m?.choix === this.c && m.projet === atelier.projet ? m : null;
   }
   /** Ce que jouera le choix, sans la queue, en secondes. */
   nominal(c: Choix = this.c): number {
@@ -133,7 +139,7 @@ class Sortie {
       nomsDesFichiers(atelier.projet),
     );
     this.faite = false;
-    this.depuis = { a: performance.now(), son: this.nominal() };
+    this.depuis = { a: performance.now(), son: this.nominal(), projet: atelier.projet, choix: this.c };
     this.partie = await atelier.exporter(d.quoi, d.choix);
     // Un court morceau a pu finir avant qu'on sache qu'il était parti.
     if (!atelier.exporte) this.finir();
@@ -143,6 +149,11 @@ class Sortie {
     if (!this.partie) return;
     this.partie = false;
     this.faite = atelier.annonce?.erreur !== true;
+    const [ecrit, autre] = magasin.exportMesures;
+    if (this.faite && this.depuis !== null && ecrit !== undefined && autre === undefined && ecrit.intensite > SILENCE) {
+      const { projet, choix } = this.depuis;
+      if (choix !== 'pistes') this.mesuree = { lufs: ecrit.intensite, projet, choix };
+    }
     if (this.faite && this.depuis !== null && this.depuis.son > 0) {
       this.rapport = (performance.now() - this.depuis.a) / 1000 / this.depuis.son;
       try {

@@ -108,6 +108,7 @@ bool ExportAPart::partir(std::vector<std::uint8_t> projet, const std::string& ve
     dit_ = sortie[0];
     fcntl(dit_, F_SETFL, O_NONBLOCK);
     part_ = 0;
+    mesures_.clear();
     recu_.clear();
     vers_ = vers;
     return true;
@@ -118,13 +119,14 @@ Export::Etat ExportAPart::lire() {
     ssize_t n = 0;
     while ((n = read(dit_, t, sizeof t)) > 0 || (n < 0 && errno == EINTR))
         if (n > 0) recu_.append(t, static_cast<std::size_t>(n));
-    // Les lignes entières ; « avance 0.25 » se retient, le reste attend la fin.
+    // Les lignes entières ; « avance 0.25 » et « mesure … » se retiennent, le reste attend la fin.
     std::string garde;
     std::size_t debut = 0, fin = 0;
     while ((fin = recu_.find('\n', debut)) != std::string::npos) {
         std::string ligne = recu_.substr(debut, fin - debut);
         debut = fin + 1;
         if (ligne.rfind("avance ", 0) == 0) part_ = std::clamp(std::atof(ligne.c_str() + 7), part_, 1.0);
+        else if (outils::FichierMesure f; outils::lire_la_mesure(ligne, f)) mesures_.push_back(std::move(f));
         else garde += ligne + "\n";
     }
     recu_ = garde + recu_.substr(debut);
@@ -138,7 +140,10 @@ Export::Etat ExportAPart::lire() {
     fermer(dit_);
     etat.fini = true;
     etat.bon = WIFEXITED(code) && WEXITSTATUS(code) == 0;
-    if (etat.bon) return etat;
+    if (etat.bon) {
+        etat.mesures = std::move(mesures_);
+        return etat;
+    }
     // Ce qu'il a dit de son échec, sans le nom du programme.
     const std::string nom = "atelier-moteur : ";
     std::size_t i = recu_.rfind(nom);
