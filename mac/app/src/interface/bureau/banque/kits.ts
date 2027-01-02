@@ -14,17 +14,21 @@ import { banque } from './etat.svelte';
 import { borner, ranger } from './liste';
 import { laFin, TETE } from './sons';
 
-/** Les noms des kits, à gauche ; ceux des fûts, au-dessus. */
-const [NOMS, FUT] = [92, 24] as const;
+/** Ceux des fûts, au-dessus ; les noms des kits, à gauche : un peu moins larges dans la bande de COMPOSE, pour qu'une case y
+ * reste une cible. */
+const FUT = 24;
+const nomsDe = (l: number): number => Math.min(92, l - CASE * FUTS.length);
+const CASE = 20;
 
 /** Les huit fûts, en une rangée : on en choisit un. */
 export function lesFuts(b: Boite, y: number): Zone {
-  const colonne = (b.l - NOMS) / FUTS.length;
+  const noms = nomsDe(b.l);
+  const colonne = (b.l - noms) / FUTS.length;
   return {
     nom: 'banque, les fûts',
-    x: b.x + NOMS,
+    x: b.x + noms,
     y,
-    l: b.l - NOMS,
+    l: b.l - noms,
     h: FUT,
     dessiner(X, _, h) {
       for (const [f, [nom]] of FUTS.entries()) {
@@ -76,26 +80,27 @@ function lesLignes(X: Contexte, l: number, h: number): void {
   const haut = borner(banque.haut ?? 0, x);
   const defiler = (crans: number): void => void (banque.haut = borner(haut - crans, x));
   if (x.rangees > x.vues) X.cible(0, 0, l, h, { nom: 'défiler les kits', nue: true, molette: defiler });
-  const colonne = (l - NOMS) / FUTS.length;
+  const noms = nomsDe(l);
+  const colonne = (l - noms) / FUTS.length;
   for (const [i, k] of kits.slice(haut, haut + x.vues).entries()) {
     const [y, m] = [i * x.r, (i + 0.5) * x.r];
     const viennent = FUTS.map((_, f) => vientDe(p, tranche, f, k));
     const entier = viennent.every(Boolean);
-    const w = mot(E, 0, m - 5, coupe(court(k.nom, 18), NOMS - 14, 1.7), { z: 1.7, n: entier ? BLANC : CLAIR });
+    const w = mot(E, 0, m - 5, coupe(court(k.nom, 18), noms - 14, 1.7), { z: 1.7, n: entier ? BLANC : CLAIR });
     if (entier) trait(E, [[0, m + 7.5], [w, m + 7.5]], BLANC, { teinte, gras: 1.1, tirets: banque.tient ? [2.4, 2.4] : null }); // prettier-ignore
-    X.cible(-5, y, NOMS - 3, x.r, {
+    X.cible(-5, y, noms - 3, x.r, {
       nom: `kit ${k.nom}`,
       faire: () => void banque.essayerUnKit(k),
       double: () => void banque.essayerUnKit(k).then(() => banque.prendre()),
       molette: defiler,
     });
     for (const [f, [nom]] of FUTS.entries()) {
-      const cx = NOMS + (f + 0.5) * colonne;
+      const cx = noms + (f + 0.5) * colonne;
       if (viennent[f] === true) {
         rond(E, cx, m, 6, BLANC, { teinte });
         grain(E, cx, m, BLANC, 2.6, teinte);
       } else grain(E, cx, m, FAIBLE, 1);
-      X.cible(NOMS + f * colonne, y, colonne, x.r, {
+      X.cible(noms + f * colonne, y, colonne, x.r, {
         nom: `${nom} de ${k.nom}`,
         faire: () => void banque.essayerUnKit(k, f),
         molette: defiler,
