@@ -57,7 +57,7 @@ export function neuves(v: Vue): (x: Note) => boolean {
   return (x) => !ecrites.has(`${x.k} ${x.hauteur} ${x.duree} ${x.velocite}`);
 }
 export const teinteDuBras = (tranche: number): Teinte | null =>
-  atelier.entendues[tranche] === false ? null : couleurDuBras(bureau.place);
+  moment.sEntend(tranche) ? couleurDuBras(bureau.place) : null;
 
 // --- Les noms ----------------------------------------------------------------------------------------------------
 

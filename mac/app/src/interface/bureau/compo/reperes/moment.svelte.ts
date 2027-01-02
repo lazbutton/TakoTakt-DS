@@ -42,11 +42,21 @@ class Moment {
     return this.accords.findIndex((a) => k >= a.k && k < a.fin);
   });
 
+  /** La lettre d'où part l'autre bras ; à part, comme la nôtre (../etat.svelte.ts). */
+  private readonly sonDepart = $derived(reperes.autre === null ? 0 : ecriture.depart(reperes.autre));
   readonly derriere = $derived.by((): Filigrane => {
     const { autre } = reperes;
     const v = ecriture.vue;
-    return autre === null || v === null || reperes.dessous !== 'filigrane' ? RIEN : filigrane(this.projet, v, this.tour, autre, ecriture.depart(autre)); // prettier-ignore
+    return autre === null || v === null || reperes.dessous !== 'filigrane' ? RIEN : filigrane(this.projet, v, this.tour, autre, this.sonDepart); // prettier-ignore
   });
+
+  /** Qui s'entend, écrit : le moteur le redit sans cesse, et la même réponse ne refait rien. */
+  private readonly entendus = $derived(
+    Array.from(atelier.entendues, (x?: boolean) => (x === false ? '-' : '+')).join(''),
+  );
+  sEntend(tranche: number): boolean {
+    return this.entendus[tranche] !== '-';
+  }
 
   /** Les cases qui se taisent à ce tour, écrites : un même texte ne refait rien. */
   private readonly tues = $derived.by((): string => {

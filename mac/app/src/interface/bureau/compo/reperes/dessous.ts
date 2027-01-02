@@ -2,7 +2,6 @@
 // à lui ; toucher son nom ouvre la rangée des autres, et « aucun ».
 import { nomDeLaPiste, sorteDe } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
-import { sEntend } from '../../../bras/gestes';
 import { REPERES as T } from '../../../textes/compose-grille';
 import { bureau } from '../../etat.svelte';
 import type { Contexte } from '../../page';
@@ -25,7 +24,7 @@ export const rondDe = (y: number, h: number, w: number): { readonly cy: number; 
 
 export function coteDuFiligrane(X: Contexte, l: number, h: number): void {
   const { autre } = reperes;
-  const entend = autre !== null && sEntend(autre);
+  const entend = autre !== null && moment.sEntend(autre);
   const nom = autre === null ? T.aucun : nomDe(autre);
   // Un peu plus petit plutôt que coupé.
   const z = Math.min(1.25, Math.max((l - 3) / largeurMot(nom, 1), 1));
@@ -43,7 +42,7 @@ export function leFiligrane(X: Contexte, l: number, h: number): void {
   const f = zoom.fenetre(v.tranche, v.n);
   const w = l / f.large;
   filets(E, [[0, l, 0.5]], 2);
-  const teinte = sEntend(autre) ? teinteDe(autre) : null;
+  const teinte = moment.sEntend(autre) ? teinteDe(autre) : null;
   const { coups, traces } = moment.derriere;
   // Des accords se lisent à leur durée, une mélodie à sa hauteur.
   const e = sorteDe(atelier.projet, autre) === 'accords' ? 1 : 1.3;

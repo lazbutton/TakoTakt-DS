@@ -2,7 +2,6 @@
 // grille, elle, ne se refait pas.
 import { valeurDe, auMorceau } from '../../../../modele';
 import { jouee } from '../../../bras/pas/jouee';
-import { sEntend } from '../../../bras/gestes';
 import { atelier } from '../../../etat/atelier.svelte';
 import { magasin } from '../../../etat/magasin.svelte';
 import type { Contexte } from '../../page';
@@ -61,7 +60,7 @@ export function laTete(X: Contexte, P: PlaceDeLaGrille): void {
   });
   const { autre } = reperes;
   const { coups, traces } = moment.derriere;
-  if (D !== null && coups && autre !== null && !reperes.choisit && sEntend(autre))
+  if (D !== null && coups && autre !== null && !reperes.choisit && moment.sEntend(autre))
     X.dans(D.x, D.y, (Y) => {
       for (const t of traces) {
         const x = (t.k - f.de + 0.5) * w;
