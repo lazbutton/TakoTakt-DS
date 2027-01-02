@@ -12,6 +12,9 @@ import { avantLaScene } from '../live/attente.svelte';
 import { regarder } from '../sound/voir/regarder.svelte';
 import { minutes, pourCent } from './loi';
 
+/** En points de pour cent. */
+const HESITE = 3;
+
 class LaBarre {
   /** La charge détaillée, bras par bras. */
   detail = $state.raw(false);
@@ -37,8 +40,13 @@ class LaBarre {
    * seconde, même à l'arrêt. */
   readonly charge = $derived.by((): number | null => {
     const part = magasin.charge?.part;
-    return part === undefined ? null : pourCent(part);
+    const la = part === undefined ? null : pourCent(part);
+    // À l'arrêt, elle hésite entre deux valeurs voisines : elle ne change que pour de bon, et l'écran se repose.
+    if (!atelier.joue && la !== null && this.dite !== null && Math.abs(la - this.dite) <= HESITE) return this.dite;
+    return (this.dite = la);
   });
+  /** La dernière qu'on a dite. Hors de Svelte : elle n'est lue que par le calcul qui l'écrit. */
+  private dite: number | null = null;
   readonly rates = $derived(magasin.charge?.decrochages ?? 0);
 
   private readonly duree = $derived(minutes(secondes(atelier.projet)));

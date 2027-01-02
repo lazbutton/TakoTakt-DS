@@ -33,7 +33,7 @@ const [VALEUR, COURSE, COURSE_LARGE] = [27, 46, 64] as const;
 /** La taille de ses deux mots et ce qui les sépare : à l'aise, et quand les lignes sont basses. */
 const [AISE, BASSE] = [
   { zNom: 1.6, zSon: 1.2, entre: 2.4 },
-  { zNom: 1.45, zSon: 1.05, entre: 1.2 },
+  { zNom: 1.45, zSon: 1, entre: 1.2 },
 ] as const;
 const AISEE = 21;
 /** Sous cette hauteur, le son va à côté du nom. */
@@ -56,7 +56,7 @@ export function placeDeLaLigne(l: number, h: number, points24: number): PlaceDeL
   const m = h / 2;
   const { zNom, zSon, entre } = h < AISEE ? BASSE : AISE;
   // (Serrée, le filet du survol passe juste au-dessus du nom.)
-  const haut = m - (5 * zNom + entre + 5 * zSon) / 2 - (h < AISEE ? 0.25 : 0.5);
+  const haut = m - (5 * zNom + entre + 5 * zSon) / 2 - (h < AISEE ? 0.2 : 0.5);
   return {
     signe: SIGNE,
     nom: NOM,
