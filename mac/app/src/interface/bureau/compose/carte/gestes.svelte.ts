@@ -49,13 +49,15 @@ export function choisir(section: number, tranche?: number): void {
   if (section !== avant || atelier.piste !== bras) pincer(`rang ${bureau.place}`);
 }
 
-/** Ce qui ne joue plus comme avant se dit au bout de la ligne ; d'ordinaire, rien. */
+/** Ce qui ne joue plus comme avant se dit au bout de la ligne ; d'ordinaire, rien. À la fin du geste : la ligne ne parle que de
+ * la section qu'on montre, et s'efface quand on en change. */
 function direCeQuiChange({ changent }: Juste): void {
   const noms = lesSections(atelier.projet).flatMap((s) => (changent.includes(s.rang) ? [court(s.nom, 12)] : []));
   dit.dire(noms.length === 0 ? null : T.change(noms));
 }
-function poser(j: Juste, geste?: number): void {
+function poser(j: Juste, montrer: () => unknown = () => undefined, geste?: number): void {
   atelier.faire(j.operation, geste);
+  montrer();
   direCeQuiChange(j);
 }
 
@@ -63,29 +65,25 @@ function poser(j: Juste, geste?: number): void {
 export function dupliquer(k = compose.section, rang = k + 1): void {
   const j = dupliquerVers(atelier.projet, k, rang);
   if (j === null) return;
-  poser(j);
-  compose.choisir(rang);
+  poser(j, () => compose.choisir(rang));
   pincer(`section ${rang}`, 1.4);
 }
 export function ranger(de: number, vers: number): void {
   if (de === vers) return;
   const montree = suivreLeRang(compose.section, de, vers);
-  poser(deplacerLaSection(atelier.projet, de, vers));
-  compose.montrer(montree);
+  poser(deplacerLaSection(atelier.projet, de, vers), () => compose.montrer(montree));
   pincer(`section ${vers}`);
 }
 export function retirer(k: number): void {
   if (combien() < 2) return;
   const montree = compose.section;
-  poser(retirerLaSection(atelier.projet, k));
-  if (k < montree) compose.montrer(montree - 1);
+  poser(retirerLaSection(atelier.projet, k), () => k < montree && compose.montrer(montree - 1));
 }
 function couper(k: number, garde: number): void {
   const j = couperLaSection(atelier.projet, k, garde);
   if (j === null) return;
   const montree = compose.section;
-  poser(j);
-  if (k < montree) compose.montrer(montree + 1);
+  poser(j, () => k < montree && compose.montrer(montree + 1));
   pincer(`section ${k + 1}`, 1.4);
 }
 /** Le bord qu'on tire, et le morceau d'avant : c'est à lui que se compare chaque mesure de plus ou de moins. */
@@ -95,7 +93,7 @@ export function allonger(k: number, n: number, geste?: number): void {
   const p = atelier.projet;
   if (geste === undefined) enRoute = null;
   else if (enRoute?.geste !== geste) enRoute = { geste, depuis: p };
-  poser(allongerLaSection(p, k, n, enRoute?.depuis), geste);
+  poser(allongerLaSection(p, k, n, enRoute?.depuis), undefined, geste);
   pincer(`section ${k}`, 0.7);
 }
 export const quoi = (k: number): string => `section ${k}`;
