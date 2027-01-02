@@ -193,12 +193,15 @@ describe('les valeurs', () => {
       for (const faire of [`${B}.aller('compo')`, SON(BASSE, 'filtre'), `${B}.aller('mix')`]) {
         await dans(b, faire);
         await new Promise((ok) => setTimeout(ok, 3500));
-        // La pieuvre de la colonne (« elle ») annonce parfois d'elle-même : un morceau enregistré. Rien d'autre ne bouge.
+        // La pieuvre de la colonne (« elle ») annonce parfois d'elle-même : un morceau enregistré. Dans MIX, le spectre et
+        // l'intensité de ce qui sort (mix/sortie.ts) se redessinent à chaque mesure du moteur, à l'arrêt aussi, et le dessin,
+        // qui suit l'image, avec eux : ce n'est pas d'ici. Rien d'autre ne bouge.
+        const AILLEURS = ['elle', ...(faire.includes("'mix'") ? ['ce qui sort', 'sa force', 'mix, le dessin'] : [])];
         const fois = (): Promise<Record<string, [number, number]>> => b.app.page(`${ICI}.ecran.releve`);
         const avant = await fois();
         await new Promise((ok) => setTimeout(ok, 1500));
         const apres = await fois();
-        const bougent = Object.keys(apres).filter((z) => z !== 'elle' && apres[z]?.[0] !== avant[z]?.[0]);
+        const bougent = Object.keys(apres).filter((z) => !AILLEURS.includes(z) && apres[z]?.[0] !== avant[z]?.[0]);
         expect(bougent.map((z) => `${z} : ${(apres[z]?.[0] ?? 0) - (avant[z]?.[0] ?? 0)} fois`), faire).toEqual([]); // prettier-ignore
       }
       expect(await b.plaintes()).toEqual([]);

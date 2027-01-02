@@ -37,7 +37,7 @@ export const LARGEUR = 62;
 /** Ce que prennent le mot, la valeur, la jauge et ce qu'il y a dessous. */
 export const HAUTEUR = 40;
 /** Dans cette hauteur : sa valeur, sa jauge, ses bornes. */
-const [MOT_EN_HAUT, VALEUR, BORNES] = [1.6, 10.6, 33.2] as const;
+const [MOT_EN_HAUT, VALEUR, BORNES] = [1.9, 10.8, 33.2] as const;
 export const JAUGE = 29.5;
 /** La taille d'un nombre, au plus : il laisse au mot et à la jauge l'air qu'ils demandent. */
 const ZOOM = 1.75;
