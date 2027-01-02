@@ -26,7 +26,7 @@ import { lOnde, leFiltre, lEnveloppe, lesLfo, quiBougeQuoi, leSpectreSeul, laSor
 - **Un LFO** défile sous son point jusqu'à trois tours par seconde ; plus vite, ou quand macOS réduit les animations, c'est le point qui court. Au hasard, seul le tour en cours est vrai : on ne montre que lui. Sans fil, le moteur n'en dit rien : calé, il suit le morceau ; libre, il attend.
 - **Qui bouge quoi** (`quiBouge`, `../liens.ts`) dit aussi ENV, VEL et KEY → CUTOFF et VEL → VOLUME, qui sont des réglages et non des fils. ENV 1, 2, 3 : VOLUME, FILTER, MOD. Les huit molettes n'y sont pas.
 - **Un plateau sur l'onde** n'est pas dans le son : le moteur borne à la pleine échelle ce qu'il montre (`onde`, `mac/moteur/src/mixage/spectre.cpp`), et un filtre poussé la dépasse.
-- **Ce que cela coûte** (`mac/build/compose-voir-image-*.txt`) : les cinq vues 0,92 ms au plus, l'onde et la liste comptées trois fois ; celles de COMPOSE, 0,13 ms.
+- **Ce que cela coûte** (`mac/build/compose-voir-image-*.txt`) : les cinq vues 1,11 ms au plus, l'onde et la liste comptées trois fois ; celles de COMPOSE, 0,17 ms.
 - **Le point de l'enveloppe** attend le message « enveloppes » (57304) de S812 : `ouEnEstLEnveloppe` (`communs.ts`) est un bouchon ; `dIci` (`loi.ts`) lit déjà ce message.
 
 Essais : `essais/unitaires/compose-voir.test.ts`, `essais/app/compose-voir.test.ts`.
