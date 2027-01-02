@@ -14,7 +14,7 @@ Tous les bras par toutes les sections : qui joue où, et la tête de lecture des
 ## Ce que les autres y prennent
 
 - **Les colonnes** : `colonnesDeLaCarte(mesures, C.carte.l)`, pas `colonnes` de `place.ts` ; elle garde au bout de quoi ajouter une section et en proposer. La ligne HARMONY prend les mêmes.
-- **Proposer un morceau** (ARRANGE, le dé) : `carte.arranger = …` pose le mot ; `carte.proposer({ projet, garder, rendre })` le dessine en pointillé, avec KEEP et BACK. Tant qu'il est là, rien d'autre ne se touche.
+- **Proposer un morceau** (ARRANGE, le dé) : `carte.arranger = …` pose le mot ; `carte.proposer({ projet, de, garder, rendre })` le dessine en pointillé, avec KEEP et BACK, et dit de quelle section il part. `arranger` reçoit celle qu'on a touchée au clic droit ; rien : celle qu'on montre. Tant qu'il est là, rien d'autre ne se touche.
 - **Où l'on lâche** : `ceQuiEstLa(C, x, y)` rend la section et le bras sous un point de la fenêtre, console comprise. Un son ou un effet amené sur une case éclaire tout son bras ; une suite, `carte.vise` dit sur quelle section. Au lever, la carte met `compose.tire` à null et appelle `lacher({ section, tranche })`, comme la console ; s'il y est encore après, personne ne l'a pris.
 - **Les cordes** : `section 2` (son rang, de 0) et `rang 3` (la place du bras, de 1 : la même corde que la console) sont les noms à pincer.
 

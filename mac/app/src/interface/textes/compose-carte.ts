@@ -3,6 +3,8 @@ export const CARTE = {
   arranger: 'ARRANGE',
   garder: 'KEEP',
   rendre: 'BACK',
+  /** La section d'où part ce qu'ARRANGE propose. */
+  de: (nom: string): string => `FROM ${nom}`,
   menu: {
     dupliquer: 'DUPLICATE',
     renommer: 'RENAME',
