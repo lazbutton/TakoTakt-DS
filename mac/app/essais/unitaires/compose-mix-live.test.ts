@@ -6,12 +6,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MsgDeroule, MsgPosition } from '../../src/gen/protocole';
 import { nomEnEntier } from '../../src/interface/bureau/mix/colonnes';
 import { mix } from '../../src/interface/bureau/mix/etat.svelte';
-import { ceQuiVient, noms } from '../../src/interface/bureau/live/scenes';
+import { attentes, ceQuiVient, leNom, noms, sousCeQuiVient } from '../../src/interface/bureau/live/scenes';
 import type { Contexte } from '../../src/interface/bureau/page';
 import { largeurMot } from '../../src/interface/bureau/traits';
 import { atelier } from '../../src/interface/etat/atelier.svelte';
 
 const ecrits = vi.hoisted(() => [] as string[]);
+/** Les traits d'ambre posés : d'où à où, et leur hauteur. */
+const ambres = vi.hoisted(() => [] as number[][]);
+vi.mock('../../src/interface/bureau/mouvement', async (vrais) => ({
+  ...(await vrais<Record<string, unknown>>()),
+  ambre: (_: unknown, x1: number, x2: number, y: number) => void ambres.push([x1, x2, y]),
+}));
 vi.mock('../../src/interface/bureau/traits', async (vrais) => {
   const tout = await vrais<Record<string, unknown>>();
   const rien = (): void => undefined;
@@ -162,6 +168,10 @@ describe('la scène qui joue et celle qui vient', () => {
   const desNoms = (): string[] => lus(() => noms(X, 92, 264));
   const ceQui = (): string[] => lus(() => ceQuiVient(X, 480));
 
+  it('un nom qui remplit sa place reste entier, quel que soit le compte à côté', () => {
+    for (let mesure = 1; mesure <= 16; mesure++) expect(leNom('BREAKDOWN', `${mesure}/16`).dit).toBe('BREAKDOWN');
+  });
+
   it('« 3/16 » à la place de ses mesures : le compte est celui du moteur', () => {
     expect(desNoms()).toContain('3/16');
     jouer({ mesure: 15 });
@@ -192,5 +202,21 @@ describe('la scène qui joue et celle qui vient', () => {
     jouer({ suivante: 0, reste: 3, demandee: 1 });
     expect(atelier.demandee).toBe(0);
     expect(ceQui()).toEqual([expect.stringMatching(/ IN 3 BARS$/)]);
+  });
+
+  it('ce qui attend est en ambre : sous l’annonce, sous le nom de la scène lancée ; rien sinon', () => {
+    const poses = (faire: () => void): number[][] => {
+      ambres.length = 0;
+      faire();
+      return [...ambres];
+    };
+    jouer({ suivante: 255 });
+    expect(poses(() => sousCeQuiVient(X, 480))).toEqual([]);
+    expect(poses(() => attentes(X, 480, 264))).toEqual([]);
+    jouer({ suivante: 0, reste: 3, demandee: 1 });
+    expect(poses(() => sousCeQuiVient(X, 480))).toHaveLength(1);
+    // Sous le nom, à gauche ; les noms eux-mêmes n'en dessinent pas.
+    expect(poses(() => attentes(X, 480, 264)).filter(([x1]) => x1 === 0)).toHaveLength(1);
+    expect(poses(() => noms(X, 92, 264))).toEqual([]);
   });
 });

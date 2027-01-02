@@ -90,6 +90,29 @@ describe('MIX', () => {
       expect(await morceau(b)).toBe(avant);
     });
 
+  it('le fil d’un fader vibre quand la main le règle, puis ne bouge plus', async () => {
+    const b = await ouvrirLeBureau('compose-mix-corde', TAILLES.petite, { finesse: 2, projet: laDemoReprise() });
+    await b.moinsDeMouvement(false);
+    await b.cliquer('MIX');
+    await b.ou('volume 1');
+    await b.tirer('volume 1', 0, 20);
+    const avant = await fois(b, 'les volumes');
+    await new Promise((ok) => setTimeout(ok, 600));
+    expect((await fois(b, 'les volumes')) - avant).toBeGreaterThan(12);
+    await new Promise((ok) => setTimeout(ok, 2000));
+    const apres = await fois(b, 'les volumes');
+    await new Promise((ok) => setTimeout(ok, 600));
+    expect(await fois(b, 'les volumes')).toBe(apres);
+    // Au calme, rien ne vibre.
+    await b.moinsDeMouvement(true);
+    await b.tirer('volume 1', 0, -20);
+    await new Promise((ok) => setTimeout(ok, 100));
+    const calme = await fois(b, 'les volumes');
+    await new Promise((ok) => setTimeout(ok, 600));
+    expect(await fois(b, 'les volumes')).toBe(calme);
+    expect(await b.plaintes()).toEqual([]);
+  });
+
   it('ce qui sort sature : un point rouge, qui reste à l’arrêt et s’éteint au clic', async () => {
     const fort = projetFait(laDemoReprise(), [
       regle(0, 'tranche.volume', 6),
@@ -150,8 +173,17 @@ describe('LIVE', () => {
       await b.attendre('la deuxième mesure', `${ICI}.live.moment.mesure >= 2`);
       expect(await b.app.page(`${ICI}.live.moment.mesure === ${A}.deroule.mesure + 1 && ${ICI}.live.moment.mesures === 16`)).toBe(true); // prettier-ignore
       await photo(b, `live-${nom}`);
+      // Rien n'attend sur les scènes : la zone des tirets ne se refait pas à chaque image.
+      const seul = await fois(b, 'ce qui attend');
+      await new Promise((ok) => setTimeout(ok, 1000));
+      const calme = (await fois(b, 'ce qui attend')) - seul;
       await b.cliquer('scène 3');
       await b.attendre('elle attend', `${A}.demandee === 2`);
+      const pris = await fois(b, 'ce qui attend');
+      await new Promise((ok) => setTimeout(ok, 500));
+      const marche = (await fois(b, 'ce qui attend')) - pris;
+      expect(marche).toBeGreaterThan(15);
+      expect(calme).toBeLessThan(marche);
       await photo(b, `live-${nom}-vient`);
       await sain(b);
       // Le trait avance dans la colonne des noms : les soixante-quatre cases ne se refont pas pour lui.
@@ -160,7 +192,7 @@ describe('LIVE', () => {
       const [noms, cases] = [(await fois(b, 'les noms des scènes')) - n, (await fois(b, 'les scènes')) - c];
       writeFileSync(
         join(BUILD, `compose-live-zones-${nom}.txt`),
-        `en 1,5 s : les noms ${noms} fois, les cases ${cases}\n`,
+        `en 1,5 s : les noms ${noms} fois, les cases ${cases} ; les tirets : ${calme} fois en 1 s sans attente, ${marche} en 0,5 s avec\n`,
       );
       expect(noms).toBeGreaterThan(10);
       expect(cases).toBeLessThan(noms / 4);
