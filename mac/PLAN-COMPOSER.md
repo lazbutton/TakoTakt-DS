@@ -25,7 +25,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S800 | Le socle de COMPOSE | Opus 5.6 · `xhigh` | L |  | réunie (`2097e2c0` à `f541a955`) |
 | S801 | Les lois des sections | Opus 5.6 · `high` | M |  | réunie (`1f4d796c`, `e431f778`, `8e270f08`) |
 | S802 | Le moteur apprend les sections | Opus 5.6 · `xhigh` | L |  | contrat réuni |
-| S803 | Les cinq mouvements | Opus 5.6 · `high` | M |  | réunie (`1a6f1d09` à `5736225f`) |
+| S803 | Les cinq mouvements | Opus 5.6 · `high` | M |  | réunie (`1a6f1d09` à `5736225f`, puis le fil du son, `66e58dd1`, `0b0d4a59`) |
 | S804 | La grille des notes | Opus 5.6 · `high` | L |  | réunie (`d1c9b331` à `b38e13ca`) |
 | S805 | La batterie | Sonnet 5.6 · `high` | M |  | réunie (`4f2b55dd`) |
 | S806 | La barre du haut | Sonnet 5.6 · `high` | M |  | réunie (`9e8e8c0f` à `d34ee37a`) |
@@ -442,6 +442,7 @@ Les pièces du nouvel écran, et ce qui manque au moteur. Chacune part à la min
 - **Passer de deux à quatre mesures** range le bras (`allongerLeBras`) au lieu de jouer la lettre d'une autre section.
 - **La pièce `editeur`** pose dans sa boîte ce qui existe : hauteurs, grille, bande, kit, énergie, réglages du pas. Sous la grille, un autre bras en filigrane vient de S804.
 - **Aussi** : tirer une note en tenant ⌥ la copie (`vi-glisser`, avec S820).
+- **La tête de lecture quand une section repart** (ajouté à 15 h 40) : `teteFine`, `moment` et le fil du son comptent depuis le début du morceau ; retrancher `ouSuite().motifs`, aux trois endroits par une seule fonction.
 - **Vérifier** : `essais/unitaires/compose-ecrire.test.ts`, `essais/app/compose-ecrire.test.ts` ; `bureau-grille`, `bureau-boucle`, sans puis avec fenêtre.
 - **Fini quand** : écrire dans une section copiée laisse l'original à l'octet près ; cinq mille gestes au hasard, dans des sections au hasard, n'en changent jamais une autre sans que l'écran l'ait dit ; un « défaire » par geste.
 
@@ -628,3 +629,4 @@ Ce que chaque fiche a demandé d'écrire ailleurs, et ce qu'elle laisse. Le pilo
 - **S827** : le roulement d'ARRANGE porte la condition « Last » : quand le BUILD tourne seul en LOOP, il ne roule que si une autre section attend. Un dé se pose chez S822 et S825 par `tirage.demander('accords')` ou `('effets')` (`compose/ligne/tirage.svelte.ts`). `detacher` écrit des durées d'office que la relecture ôte, sans effet sur le son.
 - **S806** : dans LIVE, la section qui attend se lit trois fois (la barre, la frise, le grand titre) ; à trancher à l'œil (S832). La charge de chaque bras attend S812 (`barre/bouchons.ts`). Jamais vus à l'écran : la charge au-dessus de 70 %, le nombre de coupures. Le tour de tous les écrans (`bureau-tour`) est à repasser après S808 et S810, qui corrigent des cadres de survol.
 - **S811** : `mac/LISEZMOI.md` et `bureau/RESTE.md`, la recherche en tapant dans SONGS (Échap efface), le tri, et ce que l'export annonce. Cent morceaux à 2560 × 1440 : 4,2 ms au pire, au-dessus des 4 demandées, à revoir (S832). Le temps d'un export est une estimation, jusqu'à 35 % à côté sur une machine chargée ; son poids ne compte pas la traîne d'un plug-in.
+- **Le fil du son (S803)** : une note qui n'a qu'une chance de jouer ne court pas, le moteur ne dit pas lesquelles ont joué ; ni le swing ni le décalage d'un pas n'y sont, comme dans la grille. À revoir avec la vraie grille de S824. Vu en passant : après l'arrêt, le panneau du son se redessine encore plusieurs secondes.
