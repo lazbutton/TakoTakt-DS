@@ -305,7 +305,7 @@ function menerAuDrop(
   for (const { tranche } of kits) {
     const joue = caseDuBras(p, BUILD, tranche)?.joue === true;
     const chez = chezElle(p, BUILD, tranche);
-    if (chez !== null && chez.avec.length > 0) continue;
+    if (chez !== null && chez.lettre === null) continue;
     const x = rouler(p, BUILD, tranche, chez, joue);
     if (x === null) continue;
     const mesure = valeurDe(p, auMorceau('scene.cycle', BUILD)) - 1;

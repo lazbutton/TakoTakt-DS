@@ -20,7 +20,7 @@ import { reglages, REGLAGES } from '../../src/interface/bureau/compo/reglages';
 import { departDesMotifs } from '../../src/interface/bureau/compo/reperes/depart';
 import { moment } from '../../src/interface/bureau/compo/reperes/moment.svelte';
 import { teteFine } from '../../src/interface/bureau/compo/reperes/tete';
-import { auPas, copierVers, memePas, mettre, notes, voir, type Vue } from '../../src/interface/bureau/compo/loi';
+import { auPas, copierVers, mettre, notes, voir, type Vue } from '../../src/interface/bureau/compo/loi';
 import { commencer, lacher, oterSous, suivre, type Ici, type Surface } from '../../src/interface/bureau/compo/souris';
 import { texteDe, type Dit } from '../../src/interface/bureau/compose/editeur/dire';
 import { dansLaSection, lesEtapes } from '../../src/interface/bureau/compose/editeur/ecrire';
@@ -31,12 +31,16 @@ import { Suivie } from '../../src/interface/bureau/compose/suivie';
 import { tirage } from '../../src/interface/bureau/compose/ligne/tirage.svelte';
 import { bureau } from '../../src/interface/bureau/etat.svelte';
 import { idee } from '../../src/interface/bureau/harmonie/idee.svelte';
+import { nomme } from '../../src/interface/bureau/panneaux/reglage/groupe';
+import { remettre, tirer as mener } from '../../src/interface/bureau/panneaux/reglage/mener';
+import { son } from '../../src/interface/bureau/sound/etat.svelte';
 import type { Actes, Contexte } from '../../src/interface/bureau/page';
 import type { Geste } from '../../src/interface/bureau/souris';
 import { nouveauGeste } from '../../src/interface/composants/gestes';
 import { atelier } from '../../src/interface/etat/atelier.svelte';
 import { enAttente } from '../../src/interface/etabli/sections/compose/attente.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
+import { futs } from '../../src/interface/etat/futs.svelte';
 import { live } from '../../src/interface/etat/live.svelte';
 import { magasin } from '../../src/interface/etat/magasin.svelte';
 import { ECRIRE as T } from '../../src/interface/textes/compose-ecrire';
@@ -56,6 +60,7 @@ import {
   lesPistes,
   longueurDuFut,
   longueurDuMotif,
+  memePas,
   PAS_PAR_TOUR,
   pasDe,
   pasEcrit,
@@ -294,6 +299,17 @@ describe('une section copiée', () => {
     expect([ecriture.sel, dit()]).toEqual([[0], 'SAME AS S1. · WRITE HERE AND IT BECOMES ITS OWN']);
   });
 
+  it('une note posée reste, même si la souris bouge d’un rien avant de lâcher', async () => {
+    for (const muet of [false, true]) {
+      const p = morceau(2);
+      await ouvrir(muet ? faire(p, faireTaire(p, 1, MELODIE)) : p, 1);
+      const avant = tout(atelier.projet);
+      tirer(ici(5.1, 3.5), [ici(5.3, 3.5), ici(8.3, 3.5), ici(5.2, 3.5)]);
+      expect(notes(vue()).some((x) => x.k === 5)).toBe(true);
+      expect(caseDuBras(atelier.projet, 1, MELODIE)?.joue).toBe(true);
+      expect(changees(avant, tout(atelier.projet))).toEqual([`1/${MELODIE}`]);
+    }
+  });
   it('on regarde une autre section avant d’avoir lâché : le geste finit dans la sienne', async () => {
     await ouvrir(morceau(3), 1);
     const avant = [0, 2].map((s) => entendu(atelier.projet, s, MELODIE));
@@ -459,6 +475,130 @@ it('le motif qui attendait une section où le bras se tait ne s’en va pas sans
   await ouvrir(faire(p, faireTaire(p, 2, MELODIE)), 1);
   cliquer(5, 3);
   expect(dit()).toBe('ITS OWN NOW · REPLACES OLD PATTERN C · IT WAITED IN S3.');
+});
+
+/** La mélodie se tait dans la deuxième de ces sections, qui garde le motif de la première. */
+const attendu = (p: Projet, s = 1): string => entendu(faire(p, faireJouer(p, s, MELODIE)), s, MELODIE);
+describe('le motif d’une section où le bras se tait', () => {
+  const tu = (n: number, ...plus: readonly Operation[]): Projet => {
+    const p = morceau(n, ...plus);
+    return faire(p, faireTaire(p, 1, MELODIE));
+  };
+  it('écrire ou vider ailleurs le lui laisse : l’autre section prend sa lettre', async () => {
+    for (const geste of [() => cliquer(5, 3), () => vider('')]) {
+      await ouvrir(tu(2), 0);
+      const avant = attendu(atelier.projet);
+      geste();
+      expect(attendu(atelier.projet)).toBe(avant);
+      expect(dit()).toBe('ITS OWN NOW');
+    }
+  });
+  it('plus de place : on écrit, et la ligne le dit', async () => {
+    let p = morceau(9, duBras(MELODIE, 'motif.longueur', 32));
+    for (let s = 2; s < 9; s++)
+      p = faire(
+        p,
+        duMorceau('scene.variation_melodie' as IdReglage, s, 2 * s - 1),
+        poser(MELODIE, 32 * (s - 1), note(50 + s)),
+      );
+    await ouvrir(faire(p, faireTaire(p, 1, MELODIE)), 0);
+    expect(dit()).toBe('SAME AS S2. · NO ROOM FOR ITS OWN');
+    cliquer(5, 3);
+    expect(dit()).toBe('IT WAITED IN S2.');
+  });
+  it('« 4 BARS » sans la place pour lui : la ligne le dit', async () => {
+    let p = morceau(5, duBras(MELODIE, 'motif.longueur', 32));
+    for (let s = 1; s < 5; s++)
+      p = faire(
+        p,
+        duMorceau('scene.variation_melodie' as IdReglage, s, 2 * s + 1),
+        poser(MELODIE, 32 * s, note(50 + s)),
+      );
+    await ouvrir(faire(p, faireTaire(p, 1, MELODIE)), 0);
+    const [avant, attendait] = [tout(atelier.projet), attendu(atelier.projet).slice(0, 200)];
+    mesures(4);
+    expect(changees(avant, tout(atelier.projet))).toEqual([]);
+    expect(attendu(atelier.projet).slice(0, 200)).not.toBe(attendait);
+    expect(dit()).toMatch(/IT WAITED IN S2\. · 4 BARS IN EVERY SECTION$/);
+  });
+  it('VARY puis KEEP sur la lettre où il attendait : la ligne le dit', async () => {
+    let p = morceau(9, duBras(MELODIE, 'motif.longueur', 32));
+    for (let s = 0; s < 7; s++)
+      p = faire(
+        p,
+        duMorceau('scene.variation_melodie' as IdReglage, s + 2, 2 * (s + 1) + 1),
+        poser(MELODIE, 32 * (s + 1), note(50 + s)),
+      );
+    await ouvrir(faire(p, faireTaire(p, 2, MELODIE)), 1);
+    tirage.demander('vary');
+    expect(tirage.tient).not.toBeNull();
+    tirage.garder();
+    expect(dit()).toBe('REPLACES OLD PATTERN C · IT WAITED IN S3.');
+  });
+});
+
+describe('LOOPS, le tour d’un fût', () => {
+  const LOOPS = 'fut_jeu.longueur@0';
+  afterEach(() => son.refermer());
+  /** Le kit joue A, puis B, puis C ; et le kick du deuxième motif tombe ailleurs. */
+  const kit = (n: number): Projet => {
+    let p = morceau(n);
+    for (let s = 1; s < n; s++)
+      p = faire(
+        p,
+        duMorceau('scene.variation_batterie' as IdReglage, s, s + 1),
+        poser(BATTERIE, rangDeFrappe(0, 16 * s + 1 + s), pasDe({ 'frappe.actif': 1 })),
+      );
+    return p;
+  };
+  const ouvrirLeFut = async (p: Projet): Promise<void> => {
+    await ouvrir(p, 0, BATTERIE);
+    futs.choisir(0);
+    son.ouvrir();
+    son.aller('fut');
+  };
+  const tour = (): number => longueurDuFut(atelier.projet.pistes[BATTERIE] as Piste, 0);
+  /** Mène LOOPS jusqu'à ce nombre de pas, par d'autres. */
+  const loops = (...vers: readonly number[]): void => {
+    const n = nouveauGeste();
+    let d = 0;
+    mener(son.groupe, LOOPS, d, n);
+    for (const pas of vers)
+      for (let i = 0; i < 4000 && atelier.valeur({ tranche: BATTERIE, rang: 0, id: 'fut_jeu.longueur' }) !== pas; i++)
+        mener(
+          son.groupe,
+          LOOPS,
+          (d += pas > atelier.valeur({ tranche: BATTERIE, rang: 0, id: 'fut_jeu.longueur' }) ? 1 : -1),
+          n,
+        );
+  };
+  it('de TRACK à 32, le fût redit sa mesure, et ne lit pas celle d’une autre section', async () => {
+    await ouvrirLeFut(kit(3));
+    const [avant, ecrit] = [tout(atelier.projet), octets(atelier.projet)];
+    loops(32);
+    expect(tour()).toBe(32);
+    expect(changees(avant, tout(atelier.projet))).toEqual([]);
+    atelier.annuler();
+    expect(octets(atelier.projet)).toBe(ecrit);
+  });
+  it('tirer loin puis revenir ne range rien autrement', async () => {
+    await ouvrirLeFut(kit(2));
+    const ecrit = octets(atelier.projet);
+    loops(40, 0);
+    expect(octets(atelier.projet)).toBe(ecrit);
+  });
+  it('sans la place, il s’arrête là où chacune garde encore la sienne', async () => {
+    await ouvrirLeFut(kit(9));
+    const avant = tout(atelier.projet);
+    const n = nouveauGeste();
+    mener(son.groupe, LOOPS, 0, n);
+    for (let d = 1; d < 400; d++) mener(son.groupe, LOOPS, d, n);
+    expect(tour()).toBe(16);
+    expect(nomme(son.groupe, atelier.projet, LOOPS)?.vain).toBe(false);
+    expect(changees(avant, tout(atelier.projet)).length).toBeLessThanOrEqual(9);
+    remettre(son.groupe, LOOPS, nouveauGeste());
+    expect(changees(avant, tout(atelier.projet))).toEqual([]);
+  });
 });
 
 describe('les mesures', () => {
@@ -785,6 +925,18 @@ it('la ligne serre ses mots, et garde toujours ce qui change', () => {
   expect(en(45)).toBe('ALSO CHANGES INTRO + VERSE + BREAK + DROP');
   expect(en(40)).toBe('ALSO CHANGES INTRO + VERSE AND 2 MORE');
   expect(en(3)).toBe('ALSO CHANGES INTRO AND 3 MORE');
+  // Le motif perdu se lit encore quand le reste ne tient plus.
+  const perdu: Dit = {
+    parts: [
+      { sections: [], mots: () => T.neuf },
+      { sections: [], mots: () => T.recouvre('B') },
+      { sections: [2], mots: T.attendaient },
+    ],
+    fort: true,
+    rallumer: false,
+  };
+  expect(texteDe(perdu, (s) => noms[s] ?? '', (x) => x.length <= 40)).toBe('ITS OWN NOW · IT WAITED IN BREAK'); // prettier-ignore
+  expect(texteDe(perdu, (s) => noms[s] ?? '', (x) => x.length <= 20)).toBe('IT WAITED IN BREAK'); // prettier-ignore
 });
 
 describe('la tête de lecture, dans une section de deux mesures après une de trois', () => {
@@ -942,6 +1094,19 @@ function unGeste(h: Hasard, quoi: (typeof GESTES)[number]): void {
 /** Ce que la ligne dit qui change, par son texte : ce qu'on lit à l'écran. */
 const ditQuiChange = (t: string): string[] => /ALSO CHANGES ([^·]*)/.exec(t)?.[1]?.trim().split(T.et) ?? [];
 
+const ditQuiAttendait = (t: string): string[] => /IT WAITED IN ([^·]*)/.exec(t)?.[1]?.trim().split(T.et) ?? [];
+/** Le motif de ce bras partout où il se tait, tel qu'on l'entendrait ; ses longueurs devant. */
+function lesMuets(p: Projet, tranche: number): Map<number, readonly [longueurs: string, motif: string]> {
+  const piste = p.pistes[tranche];
+  const m = new Map<number, readonly [string, string]>();
+  if (piste === undefined) return m;
+  const longueurs = [longueurDuMotif(piste), ...piste.futs.map((_, f) => longueurDuFut(piste, f))].join(' ');
+  for (let s = 0; s < valeurDe(p, auMorceau('morceau.nb_scenes')); s++)
+    if (entendu(p, s, tranche) === 'muet')
+      m.set(s, [longueurs, boucles(piste, variationJouee(p, tranche, s)).join('|')]);
+  return m;
+}
+
 describe('des gestes au hasard, dans des sections au hasard', () => {
   it.each([1, 2, 3, 4, 5])(
     'mille, tirage %i : aucune autre section ne change sans que l’écran le dise ; un « défaire » chacun',
@@ -953,7 +1118,7 @@ describe('des gestes au hasard, dans des sections au hasard', () => {
         if (aUnKit(p, tranche) && h.chance(0.5))
           p = faire(p, duBras(tranche, 'fut_jeu.longueur', h.un([6, 12, 48]), 2));
       await ouvrir(nommer(p));
-      const compte = { gestes: 0, ecrits: 0, avec: 0, apart: 0, refuses: 0 };
+      const compte = { gestes: 0, ecrits: 0, avec: 0, apart: 0, refuses: 0, muets: 0 };
       while (compte.gestes < 1000) {
         // Entre les gestes, le morceau change de forme : une section de plus, une de moins, un bras qui se tait ou revient.
         const n = valeurDe(atelier.projet, auMorceau('morceau.nb_scenes'));
@@ -962,7 +1127,7 @@ describe('des gestes au hasard, dans des sections au hasard', () => {
         const forme = h.part();
         if (forme < 0.03) atelier.faire(dupliquerLaSection(atelier.projet, s) ?? { op: 'retirer_scene', rang: s });
       else if (forme < 0.04 && n > 2) atelier.faire({ op: 'retirer_scene', rang: s });
-      else if (forme < 0.1) for (const o of [(h.chance(0.5) ? faireTaire : faireJouer)(atelier.projet, s, t)]) if (o !== null) atelier.faire(o); // prettier-ignore
+      else if (forme < 0.1) for (const o of [(h.chance(0.65) ? faireTaire : faireJouer)(atelier.projet, s, t)]) if (o !== null) atelier.faire(o); // prettier-ignore
         if (forme < 0.1) atelier.faire({ op: 'ensemble', nom: 'noms', operations: nomsNeufs(atelier.projet) });
         if (h.chance(0.3)) montrer(h.entier(valeurDe(atelier.projet, auMorceau('morceau.nb_scenes'))), t);
 
@@ -981,6 +1146,15 @@ describe('des gestes au hasard, dans des sections au hasard', () => {
           return b !== tranche || (k !== section && !dits.has(nomDe(k ?? -1)));
         });
         expect(trop, `${ou} ; avant « ${disait} », après « ${dit()} »`).toEqual([]);
+        // Là où il se tait, son motif l'attend encore, ou la ligne dit que non.
+        const restent = lesMuets(apres, tranche);
+        const perdus = [...lesMuets(avant, tranche)].flatMap(([k, [longueurs, motif]]) => {
+          const la = restent.get(k);
+          const garde = k === section || la === undefined || la[0] !== longueurs || la[1] === motif;
+          return garde || /^[.|]*$/.test(motif) ? [] : [nomDe(k)];
+        });
+        if (perdus.length > 0) compte.muets++;
+        for (const k of perdus) expect(ditQuiAttendait(dit()), `${ou} ; après « ${dit()} »`).toContain(k);
         if (dit().startsWith('NO ROOM FOR')) compte.refuses++;
         if (differences(avant, apres).length === 0) {
           expect(atelier.aAnnuler, ou).toBe(aAnnuler);
@@ -1001,10 +1175,13 @@ describe('des gestes au hasard, dans des sections au hasard', () => {
       expect(compte.apart).toBeGreaterThan(20);
       expect(compte.avec).toBeGreaterThan(5);
       expect(compte.refuses).toBeGreaterThan(0);
+      muets += compte.muets;
     },
     120_000,
   );
+  it('un motif muet a parfois cédé, et c’était dit', () => expect(muets).toBeGreaterThan(5));
 });
+let muets = 0;
 /** Des noms que rien ne confond, après une section de plus ou de moins. */
 const nomsNeufs = (p: Projet): Operation[] =>
   Array.from({ length: valeurDe(p, auMorceau('morceau.nb_scenes')) }, (_, rang) => ({

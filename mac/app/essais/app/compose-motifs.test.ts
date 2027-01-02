@@ -65,7 +65,10 @@ it('sur le Mac : il se joue jusqu’à P, on y écrit sans rien changer ailleurs
   // COMPO : les lettres passent quatre par quatre, sans rien lancer.
   await b.app.page(`(${ICI}.atelier.partirDe(0), ${ICI}.bureau.aller('compo'), null)`);
   await b.attendre('A', `${ICI}.ecriture.vue?.depart === 0`);
-  const vues = async (): Promise<string> => lettres((await b.cibles()).map((q) => q.nom));
+  const vues = async (): Promise<string> => {
+    await b.image();
+    return lettres((await b.cibles()).map((q) => q.nom));
+  };
   const tour: string[] = [];
   for (let i = 0; i < 5; i++) {
     tour.push(await vues());
@@ -85,7 +88,10 @@ it('sur le Mac : il se joue jusqu’à P, on y écrit sans rien changer ailleurs
 it('sur l’iPhone : la feuille d’une scène va jusqu’à P, et le morceau se réécrit tel quel', async () => {
   const b = await ouvrirLesBras('compose-motifs-iphone', IPHONES.petit, { projet: lireProjet(TEXTE) });
   const dit = (): Promise<string> => b.page(`JSON.stringify(${ETAT}.atelier.projet)`);
-  const vues = async (): Promise<string> => lettres((await b.cibles()).map((q) => q.nom));
+  const vues = async (): Promise<string> => {
+    await b.image();
+    return lettres((await b.cibles()).map((q) => q.nom));
+  };
   await b.page(`${ETAT}.bras.aller('steps')`);
   expect(await vues()).toBe('ABCD');
   await b.toucher('variation A');
@@ -98,6 +104,7 @@ it('sur l’iPhone : la feuille d’une scène va jusqu’à P, et le morceau se
   const pages: string[] = [];
   for (const page of ['E–H', 'I–L', 'M–P', 'A–D']) {
     await b.toucher(page);
+    await b.image();
     pages.push(lettres((await b.cibles()).flatMap((q) => (/^dit 1\.[A-P]$/.test(q.nom) ? [`variation ${q.nom.slice(-1)}`] : [])))); // prettier-ignore
     if (page === 'M–P')
       copyFileSync(await b.photo('compose-motifs-feuille'), join(PHOTOS, 'motifs-iphone-feuille.png'));

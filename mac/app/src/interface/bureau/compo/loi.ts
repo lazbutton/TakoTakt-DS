@@ -25,6 +25,7 @@ import {
   estUnKit,
   longueurDuMotif,
   longueursDesFuts,
+  memePas,
   PAS_PAR_VARIATION,
   PAS_VIDE,
   pasEcrit,
@@ -360,13 +361,6 @@ export function copierVers(v: Vue, cs: readonly number[], dk: number, dl: number
   return motif.map((e, w) => (de.has(w) && !la.has(w) ? (v.motif[w] ?? e) : e));
 }
 
-/** Le même pas, qu'une valeur d'office y soit écrite ou non : 100 dit deux fois. Un verrou, lui, tient même à cette valeur. */
-export function memePas(a: Pas, b: Pas): boolean {
-  if (a === b) return true;
-  const ids = new Set([...Object.keys(a.reglages), ...Object.keys(b.reglages)]) as ReadonlySet<IdReglage>;
-  for (const id of ids) if (lire(a, id) !== lire(b, id)) return false;
-  return differences({ ...a, reglages: {} }, { ...b, reglages: {} }).length === 0;
-}
 /** Ce motif, où chaque pas revenu à ce qu'il était au départ du geste est celui du départ, et non un autre qui le redit. */
 export const revenus = (v: Vue, motif: Motif): Motif =>
   motif === v.motif

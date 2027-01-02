@@ -100,6 +100,15 @@ describe('les phrases', () => {
         expect(ditDe(`réglage macro.valeur@${k}`, ici)?.dit).not.toBe(PHRASES['macro.valeur']);
   });
 
+  it('une des huit garde sa phrase à droite de tout le son, où elle porte un nom à elle', () => {
+    const source = readFileSync(join(BUREAU, 'sound/etat.svelte.ts'), 'utf8');
+    const prefixe = /A_DROITE = '([^']+)'/.exec(source)?.[1];
+    expect(prefixe).toBeDefined();
+    for (const ici of [ICI, KIT])
+      for (const la of ['macro.valeur@0', 'macro.valeur@7', 'fut_huit.accord@0'])
+        expect(ditDe(`réglage ${prefixe}${la}`, ici)).toEqual(ditDe(`réglage ${la}`, ici));
+  });
+
   it('un réglage se retrouve, quel que soit son exemplaire', () => {
     expect(lIdDe('réglage osc2.onde@0')).toBe('osc2.onde');
     expect(ditDe('réglage osc2.onde@0', ICI)?.dit).toBe(PHRASES['osc.onde']);
