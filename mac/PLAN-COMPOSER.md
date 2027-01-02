@@ -27,11 +27,11 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S802 | Le moteur apprend les sections | Opus 5.6 · `xhigh` | L |  | contrat posé, à réunir avec S823 |
 | S803 | Les cinq mouvements | Opus 5.6 · `high` | M |  | réunie (`1a6f1d09` à `5736225f`) |
 | S804 | La grille des notes | Opus 5.6 · `high` | L |  | |
-| S805 | La batterie | Sonnet 5.6 · `high` | M |  | |
+| S805 | La batterie | Sonnet 5.6 · `high` | M |  | réunie (`4f2b55dd`) |
 | S806 | La barre du haut | Sonnet 5.6 · `high` | M |  | |
 | S807 | Les valeurs, et le dessin qui vit | Opus 5.6 · `high` | L |  | |
-| S808 | Voir le son | Opus 5.6 · `high` | L |  | |
-| S809 | La banque | Opus 5.6 · `high` | L |  | |
+| S808 | Voir le son | Opus 5.6 · `high` | L |  | réunie (`c520cb98` à `7ecff448`) |
+| S809 | La banque | Opus 5.6 · `high` | L |  | réunie (`7bbc28ab` à `dbced532`) |
 | S810 | MIX et LIVE | Sonnet 5.6 · `high` | M |  | |
 | S811 | Les morceaux et l'export | Sonnet 5.6 · `high` | M |  | |
 | S812 | Ce que le moteur doit encore dire | Opus 5.6 · `high` | M | S802 | |
@@ -366,6 +366,7 @@ Les pièces du nouvel écran, et ce qui manque au moteur. Chacune part à la min
 - **En un mot** : Quatre mesures qui manquent aux écrans : la charge de chaque bras, les niveaux le long de la chaîne, l'enveloppe, l'intensité d'un export.
 - **Écrit dans** : `mac/moteur/src/mixage/`, `mac/moteur/src/effets/`, `mac/moteur/src/voix/`, `mac/moteur/src/lien/`, `mac/moteur/src/outils/`, `mac/moteur/essais/`, `mac/app/src/interface/etat/magasin.svelte.ts`, `mac/app/src/interface/etat/regards.svelte.ts`
 - **Aujourd'hui** : la charge est celle du tout ; l'onde se mesure à chaque étage de la voix, pas entre deux effets ; une enveloppe ne dit pas où elle en est ; l'intensité d'un export se calcule au rendu et se perd.
+- **Deux choses que S808 t'a laissées** : l'enveloppe se branche au bouchon `ouEnEstLEnveloppe` (`bureau/sound/voir/communs.ts`), qui sait déjà lire le message 57304 ; et `onde()` (`mixage/spectre.cpp`) borne à ±1 ce qu'elle envoie, donc un son poussé montre des plateaux qui ne sont pas dans le son.
 - **Seulement quand on les regarde**, comme les sondes et les spectres (`ecoute`), sauf l'export. Le fil du son ne prend ni mémoire ni verrou pour elles.
 - **Les écrans** les lisent par `atelier.regards` : S806 (la charge), S825 (les niveaux), S808 (l'enveloppe), S811 (l'export) se servent d'un bouchon d'ici là.
 - **Vérifier** : un essai par mesure, contre une valeur connue ; RealtimeSanitizer sur tes essais ; les empreintes des morceaux.
@@ -447,6 +448,7 @@ Les pièces du nouvel écran, et ce qui manque au moteur. Chacune part à la min
 - **La place** : SOUND demande 470 unités de haut, l'éditeur en a 282 à 300 sur 652. Ce qui tient : le grand dessin passe à droite ; restent la chaîne (54), les réglages sans le nom du son (227), et à côté le ruban, le spectre, comparer (208). `sound/place.ts` lit aujourd'hui la fenêtre : il doit ne lire que sa boîte.
 - **Des étapes qui disent leur état** : sous chaque nom ses deux valeurs, un point allumé ou éteint, et entre deux étapes un petit niveau (`regards.onde(t, étage)` avant les effets ; entre deux effets, S812 ; un kit n'a que deux étages). Les vignettes qu'on ne regarde pas se figent : la chaîne dépasse déjà 4 ms sur l'effet en anneau (`mac/build/bureau-tour.txt`).
 - **Un effet tiré sur un bras** s'y copie, avec ses réglages (`vi-glisser`, avec S820 et S821).
+- **Les vues de S808** (l'onde, le filtre, l'enveloppe, les LFO, qui bouge quoi) se posent en une ligne chacune, et demandent seules leurs mesures (`sound/voir/LISEZMOI.md`). Donne `aller` à `lesLfo` et à `quiBougeQuoi`, sinon leurs clics mènent encore à SOUND.
 - **Qui y menait** : « THE WHOLE SOUND », ALL SETTINGS, `sound/enLigne.ts:41, 57, 73`. Un réglage de MIX qui ouvrait l'écho, la réverbe ou ALL dans SOUND les ouvre ici, avec leur nom à la place du bras.
 - **Vérifier** : `essais/app/compose-son.test.ts` ; `bureau-sound`, `bureau-greffons`, sans puis avec fenêtre.
 - **Fini quand** : tout ce qui se règle dans SOUND se règle ici, à 1180 × 760 ; on entre et on sort sans que le son ni la section changent.
@@ -599,3 +601,13 @@ La session qui a écrit ce plan, ou une neuve (Opus 5.6 `high`) ouverte sur sa b
 ## Ce qui te restera
 
 Écouter : les accords qui changent d'une section à l'autre, une section lancée pendant qu'une autre tourne, un arrangement en cinq sections. Toucher : la carte, les accords qu'on tire, la banque à côté de la grille. Dire si l'écran te ressemble. Et relire la douzaine de mots de S826 avant qu'ils changent.
+
+## À reporter à la fin (S833)
+
+Ce que chaque fiche a demandé d'écrire ailleurs, et ce qu'elle laisse. Le pilote l'allonge à chaque réunion.
+
+- **S801** : un motif oublié peut revenir quand on ôte une section puis qu'on allonge un bras (la règle de COMPO, gardée). `scene.suite` n'a été essayé que sur la valeur brute : repasser `compose-sections` une fois S802 et S823 réunies.
+- **S803** : personne n'a encore vu bouger les cinq mouvements dans une vraie pièce ; `vers` (une place qui glisse) est à essayer dans l'app, dans la carte.
+- **S809** : `bureau/LISEZMOI.md`, le nom du son ouvre la banque par `banque.ouvrir()`. Un export ou un PRINT lancé dans les deux secondes après KEEP est refusé (le moteur n'a qu'un rendu à la fois). Un kit n'a ni étoile ni ligne descriptive ; un son pris par une molette n'entre pas dans RECENT. La bande est à revoir à côté de la vraie grille.
+- **S805** : dans la plus petite fenêtre de COMPOSE, M et S d'un fût font 20 points au lieu de 24 (24 dans COMPO). À quatre mesures, la force d'une frappe se voit peu : les ronds y sont au plus petit. Un kit autre que la batterie, et un fichier lâché sur un nom, sont à essayer dans l'app.
+- **S808** : la loi du passe-bande affichée était fausse, jusqu'à 12 dB, et celle du peigne sous 60 Hz ; corrigées dans `ecrans/son/filtre.ts`, elles changent aussi les courbes de l'ancienne fenêtre. La courbe montre la coupure réglée, sans ce que l'enveloppe, la note ou la force y changent. Les vues d'un kit n'ont pas été regardées.

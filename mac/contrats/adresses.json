@@ -23,12 +23,13 @@
     "macros": 8,
     "fils": 256,
     "accords": 16,
+    "suites": 16,
     "scenes": 16,
     "voix": 32
   },
   "portees": [
     {"n": 0, "id": "morceau", "tranches": [255], "rangs": 1, "quoi": "Le morceau entier."},
-    {"n": 1, "id": "accord", "tranches": [255], "rangs": 16, "quoi": "Un accord de la progression ; le rang est sa place."},
+    {"n": 1, "id": "accord", "tranches": [255], "rangs": 256, "quoi": "Un accord d'une suite : suite × 16 + sa place. La suite A (0 à 15) est celle du morceau ; B à P, celles que des scènes jouent (scene.suite)."},
     {"n": 2, "id": "scene", "tranches": [255], "rangs": 16, "quoi": "Une scène du set."},
     {"n": 3, "id": "piste", "tranches": [0, 1, 2, 3, 4, 8, 9, 10], "rangs": 1, "quoi": "Une des huit pistes."},
     {"n": 4, "id": "son", "tranches": [0, 1, 2, 3, 8, 9, 10], "rangs": 1, "quoi": "L'instrument d'une piste (pas la batterie ; il attend, sur une piste que piste.sorte dit être un kit)."},

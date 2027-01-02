@@ -5,7 +5,16 @@
 // dans un kit, un autre dans un autre. Tout change en sourdine (atelier.enSourdine) : sans elle, une note tenue claque.
 import { untrack } from 'svelte';
 
-import { aUnKit, estUneBoucle, type FichierSon, type Operation, type Projet } from '../../../modele';
+import {
+  appliquer,
+  aUnKit,
+  estUneBoucle,
+  type Caractere,
+  type FichierSon,
+  type Operation,
+  type Projet,
+} from '../../../modele';
+import { poserLesMacros } from '../../../modele/macros';
 import type { SonAMoi } from '../../../pont/api';
 import { estAMoi, fichiers } from '../../bras/fichiers/fichiers.svelte';
 import { prendre } from '../../bras/sound/prendre';
@@ -20,8 +29,12 @@ import { lignesDesKits, prendreLaCase, type LigneDeKit } from '../../modes/zones
 import { SONOTHEQUE } from '../../textes/sonotheque';
 import { BANQUE as T } from '../../textes/bureau-banque';
 import { ICI } from '../dessin';
+import { compose } from '../compose/etat.svelte';
 import { bureau } from '../etat.svelte';
-import { chercher, chercherDesFichiers, type Rayon } from './liste';
+import { idee } from '../harmonie/idee.svelte';
+import { A_MOI, gardes } from './gardes.svelte';
+import { chercher, chercherDesFichiers, MOTS, type Rayon } from './liste';
+import { mesures } from './mesures.svelte';
 
 /** Le nom de sa feuille, et de son panneau. */
 export const BANQUE = 'banque';
@@ -53,6 +66,8 @@ const SANS = { tranche: -1, varie: 0, mele: 0 } as const;
 
 class Banque {
   recherche = $state('');
+  /** Les mots allumés : un son les a tous. Ils restent d'une famille à l'autre, et quand on tape. */
+  caracteres = $state.raw<readonly Caractere[]>([]);
   /** REC SAMPLE est ouvert, à la place de la liste de ses fichiers (enregistrer.svelte.ts). */
   enregistre = $state(false);
   private va = $state.raw<{ readonly tranche: number; readonly rayon: Rayon } | null>(null);
@@ -70,20 +85,53 @@ class Banque {
   /** DONE est en train d'écrire : ce qui se referme ne rend rien. */
   private prend = false;
 
+  // --- Ouverte -------------------------------------------------------------------------------------------------------
+
+  /** Elle est la bande de COMPOSE, entre la grille et le son. */
+  get enBande(): boolean {
+    return compose.banque && bureau.feuille === null && bureau.lieu === 'compose';
+  }
+  /** En bande, ou à la place d'un lieu. */
+  get ouverte(): boolean {
+    return this.enBande || bureau.feuille === BANQUE;
+  }
+  /** Le nom du son la demande : la bande dans COMPOSE, la feuille ailleurs ; redemandée, elle se referme. L'app n'essaie
+   * qu'une chose à la fois : une idée qui attendait est rendue (plus bas). */
+  ouvrir(): void {
+    if (bureau.lieu !== 'compose') return bureau.ouvrir(BANQUE);
+    if (this.enBande) return this.revenir();
+    bureau.fermer();
+    compose.banque = true;
+  }
+  /** Dans la bande : les familles, à la place de la liste. */
+  choisitLaFamille = $state(false);
+  /** Referme, en bande ou en feuille : « fermee » rend ce qu'on essayait. */
+  private fermer(): void {
+    compose.banque = false;
+    if (bureau.feuille === BANQUE) bureau.fermer();
+  }
+
   // --- Ce qu'on regarde ------------------------------------------------------------------------------------------
 
   get rayon(): Rayon {
     // On enregistre, quel que soit le bras qu'on choisit pendant ce temps.
     if (this.enregistre) return { quoi: 'fichiers' };
     if (this.va?.tranche === atelier.piste) return this.va.rayon;
-    // Le son du bras vient d'un de ses fichiers : c'est là qu'on ouvre.
+    // Le son du bras vient d'un de ses fichiers : c'est là qu'on ouvre. Pas la bande, où FILES n'est pas.
+    if (this.enBande && estAMoi(atelier.projet, atelier.piste)) return { quoi: 'tous' };
     if (atelier.projet.pistes[atelier.piste] !== undefined && estAMoi(atelier.projet, atelier.piste))
       return { quoi: 'fichiers' };
     const { famille } = auCiel(atelier.projet, atelier.piste);
     return { quoi: 'famille', famille: CONSTELLATIONS[famille] ?? '' };
   }
   aller(rayon: Rayon): void {
+    // FILES et REC SAMPLE demandent toute la place : la bande devient la feuille, et ce qu'on essaie reste.
+    if (rayon.quoi === 'fichiers' && this.enBande) {
+      bureau.ouvrir(BANQUE);
+      compose.banque = false;
+    }
     this.va = { tranche: atelier.piste, rayon };
+    this.choisitLaFamille = false;
     this.recherche = '';
     this.haut = null;
     this.dossier = null;
@@ -131,12 +179,33 @@ class Banque {
     if (fichiers.vise !== null) fichiers.rendre();
   }
   ecrire(recherche: string): void {
+    this.choisitLaFamille = false;
     this.recherche = recherche;
     this.haut = null;
   }
+  basculerLeMot(c: Caractere): void {
+    this.caracteres = this.caracteres.includes(c) ? this.caracteres.filter((x) => x !== c) : [...this.caracteres, c];
+    this.haut = null;
+  }
+  /** Échap : ce qu'on cherche s'efface, la frappe d'abord, puis les mots. Faux : il n'y avait rien. */
+  effacerLaRecherche(): boolean {
+    if (this.choisitLaFamille) this.choisitLaFamille = false;
+    else if (this.recherche !== '') this.ecrire('');
+    else if (this.caracteres.length > 0 && !this.desFichiers) {
+      this.caracteres = [];
+      this.haut = null;
+    } else return false;
+    return true;
+  }
   readonly liste = $derived.by(() =>
-    chercher(sonotheque.pourLaPiste(atelier.piste, { montrer: 'tous' }), this.rayon, this.recherche),
+    chercher(sonotheque.pourLaPiste(atelier.piste, { montrer: 'tous' }), this.rayon, this.recherche, {
+      caracteres: this.caracteres,
+      favoris: gardes.favoris,
+      recents: gardes.recents,
+    }),
   );
+  /** Les mots qu'un son de la liste a : en allumer un autre la viderait. */
+  readonly motsPossibles = $derived.by(() => MOTS.filter((c) => this.liste.some((e) => e.son.caracteres.includes(c))));
   readonly kits = $derived.by((): readonly LigneDeKit[] =>
     lignesDesKits(sonotheque.entrees, (id) => sonotheque.dejaLu(id)),
   );
@@ -153,16 +222,30 @@ class Banque {
   get tient(): boolean {
     return this.x !== null && atelier.essai === this.x.essai;
   }
-  /** Ce qu'un geste sur le panneau d'un kit doit écrire d'abord : le kit qu'on essaie. Y toucher, c'est le prendre. */
+  /** Ce qu'une molette doit écrire d'abord : le son ou le kit qu'on essaie. Y toucher, c'est le prendre. */
   get aPrendre(): Operation | null {
+    return this.tient ? (this.x?.operation ?? this.ceSon()) : null;
+  }
+  /** Le kit qu'on essaie, fût par fût. */
+  private get leKit(): Operation | null {
     return this.tient ? (this.x?.operation ?? null) : null;
+  }
+  /** Le son qu'on essaie, comme DONE l'écrirait, et ses huit molettes s'il est d'avant elles. */
+  private ceSon(): Operation | null {
+    const e = sonotheque.ecoute;
+    if (e === null) return null;
+    const { projet, piste } = atelier;
+    const son = e.invente ? { ...e.son, nom: e.nom } : e.son;
+    const { operation } = operationCharger(projet, piste, e.id, son, e.garderLeFader, epingles.lire());
+    const molettes = poserLesMacros(appliquer(projet, operation).projet, piste);
+    return molettes === null ? operation : { op: 'ensemble', nom: 'son', operations: [operation, molettes] };
   }
   private demander(kit: boolean): Demande {
     return { tour: ++this.tour, tranche: atelier.piste, kit };
   }
   /** Rien d'autre n'a été demandé, on est toujours sur ce bras, il est ce qu'il était. */
   private tientEncore(d: Demande): boolean {
-    return d.tour === this.tour && atelier.piste === d.tranche && bureau.feuille === BANQUE && prendrait(d);
+    return d.tour === this.tour && atelier.piste === d.tranche && this.ouverte && prendrait(d);
   }
   /** Change ce qu'on essaie. « doux » : en sourdine. */
   private async changer(d: Demande, faire: () => void | Promise<void>, doux = true): Promise<void> {
@@ -187,6 +270,8 @@ class Banque {
       await sonotheque.ecouter(e);
       this.noter();
     });
+    // Un des siens, gardé avant que la banque ne les mesure.
+    if (e.origine === 'miens') void mesures.demander(e);
   }
   private idDe = (e: Entree): string => (sonotheque.estPousse(e) ? (e.pousse?.id ?? e.son.id) : e.son.id);
   /** ORIGINAL, PUSHED : l'autre version du même son. */
@@ -281,7 +366,7 @@ class Banque {
           : son && operationCharger(p, tranche, id, son, false, epingles.lire()).operation;
       if (o === null) return;
       // Un kit entier efface ce qu'on essayait ; un fût s'y ajoute.
-      const deja = fut === null || this.aPrendre === null ? [] : [this.aPrendre];
+      const deja = fut === null || this.leKit === null ? [] : [this.leKit];
       const operation: Operation = { op: 'ensemble', nom: 'kit', operations: [...deja, o] };
       atelier.essayer(operation);
       this.noter(operation);
@@ -317,22 +402,24 @@ class Banque {
       this.prend = false;
       this.x = null;
       this.enregistre = false;
-      if (bureau.feuille === BANQUE) bureau.fermer();
+      if (this.ouverte) this.fermer();
       else this.fermee();
     }
   }
   private async ecrireLEssai(): Promise<void> {
     if (!this.tient) return;
     const tranche = atelier.piste;
-    const { aPrendre } = this;
+    const { leKit } = this;
     const e = sonotheque.ecoute;
     // Le bras se baisse avant qu'on écrive : d'ici là, il a pu devenir autre chose.
     const bon = (kit: boolean): boolean => atelier.piste === tranche && prendrait({ tranche, kit });
-    if (aPrendre !== null)
+    if (leKit !== null)
       return atelier.enSourdine(tranche, () => {
-        if (bon(true)) atelier.faire(aPrendre);
+        if (bon(true)) atelier.faire(leKit);
       });
-    const entree = e === null || e.invente ? null : entreeDe(sonotheque.entrees, e.id);
+    const venu = e === null ? null : entreeDe(sonotheque.entrees, e.id);
+    if (venu !== null) gardes.noter(venu.son.id);
+    const entree = e?.invente === true ? null : venu;
     // Un son tel quel se prend comme partout ; une variation, un mélange portent leur nom à eux.
     if (entree !== null) return prendre(entree, tranche);
     return atelier.enSourdine(tranche, () => {
@@ -342,7 +429,7 @@ class Banque {
   /** BACK : le son d'avant revient, et la banque se referme. */
   revenir(): void {
     this.rendre();
-    if (bureau.feuille === BANQUE) bureau.fermer();
+    this.fermer();
   }
   /** Le bras retrouve son son. Rien n'a été écrit : il n'y a rien à défaire. */
   rendre(): void {
@@ -361,9 +448,13 @@ class Banque {
   fermee(): void {
     if (this.prend) return;
     this.rendre();
+    // Une feuille a pris sa place : elle ne revient pas d'elle-même.
+    compose.banque = false;
+    this.choisitLaFamille = false;
     this.enregistre = false;
     this.va = null;
     this.recherche = '';
+    this.caracteres = [];
     this.haut = null;
     this.dossier = null;
   }
@@ -390,7 +481,19 @@ fichiers.ou = ICI;
 
 $effect.root(() => {
   $effect(() => {
-    if (bureau.feuille !== BANQUE) untrack(() => banque.fermee());
+    if (!banque.ouverte) untrack(() => banque.fermee());
+  });
+  // La bande s'ouvre à côté de la grille : l'idée qui y attendait est rendue, l'app n'essaie qu'une chose à la fois.
+  $effect(() => {
+    if (banque.enBande) untrack(() => idee.revenir());
+  });
+  // Un son à soi qu'on efface emporte son étoile et ses mesures : un autre pourra prendre son identifiant.
+  $effect(() => {
+    const miens = sonotheque.entrees.filter((e) => e.son.id.startsWith(A_MOI)).map((e) => e.son.id);
+    untrack(() => {
+      gardes.ranger(miens);
+      mesures.ranger(miens);
+    });
   });
   // On arrive dans ses fichiers, ou l'on change de bras pendant qu'on y est : la liste se relit.
   $effect(() => {
