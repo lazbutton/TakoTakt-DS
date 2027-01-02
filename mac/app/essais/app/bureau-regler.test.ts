@@ -16,6 +16,7 @@ import { appliquer, avecLesMacros, lesPistes, type Operation, type Projet } from
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { MOTEUR } from './lancer';
 import { BUILD, enTrames, laDemoReprise, s } from './parcours';
+import { MESURER } from './vitesse';
 
 const PHOTOS = join(BUILD, '..', 'bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
@@ -322,7 +323,7 @@ describe('à l’œil', () => {
       // Le calcul de la page, à deux pixels par point ; ce que prennent les zones du panneau, à part.
       const cout = await b.app.page<Record<string, number>>(`(() => {
         const e = ${ICI}.ecran, dit = {};
-        const mesurer = (avant, fois = 200) => { let t = 0; for (let i = 0; i < fois; i++) { avant(i); const de = performance.now(); e.image(); t += performance.now() - de; } return +(t / fois).toFixed(2); };
+        const mesurer = ${MESURER}(e);
         dit['en lecture'] = mesurer(() => {});
         dit['en réglant, en lecture'] = mesurer((i) => ${A}.regler({ tranche: ${KIT}, rang: 1, id: 'fut_huit.declin' }, 1 + (i % 50) / 50, 9e8));
         dit['tout'] = mesurer(() => { e.rangees = ''; });

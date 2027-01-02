@@ -10,6 +10,7 @@ import { appliquer, auMorceau, pasDe, projetNeuf, type Operation, type Projet } 
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { hasard, type Bilan } from './bureau-hasard';
 import { s } from './parcours';
+import { MESURER } from './vitesse';
 
 afterEach(toutFermer);
 
@@ -245,11 +246,9 @@ describe('à toutes les tailles', () => {
       expect(await b.hors()).toEqual([]);
       expect(await b.petites()).toEqual([]);
       const cout = await b.app.page<Record<string, number>>(`(async () => {
-        const e = ${ICI}.ecran; let t = 0;
-        for (let i = 0; i < 60; i++) { e.rangees = ''; const de = performance.now(); e.image(); t += performance.now() - de; }
-        const [n, c] = [e.images, e.cout];
+        const e = ${ICI}.ecran, tout = ${MESURER}(e)(() => { e.rangees = ''; }), [n, c] = [e.images, e.cout];
         await new Promise((ok) => setTimeout(ok, 1500));
-        return { tout: +(t / 60).toFixed(2), 'en lecture': +((e.cout - c) / (e.images - n)).toFixed(2) };
+        return { tout, 'en lecture': +((e.cout - c) / (e.images - n)).toFixed(2) };
       })()`);
       writeFileSync(join(BUILD, `bureau-live-vitesse-${nom}.txt`), `${s(cout)} ms\n`);
       expect(cout['tout']).toBeLessThan(16);

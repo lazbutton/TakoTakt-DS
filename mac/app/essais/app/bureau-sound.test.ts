@@ -12,7 +12,7 @@ import { chopDuFichier, sonDuFichier } from '../../src/interface/bras/fichiers/l
 import { chargerSon, prendreUnFut, versBase64, type Projet } from '../../src/modele';
 import { DEUX_SINUS } from './bras-sinus';
 import { BUILD, enTrames, s } from './parcours';
-import { ETALONS, lenteur } from './vitesse';
+import { MESURER } from './vitesse';
 
 const PHOTOS = join(BUILD, '..', 'bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
@@ -784,7 +784,7 @@ describe('à l’œil', () => {
       await photo(b, `${t}-joue`);
       const cout = await b.app.page<Record<string, number>>(`(() => {
         const e = ${ICI}.ecran, dit = {};
-        const mesurer = (avant, fois = 200) => { let t = 0; for (let i = 0; i < fois; i++) { avant(i); const de = performance.now(); e.image(); t += performance.now() - de; } return +(t / fois).toFixed(2); };
+        const mesurer = ${MESURER}(e);
         dit['en lecture'] = mesurer(() => {});
         dit['en réglant, en lecture'] = mesurer((i) => ${A}.regler({ tranche: ${BASSE}, rang: 0, id: 'filtre1.coupure' }, 200 + 50 * (i % 50), 9e8));
         dit['tout'] = mesurer(() => { e.rangees = ''; });
@@ -794,9 +794,8 @@ describe('à l’œil', () => {
         return dit;
       })()`);
       writeFileSync(join(BUILD, '..', `bureau-sound-image-${t}.txt`), `${s(cout)} ms, à ${TAILLES[t].join(' × ')}, deux pixels par point\n`); // prettier-ignore
-      // La visée est 4 ms ; l'essai laisse de la marge à une machine chargée, le relevé dit le vrai chiffre. Celles de GitHub,
-      // une fois et demie à deux fois plus lentes que le Mac, en ont d'autant plus.
-      expect(cout['en réglant, en lecture']).toBeLessThan(16 * lenteur(await b.app.page(ETALONS)));
+      // La visée est 4 ms ; l'essai laisse de la marge à une machine chargée, le relevé dit le vrai chiffre.
+      expect(cout['en réglant, en lecture']).toBeLessThan(16);
       await b.cliquer('lecture');
       await b.app.page(`${SON}.fermer()`);
       await b.app.page(`(${ICI}.bureau.choisir(${KIT}), 0)`);

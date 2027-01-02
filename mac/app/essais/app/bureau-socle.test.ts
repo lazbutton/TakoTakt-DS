@@ -11,6 +11,7 @@ import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './b
 import { hasard, type Bilan } from './bureau-hasard';
 import { morceauxDeLaDs } from './bureau-morceaux';
 import { laDemoReprise, partir, s } from './parcours';
+import { MESURER } from './vitesse';
 
 const BUILD = join(import.meta.dirname, '../../../build');
 const PHOTOS = join(BUILD, 'bureau-photos');
@@ -371,7 +372,7 @@ describe('à l’œil', () => {
       // Le calcul de la page, à deux pixels par point, sans ce que fait la carte graphique.
       const cout = await b.app.page<Record<string, number>>(`(async () => {
         const e = ${ICI}.ecran, dit = {};
-        const mesurer = (avant, fois = 200) => { let t = 0; for (let i = 0; i < fois; i++) { avant(); const de = performance.now(); e.image(); t += performance.now() - de; } return +(t / fois).toFixed(2); };
+        const mesurer = ${MESURER}(e);
         dit['ce qui bouge'] = mesurer(() => {});
         dit['tout'] = mesurer(() => { e.rangees = ''; });
         const [n, c] = [e.images, e.cout];

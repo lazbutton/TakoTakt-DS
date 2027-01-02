@@ -18,6 +18,7 @@ import {
   type BrasOuverts,
 } from './bras';
 import { FICHIER_DEMO, laDemoReprise, projetFait, s } from './parcours';
+import { MESURER } from './vitesse';
 
 const BUILD = join(import.meta.dirname, '../../../build');
 const PHOTOS = join(BUILD, 'bras-photos');
@@ -359,7 +360,7 @@ describe('à l’œil', () => {
       // Ce que coûte une image à trois pixels par point : le calcul de la page, sans ce que fait la carte graphique.
       const cout = await b.page<Record<string, number>>(`(async () => {
         const e = ${ETAT}.ecran, dit = {};
-        const mesurer = (avant, fois = 200) => { let t = 0; for (let i = 0; i < fois; i++) { avant(); const de = performance.now(); e.image(); t += performance.now() - de; } return +(t / fois).toFixed(2); };
+        const mesurer = ${MESURER}(e);
         dit['le dessin seul'] = mesurer(() => {});
         dit['tout'] = mesurer(() => { e.posee = ''; });
         // Lire un pixel attend que l'image soit vraiment peinte.

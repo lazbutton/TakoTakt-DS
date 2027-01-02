@@ -9,6 +9,7 @@ import { VERS_LA_DS as T } from '../../src/interface/textes/bureau-ds';
 import { appliquer, auMorceau, ecrireProjet, type Operation, type Projet } from '../../src/modele';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { BUILD, laDemoReprise, s } from './parcours';
+import { MESURER } from './vitesse';
 
 const PHOTOS = join(BUILD, '..', 'bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
@@ -255,9 +256,7 @@ describe('avant d’envoyer', () => {
       await b.cliquer(solo ?? '');
       await photo(b, `${t}-avant`);
       expect([await b.hors(), await b.petites()]).toEqual([[], []]);
-      const cout = await b.app.page<number>(`(() => { const e = ${ICI}.ecran; let t = 0;
-        for (let i = 0; i < 100; i++) { ${ICI}.versLaDs.changerLeFut(i % 3); const de = performance.now(); e.image(); t += performance.now() - de; }
-        return +(t / 100).toFixed(2); })()`);
+      const cout = await b.app.page<number>(`${MESURER}(${ICI}.ecran)((i) => ${ICI}.versLaDs.changerLeFut(i % 3))`);
       writeFileSync(join(BUILD, '..', `bureau-ds-image-${t}.txt`), `en changeant un fût : ${s(cout)} ms\n`);
       expect(cout).toBeLessThan(16);
       expect(await b.plaintes()).toEqual([]);

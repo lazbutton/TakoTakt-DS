@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { BUILD, s } from './parcours';
-import { ETALONS, lenteur } from './vitesse';
+import { ETALONS, lenteur, MESURER } from './vitesse';
 
 const PHOTOS = join(BUILD, '..', 'bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
@@ -310,7 +310,7 @@ describe('à l’œil', () => {
         dit['ensuite, au pire'] = +pire.toFixed(2);
         bureau.ouvrir('banque'); e.image();
         e.souris.toutLacher();
-        const mesurer = (avant, fois = 60) => { let t = 0; for (let i = 0; i < fois; i++) { avant(i); const de = performance.now(); e.image(); t += performance.now() - de; } return +(t / fois).toFixed(2); };
+        const mesurer = ${MESURER}(e);
         dit['tout'] = mesurer(() => { e.rangees = ''; });
         return dit;
       })()`);

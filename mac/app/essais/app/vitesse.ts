@@ -28,3 +28,28 @@ const SUR_LE_MAC = 3.7;
 export const milieu = (l: readonly number[]): number => [...l].sort((a, b) => a - b)[l.length >> 1] ?? NaN;
 /** Combien de fois cette machine est plus lente que le Mac, d'après ce qu'y a pris l'étalon ; 1 au moins. */
 export const lenteur = (etalons: readonly number[]): number => Math.max(1, milieu(etalons) / SUR_LE_MAC);
+
+/**
+ * Ce que coûte une image, en millisecondes du Mac. Du code pour la page : `${MESURER}(ecran)` rend une fonction à qui l'on
+ * donne ce qui précède chaque image, et combien en faire (un multiple de cinq). Cinq séries, chacune ramenée à la vitesse
+ * de la machine pendant qu'elle se faisait, et celle du milieu : un à-coup n'en gâte qu'une, un cœur lent ralentit l'étalon
+ * autant que le dessin, et ce qui ne pèse qu'une image sur dix se voit dans toutes. La moyenne de cent images, elle, a dit
+ * 27 ms d'un dessin qui en prend 3.
+ */
+export const mesurer = (etalon: string): string => `((ecran) => {
+  const un = ${etalon}, etalonner = () => Math.min(un(), un(), un());
+  for (let i = 0; i < 4; i++) etalonner();
+  return (avant, fois = 100) => {
+    const series = [];
+    let [i, la] = [0, etalonner()];
+    while (series.length < 5) {
+      let t = 0;
+      for (const fin = i + fois / 5; i < fin; i++) { avant(i); const de = performance.now(); ecran.image(); t += performance.now() - de; }
+      const apres = etalonner();
+      series.push(t / (fois / 5) / Math.max(1, (la + apres) / 2 / ${SUR_LE_MAC}));
+      la = apres;
+    }
+    return +series.sort((a, b) => a - b)[2].toFixed(2);
+  };
+})`;
+export const MESURER = mesurer(ETALON);

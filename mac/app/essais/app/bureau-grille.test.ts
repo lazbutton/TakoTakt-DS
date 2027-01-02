@@ -10,7 +10,7 @@ import { attraper, type Projet } from '../../src/modele';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { hasard, type Bilan } from './bureau-hasard';
 import { laDemoReprise, projetFait, regle, s } from './parcours';
-import { ETALON, lenteur } from './vitesse';
+import { ETALON, lenteur, MESURER } from './vitesse';
 
 const BUILD = join(import.meta.dirname, '../../../build');
 const PHOTOS = join(BUILD, 'bureau-photos');
@@ -400,7 +400,7 @@ describe('vite', () => {
         // valait 1 ms ou 14 selon la chance.
         await new Promise((ok) => setTimeout(ok, 30 + ((i * 5) % 17)));
       }
-      const mesurer = (avant, fois = 100) => { let t = 0; for (let i = 0; i < fois; i++) { avant(); const de = performance.now(); e.image(); t += performance.now() - de; } return t / fois; };
+      const mesurer = ${MESURER}(e);
       const [n, k] = [e.images, e.cout];
       await new Promise((ok) => setTimeout(ok, 1500));
       const image = (e.cout - k) / (e.images - n);

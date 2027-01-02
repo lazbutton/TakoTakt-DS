@@ -23,6 +23,7 @@ import {
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { MOTEUR } from './lancer';
 import { auMorceauDe, BUILD, enTrames, laDemoReprise, projetNu, regle, s } from './parcours';
+import { MESURER } from './vitesse';
 
 const PHOTOS = join(BUILD, '..', 'bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
@@ -423,7 +424,7 @@ describe('à l’œil', () => {
       await b.attendre('elle avance', `${ICI}.battement.direct.pas > 2`);
       const cout = await b.app.page<Record<string, number>>(`(() => {
         const e = ${ICI}.ecran, dit = {};
-        const mesurer = (avant, fois = 200) => { let t = 0; for (let i = 0; i < fois; i++) { avant(i); const de = performance.now(); e.image(); t += performance.now() - de; } return +(t / fois).toFixed(2); };
+        const mesurer = ${MESURER}(e);
         dit['en lecture'] = mesurer(() => {});
         dit['en réglant, en lecture'] = mesurer((i) => ${A}.regler({ tranche: 255, rang: 0, id: 'accord.duree' }, 1 + (i % 16), 9e8));
         dit['tout'] = mesurer(() => { e.rangees = ''; });

@@ -12,6 +12,7 @@ import type { Projet } from '../../src/modele';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { hasard, type Bilan } from './bureau-hasard';
 import { laDemoReprise, projetFait, regle, s } from './parcours';
+import { MESURER } from './vitesse';
 
 const BUILD = join(import.meta.dirname, '../../../build');
 const PHOTOS = join(BUILD, 'bureau-photos');
@@ -293,7 +294,7 @@ describe('à l’œil', () => {
       await b.cliquer('4 mesures');
       await b.tirer('réglage motif.energie', 400, 0);
       const cout = await b.app.page<Record<string, number>>(`(async () => {
-        const e = ${ICI}.ecran, mesurer = (avant, fois = 100) => { let t = 0; for (let i = 0; i < fois; i++) { avant(); const de = performance.now(); e.image(); t += performance.now() - de; } return +(t / fois).toFixed(2); };
+        const e = ${ICI}.ecran, mesurer = ${MESURER}(e);
         const tout = mesurer(() => { e.rangees = ''; }), [n, c] = [e.images, e.cout];
         await new Promise((ok) => setTimeout(ok, 1500));
         return { tout, 'en lecture, en moyenne': +((e.cout - c) / (e.images - n)).toFixed(2) };
