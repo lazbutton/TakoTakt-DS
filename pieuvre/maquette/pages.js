@@ -260,8 +260,8 @@ function panneauDesScenes(X) {
   const ecrites = [...new Set(M.scenes.map((q) => q.suite))].sort(), passer = (d) => { sc.suite = ecrites[(ecrites.indexOf(sc.suite) + d + ecrites.length) % ecrites.length]; };
   X.cible(w + 5, 106, 26, 22, () => passer(-1), { nom: 'les accords ‹' }); X.cible(w + 31, 106, 26, 22, () => passer(1), { nom: 'les accords ›' });
   const seule = M.scenes.filter((q) => q.suite === sc.suite).length === 1;
-  X.cible(174, 106, 78, 22, () => { if (!seule) { sc.suite = [0, 1, 2, 3, 4, 5, 6, 7].find((g) => !ecrites.includes(g)); moment(S, 'annonce-copie', { quoi: 'OWN CHORDS' }, 12); } }, { nom: 'les siens' });
-  lib(E, 250, y + 2, 'OWN CHORDS', { n: seule ? FOND : BLANC, a: 'd' });
+  X.cible(171, 106, 81, 22, () => { if (!seule) { sc.suite = [0, 1, 2, 3, 4, 5, 6, 7].find((g) => !ecrites.includes(g)); moment(S, 'annonce-copie', { quoi: 'OWN CHORDS' }, 12); } }, { nom: 'les siens' });
+  lib(E, 248, y + 2, 'OWN CHORDS', { n: seule ? FOND : BLANC, a: 'd' });
   for (let i = 0; i < 8; i++) {
     const q = M.scenes[i], x = X8[i], yy = y + 16;
     if (!q) { grain(E, x + 14.5, yy + 13, 3, 0.7); continue; }

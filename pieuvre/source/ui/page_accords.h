@@ -228,7 +228,7 @@ static void panneau_scenes(void)
         autres |= g != U.progression && *projet_nb_accords(P, g);
     if (zone(cle(W_BOUTON, B_ACCORDS_MOINS), sig(sig(sig_texte(f, t), U.progression), autres)))
     {
-        const vue_t V = place_neuve(BAS, 4, 107, 168, 20);
+        const vue_t V = place_neuve(BAS, 4, 107, 167, 20);
         if (f)
             croix_cadre(&V, w + (f == 1 ? 9 : 37), 107, 16, 20);      // (le chevron seul : la lettre est entre les deux)
         lib(&V, PX(6), PX(114), t, GRIS_MOT, GAUCHE);
@@ -236,14 +236,14 @@ static void panneau_scenes(void)
         mot(&V, MOT_10, PX(w + 31), PX(113), (const char[2]){ (char)('A' + U.progression), 0 }, BLANC, MILIEU);
         chevron(&V, PX(w + 45), PX(118), 1, autres ? CLAIR : ETEINT);
     }
-    ajouter(W_BOUTON, B_SIENS, 174, 106, 78, 22);
+    ajouter(W_BOUTON, B_SIENS, 171, 106, 81, 22);
     const bool seule = projet_scenes_de(P, U.progression) < 2, fs = focus(W_BOUTON, B_SIENS);
     if (zone(cle(W_BOUTON, B_SIENS), sig(sig(1, seule), fs)))
     {
-        const vue_t V = place_neuve(BAS, 172, 107, 80, 20);
+        const vue_t V = place_neuve(BAS, 171, 107, 81, 20);
         if (fs)
-            croix_cadre(&V, 172, 107, 80, 20);
-        lib(&V, PX(250), PX(114), dire("Ses accords"), seule ? FOND : BLANC, DROITE);
+            croix_cadre(&V, 171, 107, 81, 20);
+        lib(&V, PX(248), PX(114), dire("Ses accords"), seule ? FOND : BLANC, DROITE);
     }
     for (int k = 0; k < NB_SCENES; k++)
     {
