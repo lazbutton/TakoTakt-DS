@@ -1,10 +1,6 @@
 // La ligne HARMONY (S822), sous le nom des sections : les degrés de chacune, là où ils tombent. La même suite qu'à gauche, et le trait
 // continue, comme pour les motifs. Cliquer montre la section ; tirer sa ligne sur une autre lui donne ses accords. Au bout de la console, la
 // tonalité : un clic ouvre KEY, SCALE, SWING et TAP dessous (ouvert.ts). D'après la maquette (vivant.js, « harmonie »).
-import { reglage } from '../../../../gen/registre';
-import { auMorceau } from '../../../../modele';
-import { atelier } from '../../../etat/atelier.svelte';
-import { CHORDS } from '../../../textes/bras-chords';
 import { ACCORDS as T } from '../../../textes/compose-accords';
 import { accord } from '../../harmonie/accord.svelte';
 import { corde, SECTIONS, trace } from '../../mouvement';
@@ -30,11 +26,9 @@ const TIRETS = [2, 2.7] as const;
 const AIR = 3.8;
 /** Un temps, au plus large ; la taille d'un degré quand il a sa place, et serré. */
 const [TEMPS, GRAND, PETIT] = [12, 1.25, 1] as const;
-const TONIQUES = reglage('morceau.tonique').choix;
 
 /** La tonalité, telle qu'elle s'écrit ; et où elle est, pour ce qui s'ouvre dessous. */
-export const motDeLaTonalite = (): string =>
-  `${TONIQUES[atelier.valeur(auMorceau('morceau.tonique'))] ?? ''} ${CHORDS.gammes[atelier.valeur(auMorceau('morceau.mode'))] ?? ''}`;
+export const motDeLaTonalite = (): string => vue.tonalite;
 const aDroite = (C: PlaceDeCompose): number => C.console.l - 4;
 
 export function laLigne(C: PlaceDeCompose, X: Contexte, h: number): void {
@@ -99,7 +93,7 @@ function uneSection(
     const u = aSaPlace ? xa : suivant;
     const apres = u + largeurMot(a.dit, z) + AIR * z;
     // Sans sa place, il se tait : son trait reste, et la règle le nomme.
-    if (apres > c.x + c.l + 1) continue;
+    if (apres > c.x + c.l) continue;
     suivant = apres;
     lib(E, u, LETTRES + 2.5 * (GRAND - z), a.dit, { z, n: vif || blanche ? BLANC : pareille || propose ? CLAIR : MOT });
   }

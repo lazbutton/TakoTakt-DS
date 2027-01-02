@@ -5,10 +5,8 @@
 // qui attend (à chaque image), le cadre, qui glisse, et ce qu'on tire.
 import { atelier } from '../../../etat/atelier.svelte';
 import { ouSuite } from '../../../etat/suite.svelte';
-import { estCoupee } from '../../../modes/zones/pistes/gestes';
 import { CARTE as T } from '../../../textes/compose-carte';
 import { bureau } from '../../etat.svelte';
-import { estSeule } from '../../gestes';
 import { ambre, corde, FIN, SECTIONS, trace, vers } from '../../mouvement';
 import { couleur, peindre, suivre } from '../../mouvement/crayon';
 import type { Contexte, Zone } from '../../page';
@@ -42,7 +40,6 @@ import {
   allonger,
   choisir,
   dupliquer,
-  enReste,
   main,
   menerUnNom,
   menerUneCase,
@@ -213,7 +210,7 @@ function auBout(C: PlaceDeCompose, X: Contexte, x: number, y: number, H: number)
     }
     return;
   }
-  if (!enReste()) return;
+  if (!vue.enReste) return;
   plus(X.E, x + C.cible / 2, LETTRES + 3.7, CLAIR, 4.4);
   X.cible(x, y, C.cible, H, { nom: 'une section de plus', faire: () => dupliquer() });
   const [u, l] = [x + C.cible + 4, largeurMot(T.arranger, 1.25)];
@@ -232,9 +229,6 @@ function lesLignes(C: PlaceDeCompose): { readonly l: LigneVue; readonly i: numbe
     return r === null ? [] : [{ l, i, y: r.y - C.carte.y }];
   });
 }
-/** Coupé à la main, ou tu par un autre écouté seul : il pâlit dans toutes les sections. */
-const setait = (t: number, seuls: boolean): boolean => estCoupee(t) || (seuls && !estSeule(t));
-
 /** Ce qu'un trait de case compte, d'après son milieu : les coups, et la ligne sous eux. */
 const [HAUT, BAS, SOUS] = [4.7, 1.3, 4] as const;
 /** Où tombe un coup dans sa case : assez large, les seize ; sinon, deux par deux. */
@@ -248,13 +242,12 @@ function lesCases(C: PlaceDeCompose, X: Contexte): void {
   const propose = carte.propose !== null;
   const nes = cols.map((_, k) => (propose ? trace(X, 'proposition', k, SECTIONS) : 1));
   const { section } = compose;
-  const seuls = atelier.places.some(estSeule);
   const k = Math.min(C.r / 24, 1.2);
   for (const { l, i, y } of lesLignes(C)) {
     const choisi = l.tranche === atelier.piste;
     const m = y + C.r / 2;
     const teinte = couleurDuBras(i + 1);
-    const tu = setait(l.tranche, seuls);
+    const tu = vue.seTaisent.has(l.tranche);
     const bas = y + C.r - 1;
     corde(X, `rang ${i + 1}`, -GAUCHE, C.carte.l, bas, choisi ? CLAIR : FOND, { gras: choisi ? 0.6 : 0.4, teinte: choisi ? teinte : null }); // prettier-ignore
     peindre(X.E, (p) => {
@@ -351,7 +344,6 @@ function laLecture(C: PlaceDeCompose, X: Contexte): void {
   const lignes = lesLignes(C);
   // Les motifs se comptent du début du morceau, ou de la section quand elles repartent.
   const pas = X.pas - ouSuite().motifs / DOUBLE;
-  const seuls = atelier.places.some(estSeule);
   const k = Math.min(C.r / 24, 1.2);
   const { x: x0, pas: ecart, deux } = lesCoups(c);
   peindre(X.E, (p) => {
@@ -361,7 +353,7 @@ function laLecture(C: PlaceDeCompose, X: Contexte): void {
     for (const { l, y } of lignes) {
       const coups = l.cases[joue]?.coups ?? 0;
       const n = coupA(pas, l.phrase);
-      if ((coups & (1 << n)) === 0 || setait(l.tranche, seuls)) continue;
+      if ((coups & (1 << n)) === 0 || vue.seTaisent.has(l.tranche)) continue;
       const [u, m] = [GAUCHE + x0 + (deux ? n >> 1 : n) * ecart, haut + y + C.r / 2];
       p.moveTo(u, m + BAS * k);
       p.lineTo(u, m - 1.55 * HAUT * k);

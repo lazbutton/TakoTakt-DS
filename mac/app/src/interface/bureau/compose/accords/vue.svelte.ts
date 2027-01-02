@@ -2,10 +2,11 @@
 // la même règle ne se redessine pas. Une proposition qu'on écoute s'y voit, en pointillé ; rien ne s'écrit jamais d'ici.
 import { untrack } from 'svelte';
 
-import { NOMBRES } from '../../../../gen/registre';
-import { IMPULSIONS, placeDeSuite, suiteDeLaScene, tempsDeLaSuite, type Projet } from '../../../../modele';
+import { NOMBRES, reglage } from '../../../../gen/registre';
+import { auMorceau, IMPULSIONS, placeDeSuite, suiteDeLaScene, tempsDeLaSuite, type Projet } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { magasin } from '../../../etat/magasin.svelte';
+import { CHORDS } from '../../../textes/bras-chords';
 import { ecriture } from '../../compo/etat.svelte';
 import { moment } from '../../compo/reperes/moment.svelte';
 import { accord } from '../../harmonie/accord.svelte';
@@ -15,6 +16,8 @@ import { compose } from '../etat.svelte';
 import { lecture } from '../lecture.svelte';
 import { dits, lesLignes, type Dit, type LigneVue } from './lire';
 import { quiJouentLesMemes, regle, type Regle } from './loi';
+
+const TONIQUES = reglage('morceau.tonique').choix;
 
 const PAS_PAR_TEMPS = 4;
 export interface RegleVue extends Regle {
@@ -68,6 +71,10 @@ class Vue {
   /** La place de l'accord qu'on entend dans la suite de sa section, d'après le moteur ; −1 : aucun. */
   readonly entendu = $derived(lecture.joue === null ? -1 : (magasin.position?.accord ?? -1) % NOMBRES.accords);
   /** Celles qui jouent les mêmes accords que la section qu'on montre. */
+  /** La tonalité, telle qu'elle s'écrit. */
+  readonly tonalite = $derived(
+    `${TONIQUES[atelier.valeur(auMorceau('morceau.tonique'))] ?? ''} ${CHORDS.gammes[atelier.valeur(auMorceau('morceau.mode'))] ?? ''}`,
+  );
   private readonly memesEcrites = $derived(quiJouentLesMemes(atelier.projet, compose.section).join(' '));
   readonly memes = $derived(this.memesEcrites === '' ? [] : this.memesEcrites.split(' ').map(Number));
 }

@@ -238,7 +238,8 @@ describe('bouger sans tout redessiner', () => {
     const b = await ouvrirLeBureau('compose-vivre', TAILLES.portable, { lieu: 'compose' });
     await b.app.page(`(${VIVANTES}, null)`);
     await b.image();
-    await b.app.page('new Promise((ok) => setTimeout(ok, 300))');
+    // (Les accords de la section s'écrivent l'un après l'autre en arrivant : une seconde et demie au plus.)
+    await b.app.page('new Promise((ok) => setTimeout(ok, 1500))');
     const r0 = await b.app.page<Record<string, number>>(RELEVE);
     await b.app.page(`(${ICI}.mouvements.lancer('essai', 0.5), null)`);
     await b.app.page('new Promise((ok) => setTimeout(ok, 900))');
