@@ -21,7 +21,7 @@ import {
   type Ecrit,
   type Quoi,
 } from '../../src/interface/bureau/compose/accords/loi';
-import { lesLignes } from '../../src/interface/bureau/compose/accords/lire';
+import { lesLignes, poserLesDegres, type DegreAPoser } from '../../src/interface/bureau/compose/accords/lire';
 import { compose } from '../../src/interface/bureau/compose/etat.svelte';
 import { ecriture } from '../../src/interface/bureau/compo/etat.svelte';
 import { reperes } from '../../src/interface/bureau/compo/reperes/choix.svelte';
@@ -144,6 +144,39 @@ describe('ce que dit la règle', () => {
     const p = morceau([4, 8], [12], 1);
     const la = regle(p, 0, 16, { ou: { suite: 0, depuis: 0, motifs: 0 }, temps: 17 });
     expect([la.debut, ...la.accords.map((x) => `${x.k}:${x.de}-${x.a}`)]).toEqual([16, '1:0-8', '0:8-12', '1:12-16']);
+  });
+});
+
+describe('les degrés de la ligne HARMONY', () => {
+  const mot = (l: number, x: number, dure = 4): DegreAPoser => ({ l, x, dure });
+  it('à leur place quand ils l’ont ; sinon plus petits, puis à la suite', () => {
+    expect(poserLesDegres([mot(4, 1), mot(8, 30)], 1, 60)).toEqual({ z: 1.25, xs: [1, 30] });
+    expect(poserLesDegres([mot(8, 1), mot(8, 15)], 1, 60)).toEqual({ z: 1, xs: [1, 15] });
+    expect(poserLesDegres([mot(8, 1), mot(8, 8)], 1, 60)).toEqual({ z: 1, xs: [1, 14] });
+  });
+  it('sans place pour tous, le plus court des accords cède, et à durée égale le second', () => {
+    expect(poserLesDegres([mot(8, 1, 1), mot(8, 6, 3)], 1, 23)).toEqual({ z: 1, xs: [null, 6] });
+    expect(poserLesDegres([mot(8, 1), mot(8, 6)], 1, 23)).toEqual({ z: 1, xs: [1, null] });
+  });
+  it('jamais deux mots qui se touchent, ni un mot qui touche la section d’après ; et il en reste un', () => {
+    for (let graine = 1; graine <= 5000; graine++) {
+      const h = new Hasard(graine);
+      const n = entre(h, 1, 16);
+      const large = 22 + 200 * h.part();
+      const temps = Array.from({ length: n }, () => entre(h, 1, 8));
+      const total = temps.reduce((a, b) => a + b, 0);
+      let t = 0;
+      const mots = temps.map((dure) => {
+        const x = 1 + (t * (large - 4)) / total;
+        t += dure;
+        return mot(h.un([2, 6, 8, 10, 12]), x, dure);
+      });
+      const { z, xs } = poserLesDegres(mots, 1, large + 1);
+      const ecrits = mots.flatMap((m, i) => (xs[i] === null || xs[i] === undefined ? [] : [[xs[i], xs[i] + m.l * z]])) as [number, number][]; // prettier-ignore
+      expect(ecrits.length, `${graine}`).toBeGreaterThan(0);
+      for (const [i, [, a]] of ecrits.entries())
+        expect((ecrits[i + 1]?.[0] ?? large + 1) - a, `${graine}, ${i}`).toBeGreaterThanOrEqual(5 * z - 1e-9);
+    }
   });
 });
 
