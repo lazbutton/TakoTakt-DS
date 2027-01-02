@@ -46,7 +46,9 @@ export function ceQuiEstLa(C: PlaceDeCompose, x: number, y: number): Vise {
   const rien = { section: null, tranche: null };
   if (x < C.poulpe.x || x > C.carte.x + C.carte.l || y < C.noms.y || y > C.carte.y + C.carte.h) return rien;
   const u = x - C.carte.x;
-  const k = colonnesDeLaCarte(mesuresDesSections(atelier.projet), C.carte.l).findIndex((c) => u >= c.x && u < c.x + c.l);
+  const k = colonnesDeLaCarte(mesuresDesSections(atelier.projet), C.carte.l).findIndex(
+    (c) => u >= c.x && u < c.x + c.l,
+  );
   const t = atelier.places.find((p, i) => {
     const r = ligneDeCompose(C, i, p === atelier.piste);
     return r !== null && y >= r.y && y < r.y + r.h;
