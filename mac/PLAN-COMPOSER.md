@@ -45,7 +45,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S827 | ARRANGE, VARY et le dé | Opus 5.6 · `high` | M | S800*, S801 | réunie (`207d167c` à `65b0562a`) |
 | S828 | REC, les pads et LIVE suivent la section | Opus 5.6 · `high` | M | S824 | réunie (`8d6c113d` à `627fb780`) |
 | S829 | Le tour en six gestes | Sonnet 5.6 · `high` | M | S826 | réunie (`8e3590f6`, `08284e46`) |
-| S830 | L'iPhone et l'iPad suivent | Opus 5.6 · `high` | M | S823 | en route |
+| S830 | L'iPhone et l'iPad suivent | Opus 5.6 · `high` | M | S823 | réunie (`f01daedf` à `7340cf39`) |
 | S831 | Deux fois plus de motifs | Opus 5.6 · `xhigh` | L | S812, S823 | en route |
 | S832 | La bascule | Opus 5.6 · `xhigh` | L | toutes celles du dessus, sauf S830 et S831 | en route, sur ce qui est libre |
 | S834 | Les essais d'avant : composer | Sonnet 5.6 · `high` | M | S820, S821, S822, S823, S824, S825, S826, S827, S828 |en route, en retrait dans la file |
@@ -643,3 +643,4 @@ Ce que chaque fiche a demandé d'écrire ailleurs, et ce qu'elle laisse. Le pilo
 - **S812** : dans `messages.json`, « sondes » n'est plus borné à ±1, et la quatrième étape de `niveaux_etages` est ce qui entre dans les effets, même pour un kit ou un retour ; dans `mac/CLAUDE.md`, les regards `mesures` et `charge`, et `magasin.exportMesures`. Un bras joué par la console de la DS dit une charge presque nulle ; un bras joué par son impression n'a pas de niveau entre ses effets. Exporter en pistes séparées coûte environ 10 % de plus. Pas vérifié : la compilation pour l'iPhone (`embarque/export_ici` a changé), à faire une fois, après S831 (S833) ; l'essai à fenêtre `compose-morceaux`.
 - **S828** : dans LIVE, REC sur un bras lancé à la main écrit encore dans le motif entendu ; les sections qui le partagent changent aussi, sans que l'écran le dise (S832). Jamais vus : les photos à 1180 × 760, le temps d'une image pendant une prise, un vrai contrôleur.
 - **S800** : au démontage d'un effet, Svelte relit d'un `$state` la valeur d'avant : un compte que tiennent des effets (combien de lieux mènent le morceau) est un champ ordinaire, et seul ce que l'écran en lit est un `$state`. À dire dans `mac/CLAUDE.md`, à côté de la règle de S115. `compose-socle` est à repasser une fois sur la version réunie (S832).
+- **S830** : sur l'iPhone, à l'arrêt, CHORDS écrit la section que « lire » jouerait ; toucher un nom dans SCENES à l'arrêt ne la change pas, il faut la lancer. `LUE_PAR_L_IPHONE` passe à 10 le jour où cette version de l'app est installée sur son iPhone, pas avant. `bras-chords`, `bras-scenes` et `bras-tailles` sont à repasser une fois (S833).
