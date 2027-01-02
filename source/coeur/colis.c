@@ -187,7 +187,7 @@ void colis_offrir(colis_t *c, uint32_t numero, const char *console, const projet
     c->numero = numero;
     memcpy(c->console, console, strnlen(console, NOM_MAX - 1));
     c->projet = p;
-    c->fichiers[0].octets = sizeof(projet_t);
+    c->fichiers[0].octets = p->taille;
     if (fichier[0])
         memcpy(c->fichiers[0].nom, fichier, strnlen(fichier, FICHIER_MAX - 1));
     else

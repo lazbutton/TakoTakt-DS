@@ -33,7 +33,7 @@
 #include "ensemble.h"
 #include "projet.h"
 
-// Un paquet tient juste dans une trame de l'ensemble (ENS_TAILLE_CHEF). Le projet de la version 11 (4 312 octets) en
+// Un paquet tient juste dans une trame de l'ensemble (ENS_TAILLE_CHEF). Un projet à plusieurs progressions (4 312 octets) en
 // demande 19 : l'accusé, qui n'en savait dire que 16, dit les autres dans deux octets qui n'y servaient pas.
 #define ENVOI_MORCEAU 228       // octets de projet par paquet
 #define ENVOI_TAILLE_MAX ((int)sizeof(projet_t))

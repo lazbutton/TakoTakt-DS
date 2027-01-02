@@ -124,6 +124,8 @@ static void rendre_la_main(void)
     mains++;
 }
 
+static long taille_de(const char *chemin);
+
 static void essai_nommes(void)
 {
     titre("une carte neuve");
@@ -159,6 +161,30 @@ static void essai_nommes(void)
     VERIFIER(stockage_charger("mon_morceau", &lu) && !strcmp(lu.nom, "Mon morceau"), "relu « %s »", lu.nom);
     VERIFIER(stockage_existe("demo_2") && !stockage_existe("demo"), "existe : demo_2 %d, demo %d",
              stockage_existe("demo_2"), stockage_existe("demo"));
+
+    titre("la version du fichier : la 10 tant que tout est en A, la 11 dès qu'une scène a ses accords ; un illisible ne touche à rien");
+    {
+        uint8_t o[8] = { 0 };
+        projet_t q;
+        projet_defaut(&q);
+        strcpy(q.nom, "Par scène");
+        VERIFIER(stockage_enregistrer("", &q, f) && taille_de(RACINE "/takotakt/projets/par_scene.sds") == TAILLE_V10, "%ld octets",
+                 taille_de(RACINE "/takotakt/projets/par_scene.sds"));
+        FILE *g = fopen(RACINE "/takotakt/projets/par_scene.sds", "rb");
+        VERIFIER(g && fread(o, 1, 8, g) == 8 && o[4] == 10 && q.version == PROJET_VERSION, "version %d", o[4]);
+        if (g)
+            fclose(g);
+        VERIFIER(stockage_charger("par_scene", &lu) && !memcmp(&lu, &q, sizeof(q)), "en version 10, il ne revient pas tel quel");
+        VERIFIER(projet_detacher(&q, 2) && stockage_enregistrer(f, &q, f)
+                 && taille_de(RACINE "/takotakt/projets/par_scene.sds") == (long)sizeof(projet_t), "à deux progressions : %ld octets",
+                 taille_de(RACINE "/takotakt/projets/par_scene.sds"));
+        VERIFIER(stockage_charger("par_scene", &lu) && !memcmp(&lu, &q, sizeof(q)), "à deux progressions, il ne revient pas tel quel");
+        o[4] = PROJET_VERSION + 1;
+        ecrire_fichier(RACINE "/takotakt/projets/par_scene.sds", o, sizeof(o));
+        lu = q;
+        VERIFIER(!stockage_charger("par_scene", &lu) && !memcmp(&lu, &q, sizeof(q)), "illisible, il a changé le projet ouvert");
+        VERIFIER(stockage_supprimer("par_scene"), "pas supprimé");
+    }
 
     titre("un fichier venu du Mac, avec son nom à lui");
     p = projet_nomme("Venu du Mac");

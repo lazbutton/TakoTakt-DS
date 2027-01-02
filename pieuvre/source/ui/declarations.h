@@ -7,6 +7,7 @@ static const sample_vu_t *sample_vu(void);
 
 // live.h
 static void geste(int g, bool tenu);
+static void donner_lettre(int v);
 
 // page_son.h
 static bool sans_effet(int id);

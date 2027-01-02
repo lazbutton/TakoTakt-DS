@@ -508,9 +508,14 @@ int projet_tour(const projet_t *p, int g)
 
 int projet_accord_a(const projet_t *p, int g, uint32_t depuis, uint32_t t, uint32_t *debut)
 {
-    const accord_t *a = projet_accords(p, g);
-    const int nb = *projet_nb_accords(p, g);
-    const uint32_t total = (uint32_t)projet_tour(p, g) * PPQN;
+    return accords_accord_a(projet_accords(p, g), *projet_nb_accords(p, g), depuis, t, debut);
+}
+
+int accords_accord_a(const accord_t *a, int nb, uint32_t depuis, uint32_t t, uint32_t *debut)
+{
+    uint32_t total = 0;
+    for (int i = 0; i < nb; i++)
+        total += a[i].duree * PPQN;
     *debut = depuis;
     if (total == 0)
         return 0;
@@ -542,13 +547,31 @@ bool projet_memes_accords(const projet_t *p, int g, int h)
     return n == *projet_nb_accords(p, h) && !memcmp(projet_accords(p, g), projet_accords(p, h), (size_t)n * sizeof(accord_t));
 }
 
-static void copier_progression(projet_t *p, int de, int vers)
+// « vers » devient une copie de « de » pour une scène partie à « depart » : elle commence au temps où « de » en est quand
+// « vers » se met à compter.
+static void copier_progression(projet_t *p, int de, int vers, uint32_t depart)
 {
-    memcpy(projet_accords(p, vers), projet_accords(p, de), sizeof(p->accords));
-    *projet_nb_accords(p, vers) = *projet_nb_accords(p, de);
+    const accord_t *a = projet_accords(p, de);
+    accord_t *b = projet_accords(p, vers);
+    int nb = *projet_nb_accords(p, de), k = 0;
+    const int tour = projet_tour(p, de);
+    const int ecart = (int)((int32_t)(projet_progression_depuis(vers, depart) - projet_progression_depuis(de, depart)) / PPQN);
+    int reste = tour ? (ecart % tour + tour) % tour : 0;
+    while (k < nb && reste >= a[k].duree)
+        reste -= a[k++].duree;
+    memcpy(b, a, sizeof(p->accords));
+    for (int i = 0; i < nb && k; i++)
+        b[i] = a[(k + i) % nb];
+    if (reste && nb < NB_ACCORDS)
+    {
+        b[nb] = b[0];
+        b[nb++].duree = (uint8_t)reste;
+        b[0].duree = (uint8_t)(b[0].duree - reste);
+    }
+    *projet_nb_accords(p, vers) = (uint8_t)nb;
 }
 
-bool projet_detacher(projet_t *p, int scene)
+bool projet_detacher_a(projet_t *p, int scene, uint32_t depart)
 {
     const int g = projet_progression(p, scene);
     if (projet_scenes_de(p, g) < 2)
@@ -557,18 +580,18 @@ bool projet_detacher(projet_t *p, int scene)
     for (int h = NB_PROGRESSIONS - 1; h > 0; h--)
         if (!projet_scenes_de(p, h) && (!*projet_nb_accords(p, h) || !libre || *projet_nb_accords(p, libre)))
             libre = h;
-    copier_progression(p, g, libre);
+    copier_progression(p, g, libre, depart);
     p->scenes[scene].progression = (uint8_t)libre;
     return true;
 }
 
-void projet_donner_progression(projet_t *p, int scene, int g)
+void projet_donner_progression(projet_t *p, int scene, int g, uint32_t depart)
 {
     const int avant = projet_progression(p, scene);
     if (g < 0 || g >= NB_PROGRESSIONS || scene < 0 || scene >= p->nb_scenes)
         return;
     if (!*projet_nb_accords(p, g))
-        copier_progression(p, avant, g);
+        copier_progression(p, avant, g, depart);
     p->scenes[scene].progression = (uint8_t)g;
     if (!avant || projet_scenes_de(p, avant))
         return;
@@ -629,7 +652,6 @@ int projet_valider(projet_t *p)
         else
             memset(projet_accords(p, g), 0, sizeof(p->accords));
     }
-    p->reserve11 = 0;
     for (int t = 0; t < NB_PISTES; t++)
     {
         piste_t *pi = &p->pistes[t];
@@ -696,6 +718,7 @@ int projet_valider(projet_t *p)
         s->progression = (uint8_t)projet_progression(p, i);
         s->reserve = 0;
     }
+    p->scene = p->scene < p->nb_scenes ? p->scene : 0;
     // Les samples : un nom dont on ne ferait pas un fichier s'oublie.
     for (int t = 0; t < NB_PISTES; t++)
         fichier_propre(p->samples[t]);
@@ -1000,6 +1023,19 @@ int projet_relire(const void *octets, size_t taille, projet_t *p)
         return sans_set(p);
     }
     return 0;
+}
+
+size_t projet_a_ecrire(void *octets)
+{
+    uint8_t *o = octets, ecrites = 0;
+    for (int g = 0; g < NB_PROGRESSIONS - 1; g++)
+        ecrites |= o[offsetof(projet_t, nb_progressions) + g];
+    if (ecrites || !projet_d_aujourd_hui(o))
+        return sizeof(projet_t);
+    o[4] = 10;
+    o[6] = TAILLE_V10 & 255;
+    o[7] = TAILLE_V10 >> 8;
+    return TAILLE_V10;
 }
 
 int projet_nom_de(const void *octets, size_t taille, char *nom)

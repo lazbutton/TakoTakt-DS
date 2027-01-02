@@ -612,6 +612,9 @@ static void envoyer_au_mac(void *rien)
     config_defaut(&c);
     memcpy(c.ip, (const uint8_t[4]){ 127, 0, 0, 1 }, 4);
     atelier_envoyer(&p, &c);
+    // On continue d'écrire pendant l'envoi : ce qui part est le projet du départ.
+    strcpy(p.nom, "Plus tard");
+    p.accords[0].fond = 7;
 }
 
 static void lire_occupe(void *occupe) { *(bool *)occupe = atelier_occupe(); }
@@ -645,6 +648,7 @@ static void essai_vers_atelier(void)
     projet_t attendu;
     projet_defaut(&attendu);
     strcpy(attendu.nom, "Du bus");
+    const uint32_t taille = (uint32_t)projet_a_ecrire(&attendu);
     uint32_t octets = 0;
     char console[NOM_MAX] = "";
     int fini = -1;
@@ -670,7 +674,7 @@ static void essai_vers_atelier(void)
                 memcpy(recu + ou, b + 16, (size_t)n - 16);
                 octets += (uint32_t)n - 16;
             }
-            if (octets < sizeof(projet_t))
+            if (octets < taille)
                 continue;
             d[2] = 'F';
             d[8] = 1;
@@ -679,7 +683,7 @@ static void essai_vers_atelier(void)
     }
     close(s);
     VERIFIER(WIFEXITED(fini) && WEXITSTATUS(fini) == 0, "l'envoi ne finit pas (%d)", fini);
-    VERIFIER(octets == sizeof(projet_t) && !memcmp(recu, &attendu, sizeof(projet_t)) && console[0],
+    VERIFIER(octets == taille && !memcmp(recu, &attendu, taille) && console[0],
              "%u octets reçus de « %s »", octets, console);
 }
 
@@ -1357,6 +1361,32 @@ static void rendu_hors_temps(void)
     VERIFIER(!strcmp(rendu_projet_fichier(), "rendus/demo_basse.wav"), "le fichier de la basse : %s", rendu_projet_fichier());
     rp.pistes[PISTE_BASSE].muet = 0;
     rendu_comparer("la batterie seule", PISTE_BATTERIE, 2, false);
+
+    // Les accords de la scène qu'on entend : la troisième a les siens, et le rendu de deux mesures part d'elle. (Les deux
+    // scènes jouent les mêmes pistes : seuls les accords les distinguent.)
+    {
+        const projet_t garde = rp;
+        rp.scenes[0].jouent = rp.scenes[2].jouent = projet_jouent(&rp);
+        VERIFIER(projet_detacher(&rp, 2), "la troisième scène n'a pas ses accords");
+        for (int i = 0; i < *projet_nb_accords(&rp, 1); i++)
+            projet_accords(&rp, 1)[i].fond = (uint8_t)((projet_accords(&rp, 1)[i].fond + 5) % 12);
+        seq_scene(0, 1);
+        VERIFIER(rendre_tout(RENDU_TOUT, 2, DOSSIER_RENDUS, false), "la première scène : %d", rendu_projet_etat());
+        uint32_t nb = rendu_relire(), ou;
+        memcpy(rp_direct, rp_relu, sizeof(rp_relu));
+        seq_scene(2, 1);
+        VERIFIER(rendre_tout(RENDU_TOUT, 2, DOSSIER_RENDUS, false), "la troisième scène : %d", rendu_projet_etat());
+        VERIFIER(rendu_relire() == nb && rendu_ecarts(nb, &ou) > nb / 2, "la troisième scène est rendue avec les accords de la première");
+        // Le même son qu'un projet où ces accords-là sont ceux du morceau.
+        memcpy(rp_direct, rp_relu, sizeof(rp_relu));
+        memcpy(rp.accords, projet_accords(&rp, 1), sizeof(rp.accords));
+        rp.nb_accords = *projet_nb_accords(&rp, 1);
+        seq_scene(0, 1);
+        VERIFIER(rendre_tout(RENDU_TOUT, 2, DOSSIER_RENDUS, false) && rendu_relire() == nb && !rendu_ecarts(nb, &ou),
+                 "la troisième scène n'est pas rendue avec ses accords");
+        rp = garde;
+        seq_init(&rp);
+    }
 
     // Tous les hasards : les chances des pas, un arpège au hasard, un LFO au
     // hasard, et un nuage de grains sur un sample.

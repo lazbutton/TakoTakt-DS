@@ -117,6 +117,17 @@ static bool ecrire(const char *nom, const void *data, size_t taille)
     return rename(tmp, nom) == 0;
 }
 
+// Un projet, dans la plus ancienne version qui le dise en entier (projet_a_ecrire). Sans place pour sa copie, tel quel.
+static bool ecrire_projet(const char *nom, const projet_t *p)
+{
+    projet_t *copie = malloc(sizeof(projet_t));
+    if (copie)
+        *copie = *p;
+    const bool ok = copie ? ecrire(nom, copie, projet_a_ecrire(copie)) : ecrire(nom, p, sizeof(*p));
+    free(copie);
+    return ok;
+}
+
 // Les réglages tels qu'ils sont sur la carte : ceux d'avant les fichiers
 // nommés (CONFIG_TAILLE_1 octets) et ceux d'avant le processeur
 // (CONFIG_TAILLE_2) ont la fin à zéro.
@@ -279,7 +290,7 @@ bool stockage_enregistrer(const char *actuel, const projet_t *p, char fichier[FI
     if (!projet_fichier_choisir(p->nom, actuel, fichier_pris, NULL, choisi))
         return false;
     char nom[CHEMIN_MAX];
-    if (!chemin(nom, sizeof(nom), choisi) || !ecrire(nom, p, sizeof(*p)))
+    if (!chemin(nom, sizeof(nom), choisi) || !ecrire_projet(nom, p))
         return false;
     // Renommé : l'ancien fichier s'en va (« fichier » peut être « actuel »).
     if (actuel && actuel[0] && strcasecmp(actuel, choisi) != 0 && projet_fichier_valide(actuel))
@@ -321,7 +332,7 @@ bool stockage_reprise_garder(const projet_t *p)
 {
     char nom[CHEMIN_MAX];
     chemin_reprise(nom);
-    return ecrire(nom, p, sizeof(*p));
+    return ecrire_projet(nom, p);
 }
 
 bool stockage_reprise(projet_t *p)

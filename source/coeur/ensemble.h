@@ -134,6 +134,7 @@ typedef struct
     uint16_t id;
     char nom[NOM_MAX];
     uint8_t etat;           // ENS_CALE, ENS_JOUE
+    bool par_scene;         // il joue les accords de chaque scène ; une version d'avant garderait ceux d'une autre
     int16_t ecart_us;       // son écart au chef, dans sa dernière réponse
     uint8_t demande;        // sa dernière demande vue
     uint32_t aller_retour;  // en tops : le plus court du lot d'avant (0 : pas encore)
@@ -216,6 +217,7 @@ typedef struct
     // Le membre
     char chef[NOM_MAX];     // le nom du chef (celui de son annonce)
     uint64_t t_vu;          // l'arrivée de la dernière trame du chef (0 : aucune)
+    uint64_t envoi_vu;      // l'heure d'envoi de la plus récente, chez lui
     uint32_t recues;
     uint8_t nb_chef;        // les DS de l'ensemble, chef compris, d'après lui
     bool chef_joue;
@@ -273,6 +275,8 @@ void ens_recevoir_membre(ens_t *e, int aid, const uint8_t *buf, int len, uint64_
 // Les membres associés, d'après la radio (bit 1 à 15).
 void ens_associes(ens_t *e, uint16_t masque);
 int ens_nb_membres(const ens_t *e);
+// Le nom d'un membre d'avant les progressions (il compte ceux d'une scène depuis le début du morceau) ; NULL : aucun.
+const char *ens_sans_progressions(const ens_t *e);
 
 // Le membre. Une trame du chef arrivée à t ; la réponse à préparer.
 void ens_recevoir_chef(ens_t *e, const uint8_t *buf, int len, uint64_t t);

@@ -97,7 +97,7 @@ bool colis_nomme(const projet_t *p, const char *fichier);
 // ne donnait pas.
 void colis_renommer(projet_t *p, const char *avant, const char *apres);
 
-// Offrir ce projet (prêté : il ne bouge plus jusqu'à la fin de l'envoi ; « fichier » : son nom sur la carte ; "" : celui
+// Offrir ce projet (prêté, tel que l'a laissé projet_a_ecrire : il ne bouge plus jusqu'à la fin de l'envoi ; « fichier » : son nom sur la carte ; "" : celui
 // qu'il prendrait) et ces sons, à partir de t (en tops du bus, comme tout ce module).
 void colis_offrir(colis_t *c, uint32_t numero, const char *console, const projet_t *p, const char *fichier,
                   const colis_fichier_t *sons, int nb, colis_lire_t lire, void *ctx, uint64_t t);

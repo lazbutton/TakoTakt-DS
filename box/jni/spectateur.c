@@ -109,12 +109,12 @@ void seq_suivre(const seq_repere_t *r)
     repere_vu = true;
 }
 
-bool seq_accords_du_chef(const accord_t accords[NB_ACCORDS], int nb, bool de_la, uint32_t des)
+bool seq_accords_du_chef(const accord_t accords[NB_ACCORDS], int nb, int g, uint32_t des)
 {
     // un membre seulement : la box est un miroir, le projet du chef lui vient entier
     (void)accords;
     (void)nb;
-    (void)de_la;
+    (void)g;
     (void)des;
     return false;
 }

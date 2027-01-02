@@ -77,6 +77,7 @@ void atelier_envoyer(const projet_t *p, const config_t *c)
 {
     tout_neuf(false);
     projet = *p;
+    projet_a_ecrire(&projet);
     memcpy(fichier, c->fichier, sizeof(fichier));
     allumer(c);
 }

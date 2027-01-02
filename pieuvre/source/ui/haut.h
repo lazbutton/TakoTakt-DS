@@ -189,19 +189,20 @@ static const char *nom_accord(const accord_t *a, char b[24])
 static void bande_progression(void)
 {
     const bool joue = seq_joue();
-    const int ici = !joue && U.page == PAGE_ACCORDS ? U.accord : seq_accord(), l = D_HAUT - G_HAUT + 4;
-    int total = 0;
-    uint32_t sg = sig(sig(ici, P->nb_accords), 3);
-    for (int i = 0; i < P->nb_accords; i++)
+    const accord_t *const A = les_accords();
+    const int nb = nb_accords();
+    const int ici = !joue && U.page == PAGE_ACCORDS ? U.accord : accord_joue(), l = D_HAUT - G_HAUT + 4;
+    const int total = duree_du_morceau();
+    uint32_t sg = sig(sig(ici, nb), 3);
+    for (int i = 0; i < nb; i++)
     {
-        const accord_t *a = &P->accords[i];
-        total += a->duree;
+        const accord_t *a = &A[i];
         sg = sig(sig(sig(sig(sig(sg, a->fond), a->qualite), a->duree), a->renv), a->voicing);
     }
     if (total <= 0)
         return;
     const bool noms = zone(cle(W_DECOR, 102), sg);
-    const int tete = joue ? (int)(seq_impulsion() % (uint32_t)(total * PPQN)) / TICKS_PAS : -1;
+    const int tete = joue ? (int)(seq_progression_impulsions() % (uint32_t)(total * PPQN)) / TICKS_PAS : -1;
     const bool traits = zone(cle(W_DECOR, 103), sig(sg, tete));
     if (noms)
         place_neuve(HAUT, 0, 145, LARGEUR, 21);
@@ -212,20 +213,20 @@ static void bande_progression(void)
     // Les noms trop longs pour leur place : en petites capitales, ou tous en petites lettres fines dès que l'un d'eux le demande (elles sont
     // plus étroites, et les capitales n'ont pas de « m » : Cm y serait CM)
     bool fines = false;
-    for (int i = 0; noms && i < P->nb_accords; i++)
+    for (int i = 0; noms && i < nb; i++)
     {
         char b[24];
-        const int w = PX(l) * P->accords[i].duree / total;
-        nom_accord(&P->accords[i], b);
+        const int w = PX(l) * A[i].duree / total;
+        nom_accord(&A[i], b);
         fines |= largeur_mot(FIN_18, b) > w - PX(8) && (strchr(b, 'm') || largeur_mot(MOT_10, b) > w - PX(6));
     }
-    for (int i = 0, x = PX(G_HAUT); i < P->nb_accords; i++)
+    for (int i = 0, x = PX(G_HAUT); i < nb; i++)
     {
-        const int w = PX(l) * P->accords[i].duree / total, y = PX(BANDE_Y + 24), gris = i == ici ? BLANC : FAIBLE;
+        const int w = PX(l) * A[i].duree / total, y = PX(BANDE_Y + 24), gris = i == ici ? BLANC : FAIBLE;
         char b[24];
         if (noms)
         {
-            nom_accord(&P->accords[i], b);
+            nom_accord(&A[i], b);
             if (largeur_mot(FIN_18, b) <= w - PX(8))
                 mot(&V, FIN_18, x + PX(5), PX(BANDE_Y + 1), b, gris, GAUCHE);
             else if (!fines && largeur_mot(MOT_10, b) <= w - PX(6))
@@ -275,18 +276,16 @@ static void bande_morceau(void)
 static void bande_live(void)
 {
     const bool joue = seq_joue();
-    const int i = seq_accord() % P->nb_accords;
-    int reste = P->accords[i].duree, total = 0, avant = 0;
-    for (int k = 0; k < P->nb_accords; k++)
-    {
-        avant += k < i ? P->accords[k].duree : 0;
-        total += P->accords[k].duree;
-    }
+    const accord_t *const A = les_accords();
+    const int nb = nb_accords(), i = accord_joue(), total = duree_du_morceau();
+    int reste = A[i].duree, avant = 0;
+    for (int k = 0; k < i; k++)
+        avant += A[k].duree;
     if (joue && total)
-        reste = borner(reste + avant - (int)(seq_impulsion() / PPQN % (uint32_t)total), 1, reste);
+        reste = borner(reste + avant - (int)(seq_progression_impulsions() / PPQN % (uint32_t)total), 1, reste);
     char a[24], b[24], c[24];
-    nom_accord(&P->accords[i], a);
-    nom_accord(&P->accords[(i + 1) % P->nb_accords], b);
+    nom_accord(&A[i], a);
+    nom_accord(&A[(i + 1) % nb], b);
     if (!zone(cle(W_DECOR, 102), sig(sig(sig_texte(sig_texte(8, a), b), reste), joue)))
         return;
     const vue_t V = place_neuve(HAUT, 0, 145, LARGEUR, 30);

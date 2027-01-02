@@ -292,9 +292,11 @@ static void carte_scene(int k)
     const bool choisie = existe && k == U.scene;
     const int temps = lecture && seq_scene_en_attente() == k ? temps_scene() : 0;
     const scene_t *sc = &P->scenes[k];
+    const int g = projet_progression(P, k);
+    const bool lettres = projet_scenes_de(P, 0) < P->nb_scenes;
     uint32_t s = sig(sig(sig(sig(sig(sig(k, existe), joue), jouee), choisie), temps), k == P->nb_scenes);
     if (existe)
-        s = sig(sig(sig_texte(s, sc->nom), sc->cycle), sc->jouent);
+        s = sig(sig(sig(sig_texte(s, sc->nom), sc->cycle), sc->jouent), lettres ? g + 1 : 0);
     if (!zone(cle(W_SCENE, k), s))
         return;
     const vue_t V = place_neuve(BAS, x, y, PAD_L, PAD_H), F = vue_gras(&V, PART(0.8));
@@ -314,19 +316,15 @@ static void carte_scene(int k)
         const vue_t T = vue_teinte(&V, dedans ? TEINTES_PISTES[p] : ENCRE);
         point_gris(&T, PX(x + 30 + p * 6), PX(y + 8.5), dedans ? CLAIR : ETEINT, dedans ? PART(0.9) : PART(0.6));
     }
-    // (coupé à la lettre : « Sans basse » et « Sans kick » ne seraient que SANS)
     snprintf(t, sizeof(t), "%s", scene_dite(k));
-    for (int n = NOM_SCENE; n > 1 && largeur_mot(MOT_7, t) > PX(52); n--)
-    {
-        size_t m = strlen(t);
-        do
-            m--;
-        while (m && (t[m] & 0xC0) == 0x80);
-        t[m] = 0;
-    }
+    couper_au_bord(t, 52);
     lib(&V, PX(x + 4), PX(y + 16), t, choisie || joue ? BLANC : jouee ? GRIS_MOT : CLAIR, GAUCHE);
     snprintf(t, sizeof(t), "%d %s", sc->cycle, dire(sc->cycle > 1 ? "mesures" : "une mesure"));
     lib(&V, PX(x + 4), PX(y + 28), t, FAIBLE, GAUCHE);
+    // Ses accords : leur lettre, rose dès que ce ne sont plus ceux du morceau ; rien tant que toutes les scènes jouent ceux-là
+    const vue_t R = vue_teinte(&V, g ? ROSE : ENCRE);
+    if (lettres)
+        lib(&R, PX(x + 20), PX(y + 5), (const char[2]){ (char)('A' + g), 0 }, g ? CLAIR : GRIS_MOT, GAUCHE);
     if (temps)
         meche(&V, x + 4, x + 55, y + 40, temps);
     else
@@ -375,12 +373,24 @@ static void page_scenes(void)
         mot(&V, MOT_10, PX(78), PX(135), nombre(t, sc->cycle, false), BLANC, MILIEU);
         chevron(&V, PX(104), PX(140), 1, CLAIR);
     }
-    if (bouton_neuf(B_GARDER_ICI, 118, 126, 70, 28, 0, &V))
+    if (bouton_neuf(B_GARDER_ICI, 118, 126, 50, 28, 0, &V))
     {
         signe_garder(&V, PX(130), PX(140), CLAIR);
         lib(&V, PX(141), PX(136), dire("Garder ici"), CLAIR, GAUCHE);
     }
-    if (bouton_neuf(B_RENOMMER_SCENE, 192, 126, 60, 28, 0, &V))
+    // Ses accords : leur lettre. Toucher, la suivante ; glisser, l'une ou l'autre.
+    ajouter(W_CHAMP, F_PROGRESSION, 168, 126, 34, 28);
+    const bool fp = focus(W_CHAMP, F_PROGRESSION);
+    const int g = projet_progression(P, U.scene);
+    if (zone(cle(W_CHAMP, F_PROGRESSION), sig(sig(2, fp), g)))
+    {
+        V = place_neuve(BAS, 168, 126, 34, 28);
+        if (fp)
+            croix_cadre(&V, 168, 126, 34, 28);
+        picto(&V, PICTO_ACCORDS, 171, 134, GRIS_MOT);
+        mot(&V, MOT_10, PX(191), PX(135), (const char[2]){ (char)('A' + g), 0 }, BLANC, GAUCHE);
+    }
+    if (bouton_neuf(B_RENOMMER_SCENE, 202, 126, 50, 28, 0, &V))
         lib(&V, PX(248), PX(136), dire("Renommer"), CLAIR, DROITE);
 }
 

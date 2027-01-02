@@ -462,6 +462,7 @@ static int fausse_ds(int port, const char *sds, const char *dossier, int pertes)
     // Deux fausses DS de suite ne prennent pas le même numéro : l'Atelier dirait à la seconde qu'il a déjà tout.
     graine = arc4random();
     static colis_t c;
+    projet_a_ecrire(&p);        // comme vers_atelier.c
     colis_offrir(&c, arc4random(), "Fausse DS", &p, "", sons, nb, lire, NULL, maintenant());
     int dit = -1;
     while (colis_actif(&c))

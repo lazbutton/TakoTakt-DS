@@ -318,7 +318,7 @@ static int8_t regle_en_haut(const int16_t champs[4])
 static coup_pas_t COUPS[PAS_MAX];
 static uint32_t relever_motif(motif_pas_t *Q, int de, int a, bool notes)
 {
-    const accord_t *A = &P->accords[seq_accord()];
+    const accord_t *A = seq_accord_entendu();
     const bool batterie = batterie_choisie();
     *Q = (motif_pas_t){ .place = place_de(U.piste), .longueur = (uint8_t)longueur_choisie(), .mesure = (uint8_t)(page_vue() + 1), .mesures = (uint8_t)pages_choisies(), .coups = COUPS };
     Q->muet = !sonne_encore(U.piste) || (batterie && !sonne_encore(COUPURE_FUT + U.fut));
@@ -375,7 +375,7 @@ static void haut_notes(void)
     const pas_t *p = pas_choisi();
     const uint32_t s = relever_motif(&Q, debut_vue(), debut_vue() + NB_PAS, true);
     uint8_t n[NOTES_ACCORD_MAX];
-    seq_notes_du_pas(U.piste, U.pas, &P->accords[seq_accord()], 0, n);
+    seq_notes_du_pas(U.piste, U.pas, seq_accord_entendu(), 0, n);
     etat_t E = { .v = { (int16_t)(U.pas % NB_PAS + 1), n[0], p->duree, p->vel }, .actif = regle_en_haut((const int16_t[4]){ -1, F_PAS_VAL, F_PAS_DUREE, F_PAS_VEL }), .piste = (int8_t)U.piste, .cachette = (uint8_t)elle(), .plus = &Q };
     if (haut_du(dessin_oiseaux, &E, s, seq_joue()))
     {
@@ -389,11 +389,11 @@ static void haut_notes(void)
 // Les temps qui restent à l'accord en cours, en impulsions.
 static int reste_accord(void)
 {
-    const int total = duree_du_morceau(), ici = seq_accord() % P->nb_accords;
+    const int total = duree_du_morceau(), ici = accord_joue();
     int fin = 0;
     for (int k = 0; k <= ici; k++)
-        fin += P->accords[k].duree;
-    return total ? fin * PPQN - (int)(seq_impulsion() % (uint32_t)(total * PPQN)) : 0;
+        fin += les_accords()[k].duree;
+    return total ? fin * PPQN - (int)(seq_progression_impulsions() % (uint32_t)(total * PPQN)) : 0;
 }
 
 // L'arpège : où est la grenouille, et où elle ira. Elle est sur la note qu'on entend, et saute à temps pour le prochain pas allumé ; un
@@ -402,7 +402,7 @@ static void relever_sauts(sauts_pas_t *S)
 {
     const piste_t *pi = &P->pistes[PISTE_ARPEGE];
     uint8_t notes[NOTES_ACCORD_MAX];
-    const int m = accord_notes(&P->accords[seq_accord()], notes), nb = m * borner(pi->etendue, 1, 3), l = borner(pi->longueur, 1, PAS_MAX), i = seq_pas(PISTE_ARPEGE);
+    const int m = accord_notes(seq_accord_entendu(), notes), nb = m * borner(pi->etendue, 1, 3), l = borner(pi->longueur, 1, PAS_MAX), i = seq_pas(PISTE_ARPEGE);
     *S = (sauts_pas_t){ .notes = (uint8_t)m, .nb = (uint8_t)nb, .suite = { 0, -1, -1, -1 }, .depuis = JAMAIS, .dans = JAMAIS };
     bool allume = false, doute = pi->mode == ARP_HASARD;
     for (int k = 0; k < l; k++)

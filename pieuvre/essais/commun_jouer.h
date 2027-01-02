@@ -29,6 +29,16 @@ static void live_morceau(const char *fichier, const char *nom)
     cadence_libre = false; touche(KEY_START); jusqu_au_pas(27); snprintf(t, sizeof t, "%s-joue", nom); planche_live(t); touche(KEY_RIGHT); toucher(W_PAD, 4); attendre(8); snprintf(t, sizeof t, "%s-attend", nom); planche_live(t); touche(KEY_L); attendre(9); snprintf(t, sizeof t, "%s-scenes", nom); planche_live(t); cadence_libre = true;
 }
 
+// Tout l'écran du bas de Live › Scènes, sauf la lettre des accords de la scène choisie, que la maquette n'a pas (entre KEEP et RENAME).
+static void scenes_bas(const char *nom, const char *etat)
+{
+    char t[64];
+    compare(nom, etat, BAS, 0, 0, 256, 126, MOYEN_INTERFACE);
+    snprintf(t, sizeof t, "%s-cycle", nom); compare(t, etat, BAS, 0, 126, 168, 28, MOYEN_INTERFACE);
+    snprintf(t, sizeof t, "%s-nom", nom); compare(t, etat, BAS, 202, 126, 54, 28, MOYEN_INTERFACE);
+    snprintf(t, sizeof t, "%s-onglets", nom); compare(t, etat, BAS, 0, 154, 256, 38, MOYEN_INTERFACE);
+}
+
 static void essai_jouer(void)
 {
     live_morceau("../../morceaux/moon_and_it_went_like.sds", "moon"); live_morceau("../../morceaux/red_blue.sds", "red_blue");
@@ -41,8 +51,8 @@ static void essai_jouer(void)
     live_demo(2, 0); touche(KEY_START); jusqu_au_pas(1); P.pistes[PISTE_BASSE].muet = 1; toucher(W_PAD, 7); verifier(seq_impulsion() < 2 * TICKS_PAS, "encore sur le deuxième pas");
     compare("live-jouer-tete", "live-jouer", BAS, 0, 0, 256, 42, MOYEN_INTERFACE); compare("live-jouer-pads-1", "live-jouer", BAS, PADS_1, MOYEN_INTERFACE); compare("live-jouer-pads-2", "live-jouer", BAS, PADS_2, MOYEN_INTERFACE); compare("live-jouer-attend", "live-jouer", BAS, 192, 88, 64, 48, MOYEN_INTERFACE); compare("live-jouer-pied", "live-jouer", BAS, 0, 135, 256, 57, MOYEN_INTERFACE); planche_live("jouer-coupures");
     live_demo(2, 0); P.scenes[2].nom[0] = 'S'; touche(KEY_START); jusqu_au_pas(1); strcpy(P.scenes[2].nom, "Refrain"); attendre(1); haut_du_live("live-jouer");
-    live_demo(0, 1); haut_du_live("live-scenes"); compare("live-scenes-bas", "live-scenes", BAS, 0, 0, 256, 192, MOYEN_INTERFACE); planche_live("scenes-arret");
-    live_demo(2, 1); compare("moment-tap-bas", "moment-tap", BAS, 0, 0, 256, 192, MOYEN_INTERFACE);
+    live_demo(0, 1); haut_du_live("live-scenes"); scenes_bas("live-scenes-bas", "live-scenes"); planche_live("scenes-arret");
+    live_demo(2, 1); scenes_bas("moment-tap-bas", "moment-tap");
     live_demo(2, 3); touche(KEY_START); jusqu_au_pas(36); haut_du_live("live-mixage");
 
     // --- Ce que la maquette n'a pas : captures/live-….png. Une scène demandée, dans trois mesures puis dans le dernier temps, vue des trois pages

@@ -2142,7 +2142,7 @@ static void essai_progressions_projet(void)
     r = p;
     memset(r.progressions, 255, sizeof(r.progressions));
     memset(r.nb_progressions, 255, sizeof(r.nb_progressions));
-    r.reserve11 = 255;
+    r.scene = 255;
     for (int s = 0; s < NB_SCENES; s++)
     {
         r.scenes[s].progression = (uint8_t)(s < 4 ? 255 - s : s);
@@ -2165,8 +2165,8 @@ static void essai_progressions_projet(void)
     for (int s = 0; s < NB_SCENES; s++)
         VERIFIER(q.scenes[s].progression == (s < 4 || s == 6 ? 0 : s) && !q.scenes[s].reserve, "la scène %d joue %c", s + 1,
                  'A' + q.scenes[s].progression);
-    VERIFIER(*projet_nb_accords(&q, 1) == NB_ACCORDS && *projet_nb_accords(&q, 6) == 0 && !q.reserve11,
-             "B : %d accords, G : %d", *projet_nb_accords(&q, 1), *projet_nb_accords(&q, 6));
+    VERIFIER(*projet_nb_accords(&q, 1) == NB_ACCORDS && *projet_nb_accords(&q, 6) == 0 && !q.scene,
+             "B : %d accords, G : %d, la scène %d", *projet_nb_accords(&q, 1), *projet_nb_accords(&q, 6), q.scene + 1);
     r = q;
     VERIFIER(projet_valider(&r) && !memcmp(&r, &q, sizeof(q)), "validées deux fois, elles changent");
 
@@ -2203,6 +2203,28 @@ static void essai_progressions_projet(void)
         faux[20] ^= 1;
         q = p;
         VERIFIER(!projet_relire(faux, sizeof(faux), &q) && !memcmp(&q, &p, sizeof(q)), "un fichier refusé a changé le projet");
+    }
+
+    titre("progressions : un fichier de la version 10 (celui de référence) revient à l'octet près ; une seule progression de plus, non");
+    {
+        static uint8_t o[TAILLE_V10 + 1];
+        FILE *f = fopen("references/projet_v10.sds", "rb");
+        VERIFIER(f, "references/projet_v10.sds : introuvable");
+        size_t lu = f ? fread(o, 1, sizeof(o), f) : 0;
+        if (f)
+            fclose(f);
+        VERIFIER(lu == TAILLE_V10 && o[4] == 10 && projet_relire(o, lu, &q), "la référence : %zu octets, version %d", lu, o[4]);
+        VERIFIER(!strcmp(q.nom, "Référence v10") && q.version == PROJET_VERSION && q.nb_accords == 6 && q.accords[3].fond == 3
+                 && !strcmp(q.samples2[2], "nuit_blanche") && q.scenes[3].cycle == 12, "la référence : « %s »", q.nom);
+        r = q;
+        VERIFIER(projet_a_ecrire(&r) == TAILLE_V10 && !memcmp(&r, o, TAILLE_V10), "réécrite, elle n'est plus la même");
+        VERIFIER(projet_relire(&r, TAILLE_V10, &p) && !memcmp(&p, &q, sizeof(p)), "elle ne se relit plus");
+        r = q;
+        VERIFIER(projet_detacher(&r, 1), "le couplet n'a pas ses accords");
+        p = r;
+        VERIFIER(projet_a_ecrire(&p) == sizeof(projet_t) && !memcmp(&p, &r, sizeof(p)), "à deux progressions, elle s'écrit sans la seconde");
+        r.version++;
+        VERIFIER(projet_a_ecrire(&r) == sizeof(projet_t) && r.version == PROJET_VERSION + 1, "une version inconnue a changé");
     }
 
     titre("progressions : des octets au hasard, relus, sont dans leurs bornes, et chaque scène joue une progression écrite");
@@ -5829,6 +5851,8 @@ static void essai_set(void)
     }
 }
 
+#define DETACHER_ICI(p, s) projet_detacher_a(p, s, seq_scene_depart())
+
 // Les progressions : ce que joue le séquenceur, contre la règle écrite ici une seconde fois.
 
 // L'accord de l'impulsion t dans la progression g d'une scène partie à l'impulsion « depart » : A se compte depuis le début
@@ -5959,6 +5983,172 @@ static void progressions_jouer(bool avance, int tours, uint32_t graine)
     seq_arret();
     compter_midi(&(compte_t){ 0 });
     seq_midi_ouvert(false);
+}
+
+// Joue jusqu'à l'impulsion « a », chaque note jugée d'après une seule scène partie à « depart », dans la progression de q.
+static void jouer_et_juger(const projet_t *q, int scene, uint32_t depart, uint32_t a, const char *quoi)
+{
+    static parties_t d;
+    static projet_t la;
+    int16_t tampon[BLOC * 2];
+    uint32_t t = seq_impulsion();
+    int notes = 0, fautes = 0;
+    d.n = 1;
+    d.scene[0] = scene;
+    d.depart[0] = depart;
+    for (int i = 0; i < 30000 && seq_impulsion() < a; i++)
+    {
+        if (P.horloge && i % 11 == 0)
+            seq_midi_recu((const uint8_t[1]){ 0xF8 }, 1);
+        moteur_rendre(tampon, BLOC);
+        la = P;
+        P = *q;
+        P.envoi_horloge = 0;
+        // (l'horloge suivie ne se renvoie pas : chaque note est de l'impulsion qui vient de jouer)
+        uint8_t b[512];
+        int n;
+        while ((n = seq_midi_a_envoyer(b, sizeof(b))) > 0)
+            for (int k = 0; k < n; k += b[k] >= 0xF8 ? 1 : 3)
+                if ((b[k] & 0xF0) == 0x90 && b[k + 2] && (b[k] & 15) == PISTE_ACCORDS)
+                {
+                    const int g = P.scenes[scene].progression;
+                    uint8_t attendues[NOTES_ACCORD_MAX];
+                    accord_notes(accord_de_la_regle(&P, g, depart, seq_impulsion() - 1), attendues);
+                    bool bonne = false;
+                    for (int j = 0; j < 3; j++)
+                        bonne |= attendues[j] == b[k + 1];
+                    notes++;
+                    fautes += !bonne;
+                }
+        P = la;
+    }
+    (void)t;
+    VERIFIER(notes > 10 && fautes == 0, "%s : %d notes sur %d ne sont pas celles attendues", quoi, fautes, notes);
+}
+
+static void essai_progressions_reprendre(void)
+{
+    static projet_t q, garde;
+    int16_t tampon[BLOC * 2];
+    titre("progressions : un morceau rouvert repart de la scène où il était, avec ses accords");
+    progressions_preparer(DANS_L_ORDRE);
+    seq_scene(2, 1);
+    garde = P;
+    VERIFIER(projet_relire(&garde, projet_a_ecrire(&garde), &q), "illisible");
+    seq_scene(5, 1);                // (un autre, à côté)
+    P = q;
+    seq_init(&P);
+    VERIFIER(seq_progression() == 2 && seq_scene_jouee() == 2, "rouvert : la scène %d, %c", seq_scene_jouee() + 1, 'A' + seq_progression());
+    seq_lecture();
+    jouer_jusqu_a(1, NULL);
+    q = P;
+    jouer_et_juger(&q, 2, 0, 400, "rouvert");
+    // En lecture, la scène qui part est celle qu'on garde, comme ses coupures.
+    seq_scene(4, 1);
+    jouer_jusqu_a(MESURE_I * 5 + 10, NULL);
+    garde = P;
+    seq_arret();
+    VERIFIER(projet_relire(&garde, projet_a_ecrire(&garde), &q), "illisible");
+    P = q;
+    seq_init(&P);
+    VERIFIER(seq_progression() == 4, "gardé en jouant : %c", 'A' + seq_progression());
+    q.scenes[4].progression = 200;
+    q.nb_scenes = 4;
+    VERIFIER(projet_relire(&q, sizeof(q), &P), "illisible");
+    seq_init(&P);
+    VERIFIER(seq_scene_jouee() == 0, "une scène qui n'est plus là : la %d", seq_scene_jouee() + 1);
+
+    titre("progressions : l'horloge du Mac, arrêtée puis reprise à sa position ; la scène n'a pas bougé");
+    for (int sens = 0; sens < 3; sens++)
+    {
+        progressions_preparer(DANS_L_ORDRE);
+        P.horloge = 1;
+        seq_appliquer();
+        seq_midi_recu((const uint8_t[1]){ 0xFA }, 1);
+        #define JUSQU_A(t) for (int i = 0; i < 60000 && seq_impulsion() < (t); i++) \
+            { if (i % 11 == 0) seq_midi_recu((const uint8_t[1]){ 0xF8 }, 1); moteur_rendre(tampon, BLOC); }
+        #define POSITION(t) seq_midi_recu((const uint8_t[3]){ 0xF2, (uint8_t)((t) / TICKS_PAS & 127), (uint8_t)((t) / TICKS_PAS >> 7) }, 3)
+        JUSQU_A(MESURE_I * 9 + 20);
+        seq_scene(3, 1);
+        JUSQU_A(MESURE_I * 11 + 48);
+        VERIFIER(seq_scene_jouee() == 3 && seq_accord() == 0, "D, partie à la mesure 11 : la scène %d, l'accord %d", seq_scene_jouee() + 1,
+                 seq_accord() + 1);
+        JUSQU_A(MESURE_I * 13 + 30);
+        VERIFIER(seq_accord() == 1, "à la neuvième noire de D : l'accord %d", seq_accord() + 1);
+        seq_midi_recu((const uint8_t[1]){ 0xFC }, 1);
+        moteur_rendre(tampon, BLOC);
+        while (seq_midi_a_envoyer((uint8_t[512]){ 0 }, 512) > 0) {}
+        q = P;
+        if (sens == 0)
+        {   // où l'on était
+            POSITION(MESURE_I * 13 + 36);
+            VERIFIER(seq_accord() == 1, "à l'arrêt, à la même place : l'accord %d", seq_accord() + 1);
+            seq_midi_recu((const uint8_t[1]){ 0xFB }, 1);
+            jouer_et_juger(&q, 3, MESURE_I * 10, MESURE_I * 16, "reprise où elle était");
+        }
+        else if (sens == 1)
+        {   // avant le début de la scène : elle commence là
+            POSITION(MESURE_I * 4 + 12);
+            seq_midi_recu((const uint8_t[1]){ 0xFB }, 1);
+            jouer_et_juger(&q, 3, MESURE_I * 4, MESURE_I * 9, "reprise avant son début");
+        }
+        else
+        {   // une autre, choisie à l'arrêt, puis la position
+            seq_scene(6, 1);
+            POSITION(MESURE_I * 20 + 6);
+            q = P;
+            seq_midi_recu((const uint8_t[1]){ 0xFB }, 1);
+            jouer_et_juger(&q, 6, MESURE_I * 20, MESURE_I * 24, "choisie à l'arrêt");
+        }
+        seq_midi_recu((const uint8_t[1]){ 0xFC }, 1);
+        moteur_rendre(tampon, BLOC);
+    }
+
+    titre("progressions : revenu avant le début d'une scène en A, qui prend alors ses accords ; ils avancent");
+    {
+        static const uint8_t TOUT_A[NB_SCENES] = { 0 };
+        progressions_preparer(TOUT_A);
+        P.horloge = 1;
+        seq_appliquer();
+        seq_midi_recu((const uint8_t[1]){ 0xFA }, 1);
+        JUSQU_A(MESURE_I * 9 + 20);
+        seq_scene(3, 1);
+        JUSQU_A(MESURE_I * 11);
+        seq_midi_recu((const uint8_t[1]){ 0xFC }, 1);
+        POSITION(MESURE_I * 2);
+        P.scenes[3].progression = 4;            // E : cinq accords de un et deux temps
+        seq_midi_recu((const uint8_t[1]){ 0xFB }, 1);
+        moteur_rendre(tampon, BLOC);
+        while (seq_midi_a_envoyer((uint8_t[512]){ 0 }, 512) > 0) {}
+        q = P;
+        jouer_et_juger(&q, 3, MESURE_I * 2, MESURE_I * 5, "ses accords avancent");
+        seq_midi_recu((const uint8_t[1]){ 0xFC }, 1);
+        moteur_rendre(tampon, BLOC);
+    }
+
+    titre("progressions : une scène qui prend ses accords en jouant ; rien ne change à l'oreille");
+    for (int cas = 0; cas < 40; cas++)
+    {
+        static const uint8_t TOUT_A[NB_SCENES] = { 0 };
+        progressions_preparer(TOUT_A);
+        P.nb_accords = (uint8_t)(1 + cas % 7);
+        for (int i = 0; i < P.nb_accords; i++)
+            P.accords[i] = accord_unique(20 + i, 1 + (cas * 5 + i * 3) % 7);
+        seq_lecture();
+        seq_scene(2, 1);
+        jouer_jusqu_a(MESURE_I * (uint32_t)(1 + cas % 5) - 20, NULL);
+        seq_scene(4, 1);
+        jouer_jusqu_a(MESURE_I * (uint32_t)(1 + cas % 5) + 10 + (uint32_t)(cas * 7), NULL);
+        q = P;
+        VERIFIER(seq_scene_jouee() == 4 && DETACHER_ICI(&P, 4), "cas %d : pas détachée", cas);
+        VERIFIER(projet_progression(&P, 4) == 1 && projet_tour(&P, 1) == projet_tour(&P, 0), "cas %d : %c, un tour de %d temps au lieu de %d",
+                 cas, 'A' + projet_progression(&P, 4), projet_tour(&P, 1), projet_tour(&P, 0));
+        char quoi[48];
+        snprintf(quoi, sizeof(quoi), "détachée en jouant, cas %d", cas);
+        jouer_et_juger(&q, 4, 0, seq_impulsion() + MESURE_I * 8, quoi);
+        seq_arret();
+        while (seq_midi_a_envoyer((uint8_t[512]){ 0 }, 512) > 0) {}
+    }
 }
 
 static void essai_progressions_regle(void)
@@ -6329,8 +6519,9 @@ static bool nom_utf8_propre(const char *n)
     return true;
 }
 
-// Un chef et un membre, chacun huit scènes : le chef lance les siennes, et ses trames arrivent au membre de 1 à 15 ms après,
-// une sur « perte » perdue. Le membre joue les accords du chef, à leur impulsion, sans avoir ses scènes.
+// Un chef et un membre, chacun huit scènes : le chef lance les siennes (« ordre » : leurs progressions), et ses trames arrivent
+// au membre de 1 à « retard » ms après, « perte » sur cent perdues, l'une dépassant l'autre. Le membre joue les accords du chef, à
+// leur impulsion, sans avoir ses scènes ; dans son projet, seule A peut devenir celle du chef.
 typedef struct
 {
     uint64_t arrivee;
@@ -6338,7 +6529,13 @@ typedef struct
     uint8_t octets[ENS_TAILLE_CHEF];
 } ens_prog_t;
 
-static void ens_progressions(int perte, bool chef_d_avant)
+static int plus_tot(const void *a, const void *b)
+{
+    const uint64_t x = ((const ens_prog_t *)a)->arrivee, y = ((const ens_prog_t *)b)->arrivee;
+    return (x > y) - (x < y);
+}
+
+static void ens_progressions(const uint8_t ordre[NB_SCENES], int perte, int retard, bool chef_d_avant)
 {
     static int16_t son[BLOC * 2];
     static ens_prog_t vol[ENS_BLOCS];
@@ -6346,12 +6543,14 @@ static void ens_progressions(int perte, bool chef_d_avant)
     static ens_t chef, membre;
     static projet_t sien;
     const ens_horloge_t hc = { ens_tops_chef, ens_trame_chef_de }, hm = { ens_tops_membre, ens_trame_membre_de };
-    static const uint8_t MELEES[NB_SCENES] = { 1, 0, 2, 2, 3, 0, 7, 5 }, TOUT_A[NB_SCENES] = { 0 };
+    bool avec_a = false;
+    for (int s = 0; s < NB_SCENES; s++)
+        avec_a |= !ordre[s];
     int nb = 0;
     uint32_t t = 0, h = 77;
     int notes = 0, fautes = 0;
     ens_preparer(ENS_SEUL);
-    progressions_preparer(chef_d_avant ? TOUT_A : MELEES);
+    progressions_preparer(ordre);
     ens_b[0] = ens_b[1] = 5000000000LL;
     ens_o[0] = moteur_trames_sorties();
     ens_init(&chef, &P, &hc, "Laz", 1);
@@ -6381,8 +6580,9 @@ static void ens_progressions(int perte, bool chef_d_avant)
             vol[nb].n -= 5;         // la trame d'avant les progressions s'arrêtait là
         if (b > 2000 && perte && (int)au_hasard(100) < perte)
             continue;
-        vol[nb++].arrivee = ici + (1 + au_hasard(15)) * HORLOGE_BUS / 1000;
+        vol[nb++].arrivee = ici + (1 + au_hasard((uint32_t)retard)) * HORLOGE_BUS / 1000;
     }
+    qsort(vol, (size_t)nb, sizeof(vol[0]), plus_tot);
     VERIFIER(notes > 300 && fautes == 0 && d.n > 6, "le chef : %d notes, %d fautes, %d scènes", notes, fautes, d.n);
     sien = P;
     // Le membre : un autre projet, où A est tout autre chose, et ses scènes ont leurs progressions à elles.
@@ -6414,12 +6614,20 @@ static void ens_progressions(int perte, bool chef_d_avant)
             const uint32_t v = seq_impulsion() - 1;
             const int k = partie_a(&d, v), g = sien.scenes[d.scene[k]].progression;
             ecran += memcmp(seq_accord_entendu(), accord_de_la_regle(&sien, g, d.depart[k], v), sizeof(accord_t)) != 0
-                     || seq_progression() != 0 || seq_progression_impulsions() != (g ? v + 1 - d.depart[k] : v + 1);
+                     || seq_progression() != g || seq_progression_impulsions() != (g ? v + 1 - d.depart[k] : v + 1);
         }
     }
     VERIFIER(notes > 300 && fautes == 0 && ecran == 0, "le membre, %d %% de pertes : %d notes, %d fautes, %d à l'écran", perte, notes,
              fautes, ecran);
-    VERIFIER(seq_progression() == 0 && P.progressions[2][0].fond == accord_unique(3 + 4 + 5, 1).fond, "ses autres progressions ont changé");
+    // Son morceau : ses progressions à lui restent ; sa progression A aussi, sauf que celle du chef la remplace, comme toujours.
+    VERIFIER(P.progressions[2][0].fond == accord_unique(3 + 4 + 5, 1).fond, "ses autres progressions ont changé");
+    if (avec_a)
+        VERIFIER(!memcmp(P.accords, sien.accords, sizeof(P.accords)) && P.nb_accords == sien.nb_accords,
+                 "sa progression A n'est pas celle du chef (%d accords)", P.nb_accords);
+    else
+        for (int i = 0; i < NB_ACCORDS; i++)
+            VERIFIER(P.accords[i].fond == (83 - i) % 12 && P.accords[i].octave == (83 - i) / 12 && P.nb_accords == 3,
+                     "son accord %d de A n'est plus le sien", i + 1);
     seq_ensemble(ENS_SEUL);
     while (seq_midi_a_envoyer(m, sizeof(m)) > 0) {}
 }
@@ -6428,11 +6636,68 @@ static void essai_ensemble_progressions(void)
 {
     titre("ensemble : le membre joue les accords de la scène du chef, à l'impulsion où elle commence");
     graine_r = 0x840;
-    ens_progressions(0, false);
-    ens_progressions(20, false);
+    static const uint8_t MELEES[NB_SCENES] = { 1, 0, 2, 2, 3, 0, 7, 5 }, TOUT_A[NB_SCENES] = { 0 }, SANS_A[NB_SCENES] = { 3, 1, 2, 6, 3, 1, 7, 5 };
+    ens_progressions(MELEES, 0, 15, false);
+    ens_progressions(MELEES, 20, 15, false);
+
+    titre("ensemble : une trame en dépasse une autre, les accords d'avant ne reviennent pas ; le morceau du membre garde son A");
+    ens_progressions(SANS_A, 0, 45, false);
 
     titre("ensemble : un chef d'avant les progressions ; ses accords valent depuis le début du morceau");
-    ens_progressions(0, true);
+    ens_progressions(TOUT_A, 0, 15, true);
+
+    titre("ensemble : une vieille trame, arrivée après une neuve, ne change rien ; un chef redémarré, si");
+    {
+        static ens_t chef, membre;
+        static uint8_t vieille[ENS_TAILLE_CHEF], neuve[ENS_TAILLE_CHEF], autre[ENS_TAILLE_CHEF];
+        const ens_horloge_t hc = { ens_tops_chef, ens_trame_chef_de }, hm = { ens_tops_membre, ens_trame_membre_de };
+        const uint64_t ms = HORLOGE_BUS / 1000, t = 9000 * ms;
+        ens_preparer(ENS_SEUL);
+        progressions_preparer(DANS_L_ORDRE);
+        ens_init(&chef, &P, &hc, "Laz", 1);
+        ens_mener(&chef, true);
+        seq_scene(2, 1);
+        const int n = ens_trame_chef(&chef, t, vieille);
+        seq_scene(5, 1);
+        ens_trame_chef(&chef, t + 20 * ms, neuve);
+        seq_scene(1, 1);
+        ens_trame_chef(&chef, 300 * ms, autre);         // son horloge est repartie de zéro
+        ens_init(&membre, &P, &hm, "Sam", 2);
+        ens_rejoindre(&membre, "Laz", true);
+        ens_recevoir_chef(&membre, neuve, n, 20000 * ms);
+        VERIFIER(seq_progression() == 5, "la neuve : %c", 'A' + seq_progression());
+        ens_recevoir_chef(&membre, vieille, n, 20004 * ms);
+        int nb;
+        VERIFIER(seq_progression() == 5 && !memcmp(seq_accords(&nb), projet_accords(&P, 5), sizeof(P.accords)) && nb == 8,
+                 "la vieille : %c, %d accords", 'A' + seq_progression(), nb);
+        ens_recevoir_chef(&membre, autre, n, 21000 * ms);
+        VERIFIER(seq_progression() == 1, "le chef redémarré : %c", 'A' + seq_progression());
+        seq_ensemble(ENS_SEUL);
+    }
+
+    titre("ensemble : le chef sait si un membre est d'avant les progressions");
+    {
+        static ens_t chef, membre;
+        uint8_t m[ENS_TAILLE_MEMBRE];
+        const ens_horloge_t hc = { ens_tops_chef, ens_trame_chef_de }, hm = { ens_tops_membre, ens_trame_membre_de };
+        ens_preparer(ENS_SEUL);
+        ens_init(&membre, &P, &hm, "Sam", 2);
+        membre.role = ENS_MEMBRE;
+        ens_init(&chef, &P, &hc, "Laz", 1);
+        ens_mener(&chef, true);
+        ens_associes(&chef, 1 << 2 | 1 << 4);
+        const int n = ens_trame_membre(&membre, m);
+        VERIFIER(n <= ENS_TAILLE_MEMBRE && !ens_sans_progressions(&chef), "personne n'a répondu : « %s »", ens_sans_progressions(&chef));
+        ens_recevoir_membre(&chef, 2, m, n, 1000000);
+        VERIFIER(!ens_sans_progressions(&chef), "un membre d'aujourd'hui est dit d'avant");
+        memcpy(m + 12, "Vieux\0", 6);
+        ens_recevoir_membre(&chef, 4, m, n - 1, 1000000);        // sa réponse s'arrêtait là
+        VERIFIER(ens_sans_progressions(&chef) && !strcmp(ens_sans_progressions(&chef), "Vieux"), "le membre d'avant : « %s »",
+                 ens_sans_progressions(&chef) ? ens_sans_progressions(&chef) : "(aucun)");
+        ens_recevoir_membre(&chef, 4, m, n, 1000000);
+        VERIFIER(!ens_sans_progressions(&chef), "mis à jour, il est encore dit d'avant");
+        ens_quitter(&chef);
+    }
 }
 
 static bool projet_dans_ses_bornes(const projet_t *p)
@@ -7844,6 +8109,7 @@ static void essai_envoi(void)
     strcpy(p.nom, "Démo envoyée");
     p.tempo = 131;
     p.pistes[2].pas[40].on = 1;
+    projet_detacher(&p, 2);         // deux progressions : le projet entier
     envoi_init(&chef);
     envoi_init(&m1);
     envoi_init(&m2);
@@ -7942,7 +8208,8 @@ static void essai_envoi(void)
         envoi_arreter(&chef);
     }
 
-    titre("envoi d'un projet : celui de la version 11 tient dans 19 morceaux ; une DS d'avant ne lit pas ces paquets");
+    titre("envoi d'un projet : 19 morceaux à deux progressions, 16 tout en A, qu'une DS d'avant lit ; une DS plus vieille ne lit pas ces "
+          "paquets");
     {
         static uint8_t buf[ENVOI_TAILLE_PAQUET], acc[ENVOI_TAILLE_ACCUSE];
         int aid = 0;
@@ -7958,14 +8225,17 @@ static void essai_envoi(void)
         VERIFIER(envoi_sorte(buf, n) == PAQUET_AUTRE && envoi_recevoir(&m3, buf, n, t, "Chef", acc) == 0 && !m3.r_actif,
                  "un morceau de la version 1 est pris");
         envoi_arreter(&chef);
+        projet_defaut(&q);
+        envoi_projet(&chef, &q, 1 << 2, t);
+        VERIFIER(chef.nb == 16 && chef.taille == TAILLE_V10 && chef.octets[4] == 10, "tout en A : %d morceaux, version %d", chef.nb,
+                 chef.octets[4]);
+        envoi_arreter(&chef);
 
         // Un chef d'avant les progressions : son projet de la version 10, en 16 morceaux. Le membre le prend ; l'accusé dit
         // les 16 là où ce chef les lit, et le reste est nul.
-        static uint8_t v10[TAILLE_V10];
-        memcpy(v10, &p, TAILLE_V10);
-        v10[4] = 10;
-        v10[6] = TAILLE_V10 & 255;
-        v10[7] = TAILLE_V10 >> 8;
+        static uint8_t v10[sizeof(projet_t)];
+        memcpy(v10, &q, sizeof(q));
+        projet_a_ecrire(v10);
         const uint32_t crc = envoi_crc(v10, TAILLE_V10);
         envoi_init(&m3);
         int na = 0;
@@ -7980,8 +8250,6 @@ static void essai_envoi(void)
         }
         VERIFIER(na == ENVOI_TAILLE_ACCUSE && m3.pret && acc[10] == 255 && acc[11] == 255 && acc[12] == ENVOI_RECU && !acc[13]
                  && !acc[14] && !acc[15], "l'envoi d'un chef d'avant : prêt %d, état %d", m3.pret, acc[12]);
-        q = p;
-        projet_valider(&q);
         VERIFIER(!memcmp(&m3.recu, &q, sizeof(q)), "l'envoi d'un chef d'avant n'est pas son projet");
     }
 
@@ -9347,6 +9615,7 @@ int main(int argc, char **argv)
     essai_frappes();
     essai_set();
     essai_progressions_regle();
+    essai_progressions_reprendre();
     essai_ensemble_suivre();
     essai_ensemble_protocole();
     essai_ensemble_progressions();
