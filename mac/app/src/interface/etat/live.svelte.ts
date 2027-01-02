@@ -206,6 +206,9 @@ export class Live {
       atelier.reprise,
     ),
   );
+  /** Sa scène, retenue à part : le moment change à chaque message du moteur, elle seulement avec la scène. Les cases de
+   * LIVE la lisent, et ne se redessinent pas à chaque message. */
+  readonly scene = $derived(this.moment.scene);
 
   /** Relie les doses au moteur de ce magasin ; rend de quoi les délier. */
   brancher(magasin: Magasin): () => void {
