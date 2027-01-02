@@ -7,6 +7,7 @@ import {
   auMorceau,
   caseDuBras,
   dupliquerLaSection,
+  faireRepartir,
   lesSections,
   longueurDuFut,
   longueurDuMotif,
@@ -112,7 +113,7 @@ function coupsGardes(piste: Piste, depart: number, futs: number): number {
   return c;
 }
 /** Une double croche, en impulsions. */
-const DOUBLE = 6;
+export const DOUBLE = 6;
 
 /** Tout ce que montre la carte de ce morceau, et rien d'autre. */
 export function vueDeLaCarte(p: Projet): VueDeLaCarte {
@@ -165,6 +166,12 @@ export const rangApres = (de: number, entre: number): number => (entre > de ? en
 export const suivreLeRang = (s: number, de: number, vers: number): number =>
   s === de ? vers : de < s && s <= vers ? s - 1 : vers <= s && s < de ? s + 1 : s;
 
+/** Une section de plus : chacune repart désormais de son premier pas, quand rien de ce qu'on entendait n'en change
+ * (morceau.repart, ../../../../modele/suites.ts). Un seul ensemble, un seul « défaire ». */
+function uneDePlus(p: Projet, nom: string, operations: readonly Operation[]): Operation {
+  const repart = faireRepartir(p);
+  return { op: 'ensemble', nom, operations: [...(repart === null ? [] : [repart]), ...operations] };
+}
 /** La section en deux, la première de tant de mesures : elles jouent les mêmes motifs. null : pas la place. */
 export function couperLaSection(p: Projet, section: number, garde: number): Operation | null {
   const n = valeurDe(p, auMorceau('scene.cycle', section));
@@ -175,14 +182,10 @@ export function couperLaSection(p: Projet, section: number, garde: number): Oper
     adresse: auMorceau('scene.cycle', s),
     valeur,
   });
-  return {
-    op: 'ensemble',
-    nom: 'couper',
-    operations: [copie, longueur(section, garde), longueur(section + 1, n - garde)],
-  };
+  return uneDePlus(p, 'couper', [copie, longueur(section, garde), longueur(section + 1, n - garde)]);
 }
 /** Sa copie, à cette place. */
 export function dupliquerVers(p: Projet, section: number, rang: number): Operation | null {
   const o = dupliquerLaSection(p, section);
-  return o?.op === 'inserer_scene' ? { ...o, rang } : null;
+  return o?.op === 'inserer_scene' ? uneDePlus(p, 'dupliquer', [{ ...o, rang }]) : null;
 }

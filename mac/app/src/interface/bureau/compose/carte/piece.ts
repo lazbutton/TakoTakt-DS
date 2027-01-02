@@ -4,6 +4,7 @@
 // Cinq zones. Deux au fond, qui ne se refont que si le morceau change : les noms, les cases. Trois devant : ce qui joue et ce
 // qui attend (à chaque image), le cadre, qui glisse, et ce qu'on tire.
 import { atelier } from '../../../etat/atelier.svelte';
+import { ouSuite } from '../../../etat/suite.svelte';
 import { estCoupee } from '../../../modes/zones/pistes/gestes';
 import { CARTE as T } from '../../../textes/compose-carte';
 import { bureau } from '../../etat.svelte';
@@ -50,8 +51,7 @@ import {
   nommer,
   quoi,
 } from './gestes.svelte';
-import { colonnesDeLaCarte, COUPS, coupA, mesuresTirees, parDeux, type Colonne, type LigneVue } from './loi';
-import { phaseDeLaSection } from './phase';
+import { colonnesDeLaCarte, COUPS, coupA, DOUBLE, mesuresTirees, parDeux, type Colonne, type LigneVue } from './loi';
 import { surLaCarte } from './tire.svelte';
 import { vue } from './vue.svelte';
 
@@ -341,7 +341,8 @@ function laLecture(C: PlaceDeCompose, X: Contexte): void {
   if (c === undefined) return;
   const haut = C.carte.y - C.noms.y;
   const lignes = lesLignes(C);
-  const pas = phaseDeLaSection(X.pas);
+  // Les motifs se comptent du début du morceau, ou de la section quand elles repartent.
+  const pas = X.pas - ouSuite().motifs / DOUBLE;
   const seuls = atelier.places.some(estSeule);
   const k = Math.min(C.r / 24, 1.2);
   const { x: x0, pas: ecart, deux } = lesCoups(c);

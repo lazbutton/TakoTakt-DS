@@ -6,6 +6,7 @@ import {
   appliquer,
   auMorceau,
   caseDuBras,
+  faireRepartir,
   faireTaire,
   Historique,
   lesSections,
@@ -162,6 +163,13 @@ describe('les gestes', () => {
       h.annuler();
       expect(h.projet).toEqual(p);
     }
+    // Les sections repartent de leur premier pas si rien n'en change ; un morceau où l'une commence au milieu d'un motif, non.
+    const repart = (x: Projet): number => valeurDe(x, auMorceau('morceau.repart'));
+    expect([repart(p), repart(q)]).toEqual([0, 1]);
+    const decale = appliquer(p, { op: 'regler', adresse: auMorceau('scene.cycle', 0), valeur: 1 }).projet;
+    expect(faireRepartir(decale)).toBeNull();
+    const oDecale = dupliquerVers(decale, 0, 1);
+    expect(oDecale !== null && repart(appliquer(decale, oDecale).projet)).toBe(0);
     // Seize sections : plus de place.
     const plein = morceauDesSections(16);
     expect([couperLaSection(plein, 1, 4), dupliquerVers(plein, 1, 2)]).toEqual([null, null]);

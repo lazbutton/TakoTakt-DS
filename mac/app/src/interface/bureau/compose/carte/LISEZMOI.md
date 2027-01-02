@@ -10,7 +10,6 @@ Tous les bras par toutes les sections : qui joue où, et la tête de lecture des
 | `vue.svelte.ts`    | ce qu'elle montre du morceau, tenu par son texte : un fader ne la refait pas                                 |
 | `etat.svelte.ts`   | **le contrat** avec les autres pièces : la proposition d'ARRANGE, ce qu'on vise, ce qu'il y a sous la souris |
 | `tire.svelte.ts`   | un son, un effet, une suite tirés d'une autre pièce : la case dessous, et le lâcher                          |
-| `phase.ts`         | où en est la phrase de chaque bras dans la section qui joue                                                  |
 
 ## Ce que les autres y prennent
 
@@ -22,6 +21,7 @@ Tous les bras par toutes les sections : qui joue où, et la tête de lecture des
 ## À savoir
 
 - **Ranger, copier, retirer une section passe par `atelier.faire` sans numéro de geste.** Avec un, le « défaire » remettrait le morceau sans dire au moteur où est passée la section qui joue.
+- **Créer une section** (copier, couper) met `morceau.repart` à 1 quand aucune section n'y change de ce qu'on entend (`faireRepartir`) : chacune repart alors de son premier pas. Dans le même « défaire ».
 - **Une case** dit la phrase du bras en seize coups, quelle que soit sa longueur ; huit quand la colonne est trop étroite. La tête, elle, traverse la section entière.
 - **Le trait continue** quand la section d'à gauche joue la même lettre.
 - **Trop étroite**, une section n'a que trois lettres de son nom, ni son nombre de mesures ni son triangle ; son bord se tire alors entre les cases, et le clic droit la double ou la coupe en deux.
