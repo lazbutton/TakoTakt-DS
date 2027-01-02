@@ -312,6 +312,8 @@ it('en lecture : ce qui attend la barre se voit, et le moteur suit la section qu
   await b.attendre('elle joue au rang 0', `${L}.joue === 0`);
   expect(await section(b)).toBe(0);
   await b.app.page(`(window.rangs = new Set(), ${ICI}.magasin.entendre((m) => { if (m.type === 'deroule' && m.lecture === 1) window.rangs.add(m.scene); }), null)`); // prettier-ignore
+  // Le moteur l'a dit au moins une fois à ce rang : sans cela, on n'aurait relevé que l'après.
+  await b.attendre('elle joue au rang 0, relevée', 'window.rangs.has(0)');
   await b.app.page(`(${A}.annuler(), null)`);
   await b.attendre('elle est revenue au rang 3', `${L}.joue === 3`);
   await b.app.page('new Promise((ok) => setTimeout(ok, 2500))');

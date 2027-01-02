@@ -100,7 +100,7 @@ function deLaSection(k: number, c: Colonne, g?: Geste): LigneDeMenu[] {
   const n = mesures(k);
   const garde = couperLa(n, g === undefined ? 0.5 : (g.x - c.x) / c.w, c.w / n);
   const l: LigneDeMenu[] = [];
-  if (enReste()) l.push({ mot: T.menu.dupliquer, touche: '⌘D', faire: () => dupliquer(k) });
+  if (enReste()) l.push({ mot: T.menu.dupliquer, touche: 'CMD D', faire: () => dupliquer(k) });
   l.push({ mot: T.menu.renommer, faire: () => nommer(k) });
   if (enReste() && garde !== null) l.push({ mot: T.menu.couper(garde + 1), faire: () => couper(k, garde) });
   if (n % 2 === 0) l.push({ mot: T.menu.moitie, faire: () => allonger(k, n / 2) });
