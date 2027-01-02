@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { reglage, versNorme } from '../../src/gen/registre';
 import { doser, mener } from '../../src/interface/ecrans/modulation/lois';
+import { neuf } from '../../src/interface/etabli/pieces/chaine/loi';
 import { appliquer, type Operation, type Projet } from '../../src/modele';
 import { ICI, ouvrirLeBureau, SUR_LE_MOT, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { DETECTEUR, type Releve } from './bureau-mots';
@@ -123,6 +124,27 @@ describe('les valeurs', () => {
       expect(await b.valeur(coupure)).toBeGreaterThan(880);
       await b.cliquer(NOM, { ...SUR_LE_MOT, fois: 2 });
       expect(await b.valeur(coupure)).toBe(440);
+      // Une note prise dans la grille : le grand dessin du panneau est le sien ; une molette touchée, c'est elle.
+      await dans(b, `${B}.aller('compo'); ${B}.croix = null; ${ICI}.ecriture.prendre([0])`);
+      await new Promise((ok) => setTimeout(ok, 300));
+      await photo(b, 'note');
+      // Une réverbe : ses arcs suivent ce qui sort du bras, et ce qu'on lit reste le réglage.
+      await dans(
+        b,
+        `${A}.faire({ op: 'poser_effet', tranche: ${BASSE}, emplacement: 0, effet: ${JSON.stringify(neuf(BASSE, 'reverbe'))} }); ${B}.aller('sound'); ${ICI}.son.aller('fx0')`,
+      );
+      await photo(b, 'nef-arret');
+      await b.cliquer('lecture');
+      await new Promise((ok) => setTimeout(ok, 1500));
+      await photo(b, 'nef');
+      const declins = await b.app.page<string[]>(`(async () => {
+  const { ecran } = ${ICI}, T = ecran.toile.dalle, lus = new Set(), finir = T.finir.bind(T);
+  T.finir = () => { const l = T.textes.map((m) => m.s), i = l.indexOf('DECAY'); if (i >= 0) lus.add(l.find((x, k) => k > i && /\\d/.test(x))); return finir(); };
+  await new Promise((ok) => setTimeout(ok, 1500));
+  T.finir = finir;
+  return [...lus];
+})()`);
+      expect(declins).toHaveLength(1);
       expect(await b.plaintes()).toEqual([]);
     },
   );

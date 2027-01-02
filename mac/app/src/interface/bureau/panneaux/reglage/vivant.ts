@@ -9,6 +9,7 @@
 import { lireCible, type Adresse, type Projet } from '../../../../modele';
 import { epure } from '../../../bras/sound/epure';
 import type { Modulations } from '../../../etat/regards.svelte';
+import type { Ecran } from '../../../pupitre/ecrans/tous.js';
 import type { Direct } from '../../../pupitre/pages';
 import { courseDe } from './course';
 import type { Case, Dessin } from './groupe';
@@ -62,6 +63,13 @@ export function valeursVives(
 /** Des secondes comme la nef les écrit. */
 const enSecondes = (s: number): string => `${s < 9.95 ? s.toFixed(1) : Math.round(s)}S`;
 
+/** Le dessin qui sait écrire un autre nombre que celui qu'il montre (« ecrits ») : sans lui, le réglage semblerait bouger. */
+const qui = new Map<string, Ecran>();
+function ecrire(ecran: string): Ecran {
+  const e = qui.get(ecran) ?? epure(ecran);
+  qui.set(ecran, e);
+  return e;
+}
 /** Ce dessin, qui vit tant que la lecture tourne. « cases » : le groupe qu'il montre ; « joue », « dites » : maintenant. */
 export function rendreVivant(d: Dessin, cases: readonly Case[], joue: boolean, dites: Modulations | null): Dessin {
   const { page } = d;
@@ -71,7 +79,7 @@ export function rendreVivant(d: Dessin, cases: readonly Case[], joue: boolean, d
   );
   return {
     ...d,
-    dessin: d.dessin ?? epure(page.ecran),
+    dessin: ecrire(page.ecran),
     page: {
       ...page,
       etat(p, direct) {
