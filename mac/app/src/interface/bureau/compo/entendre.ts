@@ -5,6 +5,7 @@ import { valeurParmi } from '../../../modele';
 import { Partition } from '../../ecrans/pas/partition';
 import { enPhrase } from '../../ecrans/pas/phrase';
 import { atelier } from '../../etat/atelier.svelte';
+import { ouSuite } from '../../etat/suite.svelte';
 import { auPas, futDe, idsDe, type Vue } from './loi';
 
 /** En millisecondes. */
@@ -39,7 +40,11 @@ export function entendre(v: Vue, c: number): void {
   const force = valeurParmi(e.p.reglages, reglage(idsDe(v.sorte).velocite));
   if (v.sorte === 'tranche') return jouer(v.tranche, [e.fut], force);
   if (v.sorte === 'kit') return jouer(v.tranche, [futDe(c)], force);
-  jouer(v.tranche, new Partition(p.morceau, enPhrase(piste, v.depart), v.tranche).notes(c).notes, force);
+  jouer(
+    v.tranche,
+    new Partition(p.morceau, enPhrase(piste, v.depart), v.tranche, { suite: ouSuite().suite }).notes(c).notes,
+    force,
+  );
 }
 export const entendreUneNote = (tranche: number, note: number): void => jouer(tranche, [note], 100);
 /** Un fût, tel qu'il est : son nom touché. En lecture aussi, on veut savoir lequel c'est. */

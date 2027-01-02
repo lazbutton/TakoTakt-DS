@@ -11,6 +11,7 @@ import { ditDe, lancerUn } from '../../bras/scenes/jeu.svelte';
 import { nouveauGeste } from '../../composants/gestes';
 import { annulation } from '../../etabli/defaire';
 import { atelier } from '../../etat/atelier.svelte';
+import { ouSuiteA } from '../../etat/suite.svelte';
 import { capturer } from '../../etat/capture';
 import { Garde } from '../../etat/garder';
 import type { EcranDesRoles } from '../../etat/manettes/ecran';
@@ -177,7 +178,7 @@ class EcranDuBureau implements EcranDesRoles {
     const depart = ecriture.depart(tranche);
     const tourne = tourner(this.projet, tranche, depart);
     const ici = atelier.magasin.position?.pas_morceau ?? 0;
-    const x = capturer(tourne, tranche, atelier.prises.retirer(tranche), ici);
+    const x = capturer(tourne, tranche, atelier.prises.retirer(tranche), ici, ouSuiteA);
     if (x === null) return;
     this.faire(tranche, rendre(atelier.projet, tourne, tranche, depart, x.operation), nouveauGeste());
     if (tranche === atelier.piste) ecriture.recadrer();

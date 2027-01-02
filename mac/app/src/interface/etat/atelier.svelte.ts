@@ -72,6 +72,7 @@ import { Niveaux } from './niveaux.svelte';
 import { Plugins } from './plugins.svelte';
 import { Prises } from './prises.svelte';
 import { Regards } from './regards.svelte';
+import { ouSuiteA } from './suite.svelte';
 import { futsQuiSEntendent, parLaScene, quiJouent, sEntendent } from './vues';
 
 /** Ce que montre la fenêtre sous la barre : une piste et ses onglets, ou une page à elle seule. */
@@ -675,7 +676,7 @@ export class Atelier {
   capturer(): void {
     if (!this.aCapturer) return;
     const ici = this.magasin.position?.pas_morceau ?? 0;
-    const prise = capturer(this.projet, this.piste, this.prises.retirer(this.piste), ici);
+    const prise = capturer(this.projet, this.piste, this.prises.retirer(this.piste), ici, ouSuiteA);
     if (prise === null) return;
     this.faire(prise.operation);
     this.annoncer(CLAVIERS.capture(prise.pas, this.nomDe(this.piste)));

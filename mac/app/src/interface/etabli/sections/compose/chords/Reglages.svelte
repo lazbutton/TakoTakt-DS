@@ -4,6 +4,7 @@
   import type { IdReglage } from '../../../../../gen/registre';
   import type { Adresse } from '../../../../../modele';
   import { atelier } from '../../../../etat/atelier.svelte';
+  import { surLaSection } from '../../../../etat/suite.svelte';
   import { pageDe, pageDUnAccord } from '../../../../pupitre/pages';
   import { ETABLI_ACCORDS as T } from '../../../../textes/etabli-chords';
   import Brique from '../../../Brique.svelte';
@@ -18,6 +19,7 @@
   const a = (id: IdReglage): Adresse => ({ tranche: atelier.piste, rang: 0, id });
   const DE_LA_FLUTE = molettesDeLaFlute();
   const LONGUEUR = longueur();
+  const arpege = $derived(pageDe(p, a('motif.sens')));
 </script>
 
 {#if quoi === 'flute'}
@@ -43,7 +45,7 @@
 {:else}
   <Brique
     id="grenouille"
-    page={pageDe(p, a('motif.sens'))}
+    page={arpege && surLaSection(arpege)}
     molettes={[a('motif.sens'), a('motif.octaves'), a('motif.division'), a('motif.humain')]}
     largeur={pose.largeur}
     ou={pose.ou}

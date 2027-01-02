@@ -21,6 +21,7 @@
   import { dessiner as dessinerLaGrille, mesures, type Mesures, type Zone } from '../../../ecrans/grille';
   import { enAttente } from '../attente.svelte';
   import { laGrille } from './gestes.svelte';
+  import { ouSuite } from '../../../../etat/suite.svelte';
   import { FINIE, operationDeLaPhrase } from './phrase';
   import { MARGES } from './vignette';
 
@@ -72,7 +73,7 @@
           ou = -1;
           return;
         }
-        const pas = (battement.direct.pas * 6) / g.partition.d;
+        const pas = Math.max(battement.direct.pas * 6 - ouSuite().motifs, 0) / g.partition.d;
         ou = pas % g.bout;
       },
     });

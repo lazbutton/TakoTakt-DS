@@ -6,6 +6,7 @@ import { onde } from '../../bras/boucle/tranches';
 import { Partition } from '../../ecrans/pas/partition';
 import { enPhrase } from '../../ecrans/pas/phrase';
 import { atelier } from '../../etat/atelier.svelte';
+import { ouSuite } from '../../etat/suite.svelte';
 import type { Contexte } from '../page';
 import {
   arc,
@@ -118,9 +119,11 @@ function ceQuIlDit(X: Contexte): Dire {
     };
   }
   if (sorteDe(p, v.tranche) === 'accords') {
-    const part = new Partition(p.morceau, enPhrase(piste, v.depart), v.tranche);
+    const ou = ouSuite();
+    const part = new Partition(p.morceau, enPhrase(piste, v.depart), v.tranche, ou);
     // Une phrase plus courte que la suite d'accords passe sous l'un, puis sous l'autre : celui du tour où l'on est.
-    const tour = X.joue ? Math.floor((X.pasEntier * 6) / part.d / v.lus) * v.lus : 0;
+    const debut = ou.motifs / part.d;
+    const tour = X.joue ? debut + Math.floor(((X.pasEntier * 6) / part.d - debut) / v.lus) * v.lus : 0;
     return (x, a, long, cime, _, n) => {
       const nom = part.accordA((tour + x.k) * part.d).nom;
       const z = Math.min(2, (long - 8) / largeurNombre(nom, 2, 1));
