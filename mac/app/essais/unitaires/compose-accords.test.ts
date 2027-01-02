@@ -10,6 +10,7 @@ import {
   ajouter,
   bordDe,
   couper,
+  donnerLesAccords,
   ecrireDans,
   enA,
   oter,
@@ -256,6 +257,28 @@ describe('retoucher un accord', () => {
   });
 });
 
+it('donner ses accords : on entend dans l’une ce qu’on entend dans l’autre, et nulle part ailleurs ; des morceaux au hasard', () => {
+  let copies = 0;
+  for (let graine = 1; graine <= 3000; graine++) {
+    const h = new Hasard(graine);
+    const p = auHasard(h);
+    const n = combien(p);
+    const de = h.entier(n);
+    const vers = (de + entre(h, 1, n - 1)) % n;
+    const o = donnerLesAccords(p, de, vers);
+    const q = faire(p, o);
+    const long = Math.min(entendu(p, de).length, entendu(q, vers).length);
+    expect(entendu(q, vers).slice(0, long), `${graine} : ${de} vers ${vers}`).toEqual(entendu(p, de).slice(0, long));
+    for (let s = 0; s < n; s++) if (s !== vers) expect(entendu(q, s), `${graine} : ${s}`).toEqual(entendu(p, s));
+    // Redonner ne fait rien de plus.
+    expect(donnerLesAccords(q, de, vers), `${graine}, encore`).toBe(null);
+    if (suiteDeLaScene(q, de) !== suiteDeLaScene(q, vers)) copies++;
+    if (o !== null) expect(ranger(faire(q, appliquer(p, o).inverse))).toBe(ranger(p));
+  }
+  // Les deux façons ont servi.
+  expect([copies > 100, copies < 2500]).toEqual([true, true]);
+});
+
 describe('leur nombre et leurs bords, dans une section de huit temps', () => {
   const p = morceau([4, 2, 2], [2], 1);
   const durees = (q: Projet): number[] => Array.from({ length: nombreDAccords(q) }, (_, k) => tempsDe(lAccord(q, k)));
@@ -409,6 +432,30 @@ describe('dans COMPOSE', () => {
     expect([octets(atelier.projet), dit.mot]).toEqual([avant, 'VERSE AND DROP ALREADY SHARE THEIR CHORDS']);
     atelier.annuler();
     expect(suites()).toEqual([0, 1, 0, 0]);
+  });
+  it('un morceau d’avant, où une section prend la suite en son milieu : elle joue ce qu’on entend dans celle qu’on lui donne', async () => {
+    // I V vi IV, deux mesures chacun ; INTRO en entend la moitié, VERSE commence sur le troisième.
+    expect(await atelier.ouvrirImporte(morceau([8, 8, 8, 8], [4, 8, 8], 0))).toBe(true);
+    bureau.aller('compose');
+    compose.montrer(1);
+    const debut = (s: number): readonly string[] => entendu(atelier.projet, s).slice(0, 16);
+    const [intro, drop, tout] = [entendu(atelier.projet, 0), entendu(atelier.projet, 2), octets(atelier.projet)];
+    expect(debut(1)).not.toEqual(intro);
+    // Elles jouent la même suite, et pas la même chose.
+    donner(0, 1);
+    expect([debut(1), dit.mot]).toEqual([intro, 'VERSE PLAYS THE CHORDS OF INTRO']);
+    atelier.annuler();
+    expect(octets(atelier.projet)).toBe(tout);
+    // VERSE a les siens, puis prend ceux d'INTRO.
+    accord.ouvrir(0);
+    accord.poser(0, 6, 2);
+    donner(0, 1);
+    expect([debut(1), dit.mot]).toEqual([intro, 'VERSE PLAYS THE CHORDS OF INTRO']);
+    expect([0, 2].map((s) => entendu(atelier.projet, s))).toEqual([intro, drop]);
+    // Encore : c'est déjà fait.
+    const fait = octets(atelier.projet);
+    donner(0, 1);
+    expect([octets(atelier.projet), dit.mot]).toEqual([fait, 'INTRO AND VERSE ALREADY SHARE THEIR CHORDS']);
   });
   it('dans COMPO, rien ne se détache : la suite qu’on entend change partout où elle se joue', () => {
     bureau.aller('compo');
