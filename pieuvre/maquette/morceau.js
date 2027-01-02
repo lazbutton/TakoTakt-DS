@@ -106,7 +106,7 @@ export function neuf() {
     M: demo(),
     mode: 'compo', page: { compo: 0, live: 0 },
     piste: 0, pas: 0, vue: 0, segment: 0, fut: 1,          // la piste, le pas (0 à 15) et la page de pas vus ; PAS ou PISTE ; le fût
-    accord: 0, tonalite: false,
+    accord: 0, tonalite: false, scenes: false,              // Accords : la tonalité ouverte ; les scènes et leurs accords ouverts (M.suites)
     groupe: 0, sous: [0, 0, 0, 0, 0], liste: false,         // Son : l'onglet, et la sous-page de chacun
      pageSons: 0, tenu: -1, octave: 2,
     section: 0, croix: null,                                // la section des réglages ; où est la croix (un nom de réglage)
