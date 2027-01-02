@@ -145,7 +145,6 @@ class Main {
     this.tire = { sorte: m.sorte, dessiner: () => undefined, lacher: () => undefined };
     compose.tire = this.tire;
   }
-  /** Relit ⌥ au lever : les touches ne se disent qu'en bougeant. */
   lacher(annule: boolean): void {
     const { tient: m, tire } = this;
     this.tient = null;

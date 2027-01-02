@@ -61,6 +61,8 @@ const GAUCHE = 10;
 const [LETTRES, TRAIT] = [4, 15.5] as const;
 /** Le triangle de celle qui joue, et l'air après lui. */
 const TRIANGLE = 8.7;
+/** De combien la cible d'un nom commence avant lui : le filet du survol ne passe pas sur ses lettres. */
+const DEBORD = 2.5;
 /** En tirets : proposé, pas encore écrit. */
 const TIRETS = [2, 2.7] as const;
 
@@ -83,19 +85,20 @@ function lesNoms(C: PlaceDeCompose, X: Contexte, h: number): void {
     const la = !propose && k === compose.section;
     const temps = !propose && attend?.section === k ? attend.temps : null;
     const ne = propose ? trace(X, 'proposition', k, SECTIONS) : 1;
+    const bord = large(C, c) ? C.cible : 0;
     unNom(X, c, court(s.nom, 24), {
       la,
       temps,
       joue: !propose && joue === k,
-      mesures: large(C, c) ? s.mesures : null,
+      mesures: bord > 0 ? s.mesures : null,
+      bord,
       ne,
     });
     if (propose)
       trait(X.E, [[c.x, TRAIT], [c.x + c.w * ne, TRAIT]], CLAIR, { gras: 0.5, tirets: TIRETS }); // prettier-ignore
     else if (temps === null) corde(X, quoi(k), c.x, c.x + c.w, TRAIT, la ? BLANC : FAIBLE, { gras: la ? 0.8 : 0.45 });
     if (propose) return;
-    const bord = large(C, c) ? C.cible : 0;
-    X.cible(c.x - 1, y, c.l - bord, C.cible, {
+    X.cible(c.x - DEBORD, y, c.l - bord, C.cible, {
       nom: quoi(k),
       curseur: 'grab',
       faire: () => choisir(k),
@@ -105,7 +108,7 @@ function lesNoms(C: PlaceDeCompose, X: Contexte, h: number): void {
       menu: menuDeLaSection(k, c),
     });
     if (bord > 0)
-      X.cible(c.x + c.l - bord - 1, y, bord, C.cible, {
+      X.cible(c.x + c.l - bord - DEBORD, y, bord, C.cible, {
         nom: `mesures ${k}`,
         ...tirerLeBord(k, s.mesures, c),
         molette: (crans, g) => allonger(k, s.mesures + crans, g.numero),
@@ -136,6 +139,8 @@ interface CeQuElleDit {
   readonly joue: boolean;
   /** null : sa largeur le dit déjà. */
   readonly mesures: number | null;
+  /** La largeur de ce qui se tire, au bout. */
+  readonly bord: number;
   readonly ne: number;
 }
 function unNom(X: Contexte, c: Colonne, nom: string, o: CeQuElleDit): void {
@@ -159,8 +164,11 @@ function unNom(X: Contexte, c: Colonne, nom: string, o: CeQuElleDit): void {
       p.lineTo(c.x, LETTRES + 6.8);
       p.fill();
     });
-  const droite = compte === null ? 0 : mot(E, c.x + c.w, LETTRES + 1, String(compte), { z: 1.25, a: 'd', n: teinte === null ? MOT : BLANC, teinte }) + 4; // prettier-ignore
-  mot(E, c.x + dx, LETTRES + 2.5 * (1.5 - z), coupe(nom, c.w - dx - droite, z), { z, n, teinte });
+  if (compte !== null)
+    mot(E, c.x + c.w, LETTRES + 1, String(compte), { z: 1.25, a: 'd', n: teinte === null ? MOT : BLANC, teinte });
+  // Il s'arrête avant ce qui se tire.
+  const fin = o.bord > 0 ? c.l - o.bord - DEBORD - 2 : c.l - DEBORD - 2.4;
+  mot(E, c.x + dx, LETTRES + 2.5 * (1.5 - z), coupe(nom, Math.min(fin, c.w) - dx, z), { z, n, teinte });
 }
 const tirerLeBord = (k: number, mesures: number, c: Colonne) => ({
   curseur: 'ew-resize',
@@ -296,7 +304,7 @@ function laSeparation(C: PlaceDeCompose, X: Contexte, libre: number): void {
     double: () => void (compose.partage = 0),
   };
   for (const y of [h - 6, h - 3]) trait(X.E, [[-GAUCHE + 1, y], [-1, y]], MOT, { gras: 0.5 }); // prettier-ignore
-  X.cible(-GAUCHE / 2 - C.cible / 2, h - C.cible, C.cible, C.cible, { nom: 'la séparation', ...actes });
+  X.cible(-GAUCHE / 2 - C.cible / 2, h - C.cible, C.cible, C.cible, { nom: 'la séparation', nue: true, ...actes });
   // Sous le dernier bras, la ligne vide se tire aussi, d'un bout à l'autre.
   if (h - libre >= C.cible - 0.5) X.cible(C.cible / 2, libre, l - C.cible / 2, h - libre, { nom: 'sous la carte', nue: true, ...actes }); // prettier-ignore
 }
@@ -452,7 +460,7 @@ export const piece: Piece = {
   zones(C): readonly Zone[] {
     const [tout, grille] = [toute(C), autourDeLaGrille(C)];
     return [
-      { nom: 'carte, les noms', ...C.noms, air: [1, 0, 0, 0], dessiner: (X, _l, h) => lesNoms(C, X, h) },
+      { nom: 'carte, les noms', ...C.noms, air: [DEBORD, 0, 0, 0], dessiner: (X, _l, h) => lesNoms(C, X, h) },
       { nom: 'carte, les cases', ...C.carte, air: [GAUCHE, 0, 0, 0], dessiner: (X) => lesCases(C, X) },
       { nom: 'carte, la case', ...grille, dessus: true, dessiner: (X) => laCase(C, grille, X) },
       { nom: 'carte, la lecture', ...tout, dessus: true, dessiner: (X) => laLecture(C, X) },
