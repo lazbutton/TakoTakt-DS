@@ -6,13 +6,18 @@
 //   ouSuiteA(pas)      celle qui jouait à cette place (en doubles croches), pour une note jouée il y a un instant : la section a
 //                      pu changer entre-temps. Après la barre qui vient, celle qui suit
 //
+//   sousLaSuite(p, d)  ce morceau et cette place, tels que les lit un dessin du Pupitre, qui ne sait que la suite A ;
+//                      surLaSection(page) fait de même d'une de ses pages
+//
 // « motifs » dit en plus d'où se comptent les pas : du début du morceau, ou de la section quand elles repartent.
 import type { MessageDuMoteur } from '../../pont/api';
-import { placeDeSuite, type PlaceDeSuite } from '../../modele';
+import { IMPULSIONS, placeDeSuite, vueDUnTrait, type PlaceDeSuite, type Projet } from '../../modele';
+import type { Page } from '../pupitre/pages';
 import { atelier } from './atelier.svelte';
 import { magasin } from './magasin.svelte';
 
 const PAS_PAR_MESURE = 16;
+const PAS_EN_IMPULSIONS = IMPULSIONS.mesure / PAS_PAR_MESURE;
 /** La boucle tourne, aucune scène n'attend : on ne sait pas où elle finira. */
 const FIN_INCONNUE = 65_535;
 const AUCUNE = 255;
@@ -77,3 +82,13 @@ magasin.entendre(suites.entendre);
 
 export const ouSuite = (): PlaceDeSuite => suites.ici;
 export const ouSuiteA = (pas: number): PlaceDeSuite => suites.a(pas);
+/** Ce morceau, pour qui compte tout d'un trait et ne lit que la suite A : elle y est celle qu'on entend. À regarder, jamais à
+ * écrire. Un morceau sans section à part se rend tel quel. */
+export const sousSesAccords = (p: Projet): Projet => vueDUnTrait(p, suites.ici);
+/** Le même, et la place où il s'y lit. */
+export function sousLaSuite<D extends { readonly pas: number }>(p: Projet, d: D): readonly [Projet, D] {
+  const { motifs } = suites.ici;
+  return [sousSesAccords(p), motifs === 0 ? d : { ...d, pas: Math.max(d.pas - motifs / PAS_EN_IMPULSIONS, 0) }];
+}
+/** Une page du Pupitre dont le dessin lit un accord ou les pas : sous ceux de la section qu'on entend. */
+export const surLaSection = (page: Page): Page => ({ ...page, etat: (p, d) => page.etat(...sousLaSuite(p, d)) });

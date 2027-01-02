@@ -3,6 +3,7 @@
 // le déplacer, l'ôter. En pointillé, les degrés qui iraient bien à cette place (../../chords/loi.ts).
 import { auMorceau } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
+import { sousLaSuite } from '../../../etat/suite.svelte';
 import { choisir, rangAuPas, rangChoisi } from '../../../etabli/sections/compose/chords/accords';
 import { reglage } from '../../../../gen/registre';
 import { pageDUnAccord } from '../../../pupitre/pages';
@@ -259,7 +260,11 @@ function laFlute(): DessinDuHaut {
   return {
     ...base,
     cle: 'flûte jouée',
-    etat: (p, d) => pageDUnAccord(rangAuPas(p, d.pas), -1).etat(p, d),
+    etat: (p, d) => {
+      // Le Pupitre ne sait que la suite du morceau : il reçoit celle qu'on entend à sa place.
+      const vue = sousLaSuite(p, d);
+      return pageDUnAccord(rangAuPas(p, d.pas) % ACCORDS_MAX, -1).etat(...vue);
+    },
   };
 }
 

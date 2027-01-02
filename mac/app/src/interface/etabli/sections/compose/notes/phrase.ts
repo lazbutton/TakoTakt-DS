@@ -3,6 +3,7 @@
 // partir du premier pas. Où tombe chaque note : etat/capture.ts, la loi de ● sur le Mac.
 import { appliquer, auMorceau, valeurDe, type Operation, type Projet } from '../../../../../modele';
 import { capturer } from '../../../../etat/capture';
+import { ouSuiteA } from '../../../../etat/suite.svelte';
 import { versCela } from '../../../../ecrans/pas/motifs';
 import { allonger } from '../../../../modes/zones/grille/gestes';
 import { GrilleDePiste } from '../../../../modes/zones/grille/lois/grille';
@@ -45,7 +46,7 @@ export function operationDeLaPhrase(p: Projet, notes: readonly NoteDeLaBande[]):
   const g = new GrilleDePiste(p, tranche, 0);
   const plus = enLecture ? null : allongee(p, tranche, Math.round((derniere * 6) / g.partition.d) + 1);
   const avec = plus === null ? p : appliquer(p, plus).projet;
-  const jouee = capturer(avec, tranche, prises, derniere);
+  const jouee = capturer(avec, tranche, prises, derniere, enLecture ? ouSuiteA : undefined);
   if (jouee === null) return null;
   return plus === null ? jouee.operation : { op: 'ensemble', nom: 'pas', operations: [plus, jouee.operation] };
 }

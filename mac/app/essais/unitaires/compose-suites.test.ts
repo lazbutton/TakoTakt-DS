@@ -10,23 +10,38 @@ import {
   accordsEntendus,
   appliquer,
   auMorceau,
+  compiler,
+  compilerEcart,
   detacher,
+  ecrireProjet,
+  etatDImpression,
   faireRepartir,
   Historique,
+  joueSonImpression,
   lesPistes,
+  lireProjet,
+  lisibleSurIPhone,
   longueurDuMotif,
+  MIGRATIONS,
   nombreDAccords,
   placeDeSuite,
+  pourquoiPasImprimer,
   prendreLaSuite,
   projetNeuf,
   rangDAccord,
+  SANS_PLUGIN,
   scenesDeLaSuite,
   suiteDeLaScene,
   suiteDuRang,
+  suitePourLaDs,
   valeurDe,
+  VERSION_PROJET,
+  versDs,
   type Operation,
   type Projet,
 } from '../../src/modele';
+import { importe, lireVecteur, projetPlein } from '../../src/modele/essais/exemples';
+import { FauxMoteur } from '../../src/modele/essais/faux_moteur';
 import { Hasard } from '../../src/modele/essais/hasard';
 import type { MessageDuMoteur } from '../../src/pont/api';
 
@@ -257,5 +272,115 @@ describe('où l’on en est', () => {
     expect(ouSuiteA(127)).toEqual(b);
     pont.dire([tours(0, 65_535), position(0, 1)]);
     expect([ouSuite(), ouSuiteA(0)]).toEqual([{ suite: 1, depuis: 0, motifs: 0 }, { suite: 1, depuis: 0, motifs: 0 }]); // prettier-ignore
+  });
+});
+
+const versionDe = (p: Projet): number => (JSON.parse(ecrireProjet(p)) as { version: number }).version;
+const enDur = <T>(x: T | undefined): T => {
+  if (x === undefined) throw new Error('rien là');
+  return x;
+};
+/** Quatre sections, quatre suites de longueurs différentes : INTRO garde celle du morceau. */
+function quatreSuites(): Projet {
+  let p = faire(
+    morceau([8, 4, 4], [4, 4, 2, 8], 1),
+    ...['Intro', 'Verse', 'Break', 'Drop'].map((nom, rang): Operation => ({ op: 'nommer', cible: { quoi: 'scene', rang }, nom })), // prettier-ignore
+  );
+  for (const s of [1, 2, 3]) p = faire(p, detacher(p, s));
+  return faire(
+    p,
+    regler('accord.qualite', 1, rangDAccord(1, 2)),
+    { op: 'inserer_accord', rang: rangDAccord(1, 3), accord: { 'accord.fondamentale': 7, 'accord.qualite': 2, 'accord.duree': 8 } }, // prettier-ignore
+    { op: 'retirer_accord', rang: rangDAccord(2, 1) },
+    { op: 'retirer_accord', rang: rangDAccord(2, 1) },
+    { op: 'deplacer_accord', de: rangDAccord(3, 0), vers: rangDAccord(3, 2) },
+    regler('accord.renversement', 2, rangDAccord(3, 1)),
+  );
+}
+
+describe('le fichier', () => {
+  it('passe à la version 10 pour ces choses seulement ; défaites, il revient à l’octet près', () => {
+    const seules: readonly (readonly [string, Operation])[] = [
+      ['une section a sa suite', regler('scene.suite', 1, 1)],
+      ['les sections repartent', regler('morceau.repart', 1)],
+      ['un accord en P', regler('accord.fondamentale', 3, 255)],
+    ];
+    for (const depart of [projetNeuf('Neuf'), importe(), projetPlein()]) {
+      const avant = ecrireProjet(depart);
+      expect(versionDe(depart)).toBeLessThan(9);
+      for (const [nom, o] of seules) {
+        const h = new Historique(depart);
+        h.faire(o);
+        expect(versionDe(h.projet), nom).toBe(10);
+        expect(lisibleSurIPhone(h.projet), nom).toBe(false);
+        expect(lireProjet(ecrireProjet(h.projet)), nom).toEqual(h.projet);
+        h.annuler();
+        expect(ecrireProjet(h.projet), nom).toBe(avant);
+      }
+      // Ce que la suite A disait déjà reste où il est, jusqu'à son seizième accord.
+      const pleine = faire(depart, regler('morceau.nb_accords', 16), regler('accord.fondamentale', 3, 15));
+      expect(versionDe(pleine)).toBe(versionDe(depart));
+    }
+    expect(VERSION_PROJET).toBe(10);
+    expect(MIGRATIONS.get(9)?.({ version: 9, x: 1 })).toEqual({ version: 9, x: 1 });
+  });
+
+  it('v10_suites.atelier : quatre sections, quatre suites ; il se relit, se réécrit, et part entier au moteur', () => {
+    const p = quatreSuites();
+    const texte = lireVecteur('projets/v10_suites.atelier');
+    expect(ecrireProjet(p)).toBe(texte);
+    const relu = lireProjet(texte);
+    expect(entendu(relu)).toEqual(entendu(p));
+    expect([0, 1, 2, 3].map((s) => nombreDAccords(relu, s))).toEqual([3, 4, 1, 3]);
+    // Ce que tient le moteur, rang par rang, est ce qu'on lit : rechargé d'un trait, ou mené geste à geste.
+    const entier = new FauxMoteur('fil gardé').recevoir(compiler(relu));
+    const mene = new FauxMoteur('fil gardé').recevoir(compiler(projetNeuf('suites')));
+    mene.recevoir(compilerEcart(projetNeuf('suites'), relu));
+    for (const m of [entier, mene]) expect(m.etat()).toEqual(new FauxMoteur('fil gardé').recevoir(compiler(p)).etat());
+    expect(mene.etat()).toEqual(entier.etat());
+  });
+});
+
+describe('une boucle imprimée', () => {
+  const [BASSE, MELODIE] = [1, 3];
+  const suit = (t: number): Operation => ({ op: 'regler', adresse: { tranche: t, rang: 0, id: 'motif.suit' }, valeur: 1 }); // prettier-ignore
+  it('ne se fait plus d’un bras qui suit les accords d’une autre suite ; les autres s’impriment encore', () => {
+    const p = morceau([4, 4, 8], [4, 4], 1);
+    const q = faire(p, detacher(p, 1));
+    expect([pourquoiPasImprimer(p, BASSE), pourquoiPasImprimer(q, BASSE)]).toEqual([null, 'suite']);
+    // La mélodie écrit ses notes : elle ne lit aucun accord. Ni une basse qui se tait dans cette section.
+    expect(pourquoiPasImprimer(q, MELODIE)).toBeNull();
+    expect(pourquoiPasImprimer(faire(q, suit(MELODIE)), MELODIE)).toBe('suite');
+    expect(pourquoiPasImprimer(faire(q, regler('scene.basse', 0, 1)), BASSE)).toBeNull();
+  });
+  it('déjà faite, elle ne se joue plus dès qu’une de ses sections se détache', () => {
+    const p = lireProjet(lireVecteur('projets/v8_imprime.atelier'));
+    const t = enDur(p.places.find((x) => p.pistes[x]?.imprime !== undefined));
+    const q = faire(p, regler('morceau.nb_scenes', 2));
+    const r = faire(q, detacher(q, 1));
+    expect([q, r].map((x) => joueSonImpression(x, t, SANS_PLUGIN))).toEqual([true, false]);
+    expect(joueSonImpression(r, t, { manque: () => true, imprimes: [t] })).toBe(false);
+    expect(etatDImpression(q, t)).toMatchObject({ perime: false, autresNotes: false });
+    expect(etatDImpression(r, t)).toMatchObject({ perime: true, autresNotes: true });
+  });
+});
+
+describe('vers la DS', () => {
+  const fonds = (p: Projet): number[] => (JSON.parse(versDs(p).demande) as { accords: { fond: number }[] }).accords.map((a) => a.fond); // prettier-ignore
+  it('la suite que jouent le plus de ses scènes ; ce qui s’en écarte se dit', () => {
+    const p = morceau([4, 4, 8], [4, 4, 4]);
+    expect([suitePourLaDs(p), versDs(p).morceau]).toEqual([0, []]);
+    let q = faire(p, detacher(p, 1));
+    // Une suite à part qui dit la même chose : rien ne se perd encore.
+    expect(versDs(q).morceau).toEqual([]);
+    q = faire(q, regler('accord.fondamentale', 9, 16));
+    expect([suitePourLaDs(q), fonds(q), versDs(q).morceau]).toEqual([0, [0, 1, 2], ['accords']]);
+    q = faire(q, prendreLaSuite(q, 1, 2));
+    expect([suitePourLaDs(q), fonds(q), versDs(q).morceau]).toEqual([1, [9, 1, 2], ['accords']]);
+  });
+  it('une section qui recommence au milieu d’un motif : la DS, elle, continue', () => {
+    const p = morceau([4, 4, 8], [4, 4], 1);
+    const trois: Operation = { op: 'regler', adresse: { tranche: 1, rang: 0, id: 'motif.longueur' }, valeur: 24 };
+    expect([versDs(p).morceau, versDs(faire(p, trois)).morceau]).toEqual([[], ['repart']]);
   });
 });

@@ -13,6 +13,7 @@ import { longueurDuFut } from './futs/longueur';
 import { joueLEntree } from './entree';
 import { etatDImpression, pluginsDuBras } from './imprimer';
 import { joueUneMachine } from './machines';
+import { differences } from './operations';
 import { aUnKit, lesPistes, nomDeLaPiste, reglageDeScene, sorteDe } from './pistes';
 import {
   auMorceau,
@@ -32,6 +33,7 @@ import {
   type Reglages,
   type Sorte,
 } from './projet';
+import { accordsDeLaSuite, IMPULSIONS, impulsionsDUnPas, recommence, suiteDeLaScene, tempsDeLaSuite } from './suites';
 import { PAS_PAR_VARIATION, pasEcrit, tourDe, variationJouee } from './variations';
 
 /** Les places d'une DS, dans l'ordre : accords, basse, arpège, mélodie, batterie. */
@@ -40,9 +42,8 @@ const [ACCORDS, BASSE, ARPEGE, MELODIE] = [0, 1, 2, 3];
 const FUTS_DS = 3;
 /** Ce qu'elle tient au plus : soixante-quatre pas par piste, huit scènes. */
 const [PAS_DS, SCENES_DS] = [64, 8];
-/** Ce que durent un pas et une noire, en impulsions, et un pas de chaque division (Sequenceur::DIVISIONS). */
-const [PAS, NOIRE] = [6, 24];
-const DIVISIONS = [24, 12, 8, 6, 3] as const;
+/** Ce que durent un pas de la DS et une noire, en impulsions. */
+const [PAS, NOIRE] = [6, IMPULSIONS.noire];
 /** Un pas de la DS dure seize pas au plus, et frappe trois fois au plus. */
 const [DUREE_MAX, FRAPPES_MAX] = [16, 3];
 /** L'octave 3 de la DS est celle de C3 = 60, le 0 de l'Atelier. */
@@ -100,8 +101,10 @@ export interface LigneVersDs {
   readonly pertes: readonly PerteDUnBras[];
 }
 /** Ce que le morceau entier perd : un tempo entre deux nombres, ou celui d'une scène ; les scènes d'après la huitième ; les effets du général, ceux du retour Écho autres que lui (la
- * réverbe se dit bras par bras), un nom coupé ; un écho dont le côté droit a son temps à lui : la DS n'en a qu'un. */
-export type PerteDuMorceau = 'tempo' | 'scenes' | 'general' | 'retours' | 'nom' | 'echo';
+ * réverbe se dit bras par bras), un nom coupé ; un écho dont le côté droit a son temps à lui : la DS n'en a qu'un ; accords : une scène a ses accords à elle, et
+ * la DS n'a qu'une suite (suitePourLaDs) ; repart : une section recommence ses motifs ou ses accords, et la DS les compte d'un
+ * trait. */
+export type PerteDuMorceau = 'tempo' | 'scenes' | 'accords' | 'repart' | 'general' | 'retours' | 'nom' | 'echo';
 
 export interface VersDs {
   /** À donner au moteur. */
@@ -153,12 +156,19 @@ function boucleDe(piste: Piste, variation: number): BoucleImprimee | null {
   const b = piste.imprime?.boucles.find((x) => x.variation === variation);
   return b === undefined || b.impulsions % PAS !== 0 || b.impulsions > PAS * PAS_DS ? null : b;
 }
-/** Ce que dure la suite d'accords, en impulsions. */
-const tourDesAccords = (p: Projet): number =>
-  NOIRE *
-  Array.from({ length: valeurDe(p, auMorceau('morceau.nb_accords')) }, (_, k) =>
-    valeurDe(p, auMorceau('accord.duree', k)),
-  ).reduce((a, b) => a + b, 0);
+/** Une DS n'a qu'une suite d'accords : celle que jouent le plus de ses scènes ; à égalité, celle qui vient d'abord. */
+export function suitePourLaDs(p: Projet): number {
+  const l = scenesDe(p).map((k) => suiteDeLaScene(p, k));
+  const fois = (s: number): number => l.filter((x) => x === s).length;
+  return l.reduce((la, s) => (fois(s) > fois(la) ? s : la), l[0] ?? 0);
+}
+/** Une autre scène a-t-elle d'autres accords qu'elle ? */
+const autresAccords = (p: Projet): boolean => {
+  const siens = accordsDeLaSuite(p, suitePourLaDs(p));
+  return scenesDe(p).some((k) => differences(siens, accordsDeLaSuite(p, suiteDeLaScene(p, k))).length > 0);
+};
+/** Ce que dure la sienne, en impulsions. */
+const tourDesAccords = (p: Projet): number => NOIRE * tempsDeLaSuite(p, suitePourLaDs(p));
 
 /** Les places où ce bras peut aller ; aucune : il reste là. */
 export function placesPour(
@@ -253,7 +263,7 @@ function rangeeDs(
   }
   return r.map((x) => x ?? { on: 0 });
 }
-const facteurDe = (piste: Piste): number => (DIVISIONS[vaut(piste.motif, 'motif.division')] ?? PAS) / PAS;
+const facteurDe = (piste: Piste): number => impulsionsDUnPas(piste) / PAS;
 
 function motifDs(
   p: Projet,
@@ -711,13 +721,13 @@ export function versDs(p: Projet, choix: ChoixDs = choixDOffice(p)): VersDs {
     // Elle ne sait pas attendre 8 mesures : aux 4, elle part au plus près.
     depart: vu('morceau.depart') === 3 ? 1 : vu('morceau.depart'),
     general: vaut(p.general.tranche, 'tranche.volume'),
-    accords: Array.from({ length: vu('morceau.nb_accords') }, (_, k) => ({
-      fond: vu('accord.fondamentale', k),
-      qualite: vu('accord.qualite', k),
-      renv: vu('accord.renversement', k),
-      voicing: vu('accord.voicing', k),
-      octave: vu('accord.octave', k) + OCTAVE_DS,
-      duree: vu('accord.duree', k),
+    accords: accordsDeLaSuite(p, suitePourLaDs(p)).map((a) => ({
+      fond: vaut(a, 'accord.fondamentale'),
+      qualite: vaut(a, 'accord.qualite'),
+      renv: vaut(a, 'accord.renversement'),
+      voicing: vaut(a, 'accord.voicing'),
+      octave: vaut(a, 'accord.octave') + OCTAVE_DS,
+      duree: vaut(a, 'accord.duree'),
     })),
     scenes,
     echo: echo ?? { temps: 3, retour: 0, volume: -90 },
@@ -741,6 +751,8 @@ export function versDs(p: Projet, choix: ChoixDs = choixDOffice(p)): VersDs {
         ? []
         : (['tempo'] as const)),
       ...(vu('morceau.nb_scenes') > SCENES_DS ? (['scenes'] as const) : []),
+      ...(autresAccords(p) ? (['accords'] as const) : []),
+      ...(scenesDe(p).some((k) => recommence(p, k)) ? (['repart'] as const) : []),
       ...(allumes(p.general) ? (['general'] as const) : []),
       ...(allumes(p.retours[0], 'echo') ? (['retours'] as const) : []),
       ...(aDeuxTemps(p) ? (['echo'] as const) : []),

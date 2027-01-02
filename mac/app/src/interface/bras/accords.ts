@@ -4,6 +4,7 @@ import { valeurParmi, type Projet, type Reglages } from '../../modele';
 import { gammeDe, noteDeLEchelon } from '../ecrans/morceau/gamme';
 import { Partition } from '../ecrans/pas/partition';
 import { nomDeLAccord, notesDe } from '../etat/accords';
+import { ouSuite } from '../etat/suite.svelte';
 
 const QUALITES = reglage('accord.qualite');
 const intervalles = (qualite: number): string => {
@@ -21,11 +22,11 @@ export interface Degre {
   readonly fondamentale: number;
 }
 
-/** L'accord du morceau à ce pas (en doubles croches). */
+/** L'accord qu'on entend à ce pas du morceau (en doubles croches), dans la section qui joue ; à l'arrêt, d'où l'on repartirait. */
 export function accordAu(p: Projet, tranche: number, pas: number): Reglages {
   const piste = p.pistes[tranche];
   if (piste === undefined) return {};
-  const { rang } = new Partition(p.morceau, piste, tranche).accordA(pas * 6);
+  const { rang } = new Partition(p.morceau, piste, tranche, ouSuite()).accordA(pas * 6);
   return p.morceau.accords[rang] ?? {};
 }
 
