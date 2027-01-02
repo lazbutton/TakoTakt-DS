@@ -3,7 +3,7 @@
 // familles derrière un mot : FAVORITES et RECENT à côté, les autres prennent la place de la liste quand on l'ouvre.
 import { atelier } from '../../../etat/atelier.svelte';
 import { lesKits } from '../../banque/kits';
-import { laRangee, lesFamilles, lesMots, lesNoms, laZoneDeTete, TETE } from '../../banque/sons';
+import { A_COTE, laRangee, lesFamilles, lesMots, lesNoms, laZoneDeTete, TETE } from '../../banque/sons';
 import { toucheDeLaBanque } from '../../banque/touches';
 import { banque } from '../../banque/etat.svelte';
 import type { Zone } from '../../page';
@@ -28,7 +28,7 @@ function laBande(tout: Boite): readonly Zone[] {
     { nom: 'banque, la famille', x: b.x, y, l: b.l, h: RANGEE, air: [8, 0, 4, 0], dessiner: laRangee } as const,
   ];
   const suite = y + RANGEE + 2;
-  if (banque.choisitLaFamille) return [...tete, lesFamilles(b, suite + 4).zone];
+  if (banque.choisitLaFamille) return [...tete, lesFamilles(b, suite + 4, A_COTE).zone];
   const mots = lesMots(b, suite);
   noms = { x: b.x, y: mots.y, l: b.l, h: b.y + b.h - mots.y };
   sonTire.noms = noms;

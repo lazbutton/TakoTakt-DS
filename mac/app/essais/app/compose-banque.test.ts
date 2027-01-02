@@ -1,7 +1,7 @@
 // La banque (S809), devant le vrai moteur et sous une vraie souris : une ligne par son, les huit mots, les étoiles et les
 // derniers pris ; vingt sons écoutés pendant que la boucle tourne n'écrivent rien ; un son à soi se mesure comme ceux de
 // l'app. Les photos : mac/build/compose-photos/banque-…
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { INDEX } from '../../src/interface/ecrans/sonotheque/sources';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { BUILD, s } from './parcours';
+import { ETALONS, lenteur } from './vitesse';
 
 const PHOTOS = join(BUILD, '..', 'compose-photos');
 mkdirSync(PHOTOS, { recursive: true });
@@ -21,8 +22,10 @@ afterEach(toutFermer);
 
 const A = `${ICI}.atelier`;
 const BASSE = 1;
+/** Une annulation rend les clés dans un autre ordre. */
+const RANGE = `(_, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v`;
 /** Le morceau écrit, en entier : rien n'y bouge tant qu'on écoute. */
-const morceau = (b: BureauOuvert): Promise<string> => b.app.page(`JSON.stringify(${A}.projet)`);
+const morceau = (b: BureauOuvert): Promise<string> => b.app.page(`JSON.stringify(${A}.projet, ${RANGE})`);
 const essai = (b: BureauOuvert): Promise<string | null> =>
   b.app.page(`${A}.essai === null ? null : JSON.stringify(${A}.essai.pistes[${BASSE}])`);
 const noms = async (b: BureauOuvert): Promise<string[]> => (await b.cibles()).map((q) => q.nom);
@@ -123,12 +126,21 @@ describe('la liste', () => {
       const m = (await garde<Record<string, { duree: number; forme: number[] }>>(b, 'banque.mesures'))[`miens/mine${'abc'[i] ?? ''}`]; // prettier-ignore
       const vrai = INDEX.find((x) => x.nom === nom.slice(4) && x.famille === 'basses' && x.pousseDe === '');
       const loin = Math.max(...(vrai?.forme ?? []).map((v, k) => Math.abs(v - (m?.forme[k] ?? 0))));
-      ecarts[nom] = { duree: m?.duree, index: vrai?.mesures.duree, 'écart de forme': loin, ms: Date.now() - debut };
-      // Une note du séquenceur, sans le hasard d'un départ : à deux tranches près, et à 6 % de son plus fort.
+      const moyen = (vrai?.forme ?? [100]).reduce((n, v, k) => n + Math.abs(v - (m?.forme[k] ?? 0)), 0) / 44;
+      ecarts[nom] = {
+        moyen,
+        duree: m?.duree,
+        index: vrai?.mesures.duree,
+        'écart de forme': loin,
+        ms: Date.now() - debut,
+      };
+      // Le battement des oscillateurs ne part pas du même endroit que pour l'index : à trois tranches près, et la courbe à
+      // deux unités près sur les seize de sa hauteur, une en moyenne.
       expect.soft(Math.abs((m?.duree ?? 0) - (vrai?.mesures.duree ?? 0)), nom).toBeLessThanOrEqual(24);
-      expect.soft(loin, nom).toBeLessThanOrEqual(6);
+      expect.soft(loin, nom).toBeLessThanOrEqual(12.5);
+      expect.soft(moyen, nom).toBeLessThanOrEqual(6.25);
     }
-    console.log(s(ecarts));
+    writeFileSync(join(BUILD, '..', 'compose-banque-mesures.txt'), `${JSON.stringify(ecarts, null, 1)}\n`);
     expect(await b.app.page(`${A}.joue`)).toBe(true);
     await rienDeTravers(b);
     await photo(b, 'miens');
@@ -266,6 +278,13 @@ describe('à l’œil', () => {
   for (const nom of ['petite', 'portable', 'grande'] as const)
     it(`la bande à ${TAILLES[nom].join(' × ')}, un son, les familles, un kit`, async () => {
       const b = await enBande(`compose-bande-${nom}`, BASSE, TAILLES[nom], 2);
+      // De quoi la fermer et l'ouvrir, jusqu'à la liste dessinée ; au pire de vingt.
+      const cout = await b.app.page<number[]>(`(() => { const { ecran: e } = ${ICI}, l = [];
+        const nom = () => e.cibles.findLast((q) => q.nom === 'la banque de sons');
+        for (let i = 0; i < 40; i++) { const de = performance.now(); nom().faire(); e.image(); l.push(performance.now() - de); }
+        return l; })()`);
+      writeFileSync(join(BUILD, '..', `compose-banque-${nom}.txt`), `ouvrir ou fermer la bande : ${Math.max(...cout).toFixed(1)} ms au pire de quarante\n`); // prettier-ignore
+      expect(Math.max(...cout)).toBeLessThan(50 * lenteur(await b.app.page<number[]>(ETALONS)));
       await b.cliquer((await sonsVus(b))[3] ?? '');
       await b.attendre('il s’entend', `${A}.essai !== null`);
       await photo(b, `bande-${nom}`);

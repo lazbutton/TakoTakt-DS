@@ -51,15 +51,15 @@ export function laLigne(
   const milieu = y + h / 2;
   etoile(E, x + 7, milieu, gardes.estFavori(id));
 
-  const m = etroit ? milieu - 5 : milieu;
+  const m = etroit ? milieu - 4 : milieu;
   const fin = (etroit ? places.forme : places.mots) * large - 10;
   const nom = coupe(court(nomDe(e), 24), fin, Z);
   const w = mot(E, g, m - 2.5 * Z - 1, nom, { z: Z, n: la ? BLANC : CLAIR });
   // En pointillé : on l'entend, il n'est pas écrit.
-  if (la) trait(E, [[g, m + 6], [g + w, m + 6]], BLANC, { teinte, gras: 1.1, tirets: banque.tient ? [2.4, 2.4] : null }); // prettier-ignore
+  if (la) trait(E, [[g, m + (etroit ? 5 : 6)], [g + w, m + (etroit ? 5 : 6)]], BLANC, { teinte, gras: 1.1, tirets: banque.tient ? [2.4, 2.4] : null }); // prettier-ignore
 
   const zm = etroit ? 1.15 : 1.3;
-  const ou = etroit ? [g, milieu + 5] as const : [g + places.mots * large, milieu - 4] as const; // prettier-ignore
+  const ou = etroit ? [g, milieu + 3.5] as const : [g + places.mots * large, milieu - 4] as const; // prettier-ignore
   mot(E, ou[0], ou[1], coupe(enDeuxMots(e, zm, (places.forme - places.mots) * large - 10), (places.forme - places.mots) * large - 8, zm), { z: zm, n: MOT }); // prettier-ignore
 
   const mesure = mesures.de(e, sonotheque.estPousse(e));
@@ -72,7 +72,7 @@ export function laLigne(
     mot(E, x + l, milieu - 4, T.duree(mesure.duree), { z: 1.3, n: MOT, a: 'd' });
   }
 
-  X.cible(g - 4, y, l - ETOILE + 6, h, {
+  X.cible(g - 7, y, l - ETOILE + 13, h, {
     nom: `son ${e.son.nom}`,
     faire: () => void banque.essayer(e),
     double: () => void banque.essayer(e).then(() => banque.prendre()),
@@ -86,7 +86,7 @@ export function laLigne(
         }
       : {}),
   });
-  X.cible(x - 5, y, ETOILE, h, { nom: `étoile de ${e.son.nom}`, faire: () => gardes.basculer(id), molette: defiler });
+  X.cible(x - 5, y, ETOILE - 2, h, { nom: `étoile de ${e.son.nom}`, faire: () => gardes.basculer(id), molette: defiler });
 }
 
 /** « WARM · DRIVEN » ; le second s'en va s'ils ne tiennent pas à deux. */

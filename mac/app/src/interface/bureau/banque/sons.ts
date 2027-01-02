@@ -33,6 +33,8 @@ const RAYONS: readonly { readonly nom: string; readonly rayon: Rayon }[] = [
   { nom: T.miens, rayon: { quoi: 'miens' } },
   { nom: FICHIERS.ouvrir, rayon: { quoi: 'fichiers' } },
 ];
+/** FAVORITES et RECENT : dans la bande, à côté de la famille. */
+export const A_COTE = 2;
 const pareil = (a: Rayon, b: Rayon): boolean =>
   a.quoi === b.quoi && (a.quoi !== 'famille' || (b.quoi === 'famille' && a.famille === b.famille));
 
@@ -78,14 +80,14 @@ export function laRangee(X: Contexte, l: number, h: number): void {
     choix(X.E, x + w / 2, h / 2 - 5, nom, la, { teinte, n: MOT, z });
     X.cible(x - 6, 0, w + 12, h, { nom: `famille ${nom}`, faire: () => banque.aller(rayon) });
   };
-  const deux = RAYONS.slice(0, 2);
+  const deux = RAYONS.slice(0, A_COTE);
   let x = l;
   for (const { nom, rayon } of deux.toReversed()) {
     x -= largeurMot(nom, z);
     unmot(x, nom, rayon);
     x -= 16;
   }
-  const famille = RAYONS.slice(2).find((r) => ici !== null && pareil(ici, r.rayon))?.nom ?? T.tous;
+  const famille = RAYONS.slice(A_COTE).find((r) => ici !== null && pareil(ici, r.rayon))?.nom ?? T.tous;
   const ailleurs = ici === null || deux.some((r) => pareil(ici, r.rayon));
   const w = largeurMot(famille, z);
   choix(X.E, w / 2, h / 2 - 5, famille, !ailleurs || banque.choisitLaFamille, { teinte, n: MOT, z });
@@ -96,11 +98,12 @@ export function laRangee(X: Contexte, l: number, h: number): void {
   });
 }
 
-/** Les familles, sous la tête ; « y » : où finit ce qu'elles prennent. */
-export function lesFamilles(b: Boite, ou = b.y + 8 + TETE): { readonly zone: Zone; readonly y: number } {
+/** Les familles, sous la tête ; « y » : où finit ce qu'elles prennent. « deja » : combien sont dites ailleurs (laRangee). */
+export function lesFamilles(b: Boite, ou = b.y + 8 + TETE, deja = 0): { readonly zone: Zone; readonly y: number } {
   const k = serre(b.l);
+  const rayons = RAYONS.slice(deja);
   const places = placer(
-    RAYONS.map((r) => r.nom),
+    rayons.map((r) => r.nom),
     b.l,
     k,
   );
@@ -115,7 +118,7 @@ export function lesFamilles(b: Boite, ou = b.y + 8 + TETE): { readonly zone: Zon
     dessiner(X) {
       // Dans ses fichiers, ce qu'on tape les cherche eux : FILES reste allumé.
       const ici = banque.recherche === '' || banque.desFichiers ? banque.rayon : null;
-      for (const [i, { nom, rayon }] of RAYONS.entries()) {
+      for (const [i, { nom, rayon }] of rayons.entries()) {
         const p = places[i];
         if (p === undefined) continue;
         const [cx, yy] = [p.x + (p.l - k.ecart) / 2, p.rang * k.r];

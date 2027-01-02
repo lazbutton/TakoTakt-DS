@@ -19,6 +19,8 @@ import { laFin, TETE } from './sons';
 const FUT = 24;
 const nomsDe = (l: number): number => Math.min(92, l - CASE * FUTS.length);
 const CASE = 20;
+/** Ce qu'il faut à une colonne pour le nom entier d'un fût. */
+const ENTIER = 32;
 
 /** Les huit fûts, en une rangée : on en choisit un. */
 export function lesFuts(b: Boite, y: number): Zone {
@@ -32,7 +34,12 @@ export function lesFuts(b: Boite, y: number): Zone {
     h: FUT,
     dessiner(X, _, h) {
       for (const [f, [nom]] of FUTS.entries()) {
-        lib(X.E, (f + 0.5) * colonne, h / 2 - 3, nom, { a: 'c', z: 1.25, n: f === futs.choisi ? BLANC : MOT });
+        // Dans la bande, deux lettres : ceux du bas, dans le même ordre, sont en entier.
+        lib(X.E, (f + 0.5) * colonne, h / 2 - 3, colonne < ENTIER ? nom.slice(0, 2) : nom, {
+          a: 'c',
+          z: 1.25,
+          n: f === futs.choisi ? BLANC : MOT,
+        });
         X.cible(f * colonne, 0, colonne, h, {
           nom: `choisir ${nom}`,
           faire() {
