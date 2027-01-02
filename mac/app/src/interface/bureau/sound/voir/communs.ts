@@ -25,6 +25,6 @@ export function etageDe(e: Etape): number {
   return 4;
 }
 
-/** Bouchon de S812 : le message « enveloppes » (57304) n'arrive pas encore, aucun point ne court. Quand il arrive, demander par
+/** Bouchon de S812 : le message « enveloppes » (57304) n'arrive pas encore, aucun point ne court. Il se demande par « ecoute_mesures » (57301), non par les sondes : passer par
  * « regarder » ce que S812 aura ajouté au Regard, et rendre dIci(message, laquelle), de loi.ts. */
 export const ouEnEstLEnveloppe: (tranche: number, laquelle: 0 | 1 | 2) => OuEnEstElle | null = () => null;
