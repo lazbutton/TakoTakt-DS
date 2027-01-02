@@ -19,6 +19,11 @@ const GROUPES = [
   "id": "g4",
   "titre": "Une seule app",
   "mot": "Les pièces côte à côte, puis tout repasser une fois."
+ },
+ {
+  "id": "g5",
+  "titre": "La DS suit",
+  "mot": "Demandé le 2 janvier 2027 à 17 h 20 : « Fais suivre le jeu ds pour le accords surtout pour que je puisse avoir plusieurs progressions d'accords selon les scenes ». À part du reste : rien d'ici n'entre dans la branche du plan tant que le lot du Mac n'est pas passé."
  }
 ];
 const FICHES = [
@@ -605,5 +610,37 @@ const FICHES = [
   "fichiers": "mac/app/essais/, mac/LISEZMOI.md, mac/CLAUDE.md, mac/app/src/interface/bureau/LISEZMOI.md, mac/app/src/interface/bureau/RESTE.md, PROJETS.md, REPRENDRE.md, README.md, LISEZMOI.md",
   "fini": "0 échec, ou chaque échec expliqué ; le paquet prêt à faire, sans le faire.",
   "ordre": "Fais la fiche S833 de mac/PLAN-COMPOSER.md (La passe). Lis d'abord « Pour chaque session » de ce plan, puis ta fiche, puis ce qu'elle nomme. Rien d'autre. Si ce plan manque à ton dossier, fusionne d'abord la branche claude/elated-lederberg-0ae7d9."
+ },
+ {
+  "n": "S840",
+  "titre": "La DS : des accords pour chaque scène",
+  "modele": "Opus 5.6",
+  "effort": "xhigh",
+  "taille": "L",
+  "groupe": "g5",
+  "contrats": [],
+  "apres": [],
+  "quoi": "Chaque scène de la DS joue sa progression d'accords, et la page Accords dit laquelle on écrit.",
+  "fichiers": "source/, pieuvre/, essais/, ios/, ipad/, 3ds/, box/, labo/",
+  "fini": "huit scènes, huit progressions, se jouent, s'enregistrent et se rouvrent ; chaque temps porte l'accord que dit la règle, relevé dans ce que joue le séquenceur ; une scène lancée en avance ne lit jamais l'accord d'avant ; les morceaux d'avant rendent les mêmes notes ; interface, interface_32, duel, essais, carte, trois_ds, ipad, iphone et deux_jeux à 0 échec ; la ROM garde ses 2 800 000 octets libres ; pieuvre/LISEZMOI.md dit comment s'en servir, et ton message de fin ce qui va dans LISEZMOI.md, CLAUDE.md et PROJETS.md.",
+  "ordre": "Fais la fiche S840 de mac/PLAN-COMPOSER.md (La DS : des accords pour chaque scène). Lis d'abord « Pour chaque session » de ce plan, puis ta fiche, puis ce qu'elle nomme. Rien d'autre. Si ce plan manque à ton dossier, fusionne d'abord la branche claude/elated-lederberg-0ae7d9."
+ },
+ {
+  "n": "S841",
+  "titre": "Le Mac et la DS s'échangent les progressions",
+  "modele": "Opus 5.6",
+  "effort": "high",
+  "taille": "M",
+  "groupe": "g5",
+  "contrats": [
+   "S840"
+  ],
+  "apres": [
+   "S831"
+  ],
+  "quoi": "Un morceau garde les accords de chaque section quand il passe du Mac à la DS, et au retour.",
+  "fichiers": "mac/moteur/src/outils/, mac/moteur/essais/outils/, mac/app/src/modele/versDs.ts, mac/app/src/modele/versDs.test.ts, mac/contrats/IMPORT.md, mac/contrats/VERS-DS.md, mac/contrats/vecteurs/import/",
+  "fini": "mille morceaux au hasard vont à la DS et en reviennent avec les mêmes accords à chaque temps ; les morceaux d'avant rendent les mêmes octets ; l'aperçu de la DS montre les accords de la scène.",
+  "ordre": "Fais la fiche S841 de mac/PLAN-COMPOSER.md (Le Mac et la DS s'échangent les progressions). Lis d'abord « Pour chaque session » de ce plan, puis ta fiche, puis ce qu'elle nomme. Rien d'autre. Si ce plan manque à ton dossier, fusionne d'abord la branche claude/elated-lederberg-0ae7d9."
  }
 ];
