@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { appliquer, auMorceau, type Projet } from '../../src/modele';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { auMorceauDe, laDemoReprise } from './parcours';
+import { MESURER } from './vitesse';
 
 const BUILD = join(import.meta.dirname, '../../../build');
 const PHOTOS = join(BUILD, 'compose-photos');
@@ -250,6 +251,20 @@ describe('bouger sans tout redessiner', () => {
     expect((r3['tete'] ?? 0) - (r2['tete'] ?? 0)).toBeGreaterThan(15);
     expect((r3['grille'] ?? 0) - (r2['grille'] ?? 0)).toBe(0);
     await photo(b, 'vivre');
+
+    // Ce que cela coûte à 2560 × 1440, deux pixels par point, le panneau du son et la bande du bas compris.
+    await b.aLaTaille(TAILLES.grande, 2);
+    const cout = await b.app.page<Record<string, number>>(`(() => {
+      const e = ${ICI}.ecran, mesurer = ${MESURER}(e);
+      const dit = { 'en lecture': mesurer(() => {}), tout: mesurer(() => { e.rangees = e.rangeesDevant = ''; }) };
+      dit['la tête, peinte'] = (() => { const c = document.querySelector('canvas.dessus').getContext('2d'); let t = 0; for (let i = 0; i < 20; i++) { const de = performance.now(); e.image(); c.getImageData(0, 0, 1, 1); t += performance.now() - de; } return +(t / 20).toFixed(2); })();
+      return dit;
+    })()`);
+    writeFileSync(
+      join(BUILD, 'compose-image.txt'),
+      `${JSON.stringify(cout)} ms, à 2560 × 1440, deux pixels par point\n`,
+    );
+    expect(cout['en lecture']).toBeLessThan(4);
     expect(await b.plaintes()).toEqual([]);
   });
 
