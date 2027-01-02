@@ -239,7 +239,7 @@ describe('quand ce n’est pas possible', () => {
     await ouvrir(p);
     allonger(0, 6, 9);
     expect(commeAvant(entendu(p), entendu(atelier.projet), [[0, 0], [1, 0]])).toBe(false); // prettier-ignore
-    expect(dit.mot).toBe('SECTION 2 NOW STARTS ELSEWHERE IN ITS LOOP');
+    expect(dit.mot).toBe('SECTION 2: ITS LOOP MOVED');
     for (const n of [7, 8, 9]) allonger(0, n, 9);
     expect(dit.mot).toBeNull();
     expect(commeAvant(entendu(p), entendu(atelier.projet), [[0, 0], [1, 0]])).toBe(true); // prettier-ignore
@@ -250,7 +250,7 @@ describe('quand ce n’est pas possible', () => {
     const c = coupe(0, 0.25);
     expect(c.garde).toBe(1);
     c.faire();
-    expect(dit.mot).toBe('SECTION 2 NOW STARTS ELSEWHERE IN ITS LOOP');
+    expect(dit.mot).toBe('SECTION 2: ITS LOOP MOVED');
   });
   it('un pas qui ne joue qu’au premier tour : la coupe l’y ferait rejouer, elle le dit', async () => {
     const p = morceau({ accords: QUATRE, sections: [8], motifs: [16, 16], condition: 1 });

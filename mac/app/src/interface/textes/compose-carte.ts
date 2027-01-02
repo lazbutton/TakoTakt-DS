@@ -3,11 +3,10 @@ export const CARTE = {
   arranger: 'ARRANGE',
   garder: 'KEEP',
   rendre: 'BACK',
-  /** Ces sections ne jouent plus tout à fait comme avant : leurs boucles y commencent ailleurs. */
+  /** Ces sections ne jouent plus tout à fait comme avant : leurs boucles y commencent ailleurs. La place est petite : au bout de
+   * la ligne, après SELECT. */
   change: (noms: readonly string[]): string =>
-    noms.length === 1
-      ? `${noms[0] ?? ''} NOW STARTS ELSEWHERE IN ITS LOOP`.toUpperCase()
-      : `${noms.length} SECTIONS NOW START ELSEWHERE IN THEIR LOOP`,
+    noms.length === 1 ? `${noms[0] ?? ''}: ITS LOOP MOVED`.toUpperCase() : `${noms.length} SECTIONS: LOOPS MOVED`,
   menu: {
     dupliquer: 'DUPLICATE',
     renommer: 'RENAME',

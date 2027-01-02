@@ -18,6 +18,7 @@ import { CARTE as T } from '../../../textes/compose-carte';
 import { bureau } from '../../etat.svelte';
 import { pincer } from '../../mouvement';
 import type { Geste, LigneDeMenu, Point } from '../../souris';
+import { court } from '../../traits';
 import { compose, type Tire } from '../etat.svelte';
 import { dit } from '../ligne/dit.svelte';
 import { carte } from './etat.svelte';
@@ -50,7 +51,7 @@ export function choisir(section: number, tranche?: number): void {
 
 /** Ce qui ne joue plus comme avant se dit au bout de la ligne ; d'ordinaire, rien. */
 function direCeQuiChange({ changent }: Juste): void {
-  const noms = lesSections(atelier.projet).flatMap((s) => (changent.includes(s.rang) ? [s.nom] : []));
+  const noms = lesSections(atelier.projet).flatMap((s) => (changent.includes(s.rang) ? [court(s.nom, 12)] : []));
   dit.dire(noms.length === 0 ? null : T.change(noms));
 }
 function poser(j: Juste, geste?: number): void {
