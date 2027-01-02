@@ -184,12 +184,12 @@ it('dupliquer, ranger, nommer, copier, allonger, couper, retirer : à la souris,
     return q.x + q.l * u - p.mx;
   };
   await b.cliquer('section 0');
-  await enUneFois(b, 'ranger', async () => b.tirer('section 0', await loin('section 0', 'mesures 2', 0.9), 4));
+  await enUneFois(b, 'ranger', async () => b.tirer('section 0', await loin('section 0', 'section 2', 0.95), 4));
   expect(await noms(b)).toEqual(['VERSE', 'BREAK', 'INTRO', 'DROP']);
   await b.app.page(`(${A}.annuler(), null)`);
   await b.image();
   // En tenant ⌥ : sa copie y va.
-  await enUneFois(b, '⌥ et tirer', async () => b.tirer('section 0', await loin('section 0', 'mesures 2', 0.9), 4, { alt: true })); // prettier-ignore
+  await enUneFois(b, '⌥ et tirer', async () => b.tirer('section 0', await loin('section 0', 'section 2', 0.95), 4, { alt: true })); // prettier-ignore
   expect(await noms(b)).toEqual(['INTRO', 'VERSE', 'BREAK', 'INTRO 2', 'DROP']);
   expect(await section(b)).toBe(3);
   await b.app.page(`(${A}.annuler(), null)`);

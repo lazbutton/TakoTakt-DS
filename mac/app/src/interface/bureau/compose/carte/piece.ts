@@ -68,8 +68,31 @@ const TIRETS = [2, 2.7] as const;
 
 const lesColonnes = (C: PlaceDeCompose): readonly Colonne[] =>
   colonnesDeLaCarte(vue.mesures, C.carte.l, carte.propose !== null);
-/** Assez large pour dire aussi son nombre de mesures, et qu'on le tire. */
-const large = (C: PlaceDeCompose, c: Colonne): boolean => c.l >= 2.4 * C.cible;
+/** L'air autour du nombre de mesures, qui se tire au bout d'un nom. */
+const AUTOUR = 10.5;
+/** De la plus grande à la plus petite : un nom entier, un peu plus petit, plutôt que coupé. */
+const TAILLES = [1.5, 1.4, 1.3, 1.2] as const;
+interface NomPose {
+  readonly dit: string;
+  readonly z: number;
+  /** La largeur de ce qui se tire, à droite ; 0 : ils ne tiennent pas tous les deux, la largeur de la section dit sa durée. */
+  readonly bord: number;
+}
+function poserLeNom(C: PlaceDeCompose, c: Colonne, nom: string, mesures: number, dx: number): NomPose {
+  const bord = Math.max(C.cible, AUTOUR + largeurMot(String(mesures), 1.25));
+  const essayer = (place: number): number | undefined => TAILLES.find((z) => largeurMot(nom, z) <= place);
+  const avec = c.l - bord - DEBORD - 2 - dx;
+  const z = c.l < 2.2 * bord ? undefined : essayer(avec);
+  if (z !== undefined) return { dit: nom, z, bord };
+  const seul = c.l - DEBORD - 2.4 - dx;
+  const entier = essayer(seul);
+  if (entier !== undefined) return { dit: nom, z: entier, bord: 0 };
+  // Un nom long dans une section longue se coupe avant son nombre ; une section étroite garde trois lettres.
+  if (avec > 60) return { dit: coupe(nom, avec, 1.5), z: 1.5, bord };
+  const trois = largeurMot(nom.slice(0, 3), 1);
+  const petit = Math.min(1.25, Math.max(seul / trois, 1.05));
+  return { dit: coupe(nom, seul + 0.01, petit), z: petit, bord: 0 };
+}
 
 // --- Les noms ---------------------------------------------------------------------------------------------------------
 
@@ -77,28 +100,24 @@ function lesNoms(C: PlaceDeCompose, X: Contexte, h: number): void {
   const cols = lesColonnes(C);
   const propose = carte.propose !== null;
   const { attend, joue } = lecture;
-  // Une cible fait 24 points, la ligne un peu moins : elle en dépasse d'autant de chaque côté.
-  const y = (h - C.cible) / 2;
+  // Une cible fait 24 points, la ligne un peu moins dans une petite fenêtre : elle en dépasse d'autant de chaque côté.
+  const H = Math.max(C.cible, h);
+  const y = (h - H) / 2;
   vue.tout.sections.forEach((s, k) => {
     const c = cols[k];
     if (c === undefined) return;
     const la = !propose && k === compose.section;
     const temps = !propose && attend?.section === k ? attend.temps : null;
     const ne = propose ? trace(X, 'proposition', k, SECTIONS) : 1;
-    const bord = large(C, c) ? C.cible : 0;
-    unNom(X, c, court(s.nom, 24), {
-      la,
-      temps,
-      joue: !propose && joue === k,
-      mesures: bord > 0 ? s.mesures : null,
-      bord,
-      ne,
-    });
+    const dx = !propose && joue === k && c.w >= 34 ? TRIANGLE : 0;
+    const n = poserLeNom(C, c, court(s.nom, 24), s.mesures, dx);
+    unNom(X, c, n, { la, temps, dx, mesures: n.bord > 0 ? s.mesures : null, ne });
+    const { bord } = n;
     if (propose)
       trait(X.E, [[c.x, TRAIT], [c.x + c.w * ne, TRAIT]], CLAIR, { gras: 0.5, tirets: TIRETS }); // prettier-ignore
     else if (temps === null) corde(X, quoi(k), c.x, c.x + c.w, TRAIT, la ? BLANC : FAIBLE, { gras: la ? 0.8 : 0.45 });
     if (propose) return;
-    X.cible(c.x - DEBORD, y, c.l - bord, C.cible, {
+    X.cible(c.x - DEBORD, y, c.l - bord, H, {
       nom: quoi(k),
       curseur: 'grab',
       faire: () => choisir(k),
@@ -108,14 +127,14 @@ function lesNoms(C: PlaceDeCompose, X: Contexte, h: number): void {
       menu: menuDeLaSection(k, c),
     });
     if (bord > 0)
-      X.cible(c.x + c.l - bord - DEBORD, y, bord, C.cible, {
+      X.cible(c.x + c.l - bord - DEBORD, y, bord, H, {
         nom: `mesures ${k}`,
         ...tirerLeBord(k, s.mesures, c),
         molette: (crans, g) => allonger(k, s.mesures + crans, g.numero),
       });
   });
   const dernier = cols.at(-1);
-  if (dernier !== undefined) auBout(C, X, dernier.x + dernier.l, y);
+  if (dernier !== undefined) auBout(C, X, dernier.x + dernier.l, y, H);
   // Un nom qu'on écrit passe devant ses voisins.
   const s = bureau.saisie;
   const k = s === null ? -1 : cols.findIndex((_, i) => s.quoi === quoi(i));
@@ -136,25 +155,20 @@ interface CeQuElleDit {
   readonly la: boolean;
   /** Elle attend la barre : dans tant de temps. */
   readonly temps: number | null;
-  readonly joue: boolean;
+  /** La place du triangle de celle qui joue ; 0 : il n'y en a pas. */
+  readonly dx: number;
   /** null : sa largeur le dit déjà. */
   readonly mesures: number | null;
-  /** La largeur de ce qui se tire, au bout. */
-  readonly bord: number;
   readonly ne: number;
 }
-function unNom(X: Contexte, c: Colonne, nom: string, o: CeQuElleDit): void {
-  if (o.ne <= 0) return;
+function unNom(X: Contexte, c: Colonne, { dit, z }: NomPose, { la, temps, dx, mesures, ne }: CeQuElleDit): void {
+  if (ne <= 0) return;
   const { E } = X;
-  const teinte = o.temps === null ? null : AMBRE;
+  const teinte = temps === null ? null : AMBRE;
+  const n = la || teinte !== null ? BLANC : ne < 1 ? MOT : CLAIR;
+  const y = LETTRES + 2.5 * (1.5 - z);
   // Trop étroite pour les deux, le compte prend la place du nom.
-  const compte = o.temps ?? o.mesures;
-  const [z, n] = [c.w >= 34 ? 1.5 : 1.25, o.la || teinte !== null ? BLANC : o.ne < 1 ? MOT : CLAIR];
-  if (o.temps !== null && o.mesures === null) {
-    mot(E, c.x, LETTRES + 2.5 * (1.5 - z), String(o.temps), { z, n, teinte });
-    return;
-  }
-  const dx = o.joue && c.w >= 34 ? TRIANGLE : 0;
+  if (temps !== null && mesures === null) return void mot(E, c.x, y, String(temps), { z, n, teinte });
   if (dx > 0)
     peindre(E, (p) => {
       p.fillStyle = couleur(null);
@@ -164,11 +178,10 @@ function unNom(X: Contexte, c: Colonne, nom: string, o: CeQuElleDit): void {
       p.lineTo(c.x, LETTRES + 6.8);
       p.fill();
     });
+  const compte = temps ?? mesures;
   if (compte !== null)
     mot(E, c.x + c.w, LETTRES + 1, String(compte), { z: 1.25, a: 'd', n: teinte === null ? MOT : BLANC, teinte });
-  // Il s'arrête avant ce qui se tire.
-  const fin = o.bord > 0 ? c.l - o.bord - DEBORD - 2 : c.l - DEBORD - 2.4;
-  mot(E, c.x + dx, LETTRES + 2.5 * (1.5 - z), coupe(nom, Math.min(fin, c.w) - dx, z), { z, n, teinte });
+  mot(E, c.x + dx, y, dit, { z, n, teinte });
 }
 const tirerLeBord = (k: number, mesures: number, c: Colonne) => ({
   curseur: 'ew-resize',
@@ -178,7 +191,7 @@ const tirerLeBord = (k: number, mesures: number, c: Colonne) => ({
 });
 
 /** Après la dernière : une section de plus, et ARRANGE ; ou ce qu'on fait de ce qu'on propose. */
-function auBout(C: PlaceDeCompose, X: Contexte, x: number, y: number): void {
+function auBout(C: PlaceDeCompose, X: Contexte, x: number, y: number, H: number): void {
   const { propose, arranger } = carte;
   if (propose !== null) {
     let u = x + 4;
@@ -187,19 +200,19 @@ function auBout(C: PlaceDeCompose, X: Contexte, x: number, y: number): void {
       [T.rendre, () => propose.rendre(), CLAIR],
     ] as const) {
       const l = largeurMot(s, 1.5) + 8;
-      bouton(X, u - 4, y, l, C.cible, s, faire, { n });
+      bouton(X, u - 4, y, l, H, s, faire, { n });
       u += l;
     }
     return;
   }
   if (!enReste()) return;
   plus(X.E, x + C.cible / 2, LETTRES + 3.7, CLAIR, 4.4);
-  X.cible(x, y, C.cible, C.cible, { nom: 'une section de plus', faire: () => dupliquer() });
+  X.cible(x, y, C.cible, H, { nom: 'une section de plus', faire: () => dupliquer() });
   const [u, l] = [x + C.cible + 4, largeurMot(T.arranger, 1.25)];
   if (arranger === null || u + l > C.noms.l + 1) return;
   mot(X.E, u, LETTRES + 1, T.arranger, { z: 1.25, n: CLAIR });
   trait(X.E, [[u, TRAIT - 1], [u + l, TRAIT - 1]], CLAIR, { gras: 0.5, tirets: [1, 2] }); // prettier-ignore
-  X.cible(u - 3, y, l + 6, C.cible, { nom: T.arranger, faire: arranger });
+  X.cible(u - 3, y, l + 6, H, { nom: T.arranger, faire: arranger });
 }
 
 // --- Les cases --------------------------------------------------------------------------------------------------------
