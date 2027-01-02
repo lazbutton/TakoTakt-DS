@@ -31,7 +31,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S806 | La barre du haut | Sonnet 5.6 · `high` | M |  | |
 | S807 | Les valeurs, et le dessin qui vit | Opus 5.6 · `high` | L |  | |
 | S808 | Voir le son | Opus 5.6 · `high` | L |  | |
-| S809 | La banque | Opus 5.6 · `high` | L |  | |
+| S809 | La banque | Opus 5.6 · `high` | L |  | réunie (`7bbc28ab` à `dbced532`) |
 | S810 | MIX et LIVE | Sonnet 5.6 · `high` | M |  | |
 | S811 | Les morceaux et l'export | Sonnet 5.6 · `high` | M |  | |
 | S812 | Ce que le moteur doit encore dire | Opus 5.6 · `high` | M | S802 | |
@@ -599,3 +599,11 @@ La session qui a écrit ce plan, ou une neuve (Opus 5.6 `high`) ouverte sur sa b
 ## Ce qui te restera
 
 Écouter : les accords qui changent d'une section à l'autre, une section lancée pendant qu'une autre tourne, un arrangement en cinq sections. Toucher : la carte, les accords qu'on tire, la banque à côté de la grille. Dire si l'écran te ressemble. Et relire la douzaine de mots de S826 avant qu'ils changent.
+
+## À reporter à la fin (S833)
+
+Ce que chaque fiche a demandé d'écrire ailleurs, et ce qu'elle laisse. Le pilote l'allonge à chaque réunion.
+
+- **S801** : un motif oublié peut revenir quand on ôte une section puis qu'on allonge un bras (la règle de COMPO, gardée). `scene.suite` n'a été essayé que sur la valeur brute : repasser `compose-sections` une fois S802 et S823 réunies.
+- **S803** : personne n'a encore vu bouger les cinq mouvements dans une vraie pièce ; `vers` (une place qui glisse) est à essayer dans l'app, dans la carte.
+- **S809** : `bureau/LISEZMOI.md`, le nom du son ouvre la banque par `banque.ouvrir()`. Un export ou un PRINT lancé dans les deux secondes après KEEP est refusé (le moteur n'a qu'un rendu à la fois). Un kit n'a ni étoile ni ligne descriptive ; un son pris par une molette n'entre pas dans RECENT. La bande est à revoir à côté de la vraie grille.
