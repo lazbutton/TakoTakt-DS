@@ -1,5 +1,5 @@
-// TakoTakt Atelier : cent vingt-huit pas, seize scènes, un son et un tempo par scène (S730), au séquenceur. Les lettres E à H
-// et la reprise d'une boucle dans sa moitié ; le tempo d'une scène, à la place exacte de son premier temps ; ce que retient
+// TakoTakt Atelier : deux cent cinquante-six pas, seize scènes, un son et un tempo par scène (S730, S831), au séquenceur. Les
+// lettres E à P et la reprise d'une boucle dans les siennes ; le tempo d'une scène, à la place exacte de son premier temps ; ce que retient
 // une scène, ce que le pas lui prend et lui rend, et ce qu'il en reste quand elle s'en va.
 #include <algorithm>
 #include <array>
@@ -103,7 +103,7 @@ void morceau_au_hasard(seq::Morceau& m, Suite& s) {
     for (const int t : LES_PISTES) {
         const bool kit = t == KIT || t == BATTERIE;
         regler(m, t, 0, id::motif_longueur, s.une_sur(3) ? s.entre(1, 128) : 16);
-        regler(m, t, 0, id::motif_depart, s.entre(0, 7));
+        regler(m, t, 0, id::motif_depart, s.entre(0, seq::VARIATIONS - 1));
         regler(m, t, 0, id::motif_humain, s.une_sur(2) ? s.entre(0, 100) : 0);
         regler(m, t, 0, id::motif_egrenage, s.une_sur(3) ? s.entre(1, 80) : 0);
         for (int r = 0; r < (kit ? seq::FUTS : 1) * seq::PAS; r++) {
@@ -122,7 +122,7 @@ void morceau_au_hasard(seq::Morceau& m, Suite& s) {
 
 }  // namespace
 
-ESSAI(scenes_huit_lettres_et_la_reprise) {
+ESSAI(scenes_seize_lettres_et_la_reprise) {
     const auto jouer = [](int depart, int longueur) {
         Atelier a;
         les_lettres(a, depart, longueur);
@@ -137,10 +137,32 @@ ESSAI(scenes_huit_lettres_et_la_reprise) {
     VERIFIER_TEXTE(jouer(4, 16), "EEEEEEEEE");
     VERIFIER_TEXTE(jouer(7, 32), "HEHEHEHEH");
     VERIFIER_TEXTE(jouer(5, 64), "FGHEFGHEF");
-    // Plus longue : dans les cent vingt-huit.
+    VERIFIER_TEXTE(jouer(8, 16), "IIIIIIIII");
+    VERIFIER_TEXTE(jouer(11, 32), "LILILILIL");
+    VERIFIER_TEXTE(jouer(15, 48), "PMNPMNPMN");
+    // Plus longue : dans les huit où elle commence. De H elle passe à A, comme avant qu'il y ait I.
     VERIFIER_TEXTE(jouer(0, 128), "ABCDEFGHA");
     VERIFIER_TEXTE(jouer(3, 128), "DEFGHABCD");
     VERIFIER_TEXTE(jouer(6, 80), "GHABCGHAB");
+    VERIFIER_TEXTE(jouer(8, 128), "IJKLMNOPI");
+    VERIFIER_TEXTE(jouer(14, 80), "OPIJKOPIJ");
+    // Une boucle n'en a jamais plus : le registre le dit, et le rang des frappes d'un kit compte là-dessus (futs.h).
+    for (const std::uint16_t i : {id::motif_longueur, id::fut_jeu_longueur}) VERIFIER(reg::trouver(i)->max == seq::PAS_PAR_TOUR);
+
+    // Le tout dernier pas : son numéro tient, et ce qu'il verrouille se rend.
+    Atelier der;
+    regler(*der.morceau, BASSE, 255, id::pas_actif, 1);
+    regler(*der.morceau, BASSE, 0, id::motif_suit, 0);
+    regler(*der.morceau, BASSE, 0, id::motif_depart, 15);
+    VERIFIER(der.morceau->verrouiller(BASSE, 255, 0, id::filtre1_coupure, 700));
+    der.charger();
+    der.s->lire(0);
+    der.jusqua(MESURE, 512);
+    VERIFIER(std::any_of(der.evts.begin(), der.evts.end(), [](const Evt& x) { return x.e.sorte == Fait::NoteJouee && x.e.pas == 256; }));
+    VERIFIER(tenus(der.evts) == (Tenus{{{BASSE, 0, id::filtre1_coupure}, 700}}));
+    VERIFIER(der.s->deverrouiller(BASSE, 255, 0, id::filtre1_coupure));
+    der.rendre(512);
+    VERIFIER(tenus(der.evts).empty());
 
     // Un fût dont la boucle dépasse sa moitié y va seul : les autres restent dans la leur. Ses frappes d'après la
     // soixante-quatrième sont à la suite des cinq cent douze d'avant.
@@ -148,7 +170,8 @@ ESSAI(scenes_huit_lettres_et_la_reprise) {
     for (int v = 0; v < seq::VARIATIONS; v++)
         for (const int f : {0, 5}) {
             const int r = seq::rang_de_la_frappe(f, 16 * v);
-            VERIFIER(r == (v < 4 ? f * 64 + 16 * v : 512 + f * 64 + 16 * (v - 4)));
+            VERIFIER(r == v / 4 * 512 + f * 64 + 16 * (v % 4));
+            VERIFIER(seq::fut_du_rang(r) == f && seq::pas_du_rang(r) == 16 * v);
             VERIFIER(regler(*k.morceau, BATTERIE, r, id::frappe_actif, 1));
             regler(*k.morceau, BATTERIE, r, id::frappe_velocite, 100 + v);
         }
@@ -167,23 +190,23 @@ ESSAI(scenes_huit_lettres_et_la_reprise) {
     VERIFIER_TEXTE(du_fut(0), "DADADA");
     VERIFIER_TEXTE(du_fut(5), "DEFGHA");
 
-    // Une lettre lancée à la main, ou par une case : E à H aussi ; au-delà, rien.
+    // Une lettre lancée à la main, ou par une case : E à P aussi ; au-delà, rien.
     Atelier m;
     les_lettres(m, 0, 16);
     m.charger();
     m.s->lire(0);
     m.jusqua(MESURE / 2, 512);
-    m.s->lancer_variation(BASSE, 7);
+    m.s->lancer_variation(BASSE, 15);
     m.jusqua(MESURE * 3 / 2, 512);
     m.s->lancer_case(BASSE, 4);
     VERIFIER(m.s->place().cases[BASSE].attend == 4);
     m.jusqua(MESURE * 5 / 2, 512);
-    m.s->lancer_variation(BASSE, 8);
+    m.s->lancer_variation(BASSE, 16);
     m.s->lancer_case(BASSE, seq::Sequenceur::SILENCE);
     m.jusqua(MESURE * 7 / 2, 512);
-    m.s->lancer_case(BASSE, 6);
+    m.s->lancer_case(BASSE, 10);
     m.jusqua(5 * MESURE, 512);
-    VERIFIER_TEXTE(lettres(m.evts, 5), "AHE.G");
+    VERIFIER_TEXTE(lettres(m.evts, 5), "APE.K");
 }
 
 ESSAI(scenes_seize_dans_le_deroule) {
@@ -191,13 +214,13 @@ ESSAI(scenes_seize_dans_le_deroule) {
     les_lettres(a, 0, 16);
     std::vector<std::pair<int, double>> l(16, {1, 0});
     scenes(*a.morceau, l);
-    for (int i = 0; i < 16; i++) VERIFIER(regler(*a.morceau, MORCEAU, i, id::scene_variation_basse, 1 + i % 8));
+    for (int i = 0; i < 16; i++) VERIFIER(regler(*a.morceau, MORCEAU, i, id::scene_variation_basse, 1 + i));
     VERIFIER(!regler(*a.morceau, MORCEAU, 16, id::scene_cycle, 1));
     a.charger();
     a.s->lire_deroule(0, 0);
     while (a.s->place().lecture && a.t < 20 * MESURE) a.rendre(512);
     a.rendre(512);
-    VERIFIER_TEXTE(lettres(a.evts, 16), "ABCDEFGHABCDEFGH");
+    VERIFIER_TEXTE(lettres(a.evts, 16), "ABCDEFGHIJKLMNOP");
     VERIFIER_TEXTE(departs_de_scene(a.evts).substr(0, 5), "S0/0 ");
     VERIFIER(a.evts.back().t <= 16 * MESURE);
 }

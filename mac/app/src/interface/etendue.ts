@@ -1,6 +1,6 @@
 // Ce que montrent et mènent les écrans restés à soixante-quatre pas, quatre lettres et huit scènes : l'ancienne fenêtre du
 // Mac (modes/, composants/) et l'établi de l'iPad (etabli/). Les bras de l'iPhone (S732) et la fenêtre du Mac (S733, bureau/)
-// montrent les cent vingt-huit pas, les huit lettres et les seize scènes du projet : ils n'importent rien d'ici. L'établi n'aligne aussi que huit kits.
+// montrent tous les pas, les seize lettres et les seize scènes du projet : ils n'importent rien d'ici. L'établi n'aligne aussi que huit kits.
 import {
   deNorme as versLaValeur,
   versNorme as versLaPlace,

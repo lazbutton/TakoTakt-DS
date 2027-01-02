@@ -377,7 +377,7 @@
     ]},
     {"code": 11600, "nom": "verrou_frappe", "vers": "moteur", "quoi": "Un pas d'un fût verrouille un réglage de sa piste (pose : 1), ou le relâche (pose : 0). Pour toute piste qui peut être un kit : le rang de « verrou », sur la tranche d'un instrument, est celui d'un pas. Sur la batterie, le même que « verrou ».", "champs": [
       {"nom": "tranche", "type": "u8"},
-      {"nom": "frappe", "type": "u16", "quoi": "Son rang (portée frappe) : fût × 64 + pas ; 512 + fût × 64 + pas − 64 à partir du 65e pas."},
+      {"nom": "frappe", "type": "u16", "quoi": "Son rang (portée frappe) : fût × 64 + pas pour les 64 premiers, puis de même à partir de 512, de 1024 et de 1536 pour les 64 suivants."},
       {"nom": "cible_rang", "type": "u16"},
       {"nom": "cible_id", "type": "u16"},
       {"nom": "valeur", "type": "f64"},
@@ -502,19 +502,19 @@
     ]},
     {"code": 51000, "nom": "piste_variation", "vers": "moteur", "quoi": "Lance la variation d'une seule piste, au moment que dit morceau.depart, comme une scène ; dans le déroulé, au plus tard à la fin de la scène qui joue. Celle qui attend, redemandée, s'annule ; une autre la remplace. À l'arrêt : tout de suite. Elle l'emporte sur ce que disent la scène et la piste, jusqu'à la prochaine scène qui part. Rien au projet.", "champs": [
       {"nom": "tranche", "type": "u8"},
-      {"nom": "variation", "type": "u8", "quoi": "0 à 7 : A à H ; 255 : la piste revient à ce que dit sa scène."}
+      {"nom": "variation", "type": "u8", "quoi": "0 à 15 : A à P ; 255 : la piste revient à ce que dit sa scène."}
     ]},
     {"code": 51001, "nom": "piste_case", "vers": "moteur", "quoi": "Lance une case de scène pour une seule piste : ce qu'elle joue, ou qu'elle se tait. Les règles de piste_variation, et la même attente : une piste n'a qu'une demande, la dernière. Partie, elle prend pour cette piste la place de ce que dit la scène, jusqu'à la prochaine qui part ; une piste coupée à la main en sort dans la boucle, pas dans le déroulé, comme avec une scène. Rien au projet.", "champs": [
       {"nom": "tranche", "type": "u8"},
-      {"nom": "quoi", "type": "u8", "quoi": "0 à 3 : A à D, et la piste joue, même si sa scène la tait (la batterie, avec les fûts que dit sa scène ; tous, si elle n'en dit aucun). 4 : elle se tait. 5 à 8 : E à H, comme A à D. 255 : ce que dit sa scène."}
+      {"nom": "quoi", "type": "u8", "quoi": "0 à 3 : A à D, et la piste joue, même si sa scène la tait (la batterie, avec les fûts que dit sa scène ; tous, si elle n'en dit aucun). 4 : elle se tait. 5 à 16 : E à P, comme A à D. 255 : ce que dit sa scène."}
     ]},
     {"code": 51010, "nom": "variations", "vers": "app", "quoi": "La variation que joue chaque piste, et celle qui l'attend, au moment où on l'entend. Dit quand cela change ; tant que rien n'est dit, chacune joue la première et rien n'attend. Une piste par élément : les tranches 0 à 4, puis 8 à 10. Ce qu'apportera une scène qui attend n'y est pas : position.scene_suivante la nomme.", "champs": [
-      {"nom": "jouent", "type": "u8[]", "quoi": "0 à 7 : A à H."},
-      {"nom": "attendent", "type": "u8[]", "quoi": "0 à 7 ; 255 : aucune n'attend."},
+      {"nom": "jouent", "type": "u8[]", "quoi": "0 à 15 : A à P."},
+      {"nom": "attendent", "type": "u8[]", "quoi": "0 à 15 ; 255 : aucune n'attend."},
       {"nom": "mesures", "type": "u16[]", "quoi": "La mesure du morceau (celle que compte position.mesure) où partira celle qui attend ; 0 : aucune."}
     ]},
     {"code": 51011, "nom": "cases", "vers": "app", "quoi": "La case qui attend chaque piste (piste_case), au moment où on l'entend. Dit quand cela change ; tant que rien n'est dit, aucune n'attend. Une piste par élément, comme variations, qui dit aussi la lettre d'une case qui attend. Partie, elle n'y est plus : jouent dit qui joue, variations quoi.", "champs": [
-      {"nom": "attendent", "type": "u8[]", "quoi": "0 à 3 : A à D ; 4 : elle se taira ; 5 : ce que dit sa scène ; 6 à 9 : E à H ; 255 : aucune n'attend."},
+      {"nom": "attendent", "type": "u8[]", "quoi": "0 à 3 : A à D ; 4 : elle se taira ; 5 : ce que dit sa scène ; 6 à 17 : E à P ; 255 : aucune n'attend."},
       {"nom": "mesures", "type": "u16[]", "quoi": "La mesure du morceau (celle que compte position.mesure) où elle partira ; 0 : aucune."}
     ]},
     {"code": 52100, "nom": "metronome", "vers": "moteur", "quoi": "Le métronome (S721) : un clic à chaque noire, plus aigu au premier temps, après le général. Ni les niveaux, ni l'export, ni attraper ne l'entendent. Rien au projet ; vaut jusqu'à ce qu'on le redise, un autre morceau compris. Il suit le séquenceur Atelier : pendant l'écoute d'un .sds, il se tait.", "champs": [
@@ -690,7 +690,7 @@
     ]},
     {"code": 64200, "nom": "piste_imprimee", "vers": "moteur", "quoi": "Une boucle imprimée d'une piste (PRINT, S642) : ce que sa variation joue, déjà rendu, effets compris, sans son fader ni ses envois. Le moteur la garde ; il la joue à la place des notes de la piste tant que piste.imprime vaut 1, à la place où en est le morceau, une piste de batterie exceptée. Le clavier, lui, joue toujours les voix. Une variation sans boucle se tait. À un autre tempo que le sien, elle se recale à chaque double croche. Une boucle illisible : l'erreur impression, et celle d'avant reste.", "champs": [
       {"nom": "tranche", "type": "u8"},
-      {"nom": "variation", "type": "u8", "quoi": "De 0 à 3, A à D."},
+      {"nom": "variation", "type": "u8", "quoi": "De 0 à 15, A à P."},
       {"nom": "impulsions", "type": "u32", "quoi": "Ce qu'elle dure dans le morceau, 24 par noire : la place « impulsions » retombe sur son début."},
       {"nom": "trames", "type": "u32", "quoi": "Ce qu'elle dure, à sa fréquence."},
       {"nom": "tete", "type": "u32", "quoi": "Les trames à sauter au début de ce que rend le décodeur : son amorce, puis la fin de la boucle, qui la précède."},
@@ -701,7 +701,7 @@
       {"nom": "jeton", "type": "u32"},
       {"nom": "tranche", "type": "u8"},
       {"nom": "impulsions", "type": "u32", "quoi": "Ce que dure une boucle : là où le motif du bras et la suite d'accords se retrouvent."},
-      {"nom": "variations", "type": "u8", "quoi": "Un bit chacune, A à D."},
+      {"nom": "variations", "type": "u8", "quoi": "Un bit chacune, A à H. De I à P : imprimer_lettres."},
       {"nom": "projet", "type": "octets", "quoi": "Ses trames, de projet_debut à projet_fin."}
     ]},
     {"code": 64211, "nom": "impression_avance", "vers": "app", "quoi": "Où en est l'impression.", "champs": [
@@ -808,6 +808,13 @@
       {"nom": "chemin", "type": "chaine", "quoi": "Le fichier."},
       {"nom": "intensite", "type": "f32", "quoi": "LUFS, du début à la fin (BS.1770) ; −200 : rien ne sonne."},
       {"nom": "crete", "type": "f32", "quoi": "La vraie crête, en dB ; −200 : rien ne sonne."}
+    ]},
+    {"code": 57310, "nom": "imprimer_lettres", "vers": "moteur", "quoi": "Comme imprimer, pour les seize variations d'une piste (S831) : ses réponses, et l'abandon par un projet vide, sont les mêmes.", "champs": [
+      {"nom": "jeton", "type": "u32"},
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "impulsions", "type": "u32", "quoi": "Ce que dure une boucle : là où le motif du bras et la suite d'accords se retrouvent."},
+      {"nom": "variations", "type": "u16", "quoi": "Un bit chacune, A à P."},
+      {"nom": "projet", "type": "octets", "quoi": "Ses trames, de projet_debut à projet_fin."}
     ]}
   ],
   "erreurs": [

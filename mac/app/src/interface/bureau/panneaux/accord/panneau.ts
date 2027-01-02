@@ -26,7 +26,8 @@ import { DALLE, poserLeDessin } from '../reglage/dessin';
 import { poserLesLignes, RANG } from '../reglage/ligne';
 import { DESSIN, LARGE, MARGE, SOUS, ZOOM } from '../reglage/place';
 import { lAccordChoisi, LIGNES } from './accord';
-import { dansLeTon, parmiTous, ROSE } from './choix';
+import { teinteDesAccords } from '../../harmonie/teinte';
+import { dansLeTon, parmiTous } from './choix';
 
 /** De haut en bas, sous le dessin : les deux mots, ce qu'est l'accord, ses quatre réglages, ce qu'on en fait. La place du
  * milieu est la même des deux façons : rien ne saute de l'une à l'autre. */
@@ -51,7 +52,7 @@ export const panneau: Panneau = {
       h: RANG,
       dessiner(X) {
         const l = lAccordChoisi.lire(atelier.projet).slice(0, LIGNES);
-        poserLesLignes(X, MARGE, 0, l, lAccordChoisi, { teinte: ROSE });
+        poserLesLignes(X, MARGE, 0, l, lAccordChoisi, { teinte: teinteDesAccords() });
       },
     },
     { ...b, nom: 'accord, les actes', y: b.y + ACTES, h: 28, dessiner: lesActes },
@@ -122,7 +123,7 @@ function laFacon(X: Contexte, _l: number, h: number): void {
     ] as const
   ).entries())
     // prettier-ignore
-    bouton(X, MARGE + i * l, 0, l, h, s, () => (accord.tous = tous), { la: accord.tous === tous, teinte: ROSE, z: 1.7 });
+    bouton(X, MARGE + i * l, 0, l, h, s, () => (accord.tous = tous), { la: accord.tous === tous, teinte: teinteDesAccords(), z: 1.7 });
 }
 
 function lesActes(X: Contexte, _l: number, h: number): void {

@@ -66,7 +66,9 @@ import {
   rond,
   trait,
 } from '../traits';
+import { texteDe } from '../compose/editeur/dire';
 import { avantLaScene, avantLeBras } from './attente.svelte';
+import { change } from './change.svelte';
 import { DEPART, suivante } from './loi';
 
 /** BARS, à la souris : de 1 à 64 mesures, une à une. L'iPhone, lui, ne connaît que ses crans (« allonger »). */
@@ -115,12 +117,27 @@ function annonce(l: number): { readonly dit: string; readonly z: number } | null
   const dit = n === null ? MIX_LIVE.ensuite(nom) : MIX_LIVE.vient(nom, Math.max(n, 1));
   return { dit, z: Math.min(2, l / Math.max(largeurNombre(dit, 2, 1), 1)) };
 }
-export function ceQuiVient(X: Contexte, l: number): void {
-  const a = annonce(l);
+/** La taille de ce qu'on y dit à côté ; ce qu'il lui faut au moins, et l'air avant lui. */
+const [Z_CHANGE, AU_MOINS, AVANT] = [1.35, 150, 18] as const;
+/** La largeur de l'annonce : elle laisse la place de ce que REC vient de changer, tant qu'on le lit. */
+const pourElle = (l: number): number => (change.sections.length === 0 ? l : l - AU_MOINS - AVANT);
+
+export function ceQuiVient(X: Contexte, l: number, h: number): void {
+  const a = annonce(pourElle(l));
   if (a !== null) nombre(X.E, 0, 0, a.dit, { z: a.z, teinte: AMBRE });
+  const { sections } = change;
+  if (sections.length === 0) return;
+  const noms = nomsDesScenes(atelier.projet);
+  const place = l - (a === null ? 0 : largeurNombre(a.dit, 2, a.z) + AVANT);
+  const dit = texteDe(
+    { parts: [{ sections, mots: MIX_LIVE.change }], fort: true, rallumer: false },
+    (s) => court(noms[s] ?? '', 24),
+    (s) => largeurMot(s, Z_CHANGE) <= place,
+  );
+  lib(X.E, l, h / 2 - 2.5 * Z_CHANGE, coupe(dit, place, Z_CHANGE), { n: BLANC, a: 'd', z: Z_CHANGE });
 }
 export function sousCeQuiVient(X: Contexte, l: number): void {
-  const a = annonce(l);
+  const a = annonce(pourElle(l));
   if (a !== null) ambre(X, 0, largeurNombre(a.dit, 2, a.z), MARCHE / 2);
 }
 

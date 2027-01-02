@@ -584,6 +584,13 @@ ESSAI(plugins_synthe_s_imprime_a_sa_place) {
     app.envoyer(msg::Imprimer{9, 0, 96, 1, {trames}});
     app.envoyer(msg::Imprimer{9, 0, 0, 0, {}});
     VERIFIER(app.guetter(fini) && fini.jeton == 9 && fini.ok == 0);
+    // Les seize lettres (S831) : A, et P où rien n'est écrit. Les mêmes réponses, le même abandon.
+    app.envoyer(msg::ImprimerLettres{11, 0, 96, 1u << 15 | 1, {trames}});
+    VERIFIER(app.guetter(b) && b.jeton == 11 && b.variation == 0 && b.octets.octets == faites[0][0].octets.octets);
+    VERIFIER(app.guetter(fini) && fini.jeton == 11 && fini.ok == 1);
+    app.envoyer(msg::ImprimerLettres{12, 0, 96, 1, {trames}});
+    app.envoyer(msg::ImprimerLettres{12, 0, 0, 0, {}});
+    VERIFIER(app.guetter(fini) && fini.jeton == 12 && fini.ok == 0);
     // Il plante à la première note : l'impression le dit, et la musique n'en sait rien.
     std::vector<std::uint8_t> plante;
     chacun(un_duo(SYNTHE, etat_du_synthe({{ODD, 1}}), accords, 50), [&plante](const auto& x) { msg::coder(x, plante); });

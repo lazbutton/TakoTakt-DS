@@ -1,6 +1,6 @@
 # TakoTakt Atelier : consignes pour les sessions Claude
 
-L'app Mac de TakoTakt DS : elle ouvre les projets de la DS et pousse leurs sons plus loin. Un moteur en C++ sur Core Audio, une interface en TypeScript et Svelte dans Electron, deux processus. Le pourquoi : `mac/TECHNOS.md`. Le plan et la fiche de chaque session : `mac/PLAN.md` ; pour la nouvelle interface (S60 et après), `mac/PLAN-INTERFACE.md` ; pour la batterie (S300 et après), `mac/PLAN-BATTERIE.md` ; pour la nouvelle fenêtre du Mac (S600 et après), `mac/PLAN-MAC.md` ; pour l'iPhone et l'iPad (S400 et après), `mac/PLAN-IPHONE.md` ; pour les conditions par pas, un morceau plus grand et les prises (S720 et après), `mac/PLAN-PAS-ET-PRISES.md`. Ces règles s'ajoutent à celles du `CLAUDE.md` de la racine.
+L'app Mac de TakoTakt DS : elle ouvre les projets de la DS et pousse leurs sons plus loin. Un moteur en C++ sur Core Audio, une interface en TypeScript et Svelte dans Electron, deux processus. Le pourquoi : `mac/TECHNOS.md`. Le plan et la fiche de chaque session : `mac/PLAN.md` ; pour la nouvelle interface (S60 et après), `mac/PLAN-INTERFACE.md` ; pour la batterie (S300 et après), `mac/PLAN-BATTERIE.md` ; pour la nouvelle fenêtre du Mac (S600 et après), `mac/PLAN-MAC.md` ; pour l'iPhone et l'iPad (S400 et après), `mac/PLAN-IPHONE.md` ; pour les conditions par pas, un morceau plus grand et les prises (S720 et après), `mac/PLAN-PAS-ET-PRISES.md` ; pour COMPOSE, l'écran où l'on compose (S800 et après), `mac/PLAN-COMPOSER.md`. Ces règles s'ajoutent à celles du `CLAUDE.md` de la racine.
 
 ## Ta fiche
 
@@ -279,6 +279,22 @@ Le plan est `PLAN-POSTS.md`, à la racine ; ses fiches faites disent ce que chac
 - **Un bras joue une machine** (`modele/machines.ts`, `piste.machine`, `piste.canal`, `piste.cc1` à `cc8` ; `moteur/src/lien/LISEZMOI.md`) : le port est à l'appareil, pas au morceau ; à l'écran il porte un numéro, jamais un nom. Ses voix se taisent, son dessin vit de ce qui part.
 - **Un bras joue ce qui entre** (`modele/entree.ts`, `piste.entree` ; un kit, jamais). Les deux à la fois : les notes partent en avance du retard de l'entrée, une avance qui ne se prend qu'à l'arrêt. L'export et PRINT ne peuvent pas le rendre, et le disent. Sous le nom d'un bras, ce qu'il joue vraiment est `sonEntendu` (`etat/vues.ts`).
 - Le registre compte 622 réglages dans 60 modules, le protocole 136 messages ; 26 effets.
+
+## Composer vite (S800 et après)
+
+Le plan est `mac/PLAN-COMPOSER.md`, sa maquette `outils/maquette_compose/` (planches `mac/maquettes/compose/`). La fenêtre a trois lieux, COMPOSE, MIX, LIVE ; l'ancienne page, COMPO et SOUND, reste à View › Classic page. Le mode d'emploi : `app/src/interface/bureau/LISEZMOI.md`, puis `bureau/compose/LISEZMOI.md` et celui de chaque pièce.
+
+- **Une pièce se pose seule**, `bureau/compose/<nom>/piece.ts` : la page la trouve. `place.ts` dit où va chacune ; rien à inscrire.
+- **On écrit dans la section qu'on montre**, pas dans la lettre qui joue : jamais `atelier.faire` sur les pas d'un bras, mais `ecriture.ecrire` ou `ecriture.dans` (`compose/editeur/LISEZMOI.md`). Les accords passent par `accord.faire`, jamais par `atelier.regler('accord…')`.
+- **Les sections sont les scènes, leurs accords les suites** (seize au plus) : `modele/sections.ts` et `modele/suites.ts` en tiennent les lois. Ce qui lit un accord à sa place passe par `placeDeSuite`.
+- **Une main occupée arrête la page** : ce qui se tient (souris, molette, champ, menu, pad tenu) s'ajoute à `laMain.tient` (`compose/main.svelte.ts`), sinon la page change de section sous le doigt pendant la lecture.
+- **Au démontage**, un `$state` relu dans le retour d'un effet montre sa valeur d'avant (la règle de S115 vaut pour COMPOSE) : un compte tenu par des effets est un champ ordinaire, et seul ce que l'écran lit est un `$state`.
+- **Chaque cible neuve a sa phrase** dans `textes/compose-aide.ts` (`bureau/aide/LISEZMOI.md`), sinon `compose-aide` échoue.
+- **Le format** : le `.atelier` passe à la version 10 quand une section a ses accords à elle (ou que les sections repartent), et pas avant. `LUE_PAR_L_IPHONE` ne monte que quand l'app de l'iPhone qui la lit est installée. La DS ne reçoit qu'une suite, la plus jouée (`contrats/VERS-DS.md`), jusqu'à ce que S841 lui donne celle de chaque scène.
+- **Ce qu'on mesure au moteur** se demande par les regards `mesures` et `charge` ; ce que dit l'export, `magasin.exportMesures`.
+- **Dans un essai** : un clic sur le nombre d'un réglage ouvre son champ ; cliquer son mot, avec `SUR_LE_MOT` (`essais/app/bureau.ts`). `morceau-des-sections.ts` donne un morceau à sections.
+- **Les deux modes d'emploi des essais nomment chaque essai de COMPOSE**, entre accents graves : `compo-raccords` le réclame.
+- **Les gros calculs passent un par un** sur la machine : `python3 outils/a_son_tour.py <fiche> --leger -- <commande>`.
 
 ## Git
 

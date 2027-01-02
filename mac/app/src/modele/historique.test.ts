@@ -320,8 +320,8 @@ describe('les opérations', () => {
       'un verrou sur ce qui ne se verrouille pas',
       { op: 'verrouiller', tranche: 0, pas: 0, cible: 'melange.jeu', valeur: 1 },
     ],
-    ['un pas de trop', { op: 'verrouiller', tranche: 0, pas: 128, cible: 'filtre1.coupure', valeur: 1 }],
-    ['des pas qui débordent', { op: 'poser_pas', tranche: 1, rang: 127, pas: [pasDe({}), pasDe({})] }],
+    ['un pas de trop', { op: 'verrouiller', tranche: 0, pas: 256, cible: 'filtre1.coupure', valeur: 1 }],
+    ['des pas qui débordent', { op: 'poser_pas', tranche: 1, rang: 255, pas: [pasDe({}), pasDe({})] }],
     [
       'un effet inconnu',
       { op: 'poser_effet', tranche: 0, emplacement: 0, effet: { sorte: 'granulateur', reglages: {} } },

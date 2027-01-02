@@ -15,6 +15,8 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include "impression/boucle.h"
+
 extern char** environ;
 
 namespace atelier::lien {
@@ -48,7 +50,7 @@ bool ExportAPart::lancer(std::vector<std::uint8_t> projet, const Demande& d, std
 
 bool ExportAPart::imprimer(std::vector<std::uint8_t> projet, const AImprimer& d, std::string& pourquoi) {
     std::string variations;
-    for (int v = 0; v < 8; v++)
+    for (int v = 0; v < impression::VARIATIONS; v++)
         if ((d.variations >> v & 1) != 0) variations += (variations.empty() ? "" : ",") + std::to_string(v);
     return partir(std::move(projet), d.vers,
                   {"--imprimer", "-", d.vers, "--avance", "--tranche", std::to_string(d.tranche), "--impulsions", std::to_string(d.impulsions), "--variations", variations}, pourquoi);

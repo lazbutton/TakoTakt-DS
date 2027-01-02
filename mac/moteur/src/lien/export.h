@@ -49,7 +49,8 @@ inline outils::Rendu rendu_de(const Demande& d) {
 // Une impression (PRINT, S642) : un bras rendu en boucles (impression/imprimer.h).
 struct AImprimer {
     std::string vers;
-    std::uint8_t tranche = 0, variations = 0;       // un bit par variation
+    std::uint8_t tranche = 0;
+    std::uint16_t variations = 0;       // un bit par variation
     std::uint32_t impulsions = 0;
 };
 

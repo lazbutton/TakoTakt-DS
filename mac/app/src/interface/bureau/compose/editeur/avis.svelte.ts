@@ -46,7 +46,12 @@ class Avis {
       longueur: f.longueur ?? a.longueur,
     };
   }
-  ecrit(section: number, tranche: number, numero: number, e: Ecrit): void {
+  ecrit(
+    section: number,
+    tranche: number,
+    numero: number,
+    e: Pick<Ecrit, 'mise' | 'allume' | 'avec' | 'recouvre' | 'attendaient'>,
+  ): void {
     const { avec, recouvre, attendaient, mise, allume } = e;
     this.ajouter(section, tranche, numero, {
       avec,
