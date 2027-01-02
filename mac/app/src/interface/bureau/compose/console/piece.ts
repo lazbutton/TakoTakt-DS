@@ -46,7 +46,7 @@ import {
 import { compose } from '../etat.svelte';
 import type { Piece } from '../piece';
 import type { PlaceDeCompose } from '../place';
-import { placeDeLaLigne, Z_NOM, Z_SON } from './loi';
+import { placeDeLaLigne } from './loi';
 import { enEntier, nomCoupe, points } from './mots';
 import { niveauDe } from './niveau';
 import { surUnBras } from './tire.svelte';
@@ -93,7 +93,7 @@ function mots(C: PlaceDeCompose): (X: Contexte, l: number, h: number) => void {
     const y = lignes.length * C.r;
     const la = bureau.feuille === 'neuf';
     plus(E, P.signe, y + C.r / 2, la ? BLANC : MOT, 3.2);
-    mot(E, P.nom, y + C.r / 2 - 2.5 * Z_SON, T.ajouter, { n: la ? BLANC : MOT, z: Z_SON });
+    mot(E, P.nom, y + C.r / 2 - 2.5 * P.zSon, T.ajouter, { n: la ? BLANC : MOT, z: P.zSon });
     X.cible(0, y, l, C.r, { nom: 'ajouter un bras', faire: () => bureau.ouvrir('neuf') });
   };
 }
@@ -126,15 +126,15 @@ function ligne(X: Contexte, C: PlaceDeCompose, L: Ligne, i: number, y: number): 
   if (L.sorte !== null) signe(E, L.sorte, P.signe, m - 0.5, entend ? BLANC : FAIBLE, entend ? teinte : null);
   const s = bureau.saisie;
   const ecrit = la && s?.quoi === 'bras';
-  const nom = nomCoupe(court(L.nom, 24), P.large, Z_NOM);
-  if (ecrit) champ(E, P.nom, y + P.yNom, s, Z_NOM);
-  else (entend ? mot : barre)(E, P.nom, y + P.yNom, nom, { n: dit !== null || la ? BLANC : entend ? CLAIR : FAIBLE, z: Z_NOM }); // prettier-ignore
+  const nom = nomCoupe(court(L.nom, 24), P.large, P.zNom);
+  if (ecrit) champ(E, P.nom, y + P.yNom, s, P.zNom);
+  else (entend ? mot : barre)(E, P.nom, y + P.yNom, nom, { n: dit !== null || la ? BLANC : entend ? CLAIR : FAIBLE, z: P.zNom }); // prettier-ignore
 
   // Sous le nom, ou à côté : ce que fera le lâcher, ce qui l'attend, ou son son.
-  const x = P.serree ? P.nom + largeurMot(nom, Z_NOM) + 6 : P.nom;
-  const large = P.nom + P.large - x;
+  const x = P.serree ? P.nom + largeurMot(nom, P.zNom) + 6 : P.nom;
+  const large = P.nom + P.largeSon - x;
   if (!(ecrit && P.serree) && large > 12) {
-    const { s: mots, z } = enEntier(dit ?? L.attend ?? court(L.son, 32), large);
+    const { s: mots, z } = enEntier(dit ?? L.attend ?? court(L.son, 32), large, P.zSon);
     const attend = dit === null && L.attend !== null;
     const n = dit !== null || attend ? BLANC : la ? CLAIR : entend ? MOT : FAIBLE;
     mot(E, x, y + P.ySon, mots, { n, z, teinte: attend ? AMBRE : null });
@@ -217,14 +217,15 @@ function volumes(C: PlaceDeCompose, x0: number): (X: Contexte, l: number, h: num
 
       const id = `volume ${i + 1}`;
       const s = bureau.saisie;
-      if (s !== null && onTape(id)) champ(E, droite - largeurMot(s.texte, Z_VALEUR), m - 2.5 * Z_VALEUR, s, Z_VALEUR);
+      if (s !== null && onTape(id))
+        champ(E, droite - 5 - largeurMot(s.texte, Z_VALEUR), m - 2.5 * Z_VALEUR, s, Z_VALEUR);
       else {
         const n = F.vain ? ETEINT : la ? BLANC : F.entend ? CLAIR : FAIBLE;
-        mot(E, droite, P.serree ? m - 2.5 * Z_VALEUR : m - 6.6, F.dit, { n, a: 'd', z: Z_VALEUR });
-        if (!P.serree) mot(E, droite, m + 2.4, T.unite, { n: F.vain ? ETEINT : FAIBLE, a: 'd', z: Z_UNITE });
+        mot(E, droite, P.serree ? m - 2.5 * Z_VALEUR : m - 6.4, F.dit, { n, a: 'd', z: Z_VALEUR });
+        if (!P.serree) mot(E, droite, m + 2, T.unite, { n: F.vain ? ETEINT : FAIBLE, a: 'd', z: Z_UNITE });
       }
-      points(E, P.points - x0 + C.cible / 2, m, la ? CLAIR : MOT);
-      X.cible(P.points - x0, y, C.cible, C.r, { nom: `··· ${i + 1}`, curseur: 'pointer', menu: () => menuDuBras(t) });
+      points(E, P.points - x0 + P.case / 2, m, la ? CLAIR : MOT);
+      X.cible(P.points - x0, y, P.case, C.r, { nom: `··· ${i + 1}`, curseur: 'pointer', menu: () => menuDuBras(t) });
       if (F.vain) continue;
       X.cible(a - 5, y, b - a + 8, C.r, {
         nom: id,
@@ -267,7 +268,7 @@ export const piece: Piece = {
     const P = placeDeLaLigne(l, C.r, C.cible);
     const x0 = P.seule + P.case / 2;
     return [
-      { nom: 'la console', x, y, l: x0, h, air: [3, 0, 0, 0], dessiner: mots(C) },
+      { nom: 'la console', x, y, l: x0, h, dessiner: mots(C) },
       { nom: 'les faders', x: x + x0, y, l: l - x0, h, dessiner: volumes(C, x0) },
       { nom: 'les niveaux', x: x + P.de, y, l: P.a - P.de, h, air: [1, 0, 1, 0], dessus: true, dessiner: niveaux(C) },
     ];

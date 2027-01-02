@@ -69,12 +69,11 @@ function elle(C: PlaceDeCompose): (X: Contexte, l: number, h: number) => void {
       ligneDeCompose(C, i, i === choisi);
     const ordre = lignes.map((b, i) => ({ b, i })).sort((p, q) => Number(p.i === choisi) - Number(q.i === choisi));
     for (const { b, i } of ordre) {
-      // La carte repliée n'en montre qu'un : elle tient les autres serrés contre elle.
-      const la = ligneDe(i);
-      const ou = la ?? ligneDe(choisi);
+      // La carte repliée ne montre que le bras choisi : elle ne tend que celui-là.
+      const ou = ligneDe(i);
       if (ou === null) continue;
       const y = vers(X, `bras de ${b.t}`, ou.y - C.poulpe.y + ou.h / 2 - 0.5, 0.05);
-      const long = vers(X, `long de ${b.t}`, b.entend && la !== null ? 1 : RANGE, 0.16) * trace(X, OUVRE, i, EVEIL);
+      const long = vers(X, `long de ${b.t}`, b.entend ? 1 : RANGE, 0.16) * trace(X, OUVRE, i, EVEIL);
       const niveau = niveauDe(X, 'bras', b.t);
       bras(X, cou, { x: MAIN, y }, { niveau, long, rang: i, combien: lignes.length, la: i === choisi, teinte: couleurDuBras(i + 1) }); // prettier-ignore
     }
@@ -122,7 +121,7 @@ export const piece: Piece = {
   zones(C): readonly Zone[] {
     const { x, y } = C.poulpe;
     return [
-      { nom: 'elle', ...C.poulpe, air: [8, 0, 1, 0], dessiner: elle(C) },
+      { nom: 'elle', ...C.poulpe, air: [8, 0, 4, 0], dessiner: elle(C) },
       { nom: 'ce qu’elle dit', x, y, l: 128 * ANNONCE, h: 64 * ANNONCE, dessus: true, dessiner: annonce },
     ];
   },

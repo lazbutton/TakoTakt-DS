@@ -1,7 +1,6 @@
 // Les mots d'une ligne de bras, dans la console et dans la colonne.
 import type { Toile } from '../../../bras/toile';
 import { coupe, grain, largeurMot } from '../../traits';
-import { Z_SON } from './loi';
 
 /** Un nom coupé garde son numéro : « DRUMS » et « DRUMS 2 » restent deux bras. */
 export function nomCoupe(nom: string, large: number, z: number): string {
@@ -10,9 +9,9 @@ export function nomCoupe(nom: string, large: number, z: number): string {
   if (numero === '') return coupe(nom, large, z);
   return coupe(nom.slice(0, -numero.length), large - largeurMot(numero, z) - z, z) + numero;
 }
-/** Le son en entier : plus petit, plutôt que coupé. */
-export function enEntier(s: string, large: number): { readonly s: string; readonly z: number } {
-  const z = [Z_SON, 1.1, 1].find((k) => largeurMot(s, k) <= large) ?? 1;
+/** Le son en entier, à la taille « z » : plus petit, plutôt que coupé. */
+export function enEntier(s: string, large: number, voulue: number): { readonly s: string; readonly z: number } {
+  const z = [voulue, 1.1, 1].find((k) => largeurMot(s, k) <= large) ?? 1;
   return { s: coupe(s, large, z), z };
 }
 /** « ··· » : il y a un menu. (x, y) : leur milieu. */

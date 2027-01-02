@@ -6,7 +6,7 @@ import { PT } from '../../mouvement/lois';
 /** Son cou, dans sa zone ; le rayon de sa tête ; où se posent ses mains. */
 export const COU = { x: 20, y: 32 } as const;
 export const RAYON = 14 * PT;
-export const MAIN = 45;
+export const MAIN = 44.5;
 /** De la taille du logo, où sa tête a un rayon de 11, à la sienne. */
 const K = RAYON / 11;
 /** Le milieu de ses yeux, au-dessus du cou. */

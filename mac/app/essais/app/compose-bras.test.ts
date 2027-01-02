@@ -1,7 +1,7 @@
 // Les bras de COMPOSE (S821), devant le vrai moteur et sous une vraie souris : tout ce que faisait la colonne se fait dans la
 // console, huit bras tiennent dans la plus petite fenêtre, la pieuvre ne bouge que s'il y a de quoi, et ce que cela coûte.
 // Les photos : mac/build/compose-photos/bras-*.png.
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { appendFileSync, copyFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
@@ -22,6 +22,11 @@ const photo = async (b: BureauOuvert, nom: string): Promise<void> => {
   mkdirSync(PHOTOS, { recursive: true });
   copyFileSync(await b.photo(nom), join(PHOTOS, `bras-${nom}.png`));
 };
+/** Une mesure, gardée à côté des photos. */
+function noter(s: string): void {
+  mkdirSync(PHOTOS, { recursive: true });
+  appendFileSync(join(PHOTOS, 'bras-mesures.txt'), `${s}\n`);
+}
 const images = (b: BureauOuvert): Promise<number> => b.app.page(`${ICI}.ecran.images`);
 const releve = (b: BureauOuvert): Promise<Releve> => b.app.page(`${ICI}.ecran.releve`);
 /** Attend que plus rien ne se dessine ; rend combien d'images en tout. */
@@ -35,9 +40,12 @@ async function auRepos(b: BureauOuvert): Promise<number> {
   throw new Error('la fenêtre ne se repose jamais');
 }
 /** Fait ce que dit cette ligne du menu d'une cible. */
-const auMenu = (b: BureauOuvert, cible: string, mot: string): Promise<string[]> =>
-  b.app.page(`(() => { const l = ${ICI}.ecran.cibles.findLast((q) => q.nom === ${JSON.stringify(cible)}).menu();
+const auMenu = async (b: BureauOuvert, cible: string, mot: string): Promise<string[]> => {
+  // Le bras vient d'arriver : sa ligne, elle, à l'image d'après.
+  await b.ou(cible);
+  return b.app.page(`(() => { const l = ${ICI}.ecran.cibles.findLast((q) => q.nom === ${JSON.stringify(cible)}).menu();
     l.find((x) => x.mot === ${JSON.stringify(mot)})?.faire(); return l.map((x) => x.mot); })()`);
+};
 /** Jusqu'à huit bras, chacun son son. */
 const aHuit = (b: BureauOuvert): Promise<unknown> =>
   b.app.page(`(() => { for (const tranche of [3, 1, 0]) ${A}.faire({ op: 'dupliquer_piste', tranche }); })()`);
@@ -179,7 +187,7 @@ describe('la console', () => {
     const [r1, [i1, c1]] = [await releve(b), await cout()];
     const parImage = (c1 - c0) / (i1 - i0);
     const zones = Object.fromEntries(['elle', 'les niveaux', 'la console', 'les faders', 'ce qu’elle dit'].map((z) => [z, [(r1[z]?.[0] ?? 0) - (r0[z]?.[0] ?? 0), +(((r1[z]?.[1] ?? 0) - (r0[z]?.[1] ?? 0)) / (i1 - i0)).toFixed(3)]])); // prettier-ignore
-    console.log(`huit bras à 2560 × 1440 : ${parImage.toFixed(2)} ms par image ; ${JSON.stringify(zones)}`);
+    noter(`huit bras à 2560 × 1440 : ${parImage.toFixed(2)} ms par image ; ${JSON.stringify(zones)}`);
     expect(i1 - i0).toBeGreaterThan(30);
     expect(parImage).toBeLessThan(4);
     // En lecture, les mots et les faders ne se refont pas.
@@ -210,7 +218,7 @@ describe('la pieuvre', () => {
     await auRepos(b);
     const fois = async (zone: string, de: Releve): Promise<number> => ((await releve(b))[zone]?.[0] ?? 0) - (de[zone]?.[0] ?? 0); // prettier-ignore
     const vecu = await fois('elle', avant);
-    console.log(`un geste : elle se refait ${vecu} fois`);
+    noter(`un geste : elle se refait ${vecu} fois`);
     expect(vecu).toBeGreaterThan(40);
     expect(vecu).toBeLessThan(260);
 

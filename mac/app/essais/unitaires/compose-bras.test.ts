@@ -2,7 +2,7 @@
 // et ce que fait la pieuvre. Devant le vrai moteur : essais/app/compose-bras.test.ts.
 import { describe, expect, it } from 'vitest';
 
-import { placeDeLaLigne, Z_NOM, Z_SON } from '../../src/interface/bureau/compose/console/loi';
+import { placeDeLaLigne } from '../../src/interface/bureau/compose/console/loi';
 import { enEntier, nomCoupe } from '../../src/interface/bureau/compose/console/mots';
 import { placeDeCompose } from '../../src/interface/bureau/compose/place';
 import { cligne, COU, coupDe, MAIN, pose, RAYON, regardVers } from '../../src/interface/bureau/compose/poulpe/loi';
@@ -39,13 +39,14 @@ describe('la ligne d’un bras', () => {
           // La valeur la plus large ne mord pas sur le curseur.
           expect(P.valeur - largeurMot('-88.8', 1.35)).toBeGreaterThan(P.a + 2);
           // Un nom ordinaire tient en entier, et le son le plus long de la maquette aussi.
-          expect(largeurMot('MELODY', Z_NOM)).toBeLessThan(P.large);
+          expect(largeurMot('MELODY 2', P.zNom)).toBeLessThan(P.large);
+          if (!P.serree) expect(enEntier('ROUND · BRIGHT · 808', P.largeSon, P.zSon).s).toBe('ROUND · BRIGHT · 808');
           // De haut en bas, dans sa ligne.
-          expect(P.yNom).toBeGreaterThanOrEqual(0);
-          expect(P.ySon + 5 * Z_SON).toBeLessThanOrEqual(C.r);
+          expect(P.yNom).toBeGreaterThan(P.serree ? 0 : 1);
+          expect(P.ySon + 5 * P.zSon).toBeLessThanOrEqual(C.r - (P.serree ? 0 : 2));
           expect(P.yNiveau).toBeLessThan(C.r - 1);
           expect(P.yTrait - P.curseur).toBeGreaterThanOrEqual(0);
-          if (!P.serree) expect(P.ySon).toBeGreaterThan(P.yNom + 5 * Z_NOM);
+          if (!P.serree) expect(P.ySon).toBeGreaterThan(P.yNom + 5 * P.zNom);
         });
   it('un nom coupé garde son numéro ; un son long s’écrit plus petit avant d’être coupé', () => {
     expect(nomCoupe('DRUMS', 60, 2)).toBe('DRUMS');
@@ -54,8 +55,8 @@ describe('la ligne d’un bras', () => {
     expect(largeurMot(long, 2)).toBeLessThanOrEqual(50);
     const son = 'ROUND · BRIGHT · 808';
     const entier = largeurMot(son, 1.1);
-    expect(enEntier(son, entier + 0.1)).toEqual({ s: son, z: 1.1 });
-    expect(enEntier(son, 40).s.length).toBeLessThan(son.length);
+    expect(enEntier(son, entier + 0.1, 1.2)).toEqual({ s: son, z: 1.1 });
+    expect(enEntier(son, 40, 1.2).s.length).toBeLessThan(son.length);
   });
 });
 
@@ -63,7 +64,7 @@ describe('la pieuvre', () => {
   it('sa tête tient au-dessus de la console, ses mains avant elle', () => {
     expect(COU.y - (27 * RAYON) / 11).toBeGreaterThan(4);
     expect(COU.x - RAYON * pose(1, 1, 1).ex).toBeGreaterThan(4);
-    expect(MAIN).toBeLessThan(48);
+    expect(MAIN + 2.6).toBeLessThan(48);
   });
   it('elle bat avec la grosse caisse et s’en remet en une seconde ; elle dort plus basse et plus large', () => {
     expect([coupDe(-1), coupDe(0)]).toEqual([0, 1]);
