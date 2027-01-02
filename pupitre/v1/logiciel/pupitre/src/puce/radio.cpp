@@ -40,6 +40,11 @@ int radio_maison_signal()
     wifi_ap_record_t ici;
     return m_reliee && esp_wifi_sta_get_ap_info(&ici) == ESP_OK ? ici.rssi : 0;
 }
+void radio_envoyer(const uint8_t *trame, int n)
+{
+    if (etat == RADIO_ALLUMEE)
+        esp_wifi_internal_tx(WIFI_IF_AP, (void *)trame, (uint16_t)n);
+}
 void radio_vouloir(bool oui, bool sans_courant, bool cable)
 {
     fatiguee = sans_courant;
@@ -128,8 +133,11 @@ static void tache_pont(void *)
             esp_wifi_internal_tx(WIFI_IF_AP, ping, (uint16_t)n);
         }
         prendre();
+        const int sonde = ligne_sonder(&pont, millis(), ping);
         const int aid = pont_chasser(&pont, millis());
         rendre();
+        if (sonde)
+            esp_wifi_internal_tx(WIFI_IF_STA, ping, (uint16_t)sonde);
         if (aid)
             esp_wifi_deauth_sta((uint16_t)aid);
     }

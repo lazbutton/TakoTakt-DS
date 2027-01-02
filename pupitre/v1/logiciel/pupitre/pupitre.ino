@@ -7,7 +7,7 @@
 #include <soc/gpio_reg.h>
 #include "src/puce/puce.h"
 
-#define VERSION 100                 // 1.0
+#define VERSION 110                 // 1.1 : la DS en ligne
 
 static mains_t mains;
 static pages_t pages;
@@ -92,6 +92,8 @@ static void dire_etat()
              (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMinFreeHeap(), radio_etat(), radio_canal(), n, (unsigned long)pont.passees, (unsigned long)pont.jetees, (unsigned long)cable_perdues, pages.hote_la);
     if (radio_maison_etat() != MAISON_SANS)
         k += snprintf(s + k, sizeof(s) - (size_t)k, " home %d %d", radio_maison_etat(), radio_maison_signal());
+    if (const ligne_t &l = pont.ligne; l.s.ouvertures)       // la DS en ligne (2), combien de fois elle l'a été, l'adresse qu'elle appelle
+        k += snprintf(s + k, sizeof(s) - (size_t)k, " ds %d %lu %d.%d.%d.%d", l.s.etat, (unsigned long)l.s.ouvertures, l.appelee[0], l.appelee[1], l.appelee[2], l.appelee[3]);
     for (int i = 0; i < n && k < (int)sizeof(s) - 60; i++)      // qui est là : son nom, son adresse, son aller-retour en dixièmes de ms
     {
         pont_nom(&pont, l[i], nom);
@@ -131,6 +133,7 @@ static void voyant(const geste_t &g)
 // Les mains, les pages, le MIDI : toutes les deux millisecondes.
 static void tache_mains(void *)
 {
+    static uint8_t trame[LIGNE_TRAME];
     TickType_t t = xTaskGetTickCount();
     bool eclaire = false;
     for (;;)
@@ -156,6 +159,17 @@ static void tache_mains(void *)
             eclaire = false;
         }
         pages.mac = cable_la();
+        // La DS d'abord : ce qu'on vient de tourner part avant qu'on s'occupe de l'écran.
+        pont.ligne.app = pages.app;
+        pont.ligne.cable = pages.mac;
+        const int n = ligne_tic(&pont, &pages.son, ms, trame);
+        pages_ds(&pages, ligne_ouverte(&pont.ligne), ms);
+        if (n)
+        {
+            rendre();
+            radio_envoyer(trame, n);
+            prendre();
+        }
         pages.radio = radio_etat();
         pages.maison = radio_maison_etat();
         if (pages_tic(&pages, ms))
@@ -204,6 +218,10 @@ void setup()
     mains_init(&mains, &r.appris);
     pont_init(&pont, moi, r.connus, PONT_CONNUS);
     pages_init(&pages, &r, &mains, &pont, millis());
+    uint8_t v[NB_SONS];
+    if (memoire.getBytesLength("son") == sizeof(v) && memoire.getBytes("son", v, sizeof(v)) == sizeof(v))
+        for (int i = 0; i < NB_SONS; i++)
+            pages.son.v[i] = v[i] & 127;
 
     for (auto &g : BROCHES)
         for (uint8_t b : g)
@@ -231,14 +249,23 @@ void loop()
 {
     static uint8_t vue[ECRAN_POINTS], contraste = 255, chemin = ecrits.chemin;
     static bool retourne = ecrits.retourne, reseau = ecrits.reseau;
-    static uint32_t change_ms;
+    static uint32_t change_ms, son_ms;
+    static page_ds_t dessin;
     const bool neuve = xSemaphoreTake(image_neuve, pdMS_TO_TICKS(50)) == pdTRUE;
     prendre();
     const reglages_t &r = pages.r;
     const uint8_t c = pages.contraste, che = r.chemin;
     const bool ret = r.retourne, res = r.reseau;
-    if (neuve)
+    const bool trace = neuve && pages.a_dessiner;
+    if (trace)
+        dessin = pages.dessin;
+    else if (neuve)
         memcpy(vue, pages.vue, sizeof(vue));
+    if (pages.son.a_garder)
+    {
+        pages.son.a_garder = false;
+        son_ms = millis() | 1;
+    }
     if (pages.a_garder || pont.a_garder)
     {
         pages.a_garder = pont.a_garder = false;
@@ -246,6 +273,8 @@ void loop()
         change_ms = millis() | 1;
     }
     rendre();
+    if (trace)
+        dessiner_ds(&dessin, vue);      // plusieurs millisecondes : sans le verrou, les molettes n'attendent pas l'écran
 
     if (ret != retourne)
     {
@@ -314,6 +343,15 @@ void loop()
             memoire.putBytes("reglages", &n, sizeof(n));
             ecrits = n;
         }
+    }
+    if (son_ms && millis() - son_ms > 10000)            // les valeurs laissées : d'où repartira le premier cran, la prochaine fois
+    {
+        uint8_t v[NB_SONS];
+        son_ms = 0;
+        prendre();
+        memcpy(v, pages.son.v, sizeof(v));
+        rendre();
+        memoire.putBytes("son", v, sizeof(v));
     }
     if (rtc_chutes && millis() > 10000)
         rtc_chutes = 0;

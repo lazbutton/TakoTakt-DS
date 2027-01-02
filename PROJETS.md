@@ -45,6 +45,7 @@ Rien en cours (le 1er janvier 2027).
 | Carte de la DS, ou un dossier | Atelier | le `.sds` et ses `.son` | marche |
 | DS, iPhone, iPad mini 1, 3DS | Atelier | `colis` : UDP 5009 | essayé dans melonDS, pas avec une vraie DS |
 | DS, iPhone | n'importe quelle app du Mac | MIDI réseau : UDP 5004 et 5005 | la session tombait au bout d'une minute ; corrigé, pas réessayé sur la console |
+| **Pupitre** | **DS** | le même MIDI réseau, sans Mac : la carte répond à l'adresse du Mac quand il n'est pas là ; neuf contrôles (`controle`, `source/coeur/sequenceur.c`) | essayé contre le code de la DS ; pas installé |
 | APC mini mk2, MiniLab 3 | Atelier | MIDI, `mac/contrats/MANETTES.md` | écrit, jamais branché |
 | Atelier | iPad mini 2 | une page servie en HTTP, 8420 à 8424 | marche |
 | iPhone, iPad mini 1 | iCloud Drive | une copie du dossier de l'app | iPad : marche ; iPhone : signé et publié, pas encore vu sur le téléphone |

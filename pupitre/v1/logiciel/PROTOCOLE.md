@@ -37,3 +37,7 @@ Les crans sont bruts : à l'app d'aller plus loin quand on tourne vite. « Tenir
 - noir, de 5 à 516 points : `4 + (n − 5) / 128`, puis `(n − 5) % 128`
 
 Une image qui ne remplit pas exactement ses lignes est ignorée en entier. Mesuré sur 565 images des dessins : 1 414 octets en moyenne, 3 068 au plus.
+
+## Avec la DS, sans l'app
+
+Rien ne change ici : la carte ne parle à la DS que si l'app se tait, et raccroche au premier bonjour (`LISEZMOI.md`, « La DS, sans Mac »). L'état (mot 6) porte en plus, dès que la DS a été en ligne une fois : `ds`, 2 si elle l'est (1 : elle arrive, 0 : non), combien de fois elle l'a été, l'adresse qu'elle appelle. La carte dit 110 comme version.
