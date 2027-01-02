@@ -9,7 +9,17 @@ import { estUneBoucle } from './boucle';
 import { longueurDuFut, longueurDuMotif } from './futs/longueur';
 import { differences, type Operation } from './operations';
 import { aUnePiste, aUnKit, reglageDeScene } from './pistes';
-import { auMorceau, BATTERIE, rangDeFrappe, valeurDe, valeurParmi, type Pas, type Piste, type Projet } from './projet';
+import {
+  auMorceau,
+  BATTERIE,
+  PAS_PAR_TOUR,
+  rangDeFrappe,
+  valeurDe,
+  valeurParmi,
+  type Pas,
+  type Piste,
+  type Projet,
+} from './projet';
 import {
   PAS_PAR_VARIATION,
   pasEcrit,
@@ -29,7 +39,7 @@ export interface Section {
   readonly mesures: number;
 }
 
-/** Ce que joue un bras dans une section : sa première lettre, de 0 à 7 ; joue : faux, il s'y tait. */
+/** Ce que joue un bras dans une section : sa première lettre, de 0 à 15 ; joue : faux, il s'y tait. */
 export interface CaseDuBras {
   readonly joue: boolean;
   readonly depart: number;
@@ -297,11 +307,11 @@ function ranger(
  * La phrase de ce bras fait tant de pas, dans toutes ses sections, et chacune garde la sienne : ses motifs s'écartent pour
  * qu'aucun ne lise la lettre d'un autre. Une mesure gagnée redit la phrase ; déjà écrite, et à personne, elle se joue telle
  * quelle. Raccourcir n'efface rien.
- * null : pas la place ; ou une boucle attrapée, dont la longueur est celle de ses tranches (refaireLesTranches).
+ * null : pas la place, ou plus de huit mesures ; ou une boucle attrapée, dont la longueur est celle de ses tranches (refaireLesTranches).
  */
 export function allongerLeBras(p: Projet, tranche: number, pas: number): Operation | null {
   const [piste, variation] = [p.pistes[tranche], variationDeScene(tranche)];
-  if (piste === undefined || variation === null || !Number.isInteger(pas) || pas < 1 || pas > NOMBRES.pas) return null;
+  if (piste === undefined || variation === null || !Number.isInteger(pas) || pas < 1 || pas > PAS_PAR_TOUR) return null;
   if (estUneBoucle(p, tranche)) return null;
   const apres: Piste = { ...piste, motif: { ...piste.motif, 'motif.longueur': pas } };
   const [avant, rangees] = [lesRangees(piste), lesRangees(apres)];

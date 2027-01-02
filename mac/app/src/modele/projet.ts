@@ -163,7 +163,7 @@ export interface Fut {
 /** Ce que joue une variation d'un bras, rendu en son (PRINT, S642 ; contrats/PROJET.md, « Un bras imprimé »). Les champs du
  * message piste_imprimee. */
 export interface BoucleImprimee {
-  /** De 0 à 3. */
+  /** De 0 à 15 : A à P. */
   readonly variation: number;
   /** Ce qu'elle dure dans le morceau, 24 par noire. */
   readonly impulsions: number;
@@ -235,7 +235,7 @@ export interface GardeDeSorte {
   readonly futs: readonly Fut[];
   /** D'un instrument devenu un kit : ses pas. Vide si la piste les a encore, ou si le kit les referait. */
   readonly pas: readonly Pas[];
-  /** Les variations (0 à 7) où elle ne jouait rien, quand l'autre type y jouait : elles restent vides à son retour. */
+  /** Les variations (0 à 15) où elle ne jouait rien, quand l'autre type y jouait : elles restent vides à son retour. */
   readonly vides: readonly number[];
   /** Ce que ses pas ont perdu en changeant de type : les verrous d'un effet qui n'y est plus. « pas.actif » dit s'ils
    * jouaient. Vide : rien. */
@@ -477,6 +477,8 @@ export const cheminEffet = (tranche: number, rang: number): Chemin =>
 /** Un kit range d'abord les soixante-quatre premiers pas de ses huit fûts, à leurs places d'avant S730, puis les soixante-quatre
  * suivants (contrats/LISEZMOI.md). Le moteur fait pareil (rang_de_la_frappe, moteur/src/sequence/morceau.h). */
 export const PAS_PAR_MOITIE = 64;
+/** Un tour : huit lettres, A à H ou I à P. Une boucle dure huit mesures au plus, et n'en sort jamais (S831). */
+export const PAS_PAR_TOUR = 2 * PAS_PAR_MOITIE;
 const FRAPPES_PAR_MOITIE = NOMBRES.futs * PAS_PAR_MOITIE;
 export const rangDeFrappe = (fut: number, k: number): number =>
   Math.floor(k / PAS_PAR_MOITIE) * FRAPPES_PAR_MOITIE + fut * PAS_PAR_MOITIE + (k % PAS_PAR_MOITIE);
