@@ -21,7 +21,7 @@ import { deplacer } from '../modes/zones/pistes/gestes';
 import { quiJoue } from '../pupitre/pages';
 import { BUREAU as T } from '../textes/bureau-socle';
 import { nomDuFut } from './compo/kit';
-import { nomCoupe, points } from './compose/console/mots';
+import { enEntier, nomCoupe, points } from './compose/console/mots';
 import { niveauDe } from './compose/console/niveau';
 import { ceQuiLAttend, motDAttente } from './compose/console/vue.svelte';
 import { depot, estUnVraiKit } from './depot.svelte';
@@ -36,7 +36,6 @@ import {
   BLANC,
   champ,
   CLAIR,
-  coupe,
   couleurDuBras,
   court,
   ETEINT,
@@ -149,7 +148,10 @@ function ligne(X: Contexte, y: number, l: number, r: number, place: number, t: n
     // Ce qui l'attend passe avant le nom de son son : « A > B IN 2 ».
     const a = vise ? null : ceQuiLAttend(t);
     if (a !== null) lib(E, NOM, m + 1.4, motDAttente(a), { n: BLANC, z: 1.1, teinte: AMBRE });
-    else lib(E, NOM, m + 1.4, coupe(dit, LARGE, 1.25), { n: vise ? BLANC : la ? CLAIR : FAIBLE, z: 1.25 });
+    else {
+      const { s: mots, z } = enEntier(dit, LARGE + 5, 1.25);
+      lib(E, NOM, m + 1.4, mots, { n: vise ? BLANC : la ? CLAIR : FAIBLE, z });
+    }
     if (vise) trait(E, [[NOM, m + 9], [NOM + LARGE, m + 9]], BLANC, { teinte, gras: 1.1, tirets: [2.4, 2.4] }); // prettier-ignore
   }
 
