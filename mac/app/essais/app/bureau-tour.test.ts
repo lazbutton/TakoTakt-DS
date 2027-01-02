@@ -133,7 +133,53 @@ const ancienne: Etat[] = [
   { nom: 'les fichiers d’un kit', faire: compo(4, `${B}.ouvrir('banque'); ${cliquer('FILES')}`) },
 ];
 
+/** Redessine chaque zone seule, à l'arrêt, et compte ce qui change hors de sa boîte, dans son air : ce serait le dessin d'une
+ * voisine qu'elle efface. Une douzaine de pixels de bord ne se voient pas. */
+const VOISINES = `window.effacements = () => {
+  const e = ${ICI}.ecran, { canvas, k } = e.toile, c = canvas.getContext('2d'), dits = [];
+  e.rangees = ''; e.image();
+  for (const [nom, p] of [...e.posees]) {
+    const { x, y, l, h, air = [0, 0, 0, 0], dessus } = p.z;
+    if (dessus === true || air.every((a) => a === 0)) continue;
+    const X = [x - air[0], x, x + l, x + l + air[2]].map((v) => Math.min(Math.max(Math.round(v * k), 0), canvas.width));
+    const Y = [y - air[1], y, y + h, y + h + air[3]].map((v) => Math.min(Math.max(Math.round(v * k), 0), canvas.height));
+    const [L, H] = [X[3] - X[0], Y[3] - Y[0]];
+    if (L <= 0 || H <= 0) continue;
+    const avant = c.getImageData(X[0], Y[0], L, H).data;
+    p.sale = true; e.image();
+    const apres = c.getImageData(X[0], Y[0], L, H).data;
+    let n = 0;
+    for (let v = 0; v < H; v++)
+      for (let u = 0; u < L; u++) {
+        if (u + X[0] >= X[1] && u + X[0] < X[2] && v + Y[0] >= Y[1] && v + Y[0] < Y[2]) continue;
+        const i = 4 * (v * L + u);
+        if ([0, 1, 2].some((q) => avant[i + q] - apres[i + q] > 32)) n++;
+      }
+    if (n > 12) { dits.push('« ' + nom + ' » efface ' + n + ' pixels à côté d’elle'); e.rangees = ''; e.image(); }
+  }
+  return dits;
+}`;
+
 describe('le tour, aux six tailles', () => {
+  it('une zone qui se redessine seule n’efface rien de ses voisines', { timeout: 300_000 }, async () => {
+    const b = await ouvrirLeBureau('bureau-voisines', [1440, 900], { projet: leMorceau() });
+    await b.app.page(`(${VOISINES}, null)`);
+    const dits: string[] = [];
+    for (const taille of [
+      [1180, 760],
+      [1440, 900],
+    ] as const) {
+      await b.aLaTaille(taille);
+      for (const { nom, faire } of etats) {
+        const r = await b.app.page<string[]>(
+          `(async () => { ${faire}; await new Promise((ok) => setTimeout(ok, 250)); return window.effacements(); })()`,
+        );
+        dits.push(...r.map((x) => `${taille.join(' × ')}, ${nom} : ${x}`));
+      }
+    }
+    expect(dits).toEqual([]);
+  });
+
   it.each([
     ['la fenêtre', etats, 'bureau-tour'],
     ['l’ancienne page', ancienne, 'bureau-tour-ancienne'],
