@@ -5,7 +5,7 @@ import { atelier } from '../../../etat/atelier.svelte';
 import { lesColonnes } from '../../live/colonnes';
 import { aUneEnergie, energie, ENERGIE } from '../../live/energie';
 import { effets, EFFETS, pave, tenus, TENUS, vises, VISES, vue } from '../../live/jouer';
-import { ACTES, actes, grille, SCENES, TETE, touche } from '../../live/scenes';
+import { ACTES, actes, CASES, ceQuiVient, grille, noms, SCENES, TETE, touche, VIENT } from '../../live/scenes';
 import { vivre } from '../../live/tenus.svelte';
 import { boutons, BOUTONS, volumes } from '../../mix/colonnes';
 import type { Lieu } from '../../page';
@@ -27,7 +27,8 @@ export const lieu: Lieu = {
     const l = Math.min(500, b.l * 0.52);
     const hg = TETE + SCENES * Math.min(LIGNE, (h * PART) / SCENES);
     const avec = aUneEnergie();
-    const yn = y0 + hg + 4 + ACTES + 4;
+    const yg = y0 + VIENT + 2;
+    const yn = yg + hg + 4 + ACTES + 4;
     const yv = yn + (avec ? ENERGIE + 4 : 0) + 6;
     const yb = b.y + b.h - BOUTONS;
     const xd = b.x + l + AIR;
@@ -38,8 +39,11 @@ export const lieu: Lieu = {
     const yt = b.y + b.h - TENUS;
     const yc = yt - VISES - 8;
     return [
-      { nom: 'les scènes', x: b.x, y: y0, l, h: hg, air: [6, 0, 6, 0], dessiner: grille },
-      { nom: 'la scène', x: b.x, y: y0 + hg + 4, l, h: ACTES, air: [8, 0, 8, 2], dessiner: actes },
+      // Le bandeau et la colonne des noms avancent : chacun sa zone, pour que les cases ne se refassent pas avec eux.
+      { nom: 'ce qui vient', x: b.x, y: y0, l, h: VIENT, air: [6, 0, 6, 0], dessiner: ceQuiVient },
+      { nom: 'les noms des scènes', x: b.x, y: yg, l: CASES, h: hg, air: [6, 0, 0, 0], dessiner: noms },
+      { nom: 'les scènes', x: b.x + CASES, y: yg, l: l - CASES, h: hg, air: [0, 0, 6, 0], dessiner: grille },
+      { nom: 'la scène', x: b.x, y: yg + hg + 4, l, h: ACTES, air: [8, 0, 8, 2], dessiner: actes },
       ...(avec
         ? [{ nom: 'l’énergie', x: b.x, y: yn, l, h: ENERGIE, air: [8, 1, 6, 2] as const, dessiner: energie }]
         : []),

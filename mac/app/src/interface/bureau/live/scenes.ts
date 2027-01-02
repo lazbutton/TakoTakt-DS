@@ -1,8 +1,9 @@
-// LIVE, à gauche : une ligne par scène, une colonne par bras, et la lettre que chacun y joue. Ce qu'on lance ne s'écrit pas au
+// LIVE, à gauche : ce qui vient, en grand ; puis une ligne par scène, une colonne par bras, et la lettre que chacun y joue. Ce qu'on lance ne s'écrit pas au
 // morceau ; ce qu'on écrit ne lance rien. Les lois sont celles de l'iPhone (../../bras/scenes/) : une ligne part en entier, une
 // case un seul bras, et le moteur dit ce qui attend. La planche : mac/maquettes/bureau/live.png.
 //
 //   un nom         un clic lance ; deux nomment
+//   la scène qui joue     « 3/16 » à la place de ses mesures, et un trait qui avance sous son nom
 //   une case       en jouant, un clic lance ce bras seul ; à l'arrêt, il écrit la lettre d'après. Le bouton droit écrit toujours
 //   BARS           tirer, la molette ; un clic : 4, 8, 16, 32
 import { retient } from '../../bras/scenes/son.svelte';
@@ -24,9 +25,11 @@ import {
 import { allumee, ditDe, enAttente, lancer, lancerUn, laScene, quiAttend } from '../../bras/scenes/jeu.svelte';
 import { estEcrite } from '../../bras/pas/ecrite';
 import { atelier } from '../../etat/atelier.svelte';
+import { live } from '../../etat/live.svelte';
 import { deplacerLaScene, nombreDeScenes, nommerLaScene } from '../../modes/zones/scenes/matrice/gestes';
 import { nomsDesScenes } from '../../pupitre/morceau';
 import { LIVE as T } from '../../textes/bureau-live';
+import { MIX_LIVE } from '../../textes/compose-mix-live';
 import { PAS } from '../../textes/bras-pas';
 import { estCoupee } from '../../modes/zones/pistes/gestes';
 import { bureau } from '../etat.svelte';
@@ -47,14 +50,17 @@ import {
   FAIBLE,
   grain,
   largeurMot,
+  largeurNombre,
   lib,
   MOT,
   mot,
   mots,
+  nombre,
   plus,
   sous,
   chevron,
   rond,
+  trait,
 } from '../traits';
 import { avantLaScene, avantLeBras } from './attente.svelte';
 import { DEPART, suivante } from './loi';
@@ -69,34 +75,80 @@ function reglerLesMesures(scene: number, n: number, geste: number): void {
 export const CASES = 92;
 export const APRES = 40;
 export const TETE = 24;
-const [NOM, DIT] = [64, 1.7];
+const [NOM, DIT, DIT_AU_MOINS] = [64, 1.7, 1.2];
 export const SCENES = HUIT;
 /** La largeur d'une colonne. */
 export const colonne = (l: number): number => (l - CASES - APRES) / BRAS_MAX;
 
-export function grille(X: Contexte, l: number, h: number): void {
+/** Le haut de la colonne : ce qui vient. */
+export const VIENT = 28;
+/** Où finit le nombre des mesures, et le trait qui avance sous la scène qui joue. */
+const FIN_DES_NOMS = CASES - 10;
+
+// Bouchon : « ambre » de mouvement.ts (S803) fera marcher ces tirets ; jusque-là ils sont posés.
+const ambre = (X: Contexte, x1: number, x2: number, y: number): void => sous(X.E, x1, x2, y, { attend: true });
+
+/** « DROP IN 2 BARS », en ambre : la scène qui attend la mesure, lancée à la main ou la suivante du morceau. */
+export function ceQuiVient(X: Contexte, l: number): void {
+  if (!atelier.joue) return;
+  const { moment } = live;
+  const [k, n] =
+    atelier.demandee !== null
+      ? [atelier.demandee, avantLaScene()]
+      : moment.quoi === 'morceau' && moment.suivante !== null
+        ? [moment.suivante, moment.reste]
+        : [null, null];
+  if (k === null) return;
+  const nom = court(nomsDesScenes(atelier.projet)[k] ?? '', 24);
+  const dit = n === null ? MIX_LIVE.ensuite(nom) : MIX_LIVE.vient(nom, Math.max(n, 1));
+  const z = Math.min(2, l / Math.max(largeurNombre(dit, 2, 1), 1));
+  nombre(X.E, 0, 0, dit, { z, teinte: AMBRE });
+  ambre(X, 0, largeurNombre(dit, 2, z), VIENT - 3);
+}
+
+/** Les lignes, la hauteur d'une, et la première des huit qu'on voit. */
+const lignes = (h: number): { readonly r: number; readonly de: number } => ({
+  r: (h - TETE) / SCENES,
+  de: premiereDesHuit(),
+});
+
+/** Les noms, les mesures, ce qui ajoute : la colonne de gauche. Le trait qui avance n'y refait qu'elle. */
+export function noms(X: Contexte, _: number, h: number): void {
   const { E } = X;
-  const w = colonne(l);
-  const r = (h - TETE) / SCENES;
-  lib(E, CASES - 10, 9, T.mesures, { n: FAIBLE, z: 1.2, a: 'd' });
-  const [de, pages] = [premiereDesHuit(), pagesDeHuit()];
+  const { r, de } = lignes(h);
+  lib(E, FIN_DES_NOMS, 9, T.mesures, { n: FAIBLE, z: 1.2, a: 'd' });
+  const pages = pagesDeHuit();
   if (pages > 1) feuilleter(X, de, pages);
-  const noms = atelier.places.map((t) => court(nomDeLaPiste(atelier.projet, t), 24));
-  // Une taille pour tous : celle du plus long.
-  const z = Math.min(1.5, Math.max(1.1, (w - 5) / Math.max(...noms.map((x) => largeurMot(x, 1)), 1)));
-  for (const [i, t] of atelier.places.entries()) tete(X, CASES + i * w, w, i, t, coupe(noms[i] ?? '', w - 5, z), z);
   const n = nombreDeScenes();
   const siennes = nomsDesScenes(atelier.projet).slice(de, de + SCENES);
-  for (const [i, nom] of siennes.entries()) ligne(X, TETE + i * r, r, w, de + i, nom);
-  for (let k = siennes.length; k < SCENES; k++) {
-    const m = TETE + (k + 0.5) * r;
-    for (let i = 0; i < BRAS_MAX; i++) grain(E, CASES + (i + 0.5) * w, m, ETEINT, 0.8);
-  }
+  for (const [i, nom] of siennes.entries()) ligneDuNom(X, TETE + i * r, r, de + i, nom);
   if (plein() || n - de >= SCENES || n < de) return;
   const y = TETE + (n - de) * r;
   plus(E, 6, y + r / 2, MOT, 4);
   lib(E, 18, y + r / 2 - 4, T.ajouter, { n: FAIBLE });
   X.cible(-4, y, CASES - 10, r, { nom: 'une scène de plus', faire: ajouter });
+}
+
+/** Les bras en tête, et la case de chacun dans chaque scène. « l » : la largeur de la colonne entière. */
+export function grille(Y: Contexte, lz: number, h: number): void {
+  // Les cases comptent depuis le bord de la colonne, comme le reste : leurs places sont celles des volumes d'en dessous.
+  Y.dans(-CASES, 0, (X) => cases(X, lz + CASES, h));
+}
+function cases(X: Contexte, l: number, h: number): void {
+  const { E } = X;
+  const w = colonne(l);
+  const { r, de } = lignes(h);
+  const noms = atelier.places.map((t) => court(nomDeLaPiste(atelier.projet, t), 24));
+  // Une taille pour tous : celle du plus long.
+  const z = Math.min(1.5, Math.max(1.1, (w - 5) / Math.max(...noms.map((x) => largeurMot(x, 1)), 1)));
+  for (const [i, t] of atelier.places.entries()) tete(X, CASES + i * w, w, i, t, coupe(noms[i] ?? '', w - 5, z), z);
+  const siennes = nombreDeScenes();
+  const vues = Math.max(Math.min(siennes - de, SCENES), 0);
+  for (let i = 0; i < vues; i++) ligneDesCases(X, TETE + i * r, r, w, de + i);
+  for (let k = vues; k < SCENES; k++) {
+    const m = TETE + (k + 0.5) * r;
+    for (let i = 0; i < BRAS_MAX; i++) grain(E, CASES + (i + 0.5) * w, m, ETEINT, 0.8);
+  }
 }
 
 /** « 1–8 », « 9–16 » : les autres scènes, en haut à gauche. */
@@ -135,17 +187,33 @@ export function nommer(k: number): void {
   bureau.nommer(`scène ${k}`, nom, (x) => nommerLaScene(k, x));
 }
 
-function ligne(X: Contexte, y: number, r: number, w: number, k: number, nom: string): void {
+function ligneDuNom(X: Contexte, y: number, r: number, k: number, nom: string): void {
   const { E } = X;
   const m = y + r / 2;
   const la = k === laScene();
   const attend = atelier.demandee === k;
+  // Celle qu'on entend, tant que ça joue : sa mesure, celle du moteur, et un trait qui avance.
+  const { moment } = live;
+  const joue = atelier.joue && moment.quoi !== 'arret' && moment.scene === k;
+  const compte = joue ? `${moment.mesure}/${moment.mesures}` : null;
   const s = bureau.saisie;
-  if (s?.quoi === `scène ${k}`) champ(E, 0, m - 5, s, DIT);
-  else {
-    const dit = coupe(court(nom, 24), NOM, DIT);
-    mot(E, 0, m - 6, dit, { n: la || attend ? BLANC : CLAIR, z: DIT });
-    if (la || attend) sous(E, 0, Math.min(NOM, largeurMot(dit, DIT)), m + 8.4, { n: BLANC, attend });
+  if (s?.quoi === `scène ${k}`) {
+    // Le nom glisse sous sa colonne : la place où l'on écrit reste visible.
+    const ecrit = largeurMot(s.texte.slice(0, Math.max(s.de, s.a)), DIT);
+    champ(E, Math.min(0, FIN_DES_NOMS - ecrit - 4), m - 5, s, DIT);
+  } else {
+    const place = compte === null ? NOM : Math.min(NOM, FIN_DES_NOMS - largeurMot(compte, 1.35) - 5);
+    // Un nom long s'écrit un peu plus petit avant de se couper.
+    const entier = court(nom, 24);
+    const z = Math.min(DIT, Math.max(DIT_AU_MOINS, place / Math.max(largeurMot(entier, 1), 1)));
+    const dit = coupe(entier, place, z);
+    mot(E, 0, m + 2.5 * (DIT - z) - 6, dit, { n: la || attend ? BLANC : CLAIR, z });
+    if (attend || (la && !joue)) sous(E, 0, Math.min(place, largeurMot(dit, z)), m + 8.4, { n: BLANC, attend });
+  }
+  if (joue && !attend) {
+    trait(E, [[0, m + 8.4], [FIN_DES_NOMS, m + 8.4]], ETEINT, { gras: 0.8 }); // prettier-ignore
+    const a = FIN_DES_NOMS * moment.avance;
+    if (a > 0.5) trait(E, [[0, m + 8.4], [a, m + 8.4]], BLANC, { gras: 1.4 }); // prettier-ignore
   }
   X.cible(-4, y, 68, r, {
     nom: `scène ${k + 1}`,
@@ -160,8 +228,9 @@ function ligne(X: Contexte, y: number, r: number, w: number, k: number, nom: str
   if (atelier.places.some((t) => retient(atelier.projet, k, t))) rond(E, CASES - 5, m, 2, BLANC);
 
   const dans = attend ? avantLaScene() : null;
-  if (dans === null) lib(E, CASES - 10, m - 3.8, String(mesures(k)), { n: la ? CLAIR : MOT, z: 1.35, a: 'd' });
-  else lib(E, CASES - 10, m - 3.8, String(dans), { n: BLANC, teinte: AMBRE, z: 1.35, a: 'd' });
+  if (compte !== null) lib(E, FIN_DES_NOMS, m - 3.8, compte, { n: BLANC, z: 1.35, a: 'd' });
+  else if (dans !== null) lib(E, FIN_DES_NOMS, m - 3.8, String(dans), { n: BLANC, teinte: AMBRE, z: 1.35, a: 'd' });
+  else lib(E, FIN_DES_NOMS, m - 3.8, String(mesures(k)), { n: la ? CLAIR : MOT, z: 1.35, a: 'd' });
   X.cible(CASES - 28, y, 24, r, {
     nom: `durée ${k + 1}`,
     curseur: 'ns-resize',
@@ -170,11 +239,15 @@ function ligne(X: Contexte, y: number, r: number, w: number, k: number, nom: str
     glisser: (d, v0, g) => reglerLesMesures(k, v0 + d * 0.15, g.numero),
     molette: (crans, g) => reglerLesMesures(k, mesures(k) + crans, g.numero),
   });
+}
 
+function ligneDesCases(X: Contexte, y: number, r: number, w: number, k: number): void {
+  const m = y + r / 2;
+  const la = k === laScene();
   for (let i = 0; i < BRAS_MAX; i++) {
     const cx = CASES + (i + 0.5) * w;
     const t = atelier.places[i];
-    if (t === undefined) grain(E, cx, m, ETEINT, 0.8);
+    if (t === undefined) grain(X.E, cx, m, ETEINT, 0.8);
     else uneCase(X, cx, y, w, r, k, i, t, la);
   }
   if (la && aRetenir(k))
