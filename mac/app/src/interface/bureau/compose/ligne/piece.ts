@@ -9,6 +9,7 @@ import { atelier } from '../../../etat/atelier.svelte';
 import { BOUCLE } from '../../../textes/bras-boucle';
 import { GRILLE } from '../../../textes/bureau-grille';
 import { HARMONIE } from '../../../textes/bureau-harmonie';
+import { CARTE } from '../../../textes/compose-carte';
 import { LIGNE as T } from '../../../textes/compose-ligne';
 import { MELANGER, motMelanger } from '../../boucle/attraper.svelte';
 import { coller, longueur, mesures, seColle, vider } from '../../compo/actes';
@@ -63,7 +64,7 @@ function laLigne(X: Contexte, l: number, h: number): void {
   const serre = l < SERREE;
   const u = serre ? 0 : marge;
   const { garde } = vue;
-  if (arrangement.tient !== null) return lArrangement(X, u, h);
+  if (arrangement.tient !== null) return lArrangement(X, u, l, h);
   if (tirage.tient !== null) return leTirage(X, u, l, h, tirage.tient);
   if (idee.tient) return X.dans(u, 0, (Y) => ligneDIdee(Y, l - u, h));
   if (ecriture.actions || garde !== null) return X.dans(u, 0, (Y) => desNotes(Y, h, garde));
@@ -238,13 +239,17 @@ function leTirage(X: Contexte, x0: number, l: number, h: number, la: Tirage | nu
 }
 
 /** ARRANGE se garde et se rend sur la carte ; ici, ce qu'elle ne dit pas : le roulement. */
-function lArrangement(X: Contexte, x: number, h: number): void {
+function lArrangement(X: Contexte, x: number, l: number, h: number): void {
   const forme = arrangement.tient;
   if (forme === null) return;
   const { roulement } = forme;
   const s = roulement === 'kit' ? T.sansKit : roulement === 'place' ? T.sansPlace : T.roule;
-  const w = lib(X.E, x, h / 2 - 3.5, s, { n: CLAIR });
-  lib(X.E, x + w + 24, h / 2 - 3, T.arranger, { n: MOT, z: 1.25 });
+  const source = coupe(CARTE.de((arrangement.source ?? '').toUpperCase()), 120, 1.5);
+  const de = lib(X.E, x, h / 2 - 3.5, source, { n: BLANC });
+  const w = lib(X.E, x + de + 20, h / 2 - 3.5, s, { n: CLAIR });
+  const fin = x + de + 20 + w + 24;
+  // Serrée, la ligne laisse ce que la carte dit déjà.
+  if (fin + largeurMot(T.arranger, 1.25) <= l) lib(X.E, fin, h / 2 - 3, T.arranger, { n: MOT, z: 1.25 });
 }
 
 // --- PATTERN, sur place ------------------------------------------------------------------------------------------------

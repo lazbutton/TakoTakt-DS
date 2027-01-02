@@ -1,11 +1,11 @@
-// ARRANGE : de la section qu'on regarde, un morceau entier. Il se dessine sur la carte, en pointillé, et ne s'entend pas :
+// ARRANGE : d'une section, un morceau entier : celle qu'on a touchée au clic droit, sinon celle qu'on regarde. Il se dessine sur la carte, en pointillé, et ne s'entend pas :
 // atelier.essayer ne sait pas défaire un changement de rang des scènes. KEEP le prend sans numéro de geste : avec un, « défaire »
 // ne dirait pas au moteur où est passée la section qui joue.
 //
 // Le mot, KEEP et BACK sont sur la carte (../carte/) ; la ligne, elle, dit ce qu'il en est du roulement.
 import { untrack } from 'svelte';
 
-import { appliquer, oreille, type Projet } from '../../../../modele';
+import { appliquer, lesSections, oreille, type Projet } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { LIGNE as T } from '../../../textes/compose-ligne';
 import { bureau } from '../../etat.svelte';
@@ -18,23 +18,33 @@ import { tirage } from './tirage.svelte';
 
 class Arrangement {
   /** « de » : le morceau dont elle part. */
-  private x = $state.raw<{ readonly forme: oreille.PropositionDeForme; readonly de: Projet } | null>(null);
+  private x = $state.raw<{
+    readonly forme: oreille.PropositionDeForme;
+    readonly de: Projet;
+    readonly nom: string;
+  } | null>(null);
 
   /** Ce qui attend KEEP ; null : rien. */
   get tient(): oreille.PropositionDeForme | null {
     return this.x?.forme ?? null;
   }
-  demander(): void {
+  /** Le nom de la section d'où elle part ; null : rien n'attend. */
+  get source(): string | null {
+    return this.x?.nom ?? null;
+  }
+  demander(section = compose.section): void {
     // L'app ne propose qu'une chose à la fois.
     idee.revenir();
     tirage.revenir();
     const de = atelier.projet;
-    const forme = oreille.arranger(de, compose.section);
+    const forme = oreille.arranger(de, section);
     if (forme === null) return dit.dire(T.personne);
     dit.dire(null);
-    this.x = { forme, de };
+    const nom = lesSections(de)[section]?.nom ?? '';
+    this.x = { forme, de, nom };
     carte.proposer({
       projet: appliquer(de, forme.operation).projet,
+      de: { nom, rang: forme.rang },
       garder: () => this.garder(),
       rendre: () => this.rendre(),
     });
@@ -44,7 +54,7 @@ class Arrangement {
     this.rendre();
     if (la === null) return;
     atelier.faire(la.forme.operation);
-    // Elle est devenue le DROP : on regarde toujours la même.
+    // Elle est devenue le DROP : c'est elle qu'on regarde.
     compose.montrer(la.forme.rang);
     pincer(`section ${la.forme.rang}`, 1.4);
   }
@@ -59,7 +69,7 @@ class Arrangement {
   }
 }
 export const arrangement = new Arrangement();
-carte.arranger = () => arrangement.demander();
+carte.arranger = (section) => arrangement.demander(section);
 
 $effect.root(() => {
   $effect(() => {

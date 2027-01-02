@@ -106,7 +106,7 @@ function deLaSection(k: number, c: Colonne, g?: Geste): LigneDeMenu[] {
   if (n % 2 === 0) l.push({ mot: T.menu.moitie, faire: () => allonger(k, n / 2) });
   if (n <= 32) l.push({ mot: T.menu.double, faire: () => allonger(k, n * 2) });
   const { arranger } = carte;
-  if (arranger !== null) l.push({ mot: T.arranger, faire: arranger });
+  if (arranger !== null) l.push({ mot: T.arranger, faire: () => arranger(k) });
   if (combien() > 1) l.push({ mot: T.menu.retirer, faire: () => retirer(k) });
   return l;
 }
