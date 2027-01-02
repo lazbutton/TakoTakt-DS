@@ -219,6 +219,8 @@ describe('un kit, à la souris', () => {
       `void ${ICI}.clavier.enfoncer(new KeyboardEvent('keydown', { key: 'd', code: 'KeyD', metaKey: true }))`,
     );
     expect(await morceau(b)).toBe(tout);
+    // Lâcher ce qu'on a pris : la ligne au-dessus de la grille redit IDEA.
+    await b.frapper('Escape');
     await b.cliquer('BACK');
     expect([await pas(), await morceau(b)]).toEqual([null, tout]);
     await b.cliquer('IDEA');
