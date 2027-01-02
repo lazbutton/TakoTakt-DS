@@ -13,6 +13,7 @@ import {
   type PlaceDeCompose,
 } from '../../src/interface/bureau/compose/place';
 import { CIBLE, mettreEnPlace, type Boite, type Place } from '../../src/interface/bureau/place';
+import { SANS_TOUCHE, Souris, type Cible } from '../../src/interface/bureau/souris';
 
 const TAILLES = [
   [1180, 760],
@@ -120,6 +121,74 @@ describe('où va chaque pièce', () => {
     expect(C.banque?.l).toBe(256);
     expect(C.accords?.l).toBe(C.editeur?.l);
     expect(C.accords?.x).toBe(C.editeur?.x);
+  });
+});
+
+describe('ce que la fenêtre a appris', () => {
+  it('debout : le panneau descend jusqu’en bas, et ce qu’on joue s’arrête avant lui', () => {
+    for (const [l, h] of TAILLES) {
+      const P = mettreEnPlace(l, h, BESOINS);
+      const avant = mettreEnPlace(l, h, { bras: false, droite: true, bas: 54 });
+      if (P.droite === null || P.bas === null || avant.bas === null) throw new Error('un panneau et une bande');
+      expect(P.droite.y + P.droite.h).toBeCloseTo(P.bas.y + P.bas.h, 9);
+      expect(P.bas.x + P.bas.l).toBeCloseTo(P.milieu.x + P.milieu.l, 9);
+      expect([P.milieu, P.bas.y]).toEqual([avant.milieu, avant.bas.y]);
+      expect(P.droite.x - (P.bas.x + P.bas.l)).toBeCloseTo(22, 9);
+    }
+  });
+  it('la frise : vingt-quatre points sous la barre, tout le reste dessous ; sans elle, rien ne bouge', () => {
+    for (const [l, h] of TAILLES)
+      for (const b of [
+        { bras: false, droite: true, bas: 0 },
+        { bras: true, droite: true, bas: 54 },
+      ]) {
+        const [sans, avec] = [mettreEnPlace(l, h, b), mettreEnPlace(l, h, { ...b, frise: true })];
+        expect(sans.frise).toBeNull();
+        if (avec.frise === null) throw new Error('une frise');
+        expect(avec.frise.h * avec.s).toBeGreaterThanOrEqual(CIBLE - 1e-6);
+        expect(avec.frise.y).toBe(avec.barre.y + avec.barre.h);
+        const d = avec.milieu.y - sans.milieu.y;
+        expect(avec.milieu.y).toBeGreaterThanOrEqual(avec.frise.y + avec.frise.h);
+        for (const [x, y] of [
+          [sans.milieu, avec.milieu],
+          [sans.droite, avec.droite],
+          [sans.bras, avec.bras],
+        ] as const) {
+          if (x === null || y === null) continue;
+          expect([y.x, y.l]).toEqual([x.x, x.l]);
+          expect(y.y).toBeCloseTo(x.y + d, 9);
+          expect(y.y + y.h).toBeCloseTo(x.y + x.h, 9);
+        }
+        expect(avec.bas).toEqual(sans.bas);
+      }
+  });
+  it('la molette dit ses deux axes, en crans, depuis la fois d’avant ; ⇧ la couche, elle reste debout', () => {
+    const vus: (readonly [number, number, number, string | null])[] = [];
+    const q: Cible = {
+      nom: 'grille',
+      x: 0,
+      y: 0,
+      l: 100,
+      h: 100,
+      molette: (n, g) => vus.push([n, g.dx, g.dy, g.sens]),
+    };
+    let numero = 0;
+    const m = new Souris({ trouver: () => q, nouveauGeste: () => ++numero, echelle: () => 1 });
+    m.rouler(5, 5, 0, -60, 0);
+    m.rouler(5, 5, 45, 0, 10);
+    // Le demi-cran qui reste compte avec la suite.
+    m.rouler(5, 5, 15, 0, 20);
+    // Trop peu pour un cran, puis assez : les deux axes ont tourné.
+    m.rouler(5, 5, 12, -6, 2000);
+    m.rouler(5, 5, 9, -6, 2010);
+    m.rouler(5, 5, -60, 0, 4000, { ...SANS_TOUCHE, maj: true });
+    expect(vus).toEqual([
+      [2, 0, 2, 'y'],
+      [1, 1.5, 0, 'x'],
+      [1, 0.5, 0, 'x'],
+      [1, 0.7, 0.4, 'x'],
+      [2, 0, 2, 'y'],
+    ]);
   });
 });
 
