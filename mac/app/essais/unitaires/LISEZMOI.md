@@ -30,6 +30,8 @@ La fenêtre à deux modes (S100, `mac/PLAN-COMPO.md`), sans écran :
 - `compose-suites.test.ts` (S823) : les accords par section, lus et écrits ; le fichier en version 10 ; REC et CAPTURE dans une section à part, devant les messages du moteur ; ce qu'une DS en perd.
 - `compose-suites-moteur.test.ts` (S823) : le vrai moteur joue un morceau à quatre suites comme on le lit, au même octet. Il lui faut les sections de S802 ; `ATELIER_AUTRE_MOTEUR` en désigne un autre que celui du dossier.
 - `compose-rec.test.ts` (S828) : REC, CAPTURE et les pads dans les sections, sur le vrai état et devant les messages du moteur ; mille prises et pads au hasard, où seule la section jouée change.
+- `compose-motifs.test.ts` (S831) : les lettres quatre par quatre, et quand I à P se montrent.
+- `compose-motifs-moteur.test.ts` (S831) : le vrai moteur joue seize sections, chacune son motif sur huit bras ; rouvert, au même octet ; I à P comme A à H ; un motif changé ne change que sa section. Il lit `src/modele/essais/seize_motifs.ts`.
 - `compose-iphone.test.ts` (S830) : les accords par section sur l'iPhone et l'iPad ; on écrit ceux de la section qu'on entend, un geste finit où il a commencé, un morceau d'avant ne change pas d'un octet.
 - `compo-morceau.ts`, `compo-raccords-morceau.ts` : le morceau des planches (six pistes), et le même à huit.
 - `duo.ts`, `duo-compo.ts`, `duo-ports.ts` : les gestes des deux contrôleurs, en octets, et leurs ports.

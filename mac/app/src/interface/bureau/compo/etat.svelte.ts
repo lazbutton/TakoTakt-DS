@@ -7,6 +7,7 @@
 // Dans COMPOSE, elle montre ce que ce bras joue dans la section choisie (compose.section), qu'on l'entende ou non, et c'est là
 // qu'on écrit : le premier mouvement d'un geste met d'abord le motif à part, si une autre section le joue aussi
 // (../compose/editeur/ecrire.ts). Tout ce qui écrit dans un bras passe par « ecrire » ou par « dans ».
+import { LETTRES_PAR_PAGE } from '../../bras/pas/ecrite';
 import { attendue, jouee } from '../../bras/pas/jouee';
 import { idee } from '../harmonie/idee.svelte';
 import { atelier } from '../../etat/atelier.svelte';
@@ -49,16 +50,17 @@ class Ecriture {
   presse = $state.raw<Presse | null>(null);
   /** SELECT : le prochain rectangle prend des notes, sans rien écrire. */
   choisit = $state(false);
-  /** Les lettres qu'on a tournées : celles de l'autre moitié, tant qu'on regarde la même variation. */
-  private tournees = $state.raw('');
-  /** La moitié des lettres que montre la ligne : 0, de A à D ; 1, de E à H. */
-  moitie(tranche: number): number {
+  /** De combien de pages on a tourné les lettres, tant qu'on regarde la même variation. */
+  private tournees = $state.raw({ la: '', n: 0 });
+  /** La page de lettres que montre la ligne, parmi « pages » : 0, de A à D ; 1, de E à H… Celle de la variation d'abord. */
+  lettres(tranche: number, pages: number): number {
     const depart = this.depart(tranche);
-    return (depart < 4 ? 0 : 1) ^ (this.tournees === `${tranche} ${depart}` ? 1 : 0);
+    const { la, n } = this.tournees;
+    return (Math.floor(depart / LETTRES_PAR_PAGE) + (la === `${tranche} ${depart}` ? n : 0)) % pages;
   }
-  tournerLesLettres(tranche: number): void {
+  tournerLesLettres(tranche: number, pages: number): void {
     const la = `${tranche} ${this.depart(tranche)}`;
-    this.tournees = this.tournees === la ? '' : la;
+    this.tournees = { la, n: ((this.tournees.la === la ? this.tournees.n : 0) + 1) % pages };
   }
   /** On les a prises exprès, une seule comprise : la ligne dit ce qu'on peut en faire. */
   private expres = $state(false);

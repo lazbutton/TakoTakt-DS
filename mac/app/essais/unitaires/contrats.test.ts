@@ -106,10 +106,10 @@ describe('le registre', () => {
     expect(adresseValide(reglage('filtre1.coupure'), 0, 0)).toBe(true);
     expect(adresseValide(reglage('filtre1.coupure'), 4, 0)).toBe(false);
     expect(adresseValide(reglage('morceau.tempo'), 255, 0)).toBe(true);
-    expect(adresseValide(reglage('frappe.actif'), 4, 1023)).toBe(true);
-    expect(adresseValide(reglage('frappe.actif'), 4, 1024)).toBe(false);
+    expect(adresseValide(reglage('frappe.actif'), 4, 2047)).toBe(true);
+    expect(adresseValide(reglage('frappe.actif'), 4, 2048)).toBe(false);
     // Un kit vit sur toute tranche de piste (S116) ; la batterie n'est jamais un instrument.
-    expect(adresseValide(reglage('frappe.actif'), 8, 1023)).toBe(true);
+    expect(adresseValide(reglage('frappe.actif'), 8, 2047)).toBe(true);
     expect(adresseValide(reglage('fut_corps.accord'), 0, 7)).toBe(true);
     expect(adresseValide(reglage('fut_corps.accord'), 5, 0)).toBe(false);
     expect(adresseValide(reglage('pas.actif'), 4, 0)).toBe(false);

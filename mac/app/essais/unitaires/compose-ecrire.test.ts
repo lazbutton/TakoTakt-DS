@@ -10,7 +10,7 @@ const horloge = vi.hoisted(() => {
   Date.now = () => 4_242;
   return vraie;
 });
-import { NOMBRES, reglage, type IdReglage } from '../../src/gen/registre';
+import { reglage, type IdReglage } from '../../src/gen/registre';
 import { melanger } from '../../src/interface/bureau/boucle/tranches';
 import { coller, copier, couper, doubler, effacer, longueur, mesures, pousser, toutPrendre, vider } from '../../src/interface/bureau/compo/actes'; // prettier-ignore
 import { ecriture } from '../../src/interface/bureau/compo/etat.svelte';
@@ -73,6 +73,7 @@ import {
   longueurDuFut,
   longueurDuMotif,
   memePas,
+  PAS_PAR_TOUR,
   pasDe,
   pasEcrit,
   projetNeuf,
@@ -129,7 +130,7 @@ function texte(x: Pas): string {
 }
 /** Une boucle depuis cette lettre : deux cent cinquante-six pas, deux tours de la plus longue qui soit. */
 const lire = (l: readonly Pas[], depart: number, pas: number, tour: number): string =>
-  Array.from({ length: 2 * NOMBRES.pas }, (_, k) => texte(l[pasEcrit(depart, k % pas, tour)] ?? pasDe({}))).join('');
+  Array.from({ length: 2 * PAS_PAR_TOUR }, (_, k) => texte(l[pasEcrit(depart, k % pas, tour)] ?? pasDe({}))).join('');
 const lues = new WeakMap<Piste, Map<number, readonly string[]>>();
 /** Chaque boucle d'un bras ; un bras qui n'a pas changé ne se relit pas. */
 function boucles(piste: Piste, depart: number): readonly string[] {
@@ -438,23 +439,23 @@ describe('un bras qui se tait', () => {
 });
 
 describe('quand la place manque', () => {
-  /** Une mélodie de deux mesures, quatre sections, chacune son motif ; la cinquième joue celui de la première. */
+  /** Une mélodie de deux mesures, huit sections, chacune son motif ; la neuvième joue celui de la première. */
   const plein = (): Projet => {
-    let p = morceau(5, duBras(MELODIE, 'motif.longueur', 32));
-    for (let s = 0; s < 4; s++)
+    let p = morceau(9, duBras(MELODIE, 'motif.longueur', 32));
+    for (let s = 0; s < 8; s++)
       p = faire(
         p,
         duMorceau('scene.variation_melodie' as IdReglage, s, 2 * s + 1),
         poser(MELODIE, 32 * s, note(50 + s)),
       );
-    return faire(p, duMorceau('scene.variation_melodie' as IdReglage, 4, 1));
+    return faire(p, duMorceau('scene.variation_melodie' as IdReglage, 8, 1));
   };
   it('on écrit quand même, et la ligne dit avant qui change aussi', async () => {
-    await ouvrir(plein(), 4);
+    await ouvrir(plein(), 8);
     expect(dit()).toBe('ALSO CHANGES S1. · NO ROOM FOR ITS OWN');
     const avant = tout(atelier.projet);
     cliquer(20, 3);
-    expect(changees(avant, tout(atelier.projet))).toEqual([`0/${MELODIE}`, `4/${MELODIE}`]);
+    expect(changees(avant, tout(atelier.projet))).toEqual([`0/${MELODIE}`, `8/${MELODIE}`]);
     expect(dit()).toBe('ALSO CHANGES S1.');
     expect(parole.ici?.fort).toBe(true);
   });
@@ -463,29 +464,29 @@ describe('quand la place manque', () => {
     const avant = atelier.projet;
     mesures(4);
     expect(atelier.projet).toBe(avant);
-    expect(dit()).toBe('NO ROOM FOR 4 BARS · 4 PATTERNS TO KEEP');
+    expect(dit()).toBe('NO ROOM FOR 4 BARS · 8 PATTERNS TO KEEP');
   });
   it('un motif oublié que la copie recouvre a son nom', async () => {
     let p = morceau(2);
-    for (let l = 1; l < 8; l++) p = faire(p, poser(MELODIE, 16 * l, note(40 + l)));
+    for (let l = 1; l < 16; l++) p = faire(p, poser(MELODIE, 16 * l, note(40 + l)));
     await ouvrir(p, 1);
     cliquer(5, 3);
-    expect(dit()).toMatch(/^ITS OWN NOW · REPLACES OLD PATTERN [B-H]$/);
+    expect(dit()).toMatch(/^ITS OWN NOW · REPLACES OLD PATTERN [B-P]$/);
   });
 });
 
 it('le motif qui attendait une section où le bras se tait ne s’en va pas sans qu’on le dise', async () => {
-  // Les huit lettres sont prises : la sienne, sept autres, et l'une d'elles attend S3, où la mélodie se tait.
-  let p = morceau(9);
-  for (const [s, l] of [2, 3, 4, 5, 6, 7, 8].entries())
+  // Ses huit motifs de deux mesures sont pris : le sien, sept autres, et l'un d'eux attend S3, où la mélodie se tait.
+  let p = morceau(9, duBras(MELODIE, 'motif.longueur', 32));
+  for (let s = 0; s < 7; s++)
     p = faire(
       p,
-      duMorceau('scene.variation_melodie' as IdReglage, l, s + 2),
-      poser(MELODIE, 16 * (s + 1), note(50 + s)),
+      duMorceau('scene.variation_melodie' as IdReglage, s + 2, 2 * (s + 1) + 1),
+      poser(MELODIE, 32 * (s + 1), note(50 + s)),
     );
   await ouvrir(faire(p, faireTaire(p, 2, MELODIE)), 1);
   cliquer(5, 3);
-  expect(dit()).toBe('ITS OWN NOW · REPLACES OLD PATTERN B · IT WAITED IN S3.');
+  expect(dit()).toBe('ITS OWN NOW · REPLACES OLD PATTERN C · IT WAITED IN S3.');
 });
 
 /** La mélodie se tait dans la deuxième de ces sections, qui garde le motif de la première. */
@@ -505,17 +506,21 @@ describe('le motif d’une section où le bras se tait', () => {
     }
   });
   it('plus de place : on écrit, et la ligne le dit', async () => {
-    let p = morceau(9);
+    let p = morceau(9, duBras(MELODIE, 'motif.longueur', 32));
     for (let s = 2; s < 9; s++)
-      p = faire(p, duMorceau('scene.variation_melodie' as IdReglage, s, s), poser(MELODIE, 16 * (s - 1), note(50 + s)));
+      p = faire(
+        p,
+        duMorceau('scene.variation_melodie' as IdReglage, s, 2 * s - 1),
+        poser(MELODIE, 32 * (s - 1), note(50 + s)),
+      );
     await ouvrir(faire(p, faireTaire(p, 1, MELODIE)), 0);
     expect(dit()).toBe('SAME AS S2. · NO ROOM FOR ITS OWN');
     cliquer(5, 3);
     expect(dit()).toBe('IT WAITED IN S2.');
   });
   it('« 4 BARS » sans la place pour lui : la ligne le dit', async () => {
-    let p = morceau(3, duBras(MELODIE, 'motif.longueur', 32));
-    for (let s = 1; s < 3; s++)
+    let p = morceau(5, duBras(MELODIE, 'motif.longueur', 32));
+    for (let s = 1; s < 5; s++)
       p = faire(
         p,
         duMorceau('scene.variation_melodie' as IdReglage, s, 2 * s + 1),
@@ -529,18 +534,18 @@ describe('le motif d’une section où le bras se tait', () => {
     expect(dit()).toMatch(/IT WAITED IN S2\. · 4 BARS IN EVERY SECTION$/);
   });
   it('VARY puis KEEP sur la lettre où il attendait : la ligne le dit', async () => {
-    let p = morceau(9);
-    for (const [s, l] of [2, 3, 4, 5, 6, 7, 8].entries())
+    let p = morceau(9, duBras(MELODIE, 'motif.longueur', 32));
+    for (let s = 0; s < 7; s++)
       p = faire(
         p,
-        duMorceau('scene.variation_melodie' as IdReglage, l, s + 2),
-        poser(MELODIE, 16 * (s + 1), note(50 + s)),
+        duMorceau('scene.variation_melodie' as IdReglage, s + 2, 2 * (s + 1) + 1),
+        poser(MELODIE, 32 * (s + 1), note(50 + s)),
       );
     await ouvrir(faire(p, faireTaire(p, 2, MELODIE)), 1);
     tirage.demander('vary');
     expect(tirage.tient).not.toBeNull();
     tirage.garder();
-    expect(dit()).toBe('REPLACES OLD PATTERN B · IT WAITED IN S3.');
+    expect(dit()).toBe('REPLACES OLD PATTERN C · IT WAITED IN S3.');
   });
 });
 
@@ -595,14 +600,14 @@ describe('LOOPS, le tour d’un fût', () => {
     expect(octets(atelier.projet)).toBe(ecrit);
   });
   it('sans la place, il s’arrête là où chacune garde encore la sienne', async () => {
-    await ouvrirLeFut(kit(5));
+    await ouvrirLeFut(kit(9));
     const avant = tout(atelier.projet);
     const n = nouveauGeste();
     mener(son.groupe, LOOPS, 0, n);
     for (let d = 1; d < 400; d++) mener(son.groupe, LOOPS, d, n);
     expect(tour()).toBe(16);
     expect(nomme(son.groupe, atelier.projet, LOOPS)?.vain).toBe(false);
-    expect(changees(avant, tout(atelier.projet)).length).toBeLessThanOrEqual(5);
+    expect(changees(avant, tout(atelier.projet)).length).toBeLessThanOrEqual(9);
     remettre(son.groupe, LOOPS, nouveauGeste());
     expect(changees(avant, tout(atelier.projet))).toEqual([]);
   });

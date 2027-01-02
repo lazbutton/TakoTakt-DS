@@ -137,4 +137,5 @@ Pour l'iPhone et l'iPad, l'interface ne passe plus par Electron : son pont est d
 
 - `compose-rec.test.ts` : une prise de quatre mesures à la souris dans DROP, qui ne change que DROP ; SONG et CAPTURE, d'une section à l'autre ; un bras lancé à la main, que le moteur rend à sa section quand on y écrit.
 - `compose-manettes.test.ts` : les parcours des deux faux appareils, et mille cinq cents messages au hasard, dans COMPOSE. Sur `ouvrirLeDuo(nom, projet, taille, lieu)` de `bureau-duo.ts`, que prend aussi `bureau-manettes.test.ts`.
+- `compose-motifs.test.ts` (S831) : seize sections, chacune son motif sur huit bras ; le moteur joue jusqu'à P, une note n'y change qu'elle, les lettres passent quatre par quatre, et le morceau se réécrit à l'octet près, sur le Mac et sur l'iPhone.
 - `compose-sections.ts` : `cinqSections()`, qui jouent toutes la même chose, et `lesAutres(p, section, tranche)`, tout ce que le geste ne devait pas changer.

@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { coder } from '../gen/protocole';
-import { reglage, TRANCHE_MORCEAU, type IdReglage } from '../gen/registre';
+import { NOMBRES, reglage, TRANCHE_MORCEAU, type IdReglage } from '../gen/registre';
 import { geler, importe, lireVecteur, projetPlein } from './essais/exemples';
 import { FauxMoteur } from './essais/faux_moteur';
 import { Hasard, operationAuHasard } from './essais/hasard';
@@ -130,7 +130,7 @@ describe('ce qu’un kit de plus porte, et ce qu’il refuse', () => {
     const q = faire(p, regler(a(8, 70, 'frappe.actif'), 1), regler(a(8, 1, 'fut_corps.accord'), 77));
     const piste = q.pistes[8];
     if (piste === undefined) throw new Error('pas de kit');
-    expect(pasDeLaPiste(8, piste)).toHaveLength(1024);
+    expect(pasDeLaPiste(8, piste)).toHaveLength(NOMBRES.futs * NOMBRES.pas);
     expect([motifVide(q, 8), pasDeLaPiste(8, piste)[70]?.reglages]).toEqual([false, { 'frappe.actif': 1 }]);
     const vide = faire(q, { op: 'vider_motif', tranche: 8 });
     expect([motifVide(vide, 8), valeurDe(vide, a(8, 1, 'fut_corps.accord'))]).toEqual([true, 77]);

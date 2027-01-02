@@ -31,6 +31,7 @@ import {
   type Piste,
   type Projet,
   PAS_PAR_MOITIE,
+  PAS_PAR_TOUR,
 } from './projet';
 import { accordsDeLaSuite, IMPULSIONS, impulsionsDUnPas, suiteDeLaScene, tempsDeLaSuite } from './suites';
 import { tourDe, variationJouee } from './variations';
@@ -262,12 +263,12 @@ function calculer(p: Projet, tranche: number, x: Piste): string {
   return hacher(JSON.stringify(dit));
 }
 /** (Tous ses pas : une variation qu'on ne joue pas encore se jouera peut-être.) Ceux d'après le soixante-quatrième n'y sont que
- * s'il y en a un d'écrit : les empreintes d'avant eux restent les mêmes. */
+ * s'il y en a un d'écrit, et de même après le cent vingt-huitième : les empreintes d'avant eux restent les mêmes. */
 function lesPasLus(pas: readonly Pas[]): Json[] {
   const dits = pas.map(ecrirePas);
-  return dits.slice(PAS_PAR_MOITIE).some((x) => Object.keys(x as object).length > 0)
-    ? dits
-    : dits.slice(0, PAS_PAR_MOITIE);
+  const rien = (de: number): boolean => dits.slice(de).every((x) => Object.keys(x as object).length === 0);
+  const fin = [PAS_PAR_MOITIE, PAS_PAR_TOUR].find(rien);
+  return fin === undefined ? dits : dits.slice(0, fin);
 }
 
 const ecrits = new WeakMap<readonly Pas[], { readonly de: readonly unknown[]; readonly cle: string }>();

@@ -26,11 +26,11 @@ const CYCLES: Readonly<Record<number, number>> = { 4: 8, 8: 16, 16: 32, 32: 4 };
 class Ecrite {
   private rang = $state(0);
   private demandee = $state.raw<{ readonly scene: number; readonly h: number } | null>(null);
-  /** La moitié des lettres (0 : A à D) qu'on a demandée pour tous les bras ; null : chacun montre la sienne. */
-  get moitie(): number | null {
+  /** Les quatre lettres (0 : A à D, 1 : E à H…) qu'on a demandées pour tous les bras ; null : chacun montre les siennes. */
+  get page(): number | null {
     return this.demandee?.scene === this.scene ? this.demandee.h : null;
   }
-  set moitie(h: number) {
+  set page(h: number) {
     this.demandee = { scene: this.scene, h };
   }
   /** La scène que montre la feuille. */
@@ -53,7 +53,7 @@ const ensemble = (nom: string, operations: readonly Operation[]): void => {
   if (operations.length > 0) atelier.faire({ op: 'ensemble', nom, operations: [...operations] });
 };
 
-/** Écrit ce que dit cette case : une lettre, de 0 à 7, ou que ce bras s'y tait. */
+/** Écrit ce que dit cette case : une lettre, de 0 à 15, ou que ce bras s'y tait. */
 export function ecrireLaCase(scene: number, tranche: number, quoi: Dit): void {
   const [joue, variation] = [caseDeScene(scene, tranche), variationDeScene(tranche)];
   if (joue === null || variation === null || ditDe(scene, tranche) === quoi) return;

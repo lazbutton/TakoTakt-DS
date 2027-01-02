@@ -153,6 +153,7 @@ export class Impressions {
     const jeton = (jetons = (jetons + 1) % 0x1_0000_0000);
     const boucles: BoucleImprimee[] = [];
     const messages: readonly MessageVersMoteur[] = compiler(projetAImprimer(p, tranche));
+    const lettres = variationsDuBras(p, tranche).reduce((n, v) => n | (1 << v), 0);
     return new Promise((rendre) => {
       this.demande = {
         jeton,
@@ -160,11 +161,12 @@ export class Impressions {
         finir: (f) => rendre(f.ok ? { ok: true, boucles } : f),
       };
       const parti = this.h.envoyer({
-        type: 'imprimer',
+        // Après H, les lettres ne tiennent plus dans l'octet du premier message.
+        type: lettres > 0xff ? 'imprimer_lettres' : 'imprimer',
         jeton,
         tranche,
         impulsions: impulsionsDuBras(p, tranche),
-        variations: variationsDuBras(p, tranche).reduce((n, v) => n | (1 << v), 0),
+        variations: lettres,
         projet: boutABout(messages.map((m) => coder(m))),
       });
       if (!parti) this.finir({ ok: false, raison: 'moteur', detail: '' });

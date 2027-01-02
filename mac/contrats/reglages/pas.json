@@ -1,5 +1,5 @@
 {
-  "fiche": "S04, S07, S21, S116, S301, S510, S642, S721, S730, fil H",
+  "fiche": "S04, S07, S21, S116, S301, S510, S642, S721, S730, S831, fil H",
   "quoi": "La piste, son motif, ses pas ; les frappes d’un kit (un pas d’un fût).",
   "modules": [
     {
@@ -44,7 +44,7 @@
         {"n": 9, "id": "octave", "nom": "Octave", "genre": "entier", "min": -3, "max": 3, "defaut": 0, "signe": true, "centre": 0, "ds": "piste_t.octave"},
         {"n": 10, "id": "energie", "nom": "Energy", "genre": "continu", "min": -50, "max": 50, "defaut": 0, "decimales": 0, "signe": true, "centre": 0, "se_lisse": false, "note": "Kits only. At 0 the kit plays what is written; below, its lightest hits fall silent; above, ghost hits and rolls come in. The pattern itself never changes."},
         {"n": 11, "id": "relance", "nom": "Fill", "genre": "choix", "choix": ["Off", "4 bars", "8 bars", "16 bars"], "defaut": 0, "note": "Kits only. The end of every fourth, eighth or sixteenth bar, counted from the start of the scene, leads into the next one. The pattern itself never changes."},
-        {"n": 12, "id": "depart", "nom": "Variation", "genre": "choix", "choix": ["A", "B", "C", "D", "E", "F", "G", "H"], "defaut": 0, "note": "Where the track starts reading its 128 steps, sixteen per variation: A at the first, B at the 17th, H at the 113th. The length stays what it is. Up to 64 steps, it goes round its own half: from D it goes on with A, from H with E. Beyond 64, round the whole 128. A scene, or a variation launched by hand, wins over it."}
+        {"n": 12, "id": "depart", "nom": "Variation", "genre": "choix", "choix": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P"], "defaut": 0, "note": "Where the track starts reading its 256 steps, sixteen per variation: A at the first, B at the 17th, P at the 241st. The length stays what it is. Up to 64 steps, it goes round its own four letters: from D it goes on with A, from H with E. Beyond 64, round its own eight: from H with A, from P with I. A scene, or a variation launched by hand, wins over it."}
       ]
     },
     {

@@ -203,9 +203,9 @@ function lesAppareils(X: Contexte, l: number, h: number): void {
   // Ce qui est imprimé se voit même tant que son app ne sait pas ouvrir le morceau.
   if (p.pistes[tranche]?.imprime !== undefined && aUnPlugin(p, tranche)) {
     const x = 88 + largeurMot(T.ailleurs[telephone], 1.5) + 12;
-    lesLettres(X, x, 1.5 * r - 4, p, tranche);
+    const fin = lesLettres(X, x, 1.5 * r - 4, p, tranche);
     if (atelier.impressions.etat(tranche)?.perime === true)
-      lib(E, x + 62, 1.5 * r - 3, T.ailleurs.change, { n: CLAIR, z: 1.25 });
+      lib(E, fin + 10, 1.5 * r - 3, T.ailleurs.change, { n: CLAIR, z: 1.25 });
   }
   laLigne(X, 3 * r + 2, l, p, tranche, teinte);
 }

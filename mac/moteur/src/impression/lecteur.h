@@ -24,7 +24,7 @@ public:
     // Prend cette boucle (nulle : plus de boucle pour cette variation), et rend celle d'avant, à libérer ailleurs. Celle qui
     // jouait finit en 5 ms ; la suivante part à la prochaine place.
     const BoucleTenue* poser(int variation, const BoucleTenue* b) noexcept [[clang::nonblocking]];
-    // Le morceau est à cette place, en impulsions depuis son début, et la piste joue cette variation (hors de 0 à 3 : elle se
+    // Le morceau est à cette place, en impulsions depuis son début, et la piste joue cette variation (hors de 0 à 15 : elle se
     // tait). Vaut pour une double croche.
     void placer(int variation, double place) noexcept [[clang::nonblocking]];
     void taire() noexcept [[clang::nonblocking]] { couper(); }

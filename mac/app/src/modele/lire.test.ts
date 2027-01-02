@@ -191,9 +191,9 @@ describe('un fichier refusé', { timeout: 120_000 }, () => {
     ['une clé piégée', fichier({ app: { x: 1 } }).replace('"x"', '"__proto__"'), 'contenu', 'forbidden'],
     [
       'trop de pas',
-      unePiste({ pas: Array.from({ length: 129 }, () => ({})) }),
+      unePiste({ pas: Array.from({ length: 257 }, () => ({})) }),
       'contenu',
-      'pistes[0].pas: 129 items, 128 at most',
+      'pistes[0].pas: 257 items, 256 at most',
     ],
     ['six pistes en version 1', premier({ pistes: [{}, {}, {}, {}, {}, {}] }), 'contenu', '6 items, 5 at most'],
     ['des pistes qui n’en sont pas, en version 1', premier({ pistes: { a: 1 } }), 'contenu', 'pistes'],

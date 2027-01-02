@@ -84,7 +84,7 @@ void retirer(std::array<T, N>& table, int& nombre, int i) noexcept [[clang::nonb
 constexpr int RIEN_NE_COMMENCE = -1, FIN_DU_MORCEAU = -2;
 
 // Le pas d'un verrou que pose un fill : celui d'aucun motif, personne ne le relâche avant lui.
-constexpr std::uint8_t PAS_DU_FILL = 0xFF;
+constexpr std::uint16_t PAS_DU_FILL = 0xFFFF;
 
 // Ce que tire un pas.
 enum Tirage { T_CHANCE, T_ARPEGE, T_INSTANT, T_VELOCITE };
@@ -1098,7 +1098,7 @@ bool Sequenceur::jouer_note(FileEvenements& f, const Attente& a) noexcept [[clan
             e.valeur = a.velocite;
         }
         e.sorte = Sorte::NoteJouee;
-        e.pas = static_cast<std::uint8_t>(a.ecrit + 1);
+        e.pas = static_cast<std::uint16_t>(a.ecrit + 1);
         for (int j = 0; j < nb_tenues_ && a.glisse; j++)
             if (tenues_[z(j)].voie == a.voie && tenues_[z(j)].pas != a.pas) e.glisse = 1;
         if (!dire(f, e)) return false;

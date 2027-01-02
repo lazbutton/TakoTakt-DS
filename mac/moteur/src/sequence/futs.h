@@ -78,7 +78,7 @@ public:
         const auto poids = [&](int f, int k, const Pas& p) noexcept [[clang::nonblocking]] {
             return 5 * POIDS_DU_FUT[z(f)] + 3 * poids_de_la_place(k * d % IMPULSIONS_MESURE) + 2 * p.velocite;
         };
-        std::array<std::uint16_t, FUTS * PAS>& tous = tri_;
+        std::array<std::uint16_t, FUTS * PAS_PAR_TOUR>& tous = tri_;
         const auto chaque = [&](auto faire) noexcept [[clang::nonblocking]] {
             for (int f = 0; f < FUTS; f++) {
                 const int voie = voie_du_fut(tranche, f), n = m.longueur_de(voie), tour = m.tour_de(voie);
@@ -106,7 +106,7 @@ public:
                 if (tous[z(milieu)] <= v) bas = milieu + 1;
                 else haut = milieu;
             }
-            dessous_[z(f * PAS + k)] = static_cast<std::uint16_t>(bas);
+            dessous_[z(f * PAS_PAR_TOUR + k)] = static_cast<std::uint16_t>(bas);
         });
     }
     // Ceux pour qui il est compté ; −1 : il ne l'est pas, ou plus.
@@ -115,14 +115,14 @@ public:
     void oublier() noexcept [[clang::nonblocking]] { comptent_ = -1; }
     // Cette frappe se tait à cette énergie, sous 0.
     bool se_tait(int f, int k, int energie) const noexcept [[clang::nonblocking]] {
-        return std::min(-energie * nombre_ / ENERGIE_MAX, nombre_ - 1) >= dessous_[z(f * PAS + k)];
+        return std::min(-energie * nombre_ / ENERGIE_MAX, nombre_ - 1) >= dessous_[z(f * PAS_PAR_TOUR + k)];
     }
     // Ce fût a au moins une frappe écrite : sinon, rien ne s'y ajoute.
     bool joue(int f) const noexcept [[clang::nonblocking]] { return joue_[z(f)]; }
 
 private:
     static constexpr std::size_t z(int i) noexcept [[clang::nonblocking]] { return static_cast<std::size_t>(i); }
-    std::array<std::uint16_t, FUTS * PAS> dessous_{}, tri_{};      // combien ne pèsent pas plus qu'elle, elle comprise
+    std::array<std::uint16_t, FUTS * PAS_PAR_TOUR> dessous_{}, tri_{};      // combien ne pèsent pas plus qu'elle, elle comprise
     std::array<bool, FUTS> joue_{};
     int nombre_ = 0, comptent_ = -1, variation_ = 0;
 };

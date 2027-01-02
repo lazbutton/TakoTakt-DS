@@ -41,6 +41,7 @@ import {
   tourDe,
   valeurDe,
   variationJouee,
+  VARIATIONS_PAR_PISTE,
   versBase64,
   type Operation,
   type Pas,
@@ -173,7 +174,7 @@ function oubliees(p: Projet, q: Projet, tranche: number, section: number): numbe
   const mesures = (r: Projet): string[][] => {
     const piste = r.pistes[tranche];
     const l = piste === undefined ? [] : piste.futs.length === 0 ? [piste.pas] : piste.futs.map((f) => f.frappes);
-    return l.map((x) => Array.from({ length: 8 }, (_, m) => Array.from({ length: 16 }, (_, k) => sonne(x[16 * m + k])).join(''))); // prettier-ignore
+    return l.map((x) => Array.from({ length: VARIATIONS_PAR_PISTE }, (_, m) => Array.from({ length: 16 }, (_, k) => sonne(x[16 * m + k])).join(''))); // prettier-ignore
   };
   const lues = new Set(
     sections(p).flatMap((s) =>
@@ -279,7 +280,8 @@ function unGeste(h: Hasard, histoire: Historique, geste: string): string | null 
       for (const k of cedes) expect(chez?.attendaient).toContain(k);
       if ((chez?.attendaient.length ?? 0) > 0 && !estUneBoucle(p, t)) {
         const ailleurs = new Set(sections(p).flatMap((k) => (k === s ? [] : [...lettres(p, t, variationJouee(p, t, k))]))); // prettier-ignore
-        for (let v = 0; v < 8; v++) expect([...lettres(p, t, v)].some((l) => ailleurs.has(l))).toBe(true);
+        for (let v = 0; v < VARIATIONS_PAR_PISTE; v++)
+          expect([...lettres(p, t, v)].some((l) => ailleurs.has(l))).toBe(true);
       }
       const avec = chez?.avec ?? [];
       reste([s, ...avec].map((k) => `${k}/${t}`));
@@ -289,7 +291,9 @@ function unGeste(h: Hasard, histoire: Historique, geste: string): string | null 
         const prises = new Set(ailleurs.flatMap((k) => [...lettres(p, t, variationJouee(p, t, k))]));
         // (Une boucle attrapée de quatre mesures se lit depuis A : elle partage toujours.)
         if (estUneBoucle(p, t)) expect(chez?.copie ?? chez?.lettre ?? null).toBeNull();
-        else for (let v = 0; v < 8; v++) expect([...lettres(p, t, v)].some((l) => prises.has(l))).toBe(true);
+        else
+          for (let v = 0; v < VARIATIONS_PAR_PISTE; v++)
+            expect([...lettres(p, t, v)].some((l) => prises.has(l))).toBe(true);
       } else if (chez !== null) expect(quiPartagent(histoire.projet, s, t)).toEqual(chez.attendaient);
       return avec.length > 0 ? `${quoi} avec` : chez === null ? `${quoi} chez elle` : `${quoi} à part`;
     }
@@ -377,8 +381,8 @@ describe('dix mille gestes au hasard', () => {
         if (i % 25 === 0) expect(ecrireProjet(histoire.projet)).toBe(ecrireProjet(avant));
         histoire.retablir();
         expect(memes(histoire.projet, apres)).toBe(true);
-        // Un autre morceau de temps en temps : les lettres s'y remplissent autrement.
-        if (i % 100 === 0) histoire = new Historique(morceau(h, graine % 4 === 3));
+        // Un autre morceau de temps en temps : les seize lettres s'y remplissent autrement.
+        if (i % 250 === 0) histoire = new Historique(morceau(h, graine % 4 === 3));
       }
     },
   );
@@ -421,7 +425,8 @@ function deux(): Projet {
   );
   return faire(p, dupliquerLaSection(p, 0));
 }
-const lettre = (p: Projet, tranche: number, s: number): string => 'ABCDEFGH'.charAt(variationJouee(p, tranche, s));
+const lettre = (p: Projet, tranche: number, s: number): string =>
+  'ABCDEFGHIJKLMNOP'.charAt(variationJouee(p, tranche, s));
 
 describe('lire', () => {
   const p = faire(
@@ -480,14 +485,18 @@ describe('le motif devient le sien', () => {
     expect([lettre(q, MELODIE, 0), lettre(q, MELODIE, 1)]).toEqual(['A', 'B']);
     expect([chezElle(q, 0, MELODIE), chezElle(q, 1, MELODIE)]).toEqual([null, null]);
   });
-  it('une phrase de deux mesures va de deux en deux : il en tient quatre, la cinquième partage', () => {
+  it('une phrase de deux mesures va de deux en deux : il en tient huit, la neuvième partage', () => {
     let p = faire(deux(), duBras(MELODIE, 'motif.longueur', 32));
-    for (let s = 1; s < 5; s++) {
+    for (let s = 1; s < 9; s++) {
       const chez = chezElle(p, s, MELODIE);
-      if (s < 4) p = faire(p, chez?.copie, chez?.lettre, dupliquerLaSection(faire(p, chez?.copie, chez?.lettre), s));
-      else expect(chez).toMatchObject({ copie: null, lettre: null, avec: [3] });
+      if (s < 8) p = faire(p, chez?.copie, chez?.lettre, dupliquerLaSection(faire(p, chez?.copie, chez?.lettre), s));
+      else expect(chez).toMatchObject({ copie: null, lettre: null, avec: [7] });
     }
-    expect([0, 1, 2, 3, 4].map((s) => lettre(p, MELODIE, s)).join('')).toBe('ACEGG');
+    expect(
+      sections(p)
+        .map((s) => lettre(p, MELODIE, s))
+        .join(''),
+    ).toBe('ACEGIKMOO');
   });
   it('deux phrases qui se chevauchent partagent, même sans commencer au même endroit', () => {
     const p = faire(deux(), duBras(MELODIE, 'motif.longueur', 32), duMorceau('scene.variation_melodie', 1, 2));
@@ -499,21 +508,22 @@ describe('le motif devient le sien', () => {
     expect(quiPartagent(faire(p, duBras(BATTERIE, 'fut_jeu.longueur', 32, 3)), 0, BATTERIE)).toEqual([1]);
   });
   it('dans l’ordre : une lettre vide ; une écrite que personne ne lit, et c’est dit ; celle d’une section où il se tait', () => {
-    const toutes = Array.from({ length: 7 }, (_, l) => poser(MELODIE, 16 * (l + 1), note(40 + l)));
+    const toutes = Array.from({ length: 15 }, (_, l) => poser(MELODIE, 16 * (l + 1), note(40 + l)));
     const p = faire(deux(), ...toutes, poser(MELODIE, 48, pasDe({})));
     expect(chezElle(p, 1, MELODIE)).toMatchObject({ depart: 3, recouvre: [] });
     const plein = faire(p, poser(MELODIE, 48, note(50)));
     expect(chezElle(plein, 1, MELODIE)).toMatchObject({ depart: 1, recouvre: [1] });
-    // B à G se jouent, H attend une section où il se tait.
-    let q = plein;
-    for (let s = 2; s < 9; s++) q = faire(q, dupliquerLaSection(q, 1), duMorceau('scene.variation_melodie', 2, 10 - s));
+    // Des phrases de deux mesures : C à M se jouent, O attend une section où il se tait.
+    let q = faire(plein, duBras(MELODIE, 'motif.longueur', 32));
+    for (let s = 2; s < 9; s++)
+      q = faire(q, dupliquerLaSection(q, 1), duMorceau('scene.variation_melodie', 2, 2 * (9 - s) + 1));
     q = faire(q, faireTaire(q, 8, MELODIE));
     expect(
       sections(q)
         .map((s) => lettre(q, MELODIE, s))
         .join(''),
-    ).toBe('AABCDEFGH');
-    expect(chezElle(q, 1, MELODIE)).toMatchObject({ depart: 7, recouvre: [7], avec: [] });
+    ).toBe('AACEGIKMO');
+    expect(chezElle(q, 1, MELODIE)).toMatchObject({ depart: 14, recouvre: [14, 15], avec: [] });
     expect(chezElle(faire(q, faireJouer(q, 8, MELODIE)), 1, MELODIE)).toMatchObject({ depart: 0, avec: [0] });
   });
   it('une section où le bras se tait compte : écrire, vider ou varier ailleurs lui laisse son motif', () => {
@@ -558,16 +568,25 @@ describe('allonger', () => {
     const q = faire(p, allongerLeBras(p, MELODIE, 32));
     expect([0, 1, 2].map((s) => notes(q, s))).toEqual(['0:63 16:63', '0:71 16:71', '0:72 16:72']);
   });
-  it('trois motifs ne tiennent pas à quatre mesures, deux oui', () => {
+  it('trois motifs ne tiennent pas à huit mesures, deux oui ; et aucun n’en a plus', () => {
     const p = trois();
-    expect(allongerLeBras(p, MELODIE, 64)).toBeNull();
+    expect(allongerLeBras(p, MELODIE, 128)).toBeNull();
+    const quatre = faire(p, allongerLeBras(p, MELODIE, 64));
+    expect([0, 1, 2].map((s) => notes(quatre, s))).toEqual([
+      '0:63 16:63 32:63 48:63',
+      '0:71 16:71 32:71 48:71',
+      '0:72 16:72 32:72 48:72',
+    ]);
     const sans = faire(p, { op: 'retirer_scene', rang: 2 });
     // Ce que jouait la section ôtée est encore écrit, à personne : comme dans COMPO, une mesure écrite se joue telle quelle.
     expect(notes(faire(sans, allongerLeBras(sans, MELODIE, 32)), 1)).toBe('0:71 16:72');
     const q = faire(sans, poser(MELODIE, 32, pasDe({})));
     const r = faire(q, allongerLeBras(q, MELODIE, 64));
     expect([0, 1].map((s) => notes(r, s))).toEqual(['0:63 16:63 32:63 48:63', '0:71 16:71 32:71 48:71']);
-    expect(allongerLeBras(q, MELODIE, 128)).toBeNull();
+    const long = faire(q, allongerLeBras(q, MELODIE, 128));
+    expect([0, 1].map((s) => variationJouee(long, MELODIE, s))).toEqual([0, 8]);
+    expect(notes(long, 1)).toBe('0:71 16:71 32:71 48:71 64:71 80:71 96:71 112:71');
+    expect([129, 256].map((n) => allongerLeBras(q, MELODIE, n))).toEqual([null, null]);
   });
   it('raccourcir n’efface rien : la mesure laissée revient telle quelle', () => {
     const p = faire(deux(), duBras(MELODIE, 'motif.longueur', 32), poser(MELODIE, 20, note(80)));

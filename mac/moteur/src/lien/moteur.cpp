@@ -299,7 +299,7 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         conducteur_.envoyer({.quoi = sequence::Commande::Quoi::variation, .tranche = va->tranche, .rang = va->variation});
         if (!est_ouverte_) dire_place();
     } else if (const auto* ca = std::get_if<msg::PisteCase>(&m)) {
-        // Le silence s'est écrit après A à D : E à H viennent après lui.
+        // Le silence s'est écrit après A à D : E à P viennent après lui.
         constexpr int SILENCE_DIT = 4;
         if (!atelier_mene_ || !est_piste(ca->tranche) || (ca->quoi > sequence::VARIATIONS && ca->quoi != 255)) {
             serveur_.envoyer(msg::Ignore{1, ca->tranche, ca->quoi, code});
@@ -430,7 +430,9 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
     } else if (const auto* xd = std::get_if<msg::ExporterDeroule>(&m)) {
         lancer_export({xd->chemin, xd->quoi, xd->format, xd->frequence, 0}, true);
     } else if (const auto* ip = std::get_if<msg::Imprimer>(&m)) {
-        imprimer(*ip);
+        imprimer(ip->jeton, ip->tranche, ip->variations, ip->impulsions, ip->projet.octets);
+    } else if (const auto* il = std::get_if<msg::ImprimerLettres>(&m)) {
+        imprimer(il->jeton, il->tranche, il->variations, il->impulsions, il->projet.octets);
     } else if (!recu_midi(m) && !recu_entree(m)) {
         // Un message d'une fiche à venir, ou d'un code inconnu : noté, jamais une erreur.
         serveur_.envoyer(msg::Ignore{1, 0, 0, code});
@@ -944,7 +946,7 @@ msg::Cases Moteur::cases_de(const sequence::Place& p) {
     msg::Cases m;
     for (const sequence::CaseDite& c : p.cases) {
         const bool une = c.attend != sequence::CaseDite::AUCUNE;
-        // Après A à D : le silence, ce que dit la scène, puis E à H (messages.json).
+        // Après A à D : le silence, ce que dit la scène, puis E à P (messages.json).
         const int dite = c.attend == sequence::Sequenceur::SILENCE ? 4 : (c.attend == sequence::Sequenceur::DE_LA_SCENE ? 5 : (c.attend < 4 ? c.attend : c.attend + 2));
         m.attendent.push_back(une ? octet(dite) : 255);
         m.mesures.push_back(static_cast<std::uint16_t>(std::clamp<std::int64_t>(c.mesure, 0, 65535)));
@@ -1667,9 +1669,9 @@ void Moteur::abandonner_export(const std::string& pourquoi) {
 }
 
 // Un bras en boucles (S642). Le projet est celui de l'app, tout prêt : celui qui joue ne s'en aperçoit pas.
-void Moteur::imprimer(const msg::Imprimer& m) {
-    if (m.projet.octets.empty()) {
-        if (!impression_ || impression_->jeton != m.jeton) return;
+void Moteur::imprimer(std::uint32_t jeton, std::uint8_t tranche, std::uint16_t variations, std::uint32_t impulsions, const std::vector<std::uint8_t>& projet) {
+    if (projet.empty()) {
+        if (!impression_ || impression_->jeton != jeton) return;
         export_->abandonner();
         serveur_.surveiller(-1, {});
         finir_impression(false, "printing was stopped");
@@ -1680,12 +1682,12 @@ void Moteur::imprimer(const msg::Imprimer& m) {
     std::string vers = std::string(dossier != nullptr && dossier[0] == '/' ? dossier : "/tmp") + "/atelier-impression-" + std::to_string(getpid()) + "-" + std::to_string(rang++);
     std::string pourquoi;
     if (export_->en_cours()) pourquoi = "something else is being rendered";
-    else if (export_->imprimer(m.projet.octets, {vers, m.tranche, m.variations, m.impulsions}, pourquoi)) {
-        impression_ = Impression{m.jeton, std::move(vers)};
+    else if (export_->imprimer(projet, {vers, tranche, variations, impulsions}, pourquoi)) {
+        impression_ = Impression{jeton, std::move(vers)};
         serveur_.surveiller(export_->fd(), [this] { suivre_export(); });
         return;
     }
-    serveur_.envoyer(msg::ImpressionFinie{m.jeton, 0, pourquoi});
+    serveur_.envoyer(msg::ImpressionFinie{jeton, 0, pourquoi});
 }
 
 void Moteur::finir_impression(bool bon, const std::string& texte) {
