@@ -6,7 +6,7 @@ import { reglage, type IdReglage } from '../../src/gen/registre';
 import { MENU } from '../../src/interface/textes/compose-aide';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { laDemoReprise, regle } from './parcours';
-import { appliquer, type Projet } from '../../src/modele';
+import { appliquer, type Projet, PAS_PAR_VARIATION, rangDeFrappe } from '../../src/modele';
 
 afterEach(toutFermer);
 
@@ -45,7 +45,8 @@ it('les réglages de plus s’écrivent et se défont ; ce qui ne ferait rien ne
       expect(await b.valeur(a), id).toBe(avant);
     }
     expect(await b.hors()).toEqual([]);
-    expect(await b.petites()).toEqual([]);
+    // Le bord d'une section, sur la carte, se tire : plus étroit que 24 points à dessein.
+    expect(await b.petites(/^bord \d+$/)).toEqual([]);
   }
   // La voyelle n'est qu'au filtre qui en dit une ; le grain du sub et du bruit, qu'à ceux qu'on entend.
   await aller(b, MELODIE, 'filtre', 0);
@@ -81,6 +82,9 @@ it('RAMP vient avec les répétitions ; le bouton droit coupe un fût, et le ren
   await b.app.page(`${A}.regler({ tranche: ${KIT}, rang: ${c}, id: 'frappe.roulement' }, 4)`);
   await b.image();
   await b.tirer('réglage frappe.elan', 0, -40);
-  expect(await b.valeur({ tranche: KIT, rang: c, id: 'frappe.elan' })).toBeGreaterThan(0);
+  // COMPOSE écrit dans le motif de la section qu'on voit : la copie qu'il vient d'en faire, s'il était partagé.
+  const depart = await b.app.page<number>(`${ICI}.ecriture.vue.depart`);
+  const rang = rangDeFrappe(0, depart * PAS_PAR_VARIATION + c);
+  expect(await b.valeur({ tranche: KIT, rang, id: 'frappe.elan' })).toBeGreaterThan(0);
   await b.sansReproche();
 });
