@@ -125,7 +125,8 @@ function pointille(X: Contexte, x: number, h: number, s: string, faire: () => vo
   if (attend) sous(X.E, x + 6, x + 6 + w, m + 13, { attend: true });
   else trait(X.E, [[x + 6, m + 13], [x + 6 + w, m + 13]], CLAIR, { tirets: [2, 2.4], gras: 0.8 }); // prettier-ignore
   const l = Math.max(w + 12, DE);
-  X.cible(x, 0, l, h, { nom: s, faire });
+  // Le panneau d'une boucle a son CATCH aussi : une cible a un nom à elle.
+  X.cible(x, 0, l, h, { nom: s === BOUCLE.attraper ? `la ligne, ${s}` : s, faire });
   return x + l;
 }
 
