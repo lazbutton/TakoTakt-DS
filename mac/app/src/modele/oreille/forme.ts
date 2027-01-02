@@ -22,6 +22,7 @@ import {
   type Sorte,
 } from '../projet';
 import { caseDuBras, chezElle, lesSections, type ChezElle } from '../sections';
+import { faireRepartir } from '../suites';
 import { PAS_PAR_VARIATION, pasEcrit, tourDe, VARIATIONS_PAR_PISTE } from '../variations';
 import { borne } from './gamme';
 import { lireLaPiste, MESURE, parPasDe } from './passage';
@@ -37,8 +38,8 @@ export function sEntend(p: Projet, section: number, tranche: number, fut: number
   const joue = tranche !== BATTERIE || valeurDe(p, auMorceau(`scene.fut${fut + 1}` as IdReglage, section)) !== 0;
   return joue && (seuls ? vaut(fut, 'fut_jeu.solo') : !vaut(fut, 'fut_jeu.muet'));
 }
-/** Chaque section repart-elle de son premier pas (S802) ? Un registre qui ne le sait pas encore : non. */
-const repart = (p: Projet): boolean => (p.morceau.reglages['morceau.repart'] ?? 0) !== 0;
+/** Chaque section repart-elle de son premier pas ? */
+const repart = (p: Projet): boolean => valeurDe(p, auMorceau('morceau.repart')) !== 0;
 
 /** Ce bras fait-il entendre quelque chose dans cette section ? Une boucle plus longue qu'elle peut n'y passer que par des pas
  * vides, une condition n'y jamais tenir : « il y joue » ne suffit pas. */
@@ -342,7 +343,7 @@ export function arranger(p: Projet, section: number): PropositionDeForme | null 
     };
   };
   const retire = scenes.flatMap((_, s) => (s === section ? [] : [s]));
-  const poser: Operation[] = [
+  const poses: Operation[] = [
     ...retire.toReversed().map((rang): Operation => ({ op: 'retirer_scene', rang })),
     ...proposees.flatMap((s, rang): Operation[] =>
       rang !== DROP
@@ -353,14 +354,21 @@ export function arranger(p: Projet, section: number): PropositionDeForme | null 
           ],
     ),
   ];
-  const pose = poser.reduce((q, o) => appliquer(q, o).projet, p);
-  const { roulement, operations } = menerAuDrop(pose, joueuses);
+  const faire = (q: Projet, o: Operation | null): Projet => (o === null ? q : appliquer(q, o).projet);
+  // Ses sections sont neuves : elles repartent de leur premier pas, si rien de ce qu'on entend n'en change.
+  const pose = poses.reduce(faire, p);
+  const repartent = faireRepartir(pose);
+  const { roulement, operations } = menerAuDrop(faire(pose, repartent), joueuses);
   return {
     mot: 'ARRANGE',
     sections: proposees,
     rang: DROP,
     retire,
     roulement,
-    operation: { op: 'ensemble', nom: 'arranger', operations: [...poser, ...operations] },
+    operation: {
+      op: 'ensemble',
+      nom: 'arranger',
+      operations: [...poses, ...(repartent === null ? [] : [repartent]), ...operations],
+    },
   };
 }

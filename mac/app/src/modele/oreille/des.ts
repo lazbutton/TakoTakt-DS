@@ -28,7 +28,7 @@ import { estDansLaGamme, gammeDuMorceau, INTERVALLES, mod } from './gamme';
 import { hasard, type Note } from './lois';
 import { ecrireLaLigne, ecrireLesCoups, lireLaPiste, lireLeKit, MESURE, type Ligne, type Rythme } from './passage';
 import type { Proposition } from './propositions';
-import { detacher, rangDAccord, nombreDAccords, scenesDeLaSuite, suiteDeLaScene } from './suites-en-attendant';
+import { detacher, rangDAccord, nombreDAccords, scenesDeLaSuite, suiteDeLaScene } from '../suites';
 
 export const DES = ['rythme', 'accords', 'effets', 'section'] as const;
 export type SorteDeDe = (typeof DES)[number];
