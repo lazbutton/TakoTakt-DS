@@ -18,6 +18,8 @@ export class Prises {
   private toutes: NotePrise[] = [];
   /** Reçoit chaque note jouée pour de bon pendant la lecture, son début et sa fin (vélocité 0), à mesure : REC. */
   auJouer: ((m: MsgNoteJouee) => void) | null = null;
+  /** Une fenêtre où l'on lance des cases à la main (bureau/rec/section.ts) : la lettre qu'elle fait jouer à un bras. */
+  lettreTenue: ((tranche: number) => (pas: number) => number | null) | null = null;
   /** Combien de celles qu'on reprend étaient d'une section qui n'est plus là. */
   auPerdre: ((combien: number) => void) | null = null;
   /** La lecture où elles ont été jouées est finie. */
@@ -54,6 +56,7 @@ export class Prises {
       fin: null,
       ou: ouDansCetteLecture(),
       scene: sceneDansCetteLecture(),
+      ...(this.lettreTenue === null ? {} : { lettre: this.lettreTenue(m.tranche) }),
       existe: existeDansCetteLecture(),
     });
     if (this.toutes.length > NOTES_MAX) this.toutes.shift();

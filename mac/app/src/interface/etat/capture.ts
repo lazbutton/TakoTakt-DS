@@ -30,6 +30,8 @@ export interface NotePrise {
   ou?: (pas: number) => PlaceDeSuite;
   /** De même, son rang, maintenant : elle a pu changer de place. */
   scene?: (pas: number) => number;
+  /** La lettre qu'une main faisait jouer là à ce bras, à la place de celle de sa section ; null : aucune. */
+  lettre?: (pas: number) => number | null;
   /** Est-elle encore au morceau ? */
   existe?: (pas: number) => boolean;
 }

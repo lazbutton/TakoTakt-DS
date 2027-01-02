@@ -927,9 +927,11 @@ export class Atelier {
     // Ce que ses plugins valent maintenant ; un autre morceau ouvert pendant ce temps ne change pas celui qu'on écrit.
     const relu = this.plugins.relire();
     if (relu !== null) await relu;
-    if (h === this.h) for (const [cle, valeur] of Object.entries(this.place)) h.noterEcran(cle, valeur);
+    // (Pendant une prise, ni cela ni « enregistré » ne la coupe en deux annulations.)
+    if (h === this.h && this.prise === null)
+      for (const [cle, valeur] of Object.entries(this.place)) h.noterEcran(cle, valeur);
     const ecrit = h.projet;
-    const texte = ecrireProjet(ecrit);
+    const texte = ecrireProjet(h === this.h ? { ...ecrit, ecran: { ...ecrit.ecran, ...this.place } } : ecrit);
     const r = await (ailleurs
       ? pont.fichiers.enregistrerSous(titre, texte)
       : this.poserLeTexte(pont, chemin, titre, texte));
@@ -940,7 +942,7 @@ export class Atelier {
     }
     if (h === this.h) {
       // Changé pendant que la boîte était ouverte : ce qui est écrit n'est déjà plus le projet.
-      this.ecritLa(r, h.projet === ecrit, false);
+      this.ecritLa(r, h.projet === ecrit, this.prise !== null);
       if (r.replie === true) this.annoncer(CADRE.annonces.replie(r.nom), true);
       else this.annoncer(r.separe === true ? CADRE.annonces.separe(r.nom) : CADRE.annonces.enregistre(r.nom));
     }
