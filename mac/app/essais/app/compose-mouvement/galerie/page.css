@@ -1,0 +1,10 @@
+body {
+  margin: 0;
+  background: #000;
+  display: flex;
+}
+canvas {
+  width: 1440px;
+  height: 900px;
+  display: block;
+}
