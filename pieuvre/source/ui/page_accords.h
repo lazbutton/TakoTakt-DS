@@ -138,9 +138,6 @@ static void bouton_septiemes(void)
 // La scène qu'on entend, dont on écrit les accords : leur lettre, et un point par scène du set, à la place qu'elles ont dans Live ›
 // Scènes ; le sien blanc, roses ceux des scènes qui les jouent aussi. Toucher : elle prend les siens (OWN CHORDS). Un morceau d'une seule scène n'a rien à en
 // dire : à la place, combien il a d'accords, comme toujours.
-#ifndef PROPOSITION
-#define PROPOSITION 1
-#endif
 static void bouton_scene(void)
 {
     const int s = scene_jouee();
@@ -155,21 +152,10 @@ static void bouton_scene(void)
     if (f)
         croix_cadre(&V, 98, 2, 48, 22);
     const char lettre[2] = { (char)('A' + U.progression), 0 };
-#if PROPOSITION == 1
     mot(&V, MOT_10, PX(104), PX(7), lettre, BLANC, GAUCHE);
     for (int k = 0; k < P->nb_scenes; k++)
         point_gris(avec >> k & 1 && k != s ? &R : &V, PX(120) + PX(7) * (k % 4), PX(9) + PX(8) * (k / 4),
                    k == s ? BLANC : avec >> k & 1 ? CLAIR : ETEINT, k == s ? PART(1.6) : PART(1.1));
-#else
-    mot(&V, MOT_10, PX(102), PX(7), lettre, BLANC, GAUCHE);
-    char t[NOM_SCENE + 4];
-    snprintf(t, sizeof(t), "%s", scene_dite(s));
-    couper_au_bord(t, 32);
-    lib(&V, PX(112), PX(5), t, CLAIR, GAUCHE);
-    for (int k = 0; k < P->nb_scenes; k++)
-        point_gris(avec >> k & 1 && k != s ? &R : &V, PX(113.5) + PX(4) * k, PX(18), k == s ? BLANC : avec >> k & 1 ? CLAIR : ETEINT,
-                   k == s ? PART(1.2) : PART(0.9));
-#endif
 }
 
 // LINK : son mot occupe toute la case (« bouton » le couperait).
