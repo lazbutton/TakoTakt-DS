@@ -113,7 +113,7 @@ std::vector<float> onde(const std::vector<float>& son, double debut, double long
         const double x = std::max(0.0, debut + longueur * p / (points - 1));
         const auto i = std::min(static_cast<std::size_t>(x), son.size() - 1);
         const float a = son[i], b = son[std::min(i + 1, son.size() - 1)];
-        r.push_back(std::clamp(a + static_cast<float>(x - static_cast<double>(i)) * (b - a), -1.0f, 1.0f));
+        r.push_back(a + static_cast<float>(x - static_cast<double>(i)) * (b - a));
     }
     return r;
 }

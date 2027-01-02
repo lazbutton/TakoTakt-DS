@@ -77,6 +77,7 @@ public:
         double part = 0;            // de 0 à 1
         bool fini = false, bon = false;
         std::string texte;          // pourquoi, s'il a échoué
+        std::vector<outils::FichierMesure> mesures;     // fini et bon : chaque fichier écrit
     };
     virtual Etat lire() = 0;
     // Au retour, il ne se fait plus, et n'a rien laissé.
@@ -115,6 +116,7 @@ private:
     std::thread ecrit_;             // donne le projet, plus grand que ne le garde un tuyau, sans faire attendre personne
     int dit_ = -1;
     double part_ = 0;
+    std::vector<outils::FichierMesure> mesures_;
     std::string recu_;
 };
 

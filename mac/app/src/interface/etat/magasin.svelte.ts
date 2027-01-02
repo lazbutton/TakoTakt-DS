@@ -8,13 +8,16 @@ import type {
   MsgBaissesSuite,
   MsgCases,
   MsgCharge,
+  MsgEnveloppes,
   MsgErreur,
   MsgExportFini,
+  MsgExportMesure,
   MsgFilsDuSon,
   MsgJouent,
   MsgJouentSuite,
   MsgModulations,
   MsgNiveaux,
+  MsgNiveauxEtages,
   MsgNiveauxSuite,
   MsgPosition,
   MsgSondes,
@@ -46,6 +49,10 @@ export class Magasin {
   spectres = $state.raw<MsgSpectres | null>(null);
   /** Avant et après les effets d'une tranche, quand on la regarde (regards : « effets »). */
   spectreEffets = $state.raw<MsgSpectreEffets | null>(null);
+  // Ce que le moteur mesure en plus, quand on le demande (regards : « mesures », « charge »).
+  niveauxEtages = $state.raw<MsgNiveauxEtages | null>(null);
+  enveloppes = $state.raw<MsgEnveloppes | null>(null);
+  chargeBras = $state.raw<readonly number[] | null>(null);
   /** Ce que les coupures et la scène laissent jouer, quand on l'entend. */
   jouent = $state.raw<MsgJouent | null>(null);
   /** La variation que joue chaque piste et celle qui l'attend (S510), les tranches 0 à 4 puis 8 à 10. null : rien n'en a
@@ -71,6 +78,8 @@ export class Magasin {
   /** L'export en cours, de 0 à 1 ; null : aucun. */
   exportAvance = $state.raw<number | null>(null);
   exportFini = $state.raw<MsgExportFini | null>(null);
+  /** Ce qu'on a mesuré sur chaque fichier du dernier export : un seul, ou un par piste. Vide dès qu'un autre part. */
+  exportMesures = $state.raw<readonly MsgExportMesure[]>([]);
   /** La dernière erreur que le moteur a dite. */
   erreur = $state.raw<MsgErreur | null>(null);
 
@@ -204,6 +213,9 @@ export class Magasin {
     this.sondes = null;
     this.spectres = null;
     this.spectreEffets = null;
+    this.niveauxEtages = null;
+    this.enveloppes = null;
+    this.chargeBras = null;
     this.jouent = null;
     this.variations = null;
     this.tours = null;
@@ -253,6 +265,15 @@ export class Magasin {
       case 'spectre_effets':
         this.spectreEffets = m;
         break;
+      case 'niveaux_etages':
+        this.niveauxEtages = m;
+        break;
+      case 'enveloppes':
+        this.enveloppes = m;
+        break;
+      case 'charge_bras':
+        this.chargeBras = m.parts;
+        break;
       case 'jouent':
         this.jouent = m;
         break;
@@ -294,7 +315,12 @@ export class Magasin {
         this.sorties = m;
         break;
       case 'export_avance':
+        // Le premier signe d'un autre export : les mesures étaient celles de celui d'avant.
+        if (this.exportAvance === null) this.exportMesures = [];
         this.exportAvance = m.part;
+        break;
+      case 'export_mesure':
+        this.exportMesures = [...this.exportMesures, m];
         break;
       case 'export_fini':
         this.exportAvance = null;

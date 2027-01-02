@@ -22,19 +22,19 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 
 | Fiche | Quoi | Modèle · effort | Taille | Attend | État |
 |---|---|---|---|---|---|
-| S800 | Le socle de COMPOSE | Opus 5.6 · `xhigh` | L |  | réunie (`2097e2c0` à `f541a955`) |
+| S800 | Le socle de COMPOSE | Opus 5.6 · `xhigh` | L |  | réunie (`2097e2c0` à `f541a955`, puis `4c49b8c6`, `830d1325`) |
 | S801 | Les lois des sections | Opus 5.6 · `high` | M |  | réunie (`1f4d796c`, `e431f778`, `8e270f08`) |
 | S802 | Le moteur apprend les sections | Opus 5.6 · `xhigh` | L |  | réunie (`80839216`, `6d90aadd`, `34d8a3bc`) |
 | S803 | Les cinq mouvements | Opus 5.6 · `high` | M |  | réunie (`1a6f1d09` à `5736225f`, puis le fil du son, `66e58dd1`, `0b0d4a59`) |
 | S804 | La grille des notes | Opus 5.6 · `high` | L |  | réunie (`d1c9b331` à `b38e13ca`) |
 | S805 | La batterie | Sonnet 5.6 · `high` | M |  | réunie (`4f2b55dd`) |
-| S806 | La barre du haut | Sonnet 5.6 · `high` | M |  | réunie (`9e8e8c0f` à `d34ee37a`) |
+| S806 | La barre du haut | Sonnet 5.6 · `high` | M |  | réunie (`9e8e8c0f` à `d34ee37a`, puis `3831b3a1`) |
 | S807 | Les valeurs, et le dessin qui vit | Opus 5.6 · `high` | L |  | réunie (`820e9d5c` à `dcd52a4d`) |
 | S808 | Voir le son | Opus 5.6 · `high` | L |  | réunie (`c520cb98` à `7ecff448`) |
 | S809 | La banque | Opus 5.6 · `high` | L |  | réunie (`7bbc28ab` à `dbced532`) |
 | S810 | MIX et LIVE | Sonnet 5.6 · `high` | M |  | réunie (`ea3e20df` à `cef21e17`) |
 | S811 | Les morceaux et l'export | Sonnet 5.6 · `high` | M |  | réunie (`191212a6` à `3b79a65c`) |
-| S812 | Ce que le moteur doit encore dire | Opus 5.6 · `high` | M | S802 | en route |
+| S812 | Ce que le moteur doit encore dire | Opus 5.6 · `high` | M | S802 | réunie (`281b14c2` à `64b67c9c`) |
 | S820 | La carte du morceau | Opus 5.6 · `high` | L | S800*, S801* | réunie (`0b9f7ad1` à `9b74089a`) |
 | S821 | Les bras et la pieuvre | Opus 5.6 · `high` | L | S800* | réunie (`c41a2520` à `69a8be9a`) |
 | S822 | La règle d'accords | Opus 5.6 · `high` | L | S800*, S823* | réunie (`8a42e3a0` à `5b9da118`) |
@@ -43,9 +43,9 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S825 | Le son en entier, sur place | Opus 5.6 · `high` | L | S800*, S808 | réunie (`e8f64936` à `ff686498`) |
 | S826 | La bulle, les mots, le clic droit | Opus 5.6 · `high` | L | S800* | réunie (`075df099` à `b59a707e`), ses mots attendent l'utilisateur |
 | S827 | ARRANGE, VARY et le dé | Opus 5.6 · `high` | M | S800*, S801 | réunie (`207d167c` à `65b0562a`) |
-| S828 | REC, les pads et LIVE suivent la section | Opus 5.6 · `high` | M | S824 | en route |
+| S828 | REC, les pads et LIVE suivent la section | Opus 5.6 · `high` | M | S824 | réunie (`8d6c113d` à `627fb780`) |
 | S829 | Le tour en six gestes | Sonnet 5.6 · `high` | M | S826 | réunie (`8e3590f6`, `08284e46`) |
-| S830 | L'iPhone et l'iPad suivent | Opus 5.6 · `high` | M | S823 | en route |
+| S830 | L'iPhone et l'iPad suivent | Opus 5.6 · `high` | M | S823 | réunie (`f01daedf` à `7340cf39`) |
 | S831 | Deux fois plus de motifs | Opus 5.6 · `xhigh` | L | S812, S823 | en route |
 | S832 | La bascule | Opus 5.6 · `xhigh` | L | toutes celles du dessus, sauf S830 et S831 | en route, sur ce qui est libre |
 | S834 | Les essais d'avant : composer | Sonnet 5.6 · `high` | M | S820, S821, S822, S823, S824, S825, S826, S827, S828 |en route, en retrait dans la file |
@@ -639,3 +639,8 @@ Ce que chaque fiche a demandé d'écrire ailleurs, et ce qu'elle laisse. Le pilo
 - **S807** : dans un essai, cliquer un réglage en son milieu ouvre le champ ; pour choisir ou remettre, `SUR_LE_MOT` (`essais/app/bureau.ts`), à dire dans `essais/app/LISEZMOI.md`. Un groupe dont le nombre n'est pas la valeur du registre dit son `unite`. Dans l'ancienne page COMPO, une note prise montre son dessin deux fois. Ce qu'une enveloppe ou la vélocité mène montre sa course, sans point, jusqu'à S812.
 - **S825** : « tout le son est-il à l'écran ? » se demande par `son.visible`, et s'ouvre par `son.ouvrir()` (à dire dans `bureau/LISEZMOI.md`). Le niveau entre deux effets, et avant ceux d'un kit, attend S812 (bouchon dans `compose/son/niveau.ts`). La banque ouverte, il ne reste que la chaîne et les réglages. L'étape qu'on règle ne se redessine, dans la chaîne, qu'une fois la main posée. Depuis COMPO, ECHO, REVERB et ALL mènent encore à SOUND, jusqu'à S832.
 - **S822** : une phrase plus courte que la suite ne peut pas être en face de tous ses accords : la règle montre alors la suite entière, et un trait dit quel tour est dans la grille. BEATS s'ajoute à la maquette, pour allonger une suite. L'annonce « NOT ON IPHONE YET » couvre la console au premier accord mis à part, et l'accord ouvert est souligné à la teinte d'ARP : à S832. `bureau-harmonie` et `compose-grille` à fenêtre sont à repasser sur la version réunie (S834, S833).
+- **Ce qui écrit le morceau depuis COMPOSE, relu à part** (S820, S824, S827 et les lois de S801) : aucun geste ne corrompt un fichier ni ne demande deux « défaire ». Dix défauts trouvés, chacun chez la session qui connaît le code : S801 (le motif d'une section muette s'efface), S820 (couper ou raccourcir une section change les accords), S824 (un geste dans la grille écrit la proposition de VARY ; en SONG, l'écriture va à la section suivante ; un réglage revenu à son départ garde une lettre), S827 (ARRANGE au clic droit part d'une autre section ; ⌘Z pendant qu'il attend ; « IN EVERY SECTION »), S804 (les flèches effacent ce qu'elles traversent ; IDEA et SPREAD dans une phrase de huit mesures).
+- **S812** : dans `messages.json`, « sondes » n'est plus borné à ±1, et la quatrième étape de `niveaux_etages` est ce qui entre dans les effets, même pour un kit ou un retour ; dans `mac/CLAUDE.md`, les regards `mesures` et `charge`, et `magasin.exportMesures`. Un bras joué par la console de la DS dit une charge presque nulle ; un bras joué par son impression n'a pas de niveau entre ses effets. Exporter en pistes séparées coûte environ 10 % de plus. Pas vérifié : la compilation pour l'iPhone (`embarque/export_ici` a changé), à faire une fois, après S831 (S833) ; l'essai à fenêtre `compose-morceaux`.
+- **S828** : dans LIVE, REC sur un bras lancé à la main écrit encore dans le motif entendu ; les sections qui le partagent changent aussi, sans que l'écran le dise (S832). Jamais vus : les photos à 1180 × 760, le temps d'une image pendant une prise, un vrai contrôleur.
+- **S800** : au démontage d'un effet, Svelte relit d'un `$state` la valeur d'avant : un compte que tiennent des effets (combien de lieux mènent le morceau) est un champ ordinaire, et seul ce que l'écran en lit est un `$state`. À dire dans `mac/CLAUDE.md`, à côté de la règle de S115. `compose-socle` est à repasser une fois sur la version réunie (S832).
+- **S830** : sur l'iPhone, à l'arrêt, CHORDS écrit la section que « lire » jouerait ; toucher un nom dans SCENES à l'arrêt ne la change pas, il faut la lancer. `LUE_PAR_L_IPHONE` passe à 10 le jour où cette version de l'app est installée sur son iPhone, pas avant. `bras-chords`, `bras-scenes` et `bras-tailles` sont à repasser une fois (S833).

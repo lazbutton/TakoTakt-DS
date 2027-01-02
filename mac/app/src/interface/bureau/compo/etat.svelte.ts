@@ -17,6 +17,7 @@ import { dansLaSection, ecrireLeMotif, lesEtapes, type Ecrit } from '../compose/
 import { sectionEcrite } from '../compose/editeur/ou';
 import { lecture } from '../compose/lecture.svelte';
 import { tirage } from '../compose/ligne/tirage.svelte';
+import { rendreALaSection } from '../rec/section';
 import {
   borneHaut,
   cadrer,
@@ -247,6 +248,7 @@ class Ecriture {
     const e = quoi(atelier.projet);
     if (e === null) return false;
     if (idee.retoucher(tranche, e.notes, e)) return true;
+    rendreALaSection(section, tranche);
     for (const o of lesEtapes(e)) atelier.faire(o, numero);
     if (e.retour.length > 0)
       this.aPart = { numero, retour: [...e.retour, ...(this.aPart?.numero === numero ? this.aPart.retour : [])] };

@@ -24,6 +24,8 @@
 #include <unistd.h>
 
 #include "impression/serre.h"
+#include "materiel/ancre.h"
+#include "mixage/etages.h"
 #include "noyau/boutons.h"
 #include "outils/rendre.h"
 #include "plugins/cocoa.h"
@@ -345,6 +347,8 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
     } else if (const auto* ee = std::get_if<msg::EcouteEffets>(&m)) {
         effets_ = ee->tranche < TRANCHES ? ee->tranche : -1;
         atelier_.ecouter_les_effets(effets_);
+    } else if (const auto* em = std::get_if<msg::EcouteMesures>(&m)) {
+        mesurer(*em);
     } else if (std::holds_alternative<msg::PluginOuvrir>(m) || std::holds_alternative<msg::PluginFermer>(m)) {
         aux_fenetres(m);
     } else if (const auto* pe = std::get_if<msg::PluginEtatLire>(&m)) {
@@ -996,6 +1000,23 @@ void Moteur::ecouter(const msg::Ecoute& e) {
     fil_.prise().demander(spectres_);
 }
 
+void Moteur::mesurer(const msg::EcouteMesures& e) {
+    const int tranche = e.tranche < TRANCHES ? e.tranche : -1;
+    if (tranche != mesuree_) {
+        etages_muets_ = true;
+        enveloppes_.reset();
+    }
+    mesuree_ = tranche;
+    const bool charge = e.charge != 0;
+    atelier_.mesurer(mesuree_, charge);
+    if (charge && !charge_des_bras_) {
+        for (int t = 0; t < TRANCHES; t++) tops_des_bras_[static_cast<std::size_t>(t)] = atelier_.tops_de(t);
+        trames_des_bras_ = atelier_.trames();
+        charges_au_repos_ = 1;
+    }
+    charge_des_bras_ = charge;
+}
+
 void Moteur::dire_sorties() {
     msg::Sorties s;
     for (const materiel::Description& d : sortie_->lister()) s.liste.push_back({d.id, d.nom, d.frequences});
@@ -1230,6 +1251,8 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
     // l'écho de la console, et son général, par où passe aussi le son de la console.
     std::array<mixage::Niveaux, TRANCHES> cumul{};
     Releve dernier;
+    mixage::NiveauxDesEtages etages;
+    std::optional<Tranche::Enveloppes> enveloppes;
     bool releves = false;
     const std::uint64_t sorties = atelier_.trames(), entendue = sorties - std::min<std::uint64_t>(sorties, ouverte_.retard);
     for (;;) {
@@ -1256,6 +1279,10 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
         if (releve.lecture != lecture_) vraie_crete_ = 0;
         lecture_ = releve.lecture;
         vraie_crete_ = std::max(vraie_crete_, releve.vraie_crete);
+        if (mesuree_ >= 0 && releve.mesuree == mesuree_) {
+            etages.suivre(releve.etages);
+            enveloppes = releve.enveloppes;
+        }
         // Les baisses, au plus fort depuis la dernière fois ; le reste, tel qu'il est maintenant.
         Releve r = releve;
         for (std::size_t t = 0; releves && t < TRANCHES; t++)
@@ -1350,6 +1377,10 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
         if (spectres_ && (!silence || !niveaux_suite_muets_)) dire_spectres(entendue, dernier.console);
         if (effets_ >= 0 && (!silence || !niveaux_suite_muets_ || !effets_muets_)) dire_le_spectre_des_effets(entendue);
         if (sondes_ >= 0 && dernier.regardee == sondes_) dire_sondes(entendue, dernier);
+        if (enveloppes) {
+            dire_les_etages(etages);
+            dire_les_enveloppes(*enveloppes);
+        }
     }
 
     if (maintenant - charge_ < CADENCE_CHARGE || son_s_ <= 0) return;
@@ -1363,6 +1394,48 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
         }
     }
     calcul_s_ = son_s_ = crete_ = 0;
+    if (charge_des_bras_) dire_la_charge_des_bras(vie);
+}
+
+// Ce que chaque tranche a pris depuis la dernière fois, sur ce que le son a duré. Tout s'est tu : encore deux fois, la seconde ne
+// compte plus que du silence, puis plus rien.
+void Moteur::dire_la_charge_des_bras(bool vie) {
+    const std::uint64_t trames = atelier_.trames();
+    const double duree = static_cast<double>(trames - trames_des_bras_) / ouverte_.frequence;
+    if (trames <= trames_des_bras_) return;
+    msg::ChargeBras m;
+    for (int t = 0; t < TRANCHES; t++) {
+        const std::uint64_t tops = atelier_.tops_de(t);
+        m.parts.push_back(static_cast<float>(static_cast<double>(tops - tops_des_bras_[static_cast<std::size_t>(t)]) * materiel::secondes_par_top() / duree));
+        tops_des_bras_[static_cast<std::size_t>(t)] = tops;
+    }
+    trames_des_bras_ = trames;
+    if (vie) charges_au_repos_ = 2;
+    if (charges_au_repos_ > 0 && serveur_.envoyer_si_libre(m) && !vie) charges_au_repos_--;
+}
+
+// Les étages de la voix dans l'ordre des sondes, jusqu'à ce qui entre dans la chaîne ; puis chaque emplacement.
+void Moteur::dire_les_etages(const mixage::NiveauxDesEtages& n) {
+    msg::NiveauxEtages m{static_cast<std::uint8_t>(mesuree_), std::vector<msg::Niveau>(reg::sonde::ampli + 1, niveau_de({})), {}};
+    m.etapes[reg::sonde::melange] = niveau_de(n.melange);
+    m.etapes[reg::sonde::filtres] = niveau_de(n.filtres);
+    m.etapes[reg::sonde::ampli] = niveau_de(n.entree);
+    bool muets = std::max({n.melange.crete[0], n.melange.crete[1], n.entree.crete[0], n.entree.crete[1]}) <= 0;
+    for (const mixage::Niveaux& e : n.effets) {
+        m.effets.push_back(niveau_de(e));
+        muets = muets && e.crete[0] <= 0 && e.crete[1] <= 0;
+    }
+    if ((!muets || !etages_muets_) && serveur_.envoyer_si_libre(m)) etages_muets_ = muets;
+}
+
+void Moteur::dire_les_enveloppes(const Tranche::Enveloppes& e) {
+    msg::Enveloppes m{static_cast<std::uint8_t>(mesuree_), {}, {}, {}};
+    for (const OuEnveloppe& une : e.toutes) {
+        m.segments.push_back(une.segment);
+        m.places.push_back(static_cast<float>(une.place));
+        m.niveaux.push_back(static_cast<float>(une.niveau));
+    }
+    if (m != enveloppes_ && serveur_.envoyer_si_libre(m)) enveloppes_ = std::move(m);
 }
 
 // Ce que les deux voies de la sortie ont de commun : 1, les mêmes ; −1, opposées. Au silence, les mêmes.
@@ -1653,7 +1726,10 @@ void Moteur::suivre_export() {
     }
     serveur_.surveiller(-1, {});
     reprendre_la_console();
-    if (etat.bon) serveur_.envoyer(msg::ExportAvance{1});
+    if (etat.bon) {
+        serveur_.envoyer(msg::ExportAvance{1});
+        for (const outils::FichierMesure& f : etat.mesures) serveur_.envoyer(msg::ExportMesure{f.chemin, static_cast<float>(f.intensite), db(f.vraie_crete)});
+    }
     serveur_.envoyer(msg::ExportFini{static_cast<std::uint8_t>(etat.bon ? 1 : 0), export_->vers(), etat.texte});
 }
 
