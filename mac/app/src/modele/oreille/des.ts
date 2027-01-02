@@ -300,25 +300,25 @@ type Recette = Readonly<Record<string, Course>>;
  * recette a été mesuré au moteur : LISEZMOI.md, « Le dé ». */
 const EFFETS: Readonly<Record<'couleur' | 'mouvement' | 'espace', readonly (readonly [string, Recette])[]>> = {
   couleur: [
-    ['saturation', { genre: { parmi: [0, 1] }, gain: [3, 9], sortie: [-4, -2], melange: [40, 80] }],
+    ['saturation', { genre: { parmi: [0, 1] }, gain: [3, 9], sortie: [-3, -1], melange: [40, 80] }],
     ['pli', { gain: [3, 8], etages: { parmi: [1, 2] }, sortie: [-4, -2], melange: [20, 45] }],
     ['bits', { bits: [7, 12], frequence: [9000, 24000], lissage: [20, 60], melange: [30, 70] }],
-    ['distorsion', { genre: { parmi: [0] }, gain: [4, 12], ton: [-30, 10], sortie: [-7, -4], melange: [25, 50] }],
+    ['distorsion', { genre: { parmi: [0] }, gain: [4, 12], ton: [-30, 10], sortie: [-6, -3], melange: [25, 50] }],
     ['exciteur', { quantite: [20, 55], melange: [50, 100] }],
-    ['fx_filtre', { type: 0, coupure: [1800, 7000], reso: [10, 40], profondeur: [4, 14], synchro: 1, division: { parmi: [1, 2, 3, 5] }, melange: [70, 100] }], // prettier-ignore
+    ['fx_filtre', { type: 0, coupure: [2500, 8000], reso: [10, 40], profondeur: [4, 14], synchro: 1, division: { parmi: [1, 2, 3, 5] }, melange: [35, 60] }], // prettier-ignore
   ],
   mouvement: [
-    ['chorus', { voix: { parmi: [2, 3, 4] }, vitesse: [0.2, 1.2], profondeur: [1, 3], melange: [25, 50] }],
-    ['phaser', { etages: { parmi: [1, 2, 3] }, synchro: 1, division: { parmi: [1, 2, 3] }, retour: [10, 45], melange: [30, 50] }], // prettier-ignore
-    ['flanger', { synchro: 1, division: { parmi: [1, 2] }, retour: [20, 50], melange: [20, 45] }],
+    ['chorus', { voix: { parmi: [2, 3, 4] }, vitesse: [0.2, 1.2], profondeur: [1, 3], melange: [20, 40] }],
+    ['phaser', { etages: { parmi: [1, 2, 3] }, synchro: 1, division: { parmi: [1, 2, 3] }, retour: [10, 45], melange: [20, 35] }], // prettier-ignore
+    ['flanger', { synchro: 1, division: { parmi: [1, 2] }, retour: [20, 50], melange: [12, 28] }],
     ['tremolo', { synchro: 1, division: { parmi: [5, 6, 7] }, profondeur: [25, 60], stereo: { parmi: [0, 90, 180] } }],
     ['hachoir', { synchro: 1, division: { parmi: [6, 7] }, profondeur: [30, 60], largeur: [50, 70], lissage: [4, 15] }],
     ['rotatif', { allure: { parmi: [0, 1] }, melange: [35, 70] }],
     ['vibrato', { vitesse: [3, 6], profondeur: [5, 20] }],
   ],
   espace: [
-    ['echo', { synchro: 1, temps_pas: { parmi: [2, 3, 4, 6] }, retour: [20, 55], coupe_haut: [3000, 9000], coupe_bas: [120, 400], melange: [15, 35] }], // prettier-ignore
-    ['reverbe', { lieu: { parmi: [0, 1, 2, 3, 5] }, duree: [600, 4500], coupe_bas: [150, 400], melange: [12, 32] }],
+    ['echo', { synchro: 1, temps_pas: { parmi: [2, 3, 4, 6] }, retour: [20, 55], coupe_haut: [3000, 9000], coupe_bas: [120, 400], melange: [12, 26] }], // prettier-ignore
+    ['reverbe', { lieu: { parmi: [0, 1, 2, 3, 5] }, duree: [600, 4500], coupe_bas: [150, 400], melange: [10, 25] }],
     [
       'grains',
       { taille: [40, 200], densite: [12, 50], ecart: [10, 50], hauteur: { parmi: [0, 12] }, melange: [12, 28] },
