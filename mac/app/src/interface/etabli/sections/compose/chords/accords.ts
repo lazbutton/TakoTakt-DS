@@ -1,9 +1,18 @@
 // CHORDS et CHORD : l'accord du morceau qu'on règle, le même pour l'arc et pour la flûte. Sans écran. Ce qui se pose passe
 // par l'oreille (modele/oreille/) ou par les réglages de l'accord ; à l'arrêt, on l'entend, comme dans la palette du Mac.
 import { reglage, type IdReglage } from '../../../../../gen/registre';
-import { auMorceau, oreille, valeurDe, type Projet } from '../../../../../modele';
+import {
+  accordsDeLaSuite,
+  auMorceau,
+  oreille,
+  rangDAccord,
+  valeurDe,
+  valeurParmi,
+  type Projet,
+} from '../../../../../modele';
 import { atelier } from '../../../../etat/atelier.svelte';
 import { etabli } from '../../../../etat/etabli.svelte';
+import { ouSuite } from '../../../../etat/suite.svelte';
 import { ecouter } from '../../../../modes/tiroirs/accords/palette/ecoute';
 import { qualiteDuType, typeDeLaQualite, TYPES_DE_LA_FLUTE } from '../../../../pupitre/pages';
 import { tourner, type Molette, type MoletteLibre } from '../../../brique';
@@ -29,16 +38,19 @@ export function choisir(rang: number, { muet = false } = {}): void {
   if (!muet) faireEntendre();
 }
 
-/** Le rang de l'accord qui joue à ce pas du morceau (des doubles croches) ; la progression tourne. */
+/** Le rang de l'accord qui joue à ce pas du morceau (des doubles croches), dans la suite de la section qu'on entend ; la
+ * progression tourne. */
 export function rangAuPas(p: Projet, pas: number): number {
-  const durees = Array.from({ length: nombreDAccords(p) }, (_, k) => 4 * valeurDe(p, auMorceau('accord.duree', k)));
+  const ou = ouSuite();
+  const premier = rangDAccord(ou.suite, 0);
+  const durees = accordsDeLaSuite(p, ou.suite).map((a) => 4 * valeurParmi(a, reglage('accord.duree')));
   const total = durees.reduce((s, x) => s + x, 0);
-  let reste = total > 0 ? Math.max(pas, 0) % total : 0;
+  let reste = total > 0 ? Math.max(pas - ou.depuis / 6, 0) % total : 0;
   for (const [k, x] of durees.entries()) {
-    if (reste < x) return k;
+    if (reste < x) return premier + k;
     reste -= x;
   }
-  return 0;
+  return premier;
 }
 
 /** Tire la corde jusqu'à cette tension : l'accord de la tonalité qui s'en approche le plus. */

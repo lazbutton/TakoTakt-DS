@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { IdReglage } from '../../src/gen/registre';
 import type { Projet } from '../../src/modele';
 import { MENU } from '../../src/interface/textes/compose-aide';
-import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
+import { ICI, ouvrirLeBureau, SUR_LE_MOT, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { hasard, type Bilan } from './bureau-hasard';
 import { laDemoReprise, projetFait, regle, s } from './parcours';
 import { MESURER } from './vitesse';
@@ -127,7 +127,7 @@ describe('un kit, à la souris', () => {
     expect(cretes[1]).toBeLessThan(-60);
     await b.cliquer('lecture');
     await b.attendre('elle s’arrête', `${A}.joue === false`);
-    await b.cliquer('réglage motif.energie', { fois: 2 });
+    await b.cliquer('réglage motif.energie', { ...SUR_LE_MOT, fois: 2 });
     expect(await valeur(b, 'motif.energie')).toBe(0);
     expect((await b.cibles()).map((q) => q.nom)).not.toContain('écrire l’énergie');
 
@@ -153,7 +153,7 @@ describe('un kit, à la souris', () => {
     expect(await coups(b)).toBe(ecrit);
 
     // Un fill toutes les quatre mesures : il se montre dans la quatrième, qui joue.
-    await b.cliquer('réglage motif.energie', { fois: 2 });
+    await b.cliquer('réglage motif.energie', { ...SUR_LE_MOT, fois: 2 });
     await b.cliquer('réglage motif.relance');
     await b.cliquer('réglage motif.relance');
     expect(await valeur(b, 'motif.relance')).toBe(1);

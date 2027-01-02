@@ -62,6 +62,15 @@ it('l’enveloppe court, la charge s’ouvre, et rien ne se demande pour personn
   await b.attendre('en plein déclin', `${A}.regards.enveloppes(${BASSE})?.segments[0] === 4`);
   await photo(b, 'enveloppe');
 
+  // Le niveau entre deux étapes : la basse par sa voix, le kit à l'entrée de ses effets.
+  const KIT = 4;
+  const fort = (tranche: number, etape: number): string => `(${A}.regards.niveaux(${tranche})?.etapes[${etape}]?.crete_g ?? -200) > -40`; // prettier-ignore
+  await b.attendre('la basse à chaque étage', `${fort(BASSE, 1)} && ${fort(BASSE, 2)} && ${fort(BASSE, 3)}`);
+  await b.app.page(`(${ICI}.bureau.choisir(${KIT}), 0)`);
+  await b.attendre('le kit avant ses effets', fort(KIT, 3));
+  expect(await b.app.page(`${A}.regards.niveaux(${KIT}).etapes[1].crete_g`)).toBe(-200);
+  await photo(b, 'niveaux-du-kit');
+
   // La charge de chaque bras : rien tant qu'on n'a pas cliqué.
   expect((await demande(b))[1]).toBe(0);
   await b.cliquer('charge');

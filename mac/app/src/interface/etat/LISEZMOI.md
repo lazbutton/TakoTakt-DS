@@ -6,6 +6,7 @@
 - `recus.ts` : le fichier que macOS donne à l'app, un double-clic dans le Finder (voir « Un fichier du Finder »).
 - `departs.ts` : les sons d'un morceau neuf, lus et donnés au modèle (`projetVide()`, `projetNeufDe(depart)`). `laisse.svelte.ts` : où l'on a laissé le dernier morceau, pour le lancement suivant (S210, `feuilles/depart/LISEZMOI.md`).
 - `accords.ts` : le nom d'un accord, ses notes, celui qui joue à un pas du morceau, comme la DS (un essai compare aux noms écrits par son code).
+- `suite.svelte.ts` : la suite d'accords de la section qu'on entend, et d'où elle se compte (`ouSuite`) ; celle qui jouait à une place passée, pour une prise (`ouSuiteA`), ou gardée avec une note jusqu'après l'arrêt (`ouDansCetteLecture`, `NotePrise.ou`) ; le morceau donné à un dessin du Pupitre (`surLaSection`). Ce qui lit un accord ou un pas à la place de la lecture passe par là. Les lois : `modele/suites.ts`.
 - `vues.ts` : ce qu'on montre d'un projet : le motif en miniature, le nom d'un son, la tonalité, qui s'entend.
 - `claviers.svelte.ts` : `atelier.claviers`, les claviers MIDI (voir plus bas). `prises.svelte.ts` et `capture.ts` : ce qu'on vient de jouer, et comment il se pose dans les pas.
 - `regards.svelte.ts`, `regarder.svelte.ts` : ce que les écrans font calculer au moteur (voir « Regarder le moteur »). `garder.ts` : un état d'écran gardé avec le projet.

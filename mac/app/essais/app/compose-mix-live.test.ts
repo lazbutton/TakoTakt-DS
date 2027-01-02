@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { appliquer, auMorceau, pasDe, projetNeuf, type Operation, type Projet } from '../../src/modele';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
+import { DETECTEUR, type Releve } from './bureau-mots';
 import { laDemoReprise, projetFait, regle, s } from './parcours';
 import { MESURER } from './vitesse';
 
@@ -158,6 +159,17 @@ function chanson(): Projet {
 }
 
 describe('LIVE', () => {
+  it('huit noms longs en tête des colonnes et sous le pavé : entiers, sans se toucher', async () => {
+    const b = await ouvrirLeBureau('compose-live-noms', TAILLES.petite, { finesse: 2, projet: huit() });
+    await b.app.page(`${ICI}.bureau.aller('live')`);
+    await b.image();
+    await b.app.page(`(${DETECTEUR}, null)`);
+    const r = await b.app.page<Releve>('window.releverLesMots()');
+    expect([...r.mots, ...r.cadres]).toEqual([]);
+    await sain(b);
+    await photo(b, 'live-noms');
+  });
+
   for (const [nom, taille] of Object.entries({
     petite: TAILLES.petite,
     portable: TAILLES.portable,

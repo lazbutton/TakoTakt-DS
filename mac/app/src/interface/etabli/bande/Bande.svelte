@@ -11,6 +11,7 @@
   import { gammeDe } from '../../ecrans/morceau/gamme';
   import { NOIRE as TEMPS, Partition } from '../../ecrans/pas/partition';
   import { atelier } from '../../etat/atelier.svelte';
+  import { ouSuite } from '../../etat/suite.svelte';
   import { futs } from '../../etat/futs.svelte';
   import { lieux } from '../../etat/lieux.svelte';
   import { live } from '../../etat/live.svelte';
@@ -60,7 +61,7 @@
   function notesDuMotif(tranche: number): number[] {
     const piste = atelier.projet.pistes[tranche];
     if (piste === undefined || estUnKit(tranche, piste)) return [];
-    const p = new Partition(atelier.projet.morceau, piste, tranche);
+    const p = new Partition(atelier.projet.morceau, piste, tranche, { suite: ouSuite().suite });
     return p.joues(0, 16 * TEMPS).flatMap((x) => [...x.notes]);
   }
 

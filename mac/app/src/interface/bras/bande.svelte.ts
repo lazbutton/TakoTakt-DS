@@ -11,6 +11,7 @@ import { reglage } from '../../gen/registre';
 import { nomDeNote } from '../composants/touches';
 import { NOIRE as TEMPS, Partition } from '../ecrans/pas/partition';
 import { atelier } from '../etat/atelier.svelte';
+import { ouSuite } from '../etat/suite.svelte';
 import { futs } from '../etat/futs.svelte';
 import { notesDe } from '../etat/accords';
 import { premiereTouche } from '../etabli/bande/clavier';
@@ -135,7 +136,7 @@ function frappes(X: Contexte, tranche: number): readonly number[] {
   if (!X.joue) return [];
   const piste = atelier.projet.pistes[tranche];
   if (piste === undefined) return [];
-  const part = new Partition(atelier.projet.morceau, piste, tranche);
+  const part = new Partition(atelier.projet.morceau, piste, tranche, ouSuite());
   const k = Math.floor((X.pasEntier * TEMPS) / 4 / part.d);
   return piste.futs.flatMap((u, f) =>
     valeurParmi(u.frappes[part.rangDuFut(k, f)]?.reglages ?? {}, reglage('frappe.actif')) === 0 ? [] : [f],
@@ -200,7 +201,9 @@ function premiere(tranche: number): number {
 function notesDuMotif(tranche: number): number[] {
   const piste = atelier.projet.pistes[tranche];
   if (piste === undefined || estUnKit(tranche, piste)) return [];
-  return new Partition(atelier.projet.morceau, piste, tranche).joues(0, PAS * TEMPS).flatMap((x) => [...x.notes]);
+  return new Partition(atelier.projet.morceau, piste, tranche, { suite: ouSuite().suite })
+    .joues(0, PAS * TEMPS)
+    .flatMap((x) => [...x.notes]);
 }
 
 function piano(X: Contexte, y: number, h: number, tranche: number, teinte: Teinte): void {

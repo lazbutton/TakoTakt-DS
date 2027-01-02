@@ -36,8 +36,8 @@ const defaire = async (b: BureauOuvert): Promise<void> => {
   await b.image();
 };
 const aLa = async (b: BureauOuvert, nom: string): Promise<boolean> => (await b.cibles()).some((q) => q.nom === nom);
-/** Ce qui ne va pas dans la ligne ; les autres pièces ont leur essai. */
-const SIENNES = /la ligne|IDEA|VARY|DICE|RHYTHM|CHORDS|EFFECTS|SECTION|KEEP|ANOTHER|BACK|CLOSE|mesures$|PATTERN|SELECT|CATCH|SHUFFLE|vider|le motif|réglage motif/; // prettier-ignore
+/** Ce qui ne va pas dans la ligne ; les autres pièces ont leur essai (ENERGY et FILL EVERY sont au kit, dans l'éditeur). */
+const SIENNES = /la ligne|IDEA|VARY|DICE|RHYTHM|CHORDS|EFFECTS|SECTION|KEEP|ANOTHER|BACK|CLOSE|mesures$|PATTERN|SELECT|CATCH|SHUFFLE|vider|le motif|réglage motif\.(?!energie|relance)/; // prettier-ignore
 async function relever(b: BureauOuvert, quoi: string): Promise<string[]> {
   const r = await b.app.page<Releve>('window.releverLesMots()');
   // (« 1 », « 2 », « 4 », « 8 » : vingt unités chacun, comme dans COMPO.)

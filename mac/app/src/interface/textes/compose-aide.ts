@@ -135,6 +135,12 @@ export const GRILLE = {
 
 /** Par leur nom exact. */
 export const EXACTS: Readonly<Record<string, Dit>> = {
+  // --- La carte du tour (bureau/tour/, S829) -------------------------------------------------------------------------
+  'skip the tour': {
+    dit: 'Leaves the tour. Your song comes back, and the Help menu starts it again.',
+    clic: 'LEAVE THE TOUR',
+  },
+  'back to my song': { dit: 'Ends the tour. Your song comes back as you left it.', clic: 'GO BACK' },
   // --- La barre ------------------------------------------------------------------------------------------------------
   COMPOSE: { dit: 'Where you write the song, section by section.', clic: 'GO THERE' },
   COMPO: { dit: 'Where you write what each track plays.', clic: 'GO THERE', commande: 'composer' },
@@ -210,6 +216,10 @@ export const EXACTS: Readonly<Record<string, Dit>> = {
   DONE: { dit: 'Finishes this and goes back.', clic: 'DONE' },
   'keep step sound': { dit: 'This step has a sound of its own. Click to keep it in your sounds.', clic: 'KEEP THIS SOUND' }, // prettier-ignore
   'tenir un fill': { dit: 'Hold it and the drums play a fill.' },
+  'rallumer le bras ici': {
+    dit: 'This track is silent in this section. Makes it play what is written here.',
+    clic: 'PLAY IT HERE',
+  },
   'écrire l’énergie': { dit: 'Writes the hits the energy added or removed into the pattern.', clic: 'WRITE THEM DOWN' },
   SHUFFLE: { dit: 'Plays the slices of this loop in another order.', clic: 'SHUFFLE' },
   CATCH: { dit: 'Turns the bars you just heard into a loop.', clic: 'CATCH A LOOP' },
@@ -243,6 +253,10 @@ export const EXACTS: Readonly<Record<string, Dit>> = {
   'son d’après': { dit: 'Takes the sound after this one, in the same family.', clic: 'NEXT SOUND' },
   'la banque de sons': { dit: 'The sound of this track. Click to choose another.', clic: 'OPEN THE SOUNDS' },
   'tous les réglages': { dit: 'Opens every setting of this sound.', clic: 'OPEN ALL SETTINGS' },
+  'rendre les notes': {
+    dit: 'Closes the sound and shows the notes again. Esc does it too.',
+    clic: 'BACK TO THE NOTES',
+  },
   'un effet de plus': { dit: 'Adds an effect at the end of the chain.', clic: 'ADD AN EFFECT' },
   'ajouter un effet': { dit: 'Adds an effect at the end of the chain.', clic: 'ADD AN EFFECT' },
   comparer: { dit: 'Hold it to hear the sound as it was before your changes.' },
@@ -336,7 +350,7 @@ export const MOTIFS: readonly (readonly [nom: RegExp, d: Dit])[] = [
   [/^allumer l’effet \d+$/, { dit: 'Turns this effect on or off. Its settings stay.', clic: 'TURN ON OR OFF' }],
   [/^(finir|ouvrir) l’effet \d+$/, { dit: 'Opens the settings of this effect.', clic: 'OPEN ITS SETTINGS' }],
   [/^dose de l’effet \d+$/, { dit: 'How much you hear this effect.', double: 'RESET' }],
-  [/^étape fx/, { dit: 'An effect of this track. Click to set it, drag to move it in the chain.', clic: 'OPEN ITS SETTINGS', double: 'TURN ON OR OFF' }], // prettier-ignore
+  [/^étape fx/, { dit: 'An effect of this track. Click to set it, drag to move it in the chain, or onto another track to copy it.', clic: 'OPEN ITS SETTINGS', double: 'TURN ON OR OFF' }], // prettier-ignore
   [/^étape /, { dit: 'One step in the making of this sound. Click to see its settings.', clic: 'OPEN ITS SETTINGS' }],
   [/^page \d+$/, { dit: 'More settings of this step.', clic: 'OPEN THIS PAGE' }],
   [/^fût /, { dit: 'A drum of the kit. Click to hear it and to set it.', clic: 'CHOOSE THIS DRUM' }],

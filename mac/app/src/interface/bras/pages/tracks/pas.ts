@@ -2,6 +2,7 @@
 import { reglage, type IdReglage } from '../../../../gen/registre';
 import { estUnKit, valeurParmi, type Morceau, type Piste, type Reglages } from '../../../../modele';
 import { MESURE, Partition } from '../../../ecrans/pas/partition';
+import { ouSuite } from '../../../etat/suite.svelte';
 import { forceDe } from '../../../pupitre/lecture';
 
 export const PAS = 16;
@@ -34,9 +35,11 @@ export function pasDeLaMesure(m: Morceau, piste: Piste, tranche: number, mesure:
   return forces;
 }
 
-/** Les mêmes, gardées tant que la piste n'a pas changé : une ligne se redessine à chaque pas de la lecture. */
+/** Les mêmes à cette mesure qu'on entend, gardées tant que la piste n'a pas changé : une ligne se redessine à chaque pas de la
+ * lecture. Une section qui repart lit son motif depuis son premier pas. */
 const gardees = new WeakMap<Piste, Map<number, readonly number[]>>();
-export function pasGardes(m: Morceau, piste: Piste, tranche: number, mesure: number): readonly number[] {
+export function pasGardes(m: Morceau, piste: Piste, tranche: number, entendue: number): readonly number[] {
+  const mesure = Math.max(entendue - ouSuite().motifs / MESURE, 0);
   let siennes = gardees.get(piste);
   if (siennes === undefined) gardees.set(piste, (siennes = new Map()));
   let l = siennes.get(mesure);

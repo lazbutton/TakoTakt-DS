@@ -135,7 +135,11 @@ function ouvrirFenetre(): BrowserWindow {
       // minuteries d'une page cachée à une par seconde, et les notes du clavier avec.
       backgroundThrottling: false,
       // Un essai s'ouvre sur la fenêtre d'avant, sauf s'il demande la nouvelle (ATELIER_FENETRE=neuve).
-      additionalArguments: enEssai() && env('ATELIER_FENETRE') !== 'neuve' ? ['--fenetre-classique'] : [],
+      additionalArguments: [
+        ...(enEssai() && env('ATELIER_FENETRE') !== 'neuve' ? ['--fenetre-classique'] : []),
+        // Chaque essai est un premier lancement : le tour n'y part de lui-même que s'il le demande (ATELIER_TOUR=1).
+        ...(enEssai() && env('ATELIER_TOUR') !== '1' ? ['--sans-tour'] : []),
+      ],
     },
   });
   suivie = new LaFenetre(f, gardee);

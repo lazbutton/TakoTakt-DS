@@ -19,7 +19,9 @@ const filtre: Zone['dessiner'] = (X, l, h) => {
 };
 
 export const piece: Piece = {
-  zones({ mesures: b }) {
+  zones({ mesures: b, son }) {
+    // Tout le son est ouvert : il a les siennes, en grand, et sa pièce prend la place.
+    if (son !== null) return [];
     const [x, l] = [b.x + MARGE, b.l - 2 * MARGE];
     const zone = (nom: string, c: Boite, dessiner: Zone['dessiner']): Zone => ({
       nom: `mesures, ${nom}`,

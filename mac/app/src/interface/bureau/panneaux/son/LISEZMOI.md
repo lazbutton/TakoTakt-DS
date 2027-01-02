@@ -8,3 +8,4 @@
 - **Un fût de la DS** passe en couches au premier geste. Un double clic remet la molette, pas les couches ; « défaire » rend tout.
 - **Le nom du son** ouvre la banque (`../../banque/`).
 - **Pas là**, et dans la maquette : ALL SETTINGS et les effets du bras, qui mènent à SOUND (S620).
+- **Le grand dessin** montre ce qu'on touche : une molette, ou la note prise dans la grille et ses réglages (le dessin de `../../compo/dessin.ts`).

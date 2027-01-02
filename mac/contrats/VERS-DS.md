@@ -29,6 +29,8 @@
 - **Avec une base**, tout champ absent garde le sien ; ce que l'Atelier ne montre pas (le canal MIDI, le second sample d'un nuage, les pas d'après la fin) en vient. Le nuage d'un son du Lab part de ses réglages `nuage.*` (S751) : intouché, il revient au même octet près. `"de"` dit de quelle piste ; sans lui, la place part vide.
 - **Les pas** sont ceux de `projet_t` : `{ "on", "val", "vel", "duree", "prob" }`. `val` : la note d'une mélodie, le degré d'une basse. Un champ absent garde celui de la base.
 
+- **Les accords** : une DS n'a qu'une suite. Elle reçoit celle que jouent le plus de ses huit scènes, la première à égalité (`suitePourLaDs`) ; une scène qui en a d'autres, et la perte `accords` le dit. Elle les compte d'un trait, comme les motifs : une section qui recommence les siens ailleurs que là où tombe ce compte, et c'est la perte `repart`.
+
 ### Une piste
 
 ```

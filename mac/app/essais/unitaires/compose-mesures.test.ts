@@ -3,10 +3,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { MsgEnveloppes, MsgExportMesure, MsgNiveauxEtages } from '../../src/gen/protocole';
+import { niveauApres } from '../../src/interface/bureau/compose/son/niveau';
+import type { Etape } from '../../src/interface/bureau/sound/etapes';
 import { dIci } from '../../src/interface/bureau/sound/voir/loi';
-import { Atelier } from '../../src/interface/etat/atelier.svelte';
+import { Atelier, atelier as a } from '../../src/interface/etat/atelier.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
-import { Magasin } from '../../src/interface/etat/magasin.svelte';
+import { Magasin, magasin } from '../../src/interface/etat/magasin.svelte';
+import { projetNeuf } from '../../src/modele';
 import { cleDeTelemetrie } from '../../src/principal/telemetrie';
 import { FausseHorloge } from './horloge';
 
@@ -106,6 +109,39 @@ describe('ce que le moteur mesure en plus', () => {
     expect(cleDeTelemetrie(enveloppes(1))).not.toBe(cleDeTelemetrie(niveaux(1)));
     expect(cleDeTelemetrie({ type: 'charge_bras', parts: [] })).not.toBeNull();
     expect(cleDeTelemetrie({ type: 'export_mesure', chemin: 'x', intensite: -14, crete: -1 })).toBeNull();
+  });
+});
+
+describe('le niveau entre deux étapes', () => {
+  it('suit la chaîne : la voix, ce qui entre dans les effets, chacun d’eux ; un retour commence à ses effets', async () => {
+    // Cette vue lit l'état de l'app : un faux pont derrière lui.
+    const pont = new FauxPont();
+    a.brancher(pont);
+    const fini = magasin.brancher(pont);
+    await Promise.resolve();
+    pont.demarrer();
+    const p = projetNeuf('');
+    const fin = a.regards.ajouter({ mesures: 1 });
+    expect(niveauApres(p, 1, ['osc', 'fx0'], 0)).toBeNull();
+    pont.dire([niveaux(1)]);
+    const lus = (etapes: Etape[], tranche = 1): (string | undefined)[] =>
+      etapes.map((_, k) => niveauApres(p, tranche, etapes, k)?.toFixed(3));
+    expect(lus(['osc', 'filtre', 'env', 'lfo', 'fx0', 'fx1'])).toEqual([
+      '1.000',
+      '0.891',
+      '0.501',
+      '0.501',
+      '0.501',
+      '0.251',
+    ]);
+    // Un autre bras n'a pas les niveaux de celui-ci ; au silence, la crête est nulle.
+    expect(lus(['osc'], 0)).toEqual([undefined]);
+    fin();
+    const retour = a.regards.ajouter({ mesures: 5 });
+    pont.dire([{ ...niveaux(5), effets: [-200, -200].map(niveau) }]);
+    expect(lus(['bus', 'fx0'], 5)).toEqual(['0.501', '0.000']);
+    retour();
+    fini();
   });
 });
 

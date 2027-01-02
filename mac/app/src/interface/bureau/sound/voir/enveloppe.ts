@@ -7,12 +7,14 @@ import { ENVELOPPES } from '../../../ecrans/son/piste';
 import type { Enveloppe } from '../../../ecrans/son/loiEnveloppe';
 import { VOIR as T } from '../../../textes/compose-voir';
 import type { Contexte } from '../../page';
-import { BLANC, CLAIR, coupe, ETEINT, FAIBLE, grain, largeurMot, lib, MOT, trait } from '../../traits';
+import { BLANC, CLAIR, ETEINT, FAIBLE, grain, largeurMot, lib, MOT, trait } from '../../traits';
 import { montre, son } from '../etat.svelte';
 import { ouEnEstLEnveloppe, TITRE, titre } from './communs';
 import { courbeDeLEnveloppe, segmentsDe, surLEnveloppe, type Segment } from './loi';
 
 const Z = 1.2;
+/** Entre les mots de deux temps voisins : moins, et ils n'en feraient qu'un. */
+const AIR = 6;
 type Rang = 0 | 1 | 2;
 
 /** Celle que montre la page ENV ; ailleurs, le volume. */
@@ -35,11 +37,13 @@ function lire(p: Projet, tranche: number, rang: Rang): Enveloppe {
     boucle: de('boucle'),
   };
 }
-/** « 2 MS », « 1.2 S », « 60 % ». */
-const ecrit = ({ nom, vaut }: Segment): string => {
+/** « 2 MS », « 1.2 S », « 60 % ». À l'étroit : « 2 », « 1.2S », puis arrondi ; jamais un nombre coupé, qui en dirait un autre. */
+export function dit({ nom, vaut }: Segment, place: number): string {
   const { texte, unite } = ecrire(reglage(`env_ampli.${nom}`), vaut);
-  return `${texte} ${unite}`.trim().toUpperCase();
-};
+  const court = unite === 's' ? 'S' : '';
+  const choix = [`${texte} ${unite}`.toUpperCase(), texte + court, `${Math.round(Number(texte))}${court}`];
+  return choix.find((mot) => largeurMot(mot, Z) <= place) ?? '';
+}
 
 export function lEnveloppe(X: Contexte, l: number, h: number): void {
   const { E } = X;
@@ -58,10 +62,8 @@ export function lEnveloppe(X: Contexte, l: number, h: number): void {
   for (const s of segments) {
     const [a, b] = [s.de * l, s.a * l];
     if (s.de > 0) trait(E, [[a, haut], [a, sol + 3]], 2, { gras: 0.5 }); // prettier-ignore
-    const [m, place] = [(a + b) / 2, b - a - 2];
-    const dit = ecrit(s);
-    // Trop étroit pour son unité : le nombre seul, plutôt qu'un mot coupé.
-    lib(E, m, sol + 4, largeurMot(dit, Z) <= place ? dit : coupe(dit.split(' ')[0] ?? '', place, Z), { n: BLANC, a: 'c', z: Z }); // prettier-ignore
+    const [m, place] = [(a + b) / 2, b - a - AIR];
+    lib(E, m, sol + 4, dit(s, place), { n: BLANC, a: 'c', z: Z });
     const nom = T.temps[s.nom];
     if (deux) lib(E, m, sol + 13, largeurMot(nom, 1.05) <= place ? nom : nom.slice(0, 1), { n: FAIBLE, a: 'c', z: 1.05 }); // prettier-ignore
   }

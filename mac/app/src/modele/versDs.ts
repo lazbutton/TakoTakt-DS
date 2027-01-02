@@ -32,6 +32,16 @@ import {
   type Reglages,
   type Sorte,
 } from './projet';
+import { lesSections } from './sections';
+import {
+  accordsDeLaSuite,
+  IMPULSIONS,
+  impulsionsDUnPas,
+  placeDeSuite,
+  suiteDeLaScene,
+  tempsDeLaSuite,
+  type PlaceDeSuite,
+} from './suites';
 import { PAS_PAR_VARIATION, pasEcrit, tourDe, variationJouee } from './variations';
 
 /** Les places d'une DS, dans l'ordre : accords, basse, arpège, mélodie, batterie. */
@@ -40,9 +50,8 @@ const [ACCORDS, BASSE, ARPEGE, MELODIE] = [0, 1, 2, 3];
 const FUTS_DS = 3;
 /** Ce qu'elle tient au plus : soixante-quatre pas par piste, huit scènes. */
 const [PAS_DS, SCENES_DS] = [64, 8];
-/** Ce que durent un pas et une noire, en impulsions, et un pas de chaque division (Sequenceur::DIVISIONS). */
-const [PAS, NOIRE] = [6, 24];
-const DIVISIONS = [24, 12, 8, 6, 3] as const;
+/** Ce que durent un pas de la DS et une noire, en impulsions. */
+const [PAS, NOIRE] = [6, IMPULSIONS.noire];
 /** Un pas de la DS dure seize pas au plus, et frappe trois fois au plus. */
 const [DUREE_MAX, FRAPPES_MAX] = [16, 3];
 /** L'octave 3 de la DS est celle de C3 = 60, le 0 de l'Atelier. */
@@ -100,8 +109,10 @@ export interface LigneVersDs {
   readonly pertes: readonly PerteDUnBras[];
 }
 /** Ce que le morceau entier perd : un tempo entre deux nombres, ou celui d'une scène ; les scènes d'après la huitième ; les effets du général, ceux du retour Écho autres que lui (la
- * réverbe se dit bras par bras), un nom coupé ; un écho dont le côté droit a son temps à lui : la DS n'en a qu'un. */
-export type PerteDuMorceau = 'tempo' | 'scenes' | 'general' | 'retours' | 'nom' | 'echo';
+ * réverbe se dit bras par bras), un nom coupé ; un écho dont le côté droit a son temps à lui : la DS n'en a qu'un ; accords : une scène a ses accords à elle, et
+ * la DS n'a qu'une suite (suitePourLaDs) ; repart : une section recommence ses motifs ou ses accords, et la DS les compte d'un
+ * trait. */
+export type PerteDuMorceau = 'tempo' | 'scenes' | 'accords' | 'repart' | 'general' | 'retours' | 'nom' | 'echo';
 
 export interface VersDs {
   /** À donner au moteur. */
@@ -153,12 +164,53 @@ function boucleDe(piste: Piste, variation: number): BoucleImprimee | null {
   const b = piste.imprime?.boucles.find((x) => x.variation === variation);
   return b === undefined || b.impulsions % PAS !== 0 || b.impulsions > PAS * PAS_DS ? null : b;
 }
-/** Ce que dure la suite d'accords, en impulsions. */
-const tourDesAccords = (p: Projet): number =>
-  NOIRE *
-  Array.from({ length: valeurDe(p, auMorceau('morceau.nb_accords')) }, (_, k) =>
-    valeurDe(p, auMorceau('accord.duree', k)),
-  ).reduce((a, b) => a + b, 0);
+/** Une DS n'a qu'une suite d'accords : celle que jouent le plus de ses scènes ; à égalité, celle qui vient d'abord. */
+export function suitePourLaDs(p: Projet): number {
+  const l = scenesDe(p).map((k) => suiteDeLaScene(p, k));
+  const fois = (s: number): number => l.filter((x) => x === s).length;
+  return l.reduce((la, s) => (fois(s) > fois(la) ? s : la), l[0] ?? 0);
+}
+const D_UN_ACCORD = ['fondamentale', 'qualite', 'renversement', 'voicing', 'octave'] as const;
+/** Cette suite, temps par temps sur un tour : ce qu'on y entend, sans égard à la façon dont elle se découpe. */
+const parTemps = (p: Projet, suite: number): readonly string[] =>
+  accordsDeLaSuite(p, suite).flatMap((a) =>
+    Array<string>(vaut(a, 'accord.duree')).fill(D_UN_ACCORD.map((c) => vaut(a, `accord.${c}`)).join(' ')),
+  );
+/** Ce que ses scènes ont de trop pour une DS, qui n'a qu'une suite et compte tout d'un trait depuis le début du morceau. On
+ * compare ce qui s'entend, temps par temps : une section détachée où rien n'a changé n'y perd rien. « envoyes » : les bras qui y
+ * vont ; ce que fait un autre n'y manque à personne. */
+function pertesDesSections(p: Projet, envoyes: ReadonlySet<number>): ReadonlySet<'accords' | 'repart'> {
+  const pertes = new Set<'accords' | 'repart'>();
+  const sections = lesSections(p);
+  const laSienne = suitePourLaDs(p);
+  const deLaDs = parTemps(p, laSienne);
+  const ou = (k: number): PlaceDeSuite => placeDeSuite(p, k, sections[k]?.debut ?? 0);
+  for (const { rang, debut, mesures } of sections.slice(0, SCENES_DS)) {
+    const { suite, depuis } = ou(rang);
+    const siens = parTemps(p, suite);
+    const temps = Array.from({ length: 4 * mesures }, (_, t) => 4 * debut + t);
+    if (temps.every((t) => siens[(t - depuis / NOIRE) % siens.length] === deLaDs[t % deLaDs.length])) continue;
+    // Les mêmes accords, mais repris de leur début : ce n'est pas la suite qui lui manque.
+    pertes.add(siens.join() === deLaDs.join() ? 'repart' : 'accords');
+  }
+  // Un motif repris de son premier pas, d'un bras qui joue là quelque chose.
+  const reprend = ({ tranche, piste }: { tranche: number; piste: Piste }, k: number): boolean => {
+    const { motifs } = ou(k);
+    const variation = variationJouee(p, tranche, k);
+    const rangees = aUnKit(p, tranche)
+      ? piste.futs.flatMap((x, f) => (vaut(x.reglages, 'fut_jeu.muet') !== 0 ? [] : [[x.frappes, longueurDuFut(piste, f), tourDe(piste, f), true] as const])) // prettier-ignore
+      : [[piste.pas, vaut(piste.motif, 'motif.longueur'), tourDe(piste), false] as const];
+    return rangees.some(
+      ([pas, n, dans, kit]) =>
+        motifs % (n * impulsionsDUnPas(piste)) !== 0 && lues(pas, variation, n, dans).some((x) => actif(x, kit)),
+    );
+  };
+  const vont = lesPistes(p).filter((x) => envoyes.has(x.tranche));
+  if (vont.some((x) => jouentLa(p, x.tranche).some((k) => reprend(x, k)))) pertes.add('repart');
+  return pertes;
+}
+/** Ce que dure la sienne, en impulsions. */
+const tourDesAccords = (p: Projet): number => NOIRE * tempsDeLaSuite(p, suitePourLaDs(p));
 
 /** Les places où ce bras peut aller ; aucune : il reste là. */
 export function placesPour(
@@ -253,7 +305,7 @@ function rangeeDs(
   }
   return r.map((x) => x ?? { on: 0 });
 }
-const facteurDe = (piste: Piste): number => (DIVISIONS[vaut(piste.motif, 'motif.division')] ?? PAS) / PAS;
+const facteurDe = (piste: Piste): number => impulsionsDUnPas(piste) / PAS;
 
 function motifDs(
   p: Projet,
@@ -695,6 +747,7 @@ export function versDs(p: Projet, choix: ChoixDs = choixDOffice(p)): VersDs {
     };
   });
   const samples = [...noms].map(([tranche, nom]) => [nom, p.pistes[tranche]?.son.sample?.octets]);
+  const desSections = pertesDesSections(p, new Set(Array.from({ length: PLACES_DS }, (_, k) => a(k)?.tranche ?? -1)));
   const tempo = vu('morceau.tempo');
   const echo = echoDs(p);
   const demande: Json = {
@@ -711,13 +764,13 @@ export function versDs(p: Projet, choix: ChoixDs = choixDOffice(p)): VersDs {
     // Elle ne sait pas attendre 8 mesures : aux 4, elle part au plus près.
     depart: vu('morceau.depart') === 3 ? 1 : vu('morceau.depart'),
     general: vaut(p.general.tranche, 'tranche.volume'),
-    accords: Array.from({ length: vu('morceau.nb_accords') }, (_, k) => ({
-      fond: vu('accord.fondamentale', k),
-      qualite: vu('accord.qualite', k),
-      renv: vu('accord.renversement', k),
-      voicing: vu('accord.voicing', k),
-      octave: vu('accord.octave', k) + OCTAVE_DS,
-      duree: vu('accord.duree', k),
+    accords: accordsDeLaSuite(p, suitePourLaDs(p)).map((a) => ({
+      fond: vaut(a, 'accord.fondamentale'),
+      qualite: vaut(a, 'accord.qualite'),
+      renv: vaut(a, 'accord.renversement'),
+      voicing: vaut(a, 'accord.voicing'),
+      octave: vaut(a, 'accord.octave') + OCTAVE_DS,
+      duree: vaut(a, 'accord.duree'),
     })),
     scenes,
     echo: echo ?? { temps: 3, retour: 0, volume: -90 },
@@ -741,6 +794,7 @@ export function versDs(p: Projet, choix: ChoixDs = choixDOffice(p)): VersDs {
         ? []
         : (['tempo'] as const)),
       ...(vu('morceau.nb_scenes') > SCENES_DS ? (['scenes'] as const) : []),
+      ...(['accords', 'repart'] as const).filter((x) => desSections.has(x)),
       ...(allumes(p.general) ? (['general'] as const) : []),
       ...(allumes(p.retours[0], 'echo') ? (['retours'] as const) : []),
       ...(aDeuxTemps(p) ? (['echo'] as const) : []),

@@ -4,9 +4,9 @@
 // Les notes sont gardées d'office (../../etat/prises.svelte.ts). Comme dans la capture de l'autre fenêtre
 // (../../etat/capture.ts), on en reprend le dernier tour de la boucle, compté depuis la dernière note ; chacune s'écrit
 // ensuite comme l'aurait fait REC (../../bras/rec/lois.ts) : au pas le plus proche, ou là où on l'a jouée si REC est FREE.
-import { estUnKit, type Operation, type Projet } from '../../../modele';
+import { estUnKit, type Operation, type PlaceDeSuite, type Projet } from '../../../modele';
 import { jouee } from '../../bras/pas/jouee';
-import { duree, ecartAuPas, ecrireLaNote, lePlusProche, partitionDe, rangDe } from '../../bras/rec/lois';
+import { DOUBLE, duree, ecartAuPas, ecrireLaNote, lePlusProche, partitionDe, rangDe } from '../../bras/rec/lois';
 import { annoncer } from '../../etabli/annonces/annoncer';
 import { atelier } from '../../etat/atelier.svelte';
 import type { NotePrise } from '../../etat/capture';
@@ -37,6 +37,8 @@ export function reprise(
   const part = partitionDe(p, tranche);
   if (piste === undefined || part === null) return null;
   const kit = estUnKit(tranche, piste);
+  /** La section où l'on a joué cette note, là où est son pas. */
+  const la = (n: NotePrise, k: number): PlaceDeSuite | undefined => n.ou?.((k * part.d) / DOUBLE);
   const posees = notes
     .filter((n) => n.tranche === tranche && (!kit || piste.futs[n.note] !== undefined))
     .map((n) => ({ n, k: lePlusProche(p, tranche, n.debut) }));
@@ -47,13 +49,15 @@ export function reprise(
     const fut = kit ? x.n.note : undefined;
     const tour = fut === undefined ? part.longueur : part.longueurDe(fut);
     if (x.k <= dernier - tour) continue;
-    const rang = rangDe(p, tranche, x.k, variation, fut ?? null);
+    const rang = rangDe(p, tranche, x.k, variation, fut ?? null, la(x.n, x.k));
     const autre = gardees.get(rang);
     if (autre === undefined || x.n.note >= autre.n.note) gardees.set(rang, x);
   }
   const operations = [...gardees].flatMap(([rang, { n, k }]): Operation[] => {
     const { note, velocite, debut } = n;
+    const section = la(n, k);
     const o = ecrireLaNote(p, {
+      ...(section === undefined ? {} : { ou: section }),
       ...{ tranche, note, velocite, k, rang },
       duree: duree(p, tranche, debut, Math.max(n.fin ?? ici, debut)),
       decalage: libre === null ? 0 : ecartAuPas(p, tranche, k, debut, libre, kit ? note : null),

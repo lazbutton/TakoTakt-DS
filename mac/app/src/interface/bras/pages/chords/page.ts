@@ -1,8 +1,10 @@
 // CHORDS : la suite d'accords que suivent tous les bras (S522). De haut en bas : la suite, un accord large de ce qu'il dure
 // (le toucher le choisit, le glisser l'allonge) ; les sept degrés de la gamme ; cinq couleurs ; BEATS, INVERT, KEY, SCALE ;
 // le déplacer, l'ôter. En pointillé, les degrés qui iraient bien à cette place (../../chords/loi.ts).
-import { auMorceau } from '../../../../modele';
+import { auMorceau, pisteVide } from '../../../../modele';
+import { Partition } from '../../../ecrans/pas/partition';
 import { atelier } from '../../../etat/atelier.svelte';
+import { ouSuite, surLaSection } from '../../../etat/suite.svelte';
 import { choisir, rangAuPas, rangChoisi } from '../../../etabli/sections/compose/chords/accords';
 import { reglage } from '../../../../gen/registre';
 import { pageDUnAccord } from '../../../pupitre/pages';
@@ -155,7 +157,8 @@ function laSuite(X: Contexte, y: number, h: number, doigt: number): void {
   });
 }
 /** Où en est l'accord qui joue, de 0 à 1. */
-function partFaite(p: ReturnType<typeof montre>, pas: number): number {
+function partFaite(p: ReturnType<typeof montre>, duMorceau: number): number {
+  const pas = Math.max(duMorceau - ouSuite().depuis / 6, 0);
   const durees = Array.from({ length: nombreDAccords(p) }, (_, k) => 4 * tempsDe(lAccord(p, k)));
   let reste =
     pas %
@@ -255,12 +258,12 @@ function laFlute(): DessinDuHaut {
   const m = casesDesAccords(montre()).find((x) => x.id === bras.croix);
   if (m !== undefined) return m.dessin.page;
   if (!atelier.joue) return pageDUnAccord(rangChoisi(), -1);
-  const base = pageDUnAccord(rangChoisi(), -1);
-  return {
-    ...base,
+  return surLaSection({
+    ...pageDUnAccord(rangChoisi(), -1),
     cle: 'flûte jouée',
-    etat: (p, d) => pageDUnAccord(rangAuPas(p, d.pas), -1).etat(p, d),
-  };
+    // (Ici « p » est le morceau sous les accords de la section, et « d » s'y compte : un rang de là-dedans.)
+    etat: (p, d) => pageDUnAccord(new Partition(p.morceau, pisteVide(0), 0).accordA(6 * d.pas).rang, -1).etat(p, d),
+  });
 }
 
 /** Ses quatre colonnes : CHORD choisit, ROOT, TYPE et INVERT règlent ; une fois une case choisie, tout le dessin la règle. */

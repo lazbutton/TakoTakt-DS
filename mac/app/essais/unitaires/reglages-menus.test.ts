@@ -24,6 +24,7 @@ describe('les menus', () => {
       MENUS.morceau,
       MENUS.affichage,
       MENUS.fenetre,
+      MENUS.aide,
     ]);
   });
 

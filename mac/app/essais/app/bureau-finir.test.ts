@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 
 import type { IdReglage } from '../../src/gen/registre';
-import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
+import { ICI, ouvrirLeBureau, SUR_LE_MOT, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 
 afterEach(toutFermer);
 
@@ -28,7 +28,7 @@ const ecrire = async (b: BureauOuvert, texte: string): Promise<void> => {
 };
 const annulable = async (b: BureauOuvert): Promise<boolean> => (await b.cibles()).some((q) => q.nom === 'défaire');
 
-it('taper une valeur : Entrée ouvre, Entrée écrit, Échap laisse ; un seul « défaire »', async () => {
+it('taper une valeur : un clic sur le nombre ou Entrée ouvre, Entrée écrit, Échap laisse ; un seul « défaire »', async () => {
   const b = await ouvrirLeBureau('finir-taper', TAILLES.portable, { finesse: 2 });
   await choisir(b, BASSE);
   const saisie = (): Promise<string | null> => b.app.page(`${ICI}.bureau.saisie?.texte ?? null`);
@@ -37,8 +37,15 @@ it('taper une valeur : Entrée ouvre, Entrée écrit, Échap laisse ; un seul «
   await b.frapper('Enter');
   expect(await saisie()).toBe(null);
   const avant = await b.valeur(macro(0));
-  await b.cliquer('réglage macro.valeur@0');
+  // Son mot le choisit, et n'ouvre rien : Entrée le fait.
+  await b.cliquer('réglage macro.valeur@0', SUR_LE_MOT);
+  expect(await saisie()).toBe(null);
   await b.frapper('Enter');
+  expect(await saisie()).toBe(String(avant));
+  await b.frapper('Escape');
+  await b.image();
+  // Son nombre l'ouvre d'un clic.
+  await b.cliquer('réglage macro.valeur@0');
   expect(await saisie()).toBe(String(avant));
   await photo(b, 'taper');
   await ecrire(b, '37');
@@ -58,9 +65,9 @@ it('taper une valeur : Entrée ouvre, Entrée écrit, Échap laisse ; un seul «
   // Un clic ailleurs écrit ; les deux clics remettent toujours.
   await b.frapper('Enter');
   await ecrire(b, '64');
-  await b.cliquer('réglage macro.valeur@1');
+  await b.cliquer('réglage macro.valeur@1', SUR_LE_MOT);
   expect(await b.valeur(macro(0))).toBe(64);
-  await b.cliquer('réglage macro.valeur@0', { fois: 2 });
+  await b.cliquer('réglage macro.valeur@0', { ...SUR_LE_MOT, fois: 2 });
   expect(await b.valeur(macro(0))).toBe(avant);
 
   // Sous la grille : la force d'un pas, et sa longueur sous un pas.
@@ -86,7 +93,6 @@ it('taper une valeur : Entrée ouvre, Entrée écrit, Échap laisse ; un seul «
   // Un fût : sa molette se lit autrement que ce qu'elle écrit.
   await choisir(b, KIT);
   await b.cliquer('réglage fut_huit.declin@0');
-  await b.frapper('Enter');
   await ecrire(b, '80');
   await b.frapper('Enter');
   await b.image();

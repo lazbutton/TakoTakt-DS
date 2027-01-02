@@ -18,6 +18,10 @@ export function titre({ E }: Contexte, l: number, nom: string, lu = '', n: numbe
   if (lu !== '' && l - w > 24) lib(E, l, 1, coupe(lu, l - w - 8, Z), { n, a: 'd', z: Z });
 }
 
+/** La cible d'une ligne dont les mots vont d'un bord à l'autre de la vue : le filet du survol passe autour d'eux, pas dessus. L'air
+ * entre deux vues, et celui de la zone à droite, le lui laissent. */
+export const autour = (l: number): { readonly x: number; readonly l: number } => ({ x: -7, l: l + 10 });
+
 /** L'étage du moteur où s'entend cette étape : après les oscillateurs, les filtres, l'enveloppe, les effets. Un kit, une boucle,
  * un plug-in, un retour n'ont pas de voix à nous : on ne les entend qu'après leurs effets. */
 export function etageDe(e: Etape): number {

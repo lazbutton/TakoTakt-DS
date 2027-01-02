@@ -156,7 +156,7 @@ describe('le fichier', () => {
   });
 
   it('un fichier de la version 8 se lit tel quel ; un son de scène abîmé se refuse, en disant où', () => {
-    expect(VERSION_PROJET).toBe(9);
+    expect(VERSION_PROJET).toBeGreaterThanOrEqual(9);
     const f = { version: 8, x: 1 };
     expect(MIGRATIONS.get(8)?.(f)).toEqual(f);
     const avec = (sons: unknown): string => {

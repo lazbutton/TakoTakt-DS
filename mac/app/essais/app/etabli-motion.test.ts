@@ -10,7 +10,7 @@ import { MOTION as T } from '../../src/interface/textes/etabli-motion';
 import { ETAPES_DU_SON } from '../../src/interface/textes/etabli-sound';
 import { appliquer, type Operation, type Projet } from '../../src/modele';
 import { ouvrirEtabli, TAILLES, toutFermerLesCoques, type EtabliOuvert } from './etabli';
-import { laDemoReprise } from './parcours';
+import { laDemoReprise, passe } from './parcours';
 
 afterEach(toutFermerLesCoques);
 
@@ -62,38 +62,60 @@ function morceau(): Projet {
 interface Balancement {
   /** De combien bougent les aigus de la basse, en décibels. */
   ecart: number;
-  /** Combien de fois ils sont montés par leur milieu. */
+  /** Ce que la phase du LFO 1 explique de ce mouvement, de 0 (rien) à 1 (tout) : à chaque phase, toujours le même son. */
+  suivi: number;
+  /** Combien de fois ils montent pendant un tour de ce LFO : deux, s'ils allaient deux fois trop vite. */
   montees: number;
-  /** Combien de tours le LFO 1 a faits pendant ce temps, d'après le moteur. */
-  tours: number;
+  /** De combien tourne le LFO 1 d'un relevé du moteur au suivant. */
+  vitesse: number;
 }
-/** Ce que font les aigus de la note tenue (de 1,5 à 6 kHz), relevé sur « combien » spectres du moteur. */
+/** Ce que font les aigus de la note tenue (de 1,5 à 6 kHz), relevé sur « combien » spectres du moteur. Une machine chargée en
+ * perd la moitié, ou les dit en retard : rien ne s'y compte donc en montées ni à l'heure. Chaque spectre va avec la phase
+ * dite avec lui, et la vitesse est celle de deux relevés qui se suivent vraiment, le plus petit cinquième des pas. */
 async function aigus(e: EtabliOuvert, combien = 90): Promise<Balancement> {
+  await e.page(passe(`${ETAT}.magasin`));
   await e.page('window.oublier()');
   return e.attendre<Balancement>(
     `${combien} spectres`,
     `(() => {
-      const l = window.recus.filter((m) => m.type === 'spectres' || m.type === 'modulations');
-      if (l.filter((m) => m.type === 'spectres').length < ${combien}) return null;
-      const db = []; let tours = 0, avant = null;
-      for (const m of l) {
+      if (window.recus.filter((m) => m.type === 'spectres').length < ${combien}) return null;
+      const db = [], pas = [], parPhase = Array.from({ length: 12 }, () => []);
+      let phase = -1;
+      for (const m of window.recus) {
         if (m.type === 'modulations') {
-          const p = m.phases[0];
-          if (p >= 0 && avant !== null) { const d = p - avant; tours += d - Math.round(d) ; }
-          avant = p >= 0 ? p : null;
-          continue;
+          if (phase >= 0 && m.phases[0] >= 0) pas.push((m.phases[0] - phase + 1) % 1);
+          phase = m.phases[0];
+        } else if (m.type === 'spectres') {
+          const s = m.tranches[${BASSE}].points, n = s.length, a = (f) => Math.round((Math.log(f / 20) / Math.log(1000)) * n);
+          const b = s.slice(a(1500), a(6000)), v = b.reduce((x, y) => x + y, 0) / b.length;
+          db.push(v);
+          // Les premiers portent encore ce qui précède.
+          if (phase >= 0 && db.length > 10) parPhase[Math.min(11, Math.floor(phase * 12))].push(v);
         }
-        const s = m.tranches[${BASSE}].points, n = s.length, a = (f) => Math.round((Math.log(f / 20) / Math.log(1000)) * n);
-        const b = s.slice(a(1500), a(6000)); db.push(b.reduce((x, y) => x + y, 0) / b.length);
       }
-      // Les premiers portent encore ce qui précède.
-      const v = db.slice(10), haut = Math.max(...v), bas = Math.min(...v), milieu = (haut + bas) / 2, marge = (haut - bas) / 6;
-      let montees = 0, dessous = false;
-      for (const x of v) { if (x < milieu - marge) dessous = true; else if (dessous && x > milieu + marge) { montees++; dessous = false; } }
-      return { ecart: haut - bas, montees, tours: tours * (v.length / db.length) };
+      const v = db.slice(10), milieu = (l) => l.reduce((x, y) => x + y, 0) / l.length;
+      const carres = (l, m) => l.reduce((x, y) => x + (y - m) ** 2, 0);
+      // Sous soixante décibels, le silence : −100 ou −200 disent la même chose.
+      const tenus = parPhase.filter((l) => l.length > 0).map((l) => l.map((x) => Math.max(x, Math.max(...v) - 60)));
+      const total = carres(tenus.flat(), milieu(tenus.flat()));
+      // Un tour, douzième par douzième, depuis le plus bas.
+      const tour = tenus.map(milieu), creux = Math.min(...tour), moitie = (Math.max(...tour) + creux) / 2, marge = (moitie - creux) / 3;
+      let montees = 0, dessous = true;
+      for (const x of [...tour.slice(tour.indexOf(creux)), ...tour.slice(0, tour.indexOf(creux))]) {
+        if (x < moitie - marge) dessous = true; else if (dessous && x > moitie + marge) { montees++; dessous = false; }
+      }
+      return {
+        ecart: Math.max(...v) - Math.min(...v),
+        suivi: 1 - tenus.reduce((x, l) => x + carres(l, milieu(l)), 0) / total,
+        montees,
+        vitesse: pas.sort((x, y) => x - y)[Math.floor(pas.length / 5)] ?? 0,
+      };
     })()`,
   );
 }
+/** Ce qu'un LFO qui mène la coupure explique des aigus, au moins. Mesuré : 0,96 à 0,97, et 0,86 au pire devant le moteur lent ; un
+ * son qui bouge à une autre vitesse, moins de 0,45, sauf deux fois plus vite : ce sont les montées qui le disent. */
+const SUIT = 0.7;
 const liens = (e: EtabliOuvert): Promise<string[]> =>
   e.page(
     `${ETAT}.atelier.projet.pistes[${BASSE}].son.fils.filter((f) => f !== null).map((f) => f.source + ' ' + f.cible)`,
@@ -119,8 +141,8 @@ describe('SOUND › MOTION', () => {
     expect(await e.valeur({ tranche: BASSE, rang: 0, id: 'fil.quantite' })).toBeGreaterThan(40);
     const bouge = await aigus(e);
     expect(bouge.ecart).toBeGreaterThan(15);
-    expect(bouge.tours).toBeGreaterThan(2);
-    expect(Math.abs(bouge.montees - bouge.tours)).toBeLessThanOrEqual(1.2);
+    expect(bouge.suivi).toBeGreaterThan(SUIT);
+    expect(bouge.montees).toBe(1);
     // La lecture est arrêtée, et les deux dessins bougent : c'est le moteur qui les mène.
     const avant = [await image(e, 'bateau'), await image(e, 'marionnette')];
     await e.attendre(
@@ -137,8 +159,10 @@ describe('SOUND › MOTION', () => {
     expect(await e.valeur({ tranche: BASSE, rang: 0, id: 'lfo1.synchro' })).toBe(1);
     await e.glisser('bateau', 1, -1, 22);
     const lent = await aigus(e);
-    expect(lent.tours / bouge.tours).toBeLessThan(0.65);
-    expect(Math.abs(lent.montees - lent.tours)).toBeLessThanOrEqual(1.2);
+    console.log(`MOTION : ${[bouge, lent].map((x) => `${x.ecart.toFixed(1)} dB, suivi ${x.suivi.toFixed(2)}, ${x.montees} montée par tour, ${x.vitesse.toFixed(3)} tour par relevé`).join(' ; une division plus lent : ')}`); // prettier-ignore
+    expect(lent.vitesse / bouge.vitesse).toBeLessThan(0.65);
+    expect(lent.suivi).toBeGreaterThan(SUIT);
+    expect(lent.montees).toBe(1);
 
     await photographier(e, 'motion-iphone');
     expect(await e.debordements()).toEqual([]);

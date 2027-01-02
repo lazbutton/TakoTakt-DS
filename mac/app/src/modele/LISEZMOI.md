@@ -74,6 +74,15 @@ rangDeFrappe(fut, pas); // l'adresse d'une frappe ; futDuRang, pasDuRang : l'inv
 - **Lancer une variation en jouant** n'est pas une opération : le message `piste_variation` (`VARIATION_DE_LA_SCENE` pour la rendre à sa scène), et `magasin.variations` pour savoir laquelle s'entend et laquelle attend. Elle l'emporte sur `motif.depart` jusqu'à la prochaine scène : une page qui change celle de la piste pendant qu'une main en tient une autre ne s'entendrait pas.
 - **Une case de scène pour une seule piste** (`Case` : une lettre, `'rien'`, `null`) non plus : `atelier.lancerLaCase`, le message `piste_case`.
 
+## Les suites d'accords (`suites.ts`, S823)
+
+Seize suites, A à P ; chaque section dit la sienne (`scene.suite`). **Le rang d'un accord est toujours l'adresse entière**, suite × 16 + place (`rangDAccord`, `suiteDuRang`) : `inserer_accord`, `retirer_accord` et `deplacer_accord` en déduisent la suite, et ne bougent qu'elle.
+
+- **Lire** : `suiteDeLaScene`, `accordsDeLaSuite`, `nombreDAccords`, `scenesDeLaSuite`. `placeDeSuite(p, scene, mesure)` dit quelle suite joue là et d'où tout s'y compte ; `Partition` la prend. Ce qu'on entend : `ouSuite()` (`etat/suite.svelte.ts`). Lire `p.morceau.accords[k]` depuis zéro, c'est lire la suite A.
+- **Écrire** : `detacher(p, scene)` lui donne ses accords, et chaque temps garde le sien, même quand elle prenait ceux du morceau en leur milieu. Seul l'arpège peut changer : si la section commençait au milieu d'un accord, il est coupé en deux, et l'arpège repart à chaque accord ; `accordsEntendus` dit d'où vient chacun. `prendreLaSuite(p, de, vers)` les partage.
+- **`faireRepartir(p)`** met `morceau.repart` à 1, seulement si aucune section déjà écrite n'en change ; `detacher` s'en sert. Un morceau d'une seule section peut toujours.
+- **`vueDUnTrait`** : le morceau pour un lecteur qui ne sait que la suite A (les dessins du Pupitre). Elle se regarde, elle ne s'écrit pas.
+
 ## Une boucle attrapée (`boucle.ts`)
 
 Ce qui vient de passer devient une piste (S511) : un kit de huit tranches, un pas par tranche, sur les variations A et B (deux mesures) ou A seule (une).

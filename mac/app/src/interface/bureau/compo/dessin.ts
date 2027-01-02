@@ -24,6 +24,7 @@ import { dessinDUnPas, sansCadre } from '../../bras/sound/epure';
 import { Partition } from '../../ecrans/pas/partition';
 import { avecLaPiste, enMesure, enPhrase } from '../../ecrans/pas/phrase';
 import { atelier } from '../../etat/atelier.svelte';
+import { ouSuite, surLaSection } from '../../etat/suite.svelte';
 import { pageDe, pageDUneFrappe, pageDUnPas } from '../../pupitre/pages';
 import { quiJoueCeBras, type DessinDuHaut } from '../dessin';
 import { bureau } from '../etat.svelte';
@@ -76,7 +77,7 @@ export function leDessin(): DessinDuHaut | null {
   const sorte = sorteDe(p, tranche);
   if (ecriture.sorte === 'accord' && sorte === 'arpege') {
     const page = pageDe(p, { tranche, rang: 0, id: 'motif.sens' });
-    return page === null ? null : { ...page, molette: -1, sien: sansCadre(page.ecran) };
+    return page === null ? null : { ...surLaSection(page), molette: -1, sien: sansCadre(page.ecran) };
   }
   if (ecriture.sorte === 'accord' && sorte === 'accords')
     return {
@@ -95,7 +96,8 @@ export function leDessin(): DessinDuHaut | null {
             ? []
             : [{ p: i, f: v(x, 'pas.velocite') / 127, l: tenueDe(x.reglages), c: v(x, 'pas.chance') }],
         );
-        const accord = piste === undefined ? '' : new Partition(q.morceau, piste, tranche).accordA(d.pas * 6).nom;
+        const accord =
+          piste === undefined ? '' : new Partition(q.morceau, piste, tranche, ouSuite()).accordA(d.pas * 6).nom;
         const dits = [j + 1, v(lui, 'pas.velocite'), tenueDe(lui.reglages), Math.round(v(lui, 'pas.chance'))];
         return { v: dits, coups, accord, tete: tete(d.pas) ?? -1 };
       },

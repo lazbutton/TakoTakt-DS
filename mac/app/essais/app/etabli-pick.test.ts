@@ -10,7 +10,7 @@ import { PLACES_DU_CIEL } from '../../src/interface/etabli/sections/sound/ciel';
 import { ETABLI } from '../../src/interface/textes/etabli';
 import { ETABLI_PICK as P, ETABLI_SOUND as T, ETAPES_DU_SON } from '../../src/interface/textes/etabli-sound';
 import { ouvrirEtabli, TAILLES, toutFermerLesCoques, type EtabliOuvert } from './etabli';
-import { ARPEGE, auMorceauDe, laDemoReprise, MELODIE, projetFait } from './parcours';
+import { ARPEGE, auMorceauDe, laDemoReprise, MELODIE, passe, projetFait } from './parcours';
 
 afterEach(toutFermerLesCoques);
 
@@ -85,37 +85,51 @@ describe('SOUND, le fil des étapes', () => {
   });
 });
 
-/** Le spectre moyen d'une piste sur deux mesures entières, en dB par bande : son timbre, tel qu'il sort du moteur. La démo
- * n'y a qu'un accord : d'une fois à l'autre, ce sont les mêmes notes. */
+/** Le timbre d'une piste, en dB par bande, tel qu'il sort du moteur : la moyenne des seize pas de la mesure, chacun compté
+ * pareil et vu quatre fois. La démo n'y a qu'un accord : d'une fois à l'autre, ce sont les mêmes notes. Une machine chargée perd
+ * la moitié des relevés, et pas un sur deux : par moments. La moyenne de deux mesures, telles qu'elles viennent, y pesait donc
+ * d'autres notes à chaque fois, et le même son s'écartait de lui-même de 1,7 dB, comme un autre. */
 async function timbre(e: EtabliOuvert, tranche: number): Promise<number[]> {
+  await e.page(passe(`${ETAT}.magasin`));
   await e.page('window.oublier()');
   return e.attendre<number[]>(
-    'deux mesures du moteur',
+    'chaque pas de la mesure, quatre fois',
     `(() => {
       // La mesure en cours porte encore la queue du son d'avant : on compte à partir de la deuxième qui commence.
-      let mesure = null, passees = 0;
-      const pris = [];
+      let ici = null, passees = 0;
+      const pas = Array.from({ length: 16 }, () => []);
       for (const m of window.recus) {
         if (m.type === 'position') {
-          const ici = Math.floor(m.pas_morceau / 16);
-          if (mesure !== null && ici !== mesure) passees++;
-          mesure = ici;
-        } else if (m.type === 'spectres' && passees >= 2 && passees < 4) pris.push(m.tranches[${tranche}].points);
+          if (ici !== null && Math.floor(m.pas_morceau / 16) !== Math.floor(ici / 16)) passees++;
+          ici = m.pas_morceau;
+        } else if (m.type === 'spectres' && passees >= 2) pas[Math.floor(ici) % 16].push(m.tranches[${tranche}].points);
       }
-      if (passees < 4) return null;
-      return pris[0].map((_, i) => 10 * Math.log10(pris.reduce((a, p) => a + 10 ** (p[i] / 10), 0) / pris.length));
+      if (pas.some((l) => l.length < 4)) return null;
+      const energie = (l, i) => l.reduce((a, p) => a + 10 ** (p[i] / 10), 0) / l.length;
+      return pas[0][0].map((_, i) => 10 * Math.log10(pas.reduce((a, l) => a + energie(l, i), 0) / 16));
     })()`,
   );
 }
+/** Ce que l'essai a mesuré, pour son journal : la marge qui reste sur une machine lente s'y lit. */
+const ecarts: number[] = [];
+const direLesEcarts = (): void =>
+  console.log(
+    `PICK, en dB : ${ecarts
+      .splice(0)
+      .map((x) => x.toFixed(2))
+      .join(' ')}`,
+  );
 /** De combien deux timbres diffèrent, en dB, là où l'un des deux s'entend. */
 function ecart(a: readonly number[], b: readonly number[]): number {
   const haut = Math.max(...a, ...b);
   const la = a.map((x, i) => [x, b[i] ?? -200] as const).filter(([x, y]) => Math.max(x, y) > haut - 40);
-  return la.reduce((s, [x, y]) => s + Math.abs(Math.max(x, haut - 60) - Math.max(y, haut - 60)), 0) / la.length;
+  const e = la.reduce((s, [x, y]) => s + Math.abs(Math.max(x, haut - 60) - Math.max(y, haut - 60)), 0) / la.length;
+  ecarts.push(e);
+  return e;
 }
 
-/** Ce qui sépare deux relevés du même son (mesuré : 0,6 dB), et deux sons (mesuré : 3,4 pour une variation, 4,5 pour une
- * autre étoile). */
+/** Ce qui sépare deux relevés du même son (mesuré : 0,6 dB au pire, 0,8 quand les trois quarts des relevés se perdent), et
+ * deux sons (mesuré : 3,1 au moins pour une variation, 4,5 pour une autre étoile). */
 const MEME = 1.5;
 const AUTRE = 2.5;
 
@@ -188,6 +202,7 @@ describe('PICK, la carte du ciel', () => {
     expect(await origine(e)).toBe('');
     expect(await annulable(e)).toBeNull();
     expect(ecart(depart, await timbre(e, ARPEGE))).toBeLessThan(MEME);
+    direLesEcarts();
   });
 
   it('VARY, COMPARE tenu puis lâché, KEEP, ⌘Z : chacun rend le son attendu à la sortie du moteur', async () => {
@@ -220,6 +235,7 @@ describe('PICK, la carte du ciel', () => {
     await e.annuler();
     expect(await annulable(e)).toBeNull();
     expect(ecart(depart, await timbre(e, ARPEGE))).toBeLessThan(MEME);
+    direLesEcarts();
   });
 
   it('un son pris juste avant de changer de piste va à celle où on l’a pris, jamais à l’autre', async () => {

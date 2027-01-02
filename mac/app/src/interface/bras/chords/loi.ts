@@ -3,10 +3,15 @@
 // la palette du Mac (modes/tiroirs/accords/palette/harmonie.ts), les propositions celles de l'oreille.
 import { NOMBRES, reglage } from '../../../gen/registre';
 import {
+  accordsDeLaSuite,
   auMorceau,
   lesPistes,
+  nombreDeLaSuite,
   oreille,
+  rangDAccord,
   sorteDe,
+  suiteDuRang,
+  suitesEcrites,
   valeurDe,
   valeurParmi,
   type Operation,
@@ -33,7 +38,8 @@ const regler = (rang: number, id: typeof FOND | typeof QUALITE, valeur: number):
 });
 const ensemble = (operations: readonly Operation[]): Operation => ({ op: 'ensemble', nom: 'accord', operations });
 
-export const nombreDAccords = (p: Projet): number => valeurDe(p, auMorceau('morceau.nb_accords'));
+/** Combien en a une suite ; celle du morceau d'office. Partout ici, un rang est l'adresse entière (modele/suites.ts). */
+export const nombreDAccords = (p: Projet, suite = 0): number => valeurDe(p, auMorceau(nombreDeLaSuite(suite)));
 export const ACCORDS_MAX = NOMBRES.accords;
 export const lAccord = (p: Projet, rang: number): Reglages => p.morceau.accords[rang] ?? {};
 export const fondamentaleDe = (a: Reglages): number => valeurParmi(a, reglage(FOND));
@@ -110,7 +116,7 @@ const gardees = new WeakMap<Projet, Map<number, readonly number[]>>();
  * pas. Quand elle en veut un que la gamme n'a pas (la vraie dominante), c'est son degré.
  */
 export function quiIraient(p: Projet, rang: number): readonly number[] {
-  if (nombreDAccords(p) < 2) return [];
+  if (nombreDAccords(p, suiteDuRang(rang)) < 2) return [];
   const deja = gardees.get(p) ?? new Map<number, readonly number[]>();
   gardees.set(p, deja);
   const la = deja.get(rang);
@@ -158,10 +164,13 @@ function changer(
   note: (n: number) => number,
   accord: (a: Reglages) => { readonly fondamentale: number; readonly qualite: number },
 ): Operation {
-  const accords = Array.from({ length: nombreDAccords(p) }, (_, rang) => {
-    const x = accord(lAccord(p, rang));
-    return poser(rang, x.fondamentale, x.qualite);
-  });
+  // Ceux de chaque section : la suite du morceau, et toutes celles où il y a quelque chose d'écrit.
+  const accords = suitesEcrites(p).flatMap((suite) =>
+    accordsDeLaSuite(p, suite).map((a, k) => {
+      const x = accord(a);
+      return poser(rangDAccord(suite, k), x.fondamentale, x.qualite);
+    }),
+  );
   const notes = lesPistes(p).flatMap(({ tranche, piste }): readonly Operation[] => {
     if (sorteDe(p, tranche) !== 'melodie') return [];
     const plus =
