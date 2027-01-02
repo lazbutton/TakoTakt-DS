@@ -30,6 +30,8 @@ import { notesDesDegres } from '../../src/interface/bureau/compo/reperes/lois';
 import { moment } from '../../src/interface/bureau/compo/reperes/moment.svelte';
 import { bureau } from '../../src/interface/bureau/etat.svelte';
 import { accord } from '../../src/interface/bureau/harmonie/accord.svelte';
+import { teinteDesAccords } from '../../src/interface/bureau/harmonie/teinte';
+import { couleurDuBras } from '../../src/interface/bureau/traits';
 import { lAccordChoisi } from '../../src/interface/bureau/panneaux/accord/accord';
 import { cliquer, tirer } from '../../src/interface/bureau/panneaux/reglage/mener';
 import { atelier } from '../../src/interface/etat/atelier.svelte';
@@ -317,6 +319,53 @@ describe('leur nombre et leurs bords, dans une section de huit temps', () => {
     expect(regle(q, 1, 4).accords.map((x) => [x.k, x.tete])).toEqual([[1, false], [0, true], [1, true]]); // prettier-ignore
     expect([bordDe(q, 1, false, 0), bordDe(q, 1, false, 1)]).toEqual([{ k: 1, debut: 4 }, { k: 2, debut: 10 }]); // prettier-ignore
     expect([placeApres(q, 1, 0), placeApres(q, 1, 1)]).toEqual([1, 0]);
+  });
+});
+
+describe('ce qui se dit sur la ligne HARMONY', () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => {
+    dit.taire();
+    vi.useRealTimers();
+  });
+  it('une suite attend que le mot d’avant soit lu, et se dit une fois', () => {
+    dit.dire('VERSE HAS ITS OWN');
+    dit.ensuite('NOT ON IPHONE YET', () => true);
+    expect(dit.mot).toBe('VERSE HAS ITS OWN');
+    // Un autre geste d'ici là : son mot d'abord, elle attend encore.
+    vi.advanceTimersByTime(3000);
+    dit.dire('DROP HAS ITS OWN');
+    vi.advanceTimersByTime(5000);
+    expect(dit.mot).toBe('DROP HAS ITS OWN');
+    vi.advanceTimersByTime(1100);
+    expect(dit.mot).toBe('NOT ON IPHONE YET');
+    vi.advanceTimersByTime(6100);
+    expect(dit.mot).toBe(null);
+  });
+  it('défaite entre-temps, elle ne se dit pas ; sans rien avant elle, tout de suite', () => {
+    let vrai = true;
+    dit.dire('VERSE HAS ITS OWN');
+    dit.ensuite('NOT ON IPHONE YET', () => vrai);
+    vrai = false;
+    vi.advanceTimersByTime(6100);
+    expect(dit.mot).toBe(null);
+    dit.ensuite('NOT ON IPHONE YET', () => true);
+    expect(dit.mot).toBe('NOT ON IPHONE YET');
+  });
+});
+
+describe('la teinte des accords', () => {
+  it('celle du bras qui les joue, où qu’il soit ; sans lui, aucune : jamais celle d’un autre', async () => {
+    const teinte = async (...sortes: readonly ('accords' | 'basse' | 'melodie')[]): Promise<unknown> => {
+      let p: Projet = { ...projetNeuf('Essai') };
+      for (const t of [...p.places]) p = appliquer(p, { op: 'retirer_piste', tranche: t }).projet;
+      for (const sorte of sortes) p = appliquer(p, { op: 'ajouter_piste', sorte }).projet;
+      expect(await atelier.ouvrirImporte(p)).toBe(true);
+      return teinteDesAccords();
+    };
+    expect(await teinte('accords', 'basse')).toEqual(couleurDuBras(1));
+    expect(await teinte('basse', 'melodie', 'accords')).toEqual(couleurDuBras(3));
+    expect(await teinte('basse', 'melodie')).toBe(null);
   });
 });
 
