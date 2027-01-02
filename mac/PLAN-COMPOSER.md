@@ -35,7 +35,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S810 | MIX et LIVE | Sonnet 5.6 · `high` | M |  | réunie (`ea3e20df` à `cef21e17`) |
 | S811 | Les morceaux et l'export | Sonnet 5.6 · `high` | M |  | |
 | S812 | Ce que le moteur doit encore dire | Opus 5.6 · `high` | M | S802 | |
-| S820 | La carte du morceau | Opus 5.6 · `high` | L | S800*, S801* | |
+| S820 | La carte du morceau | Opus 5.6 · `high` | L | S800*, S801* | réunie (`0b9f7ad1` à `9b74089a`) |
 | S821 | Les bras et la pieuvre | Opus 5.6 · `high` | L | S800* | réunie (`c41a2520` à `69a8be9a`) |
 | S822 | La règle d'accords | Opus 5.6 · `high` | L | S800*, S823* | en route |
 | S823 | Le morceau apprend les accords par section | Opus 5.6 · `high` | L | S802* | contrat réuni (`3b6608eb`) |
@@ -622,3 +622,4 @@ Ce que chaque fiche a demandé d'écrire ailleurs, et ce qu'elle laisse. Le pilo
 - **S810** : `mac/LISEZMOI.md`, les repères et le point rouge de MIX, l'annonce de la scène qui vient dans LIVE. Lu, pas essayé : la molette sur un fader de volume de MIX ne ferait rien, et c'était déjà ainsi.
 - **S821** : les mots du bas de la colonne d'avant (TYPE, NAME, SOLO, COPY, REMOVE) font double emploi avec « ··· » ; à ôter avec S834, des essais d'avant les cliquent. Une annonce couvre une seconde ou deux la pieuvre et les deux premiers noms. À 1180 × 760, le nom du son d'un bras est petit (6,5 points). « ··· » ne s'ouvre au clic qu'avec le `souris.ts` de S826.
 - **S826** : les phrases de la carte, de la console et de la ligne de COMPOSE ont été écrites d'après le code en cours ; les relire à l'écran (S832). KEY TRACK, CUT GROUP, LOOP FROM, RND PITCH et RND LEVEL demanderaient des lettres plus petites, et seraient coupés sur l'iPhone.
+- **S820** : à seize sections, un nom garde trois lettres et le bord d'une section se tire sur moins de 24 points ; à huit bras, les deux traits vers la grille sont presque plats. Après un « défaire », la carte garde le rang montré, pas la section. `morceau.repart` est à revoir devant le moteur de S802. Le morceau des essais : `essais/app/morceau-des-sections.ts`.
