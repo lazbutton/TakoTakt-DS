@@ -25,7 +25,7 @@ import {
 } from '../../src/modele';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert, type OptionsDuBureau } from './bureau';
 import { MOTEUR } from './lancer';
-import { auMorceauDe, BUILD, enTrames, laDemoReprise, projetNu, regle, s } from './parcours';
+import { auMorceauDe, BUILD, enTrames, laDemoReprise, projetFait, projetNu, regle, s } from './parcours';
 import { MESURER } from './vitesse';
 
 const PHOTOS = join(BUILD, '..', 'bureau-photos');
@@ -279,24 +279,29 @@ describe('la suite et l’accord', () => {
     await b.cliquer('accord 3');
     await b.frapper('Escape');
     await leSonEstLa(b);
+    // La tonalité ouverte couvre les deux premiers bras : on en choisit un dessous.
     await b.cliquer('la tonalité');
-    await b.cliquer('ligne 2');
+    await b.cliquer('ligne 5');
     await leSonEstLa(b);
     expect(await noms(b)).not.toContain('la tonalité ouverte');
   });
 
   // Ce que l'ancien panneau savait et que la bulle de COMPOSE n'a pas : signalé au pilote.
-  it('un accord passe après son voisin, d’un « défaire » ; un degré posé montre le poteau', async () => {
-    const b = await ouvrir('harmonie-ancien');
-    const tout = await morceau(b);
-    const avant = await accords(b);
+  it('un degré posé montre le poteau', async () => {
+    const b = await ouvrir('harmonie-poteau');
     await b.cliquer('accord 2');
     await dansLaGamme(b);
     await b.cliquer('degré 5');
     expect(await noms(b)).toContain('le poteau');
     await b.cliquer('le poteau', { ou: [0.05, 0.9] });
     expect(await noms(b)).toContain('le dessin du réglage');
-    await b.cliquer('défaire');
+    await rienDeTravers(b);
+  });
+
+  it('un accord passe après son voisin, d’un « défaire »', async () => {
+    const b = await ouvrir('harmonie-ancien');
+    const tout = await morceau(b);
+    const avant = await accords(b);
     await b.cliquer('accord 1');
     await b.cliquer('LATER');
     expect((await accords(b)).slice(0, 2)).toEqual([avant[1], avant[0]]);
@@ -355,7 +360,9 @@ describe('la suite et l’accord', () => {
 describe('l’idée', () => {
   const essai = (b: BureauOuvert): Promise<boolean> => b.app.page(`${A}.essai !== null`);
   it('les motifs prêts : ‹ › les font entendre sans rien écrire, KEEP en écrit un d’un seul « défaire »', async () => {
-    const b = await ouvrir('harmonie-motifs');
+    // Une seule section : dans COMPOSE, écrire dans une lettre que d'autres jouent la copie d'abord sous la section, et le motif prêt
+    // ne se lirait plus à sa place.
+    const b = await ouvrir('harmonie-motifs', TAILLES.portable, { projet: projetFait(laDemoReprise(), [regle(255, 'morceau.nb_scenes', 1)]) }); // prettier-ignore
     for (const [t, combien] of [
       [KIT, 7],
       [MELODIE, 3],

@@ -80,6 +80,8 @@ async function ouvrir(
   await b.app.page(`${ICI}.bureau.choisir(${tranche})`);
   await b.image();
   await b.cliquer('la banque de sons');
+  // Dans la bande de COMPOSE, les familles d'un bras sont derrière un mot (S809).
+  if (tranche !== KIT) await b.cliquer('les familles');
   await b.cliquer(tranche === KIT ? 'FILES' : 'famille FILES');
   return b;
 }

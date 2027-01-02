@@ -19,6 +19,8 @@ async function ouvrir(nom: string): Promise<BureauOuvert> {
   // La lecture tient la section montrée, et l'Intro de la démo tait la basse : le refrain joue tout.
   await b.cliquer('section 2');
   await b.cliquer('la banque de sons');
+  // Dans la bande de COMPOSE, les familles sont derrière un mot (S809).
+  await b.cliquer('les familles');
   await b.cliquer('famille FILES');
   await b.cliquer('REC SAMPLE');
   return b;

@@ -152,6 +152,9 @@ describe('un kit, à la souris', () => {
     expect((await b.cibles()).map((q) => q.nom)).not.toContain('écrire l’énergie');
 
     // Tenu, puis perdu : la fenêtre n'a plus la main. Il se montre, et ne s'écrit pas.
+    // COMPOSE ne dessine le fill que sur la section qu'on entend : il joue le temps de ce geste.
+    await b.cliquer('lecture');
+    await b.attendre('la section joue', `${ICI}.ecriture.sEntend`);
     const f = await b.ou('tenir un fill');
     await b.souris('mousePressed', f.x + 20, f.my);
     await b.image();
@@ -161,6 +164,8 @@ describe('un kit, à la souris', () => {
     expect(await b.app.page(`${ICI}.live.fill`)).toBe(null);
     await b.souris('mouseReleased', f.x + 20, f.my);
     expect(await coups(b)).toBe(ecrit);
+    await b.cliquer('lecture');
+    await b.attendre('elle s’arrête', `${A}.joue === false`);
 
     // WRITE IT DOWN : ce qu'on entendait devient le motif, d'un seul « défaire ».
     await b.tirer('réglage motif.energie', 200, 0);
@@ -206,7 +211,10 @@ describe('un kit, à la souris', () => {
     expect(await pas()).not.toBe(deux);
     expect(await b.app.page(`${E}.notes.length > ${E}.ecrites(${E}.vue).length`)).toBe(true);
     await photo(b, 'kit-idee');
-    // Doubler, ou changer de longueur, l'écrirait : cela attend qu'elle soit gardée.
+    // Doubler, ou changer de longueur, l'écrirait : cela attend qu'elle soit gardée. Dans COMPOSE, ⌘D ne double que ce qu'on a pris
+    // (sans rien de pris, il copie la section).
+    await b.app.page(`void ${ICI}.clavier.enfoncer(new KeyboardEvent('keydown', { key: 'a', code: 'KeyA', metaKey: true }))`); // prettier-ignore
+    expect(await b.app.page(`${E}.sel.length`)).toBeGreaterThan(0);
     await b.app.page(
       `void ${ICI}.clavier.enfoncer(new KeyboardEvent('keydown', { key: 'd', code: 'KeyD', metaKey: true }))`,
     );

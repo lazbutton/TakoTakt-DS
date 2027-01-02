@@ -277,7 +277,8 @@ describe.each(LIEUX)('d’une fenêtre à l’autre, depuis %s', (lieu) => {
     })()`);
     writeFileSync(join(BUILD, `bureau-passage-${lieu}.txt`), `${s(r)}\nsix passages en lecture : ce qui est parti au moteur, les sauts de la position, le plus long silence en relevés\n`); // prettier-ignore
     expect(r.sauts).toEqual([]);
-    expect(r.partis).toEqual([]);
+    // COMPOSE tient la section en boucle (LOOP) : partir vers la page d'avant la lâche, et c'est tout ce qui part.
+    expect(r.partis).toEqual(lieu === 'compose' ? ['partie_tenue'] : []);
     expect(r.creux).toBeLessThan(4);
     expect((await etat()).moteur.pid).toBe(pid);
     expect(await b.app.page(`${A}.joue`)).toBe(true);
