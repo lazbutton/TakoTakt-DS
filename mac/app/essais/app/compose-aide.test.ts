@@ -254,7 +254,7 @@ it(
       await b.aLaTaille(taille);
       for (const { nom: ou, faire, partout } of ETATS) {
         if (cle !== 'portable' && partout !== true) continue;
-        await b.app.page(`(${faire}, null)`);
+        await b.app.page(`(() => { ${faire}; return null; })()`);
         await b.image();
         await attendre(200);
         const ici = await b.app.page<{ sorte: Ici['sorte']; kit: boolean }>(`({ sorte: ${ICI}.ecriture.vue?.sorte ?? null, kit: ${A}.kit })`); // prettier-ignore

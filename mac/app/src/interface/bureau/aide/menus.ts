@@ -115,6 +115,9 @@ function siennes(q: Cible): readonly LigneDeMenu[] | null {
     case 'grille':
     case 'forces':
       return desNotes();
+    case 'return point':
+      // Sans point, son clic est déjà la première ligne : il le pose.
+      return atelier.point === null ? [] : [ligne(M.revenirAuPoint, () => atelier.revenirAuPoint())];
     case 'surface':
       return DOIGTS.map((g) => ligne(DOIGT.doigt[g][0], () => surface.choisir(g)));
     case 'elle':

@@ -55,6 +55,7 @@ export const MENU = {
   versLeBas: 'SCROLL DOWN',
   // Ce que faisait déjà le bouton droit, sans menu.
   point: 'MARK THE SONG AS IT IS NOW',
+  revenirAuPoint: 'COME BACK TO THE MARK',
   futMuet: 'MUTE OR UNMUTE THIS DRUM',
   oterIci: 'DELETE WHAT IS HERE',
   viderLePas: 'CLEAR THIS STEP',
@@ -145,7 +146,6 @@ export const EXACTS: Readonly<Record<string, Dit>> = {
   CAPTURE: { dit: 'You just played something without REC. Click to write it anyway.', clic: 'WRITE WHAT I PLAYED' },
   'return point': {
     dit: 'Click to mark the song as it is now. Click again to come back to it.',
-    clic: 'MARK, OR COME BACK',
     droit: MENU.point,
   },
   défaire: { dit: 'Takes back your last change.', clic: 'UNDO', commande: 'annuler' },
