@@ -246,6 +246,8 @@ export interface DestinationDs {
   readonly sorte: 'carte' | 'console';
   /** Le nom du volume, ou celui que porte la console. */
   readonly nom: string;
+  /** La version des projets que lit cette console, qui le dit en attendant ; absent : une carte n'en dit rien. */
+  readonly lit?: number;
 }
 /** Comment un envoi a fini. */
 export type FinVersDs =
