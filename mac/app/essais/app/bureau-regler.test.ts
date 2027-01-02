@@ -13,7 +13,7 @@ import { nomme, remise } from '../../src/interface/bureau/panneaux/reglage/group
 import { lesHuitDuFut, lesHuitDuSon } from '../../src/interface/bureau/panneaux/son/huit';
 import { passerEnCouches } from '../../src/interface/ecrans/batterie/fut';
 import { appliquer, avecLesMacros, lesPistes, type Operation, type Projet } from '../../src/modele';
-import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
+import { ICI, ouvrirLeBureau, SUR_LE_MOT, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { MOTEUR } from './lancer';
 import { BUILD, enTrames, laDemoReprise, s } from './parcours';
 import { MESURER } from './vitesse';
@@ -196,7 +196,7 @@ describe('le son d’un instrument', () => {
     expect(fin).toBeGreaterThan(0);
     expect(fin).toBeLessThan((repos - bas) / 3);
     // Le double clic remet ; la molette tourne, et tous ses crans n'en font qu'un à défaire.
-    await b.cliquer(ligne(0), { fois: 2 });
+    await b.cliquer(ligne(0), { ...SUR_LE_MOT, fois: 2 });
     expect(await b.valeur(macro(0))).toBe(repos);
     await b.cliquer('défaire');
     await b.cliquer('défaire');

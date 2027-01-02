@@ -1,6 +1,7 @@
 // Le détecteur de mots de la nouvelle fenêtre (S660), comme celui de la maquette (outils/maquettes_bureau/essai.mjs, « mots ») :
 // chaque mot que la toile écrit, avec sa place, son lieu et ce qui le coupe. Du code pour la page : « mots() » redessine tout
 // et rend ce qui ne va pas ; « cout() », ce que coûte une image, en millisecondes.
+import { UNITES } from '../../src/interface/textes/compose-valeurs';
 import { ICI } from './bureau';
 import { ETALON } from './vitesse';
 
@@ -21,6 +22,11 @@ export interface Releve {
 export const DETECTEUR = `(() => {
   const { ecran } = ${ICI};
   const etalonner = ${ETALON};
+  // Une unité va avec son nombre (S807) : juste après lui, plus petite que lui, sur la même ligne de pied. Elle a droit à moins
+  // d'air qu'un mot, jamais à moins de deux points ; tout le reste garde la règle.
+  const unites = new Set(${JSON.stringify(Object.values(UNITES))});
+  const estSonUnite = (a, b, air) =>
+    /^[+-]?[\\d.]+$/.test(a.s) && unites.has(b.s) && b.h < 0.75 * a.h && a.zone[0].nom === b.zone[0].nom && Math.abs(a.y + a.h - b.y - b.h) < 1.6 && air >= 2;
   let L = null, zone = null;
   const brancher = () => {
     const T = ecran.toile;
@@ -73,7 +79,7 @@ export const DETECTEUR = `(() => {
       const [a, b] = [M[i], M[j]];
       if (i === j || a.sorte === 'dessin' || b.sorte === 'dessin') continue;
       const haut = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y), air = b.x - (a.x + a.l);
-      if (haut > 0.6 * Math.min(a.h, b.h) && air > -T && air < 0.95 * Math.min(a.h, b.h, 7.5)) dit.push(a.s + ' colle à ' + b.s + ' (' + a.zone[0].nom + ', ' + air.toFixed(1) + ')');
+      if (haut > 0.6 * Math.min(a.h, b.h) && air > -T && air < 0.95 * Math.min(a.h, b.h, 7.5) && !estSonUnite(a, b, air)) dit.push(a.s + ' colle à ' + b.s + ' (' + a.zone[0].nom + ', ' + air.toFixed(1) + ')');
     }
     // Le filet du survol entoure ce qui se touche : aucun de ses bords ne passe sur un mot, et sa zone ne le coupe pas.
     const cadres = [];

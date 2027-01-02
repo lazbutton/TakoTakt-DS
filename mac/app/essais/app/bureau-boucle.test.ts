@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { IdReglage } from '../../src/gen/registre';
-import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
+import { ICI, ouvrirLeBureau, SUR_LE_MOT, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { hasard, type Bilan } from './bureau-hasard';
 import { s } from './parcours';
 import { MESURER } from './vitesse';
@@ -140,7 +140,7 @@ describe('une boucle', () => {
     const bas = await Promise.all([0, 3, 7].map((f) => v('fut_huit.accord', f)));
     expect(bas[0]).toBeLessThan(0);
     expect(new Set(bas).size).toBe(1);
-    await b.cliquer('réglage fut_huit.accord@toutes', { fois: 2 });
+    await b.cliquer('réglage fut_huit.accord@toutes', { ...SUR_LE_MOT, fois: 2 });
     expect(await v('fut_huit.accord', 5)).toBe(0);
     await b.cliquer('défaire');
     await b.cliquer('défaire');
