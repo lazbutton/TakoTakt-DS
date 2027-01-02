@@ -451,6 +451,7 @@ describe('où l’on en est', () => {
     for (const s of [1, 2]) p = faire(p, detacher(p, s));
     return faire(p, regler('accord.fondamentale', 4, 16), regler('accord.fondamentale', 9, 32), ...['INTRO', 'VERSE', 'DROP'].map((nom, rang): Operation => ({ op: 'nommer', cible: { quoi: 'scene', rang }, nom }))); // prettier-ignore
   }
+  const deroule = (scene: number, suivante: number, lecture = 1): MessageDuMoteur => ({ type: 'deroule', lecture, fini: 0, scene, mesure: 0, mesures: 4, pas_scene: 0, suivante, demandee: 0, reste: 4 }); // prettier-ignore
   /** Les trois premiers degrés du premier accord de DROP, à son début, puis l'arrêt. */
   function jouerDansDrop(p: Projet): void {
     pont.dire([position(0, 0), tours(0, 4), position(4, 0), tours(4, 8), position(65, 1), tours(8, 12), position(128.1, 2)]); // prettier-ignore
@@ -527,6 +528,36 @@ describe('où l’on en est', () => {
         expect(atelier.annonce).toMatchObject({ texte: SUITES.partie(3), erreur: true });
         expect(enCourt(SUITES.partie(3))).toBe(SUITES.court);
       }
+  });
+
+  it('SONG : une note jouée un rien avant la fin va au dernier pas, pas au premier', async () => {
+    const p = troisSections();
+    const note = enDur(surLaccord(p, 34)[1]);
+    const jouerLaFin = (): void => {
+      pont.dire([position(128.1, 2), tours(8, 12), deroule(2, 255), position(130, 2), position(191.6, 2), jouee(191.7, note), jouee(191.9, note, 0)]); // prettier-ignore
+      pont.dire([...arret(192, 2), deroule(2, 255, 0)]);
+    };
+    for (const r of [rec, prise]) {
+      await ouvrir(p);
+      fins.push(r.suivre());
+      r.basculer();
+      jouerLaFin();
+      expect(degres(atelier.projet).map((x) => Number(x.split(':')[0]) % 16)).toEqual([15]);
+    }
+    for (const capturer of [reprendre, (): void => atelier.capturer()]) {
+      await ouvrir(p);
+      bureau.choisir(1);
+      jouerLaFin();
+      capturer();
+      expect(degres(atelier.projet).map((x) => [Number(x.split(':')[0]) % 16, x.split(':')[1]])).toEqual([[15, '1']]);
+    }
+    // En LOOP sur elle, elle revient : la note est à son premier pas.
+    await ouvrir(p);
+    pont.dire([position(128.1, 2), tours(8, 12), deroule(2, 2), position(191.6, 2), jouee(191.7, note)]);
+    pont.dire([tours(12, 16), deroule(2, 2), position(192.5, 2), ...arret(193, 2)]);
+    atelier.piste = 1;
+    atelier.capturer();
+    expect(degres(atelier.projet).map((x) => x.split(':')[0])).toEqual(['0']);
   });
 
   it('à l’arrêt, là où « lire » lit la boucle : les accords de sa scène, pas ceux où LIVE s’est arrêté', async () => {

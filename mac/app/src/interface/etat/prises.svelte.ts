@@ -7,7 +7,7 @@ import type { MsgNoteJouee } from '../../gen/protocole';
 import { BATTERIE, repeter } from '../../modele';
 import type { MessageDuMoteur } from '../../pont/api';
 import type { NotePrise } from './capture';
-import { existeDansCetteLecture, ouDansCetteLecture, sceneDansCetteLecture } from './suite.svelte';
+import { avantLaFin, existeDansCetteLecture, ouDansCetteLecture, sceneDansCetteLecture } from './suite.svelte';
 
 /** Au-delà, les plus anciennes s'oublient : bien plus que ce qu'un motif de 64 pas peut tenir. */
 const NOTES_MAX = 2048;
@@ -33,6 +33,8 @@ export class Prises {
       return;
     }
     if (m.type !== 'note_jouee' || this.ecarte(m)) return;
+    // La fin d'une note, elle, peut dépasser celle du morceau.
+    if (m.velocite !== 0 && m.lecture !== 0) m = { ...m, pas_morceau: avantLaFin(m.tranche, m.pas_morceau) };
     if (m.velocite === 0 || m.lecture !== 0) this.auJouer?.(m);
     if (m.velocite === 0) {
       const n = this.toutes.findLast((x) => x.fin === null && x.tranche === m.tranche && x.note === m.note);

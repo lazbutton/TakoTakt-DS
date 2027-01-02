@@ -17,12 +17,14 @@ import type { MessageDuMoteur } from '../../pont/api';
 import {
   auMorceau,
   IMPULSIONS,
+  impulsionsDUnPas,
   placeDeSuite,
   valeurDe,
   vueDUnTrait,
   type PlaceDeSuite,
   type Projet,
 } from '../../modele';
+import { avecSwing } from './capture';
 import type { Page } from '../pupitre/pages';
 import { atelier } from './atelier.svelte';
 import { magasin } from './magasin.svelte';
@@ -70,6 +72,7 @@ class UneLecture {
     const mesure = Math.floor(pas / PAS_PAR_MESURE + 1e-6);
     const { derniere } = this;
     if (derniere === undefined) return null;
+    // (Rien après elle : elle tourne, ou c'est la fin du morceau, et « avantLaFin » y a ramené ce qu'on jouait.)
     if (mesure >= this.jusqua && this.suivante >= 0)
       return { scene: this.suivante, mesure: this.jusqua, ordre: derniere.ordre };
     return this.passees.findLast((x) => x.mesure <= mesure) ?? derniere;
@@ -141,6 +144,13 @@ class Suites {
     if (deroule?.scene !== scene) return scene;
     return deroule.suivante === AUCUNE ? null : deroule.suivante;
   }
+  /** La mesure où finit le morceau, s'il finit avec la section qu'on entend ; null : autre chose vient après elle. */
+  get fin(): number | null {
+    const { deroule } = atelier;
+    const derniere = atelier.joueLeMorceau && deroule?.suivante === AUCUNE && deroule.scene === magasin.position?.scene;
+    const jusqua = magasin.tours?.jusqua ?? FIN_INCONNUE;
+    return derniere && jusqua !== FIN_INCONNUE ? jusqua : null;
+  }
 }
 const suites = new Suites();
 magasin.entendre(suites.entendre);
@@ -155,6 +165,17 @@ export const ouDansCetteLecture = (): ((pas: number) => PlaceDeSuite) => suites.
 export const sceneA = (pas: number): number => suites.lecture.scene(pas);
 /** À garder avec une note : sa section est-elle encore au morceau ? */
 export const existeDansCetteLecture = (): ((pas: number) => boolean) => suites.lecture.existe;
+/** Où s'écrit ce qu'on joue à cette place : un rien avant la fin du morceau, le pas le plus proche serait le premier d'après, qui
+ * n'existe pas ; c'est le dernier. */
+export function avantLaFin(tranche: number, pas: number): number {
+  const { fin } = suites;
+  const piste = atelier.projet.pistes[tranche];
+  if (fin === null || piste === undefined) return pas;
+  const d = impulsionsDUnPas(piste);
+  // Un cheveu avant le milieu du dernier pas et de la fin, là où le swing le met.
+  const bord = avecSwing(atelier.projet, tranche, fin * IMPULSIONS.mesure - d / 2 - 0.01, d) / PAS_EN_IMPULSIONS;
+  return Math.min(pas, bord);
+}
 export const sceneDansCetteLecture = (): ((pas: number) => number) => suites.lecture.scene;
 /** Ce morceau, pour qui compte tout d'un trait et ne lit que la suite A : elle y est celle qu'on entend. À regarder, jamais à
  * écrire. Un morceau sans section à part se rend tel quel. */
