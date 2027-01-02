@@ -46,7 +46,8 @@ const aMix = async (b: BureauOuvert): Promise<void> => {
 };
 const sain = async (b: BureauOuvert): Promise<void> => {
   expect(await b.hors()).toEqual([]);
-  expect(await b.petites()).toEqual([]);
+  // Le bord d'une section, sur la carte de COMPOSE, se tire comme celui d'une fenêtre : il est fin (S820).
+  expect(await b.petites(/^bord \d+$/)).toEqual([]);
   expect(await b.plaintes()).toEqual([]);
 };
 const poser = (tranche: number, emplacement: number, effet: Effet): Operation => ({ op: 'poser_effet', tranche, emplacement, effet }); // prettier-ignore
@@ -180,9 +181,9 @@ describe('les tranches', () => {
     expect(await b.valeur({ tranche: BASSE, rang: 1, id: 'pompe.melange' })).toBeLessThan(90);
     await b.cliquer('défaire');
     expect(await morceau(b)).toBe(tout);
-    // Son nom mène à sa page, dans SOUND.
+    // Son nom mène à sa page, à la place des notes de COMPOSE (S825).
     await b.cliquer('ouvrir l’effet 2');
-    expect(await b.app.page(`${ICI}.bureau.lieu`)).toBe('sound');
+    expect(await b.app.page(`[${ICI}.bureau.lieu, ${ICI}.compose.etage]`)).toEqual(['compose', 'son']);
     await b.ou('étape fx1');
     await aMix(b);
     await b.cliquer('lecture');
@@ -197,7 +198,7 @@ describe('les tranches', () => {
 });
 
 describe('les effets de l’écho, de la réverbe et de ALL', () => {
-  it('le nom d’un effet l’ouvre dans SOUND, + en pose un ; Échap ou BACK TO MIX y ramènent, sur la même tranche', async () => {
+  it('le nom d’un effet l’ouvre dans COMPOSE, + en pose un ; Échap ou BACK TO MIX y ramènent, sur la même tranche', async () => {
     const b = await ouvrirLeBureau('bureau-mix-bus', TAILLES.petite, { projet: melange() });
     const tout = await morceau(b);
     const ou = (): Promise<unknown> => b.app.page(`[${ICI}.bureau.lieu, ${ICI}.son.tranche, ${ICI}.son.etape]`);
@@ -218,7 +219,7 @@ describe('les effets de l’écho, de la réverbe et de ALL', () => {
       await sain(b);
       await b.cliquer('prendre phaser');
       expect(await sortes(t)).toEqual([...de, 'phaser']);
-      expect(await ou()).toEqual(['sound', t, `fx${de.length}`]);
+      expect(await ou()).toEqual(['compose', t, `fx${de.length}`]);
       await photoPosee(b, `bus-${nom}`);
       await sain(b);
       // Chaque réglage se tire et se défait ; ce qui est au bras n'est pas là.

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { IdReglage } from '../../src/gen/registre';
 import { EFFETS } from '../../src/interface/bras/sound/chaine';
-import { mettreEnPlace } from '../../src/interface/bureau/place';
+import { ligneDuBras, mettreEnPlace } from '../../src/interface/bureau/place';
 import { basculer, FAMILLES, inserer, oter } from '../../src/interface/bureau/sound/effets';
 import {
   etapesDe,
@@ -17,7 +17,7 @@ import {
   pris,
   type Etape,
 } from '../../src/interface/bureau/sound/etapes';
-import { filDe, JOUER, onduler, placeDeSound } from '../../src/interface/bureau/sound/place';
+import { AVANT, filDe, JOUER, onduler, placeDeSound } from '../../src/interface/bureau/sound/place';
 import { auPas, enUne, notes, versCela, voir, type Motif, type Vue } from '../../src/interface/bureau/compo/loi';
 import { cibleDe, delier, doserLeLien, enPlace, enQuantite, filVers, menes, placeMenee, quantiteDe, relier, sourcesDe } from '../../src/interface/bureau/sound/liens'; // prettier-ignore
 import {
@@ -200,7 +200,10 @@ describe('la place', () => {
       [sansBras, 0, true],
     ] as const) {
       // prettier-ignore
-      const L = placeDeSound(P.milieu, P, i, bus);
+      const x = Math.max(P.milieu.x, AVANT);
+      const bras = P.bras === null ? null : ligneDuBras(P.bras, i);
+      const depart = bras === null ? undefined : bras.y + bras.h - 4;
+      const L = placeDeSound({ ...P.milieu, x, l: P.L - x }, { bus, depart });
       const { chaine, montee, descente, dessin, ruban, spectre, cote, comparer, ailleurs } = L;
       const tout = Object.entries({
         chaine,

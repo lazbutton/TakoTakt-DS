@@ -9,7 +9,6 @@ import type { PasImprime } from '../../../etat/impressions.svelte';
 import { magasin } from '../../../etat/magasin.svelte';
 import { briques } from '../../../etabli/briques.svelte';
 import { GREFFONS } from '../../../textes/bureau-greffons';
-import { bureau } from '../../etat.svelte';
 import { emplacementDe } from '../etapes';
 import { montre, son } from '../etat.svelte';
 import { lesGreffons } from '../greffons';
@@ -17,7 +16,7 @@ import { placePour } from './loi';
 
 /** Le plugin que montre SOUND : son bras, son rang ; null : l'étape n'en est pas un. */
 export function lePlugin(p: Projet = montre()): { readonly tranche: number; readonly rang: number } | null {
-  if (bureau.lieu !== 'sound') return null;
+  if (!son.visible) return null;
   const { tranche } = son;
   const rang = son.etape === 'synthe' ? SYNTHE : emplacementDe(son.etape);
   return rang !== null && effetDe(p, tranche, rang)?.plugin !== undefined ? { tranche, rang } : null;

@@ -69,11 +69,11 @@ function lesReglages(X: Contexte, _: number, h: number): void {
   const g = deLaTranche(t);
   poserLesLignes(X, MARGE, 0, g.lire(atelier.projet), g, { teinte: teinteDe(t) });
 }
-/** Cet effet dans SOUND, d'un bras, d'un retour ou de ce qui sort ; null : en choisir un de plus. */
+/** Cet effet dans tout le son, à la place des notes de COMPOSE, d'un bras, d'un retour ou de ce qui sort ; null : en choisir un de plus. */
 function ouvrirDansSound(place: number | null): void {
   const t = mix.choisie;
   if (estUnBus(t)) son.ouvrirLeBus(t);
-  else if (!bureau.aller('sound')) return;
+  else if (!son.ouvrir()) return;
   if (place === null) son.choisir('ajouter');
   else son.aller(etapeDe(place));
 }
