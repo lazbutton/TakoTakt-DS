@@ -80,6 +80,12 @@ export class RolesDeCompo {
   private readonly tournees: Menes;
   private readonly fadersDesFuts: Menes;
   private futsMenes = $state.raw<readonly number[]>([]);
+  /** Une main y tient un pas, ou y tourne quelque chose : c'est de ce qu'on voit qu'il s'agit. Une note ou un fût qu'on joue, non. */
+  get enMain(): boolean {
+    const { tenus } = this.etat.apc;
+    if (this.molettes.length + this.futsMenes.length + bande.tenus.length > 0) return true;
+    return Object.values(tenus).some((t) => t.quoi === 'pas');
+  }
   private gardee: { readonly de: readonly unknown[]; readonly grille: GrilleMontree } | null = null;
 
   constructor(private readonly hote: Hote) {
