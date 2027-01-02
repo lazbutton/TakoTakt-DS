@@ -8,6 +8,7 @@ import { touches } from '../../src/interface/bureau/bandes/jouer/touches.svelte'
 import { ecriture } from '../../src/interface/bureau/compo/etat.svelte';
 import { texteDe } from '../../src/interface/bureau/compose/editeur/dire';
 import { parole } from '../../src/interface/bureau/compose/editeur/parole.svelte';
+import { moment } from '../../src/interface/bureau/compo/reperes/moment.svelte';
 import { compose } from '../../src/interface/bureau/compose/etat.svelte';
 import { bureau } from '../../src/interface/bureau/etat.svelte';
 import { idee } from '../../src/interface/bureau/harmonie/idee.svelte';
@@ -422,6 +423,23 @@ describe('les pads', () => {
     expect(pads.grille(BASSE).partition.pourJouer(0, fa)['pas.degre']).toBe(0);
     compose.montrer(0);
     expect(pads.grille(BASSE).partition.pourJouer(0, fa)['pas.degre']).not.toBe(0);
+  });
+
+  it('une section qui prend la suite A en son milieu : le degré est sous l’accord que montre la grille', async () => {
+    // I puis vi, quatre mesures chacun ; les deux sections en font quatre, d'un trait.
+    let p = faire(morceau(2), regler('morceau.repart', 0), regler('morceau.nb_accords', 2), regler('motif.longueur', 16, BASSE)); // prettier-ignore
+    p = faire(p, regler('accord.fondamentale', 0, undefined, 0), regler('accord.duree', 16, undefined, 0), regler('accord.fondamentale', 9, undefined, 1), regler('accord.duree', 16, undefined, 1)); // prettier-ignore
+    await ouvrir(p, 1, BASSE);
+    const la = 36 + 9 + 12 * Number(p.pistes[BASSE]?.motif['motif.octave'] ?? 0);
+    const degre = (): unknown => pads.grille(BASSE).partition.pourJouer(0, la)['pas.degre'];
+    expect(moment.accords.map((a) => a.classes.has(9))).toEqual([true]);
+    expect(degre()).toBe(0);
+    // Et de même dans la deuxième moitié d'une seule section, au tour que la grille montre.
+    p = faire(p, regler('accord.duree', 8, undefined, 0), regler('accord.duree', 8, undefined, 1));
+    await ouvrir(p, 1, BASSE);
+    pont.dire([...dans(1, 4), position(16 * 6 + 2, 1)]);
+    expect(moment.accords.map((a) => a.classes.has(9))).toEqual([true]);
+    expect(degre()).toBe(0);
   });
 
   it('garder écrit là où l’on a joué', async () => {
