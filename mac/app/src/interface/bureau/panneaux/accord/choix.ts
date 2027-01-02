@@ -35,7 +35,7 @@ const HAUT_DE_RANG = 20;
 /** Un nom d'accord au milieu de sa case, en lettres fines : les petites capitales écriraient « m7 » comme « M7 ». */
 function nomDAccord({ E }: Contexte, cx: number, m: number, l: number, nom: string, n: number, auPlus: number): void {
   const s = enCase(nom);
-  const z = Math.min(auPlus, (l - 6) / largeurNombre(s, 2, 1));
+  const z = Math.min(auPlus, (l - 7) / largeurNombre(s, 2, 1));
   nombre(E, cx, m - 4.5 * z, s, { z, n, a: 'c' });
 }
 
@@ -72,7 +72,7 @@ export function parmiTous(X: Contexte): void {
   const w = LARGE / FONDAMENTALES.length;
   for (const [k, nom] of FONDAMENTALES.entries()) {
     const duTon = demiTons.includes((k - tonique + 12) % 12);
-    choix(X.E, (k + 0.5) * w, 6, nom, k === fond, { teinte: ROSE, z: 1.6, n: duTon ? CLAIR : FAIBLE });
+    choix(X.E, (k + 0.5) * w, 6.5, nom, k === fond, { teinte: ROSE, z: 1.35, n: duTon ? CLAIR : FAIBLE });
     X.cible(k * w, 0, w, 28, {
       nom: `fondamentale ${nom}`,
       faire: () => accord.poser(rang, k, sorte, { tous: true }),

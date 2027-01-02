@@ -299,6 +299,8 @@ describe('la règle et la ligne HARMONY, à la souris', () => {
     await photo(b, 'tonalite');
     for (const id of ['morceau.tonique', 'morceau.mode', 'morceau.swing']) {
       await b.tirer(`réglage ${id}`, 45, 0);
+      // Si, tout en haut de sa course, ne monte plus.
+      if ((await morceau(b)) === avant) await b.tirer(`réglage ${id}`, -45, 0);
       expect(await morceau(b), id).not.toBe(avant);
       await b.app.page(`(${A}.annuler(), null)`);
       expect(await morceau(b), id).toBe(avant);
