@@ -133,7 +133,8 @@ void la_demo() {
     }
 }
 
-void des_projets_au_hasard() {
+// « des_progressions » : la première scène joue les accords de la sienne, qui commence avec elle.
+void des_projets_au_hasard(bool des_progressions = false) {
     int memes = 0, tous = 0;
     double pire = -400;
     for (std::uint32_t g = 1; g <= 24; g++) {
@@ -141,6 +142,12 @@ void des_projets_au_hasard() {
         // Des sons différents d'une piste à l'autre, et l'arpège au hasard ramené à un sens : lui ne se compare pas.
         for (int t = 0; t < NB_PISTES; t++) p.pistes[t].patch = PREREGLAGES[(g * 7 + static_cast<std::uint32_t>(t) * 5) % static_cast<std::uint32_t>(NB_PREREGLAGES)].patch;
         if (p.pistes[PISTE_ARPEGE].mode == ARP_HASARD) p.pistes[PISTE_ARPEGE].mode = ARP_HAUT;
+        if (des_progressions) {
+            const int la = 1 + static_cast<int>(g) % (NB_PROGRESSIONS - 1);
+            for (int i = 0; i < NB_ACCORDS; i++) projet_accords(&p, la)[i] = p.accords[NB_ACCORDS - 1 - i];
+            *projet_nb_accords(&p, la) = static_cast<std::uint8_t>(1 + g % NB_ACCORDS);
+            p.scenes[0].progression = static_cast<std::uint8_t>(la);
+        }
         p = sans_chances(p, true);
         const std::size_t lue = blocs_de(4, p.tempo);
         const std::vector<std::int16_t> seule = par_elle_meme(p, lue, 200), menee = par_l_atelier(p, lue, 200, 48000);
@@ -177,6 +184,7 @@ void les_lfo_cales() {
 // La promesse de la fiche.
 ESSAI(ds_menee_la_demo_est_la_sienne) { la_demo(); }
 ESSAI(ds_menee_des_projets_au_hasard) { des_projets_au_hasard(); }
+ESSAI(ds_menee_des_progressions) { des_projets_au_hasard(true); }
 ESSAI(ds_menee_les_lfo_cales) { les_lfo_cales(); }
 BANC(ds_menee_mesures) {
     au_banc = true;

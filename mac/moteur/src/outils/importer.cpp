@@ -140,6 +140,23 @@ void pas(Json& j, const pas_t* s, int combien) {
     j.fermer(']');
 }
 
+void accords(Json& j, const accord_t* l, int combien) {
+    j.ouvrir('[');
+    for (int i = 0; i < combien; i++) {
+        const accord_t& a = l[i];
+        j.a_la_ligne();
+        j.ouvrir('{');
+        j.champ("fond", a.fond);
+        j.champ("qualite", a.qualite);
+        j.champ("renv", a.renv);
+        j.champ("voicing", a.voicing);
+        j.champ("octave", a.octave);
+        j.champ("duree", a.duree);
+        j.fermer('}');
+    }
+    j.fermer(']');
+}
+
 // Des noms de fichiers, un par piste ou par fût ; "" : aucun.
 template <std::size_t N>
 void noms(Json& j, const char* champ, const char (&liste)[N][FICHIER_MAX]) {
@@ -220,20 +237,7 @@ std::string importer_json(std::span<const std::uint8_t> sds, const std::string& 
     j.champ("solo", p.solo);
     j.a_la_ligne();
     j.nom("accords");
-    j.ouvrir('[');
-    for (int i = 0; i < p.nb_accords; i++) {
-        const accord_t& a = p.accords[i];
-        j.a_la_ligne();
-        j.ouvrir('{');
-        j.champ("fond", a.fond);
-        j.champ("qualite", a.qualite);
-        j.champ("renv", a.renv);
-        j.champ("voicing", a.voicing);
-        j.champ("octave", a.octave);
-        j.champ("duree", a.duree);
-        j.fermer('}');
-    }
-    j.fermer(']');
+    accords(j, p.accords, p.nb_accords);
     j.a_la_ligne();
     j.nom("pistes");
     j.ouvrir('[');
@@ -292,6 +296,7 @@ std::string importer_json(std::span<const std::uint8_t> sds, const std::string& 
         j.champ("nom", s.nom);
         j.champ("cycle", s.cycle);
         j.champ("jouent", s.jouent);
+        j.champ("progression", s.progression);
         j.fermer('}');
     }
     j.fermer(']');
@@ -314,6 +319,13 @@ std::string importer_json(std::span<const std::uint8_t> sds, const std::string& 
     noms(j, "samples_futs", p.samples_futs);
     j.champ_liste("etouffe", p.etouffe, NB_FUTS);
     j.champ_liste("echo_grain", p.echo_grain, ECHO_GRAIN_OCTETS);
+    // Les progressions B à H (version 11) ; une liste vide : elle n'est pas écrite.
+    j.a_la_ligne();
+    j.nom("progressions");
+    j.ouvrir('[');
+    for (int g = 1; g < NB_PROGRESSIONS; g++) accords(j, projet_accords(&p, g), *projet_nb_accords(&p, g));
+    j.fermer(']');
+    j.champ_liste("nb_progressions", p.nb_progressions, NB_PROGRESSIONS - 1);
     j.a_la_ligne();
     j.nom("prereglages");
     j.ouvrir('[');

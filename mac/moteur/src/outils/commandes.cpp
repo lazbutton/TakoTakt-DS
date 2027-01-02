@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "ds/console.h"
+#include "ds/relire.h"
 #include "impression/imprimer.h"
 #include "lien/projet.h"
 #include "outils/carte.h"
@@ -24,6 +25,10 @@
 #include "outils/sons.h"
 #include "outils/vers_ds.h"
 #include "plugins/recherche.h"
+
+extern "C" {
+#include "projet.h"
+}
 
 namespace atelier::outils {
 
@@ -97,9 +102,9 @@ int demo(int argc, char** argv) {
         std::fputs(AIDE_COMMANDES, stderr);
         return 2;
     }
-    ds::ConsoleDS c;
-    c.charger_demo();
-    std::vector<std::uint8_t> o = c.projet();
+    projet_t p;
+    projet_defaut(&p);
+    const std::vector<std::uint8_t> o = ds::octets_du_projet(p);
     std::FILE* f = std::fopen(argv[2], "wb");
     bool bon = f != nullptr && std::fwrite(o.data(), 1, o.size(), f) == o.size();
     if (f != nullptr) bon = std::fclose(f) == 0 && bon;

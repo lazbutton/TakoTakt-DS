@@ -98,7 +98,7 @@ public:
         projet_t p;
         std::vector<Son> portes;
         if (const Faute f = prendre(dossier, p, portes); f.erreur != 0) return {"", f.erreur == EINVAL ? "moteur" : refus_de(f.erreur), f.quoi};
-        std::size_t total = sizeof p;
+        std::size_t total = ds::octets_du_projet(p).size();
         for (const Son& s : portes) total += s.octets.size();
         total_ = static_cast<double>(total);
 
@@ -125,9 +125,8 @@ public:
         if (projet_valider(&p) == 0) return rater(EINVAL, "projet");
         char voulu[FICHIER_MAX];
         projet_fichier_de(p.nom, voulu);
-        const auto* o = reinterpret_cast<const std::uint8_t*>(&p);
         std::string nom;
-        if (!ranger(projets, voulu, p.nom, ".sds", {o, o + sizeof p}, nom)) return defaire();
+        if (!ranger(projets, voulu, p.nom, ".sds", ds::octets_du_projet(p), nom)) return defaire();
         // Sur une carte FAT, macOS pose à côté de chaque fichier ce qu'il en sait (« ._moon.sds »). La DS le passe ; il n'y sert à rien.
         for (const std::string& f : faits_) unlink((f.substr(0, f.rfind('/') + 1) + "._" + f.substr(f.rfind('/') + 1)).c_str());
         synchroniser(projets);

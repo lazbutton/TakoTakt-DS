@@ -16,6 +16,7 @@ extern "C" {
 #include "synthe.h"
 }
 
+#include "ds/relire.h"
 #include "ds/son_d_essai.h"
 #include "ds/sons.h"
 #include "essai.h"
@@ -73,11 +74,42 @@ projet_t relu_de(projet_t p, int version) {
     return p;
 }
 
+// La version 11 : quatre scènes, qui jouent A, H, B et B ; C est écrite et personne ne la joue, les autres ne le sont pas.
+projet_t avec_progressions() {
+    projet_t p;
+    projet_vide(&p);
+    std::strcpy(p.nom, "Progressions");
+    p.nb_accords = 2;
+    p.accords[1] = {7, 2, 0, 0, 3, 4};
+    for (piste_t& t : p.pistes) {
+        t.pas[0].on = 1;
+        t.pas[0].duree = 8;
+    }
+    p.nb_scenes = 4;
+    const int jouee[] = {0, 7, 1, 1}, mesures[] = {4, 3, 2, 8};
+    for (int i = 0; i < p.nb_scenes; i++) {
+        scene_nouvelle(&p.scenes[i], i + 1, JOUENT_TOUT);
+        p.scenes[i].cycle = static_cast<std::uint8_t>(mesures[i]);
+        p.scenes[i].progression = static_cast<std::uint8_t>(jouee[i]);
+    }
+    for (const int g : {1, 2, 7}) {
+        accord_t* a = projet_accords(&p, g);
+        for (int i = 0; i < NB_ACCORDS; i++) a[i] = {0, 0, 0, 0, 3, 1};
+        const int n = g == 7 ? NB_ACCORDS : g + 1;
+        for (int i = 0; i < n; i++)
+            a[i] = {static_cast<std::uint8_t>((5 * i + g) % 12), static_cast<std::uint8_t>((i + g) % NB_QUALITES), static_cast<std::uint8_t>(i % 4),
+                    static_cast<std::uint8_t>(i % NB_VOICINGS), static_cast<std::int8_t>(2 + i % 3), static_cast<std::uint8_t>(1 + (i + g) % 5)};
+        *projet_nb_accords(&p, g) = static_cast<std::uint8_t>(n);
+    }
+    return p;
+}
+
 // Le même projet, écrit octet par octet comme l'écrivait cette version de la DS : d'après sa
 // description (projet.h, projet.c), sans ses types.
 std::vector<std::uint8_t> ecrire_version(const projet_t& p, int version) {
     std::vector<std::uint8_t> v7 = sds(p), o;
     if (version == PROJET_VERSION) return v7;
+    if (version == 10) return ds::octets_du_projet(p);
     // Jusqu'à la version 9, des patchs de 40 réglages : 28 octets de moins par piste, à la fin de chacune.
     for (int t = NB_PISTES - 1; t >= 0; t--) {
         const auto fin = v7.begin() + static_cast<long>(offsetof(projet_t, pistes) + sizeof(piste_t) * static_cast<std::size_t>(t + 1));
@@ -182,6 +214,8 @@ ESSAI(import_aucun_champ_ne_manque) {
     verifier_champs(j["pistes"][0]["pas"][0], "projet.h", "pas_t");
     verifier_champs(j["batterie"], "projet.h", "batterie_t");
     verifier_champs(j["scenes"][0], "projet.h", "scene_t");
+    j = Json::lire(importer_json(sds(avec_progressions()), "x.sds"));
+    verifier_champs(j["progressions"][0][0], "accords.h", "accord_t");
 }
 
 ESSAI(import_la_demo) {
@@ -226,7 +260,7 @@ ESSAI(import_le_vecteur_de_la_demo) {
     projet_defaut(&p);
     std::vector<std::uint8_t> demo = octets_de(std::string(ATELIER_VECTEURS) + "/import/demo.sds");
     std::vector<std::uint8_t> json = octets_de(std::string(ATELIER_VECTEURS) + "/import/demo.json");
-    VERIFIER(demo == sds(p));
+    VERIFIER(demo == ds::octets_du_projet(p));
     VERIFIER(importer_json(demo, "demo.sds") == std::string(json.begin(), json.end()));
 }
 
@@ -262,24 +296,46 @@ ESSAI(import_le_vecteur_des_samples) {
     p.batterie.pas[FUT_KICK][0].duree = 3;
     p.batterie.pas[FUT_CAISSE][4].on = 1;
     const std::string dossier = std::string(ATELIER_VECTEURS) + "/import/";
-    const std::string json = importer_json(sds(p), "samples.sds");
+    const std::string json = importer_json(ds::octets_du_projet(p), "samples.sds");
     if (const char* ou = std::getenv("SAMPLES")) {
-        const std::vector<std::uint8_t> son = essais::son_d_essai({.harmoniques = 4}), o = sds(p);
+        const std::vector<std::uint8_t> son = essais::son_d_essai({.harmoniques = 4}), o = ds::octets_du_projet(p);
         std::ofstream(std::string(ou) + "/essai.son", std::ios::binary).write(reinterpret_cast<const char*>(son.data()), static_cast<std::streamsize>(son.size()));
         std::ofstream(std::string(ou) + "/samples.sds", std::ios::binary).write(reinterpret_cast<const char*>(o.data()), static_cast<std::streamsize>(o.size()));
         std::ofstream(std::string(ou) + "/samples.json", std::ios::binary) << json;
     }
-    VERIFIER(octets_de(dossier + "samples.sds") == sds(p));
+    VERIFIER(octets_de(dossier + "samples.sds") == ds::octets_du_projet(p));
     const std::vector<std::uint8_t> lu = octets_de(dossier + "samples.json"), son = octets_de(dossier + "essai.son");
     VERIFIER(json == std::string(lu.begin(), lu.end()));
     VERIFIER(ds::SonDuLab::lire(son) != nullptr);
 }
 
+ESSAI(import_le_vecteur_des_progressions) {
+    // Un morceau dont des scènes ont leurs accords à elles, à la version 11. Pour le refaire :
+    // PROGRESSIONS=<dossier> atelier-essais import_le_vecteur_des_progressions.
+    const projet_t p = avec_progressions();
+    projet_t q;
+    VERIFIER(ds::relire_projet(sds(p), q) && std::memcmp(&p, &q, sizeof p) == 0);
+    VERIFIER(ds::octets_du_projet(p) == sds(p));
+    const std::string json = importer_json(sds(p), "progressions.sds");
+    if (const char* ou = std::getenv("PROGRESSIONS")) {
+        const std::vector<std::uint8_t> o = sds(p);
+        std::ofstream(std::string(ou) + "/progressions.sds", std::ios::binary).write(reinterpret_cast<const char*>(o.data()), static_cast<std::streamsize>(o.size()));
+        std::ofstream(std::string(ou) + "/progressions.json", std::ios::binary) << json;
+    }
+    const std::string dossier = std::string(ATELIER_VECTEURS) + "/import/";
+    const std::vector<std::uint8_t> lu = octets_de(dossier + "progressions.json");
+    VERIFIER(octets_de(dossier + "progressions.sds") == sds(p));
+    VERIFIER(json == std::string(lu.begin(), lu.end()));
+    Json j = Json::lire(json);
+    VERIFIER(j["progressions"].taille() == 7 && j["progressions"][6].taille() == 16 && j["progressions"][2].taille() == 0);
+    VERIFIER(j["scenes"][1]["progression"].n == 7 && j["scenes"][0]["progression"].n == 0);
+}
+
 ESSAI(import_toutes_les_versions) {
     for (int version = 1; version <= PROJET_VERSION; version++) {
-        projet_t p = ancien_possible(version);
+        projet_t p = version == PROJET_VERSION ? avec_progressions() : ancien_possible(version);
         std::vector<std::uint8_t> o = ecrire_version(p, version);
-        const std::size_t TAILLES[PROJET_VERSION + 1] = {0, 0, 0, 656, 916, 924, 2604, 2736, 2864, 3520, sizeof(projet_t)};
+        const std::size_t TAILLES[PROJET_VERSION + 1] = {0, 0, 0, 656, 916, 924, 2604, 2736, 2864, 3520, 3632, sizeof(projet_t)};
         if (version >= 3) VERIFIER(o.size() == TAILLES[version]);
         // Relu, il dit la même chose que le projet d'aujourd'hui, à sa version près.
         std::string attendu = importer_json(sds(relu_de(p, version)), "x.sds"), lu = importer_json(o, "x.sds");
@@ -334,7 +390,7 @@ ESSAI(import_un_fichier_abime) {
                 for (std::size_t i = 8; i < o.size(); i++) o[i] = static_cast<std::uint8_t>(hasard(h));
                 break;
             case 2: o.resize(hasard(h) % (o.size() + 1)); break;        // coupé n'importe où
-            default: o[4] = static_cast<std::uint8_t>(hasard(h) % 12);  // une autre version que la sienne
+            default: o[4] = static_cast<std::uint8_t>(hasard(h) % 13);  // une autre version que la sienne
         }
         std::string t = importer_json(o, "x.sds");
         if (t.empty()) {

@@ -12,7 +12,7 @@
 // Les cinq pistes arrivent du côté de l'Atelier (S217) : « piste.cote » y est à sa valeur par défaut, et ne s'écrit
 // donc pas. La console ne joue plus un morceau repris que si on le demande (« DS original », aLaConsole dans
 // continu.ts). Un morceau repris avant dit 0 dans son fichier, et y reste.
-import { borner, FUTS, reglage, type IdReglage } from '../gen/registre';
+import { borner, FUTS, NOMBRES, reglage, type IdReglage } from '../gen/registre';
 import { modeleDuSonDs } from './futs/ds';
 import { estSds, ErreurProjet, FORMAT, lireContenu, verifierJson, VERSION_PROJET } from './lire';
 import { allegerSonLab, lireSonLab, sonsNommes, type SonLab } from './sonLab';
@@ -21,6 +21,7 @@ import {
   DE_LA_SORTE,
   ETATS_MAX,
   MOTIFS,
+  nombreDeLaSuite,
   SORTES,
   SAMPLE_SECONDES_MAX,
   VIDE,
@@ -283,10 +284,17 @@ function scene(v: Json, ou: string): Json {
     nom: s.texte('nom'),
     reglages: {
       ...valeurs({ 'scene.cycle': s.entier('cycle') }),
+      ...suiteDe(s),
       ...Object.fromEntries(cibles.map((id, i) => [id, (jouent >> i) & 1])),
     },
   };
 }
+
+/** Ses accords : la progression qu'elle joue est la suite de même rang ; A ne s'écrit pas, un import d'avant ne la dit pas. */
+const suiteDe = (s: Lu): Json & object =>
+  s.brut('progression') === undefined || s.entier('progression') === 0
+    ? {}
+    : valeurs({ 'scene.suite': s.entier('progression') });
 
 function accord(v: Json, ou: string): Json {
   const a = Lu.de(v, ou);
@@ -343,6 +351,14 @@ export function importerProjet(
   const tempo = borner(reglage('morceau.tempo'), v.entier('tempo'));
   const nbAccords = v.entier('nb_accords');
   const nbScenes = v.entier('nb_scenes');
+  // Les progressions B à H (depuis la version 11), chacune à sa place : une liste vide, elle n'est pas écrite.
+  const progressions =
+    v.brut('progressions') === undefined
+      ? []
+      : v.liste('progressions', 0, (l, ou) => liste(l, ou, 0, accord).slice(0, NOMBRES.accords));
+  const ecrites = progressions.slice(0, NOMBRES.suites - 1);
+  const derniere = ecrites.findLastIndex((l) => l.length > 0);
+  const accords = [v.liste('accords', nbAccords, accord).slice(0, NOMBRES.accords), ...ecrites.slice(0, derniere + 1)];
   const noms = v.liste('prereglages', PISTES_DS, (n) => (typeof n === 'string' ? n : null));
   const proches = v.brut('proches') === undefined ? [] : v.liste('proches', PISTES_DS, (p) => p);
   const pistes = v.liste('pistes', PISTES_DS, (p) => p).slice(0, PISTES_DS);
@@ -392,13 +408,18 @@ export function importerProjet(
         'morceau.tonique': v.entier('tonique'),
         'morceau.mode': v.entier('mode'),
         'morceau.nb_accords': nbAccords,
+        ...Object.fromEntries(ecrites.flatMap((l, g) => (l.length > 0 ? [[nombreDeLaSuite(g + 1), l.length]] : []))),
         'morceau.septiemes': v.entier('septiemes'),
         'morceau.horloge': v.entier('horloge'),
         'morceau.envoi_horloge': v.entier('envoi_horloge'),
         'morceau.depart': v.entier('depart'),
         'morceau.nb_scenes': nbScenes,
       }),
-      accords: v.liste('accords', nbAccords, accord),
+      // Une seule suite : ses accords, sans place vide après eux.
+      accords:
+        accords.length === 1
+          ? (accords[0] ?? [])
+          : accords.flatMap((l) => [...l, ...Array.from({ length: NOMBRES.accords - l.length }, () => VIDE)]),
       scenes: v.liste('scenes', nbScenes, scene),
     },
     pistes: [
