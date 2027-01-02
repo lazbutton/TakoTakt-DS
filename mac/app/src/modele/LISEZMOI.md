@@ -355,7 +355,10 @@ const { version } = versDs(p, choix); // 11 : des scènes ont leurs accords, une
 ```
 
 - **`bras`** : tous ceux du morceau, `place` (null : il reste là), `sort` et `pertes`. Les sorts : `tel_quel`, `proche`, `sans_plugin`, `sans_effets`, `imprime`, `laisse`. Les pertes sont des codes (`PERTES_D_UN_BRAS`) ; leurs mots sont à l'écran.
-- **`morceau`** : ce que perd le morceau entier (`tempo`, `general`, `retours`, `nom`).
+- **`morceau`** : ce que perd le morceau entier (`tempo`, `repart`, `general`, `retours`, `nom`…). Ses accords n'y sont jamais.
+- **Les accords de chaque scène** (S841) : `progressionsPourLaDs(p)` dit quelle suite va à chacune des huit progressions de la DS, et laquelle joue chaque scène ; rien d'autre ne choisit une lettre (`contrats/VERS-DS.md`). Elle remplace `suitePourLaDs`.
+- **Au retour**, `importerProjet` en fait les huit premières suites, aux mêmes lettres, et met la scène où était la DS dans `ecran`, sous « compose.section » : la section qu'on montre, d'où repart LOOP. La regarder ailleurs ne change rien à ce qui part vers la DS.
+- **Dans un essai** : `essais/progressions.ts` fait des morceaux dont les scènes ont leurs accords, et deux témoins disent l'accord de chaque temps, l'un comme l'Atelier, l'autre comme la DS.
 - **D'office**, un bras qui a un plugin part imprimé s'il l'est (`imprimer.ts`), à la mélodie, ou à la basse quand la suite d'accords tombe juste dans sa boucle ; si les deux sont prises, il garde sa place et joue ses voix.
 - **`demande`** va à `atelier-moteur --vers-ds` (`contrats/VERS-DS.md`), dont `ReponseVersDs` est la réponse. Son `timbre` dit de combien un son `proche` s'écarte : sous 1 dB, c'est le même.
 - **Un effet qui dort ne compte pas** : à 0 de mélange, comme en posent les huit molettes.

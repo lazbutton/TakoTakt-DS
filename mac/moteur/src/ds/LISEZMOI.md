@@ -3,7 +3,7 @@
 Le code de la DS (`source/coeur`), compilé tel quel : son séquenceur, son synthé, sa batterie, à sa fréquence exacte (32 728,498 Hz : le bus divisé par 1024).
 
 - `console.*` : `ConsoleDS`. Charge un `.sds` (`projet_relire`, toutes ses versions), lit depuis une mesure, arrête, rend des blocs de 32 trames en 16 bits. Son rendu est celui du cœur seul, échantillon pour échantillon (`essais/temoin/coeur_temoin.c`). Au processeur maximum, comme l'iPhone : 32 voix, oscillateurs à deux fois la fréquence.
-- `relire.*` : relire un `.sds` de tout fil, et l'écrire (`octets_du_projet`, S841) : en version 10 tant qu'aucune scène n'a ses accords à elle, pour une DS d'avant.
+- `relire.*` : relire un `.sds` de tout fil, et l'écrire (S841). **Tout `.sds` s'écrit par `octets_du_projet`**, jamais par les octets de `projet_t` : il passe par `projet_a_ecrire` du jeu, qui le met en version 10 tant qu'aucune scène n'a ses accords à elle, pour une DS ou une app d'avant.
 - `niveaux.*` : le niveau de chaque piste, de chaque fût et de l'écho. Le cœur ne sort que le mélange : après chaque bloc, son état est noté, il recalcule chaque piste seule, puis tout est remis. À l'export, `separer` le fait avant le bloc, avec les mêmes voix et les mêmes phases, et `repartir` rend à chaque piste sa part de ce que le mélange adoucit : **la somme des pistes est le mélange, au bit près**. `PriseDS` garde le son de chaque piste pour son spectre à l'écran.
 - `reechantillonneur.*` : de la DS à la carte, en 64 bits. Sinus cardinal sous fenêtre de Kaiser, 204 coefficients, 512 phases. Plat jusqu'à 15 kHz, rien au-dessus de 16 364 Hz (la moitié de la fréquence de la DS) ; entre les deux, il descend (−6 dB à 15,7 kHz).
 - `sons.*` : les sons du Lab (`.son`) que nomme un projet. `SonDuLab::lire` relit le fichier par le code de la DS (`fichier_son.c`, ses CRC compris) et garde ce que la console et les voix en jouent ; `SonsDuLab` les range par leur nom, sans égard à la casse. `sons_coeur.h`, pour qui voit les structures du cœur.
@@ -12,6 +12,7 @@ Le code de la DS (`source/coeur`), compilé tel quel : son séquenceur, son synt
 
 À savoir :
 
+- **La lecture part de la scène où était la DS** (`projet_t.scene`, S840), avec ses accords : `place().accord` est une adresse entière, progression × 16 + place, et `tour()` se compte sur les accords de cette scène. `atelier-moteur --rendre x.sds`, lui, passe par le séquenceur Atelier et part toujours de la première.
 - **Une seule console par processus** : le cœur garde son état dans des variables globales. Une seconde arrête le programme. Un export passe donc par un autre processus (`lien/export.*`).
 - **Un projet chargé remet tout à neuf** : le même projet rend toujours le même son.
 - **Un projet et ses sons du Lab vont ensemble** : `charger(sds, sons)` donne au cœur les samples de chaque piste, les seconds de leurs nuages et ceux des fûts, en une fois, avant le premier bloc. Celui qui manque : la piste joue ses oscillateurs, comme sur une DS dont la carte ne l'a pas. Ni l'écho, ni les nuages, ni la lecture par grains n'ont rien de recopié ici : c'est le cœur qui les joue.
