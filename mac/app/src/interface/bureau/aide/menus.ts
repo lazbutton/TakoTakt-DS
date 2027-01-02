@@ -136,6 +136,8 @@ function siennes(q: Cible): readonly LigneDeMenu[] | null {
 
 /** Son dessin règle celui qu'on a choisi. */
 const leDessine = (): Cible | undefined => (bureau.croix === null ? undefined : laMeme(`réglage ${bureau.croix}`));
+/** Un nombre qui ne se tape pas : un bouton de plug-in, ce que la banque change du son. */
+const SANS_CHAMP = /^emplacement\.p\d|^plugin\.bouton|^(VARY|BLEND)$/;
 function dUnReglage(q: Cible, g: Geste): readonly LigneDeMenu[] {
   const { nom, double } = q;
   const id = nom.slice('réglage '.length);
@@ -150,9 +152,7 @@ function dUnReglage(q: Cible, g: Geste): readonly LigneDeMenu[] {
     ...(double === undefined
       ? []
       : [ligne(M.remettre, () => double({ ...g, numero: nouveauGeste() }), M.touches.deux)]),
-    ...(double === undefined || /^emplacement\.p\d|^plugin\.bouton/.test(id) || id === 'live.energie'
-      ? []
-      : [ligne(M.taper, () => choisir()?.taper?.(), M.entree)]),
+    ...(double === undefined || SANS_CHAMP.test(id) ? [] : [ligne(M.taper, () => choisir()?.taper?.(), M.entree)]),
     ...(choix ? [ligne(M.suivant, () => choisir()?.faire?.(gesteNeuf(q)))] : []),
   ];
 }

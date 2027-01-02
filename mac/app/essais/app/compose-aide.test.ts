@@ -61,7 +61,7 @@ interface Vu {
   readonly travers: readonly string[];
 }
 const RELEVER = `async () => {
-  const { ecran, clavier } = ${ICI};
+  const { ecran, clavier, bureau } = ${ICI};
   const vrai = window.setTimeout.bind(window);
   // La demi-seconde, essayée à la vraie souris, n'est pas à attendre mille fois.
   window.setTimeout = (f, ms, ...a) => vrai(f, ms === 500 ? 0 : ms, ...a);
@@ -101,7 +101,16 @@ const RELEVER = `async () => {
         if (m !== undefined && !dedans(m, ecran.place)) travers.push('son menu sort de la fenêtre');
         if (new Set(lignes).size !== lignes.length) travers.push('deux lignes du même mot');
         if (ecran.cibles.some((x) => x.nom.startsWith('menu : ') && x.h * ecran.place.s < 23.95)) travers.push('une ligne sous 24 points');
-        clavier.enfoncer(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape' }));
+        // Un mot qui ne fait rien ment : TYPE A VALUE ouvre bien un champ.
+        const taper = ecran.cibles.find((x) => x.nom === 'menu : ${MENU.taper}');
+        if (taper !== undefined) {
+          const { croix } = bureau;
+          taper.faire();
+          ecran.montrer();
+          if (bureau.saisie === null) travers.push('« ${MENU.taper} » n’ouvre rien');
+          bureau.saisie = null;
+          bureau.croix = croix;
+        } else clavier.enfoncer(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape' }));
         ecran.montrer();
         ecran.image();
         if (ecran.cibles.some((x) => x.nom.startsWith('menu'))) travers.push('Échap ne le referme pas');
@@ -196,6 +205,12 @@ it(
     await b.auMenu(nom, MENU.taper);
     await b.attendre('le champ', `${B}.saisie !== null`);
     await b.frapper('Escape');
+
+    await b.app.page(`(${ICI}.reglages.montrer('raccourcis'), null)`);
+    await b.image();
+    await photo(b, 'raccourcis');
+    await b.app.page(`(${ICI}.reglages.fermer(), null)`);
+    await b.image();
 
     // M garde le sien, direct : il rend tous les bras, sans menu.
     const coupe = (await b.cibles()).find((x) => /^couper /.test(x.nom))?.nom ?? '';
