@@ -11,7 +11,7 @@ import { ditDe, lancerUn } from '../../bras/scenes/jeu.svelte';
 import { nouveauGeste } from '../../composants/gestes';
 import { annulation } from '../../etabli/defaire';
 import { atelier } from '../../etat/atelier.svelte';
-import { ouSuiteA } from '../../etat/suite.svelte';
+import { sousLesSiens } from '../../etat/suite.svelte';
 import { capturer } from '../../etat/capture';
 import { Garde } from '../../etat/garder';
 import type { EcranDesRoles } from '../../etat/manettes/ecran';
@@ -80,7 +80,8 @@ class EcranDuBureau implements EcranDesRoles {
     return voir(this.projet, tranche, ecriture.depart(tranche));
   }
   grille(tranche: number): GrilleDeCompo {
-    const p = tourner(this.projet, tranche, ecriture.depart(tranche));
+    // Une touche y trouve son degré : celui de l'accord de la section qu'on entend.
+    const p = tourner(sousLesSiens(this.projet), tranche, ecriture.depart(tranche));
     return new GrilleDeCompo(p, tranche, { bas: this.base(tranche).v });
   }
   get cadrage(): readonly unknown[] {
@@ -178,7 +179,7 @@ class EcranDuBureau implements EcranDesRoles {
     const depart = ecriture.depart(tranche);
     const tourne = tourner(this.projet, tranche, depart);
     const ici = atelier.magasin.position?.pas_morceau ?? 0;
-    const x = capturer(tourne, tranche, atelier.prises.retirer(tranche), ici, ouSuiteA);
+    const x = capturer(tourne, tranche, atelier.prises.retirer(tranche), ici);
     if (x === null) return;
     this.faire(tranche, rendre(atelier.projet, tourne, tranche, depart, x.operation), nouveauGeste());
     if (tranche === atelier.piste) ecriture.recadrer();

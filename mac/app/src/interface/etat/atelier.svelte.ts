@@ -1,6 +1,8 @@
 // TakoTakt Atelier : l'app ouverte. Elle tient le projet (l'historique de modele/), son fichier, ce que
 // l'écran montre, et tout ce qu'on peut faire : lire, régler, annuler, ouvrir, enregistrer, importer,
 // exporter. Les écrans lisent ses $state et appellent ses fonctions ; rien d'autre ne touche au projet.
+import { untrack } from 'svelte';
+
 import { ERREURS, type MsgDeroule } from '../../gen/protocole';
 import { reglage, TRANCHES, type IdReglage } from '../../gen/registre';
 import {
@@ -72,7 +74,6 @@ import { Niveaux } from './niveaux.svelte';
 import { Plugins } from './plugins.svelte';
 import { Prises } from './prises.svelte';
 import { Regards } from './regards.svelte';
-import { ouSuiteA } from './suite.svelte';
 import { futsQuiSEntendent, parLaScene, quiJouent, sEntendent } from './vues';
 
 /** Ce que montre la fenêtre sous la barre : une piste et ses onglets, ou une page à elle seule. */
@@ -220,7 +221,7 @@ export class Atelier {
   readonly futsEntendus = $derived.by(() => futsQuiSEntendent(this.projet, this.jouent?.futs));
 
   /** Combien de lieux montrés lisent le morceau plutôt que la boucle. */
-  private meneurs = 0;
+  private meneurs = $state(0);
   /** D'où part « lire », là où un lieu mène le morceau et le dit ; null : d'où il s'est arrêté. */
   private dOu: (() => number) | null = null;
   /** Le projet qu'on a dit abandonner en laissant la place au départ : il ne se redemande pas. */
@@ -557,7 +558,7 @@ export class Atelier {
   /** Lire et arrêter : la barre, la barre d'espace. Ce qui se lit est la boucle, sauf là où un lieu mène le morceau. */
   basculerLecture(): void {
     if (this.vaJouer()) this.arreter();
-    else if (this.meneurs > 0) this.lireLeMorceau(this.dOu?.());
+    else if (this.meneLeMorceau) this.lireLeMorceau(this.dOu?.());
     else this.lire();
   }
   /** Lire, et rien d'autre : redemandé pendant qu'elle joue, ou aussitôt après, cela ne l'arrête pas (le « Play » d'un
@@ -565,15 +566,20 @@ export class Atelier {
   faireJouer(): void {
     if (!this.vaJouer()) this.basculerLecture();
   }
+  /** « Lire » lit-il le morceau, scène après scène, plutôt que la boucle ? */
+  get meneLeMorceau(): boolean {
+    return this.meneurs > 0;
+  }
   /** Un lieu qui joue le morceau (Jouer) le dit en arrivant : « lire » lit alors ses scènes à la suite, et non la
    * boucle. « dOu » : la scène du début de laquelle il part, à chaque fois (COMPOSE). Rend de quoi le retirer :
    * $effect(() => atelier.menerLeMorceau()). */
   menerLeMorceau(dOu: (() => number) | null = null): () => void {
-    this.meneurs++;
+    // (Dans un effet : le compter n'est pas en dépendre.)
+    untrack(() => this.meneurs++);
     if (dOu !== null) this.dOu = dOu;
     let fini = false;
     return () => {
-      if (!fini) this.meneurs--;
+      if (!fini) untrack(() => this.meneurs--);
       if (this.dOu === dOu) this.dOu = null;
       fini = true;
     };
@@ -681,7 +687,7 @@ export class Atelier {
   capturer(): void {
     if (!this.aCapturer) return;
     const ici = this.magasin.position?.pas_morceau ?? 0;
-    const prise = capturer(this.projet, this.piste, this.prises.retirer(this.piste), ici, ouSuiteA);
+    const prise = capturer(this.projet, this.piste, this.prises.retirer(this.piste), ici);
     if (prise === null) return;
     this.faire(prise.operation);
     this.annoncer(CLAVIERS.capture(prise.pas, this.nomDe(this.piste)));

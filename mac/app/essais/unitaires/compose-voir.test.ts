@@ -20,6 +20,7 @@ import {
   valeurAu,
   type OndeDuLfo,
 } from '../../src/interface/bureau/sound/voir/loi';
+import { dit as ditDuTemps } from '../../src/interface/bureau/sound/voir/enveloppe';
 import { FORME } from '../../src/interface/ecrans/modulation/lois';
 import type { Enveloppe } from '../../src/interface/ecrans/son/loiEnveloppe';
 import type { Projet } from '../../src/modele';
@@ -203,6 +204,23 @@ describe('l’enveloppe', () => {
         if (x1 === x0) expect(y1).toBeCloseTo(y0, 6);
       }
     }
+  });
+
+  it('chaque temps s’écrit, même à l’étroit, et sans jamais couper un nombre', () => {
+    // La largeur de la vue dans la plus petite fenêtre, moins l'air entre deux mots.
+    const LARGE = 165;
+    const TEMPS = [0, 0.95, 2, 20, 200, 999, 1250, 10000];
+    for (const delai of TEMPS)
+      for (const attaque of TEMPS)
+        for (const palier of TEMPS)
+          for (const relache of TEMPS)
+            for (const s of segmentsDe({ ...E, delai, attaque, palier, relache })) {
+              const lu = ditDuTemps(s, (s.a - s.de) * LARGE - 6);
+              const n = Number.parseFloat(lu) * (/S$/.test(lu) && !lu.endsWith('MS') ? 1000 : 1);
+              expect(Math.abs(n - s.vaut), `${s.nom} ${s.vaut} : « ${lu} »`).toBeLessThanOrEqual(
+                Math.max(0.5, s.vaut * 0.25),
+              );
+            }
   });
 
   it('place la dernière note là où le moteur la dit', () => {

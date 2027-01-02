@@ -5,18 +5,24 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { reglage } from '../../src/gen/registre';
 import { accordAu } from '../../src/interface/bras/accords';
 import { lienDe } from '../../src/interface/bras/chords/lier';
-import { quiIraient, transposer } from '../../src/interface/bras/chords/loi';
+import { changerDeGamme, quiIraient, transposer } from '../../src/interface/bras/chords/loi';
 import { luA } from '../../src/interface/bras/pas/jouee';
 import { rec } from '../../src/interface/bras/rec/rec.svelte';
 import { prise } from '../../src/interface/bureau/rec/prise.svelte';
-import { reprise } from '../../src/interface/bureau/rec/reprendre';
+import { ecranDuBureau } from '../../src/interface/bureau/manettes/ecran.svelte';
+import { bureau } from '../../src/interface/bureau/etat.svelte';
+import { PriseDeLaBande } from '../../src/interface/etabli/bande/prise.svelte';
+import { laGrille } from '../../src/interface/etabli/sections/compose/notes/gestes.svelte';
+import { operationDeLaPhrase } from '../../src/interface/etabli/sections/compose/notes/phrase';
+import { pageDUnAccord, type Direct } from '../../src/interface/pupitre/pages';
+import { reprendre, reprise } from '../../src/interface/bureau/rec/reprendre';
 import { Partition } from '../../src/interface/ecrans/pas/partition';
 import { rangAuPas } from '../../src/interface/etabli/sections/compose/chords/accords';
 import { atelier } from '../../src/interface/etat/atelier.svelte';
 import { capturer } from '../../src/interface/etat/capture';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { magasin } from '../../src/interface/etat/magasin.svelte';
-import { ouSuite, ouSuiteA } from '../../src/interface/etat/suite.svelte';
+import { ouSuite, ouSuiteA, surLaSection } from '../../src/interface/etat/suite.svelte';
 import {
   accordsDeLaSuite,
   accordsEntendus,
@@ -154,6 +160,8 @@ describe('détacher', () => {
     const p = morceau([8, 8, 8], [4, 5, 4]);
     for (const s of [0, 1, 2]) expect(entendu(faire(p, detacher(p, s)))).toEqual(entendu(p));
     expect(accordsEntendus(p, 1).map((x) => x.rang)).toEqual([2, 0, 1]);
+    for (const s of [0, 1, 2])
+      expect(lireProjet(ecrireProjet(faire(p, detacher(p, s))))).toEqual(faire(p, detacher(p, s)));
     const coupe = accordsEntendus(p, 2);
     expect(coupe.map((x) => [x.rang, x.accord['accord.duree'] ?? 4])).toEqual([[1, 4], [2, 8], [0, 8], [1, 4]]); // prettier-ignore
   });
@@ -197,6 +205,8 @@ describe('détacher', () => {
       const avant = entendu(p);
       for (let k = 0; k < 3; k++) p = faire(p, detacher(p, h.entier(sections.length)));
       expect(entendu(p), `${durees.join(' ')} | ${sections.join(' ')}`).toEqual(avant);
+      // Rouvert, puis réenregistré, le fichier ne bouge pas : rien n'y est écrit à sa valeur par défaut.
+      if (i % 20 === 0) expect(lireProjet(ecrireProjet(p))).toEqual(p);
     }
   });
 });
@@ -337,11 +347,8 @@ describe('où l’on en est', () => {
     let p = faire(morceau([4, 4, 8], [5, 4], 1), { op: 'regler', adresse: { tranche: 1, rang: 0, id: 'motif.longueur' }, valeur: 48 }); // prettier-ignore
     p = faire(p, detacher(p, 1), regler('accord.fondamentale', 9, 16));
     const ou = (): ReturnType<typeof placeDeSuite> => placeDeSuite(p, 1, 5);
-    const notes = surLaccord(p, 16).slice(0, 3).map((note, k) => ({ tranche: 1, note, velocite: 90, debut: 80 + 2 * k, fin: 81 + 2 * k })); // prettier-ignore
-    const lues = [
-      capturer(p, 1, notes, 90, ou)?.operation,
-      reprise(p, 1, notes, { variation: 0, ici: 90, libre: null, ou }),
-    ];
+    const notes = surLaccord(p, 16).slice(0, 3).map((note, k) => ({ tranche: 1, note, velocite: 90, debut: 80 + 2 * k, fin: 81 + 2 * k, ou })); // prettier-ignore
+    const lues = [capturer(p, 1, notes, 90)?.operation, reprise(p, 1, notes, { variation: 0, ici: 90, libre: null })];
     for (const o of lues) expect(degres(faire(p, enDur(o)))).toEqual(['0:0', '2:1', '4:2']);
   });
 
@@ -361,6 +368,88 @@ describe('où l’on en est', () => {
     expect(ecrits).not.toContain('"rang":16');
   });
 
+  /** Ce que le moteur dit en s'arrêtant : « tours » revient à zéro avant que « position » dise l'arrêt (metronome.cpp). */
+  const arret = (pas: number, scene: number): MessageDuMoteur[] => [tours(0, 65_535), position(pas, scene, 0)];
+  /** Cinq mesures d'A, puis une section dont la suite, à elle, dure deux mesures ; une basse de trois mesures. */
+  function deuxSections(): Projet {
+    let p = faire(morceau([4, 4, 8], [5, 4], 1), { op: 'regler', adresse: { tranche: 1, rang: 0, id: 'motif.longueur' }, valeur: 48 }); // prettier-ignore
+    p = faire(p, detacher(p, 1), { op: 'retirer_accord', rang: 18 });
+    return faire(p, regler('accord.fondamentale', 9, 16), regler('accord.duree', 4, 17), regler('accord.fondamentale', 5, 17)); // prettier-ignore
+  }
+  /** Les trois premiers degrés du premier accord de B, à son début, puis l'arrêt. */
+  function jouerDansB(p: Projet): void {
+    pont.dire([position(0, 0), tours(0, 5), position(79, 0), tours(5, 9), position(80.1, 1)]);
+    for (const [i, n] of surLaccord(p, 16).slice(0, 3).entries()) pont.dire([position(80.1 + 2 * i, 1), jouee(80.1 + 2 * i, n), jouee(80.9 + 2 * i, n, 0)]); // prettier-ignore
+    pont.dire([position(86, 1), ...arret(86.5, 1)]);
+  }
+
+  it.each([
+    ['à l’arrêt', false],
+    ['la lecture relancée', true],
+  ])('CAPTURE, %s : la section où l’on a joué, pas celle où l’on est', async (_, relancer) => {
+    const p = deuxSections();
+    for (const fenetre of ['ancienne', 'bureau']) {
+      await ouvrir(p);
+      bureau.choisir(1);
+      jouerDansB(p);
+      if (relancer) pont.dire([tours(0, 5), position(0.1, 0), position(3, 0)]);
+      if (fenetre === 'bureau') reprendre();
+      else atelier.capturer();
+      expect(degres(atelier.projet), fenetre).toEqual(['0:0', '2:1', '4:2']);
+    }
+  });
+
+  it('REC fermé par l’arrêt : la note qui attendait s’écrit sous l’accord de sa section', async () => {
+    const p = deuxSections();
+    for (const r of [rec, prise]) {
+      await ouvrir(p);
+      fins.push(r.suivre());
+      r.basculer();
+      pont.dire([position(0, 0), tours(0, 5), position(79, 0), tours(5, 9), position(81.6, 1), jouee(81.7, enDur(surLaccord(p, 16)[1]))]); // prettier-ignore
+      pont.dire(arret(81.8, 1));
+      expect(degres(atelier.projet)).toEqual(['2:1']);
+    }
+  });
+
+  it('à l’arrêt, là où « lire » lit la boucle : les accords de sa scène, pas ceux où LIVE s’est arrêté', async () => {
+    const p = deuxSections();
+    await ouvrir(p);
+    const fin = atelier.menerLeMorceau();
+    pont.dire([{ type: 'deroule', lecture: 1, fini: 0, scene: 1, mesure: 1, mesures: 4, pas_scene: 16, suivante: 255, demandee: 0, reste: 3 }, tours(5, 9), position(96, 1)]); // prettier-ignore
+    pont.dire([...arret(97, 0), { type: 'deroule', lecture: 0, fini: 0, scene: 1, mesure: 1, mesures: 4, pas_scene: 17, suivante: 255, demandee: 0, reste: 3 }]); // prettier-ignore
+    expect(ouSuite().suite).toBe(1);
+    fin();
+    expect(ouSuite().suite).toBe(0);
+  });
+
+  it('les pads, la grille de l’iPad et la flûte lisent l’accord de la section', async () => {
+    const p = deuxSections();
+    await ouvrir(p);
+    pont.dire([position(0, 0), tours(5, 9), position(80.1, 1)]);
+    const [tonique, tierce] = surLaccord(p, 16);
+    const pads = ecranDuBureau.grille(1);
+    expect([tonique, tierce].map((n) => pads.partition.pourJouer(0, enDur(n))['pas.degre'])).toEqual([0, 1]);
+    // Le souffle de la flûte : la deuxième mesure de B est son deuxième accord.
+    const flute = surLaSection(pageDUnAccord(0, -1));
+    const d = (pas: number): Direct => ({ pas }) as unknown as Direct;
+    expect([80, 84, 96, 100].map((pas) => flute.pas?.(atelier.projet, d(pas)))).toEqual([0, 4, 16, 20]);
+  });
+
+  it('une phrase jouée sur l’iPad dans A, proposée une fois B partie, garde ses degrés', async () => {
+    const p = deuxSections();
+    await ouvrir(p);
+    bureau.choisir(1);
+    const bande = new PriseDeLaBande(() => 0);
+    fins.push(magasin.entendre((m) => void (m.type === 'note_jouee' && bande.entendre(m))));
+    pont.dire([position(0, 0), tours(0, 5), position(64, 0)]);
+    for (const [i, n] of surLaccord(p, 0).slice(0, 2).entries()) {
+      bande.noter(1, n, 100)();
+      pont.dire([{ ...jouee(64 + 2 * i, n), midi: 0 } as MessageDuMoteur]);
+    }
+    pont.dire([tours(5, 9), position(80.1, 1)]);
+    expect(degres(faire(p, operationDeLaPhrase(laGrille.phraseEcrite, bande.notes)))).toEqual(['16:0', '18:1']);
+  });
+
   it('une suite se compte du début du morceau pour A, de sa section pour les autres', () => {
     const p = faire(morceau([4, 4, 8], [4, 4, 4]), regler('scene.suite', 1, 1));
     expect(placeDeSuite(p, 0, 4)).toEqual({ suite: 0, depuis: 0, motifs: 0 });
@@ -372,6 +461,7 @@ describe('où l’on en est', () => {
     const p = morceau([4, 4, 8], [4, 4, 4]);
     await ouvrir(faire(p, detacher(p, 1)));
     expect(ouSuite()).toEqual({ suite: 0, depuis: 0, motifs: 0 });
+    fins.push(atelier.menerLeMorceau());
     atelier.partirDe(1);
     expect(ouSuite()).toEqual({ suite: 1, depuis: 0, motifs: 0 });
     expect(ouSuiteA(3)).toEqual(ouSuite());
@@ -414,6 +504,45 @@ describe('les lois d’un accord', () => {
       if (mieux !== null) expect(faire(r, mieux.operation).morceau.accords.slice(0, 16)).toEqual(r.morceau.accords.slice(0, 16)); // prettier-ignore
     }
     expect(oreille.accordQuiIraitMieux(r, rangDAccord(1, 3))).toBeNull();
+  });
+});
+
+describe('dans une suite à part', () => {
+  it('chaque geste se défait d’un coup, et A n’en sait rien', () => {
+    const p = morceau([4, 4, 8], [4, 4]);
+    const h = new Historique(faire(p, detacher(p, 1)));
+    const depart = h.projet;
+    const gestes: readonly Operation[] = [
+      regler('accord.qualite', 3, 17),
+      { op: 'inserer_accord', rang: 19, accord: { 'accord.fondamentale': 8 } },
+      { op: 'retirer_accord', rang: 16 },
+      { op: 'deplacer_accord', de: 16, vers: 18 },
+      regler('scene.suite', 0, 1),
+    ];
+    const etats = gestes.map((o) => {
+      h.faire(o);
+      expect(h.projet.morceau.accords.slice(0, 16), o.op).toEqual(depart.morceau.accords.slice(0, 16));
+      return h.projet;
+    });
+    for (const avant of [...etats.slice(0, -1).reverse(), depart]) {
+      h.annuler();
+      expect(ecrireProjet(h.projet)).toBe(ecrireProjet(avant));
+    }
+    for (const apres of etats) {
+      h.retablir();
+      expect(h.projet).toEqual(apres);
+    }
+  });
+  it('SCALE garde à chaque accord de B son degré, comme à ceux d’A', () => {
+    // C, Am, G en do majeur ; en mineur, Cm, G#, Gm.
+    const suite = [[0, 0], [9, 1], [7, 0]] as const; // prettier-ignore
+    const ecrire = (p: Projet, s: number): Projet =>
+      faire(p, ...suite.flatMap(([f, q], k) => [regler('accord.fondamentale', f, rangDAccord(s, k)), regler('accord.qualite', q, rangDAccord(s, k))])); // prettier-ignore
+    const a = ecrire(morceau([4, 4, 8], [4, 4]), 0);
+    const b = ecrire(faire(a, detacher(a, 1), regler('accord.fondamentale', 2, 0)), 1);
+    const lus = (p: Projet, s: number): number[][] => accordsDeLaSuite(p, s).map((x) => [valeurParmi(x, reglage('accord.fondamentale')), valeurParmi(x, reglage('accord.qualite'))]); // prettier-ignore
+    expect(lus(faire(b, changerDeGamme(b, 1)), 1)).toEqual(lus(faire(a, changerDeGamme(a, 1)), 0));
+    expect(lus(faire(b, changerDeGamme(b, 1)), 1)).toEqual([[0, 1], [8, 0], [7, 1]]); // prettier-ignore
   });
 });
 
@@ -550,9 +679,23 @@ describe('vers la DS', () => {
     q = faire(q, prendreLaSuite(q, 1, 2));
     expect([suitePourLaDs(q), fonds(q), versDs(q).morceau]).toEqual([1, [9, 1, 2], ['accords']]);
   });
+  it('une section détachée au milieu de la suite : rien ne change à l’oreille, rien ne se dit perdu', () => {
+    const p = morceau([8, 8, 8], [4, 4]);
+    const q = faire(p, detacher(p, 1));
+    expect(accordsEntendus(p, 1).map((x) => x.rang)).toEqual([2, 0, 1]);
+    expect(versDs(q).morceau).toEqual([]);
+    expect(versDs(faire(q, regler('accord.fondamentale', 9, 16))).morceau).toEqual(['accords']);
+    // La même suite qu'A, mais reprise de son début : la DS la continue.
+    expect(versDs(faire(p, regler('morceau.repart', 1))).morceau).toEqual(['repart']);
+    // Un bras qui n'a rien d'écrit, ou que la section fait taire, n'y perd rien.
+    const vide = faire(morceau([4, 4, 8], [4, 4], 1), { op: 'regler', adresse: { tranche: 1, rang: 0, id: 'motif.longueur' }, valeur: 24 }); // prettier-ignore
+    const joue = faire(vide, { op: 'poser_pas', tranche: 1, rang: 0, pas: [pasDe({ 'pas.actif': 1 })] });
+    expect([vide, joue, faire(joue, regler('scene.basse', 0, 1))].map((x) => versDs(x).morceau)).toEqual([[], ['repart'], []]); // prettier-ignore
+  });
   it('une section qui recommence au milieu d’un motif : la DS, elle, continue', () => {
     const p = morceau([4, 4, 8], [4, 4], 1);
     const trois: Operation = { op: 'regler', adresse: { tranche: 1, rang: 0, id: 'motif.longueur' }, valeur: 24 };
-    expect([versDs(p).morceau, versDs(faire(p, trois)).morceau]).toEqual([[], ['repart']]);
+    const note: Operation = { op: 'poser_pas', tranche: 1, rang: 0, pas: [pasDe({ 'pas.actif': 1 })] };
+    expect([versDs(p).morceau, versDs(faire(p, trois, note)).morceau]).toEqual([[], ['repart']]);
   });
 });

@@ -7,7 +7,7 @@ import { CLAIR, coupe, FAIBLE, largeurMot, lib, MOT, trait } from '../../traits'
 import { montre, son } from '../etat.svelte';
 import { ouSeRegle, quiBouge } from '../liens';
 import { allerVoir, type Aller } from './aller';
-import { TITRE, titre } from './communs';
+import { autour, TITRE, titre } from './communs';
 import { suite } from './suite.svelte';
 
 /** Une ligne, au plus serré : vingt-quatre points dans la plus petite fenêtre. */
@@ -19,6 +19,7 @@ export function quiBougeQuoi(X: Contexte, l: number, h: number, aller: Aller = a
   const { tranche } = son;
   titre(X, l, T.quiBouge);
   const p = montre();
+  const ligne = autour(l);
   const tous = quiBouge(p, tranche);
   const places = Math.max(Math.floor((h - TITRE) / LIGNE), 1);
   if (tous.length === 0) return void lib(E, 0, TITRE + LIGNE / 2 - 3.5, T.rienNeBouge, { n: FAIBLE, z: Z });
@@ -38,7 +39,7 @@ export function quiBougeQuoi(X: Contexte, l: number, h: number, aller: Aller = a
     const reste = l - x;
     const nom = (largeurMot(b.cible + combien, Z) <= reste ? b.cible : b.court).toUpperCase();
     lib(E, x, m - 3.5, coupe(nom, reste - largeurMot(combien, Z), Z) + combien, { n: CLAIR, z: Z });
-    X.cible(0, y, l, LIGNE, {
+    X.cible(ligne.x, y, ligne.l, LIGNE, {
       nom: `qui ${b.cle}`,
       curseur: 'pointer',
       faire: () => {
@@ -50,7 +51,7 @@ export function quiBougeQuoi(X: Contexte, l: number, h: number, aller: Aller = a
   if (tient) return;
   const y = TITRE + vus.length * LIGNE;
   lib(E, 0, y + LIGNE / 2 - 3.5, T.deplus(tous.length - vus.length), { n: MOT, z: Z });
-  X.cible(0, y, l, LIGNE, {
+  X.cible(ligne.x, y, ligne.l, LIGNE, {
     nom: 'qui, la suite',
     faire: () => suite.montrer(tranche, de + vus.length < tous.length ? de + vus.length : 0),
   });
