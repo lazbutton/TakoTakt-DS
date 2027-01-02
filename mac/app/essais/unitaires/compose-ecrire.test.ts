@@ -14,6 +14,7 @@ import { commencer, lacher, oterSous, suivre, type Ici, type Surface } from '../
 import { texteDe, type Dit } from '../../src/interface/bureau/compose/editeur/dire';
 import { dansLaSection, lesEtapes } from '../../src/interface/bureau/compose/editeur/ecrire';
 import { parole } from '../../src/interface/bureau/compose/editeur/parole.svelte';
+import { piece as editeur } from '../../src/interface/bureau/compose/editeur/piece';
 import { compose } from '../../src/interface/bureau/compose/etat.svelte';
 import { bureau } from '../../src/interface/bureau/etat.svelte';
 import { idee } from '../../src/interface/bureau/harmonie/idee.svelte';
@@ -462,6 +463,20 @@ it('DOUBLE allonge le bras s’il le faut, et chaque section garde la sienne ; u
   expect(changees(avant, tout(atelier.projet))).toEqual([`1/${MELODIE}`]);
   for (let i = 0; i < 4; i++) atelier.annuler();
   expect(octets(atelier.projet)).toBe(ecrit);
+});
+
+it('⌘D double les notes prises ; sans elles, il passe son tour, et la carte duplique la section', async () => {
+  await ouvrir(morceau(2), 1);
+  const cmdD = { key: 'd', metaKey: true, ctrlKey: false, altKey: false, shiftKey: false } as KeyboardEvent;
+  const [avant, piece] = [octets(atelier.projet), editeur.touche];
+  expect([piece?.(cmdD), octets(atelier.projet)]).toEqual([false, avant]);
+  toutPrendre();
+  expect(piece?.(cmdD)).toBe(true);
+  expect(octets(atelier.projet)).not.toBe(avant);
+  // Tout le son ouvert à la place des notes, la grille ne prend plus rien.
+  compose.etage = 'son';
+  expect(piece?.(cmdD)).toBe(false);
+  compose.etage = 'notes';
 });
 
 describe('une idée', () => {
