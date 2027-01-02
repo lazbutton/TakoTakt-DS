@@ -268,6 +268,14 @@ it('l’export annonce son poids à 5 % près, et l’intensité à 1 LUFS', asy
   console.log(`pistes : ${fichiers.length} fichiers, annoncé ${pistes.poids}, écrit ${somme} (${ecart(pistes.poids, somme)})`); // prettier-ignore
   expect(Math.abs(pistes.poids - somme) / somme).toBeLessThan(0.05);
 
+  // Le morceau changé après l'écoute : ce qu'on a entendu n'est plus ce qui sortira.
+  await b.cliquer('sortir boucle');
+  await b.image();
+  expect((await annonce()).lufs).not.toBe(null);
+  await b.app.page(`${A}.regler({ tranche: 255, rang: 0, id: 'morceau.tempo' }, 130)`);
+  await b.image();
+  expect((await annonce()).lufs).toBe(null);
+
   await b.aLaTaille(TAILLES.petite);
   await photo(b, 'export-petite');
   expect(await b.hors()).toEqual([]);

@@ -14,7 +14,7 @@ import {
   nomsDesFichiers,
   type Choix,
 } from '../../../feuilles/exporter/plan';
-import { auMorceau, secondes, valeurDe } from '../../../../modele';
+import { auMorceau, secondes, valeurDe, type Projet } from '../../../../modele';
 import { bureau } from '../../etat.svelte';
 import { octets, queues } from './loi';
 
@@ -29,8 +29,8 @@ function lireLeRapport(): number | null {
 
 export interface Entendue {
   readonly lufs: number;
-  /** Le morceau où c'était, et combien de temps. */
-  readonly morceau: string;
+  /** Le morceau tel qu'il était quand la lecture a commencé, et combien de temps elle a duré. */
+  readonly projet: Projet;
   readonly secondes: number;
 }
 
@@ -68,10 +68,10 @@ class Sortie {
       (this.c !== 'pistes' || fichiersDesPistes(atelier.projet).length > 0),
   );
 
-  /** Ce que ce choix ferait entendre, s'il vient de jouer dans ce morceau ; les pistes ont chacune la leur. */
+  /** Ce que ce choix ferait entendre, s'il vient de jouer et que rien n'a changé depuis ; les pistes ont chacune la leur. */
   get entendu(): Entendue | null {
     const e = this.c === 'pistes' ? undefined : this.entendues[this.c];
-    return e?.morceau === atelier.titre ? e : null;
+    return e?.projet === atelier.projet ? e : null;
   }
   /** Ce que jouera le choix, sans la queue, en secondes. */
   nominal(c: Choix = this.c): number {
@@ -166,21 +166,24 @@ $effect.root(() => {
   });
   // L'intensité depuis le début de la lecture : le moteur la dit pendant qu'elle joue, et la garde après.
   let depart = 0;
+  let entame: Projet | null = null;
   $effect(() => {
-    if (atelier.joue) depart = performance.now();
+    if (!atelier.joue) return;
+    depart = performance.now();
+    entame = untrack(() => atelier.projet);
   });
   $effect(() => {
     const lufs = magasin.niveaux?.intensite_morceau;
     if (lufs === undefined || lufs <= SILENCE) return;
     untrack(() => {
-      if (!atelier.joue) return;
+      if (!atelier.joue || entame === null) return;
       const arrondie = Math.round(lufs * 10) / 10;
       const duree = (performance.now() - depart) / 1000;
       const quoi = atelier.joueLeMorceau ? 'morceau' : 'boucle';
       const e = sortie.entendues[quoi];
       // Ce qui s'affiche : au dixième et à la seconde, pas soixante fois par seconde.
-      if (e?.lufs === arrondie && e.morceau === atelier.titre && Math.round(e.secondes) === Math.round(duree)) return;
-      sortie.entendues = { ...sortie.entendues, [quoi]: { lufs: arrondie, morceau: atelier.titre, secondes: duree } };
+      if (e?.lufs === arrondie && e.projet === entame && Math.round(e.secondes) === Math.round(duree)) return;
+      sortie.entendues = { ...sortie.entendues, [quoi]: { lufs: arrondie, projet: entame, secondes: duree } };
     });
   });
 });
