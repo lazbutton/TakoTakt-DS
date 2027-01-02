@@ -31,6 +31,7 @@ static struct
     uint32_t trames;        // trames calculées depuis le départ
     int accord;
     uint32_t accord_debut;  // impulsion où l'accord en cours a commencé
+    uint8_t progression;    // la sienne
     uint32_t coupures;      // coupures en attente de la mesure suivante (bits : seq_couper)
     // Le set (Live) : la scène qui joue et l'impulsion où elle a commencé ;
     // celle qui attend, et l'impulsion (le premier temps d'une mesure) où
@@ -57,6 +58,7 @@ static struct
     int pas_courant[NB_PISTES + 1];     // batterie comprise
     uint32_t vu_tick, vu_accord_debut;
     int vu_accord;
+    uint8_t vu_progression;
     int vu_scene, vu_attente;
     uint32_t vu_scene_debut;
     bool vu_fini;
@@ -129,6 +131,13 @@ static struct
     bool chef_joue;
     uint8_t departs_suivis; // le départ du chef qu'il joue
     int32_t ecart_chef;
+    // Ses accords sont ceux du chef (seq_accords_du_chef), à la place de A : d'où ils se comptent ; et ceux d'une scène
+    // qui n'a pas encore commencé, avec l'impulsion où elle commence.
+    uint32_t chef_depuis;
+    bool chef_attend, chef_de_la;
+    uint8_t chef_nb;
+    uint32_t chef_des;
+    accord_t chef_accords[NB_ACCORDS];
 
     // Écoute (accord ou note joués une demi-seconde)
     uint8_t ecoute_notes[NOTES_ACCORD_MAX];
@@ -224,10 +233,11 @@ static bool externe(void)
 }
 
 // Ce qu'on entend, pour l'écran.
-static void entendre_position(uint32_t tick, int accord, uint32_t debut)
+static void entendre_position(uint32_t tick, int accord, int progression, uint32_t debut)
 {
     Q.vu_tick = tick;
     Q.vu_accord = accord;
+    Q.vu_progression = (uint8_t)progression;
     Q.vu_accord_debut = debut;
 }
 
@@ -316,7 +326,7 @@ static void decision_faire(const decision_t *d)
             if (d->v1)
                 pas_commence(d->v1, d->v2, d->c);
             break;
-        case D_POSITION: entendre_position(d->v1, d->a, d->v2); break;
+        case D_POSITION: entendre_position(d->v1, d->a, d->b, d->v2); break;
         case D_SCENE: scene_entendue(d->a, d->v1); break;
         case D_NUAGE: synthe_grain_geste(d->a, (int8_t)d->b, (int8_t)d->c, (int)(d->v1 - 1)); break;
         case D_BEGAYER: synthe_begayer((int)d->v1); break;
@@ -374,7 +384,7 @@ static void decisions_oublier(void)
         else if (decision_de_geste(d))
             decision_faire(d);
     }
-    entendre_position(Q.tick, Q.accord, Q.accord_debut);
+    entendre_position(Q.tick, Q.accord, Q.progression, Q.accord_debut);
 }
 
 // La position du séquenceur : entendue tout de suite, sauf en lecture où elle
@@ -382,9 +392,9 @@ static void decisions_oublier(void)
 static void montrer_position(void)
 {
     if (en_avance && Q.joue)
-        decider(D_POSITION, Q.accord, 0, 0, Q.tick, Q.accord_debut);
+        decider(D_POSITION, Q.accord, Q.progression, 0, Q.tick, Q.accord_debut);
     else
-        entendre_position(Q.tick, Q.accord, Q.accord_debut);
+        entendre_position(Q.tick, Q.accord, Q.progression, Q.accord_debut);
 }
 
 // Journal : les derniers messages vus (sauf l'horloge, seulement comptée)
@@ -681,29 +691,42 @@ static void tout_lacher(void)
 
 // Accords
 
-// L'accord qui joue à l'impulsion t, et l'impulsion où il a commencé (dans ce
-// tour de la progression : un accord seul recommence à chaque tour).
-static int accord_a(uint32_t t, uint32_t *debut)
+// Les accords du chef prennent la place de A, dans le projet du membre.
+static void prendre_accords_du_chef(void)
 {
-    const projet_t *p = Q.p;
-    uint32_t total = 0;
-    *debut = 0;
-    for (int i = 0; i < p->nb_accords; i++)
-        total += p->accords[i].duree * PPQN;
-    if (total == 0)
-        return 0;
-    uint32_t pos = t % total;
-    for (int i = 0; i < p->nb_accords; i++)
+    memcpy(Q.p->accords, Q.chef_accords, sizeof(Q.p->accords));
+    Q.p->nb_accords = Q.chef_nb;
+    Q.chef_depuis = Q.chef_de_la ? Q.chef_des : 0;
+    Q.chef_attend = false;
+}
+
+// La progression d'une scène partie à l'impulsion « depart », et d'où elle se compte. Un membre : celle de son chef.
+static int progression_de(int scene, uint32_t depart, uint32_t *depuis)
+{
+    if (Q.role == ENS_MEMBRE)
     {
-        uint32_t d = p->accords[i].duree * PPQN;
-        if (pos < d)
-        {
-            *debut = t - pos;
-            return i;
-        }
-        pos -= d;
+        *depuis = Q.chef_depuis;
+        return 0;
     }
-    return 0;
+    const int g = projet_progression(Q.p, scene);
+    *depuis = projet_progression_depuis(g, depart);
+    return g;
+}
+
+// L'accord que joue l'impulsion t, dans la scène qui joue à ce moment-là : elle vient de partir, si c'est sa mesure. Rend
+// vrai s'il commence (un accord seul recommence à chaque tour).
+static bool situer_accord(uint32_t t)
+{
+    if (Q.chef_attend && t >= Q.chef_des)
+        prendre_accords_du_chef();
+    uint32_t depuis, debut;
+    const int g = progression_de(Q.scene, Q.scene_debut, &depuis);
+    const int a = projet_accord_a(Q.p, g, depuis > t ? t : depuis, t, &debut);
+    const bool commence = a != Q.accord || debut != Q.accord_debut;
+    Q.accord = a;
+    Q.accord_debut = debut;
+    Q.progression = (uint8_t)g;
+    return commence;
 }
 
 // Les pas
@@ -892,7 +915,7 @@ static void jouer_pas(int piste, uint32_t k)
         return;
 
     int duree = s->duree * TICKS_PAS;
-    const accord_t *a = &p->accords[Q.accord];
+    const accord_t *a = &projet_accords(p, Q.progression)[Q.accord];
     uint8_t notes[NOTES_ACCORD_MAX];
     Q.place = p->places[piste][i];
 
@@ -1161,17 +1184,6 @@ static void traiter_impulsion(void)
 
     evts_traiter(t);
 
-    // L'arpège repart au début de chaque accord, même quand c'est le même
-    // accord qui recommence (un seul accord dans la progression).
-    uint32_t debut;
-    int a = accord_a(t, &debut);
-    if (a != Q.accord || debut != Q.accord_debut)
-    {
-        Q.accord = a;
-        Q.accord_debut = debut;
-        memset(Q.arp_pos, 0, sizeof(Q.arp_pos));
-    }
-
     // Au premier temps d'une mesure, avant ses notes : les coupures en
     // attente, toutes ensemble, puis la scène qui attend, si c'est sa mesure
     // (ce qu'elle joue remplace les coupures).
@@ -1182,6 +1194,11 @@ static void traiter_impulsion(void)
         if (Q.attente != SCENE_AUCUNE && t >= Q.attente_tick)
             lancer_scene(t);
     }
+
+    // L'accord, après la scène : elle a peut-être les siens. L'arpège repart au début de chacun, même quand c'est le même
+    // qui recommence (un seul accord dans la progression).
+    if (situer_accord(t))
+        memset(Q.arp_pos, 0, sizeof(Q.arp_pos));
 
     // Le pas k commence à l'impulsion 6k ; un pas impair, plus tard de
     // swing − 50 % de la paire (12 impulsions) : 0,12 impulsion par %, en
@@ -1221,11 +1238,11 @@ static void demarrer_transport(uint32_t tick)
     Q.nb_suites = 0;
     Q.joue = 1;
     Q.tick = tick;
-    Q.accord = accord_a(tick, &Q.accord_debut);
-    memset(Q.arp_pos, 0, sizeof(Q.arp_pos));
-    entendre_position(Q.tick, Q.accord, Q.accord_debut);
     // La scène choisie commence avec la mesure du départ.
     Q.scene_debut = tick - tick % IMPULSIONS_MESURE;
+    situer_accord(tick);
+    memset(Q.arp_pos, 0, sizeof(Q.arp_pos));
+    entendre_position(Q.tick, Q.accord, Q.progression, Q.accord_debut);
     Q.attente = Q.vu_attente = SCENE_AUCUNE;
     Q.silence = Q.vu_fini = false;
     scene_entendue(Q.scene, Q.scene_debut);
@@ -1301,6 +1318,14 @@ static void lancer_scene(uint32_t t)
     decider(D_SCENE, s, 0, 0, t, 0);
 }
 
+// À l'arrêt, une scène qui a sa progression à elle commencera avec la mesure où l'on est : l'horloge du Mac peut faire
+// reprendre la lecture au milieu du morceau.
+static void scene_ici(void)
+{
+    if (projet_progression(Q.p, Q.scene))
+        Q.scene_debut = Q.tick - Q.tick % IMPULSIONS_MESURE;
+}
+
 void seq_scene(int scene, int mesures)
 {
     if (scene < 0 || scene > SCENE_FIN || (scene < SCENE_FIN && scene >= Q.p->nb_scenes))
@@ -1312,6 +1337,7 @@ void seq_scene(int scene, int mesures)
             return;
         projet_faire_jouer(Q.p, Q.p->scenes[scene].jouent);
         Q.scene = scene;
+        scene_ici();
         Q.attente = Q.vu_attente = SCENE_AUCUNE;
         scene_entendue(scene, Q.scene_debut);
         return;
@@ -1659,7 +1685,7 @@ static void suivre_bloc(uint32_t debut)
         Q.differe = false;
         Q.nb_suites = 0;
         Q.tick = (uint32_t)n;
-        Q.accord = accord_a(Q.tick, &Q.accord_debut);
+        situer_accord(Q.tick);
         memset(Q.arp_pos, 0, sizeof(Q.arp_pos));
     }
     Q.acc = (uint32_t)((int64_t)Q.spt - e);
@@ -1987,8 +2013,10 @@ void seq_midi_recu(const uint8_t *msg, int len)
         if (externe() && !Q.joue)
         {
             Q.tick = (uint32_t)(msg[1] | (msg[2] << 7)) * TICKS_PAS;
-            Q.accord = accord_a(Q.tick, &Q.accord_debut);
-            entendre_position(Q.tick, Q.accord, Q.accord_debut);
+            scene_ici();
+            Q.vu_scene_debut = Q.scene_debut;
+            situer_accord(Q.tick);
+            entendre_position(Q.tick, Q.accord, Q.progression, Q.accord_debut);
         }
         return;
     }
@@ -2052,9 +2080,28 @@ int seq_pas(int piste)
     return Q.joue ? Q.pas_courant[borner(piste, 0, PISTE_BATTERIE)] : -1;
 }
 
+int seq_progression(void)
+{
+    return Q.role == ENS_MEMBRE ? 0 : projet_progression(Q.p, Q.vu_scene);
+}
+
+uint32_t seq_progression_impulsions(void)
+{
+    uint32_t depuis;
+    progression_de(Q.vu_scene, Q.vu_scene_debut, &depuis);
+    return Q.vu_tick > depuis ? Q.vu_tick - depuis : 0;
+}
+
 int seq_accord(void)
 {
-    return Q.vu_accord;
+    // La scène a pu en changer, ou en perdre, depuis la dernière impulsion entendue.
+    const int g = seq_progression();
+    return Q.vu_progression == g ? borner(Q.vu_accord, 0, *projet_nb_accords(Q.p, g) - 1) : 0;
+}
+
+const accord_t *seq_accord_entendu(void)
+{
+    return &projet_accords(Q.p, seq_progression())[seq_accord()];
 }
 
 int seq_tempo_x10(void)
@@ -2118,7 +2165,26 @@ void seq_ensemble(int role)
     Q.rep_connu = false;
     Q.rep_change = false;
     Q.ecart_chef = 0;
+    Q.chef_attend = false;
+    Q.chef_depuis = 0;
     seq_appliquer();
+}
+
+bool seq_accords_du_chef(const accord_t accords[NB_ACCORDS], int nb, bool de_la, uint32_t des)
+{
+    if (Q.role != ENS_MEMBRE)
+        return false;
+    const bool attend = Q.joue && (int32_t)(des - Q.tick) >= 0;     // (l'impulsion Q.tick n'a pas encore joué)
+    const accord_t *a = attend && Q.chef_attend ? Q.chef_accords : Q.p->accords;
+    const bool change = nb != (a == Q.chef_accords ? Q.chef_nb : Q.p->nb_accords) || memcmp(a, accords, sizeof(Q.chef_accords)) != 0;
+    memcpy(Q.chef_accords, accords, sizeof(Q.chef_accords));
+    Q.chef_nb = (uint8_t)nb;
+    Q.chef_de_la = de_la;
+    Q.chef_des = des;
+    Q.chef_attend = attend;
+    if (!attend)
+        prendre_accords_du_chef();
+    return change;
 }
 
 int seq_role(void)
@@ -2136,6 +2202,8 @@ void seq_repere(seq_repere_t *r)
     r->change = Q.rep_change;
     r->tick_change = Q.chg_tick;
     r->trame_change = Q.chg_trame;
+    r->progression = (uint8_t)projet_progression(Q.p, Q.scene);
+    r->scene_debut = Q.joue ? Q.scene_debut : 0;
 }
 
 // Un repère du chef rangé parmi ceux qu'on garde, par impulsions
@@ -2278,6 +2346,7 @@ bool seq_miroir_jouer(const seq_miroir_t *m)
             break;
         case D_POSITION:
             d.a = (uint8_t)borner(m->a, 0, NB_ACCORDS - 1);
+            d.b = (uint8_t)borner(m->b, 0, NB_PROGRESSIONS - 1);
             break;
         case D_SCENE:
             if (m->a > SCENE_FIN)

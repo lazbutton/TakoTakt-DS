@@ -32,7 +32,10 @@ enum
     C_TICK_CHANGE,      // la dernière impulsion d'avant le tempo actuel (si bit 1 de C_ETAT)
     C_HEURE_CHANGE = C_TICK_CHANGE + 4,
     C_NOM = C_HEURE_CHANGE + 8,     // le nom du chef, ENS_NOM octets
-    C_FIN = C_NOM + ENS_NOM
+    C_FIN_V1 = C_NOM + ENS_NOM,     // la fin d'une trame d'avant les progressions : les accords valent depuis le début du morceau
+    C_PROGRESSION = C_FIN_V1,       // celle dont sont les accords, 0 : A
+    C_SCENE,                        // l'impulsion où commence la scène qui la joue (4 octets) : ils valent depuis elle
+    C_FIN = C_SCENE + 4
 };
 _Static_assert(C_FIN <= ENS_TAILLE_CHEF, "la trame du chef");
 
@@ -77,8 +80,9 @@ _Static_assert(M_DONNEES == MIR_ENTETE, "l'en-tête du miroir");
 // 2 : le projet a ses samples (version 8), les morceaux d'après lui ont changé
 // de numéro. 3 : le projet a son sampler (version 9), de même. Un miroir et
 // un chef de versions différentes ne se lisent pas. 4 : le projet et les sons ont
-// 68 réglages par piste (version 10).
-#define VERSION_MIR 4
+// 68 réglages par piste (version 10). 5 : le projet a huit progressions (version 11), et la
+// position dit la sienne.
+#define VERSION_MIR 5
 #define MIR_SAUT 1
 
 // Les enregistrements du flot : un morceau de l'état (son numéro, ses
@@ -224,10 +228,11 @@ bool ens_a_envoyer(const ens_t *e, uint64_t t)
     // Après un départ ou un arrêt, les trames suivantes partent plus vite.
     if (e->reprises && (int64_t)(t - e->t_envoi) >= TOPS_MS(ENS_REPRISE_MS))
         return true;
-    // Un départ, un arrêt ou un tempo changé partent aussitôt.
+    // Un départ, un arrêt ou un tempo changé partent aussitôt ; une scène qui a ses accords aussi : elle commence dans 62 ms.
     seq_repere_t r;
     seq_repere(&r);
-    return r.joue != e->envoye_joue || r.departs != e->envoye_departs || r.tempo != e->envoye_tempo;
+    return r.joue != e->envoye_joue || r.departs != e->envoye_departs || r.tempo != e->envoye_tempo
+           || r.progression != e->envoye_progression || (r.progression && r.scene_debut != e->envoye_scene);
 }
 
 int ens_trame_chef(ens_t *e, uint64_t t, uint8_t buf[ENS_TAILLE_CHEF])
@@ -257,10 +262,13 @@ int ens_trame_repere(ens_t *e, uint64_t t, const seq_repere_t *rep, uint8_t buf[
     buf[C_TONIQUE] = p->tonique;
     buf[C_MODE] = p->mode;
     buf[C_SEPT] = p->septiemes;
-    buf[C_NB_ACCORDS] = p->nb_accords;
+    // Ceux de la scène décidée, et depuis quand ils valent.
+    buf[C_NB_ACCORDS] = *projet_nb_accords(p, r.progression);
+    buf[C_PROGRESSION] = r.progression;
+    mettre32(buf + C_SCENE, r.scene_debut);
     for (int i = 0; i < NB_ACCORDS; i++)
     {
-        const accord_t *a = &p->accords[i];
+        const accord_t *a = &projet_accords(p, r.progression)[i];
         uint8_t *b = buf + C_ACCORDS + i * 6;
         b[0] = a->fond;
         b[1] = a->qualite;
@@ -298,6 +306,8 @@ int ens_trame_repere(ens_t *e, uint64_t t, const seq_repere_t *rep, uint8_t buf[
     e->envoye_joue = r.joue;
     e->envoye_departs = r.departs;
     e->envoye_tempo = r.tempo;
+    e->envoye_progression = r.progression;
+    e->envoye_scene = r.scene_debut;
     return C_FIN;
 }
 
@@ -685,8 +695,9 @@ static void noter_arrivee(ens_t *e, int64_t d, uint64_t t)
 }
 
 // Les accords et la tonalité du chef, dans leurs bornes (celles de
-// projet_valider). Rend vrai s'ils ont changé ceux du projet.
-static bool prendre_accords(ens_t *e, const uint8_t *buf)
+// projet_valider). Les accords vont au séquenceur : il les joue depuis la scène du chef qui les a. Rend vrai s'ils ont
+// changé ceux du projet.
+static bool prendre_accords(ens_t *e, const uint8_t *buf, int len)
 {
     projet_t *p = e->p;
     uint8_t tonique = (uint8_t)borner(buf[C_TONIQUE], 0, 11);
@@ -704,20 +715,18 @@ static bool prendre_accords(ens_t *e, const uint8_t *buf)
         a[i].octave = (int8_t)borner((int8_t)b[4], 0, 6);
         a[i].duree = (uint8_t)borner(b[5], 1, 16);
     }
-    if (p->tonique == tonique && p->mode == mode && p->septiemes == sept && p->nb_accords == nb
-        && memcmp(p->accords, a, sizeof(a)) == 0)
-        return false;
+    const bool ton = p->tonique != tonique || p->mode != mode || p->septiemes != sept;
     p->tonique = tonique;
     p->mode = mode;
     p->septiemes = sept;
-    p->nb_accords = nb;
-    memcpy(p->accords, a, sizeof(a));
-    return true;
+    // Un chef d'avant les progressions : depuis le début du morceau.
+    const bool dit = len >= C_FIN;
+    return seq_accords_du_chef(a, nb, dit && buf[C_PROGRESSION], dit ? lire32(buf + C_SCENE) : 0) || ton;
 }
 
 void ens_recevoir_chef(ens_t *e, const uint8_t *buf, int len, uint64_t t)
 {
-    if (e->role != ENS_MEMBRE || !entete_ok(buf, len, C_FIN))
+    if (e->role != ENS_MEMBRE || !entete_ok(buf, len, C_FIN_V1))
         return;
     e->numero_recu = buf[C_NUMERO];
     e->recues++;
@@ -758,10 +767,10 @@ void ens_recevoir_chef(ens_t *e, const uint8_t *buf, int len, uint64_t t)
     noter_arrivee(e, d, t);
 
     // Le miroir prend tout le projet du chef par son flot.
-    if (!e->mir.voulu && prendre_accords(e, buf))
+    if (!e->mir.voulu && prendre_accords(e, buf, len))
         e->accords_changes++;
 
-    seq_repere_t r;
+    seq_repere_t r = { 0 };
     r.joue = buf[C_ETAT] & 1;
     r.departs = buf[C_DEPARTS];
     r.tempo = (uint16_t)lire16(buf + C_TEMPO);
@@ -1068,11 +1077,11 @@ static void appliquer_parties(ens_t *e, int parties)
         parties &= P_VUE;
     if ((parties & P_PROJET) && parties_vues(e, 0, MIR_M_PROJET))
     {
-        // Validé à part : un projet faux ne remplace pas le sien.
-        memcpy(&mi->tampon, mi->etat, sizeof(projet_t));
-        if (projet_valider(&mi->tampon) && memcmp(&mi->tampon, e->p, sizeof(projet_t)))
+        // Un projet faux ne remplace pas le sien : c'est à ses premiers octets qu'il se voit (projet_valider borne le reste).
+        if (projet_d_aujourd_hui(mi->etat) && memcmp(mi->etat, e->p, sizeof(projet_t)))
         {
-            memcpy(e->p, &mi->tampon, sizeof(projet_t));
+            memcpy(e->p, mi->etat, sizeof(projet_t));
+            projet_valider(e->p);
             // Le tempo, l'écho, le volume, un seul instrument, la batterie :
             // comme le chef les a donnés à son synthé.
             seq_appliquer();

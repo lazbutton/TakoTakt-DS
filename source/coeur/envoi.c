@@ -6,7 +6,8 @@
 
 // 2 : des morceaux de 228 octets (le projet de la version 9). Une DS d'avant
 // ne lit pas ces paquets, ni la nouvelle les siens : entre elles, l'envoi
-// n'aboutit pas (« perdu », au bout de ENVOI_ABANDON_MS).
+// n'aboutit pas (« perdu », au bout de ENVOI_ABANDON_MS). La version 11 du projet tient dans plus de 16 morceaux : une DS
+// d'avant elle refuse sa taille, et l'envoi se perd de même ; dans l'autre sens, rien ne change.
 #define VERSION_ENVOI 2
 #define TOPS_MS(ms) ((int64_t)(ms) * (int64_t)HORLOGE_BUS / 1000)
 
@@ -34,7 +35,8 @@ enum
     A_CRC = 6,          // 4 octets
     A_ACQUIS = 10,      // 2 octets : bit i, le morceau i
     A_ETAT = 12,        // 0 : en cours ; ENVOI_RECU ou ENVOI_ILLISIBLE
-    A_FIN = 13,
+    A_ACQUIS_SUITE = 13,    // 2 octets : bit i, le morceau 16 + i
+    A_FIN = 15,
 };
 _Static_assert(A_FIN <= ENVOI_TAILLE_ACCUSE, "un accusé");
 
@@ -61,21 +63,21 @@ static uint32_t lire32(const uint8_t *b)
 }
 
 // Tous les morceaux d'un envoi de nb morceaux.
-static uint16_t tous(int nb)
+static uint32_t tous(int nb)
 {
-    return (uint16_t)(nb >= 16 ? 0xFFFFu : (1u << nb) - 1u);
+    return nb >= 32 ? 0xFFFFFFFFu : (1u << nb) - 1u;
 }
 
-static int compter(uint16_t m)
+static int compter(uint32_t m)
 {
     return __builtin_popcount(m);
 }
 
 // Le premier morceau de m (non vide) après le morceau i, en revenant au
 // début.
-static int apres(uint16_t m, int i)
+static int apres(uint32_t m, int i)
 {
-    uint16_t ensuite = (uint16_t)(m & ~((2u << i) - 1u));
+    uint32_t ensuite = m & ~((2u << i) - 1u);
     return __builtin_ctz(ensuite ? ensuite : m);
 }
 
@@ -166,7 +168,7 @@ int envoi_paquet(envoi_t *v, uint64_t t, uint16_t la, int *aid, uint8_t buf[ENVO
             continue;
         }
         encore = true;
-        uint16_t manque = tous(v->nb) & ~m->acquis & ~m->envoyes;
+        uint32_t manque = tous(v->nb) & ~m->acquis & ~m->envoyes;
         int i;
         if (manque)
             i = __builtin_ctz(manque);
@@ -200,7 +202,7 @@ int envoi_paquet(envoi_t *v, uint64_t t, uint16_t la, int *aid, uint8_t buf[ENVO
         mettre16(buf + M_TAILLE, v->taille);
         mettre32(buf + M_CRC, v->crc);
         memcpy(buf + M_OCTETS, v->octets + i * ENVOI_MORCEAU, (size_t)n);
-        m->envoyes |= (uint16_t)(1u << i);
+        m->envoyes |= 1u << i;
         m->t_envoi = t;
         m->dernier = (uint8_t)i;
         if (m->tour < 255)
@@ -230,7 +232,7 @@ void envoi_accuse(envoi_t *v, int aid, const uint8_t *buf, int len, uint64_t t)
     envoi_membre_t *m = &v->membres[aid];
     if (m->etat == ENVOI_RIEN)
         return;
-    uint16_t a = (uint16_t)(lire16(buf + A_ACQUIS) & tous(v->nb));
+    uint32_t a = (lire16(buf + A_ACQUIS) | lire16(buf + A_ACQUIS_SUITE) << 16) & tous(v->nb);
     bool progres = (a & ~m->acquis) != 0;
     if (progres)
         m->t_progres = t;
@@ -264,7 +266,7 @@ void envoi_arreter(envoi_t *v)
 
 // Le membre
 
-static int accuser(uint8_t accuse[ENVOI_TAILLE_ACCUSE], uint8_t num, uint16_t taille, uint32_t crc, uint16_t acquis,
+static int accuser(uint8_t accuse[ENVOI_TAILLE_ACCUSE], uint8_t num, uint16_t taille, uint32_t crc, uint32_t acquis,
                    uint8_t etat)
 {
     memset(accuse, 0, ENVOI_TAILLE_ACCUSE);
@@ -275,6 +277,7 @@ static int accuser(uint8_t accuse[ENVOI_TAILLE_ACCUSE], uint8_t num, uint16_t ta
     mettre16(accuse + A_TAILLE, taille);
     mettre32(accuse + A_CRC, crc);
     mettre16(accuse + A_ACQUIS, acquis);
+    mettre16(accuse + A_ACQUIS_SUITE, acquis >> 16);
     accuse[A_ETAT] = etat;
     return ENVOI_TAILLE_ACCUSE;
 }
@@ -310,7 +313,7 @@ int envoi_recevoir(envoi_t *v, const uint8_t *buf, int len, uint64_t t, const ch
         strncpy(v->r_de, de && de[0] ? de : "DS", NOM_MAX - 1);
     }
     memcpy(v->r_octets + i * ENVOI_MORCEAU, buf + M_OCTETS, (size_t)n);
-    v->r_acquis |= (uint16_t)(1u << i);
+    v->r_acquis |= 1u << i;
     v->r_vu = t;
     if (v->r_acquis != tous(nb))
         return accuser(accuse, num, taille, crc, v->r_acquis, 0);

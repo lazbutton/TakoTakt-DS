@@ -55,7 +55,7 @@ final class Scene
     private final long[] frappeNs = new long[FUTS];
     private final int[] frappeVel = new int[FUTS];
     private long impulsion = -1, positionNs;
-    private int accord;
+    private int accord, progression;        // le rang de l'accord dans sa progression
     private int scene = -1;
     private int notes;
 
@@ -177,6 +177,7 @@ final class Scene
             impulsion = Math.max(0, d.v1 - 1);
             positionNs = d.ns;
             accord = d.a;
+            progression = d.b;
             if (impulsion % 24 == 0)
             {
                 int k = tEcrit++ % TEMPS_MAX;
@@ -266,7 +267,7 @@ final class Scene
     {
         long impulsion = -1;        // la dernière position (−1 : aucune)
         long positionNs;
-        int accord, scene = -1, notes;
+        int accord, progression, scene = -1, notes;
         final long[] noteNs = new long[PISTES];
         final int[] derniere = new int[PISTES], vel = new int[PISTES];
         final int[][] tenues = new int[PISTES][];   // les notes tenues de chaque piste
@@ -280,6 +281,7 @@ final class Scene
         v.impulsion = impulsion;
         v.positionNs = positionNs;
         v.accord = accord;
+        v.progression = progression;
         v.scene = scene;
         v.notes = notes;
         System.arraycopy(noteNs, 0, v.noteNs, 0, PISTES);

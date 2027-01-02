@@ -205,7 +205,7 @@ public final class EssaiJam
         Scene s = new Scene(tr);
         long t = 100 * S;
         s.recevoir(new long[] {
-            t + 62 * MS, paquet(Scene.POSITION, 2, 0, 0), 961, 912,    // l'impulsion 960 jouée, le compte à 961
+            t + 62 * MS, paquet(Scene.POSITION, 2, 5, 0), 961, 912,    // l'impulsion 960 jouée, le compte à 961 ; la progression F
             t + 62 * MS, paquet(Scene.ON, 1, 48, 100), 0, 0,
             t + 40 * MS, paquet(Scene.FRAPPE, 2, 127, 5), 0, 0,     // en avance sur les autres : remise à sa place
             -1, paquet(Scene.ON, 3, 72, 90), 0, 0,                 // jouée à la main : tout de suite
@@ -220,7 +220,7 @@ public final class EssaiJam
         verifier(tr.l.size() == 4 && tr.l.get(2).startsWith("position 100062 960 2") && tr.l.get(3).startsWith("note 100062 1 48"),
                  "la position puis la note, dans l'ordre : " + tr.l);
         Scene.Vu v = s.vu();
-        verifier(v.impulsion == 960 && v.accord == 2 && v.tenues[1].length == 1 && v.tenues[1][0] == 48
+        verifier(v.impulsion == 960 && v.accord == 2 && v.progression == 5 && v.tenues[1].length == 1 && v.tenues[1][0] == 48
                  && v.tenues[3].length == 1, "l'écran : impulsion, accord, notes tenues");
         verifier(v.frappeNs[2] == t + 40 * MS && v.frappeVel[2] == 127, "la frappe du charley");
 

@@ -65,7 +65,7 @@ typedef struct
     char console[NOM_MAX];
     int nb;                     // les fichiers : le projet (0), puis ses sons
     colis_fichier_t fichiers[COLIS_FICHIERS_MAX];
-    projet_t projet;            // tel qu'il était au départ : on peut continuer d'écrire
+    const projet_t *projet;     // prêté : celui qui offre le garde tel qu'il était au départ, jusqu'à la fin
     colis_lire_t lire;
     void *ctx;
 
@@ -97,8 +97,8 @@ bool colis_nomme(const projet_t *p, const char *fichier);
 // ne donnait pas.
 void colis_renommer(projet_t *p, const char *avant, const char *apres);
 
-// Offrir ce projet (« fichier » : son nom sur la carte ; "" : celui qu'il
-// prendrait) et ces sons, à partir de t (en tops du bus, comme tout ce module).
+// Offrir ce projet (prêté : il ne bouge plus jusqu'à la fin de l'envoi ; « fichier » : son nom sur la carte ; "" : celui
+// qu'il prendrait) et ces sons, à partir de t (en tops du bus, comme tout ce module).
 void colis_offrir(colis_t *c, uint32_t numero, const char *console, const projet_t *p, const char *fichier,
                   const colis_fichier_t *sons, int nb, colis_lire_t lire, void *ctx, uint64_t t);
 // Le prochain paquet à envoyer à t : sa longueur, 0 s'il n'y en a pas maintenant.

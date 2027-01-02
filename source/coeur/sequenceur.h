@@ -25,7 +25,12 @@ void seq_bloc(void);
 
 // État pour l'affichage
 int seq_pas(int piste);             // pas en cours de la piste (ou PISTE_BATTERIE), −1 à l'arrêt
-int seq_accord(void);               // accord en cours (ou celui du départ)
+// La progression d'accords qu'on entend : celle de la scène qu'on entend ; à l'arrêt, celle d'où l'on repartira. C'est elle
+// que l'écran montre et qu'on écrit. Un membre d'un ensemble : A, où sont les accords de son chef.
+int seq_progression(void);
+uint32_t seq_progression_impulsions(void);  // entendues depuis qu'elle a commencé (A : depuis le début du morceau)
+int seq_accord(void);               // l'accord en cours (ou celui du départ), son rang dans seq_progression()
+const accord_t *seq_accord_entendu(void);   // et lui-même
 int seq_tempo_x10(void);            // tempo effectif ×10 (externe : mesuré)
 bool seq_horloge_recue(void);       // une horloge externe arrive
 uint32_t seq_impulsion(void);
@@ -172,6 +177,9 @@ typedef struct
     // changement l'apprend ainsi à la suivante).
     bool change;
     uint32_t tick_change, trame_change;
+    // La progression de la scène décidée, et l'impulsion où cette scène commence : ses accords valent depuis elle.
+    uint8_t progression;
+    uint32_t scene_debut;
 } seq_repere_t;
 void seq_ensemble(int role);
 int seq_role(void);
@@ -182,6 +190,10 @@ void seq_repere(seq_repere_t *r);
 // derniers d'un même départ sont gardés). Le tempo du chef devient celui du
 // projet quand il le joue ; un arrêt se fait aussitôt.
 void seq_suivre(const seq_repere_t *r);
+// Le membre : les accords que joue son chef, à la place de la progression A de son projet. Ils valent depuis l'impulsion
+// « des », où commence la scène du chef : si le membre n'y est pas encore (le chef décide en avance), ils l'attendent. Ils se
+// comptent depuis elle (« de_la »), ou depuis le début du morceau. Rend vrai s'ils ne sont pas ceux qu'il avait.
+bool seq_accords_du_chef(const accord_t accords[NB_ACCORDS], int nb, bool de_la, uint32_t des);
 // Le membre : l'écart de son impulsion suivante à sa place, au dernier bloc,
 // en trames × 65536 (positif : en retard sur le chef).
 int32_t seq_ecart_chef(void);

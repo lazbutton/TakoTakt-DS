@@ -238,7 +238,7 @@ static int simuler(colis_t *c, atelier_t *a, uint64_t *t, int ms_max, int pertes
 
 static bool pareil(const atelier_t *a, const colis_t *c)
 {
-    if (!a->fini || a->nb != c->nb || memcmp(a->octets[0], &c->projet, sizeof(projet_t)))
+    if (!a->fini || a->nb != c->nb || memcmp(a->octets[0], c->projet, sizeof(projet_t)))
         return false;
     for (int i = 1; i < a->nb; i++)
         if (a->taille[i] && memcmp(a->octets[i], octets_son[i - 1], a->taille[i]))
@@ -292,10 +292,8 @@ static void essai_envoi(int pertes, int ms_au_plus, bool dire)
     memset(&a, 0, sizeof(a));
     colis_offrir(&c, 77 + (uint32_t)pertes, "Laz", &p, "", sons, SONS, lire, NULL, t);
     VERIFIER(c.etat == COLIS_OFFERT && colis_a_tous(&c) && colis_pour_cent(&c) == 0, "offert à tous");
-    // Écrire pendant l'envoi ne change pas ce qui part.
-    p.tempo = 60;
     const int ms = simuler(&c, &a, &t, 60000, pertes, &serres);
-    VERIFIER(c.etat == COLIS_RECU && pareil(&a, &c) && c.projet.tempo == 131, "pas reçu : état %d, %u octets sur %u", c.etat,
+    VERIFIER(c.etat == COLIS_RECU && pareil(&a, &c) && c.projet == &p, "pas reçu : état %d, %u octets sur %u", c.etat,
              a.acquis, a.total);
     VERIFIER(!strcmp(a.projet, "Démo envoyée") && !strcmp(a.nom[0], "demo_envoyee") && !strcmp(a.nom[3], "parti"), "les noms");
     VERIFIER(a.taille[3] == 0 && colis_pour_cent(&c) == 100 && ms <= ms_au_plus && serres <= COLIS_RAFALE + 1,
