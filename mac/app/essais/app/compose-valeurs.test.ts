@@ -137,14 +137,16 @@ describe('les valeurs', () => {
       await b.cliquer('lecture');
       await new Promise((ok) => setTimeout(ok, 1500));
       await photo(b, 'nef');
+      // Le nombre posé en dernier est celui qu'on voit : avant lui, le dessin a pu noter le sien sans le tracer.
       const declins = await b.app.page<string[]>(`(async () => {
-  const { ecran } = ${ICI}, T = ecran.toile.dalle, lus = new Set(), finir = T.finir.bind(T);
-  T.finir = () => { const l = T.textes.map((m) => m.s), i = l.indexOf('DECAY'); if (i >= 0) lus.add(l.find((x, k) => k > i && /\\d/.test(x))); return finir(); };
-  await new Promise((ok) => setTimeout(ok, 1500));
-  T.finir = finir;
-  return [...lus];
-})()`);
-      expect(declins).toHaveLength(1);
+        const { ecran } = ${ICI}, T = ecran.toile.dalle, lus = [], finir = T.finir.bind(T);
+        T.finir = () => { const l = T.textes.map((m) => m.s), i = l.lastIndexOf('DECAY'); if (T.z > 2 && i >= 0) lus.push(l.slice(i + 1).find((x) => /\\d/.test(x))); return finir(); };
+        await new Promise((ok) => setTimeout(ok, 1500));
+        T.finir = finir;
+        return lus;
+      })()`);
+      expect(declins.length).toBeGreaterThan(20);
+      expect([...new Set(declins)]).toEqual(['1.8']);
       expect(await b.plaintes()).toEqual([]);
     },
   );

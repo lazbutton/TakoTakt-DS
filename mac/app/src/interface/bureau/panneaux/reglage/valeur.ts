@@ -10,7 +10,7 @@ import { dire, placeDuReglage } from '../../../bras/sound/montre';
 import { DIVISIONS } from '../../../bras/sound/mouvement';
 import { CYCLES } from '../../../ecrans/modulation/lois';
 import { intervalle, UNITES } from '../../../textes/compose-valeurs';
-import { estDuRegistre, lesBouts } from '../../taper';
+import { enNombre, estDuRegistre, lesBouts } from '../../taper';
 import { remise, type Groupe, type Montre } from './groupe';
 
 /** Ce qu'il vaut en musique : des façons de le dire, de la plus claire à la plus courte ; « presque » : à peu près. */
@@ -102,16 +102,17 @@ function reposDe(g: Groupe, m: Montre, lire: (p: Projet) => Montre | null, duReg
   return lire(appliquer(m.projet, avecLesMacros(m.projet, o)).projet)?.place ?? m.place;
 }
 
+type Autour = Pick<Valeur, 'bornes' | 'repos'>;
 /** Ce qui se cherche en essayant le réglage à ses deux bouts ne se cherche qu'une fois par morceau. */
-const cherches = new WeakMap<Projet, Map<string, Pick<Valeur, 'bornes' | 'repos'>>>();
-function bornesEtRepos(g: Groupe, m: Montre, duRegistre: boolean): Pick<Valeur, 'bornes' | 'repos'> {
+const cherches = new WeakMap<Projet, Map<string, Autour>>();
+function autourDe(g: Groupe, m: Montre, duRegistre: boolean): Autour {
   const lire = (p: Projet): Montre | null => g.lire(p).find((x) => x?.id === m.id) ?? null;
-  const chercher = (): Pick<Valeur, 'bornes' | 'repos'> => ({
-    bornes: lesBouts(m.projet, m, lire),
+  const chercher = (): Autour => ({
+    bornes: lesBouts(m.projet, m, lire, !duRegistre),
     repos: reposDe(g, m, lire, duRegistre),
   });
   if (duRegistre) return chercher();
-  const l = cherches.get(m.projet) ?? new Map<string, Pick<Valeur, 'bornes' | 'repos'>>();
+  const l = cherches.get(m.projet) ?? new Map<string, Autour>();
   cherches.set(m.projet, l);
   const cle = `${m.adresse.tranche} ${m.id} ${m.nom}`;
   const la = l.get(cle) ?? chercher();
@@ -119,17 +120,42 @@ function bornesEtRepos(g: Groupe, m: Montre, duRegistre: boolean): Pick<Valeur, 
   return la;
 }
 
+/** Ce texte dit-il cette valeur du registre, à son arrondi près ? « fois » : mille, quand il compte en secondes ce que le
+ * registre compte en millisecondes. */
+function ditBien(dit: string, v: number, fois: number): boolean {
+  const lu = enNombre(dit);
+  if (lu === null) return false;
+  const decimales = /\.(\d+)/.exec(dit)?.[1]?.length ?? 0;
+  const arrondi = 0.5 * 10 ** -decimales * (/[KS]$/i.test(dit) ? 1000 : 1) * fois;
+  return Math.abs(lu * fois - v) <= arrondi * 1.001;
+}
+/** Le dessin d'un effet arrondit à sa façon, compte parfois en secondes, parfois de 0 à 100. Son nombre est la valeur du
+ * registre s'il la dit ici et aux deux bouts de sa course : sinon l'unité viendrait et partirait pendant qu'on tourne. */
+function unDessinEnDeux(r: Reglage, v: number, dit: string, [bas, haut]: Valeur['bornes']): readonly [string, string] {
+  const fois = [1, 1000].find((k) => ditBien(dit, v, k) && ditBien(bas, r.min, k) && ditBien(haut, r.max, k));
+  if (fois === undefined || r.ecriture === 'etapes') return [dit, ''];
+  const milliers = fois === 1000 || /[KS]$/i.test(dit);
+  const unite = milliers ? ({ ms: 's', Hz: 'kHz' }[r.unite] ?? '') : r.unite;
+  return unite === '' ? [dit, ''] : [dit.replace(/[KS]$/i, ''), UNITES[unite] ?? ''];
+}
+
 /** Ce que ce réglage dit de plus ; null : un choix, ou ce qui ne ferait rien, n'a que son mot. */
 export function valeurMontree(g: Groupe, m: Montre & { readonly unite?: string }): Valeur | null {
   if (m.choix !== null || m.vain) return null;
   const r = reglage(m.adresse.id);
-  const duRegistre = m.unite === undefined && estDuRegistre(m);
-  const autour = bornesEtRepos(g, m, duRegistre);
-  if (!duRegistre) {
-    const unite = UNITES[m.unite ?? ''] ?? '';
-    return { ...autour, nombre: m.dit, unite, musique: m.unite === 'st' ? demiTons(Number(m.dit)) : null };
-  }
   const v = valeurDe(m.projet, m.adresse);
-  const [nombre, unite] = enDeux(r, v);
-  return { ...autour, nombre, unite, musique: enMusique(r, v, valeurDe(m.projet, auMorceau('morceau.tempo'))) };
+  const duRegistre = m.unite === undefined && r.portee !== 'effet' && estDuRegistre(m);
+  const autour = autourDe(g, m, duRegistre);
+  if (m.unite !== undefined) {
+    const musique = m.unite === 'st' ? demiTons(Number(m.dit)) : null;
+    return { ...autour, nombre: m.dit, unite: UNITES[m.unite] ?? '', musique };
+  }
+  // Une dose de MIX, la vitesse d'un LFO rapide : ce qu'on lit n'est pas ce qui s'écrit.
+  const [nombre, unite] = duRegistre
+    ? enDeux(r, v)
+    : r.portee === 'effet'
+      ? unDessinEnDeux(r, v, m.dit, autour.bornes)
+      : [m.dit, ''];
+  const sien = duRegistre || unite !== '';
+  return { ...autour, nombre, unite, musique: sien ? enMusique(r, v, valeurDe(m.projet, auMorceau('morceau.tempo'))) : null }; // prettier-ignore
 }

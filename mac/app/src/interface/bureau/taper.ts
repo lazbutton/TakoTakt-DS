@@ -32,7 +32,7 @@ const LETTRES = 10;
 
 const net = (s: string): string => s.replaceAll('−', '-').replaceAll('–', '-').replace(/\s/g, ' ');
 /** Un nombre tel qu'une case l'écrit : « +12 », « 1.3K », « 0.35S » (en millisecondes). null : ce n'en est pas un. */
-function enNombre(s: string, sans = 1): number | null {
+export function enNombre(s: string, sans = 1): number | null {
   const m = /^([+-]?(?:\d+\.?\d*|\.\d+))(k|khz|s|hz|ms|%)?$/.exec(net(s).replace(/ /g, '').replace(',', '.').toLowerCase()); // prettier-ignore
   if (m === null) return null;
   const u = m[2];
@@ -94,10 +94,11 @@ function chercher(p: Projet, m: Montre, lire: Lire, v: number): number {
   return rond >= a && rond <= b ? rond : (a + b) / 2;
 }
 
-/** Ce qu'on lit aux deux bouts de sa course. */
-export function lesBouts(p: Projet, m: Montre, lire: Lire): readonly [bas: string, haut: string] {
+/** Ce qu'on lit aux deux bouts de sa course. « chercher » : l'essayer là, même si ce qu'on lit est ici la valeur du
+ * registre : le dessin d'un effet compte parfois autrement, et le hasard fait qu'à zéro les deux se valent. */
+export function lesBouts(p: Projet, m: Montre, lire: Lire, chercher = false): readonly [bas: string, haut: string] {
   const r = reglage(m.adresse.id);
-  if (estDuRegistre(m)) return [dire(r, r.min), dire(r, r.max)];
+  if (!chercher && estDuRegistre(m)) return [dire(r, r.min), dire(r, r.max)];
   const dit = (place: number): string => lire(mener(p, m.ecrire(place)))?.dit ?? '';
   return [dit(0), dit(1)];
 }

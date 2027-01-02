@@ -9,6 +9,8 @@ import type { Groupe } from '../../src/interface/bureau/panneaux/reglage/groupe'
 import { demiTons, divisionDe, enDeux, noteOuDivision, valeurMontree } from '../../src/interface/bureau/panneaux/reglage/valeur'; // prettier-ignore
 import { ecartMene, valeursVives } from '../../src/interface/bureau/panneaux/reglage/vivant';
 import { lesHuitDuFut, lesHuitDuSon } from '../../src/interface/bureau/panneaux/son/huit';
+import { casesDeLEffet, EFFETS } from '../../src/interface/bras/sound/chaine';
+import { neuf } from '../../src/interface/etabli/pieces/chaine/loi';
 import { commeLesAccords } from '../../src/interface/bureau/dessin';
 import { lireSaisie } from '../../src/interface/composants/saisie';
 import { doser, mener } from '../../src/interface/ecrans/modulation/lois';
@@ -16,7 +18,15 @@ import type { Modulations } from '../../src/interface/etat/regards.svelte';
 import { note, suivre } from '../../src/interface/pupitre/morceau';
 import type { Direct } from '../../src/interface/pupitre/pages';
 import { largeurMot, largeurNombre } from '../../src/interface/bras/traits';
-import { appliquer, avecLesMacrosDOffice, importerProjet, nomDeLaPiste, type Fil, type Projet } from '../../src/modele';
+import {
+  appliquer,
+  avecLesMacrosDOffice,
+  importerProjet,
+  nomDeLaPiste,
+  valeurDe,
+  type Fil,
+  type Projet,
+} from '../../src/modele';
 import { DEMO, DEMO_SDS } from './demo';
 
 const DEPART = avecLesMacrosDOffice(importerProjet(DEMO, DEMO_SDS));
@@ -75,6 +85,41 @@ describe('l’unité', () => {
       }
     }
     expect([...new Set(faux)]).toEqual([]);
+  });
+  it('reste la même pendant qu’on tourne un effet, et dit la vérité, à l’arrondi de son dessin', () => {
+    const FOIS: Readonly<Record<string, number>> = { S: 1000, KHZ: 1000 };
+    const [faux, sans]: [string[], Set<string>] = [[], new Set()];
+    for (const e of EFFETS) {
+      const pose = appliquer(DEPART, {
+        op: 'poser_effet',
+        tranche: BASSE,
+        emplacement: 0,
+        effet: neuf(BASSE, e),
+      }).projet;
+      const g: Groupe = { lire: (p) => casesDeLEffet(p, BASSE, 0) };
+      for (const m0 of g.lire(pose)) {
+        if (m0 === null || m0.choix !== null || m0.vain) continue;
+        const r = reglage(m0.adresse.id);
+        const vues = new Set<boolean>();
+        for (let i = 0; i <= 40; i++) {
+          const o = m0.ecrire(i / 40);
+          const p = o === null ? pose : appliquer(pose, o).projet;
+          const m = g.lire(p).find((x) => x?.id === m0.id);
+          const v = m ? valeurMontree(g, m) : null;
+          if (!m || v === null || !/^[+-]?[\d.]+$/.test(v.nombre)) continue;
+          vues.add(v.unite !== '');
+          if (v.unite === '') continue;
+          const [lu, vrai] = [Number(v.nombre) * (FOIS[v.unite] ?? 1), valeurDe(p, m.adresse)];
+          const pres = 0.501 * 10 ** -(v.nombre.split('.')[1]?.length ?? 0) * (FOIS[v.unite] ?? 1);
+          if (Math.abs(lu - vrai) > pres) faux.push(`${r.id} : ${v.nombre} ${v.unite} pour ${vrai}`);
+        }
+        if (vues.size > 1) faux.push(`${r.id} : son unité vient et part`);
+        if (r.unite !== '' && vues.has(false)) sans.add(r.id);
+      }
+    }
+    expect(faux).toEqual([]);
+    // Ceux-là, leur dessin les compte de 0 à 100, ou d'un côté à l'autre : ni des millisecondes, ni une part.
+    expect([...sans].sort()).toEqual(['chorus.profondeur', 'flanger.profondeur', 'rotatif.equilibre']);
   });
   it('ne se dit pas d’une molette qui compte autrement, sauf TUNE, en demi-tons', () => {
     const son = lesHuitDuSon(BASSE);

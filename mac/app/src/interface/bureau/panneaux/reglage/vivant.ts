@@ -7,6 +7,7 @@
 //
 // À l'arrêt, chacun est celui du réglage, et rien ne se redessine.
 import { lireCible, type Adresse, type Projet } from '../../../../modele';
+import { largeurFin, petit } from '../../../etabli/lettres';
 import { epure } from '../../../bras/sound/epure';
 import type { Modulations } from '../../../etat/regards.svelte';
 import type { Ecran } from '../../../pupitre/ecrans/tous.js';
@@ -60,16 +61,29 @@ export function valeursVives(
   return rang < 0 ? null : v.map((x, i) => (i === rang ? x * queue(d.niveaux[tranche] ?? 0) : x));
 }
 
-/** Des secondes comme la nef les écrit. */
-const enSecondes = (s: number): string => `${s < 9.95 ? s.toFixed(1) : Math.round(s)}S`;
-
 /** Le dessin qui sait écrire un autre nombre que celui qu'il montre (« ecrits ») : sans lui, le réglage semblerait bouger. */
 const qui = new Map<string, Ecran>();
 function ecrire(ecran: string): Ecran {
-  const e = qui.get(ecran) ?? epure(ecran);
+  const e = qui.get(ecran) ?? (ecran === 'cathedrale' ? laNef() : epure(ecran));
   qui.set(ecran, e);
   return e;
 }
+/** Récrit, le déclin perd le petit « s » que la nef pose après lui : le voici, à sa place et dans son gris. */
+function laNef(): Ecran {
+  const e = epure('cathedrale');
+  return {
+    FICHE: e.FICHE,
+    dessiner(T, etat, t) {
+      e.dessiner(T, etat, t);
+      const s = (etat['ecrits'] as readonly (string | undefined)[] | undefined)?.[DECLIN];
+      if (s === undefined) return;
+      const x = 80 + (largeurFin(s, 4) - 5) / 2;
+      petit(T, x + 2, 58, 'S', etat.actif < 0 ? 7 : etat.actif === DECLIN ? 15 : 3);
+    },
+  };
+}
+const enSecondes = (s: number): string => (s < 10 ? s.toFixed(1) : String(Math.round(s)));
+
 /** Ce dessin, qui vit tant que la lecture tourne. « cases » : le groupe qu'il montre ; « joue », « dites » : maintenant. */
 export function rendreVivant(d: Dessin, cases: readonly Case[], joue: boolean, dites: Modulations | null): Dessin {
   const { page } = d;
