@@ -54,11 +54,12 @@ let trait0: {
   ici: Point;
 } | null = null;
 
-function suivre(ici: Point, debut: boolean, numero: number): void {
+function suivre(dessinee: Vue, ici: Point, debut: boolean, numero: number): void {
   if (debut) {
-    const v = ecriture.vue;
+    const v = ecriture.relire(dessinee);
     if (v === null) return;
-    const prises = new Set(ecriture.sel.length > 1 ? ecriture.sel : []);
+    const sel = ecriture.prisesDans(v);
+    const prises = new Set(sel.length > 1 ? sel : []);
     const toutes = notes(v).filter((x) => prises.size === 0 || prises.has(x.c));
     trait0 = { v, toutes, numero, forces: new Map(), ici };
   }
@@ -118,7 +119,7 @@ export function bandeDesForces(X: Contexte, l: number, h: number): void {
     nom: 'forces',
     nue: true,
     curseur: 'crosshair',
-    suivre: (x, y, debut, numero) => suivre(ou(x, y), debut, numero),
+    suivre: (x, y, debut, numero) => suivre(v, ou(x, y), debut, numero),
     lacher,
   });
 }

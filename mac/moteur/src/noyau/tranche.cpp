@@ -255,6 +255,7 @@ void Tranche::rendre_la_fin(const Contexte& ctx, const Ecoutes* ecoutes) noexcep
     if (joue_->au_repos()) return;
     fin_.reste = fin_.taille;
     joue_->sonder(nullptr);
+    joue_->mesurer(nullptr);
     joue_->finir();
     Contexte c = ctx;
     const double noires_par_trame = ctx.lecture ? ctx.tempo / (60 * ctx.frequence) : 0;
@@ -407,6 +408,18 @@ Tranche::Modulations Tranche::modulations() const noexcept [[clang::nonblocking]
     return m;
 }
 
+Tranche::Enveloppes Tranche::enveloppes() const noexcept [[clang::nonblocking]] {
+    Enveloppes e;
+    if (joue_ == nullptr) return e;
+    constexpr std::uint8_t LESQUELLES[Enveloppes::NOMBRE] = {reg::source::env_ampli, reg::source::env_filtre, reg::source::env_mod};
+    for (int k = 0; k < Enveloppes::NOMBRE; k++) {
+        const std::uint8_t source = LESQUELLES[k];
+        if (source == reg::source::env_mod && (plan_ == nullptr || (plan_->sources >> source & 1) == 0)) continue;
+        if (const SourceModulation* s = joue_->source(source); s != nullptr) e.toutes[k] = s->ou_en_est_elle();
+    }
+    return e;
+}
+
 // Le lot qui commence à la trame « a » : son son, et ce qu'elle envoie aux retours.
 bool Tranche::est_du_son(int a, int n, bool envois) const noexcept [[clang::nonblocking]] {
     if (!garde::est_du_son(sortie_[0] + a, n) || !garde::est_du_son(sortie_[1] + a, n)) return false;
@@ -486,7 +499,10 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
     const bool kit = kit_ != nullptr;
     fader_.diriger(directe || rang_ == GENERAL);
     bout_.viser(directe);
-    if (joue_ != nullptr) joue_->sonder(prise_ != nullptr ? &etages_ : nullptr);
+    if (joue_ != nullptr) {
+        joue_->sonder(prise_ != nullptr ? &etages_ : nullptr);
+        joue_->mesurer(niveaux_ != nullptr ? &niveaux_des_voix_ : nullptr);
+    }
     silence_s_ = chaine_.silence_s();
     // Un effet vient de dire qu'il se taira plus longtemps (des Grains qu'on gèle pendant un silence) : ce
     // qui restait à attendre s'allonge d'autant, sans attendre qu'il sonne.
@@ -526,6 +542,10 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
         double* g = sortie_[0] + a;
         double* d = sortie_[1] + a;
         bool son = true;
+        if (niveaux_ != nullptr) {
+            niveaux_des_voix_ = {};
+            niveaux_des_effets_ = {};
+        }
         if (entree) {
             son = plus_fort_que(0, g, d, n);
         } else {
@@ -576,6 +596,7 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
             ecarte = true;
             for (double* v : {g, d}) std::fill_n(v, n, 0.0);
             etages_ = {};
+            niveaux_des_voix_ = {};
             if (envoie) {
                 for (double* v : {echo_[0] + a, echo_[1] + a, reverbe_[0] + a, reverbe_[1] + a}) std::fill_n(v, n, 0.0);
                 for (auto& fut : futs_) std::fill_n(fut + a, n, 0.0);
@@ -627,11 +648,12 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
             std::memcpy(avant_effets_[1] + a, d, static_cast<std::size_t>(n) * sizeof(double));
         }
         if (son || queue_ > 0) {
-            chaine_.traiter(lot, g, d);
+            chaine_.traiter(lot, g, d, niveaux_ != nullptr ? &niveaux_des_effets_ : nullptr);
             const bool sonne = son || c.denormaux_gardes || plus_fort_que(ETEINT, g, d, n);
             if (sonne) queue_ = chaine_.vide() ? 0 : static_cast<int>(silence_s_ * c.frequence) + chaine_.retard() + 1;
             else queue_ -= n;
         }
+        if (niveaux_ != nullptr) niveaux_->ajouter(niveaux_des_voix_, niveaux_des_effets_, n);
         // Ses boucles imprimées, où ses effets sont déjà : elles entrent après la chaîne, et tombent avec ce qu'elle rend.
         if (imprime_ != nullptr && !imprime_->au_repos()) {
             imprime_->attendre((joue_ != nullptr ? joue_->retard() : 0) + chaine_.retard());

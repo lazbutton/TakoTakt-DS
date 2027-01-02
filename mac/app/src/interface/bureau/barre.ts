@@ -1,4 +1,4 @@
-// La barre du haut, son premier rang : le nom du morceau ; la tonalité, LOOP et SONG, CLICK ; COMPO, SOUND, MIX, LIVE ;
+// La barre du haut, son premier rang : le nom du morceau ; la tonalité, LOOP et SONG (là où ils agissent), CLICK ; COMPO, SOUND, MIX, LIVE ;
 // défaire, refaire, le point de retour, REC, le tempo, la lecture. Tout y est centré sur les trois feux de macOS, le nom
 // commence après eux, et REC a la place de CAPTURE à sa gauche. Dessous, le second rang (barre/) dit la section qui joue,
 // ce qui sort, le temps et la charge. Ce qui est vide entre deux cibles déplace la fenêtre (ecran.svelte.ts).
@@ -107,6 +107,7 @@ export function barre(X: Contexte): void {
     },
     largeurMot(titre, 2),
     rate === '' ? 0 : largeurMot(rate, 1.25) + 14,
+    sens.menee,
   );
   const w = mot(E, debut, m - 5, coupe(titre, gauche.nom, 2), { n: BLANC });
   if (rate !== '') lib(E, debut + w + 26, m - 3, rate, { n: MOT, z: 1.25 });
@@ -119,8 +120,10 @@ export function barre(X: Contexte): void {
     lib(E, gauche.ton.x, m - 3.5, laBarre.ton, { n: CLAIR });
     X.cible(gauche.ton.x - 4, y, gauche.ton.l + 8, h, { nom: 'la tonalité', faire: ouvrirLaTonalite });
   }
-  petitMot(X, gauche.boucle, BARRE_T.boucle, sens.mode === 'loop', BARRE_T.boucle, () => (sens.mode = 'loop'));
-  petitMot(X, gauche.morceau, BARRE_T.morceau, sens.mode === 'song', BARRE_T.morceau, () => (sens.mode = 'song'));
+  if (gauche.boucle !== null && gauche.morceau !== null) {
+    petitMot(X, gauche.boucle, BARRE_T.boucle, sens.mode === 'loop', BARRE_T.boucle, () => (sens.mode = 'loop'));
+    petitMot(X, gauche.morceau, BARRE_T.morceau, sens.mode === 'song', BARRE_T.morceau, () => (sens.mode = 'song'));
+  }
   petitMot(X, gauche.clic, BARRE_T.clic, metronome.clic, BARRE_T.clic, () => (metronome.clic = !metronome.clic));
 
   // De droite à gauche : la lecture et où l'on en est (à part, plus bas), le tempo.

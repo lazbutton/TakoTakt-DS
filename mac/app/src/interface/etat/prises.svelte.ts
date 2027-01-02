@@ -7,7 +7,7 @@ import type { MsgNoteJouee } from '../../gen/protocole';
 import { BATTERIE, repeter } from '../../modele';
 import type { MessageDuMoteur } from '../../pont/api';
 import type { NotePrise } from './capture';
-import { ouDansCetteLecture } from './suite.svelte';
+import { ouDansCetteLecture, sceneDansCetteLecture } from './suite.svelte';
 
 /** Au-delà, les plus anciennes s'oublient : bien plus que ce qu'un motif de 64 pas peut tenir. */
 const NOTES_MAX = 2048;
@@ -49,6 +49,7 @@ export class Prises {
       debut: m.pas_morceau,
       fin: null,
       ou: ouDansCetteLecture(),
+      scene: sceneDansCetteLecture(),
     });
     if (this.toutes.length > NOTES_MAX) this.toutes.shift();
     this.compter();

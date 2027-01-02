@@ -1,6 +1,7 @@
 // Ce qu'un écran regarde du moteur : l'onde à chaque étage d'une piste, ses modulations, les spectres. Le moteur ne
 // les calcule que sur demande (« ecoute »), et une seule demande vaut pour toute l'app : un écran dit ici ce qu'il
 // regarde en arrivant, et le retire en partant (regarder.svelte.ts).
+import type { MsgEnveloppes, Niveau } from '../../gen/protocole';
 import type { MessageDeLInterface } from '../../pont/api';
 import type { Magasin } from './magasin.svelte';
 
@@ -10,6 +11,10 @@ export interface Regard {
   spectres?: boolean | undefined;
   /** La tranche dont on veut le spectre avant et après ses effets. */
   effets?: number | undefined;
+  /** La tranche dont on veut le niveau à chaque étage de la voix et de la chaîne, et où en sont les enveloppes. */
+  mesures?: number | undefined;
+  /** Ce que chaque tranche prend de calcul. */
+  charge?: boolean | undefined;
 }
 
 /** Aucune tranche (ecoute.sondes). */
@@ -25,11 +30,21 @@ export interface Modulations {
   suiveur: number;
 }
 
+/** Le niveau le long d'une tranche, avant son fader. */
+export interface NiveauxDesEtages {
+  /** Par étage, dans l'ordre des sondes, jusqu'à ce qui entre dans les effets (3) ; l'étage 0 ne se mesure pas. */
+  etapes: readonly Niveau[];
+  /** Après chaque emplacement de la chaîne. */
+  effets: readonly Niveau[];
+}
+
 export class Regards {
   private readonly liste: Regard[] = [];
   private sondes = AUCUNE;
   private spectres = 0;
   private effets = AUCUNE;
+  private mesures = AUCUNE;
+  private charge = 0;
 
   constructor(private readonly m: Magasin) {}
 
@@ -49,6 +64,8 @@ export class Regards {
     this.sondes = AUCUNE;
     this.spectres = 0;
     this.effets = AUCUNE;
+    this.mesures = AUCUNE;
+    this.charge = 0;
     return this.changements();
   }
 
@@ -87,10 +104,41 @@ export class Regards {
     return s?.tranche !== tranche || s.avant.length === 0 ? null : s;
   }
 
+  /** Le niveau après chaque étage et chaque effet de cette tranche, en dB (−200 : rien) ; null : on ne l'a pas. */
+  niveaux(tranche: number): NiveauxDesEtages | null {
+    const n = this.m.niveauxEtages;
+    return n?.tranche === tranche ? n : null;
+  }
+
+  /** Où en est chaque enveloppe de la dernière note de cette tranche (volume, filtre, mod) ; null : on ne l'a pas. */
+  enveloppes(tranche: number): Pick<MsgEnveloppes, 'segments' | 'places' | 'niveaux'> | null {
+    const e = this.m.enveloppes;
+    return e?.tranche === tranche ? e : null;
+  }
+
+  /** La part du temps disponible que prend chaque tranche, de 0 à 1 ; null : on ne l'a pas. */
+  get chargeDesTranches(): readonly number[] | null {
+    return this.m.chargeBras;
+  }
+
   private dire(): void {
     for (const m of this.changements()) this.m.envoyer(m);
   }
   private changements(): MessageDeLInterface[] {
+    return [...this.changementsDuSon(), ...this.changementDesMesures()];
+  }
+  /** Ce qu'« ecoute_mesures » demande. Un moteur qui ne la connaît pas l'ignore, et rien n'en vient. */
+  private changementDesMesures(): MessageDeLInterface[] {
+    const mesures = this.liste.findLast((r) => r.mesures !== undefined)?.mesures ?? AUCUNE;
+    const charge = this.liste.some((r) => r.charge === true) ? 1 : 0;
+    if (mesures === this.mesures && charge === this.charge) return [];
+    if (mesures !== this.mesures) this.m.niveauxEtages = this.m.enveloppes = null;
+    if (charge !== this.charge) this.m.chargeBras = null;
+    this.mesures = mesures;
+    this.charge = charge;
+    return [{ type: 'ecoute_mesures', tranche: mesures, charge }];
+  }
+  private changementsDuSon(): MessageDeLInterface[] {
     const m = this.changement();
     const effets = this.liste.findLast((r) => r.effets !== undefined)?.effets ?? AUCUNE;
     if (effets === this.effets) return m === null ? [] : [m];

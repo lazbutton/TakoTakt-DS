@@ -17,7 +17,7 @@ La règle d'accords, la ligne et l'éditeur s'en vont, la chaîne du bras s'ouvr
 - **Sa hauteur** : 306 unités, ce que tient la plus petite fenêtre à huit bras. Là où la fenêtre est large et basse, c'est la carte qui se serre (`cede`, `../place.ts`).
 - **La banque ouverte**, il ne reste que la chaîne et les réglages : les vues, le ruban et COMPARE n'ont plus leur largeur.
 - **Sous le panneau** : ce que le bras devient ailleurs, et PRINT, à la place des petites vues ; d'un retour ou de ALL, ce qui sort.
-- **Le niveau** se lit sur l'onde que le moteur montre à chaque étage de la voix, et après tous les effets. Entre deux effets, et avant ceux d'un kit, rien tant que S812 n'a pas branché « niveaux_etages » (57303) : `apresLEmplacement`, un bouchon.
+- **Le niveau** vient du moteur (« niveaux_etages », 57303, S812) : après chaque étage de la voix, à l'entrée des effets et après chacun, avant le fader, toutes les voix ensemble. Un kit, un plug-in ou un retour commencent à l'entrée des effets. Un bras joué par son impression (PRINT) entre après ses effets : ses points restent vides.
 - **Un effet** tiré de côté se range ; tiré vers le haut, ou sorti de la chaîne, il part vers un bras.
 
 Essais : `essais/unitaires/compose-son.test.ts`, `essais/app/compose-son.test.ts`.

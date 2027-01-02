@@ -11,10 +11,13 @@ import { attendue, jouee } from '../../bras/pas/jouee';
 import { idee } from '../harmonie/idee.svelte';
 import { atelier } from '../../etat/atelier.svelte';
 import { caseDuBras, variationJouee, type Operation, type Projet } from '../../../modele';
+import { enAttente } from '../../etabli/sections/compose/attente.svelte';
 import { avis } from '../compose/editeur/avis.svelte';
 import { dansLaSection, ecrireLeMotif, lesEtapes, type Ecrit } from '../compose/editeur/ecrire';
 import { sectionEcrite } from '../compose/editeur/ou';
 import { lecture } from '../compose/lecture.svelte';
+import { tirage } from '../compose/ligne/tirage.svelte';
+import { rendreALaSection } from '../rec/section';
 import {
   borneHaut,
   cadrer,
@@ -23,7 +26,7 @@ import {
   futDe,
   pasDe,
   notes,
-  porter,
+  revenus,
   versCela,
   voir,
   type Motif,
@@ -77,8 +80,16 @@ class Ecriture {
     const { section } = this;
     const p = atelier.essai ?? atelier.projet;
     const t = atelier.piste;
-    return voir(p, t, section === null ? this.leDepart : variationJouee(p, t, section), section);
+    const v = voir(p, t, section === null ? this.leDepart : variationJouee(p, t, section), section);
+    return v !== null && enAttente.la ? { ...v, propose: true } : v;
   });
+  /** La même phrase, telle qu'elle est maintenant. Dans COMPOSE, celle de sa section, même si la page en montre une autre depuis :
+   * ce qu'on a commencé là (un clic, une valeur qu'on tape, un menu ouvert) s'y finit. */
+  relire(v: Vue): Vue | null {
+    if (v.section === null || (v.section === this.section && v.tranche === atelier.piste)) return this.vue;
+    const p = atelier.essai ?? atelier.projet;
+    return voir(p, v.tranche, variationJouee(p, v.tranche, v.section), v.section);
+  }
   /** Cette phrase est celle qu'on entend : la tête de lecture y passe. */
   readonly sEntend = $derived.by((): boolean => {
     const { vue: v } = this;
@@ -109,6 +120,14 @@ class Ecriture {
     const la = new Set(this.notes.map((x) => x.c));
     return cs.filter((c) => la.has(c)).toSorted((a, b) => a - b);
   });
+  /** Celles qui sont prises dans cette phrase : on peut en montrer une autre. */
+  prisesDans(v: Vue): readonly number[] {
+    const { vue, prises } = this;
+    if (vue !== null && this.cleDe(v) === this.cle) return this.sel;
+    if (prises.cle !== this.cleDe(v)) return [];
+    const la = new Set(notes(v).map((x) => x.c));
+    return prises.cs.filter((c) => la.has(c)).toSorted((a, b) => a - b);
+  }
   /** « v » : la phrase du geste qui les prend ; on peut en regarder une autre avant qu'il finisse. */
   prendre(cs: readonly number[], expres = false, v: Vue | null = this.vue): void {
     this.prises = { cle: this.cleDe(v), cs: [...new Set(cs)] };
@@ -187,6 +206,8 @@ class Ecriture {
   /** Mène le bras à ce motif, depuis ce qui est écrit maintenant. « numero » : tout le geste, un seul « défaire ». « v » est
    * la phrase où il a commencé ; il écrit dans sa section jusqu'au bout, même si l'on en regarde une autre. */
   ecrire(v: Vue, motif: Motif, numero: number): void {
+    // Ce qu'on dessinait par-dessus s'en est allé au milieu du geste : il n'a plus où aller.
+    if (v.propose === true && !enAttente.la) return;
     if (v.section !== null) return this.ecrireChezElle(v, motif, numero);
     const ici = voir(atelier.projet, v.tranche, v.depart);
     if (ici?.sorte !== v.sorte) return;
@@ -198,8 +219,7 @@ class Ecriture {
    * écrire. */
   dans(tranche: number, quoi: (p: Projet, depart: number) => Operation | null, numero: number): boolean {
     const { section } = this;
-    if (section !== null)
-      return this.poser(section, tranche, dansLaSection(atelier.projet, section, tranche, quoi), numero);
+    if (section !== null) return this.poser(section, tranche, (p) => dansLaSection(p, section, tranche, quoi), numero);
     const o = quoi(atelier.projet, this.depart(tranche));
     if (o === null) return false;
     if (!idee.retoucher(tranche, o)) atelier.faire(o, numero);
@@ -208,19 +228,27 @@ class Ecriture {
 
   /** Ce qu'il faut refaire à l'envers pour que le geste n'ait rien mis à part. */
   private aPart: { readonly numero: number; readonly retour: readonly Operation[] } | null = null;
-  private ecrireChezElle(v: Vue, motif: Motif, numero: number): void {
+  private ecrireChezElle(v: Vue, vers: Motif, numero: number): void {
     const { section, tranche } = v;
     if (section === null) return;
-    this.poser(section, tranche, ecrireLeMotif(atelier.projet, v, motif), numero);
+    const motif = revenus(v, vers);
+    this.poser(section, tranche, (p) => ecrireLeMotif(p, v, motif), numero);
     // Revenu d'où il est parti, le geste n'a rien écrit : la section rejoue le motif qu'elle partageait.
-    if (this.aPart?.numero !== numero || versCela(v, v.motif, porter(v, motif, v)).length > 0) return;
+    if (this.aPart?.numero !== numero || motif.some((e, w) => e !== v.motif[w])) return;
     for (const o of this.aPart.retour) atelier.faire(o, numero);
     this.aPart = null;
     avis.oublier(numero);
   }
-  private poser(section: number, tranche: number, e: Ecrit | null, numero: number): boolean {
+  /** « quoi » : ce qu'on écrit dans ce morceau, celui qui est écrit, ou celui que VARY et le dé proposent. */
+  private poser(section: number, tranche: number, quoi: (p: Projet) => Ecrit | null, numero: number): boolean {
+    if (tirage.tient?.tranche === tranche && tirage.tient.section === section) {
+      tirage.retoucher(numero, quoi);
+      return true;
+    }
+    const e = quoi(atelier.projet);
     if (e === null) return false;
     if (idee.retoucher(tranche, e.notes, e)) return true;
+    rendreALaSection(section, tranche);
     for (const o of lesEtapes(e)) atelier.faire(o, numero);
     if (e.retour.length > 0)
       this.aPart = { numero, retour: [...e.retour, ...(this.aPart?.numero === numero ? this.aPart.retour : [])] };

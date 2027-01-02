@@ -293,6 +293,28 @@ describe('bouger sans tout redessiner', () => {
     expect(await b.plaintes()).toEqual([]);
   });
 
+  it('à l’arrêt, personne n’y touchant, aucune vraie pièce ne se refait', async () => {
+    const b = await ouvrirLeBureau('compose-repos', TAILLES.portable, { lieu: 'compose' });
+    for (const [vue, faire] of [
+      ['notes', `${C}.etage = 'notes'`],
+      ['son', `${C}.etage = 'son'`],
+      ['banque', `${C}.etage = 'notes', ${C}.banque = true`],
+    ] as const) {
+      await b.app.page(`(${faire}, null)`);
+      // Le temps que finisse ce qu'ouvrir a lancé (la pieuvre regarde deux secondes et demie).
+      await b.app.page('new Promise((ok) => setTimeout(ok, 3500))');
+      const r0 = await b.app.page<Record<string, number>>(RELEVE);
+      await b.app.page('new Promise((ok) => setTimeout(ok, 1500))');
+      const r1 = await b.app.page<Record<string, number>>(RELEVE);
+      const refaites = Object.keys(r1).filter((k) => r1[k] !== r0[k]);
+      expect(
+        refaites.map((k) => `${k} : ${(r1[k] ?? 0) - (r0[k] ?? 0)} fois`),
+        vue,
+      ).toEqual([]);
+    }
+    expect(await b.plaintes()).toEqual([]);
+  });
+
   it('ce qui est dessus laisse voir dessous, prend le clic et le clavier, et s’en va sans rien refaire', async () => {
     const b = await ouvrirLeBureau('compose-dessus', TAILLES.portable, { lieu: 'compose' });
     await b.app.page(`(${VIVANTES}, null)`);
@@ -312,11 +334,21 @@ describe('bouger sans tout redessiner', () => {
     await b.app.page(`(${ICI}.mouvements.lancer('bulle', 0.3), null)`);
     await b.app.page('new Promise((ok) => setTimeout(ok, 600))');
     const r1 = await b.app.page<Record<string, number>>(RELEVE);
-    expect(
-      Object.keys(r1)
-        .filter((k) => r1[k] !== r0[k])
-        .sort(),
-    ).toEqual(['bulle a', 'bulle b', 'tete']);
+    // Devant, ce que touche la bulle se refait avec elle, de proche en proche (la tête, et ce qu'y posent les vraies pièces).
+    // Dessous, rien ; ni devant, ce qu'aucune d'elles ne touche.
+    const refaites = Object.keys(r1).filter((k) => r1[k] !== r0[k]);
+    const devant = await b.app.page<{ tout: string[]; deProche: string[] }>(`(() => {
+      const tout = ${ICI}.ecran.zones.filter((z) => z.dessus === true), de = new Set(tout.filter((z) => z.nom === 'bulle a'));
+      // « air » : à gauche, en haut, à droite, en bas.
+      const bord = (z) => { const [g, h, d, b] = z.air ?? [0, 0, 0, 0]; return [z.x - g, z.y - h, z.x + z.l + d, z.y + z.h + b]; };
+      const touche = (p, q) => { const [a, b, c, d] = bord(p), [e, f, g, h] = bord(q); return a <= g && e <= c && b <= h && f <= d; };
+      for (const p of de) for (const q of tout) if (touche(p, q)) de.add(q);
+      return { tout: tout.map((z) => z.nom), deProche: [...de].map((z) => z.nom) };
+    })()`);
+    writeFileSync(join(BUILD, 'compose-dessus.txt'), `refaites : ${refaites.join(', ')}\ndevant : ${devant.tout.join(', ')}\n`); // prettier-ignore
+    expect(refaites.filter((k) => !devant.tout.includes(k))).toEqual([]);
+    expect(refaites.filter((k) => !devant.deProche.includes(k))).toEqual([]);
+    for (const k of ['bulle a', 'bulle b', 'tete']) expect(refaites).toContain(k);
     // Les pixels de la seconde toile : rien à côté, l'une, l'autre devant.
     const pixels = await b.app.page<number[][]>(`(() => {
       const c = document.querySelector('canvas.dessus'), x = c.getContext('2d'), { s } = ${ICI}.ecran.place, k = s * devicePixelRatio;

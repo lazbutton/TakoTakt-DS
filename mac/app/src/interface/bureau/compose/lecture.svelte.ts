@@ -21,7 +21,9 @@ import { live } from '../../etat/live.svelte';
 import { magasin } from '../../etat/magasin.svelte';
 import { bureau } from '../etat.svelte';
 import { avantLaScene } from '../live/attente.svelte';
+import { menu } from '../aide/menu.svelte';
 import { compose } from './etat.svelte';
+import { Suivie } from './suivie';
 
 /** Une mesure : ses pas, ses temps. */
 const [PAS, TEMPS] = [16, 4] as const;
@@ -33,6 +35,11 @@ class Lecture {
   private mene = $state.raw(false);
   /** Celle qu'on a demandée et qu'on n'entend pas encore : elle attend dès le clic, avant que le moteur l'ait dit. */
   private voulue = $state.raw<number | null>(null);
+
+  /** Là où LOOP et SONG agissent : la barre ne les montre qu'alors. */
+  get menee(): boolean {
+    return this.mene;
+  }
 
   get mode(): 'loop' | 'song' {
     return this.choisi;
@@ -106,6 +113,9 @@ class Lecture {
           const { joue } = this;
           if (this.mene) untrack(() => this.arriver(joue));
         });
+        $effect(() => {
+          if (this.mene && !this.occupee) untrack(() => this.montrer(this.suivie.refermer(this.joue, compose.section)));
+        });
         // En SONG, le morceau reprend à la mesure où en était la boucle.
         $effect(() => {
           if (!this.mene || this.choisi === 'loop' || !this.enBoucle) return;
@@ -126,7 +136,15 @@ class Lecture {
   private arriver(joue: number | null): void {
     if (joue === null || joue === this.voulue) this.voulue = null;
     // La page suit : le morceau qui passe à la suivante, ou une scène lancée d'ailleurs. Celle qu'on a demandée y est déjà.
-    else if (this.voulue === null) compose.montrer(joue);
+    else if (this.voulue === null) this.montrer(this.suivie.passer(joue, compose.section, this.occupee));
+  }
+  private readonly suivie = new Suivie();
+  /** Une valeur qu'on tape, un menu ouvert : ils parlent de la section qu'on voit. */
+  private get occupee(): boolean {
+    return bureau.saisie !== null || menu.ouvert !== null;
+  }
+  private montrer(section: number | null): void {
+    if (section !== null) compose.montrer(section);
   }
 }
 export const lecture = new Lecture();

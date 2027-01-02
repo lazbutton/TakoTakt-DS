@@ -112,7 +112,7 @@ export function grilleDuKit(X: Contexte, l: number, h: number): void {
   const [premier] = vises;
   if (premier !== undefined) forme(E, 1, premier * r + 1, l - 2, vises.length * r - 2, CLAIR, { r: 4, teinte });
 
-  const s: Surface = { lignes: nb, haut: 0, bout: 0 };
+  const s: Surface = { v, lignes: nb, haut: 0, bout: 0 };
   const ou = (x: number, y: number): Ici => ({ k: x / w, l: Math.min(Math.max(y / r, 0), nb - 1e-6), force: 0 });
   X.cible(0, 0, l, h, {
     nom: 'grille',

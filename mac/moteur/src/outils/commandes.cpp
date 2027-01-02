@@ -181,7 +181,10 @@ int rendre_fichier(int argc, char** argv) {
         return 1;
     }
     for (const std::string& f : faits.fichiers) std::printf("ecrit %s\n", f.c_str());
-    if (suivre) return 0;
+    if (suivre) {
+        for (const FichierMesure& f : faits.fichiers_mesures) std::printf("%s\n", ligne_de_mesure(f).c_str());
+        return 0;
+    }
     std::printf("%d mesures, %.2f s, crête %.2f dB%s", faits.mesures, faits.secondes,
                 20 * std::log10(faits.crete + 1e-10), faits.ecretees > 0 ? ", écrêté" : "");
     if (faits.intensite > -200) std::printf(", vraie crête %.2f dB, %.1f LUFS", 20 * std::log10(faits.vraie_crete + 1e-10), faits.intensite);
