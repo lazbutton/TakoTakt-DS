@@ -10,12 +10,17 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { IdReglage } from '../../src/gen/registre';
 import {
   appliquer,
+  longueurDuFut,
+  longueurDuMotif,
   pasDe,
+  pasEcrit,
   reglageDeScene,
+  tourDe,
   TRANCHES_DE_PISTE,
   variationDeScene,
   variationJouee,
   type Operation,
+  type Pas,
   type Projet,
 } from '../../src/modele';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
@@ -65,14 +70,17 @@ function cinqSections(): Projet {
   ].reduce((p, o) => appliquer(p, o).projet, laDemoReprise());
 }
 const projet = (b: BureauOuvert): Promise<Projet> => b.app.page<Projet>(`JSON.parse(JSON.stringify(${A}.projet))`);
-/** Ce que les autres sections jouent de ce bras : sa lettre, et les pas qu'elle lit, à l'octet près. */
+/** Ce que les autres sections jouent de ce bras : sa lettre, et les pas que lit chacune de ses boucles, à l'octet près. */
 const jouent = (p: Projet, tranche: number, sauf: number): string =>
   JSON.stringify(
     NOMS.flatMap((_, s) => {
-      if (s === sauf) return [];
-      const de = 16 * variationJouee(p, tranche, s);
       const piste = p.pistes[tranche];
-      return [[de, piste?.pas.slice(de, de + 32), piste?.futs.map((f) => f.frappes.slice(de, de + 32))]];
+      if (s === sauf || piste === undefined) return [];
+      const de = variationJouee(p, tranche, s);
+      const lus = (l: readonly Pas[], pas: number, tour: number): (Pas | undefined)[] =>
+        Array.from({ length: pas }, (_, k) => l[pasEcrit(de, k, tour)]);
+      const futs = piste.futs.map((f, i) => lus(f.frappes, longueurDuFut(piste, i), tourDe(piste, i)));
+      return [[de, lus(piste.pas, longueurDuMotif(piste), tourDe(piste)), futs]];
     }),
   );
 /** Les mots que la toile écrit dans cette zone. */
