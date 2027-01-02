@@ -3,7 +3,6 @@
 // Deux rangs. Celui d'avant, sur les feux de macOS : ce qui se clique. Sous lui, ce qu'on lit (la section qui joue, ce qui
 // sort, le temps, la charge) : il n'y a pas la place pour tout sur un seul à 1180 × 760. Entre le tempo et la lecture, une
 // colonne prend les deux : où l'on en est en haut, la charge dessous.
-import { BARRE } from '../place';
 
 /** Le haut des cibles du premier rang. */
 export const HAUT = 2;
@@ -82,5 +81,3 @@ export function minutes(s: number): string {
 /** Au-delà, la charge se dit en ambre. */
 export const CHARGE_HAUTE = 0.7;
 export const pourCent = (part: number): number => Math.round(Math.min(Math.max(part, 0), 9.99) * 100);
-/** Le second rang tient dans la barre. */
-export const tientDansLaBarre = (m: number): boolean => rangs(m).trait + 1 <= BARRE;
