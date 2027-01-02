@@ -29,7 +29,7 @@ import { lignesDesKits, prendreLaCase, type LigneDeKit } from '../../modes/zones
 import { SONOTHEQUE } from '../../textes/sonotheque';
 import { BANQUE as T } from '../../textes/bureau-banque';
 import { ICI } from '../dessin';
-import { compose } from '../compose/banque/ouverte.svelte';
+import { compose } from '../compose/etat.svelte';
 import { bureau } from '../etat.svelte';
 import { idee } from '../harmonie/idee.svelte';
 import { A_MOI, gardes } from './gardes.svelte';
@@ -89,21 +89,22 @@ class Banque {
 
   /** Elle est la bande de COMPOSE, entre la grille et le son. */
   get enBande(): boolean {
-    return compose.banque && bureau.feuille === null && (bureau.lieu as string) === 'compose';
+    return compose.banque && bureau.feuille === null && bureau.lieu === 'compose';
   }
   /** En bande, ou à la place d'un lieu. */
   get ouverte(): boolean {
     return this.enBande || bureau.feuille === BANQUE;
   }
   /** Le nom du son la demande : la bande dans COMPOSE, la feuille ailleurs ; redemandée, elle se referme. L'app n'essaie
-   * qu'une chose à la fois : une idée qui attendait est rendue. */
+   * qu'une chose à la fois : une idée qui attendait est rendue (plus bas). */
   ouvrir(): void {
-    if ((bureau.lieu as string) !== 'compose') return bureau.ouvrir(BANQUE);
+    if (bureau.lieu !== 'compose') return bureau.ouvrir(BANQUE);
     if (this.enBande) return this.revenir();
     bureau.fermer();
-    idee.revenir();
     compose.banque = true;
   }
+  /** Dans la bande : les familles, à la place de la liste. */
+  choisitLaFamille = $state(false);
   /** Referme, en bande ou en feuille : « fermee » rend ce qu'on essayait. */
   private fermer(): void {
     compose.banque = false;
@@ -130,6 +131,7 @@ class Banque {
       compose.banque = false;
     }
     this.va = { tranche: atelier.piste, rayon };
+    this.choisitLaFamille = false;
     this.recherche = '';
     this.haut = null;
     this.dossier = null;
@@ -177,6 +179,7 @@ class Banque {
     if (fichiers.vise !== null) fichiers.rendre();
   }
   ecrire(recherche: string): void {
+    this.choisitLaFamille = false;
     this.recherche = recherche;
     this.haut = null;
   }
@@ -186,7 +189,8 @@ class Banque {
   }
   /** Échap : ce qu'on cherche s'efface, la frappe d'abord, puis les mots. Faux : il n'y avait rien. */
   effacerLaRecherche(): boolean {
-    if (this.recherche !== '') this.ecrire('');
+    if (this.choisitLaFamille) this.choisitLaFamille = false;
+    else if (this.recherche !== '') this.ecrire('');
     else if (this.caracteres.length > 0 && !this.desFichiers) {
       this.caracteres = [];
       this.haut = null;
@@ -444,6 +448,9 @@ class Banque {
   fermee(): void {
     if (this.prend) return;
     this.rendre();
+    // Une feuille a pris sa place : elle ne revient pas d'elle-même.
+    compose.banque = false;
+    this.choisitLaFamille = false;
     this.enregistre = false;
     this.va = null;
     this.recherche = '';
@@ -475,6 +482,10 @@ fichiers.ou = ICI;
 $effect.root(() => {
   $effect(() => {
     if (!banque.ouverte) untrack(() => banque.fermee());
+  });
+  // La bande s'ouvre à côté de la grille : l'idée qui y attendait est rendue, l'app n'essaie qu'une chose à la fois.
+  $effect(() => {
+    if (banque.enBande) untrack(() => idee.revenir());
   });
   // Un son à soi qu'on efface emporte son étoile et ses mesures : un autre pourra prendre son identifiant.
   $effect(() => {

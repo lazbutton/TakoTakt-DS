@@ -5,7 +5,8 @@ import type { Entree } from '../../ecrans/sonotheque/catalogue';
 import { sonotheque } from '../../ecrans/sonotheque/sonotheque.svelte';
 import { COMPOSE_BANQUE as T } from '../../textes/compose-banque';
 import { bureau } from '../etat.svelte';
-import type { Contexte } from '../page';
+import { sonTire } from '../compose/banque/tirer.svelte';
+import type { Contexte, Geste } from '../page';
 import type { Boite } from '../place';
 import type { Toile } from '../../bras/toile';
 import { banque } from './etat.svelte';
@@ -14,7 +15,7 @@ import { nomDe, sesMots } from './liste';
 import { mesures } from './mesures.svelte';
 
 /** La plus petite hauteur d'une ligne : tout sur une, ou les deux mots sous le nom. */
-export const HAUTE = { une: 22, deux: 31 } as const;
+export const HAUTE = { une: 22, deux: 26 } as const;
 /** Ce que prend l'étoile, à gauche. */
 const ETOILE = 22;
 const Z = 1.6;
@@ -76,6 +77,14 @@ export function laLigne(
     faire: () => void banque.essayer(e),
     double: () => void banque.essayer(e).then(() => banque.prendre()),
     molette: defiler,
+    // Dans la bande, tirée sur un bras, elle le lui donne.
+    ...(banque.enBande
+      ? {
+          glisser: (_: number, __: number, p: Geste) => sonTire.mener(e, p, () => banque.rendre()),
+          lacher: (annule: boolean) => sonTire.lacher(annule),
+          curseur: 'grab',
+        }
+      : {}),
   });
   X.cible(x - 5, y, ETOILE, h, { nom: `étoile de ${e.son.nom}`, faire: () => gardes.basculer(id), molette: defiler });
 }

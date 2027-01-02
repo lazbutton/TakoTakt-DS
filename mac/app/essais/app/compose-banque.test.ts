@@ -135,7 +135,148 @@ describe('la liste', () => {
   });
 });
 
+/** La bande, ouverte par le nom du son, dans COMPOSE. */
+async function enBande(
+  nom: string,
+  tranche = BASSE,
+  taille: readonly [number, number] = TAILLES.portable,
+  finesse = 1,
+): Promise<BureauOuvert> {
+  // prettier-ignore
+  const b = await ouvrirLeBureau(nom, taille, { finesse, lieu: 'compose' });
+  await b.app.page(`${ICI}.bureau.choisir(${tranche})`);
+  await b.image();
+  await b.cliquer('la banque de sons');
+  return b;
+}
+const ouverte = (b: BureauOuvert): Promise<boolean> =>
+  noms(b).then((l) => l.some((n) => n === 'les familles' || n.startsWith('kit ')));
+
+describe('la bande, dans COMPOSE', () => {
+  it('écouter vingt sons n’écrit rien, VARY et KEEP à la place des effets ; Échap rend le son d’avant', async () => {
+    const b = await enBande('compose-bande-vingt');
+    const tout = await morceau(b);
+    expect(await b.app.page(`${ICI}.bureau.feuille`)).toBe(null);
+    await b.app.page(`${A}.faireJouer()`);
+    await b.attendre('la boucle tourne', `${A}.joue`);
+    await b.cliquer('les familles');
+    await b.cliquer('famille ALL');
+    const entendus = new Set<string>();
+    for (let i = 0; i < 20; i++) {
+      const avant = await essai(b);
+      await b.frapper('ArrowDown');
+      await b.attendre('le suivant s’entend', `${A}.essai !== null && JSON.stringify(${A}.essai.pistes[${BASSE}]) !== ${s(avant)}`); // prettier-ignore
+      entendus.add((await essai(b)) ?? '');
+      expect(await morceau(b)).toBe(tout);
+    }
+    expect(entendus.size).toBe(20);
+    const vus = await noms(b);
+    expect(vus).toEqual(expect.arrayContaining(['réglage VARY', 'réglage BLEND', 'KEEP IN YOUR SOUNDS']));
+    expect(vus).not.toContain('un effet de plus');
+    await rienDeTravers(b);
+    // Ce qu'on tape cherche, et rien ne se joue en bas.
+    await b.app.page(`(window.jouees = 0, ${A}.magasin.suivreEnvois((m) => { if (m.type === 'note') window.jouees++; }), 0)`); // prettier-ignore
+    for (const c of 'reese') await b.frapper(c);
+    await b.image();
+    expect((await sonsVus(b))[0]).toBe('son Reese');
+    expect(await b.app.page('window.jouees')).toBe(0);
+    await b.frapper('Escape');
+    expect(await ouverte(b)).toBe(true);
+    await b.frapper('Escape');
+    await b.attendre('le son d’avant', `${A}.essai === null`);
+    await b.image();
+    expect(await ouverte(b)).toBe(false);
+    expect(await morceau(b)).toBe(tout);
+    expect(await noms(b)).toContain('un effet de plus');
+    expect(await b.plaintes()).toEqual([]);
+  });
+
+  it('Entrée prend, une molette aussi, d’un seul « défaire » ; un autre lieu la referme ; FILES prend toute la place', async () => {
+    const b = await enBande('compose-bande-prendre');
+    const tout = await morceau(b);
+    const son = `${A}.projet.pistes[${BASSE}].son.origine`;
+    const avant = await b.app.page<string>(son);
+    for (const comment of ['Enter', 'molette'] as const) {
+      if (!(await ouverte(b))) await b.cliquer('la banque de sons');
+      await b.cliquer((await sonsVus(b))[3] ?? '');
+      await b.attendre('il s’entend', `${A}.essai !== null`);
+      if (comment === 'Enter') await b.frapper('Enter');
+      else {
+        const huit = (await noms(b)).find((n) => n.startsWith('réglage ') && !/VARY|BLEND/.test(n)) ?? '';
+        await b.tirer(huit, 30, 0);
+      }
+      await b.attendre('pris', `${son} !== ${s(avant)}`);
+      await b.image();
+      expect(await b.app.page(`${A}.essai`)).toBe(null);
+      await b.app.page(`(${A}.annuler(), 0)`);
+      await b.image();
+      expect(await morceau(b), comment).toBe(tout);
+    }
+    if (!(await ouverte(b))) await b.cliquer('la banque de sons');
+    await b.cliquer((await sonsVus(b))[3] ?? '');
+    await b.attendre('il s’entend', `${A}.essai !== null`);
+    await b.app.page(`${ICI}.bureau.aller('mix')`);
+    await b.attendre('rendu', `${A}.essai === null`);
+    await b.app.page(`${ICI}.bureau.aller('compose')`);
+    await b.image();
+    expect(await ouverte(b)).toBe(false);
+    await b.cliquer('la banque de sons');
+    await b.cliquer('les familles');
+    await b.cliquer('famille FILES');
+    expect(await b.app.page(`${ICI}.bureau.feuille`)).toBe('banque');
+    await b.frapper('Escape');
+    await b.image();
+    expect([await b.app.page(`${ICI}.bureau.feuille`), await ouverte(b)]).toEqual([null, false]);
+    expect(await morceau(b)).toBe(tout);
+    expect(await b.plaintes()).toEqual([]);
+  });
+
+  it('un son tiré sur un autre bras le lui donne, et à lui seul ; lâché ailleurs, rien ; sur un kit, rien', async () => {
+    const b = await enBande('compose-bande-tirer');
+    const tout = await morceau(b);
+    const tirerVers = async (x: number, y: number): Promise<void> => {
+      const q = await b.ou((await sonsVus(b))[2] ?? '');
+      await b.souris('mousePressed', q.mx, q.my);
+      for (let i = 1; i <= 6; i++) await b.souris('mouseMoved', q.mx + ((x - q.mx) * i) / 6, q.my + ((y - q.my) * i) / 6); // prettier-ignore
+      await b.image();
+      if (y < 300) await photo(b, 'bande-tirer');
+      await b.souris('mouseReleased', x, y);
+      await new Promise((ok) => setTimeout(ok, 300));
+      await b.image();
+    };
+    await tirerVers(700, 820);
+    expect(await morceau(b)).toBe(tout);
+    // Les lignes des bras, où les mettent la console et la carte.
+    const ligne = (i: number): Promise<number> =>
+      b.app.page(`(() => { const P = ${ICI}.ecran.place, n = Math.min(${A}.places.length + 1, 8);
+        const r = Math.max(Math.min(144 / n, Math.max(24, 24 / P.s)), 24 / P.s); return (P.milieu.y + 36 + (${i} + 0.5) * r) * P.s; })()`);
+    await tirerVers(400, await ligne(4));
+    expect(await morceau(b)).toBe(tout);
+    await tirerVers(400, await ligne(3));
+    const [avant, apres] = [JSON.parse(tout), JSON.parse(await morceau(b))] as { pistes: unknown[] }[];
+    expect(apres?.pistes[3]).not.toEqual(avant?.pistes[3]);
+    for (const t of [0, 1, 2, 4]) expect(apres?.pistes[t], String(t)).toEqual(avant?.pistes[t]);
+    await b.app.page(`(${A}.annuler(), 0)`);
+    expect(await morceau(b)).toBe(tout);
+    expect(await b.plaintes()).toEqual([]);
+  });
+});
+
 describe('à l’œil', () => {
+  for (const nom of ['petite', 'portable', 'grande'] as const)
+    it(`la bande à ${TAILLES[nom].join(' × ')}, un son, les familles, un kit`, async () => {
+      const b = await enBande(`compose-bande-${nom}`, BASSE, TAILLES[nom], 2);
+      await b.cliquer((await sonsVus(b))[3] ?? '');
+      await b.attendre('il s’entend', `${A}.essai !== null`);
+      await photo(b, `bande-${nom}`);
+      await rienDeTravers(b);
+      await b.cliquer('les familles');
+      await photo(b, `bande-familles-${nom}`);
+      await rienDeTravers(b);
+      await b.app.page(`${ICI}.bureau.choisir(4)`);
+      await photo(b, `bande-kit-${nom}`);
+      await rienDeTravers(b);
+    });
   for (const nom of ['petite', 'portable', 'grande'] as const)
     it(`les photos à ${TAILLES[nom].join(' × ')}`, async () => {
       const b = await ouvrir(`compose-banque-${nom}`, TAILLES[nom], 2);

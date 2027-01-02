@@ -1,18 +1,42 @@
-# banque : la banque de sons (S613)
+# banque : la banque de sons (S613, S809)
 
-Le nom du son, à droite de COMPO, ouvre la feuille `banque` : les sons du bras choisi, par famille, ou ce qu'on tape. Un kit y montre les siens, une case par fût.
+Le nom du son, à droite, ouvre la banque (`banque.ouvrir`) : les sons du bras choisi, par famille, ou ce qu'on tape. Un kit y montre les siens, une case par fût. Dans COMPOSE, c'est une bande entre la grille et le son (`../compose/banque/`) ; ailleurs, la feuille `banque`, à la place du lieu. C'est la même banque : `banque.ouverte` vaut pour les deux, `banque.enBande` pour la première.
 
 | Fichier                 | Quoi                                                                                 |
 | ----------------------- | ------------------------------------------------------------------------------------ |
 | `etat.svelte.ts`        | `banque` : ce qu'on regarde, ce qu'on essaie, VARY et BLEND, prendre, rendre, garder |
 | `liste.ts`              | chercher, ranger en colonnes, défiler, ce qu'une touche écrit ; sans écran           |
-| `sons.ts`               | la tête (ce qu'on tape, BACK, DONE), les familles, les noms                          |
+| `sons.ts`               | la tête (ce qu'on tape, BACK, DONE), les familles, les huit mots, la liste           |
+| `lignes.ts`             | une ligne : l'étoile, le nom, ses deux mots, la forme de son volume, sa durée        |
+| `gardes.svelte.ts`      | `gardes` : les étoiles (FAVORITES) et les derniers pris (RECENT)                     |
+| `mesurer.ts`            | la forme et la durée d'un son à soi, lues sur sa note ; sans écran                   |
+| `mesures.svelte.ts`     | `mesures` : celles de l'index, celles des siens, et de quoi les demander au moteur   |
+| `touches.ts`            | les touches de la banque ouverte, en feuille comme en bande                          |
 | `kits.ts`               | une ligne par kit, une case par fût                                                  |
 | `fichiers.ts`           | FILES : les fichiers à soi, leurs sous-dossiers, CHOP et KEYS                        |
 | `enregistrer.svelte.ts` | REC SAMPLE : ce qu'on fait d'une prise avec les gestes de la banque                  |
 | `enregistrer.ts`        | son écran : les choix, ce qui entre, le rond ; puis le ruban                         |
 
 La feuille est `../feuilles/banque/`, le panneau du son qu'on essaie `../panneaux/banque/`. Pour un kit, le panneau reste celui de COMPO : les réglages du fût choisi.
+
+## Une ligne par son
+
+- **Ce qu'elle dit** est dans l'index : `description` (deux mots), `forme` (44 colonnes de 50 ms, une note tenue une seconde), `mesures.duree`.
+- **Un son à soi** n'y est pas : il se mesure quand on le garde, et la première fois qu'on l'écoute s'il est d'avant. Le moteur rend sa note dans un processus à part, comme une impression (PRINT), pendant que la musique continue ; `mesurer.ts` la lit avec les lois de l'index (`moteur/src/outils/mesurer_son.cpp`, à reporter si elles changent). Le moteur n'a qu'un rendu à la fois : un export ou un PRINT demandé dans cette seconde-là est refusé, et une mesure demandée pendant l'un d'eux se redemandera.
+- **Huit mots** (`MOTS`) : un son les a tous. Ils restent d'une famille à l'autre et quand on tape ; celui qu'aucun son de la liste n'a est éteint.
+- **FAVORITES et RECENT** sont à l'app (`stockage()`), pas au morceau, et n'ont rien à voir avec le tri à l'oreille : ‹ › ne change pas. RECENT note ce qu'on prend dans la banque, pas ce qu'on écoute. Un son à soi effacé emporte son étoile et ses mesures. Les kits n'ont ni étoile ni ligne.
+- **Échap** efface ce qu'on tape, puis les mots, puis rend le son d'avant.
+
+## La bande de COMPOSE
+
+`../compose/banque/piece.ts` la range, `tirer.svelte.ts` donne un son tiré à un bras.
+
+- **Plus basse que la feuille** : ses familles sont derrière un mot, qui les montre à la place de la liste ; les deux mots d'un son passent sous son nom.
+- **VARY, BLEND et KEEP** (`lesGestesDuSon` de `../panneaux/banque/`) prennent la place des effets, sous les huit molettes. **Tourner une molette pendant qu'on essaie un son le prend**, du même « défaire » (`aPrendre`, lu par `../panneaux/son/huit.ts`).
+- **L'ouvrir rend l'idée** qui attendait dans la grille. Écrire une note pendant qu'on essaie un son le rend : l'app n'essaie qu'une chose à la fois.
+- **Les lettres cherchent**, et ce qu'on joue en bas ne les entend pas ; ← et → restent à la page. D'un kit, elles jouent les fûts.
+- **FILES et REC SAMPLE** demandent toute la place : la bande devient la feuille.
+- **Un son tiré sur un bras** (console ou carte) : `compose.tire`. Le lâcher trouve le bras lui-même, sauf si la pièce l'a déjà pris.
 
 ## FILES, les fichiers à soi
 
