@@ -93,11 +93,12 @@ export function laSection(p: Projet): SectionEcrite | null {
   const avec = scenesDeLaSuite(p, suiteDeLaScene(p, rang)).flatMap((s) => (s === rang ? [] : [noms[s] ?? '']));
   return { rang, nom: noms[rang] ?? '', avec };
 }
-/** Avec qui elle les partage, en toutes lettres si cela tient, sinon combien elles sont. */
+/** Avec qui elle les partage, en toutes lettres si cela tient, sinon combien elles sont ; et, si rien de cela ne tient, le
+ * plus court. */
 export function avecQui({ avec }: SectionEcrite, tient: (dit: string) => boolean): string {
   if (avec.length === 0) return T.seule;
-  const noms = T.aussi(avec.join(' · '));
-  return tient(noms) ? noms : T.aussi(T.autres(avec.length));
+  const [noms, autres] = [avec.join(' · '), T.autres(avec.length)];
+  return [T.aussi(noms), T.aussi(autres), T.plus(noms), T.plus(autres)].find(tient) ?? T.plus(String(avec.length));
 }
 /** Lui donne ses accords à elle, d'un seul « défaire » : on entend les mêmes, et plus aucune autre ne change avec elle.
  * L'accord qu'on réglait le reste, où que sa copie l'ait mis. Rend faux si elle avait déjà les siens. */

@@ -16,6 +16,8 @@ export const CHORDS = {
   /** La section dont on écrit les accords : avec qui elle les partage, et le geste qui lui donne les siens. */
   aussi: (noms: string): string => `ALSO IN ${noms}`,
   autres: (n: number): string => (n === 1 ? '1 OTHER' : `${n} OTHERS`),
+  /** Le même, là où la place manque : l'arc de l'iPad. */
+  plus: (qui: string): string => `+ ${qui}`,
   seule: 'ONLY HERE',
   lesSiens: 'OWN CHORDS',
 } as const;

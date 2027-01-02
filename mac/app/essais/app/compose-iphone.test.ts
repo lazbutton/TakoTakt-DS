@@ -170,7 +170,7 @@ describe('les six tailles d’iPhone', () => {
       await b.image();
       const mots = await juger(b, 'la feuille d’une scène');
       // Les six noms y sont en entier.
-      for (const m of Object.values(SCENES.cases)) expect(mots).toContain(m.toUpperCase());
+      for (const m of Object.values(SCENES.cases)) expect(mots).toContain(m);
       await b.page(`window.taper('réglage scene.suite')`);
       await juger(b, 'la feuille, CHORDS choisi');
       garder(await b.photo('scene'), `scene-${nom}`);

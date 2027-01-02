@@ -129,8 +129,11 @@ describe('la section qu’on entend', () => {
     const s = laSection(atelier.projet);
     if (s === null) throw new Error('une section');
     expect(avecQui(s, () => true)).toBe('ALSO IN VERSE · DROP · OUTRO');
-    expect(avecQui(s, () => false)).toBe('ALSO IN 3 OTHERS');
-    expect(avecQui({ ...s, avec: ['DROP'] }, () => false)).toBe('ALSO IN 1 OTHER');
+    expect(avecQui(s, (dit) => dit.length < 20)).toBe('ALSO IN 3 OTHERS');
+    expect(avecQui({ ...s, avec: ['BREAKDOWN'] }, (dit) => dit.length < 16)).toBe('ALSO IN 1 OTHER');
+    expect(avecQui(s, (dit) => dit.length < 12)).toBe('+ 3 OTHERS');
+    expect(avecQui({ ...s, avec: ['DROP'] }, (dit) => dit.length < 8)).toBe('+ DROP');
+    expect(avecQui(s, () => false)).toBe('+ 3');
     expect(avecQui({ ...s, avec: [] }, () => false)).toBe('ONLY HERE');
   });
 

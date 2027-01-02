@@ -16,7 +16,7 @@
   import BriqueLibre from '../../../BriqueLibre.svelte';
   import { margeDe } from '../../../brique';
   import { dessiner as dessinerLArc, type Zone } from '../../../ecrans/arc';
-  import { cadre, largeurPetit, petit } from '../../../ecrans/outils.js';
+  import { largeurPetit, petit } from '../../../ecrans/outils.js';
   import type { Geste } from '../../../ecrans/doigt';
   import type { Pose } from '../../../places';
   import {
@@ -56,7 +56,7 @@
 
   const section = $derived(laSection(p));
   /** Ce qui s'en dit tient à gauche, sous « HOME » : la corde, tirée à fond, passe plus à droite. */
-  const [PLACE, ECART, DIT, BOUTON] = [72, 5, 31, 38];
+  const [PLACE, ECART, DIT, BOUTON] = [74, 5, 31, 39];
   let apart: Zone | null = null;
   function direLaSection(toile: Fine): void {
     apart = null;
@@ -68,10 +68,8 @@
     petit(toile, 1, DIT, nom, 15);
     petit(toile, largeurPetit(nom) + ECART, DIT, partage, 7);
     if (section.avec.length === 0) return;
-    const l = largeurPetit(CHORDS.lesSiens) + 6;
-    toile.trait(cadre(1, BOUTON - 2, l, 8, 1), 7);
-    petit(toile, 4, BOUTON, CHORDS.lesSiens, 11);
-    apart = { x: 0, y: DIT - 2, l: l + 4, h: 16 };
+    petit(toile, 1, BOUTON, CHORDS.lesSiens, 11);
+    apart = { x: 0, y: DIT - 2, l: largeurPetit(CHORDS.lesSiens) + 8, h: 16 };
   }
   const dansLaZone = (z: Zone | null, x: number, y: number): boolean =>
     z !== null && x > z.x && x < z.x + z.l && y > z.y && y < z.y + z.h;

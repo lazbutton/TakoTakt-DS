@@ -44,8 +44,12 @@ export const feuille: Page = {
     const haut = TETE + Math.max(Math.min(CASES, h - TETE - BAS - RANGS * RANGEE), DOIGT / X.E.s);
     const r = Math.min((h - haut - BAS) / RANGS, 34);
     tete(X, y, k);
-    for (const [i, m] of casesDeLaScene(montre(), k).entries())
-      dessinerUneCase(X, 1 + i * ETROITE, y + TETE, haut - TETE, m, sound.lieu, BLANCHE, actesDeLaCase(m), ETROITE);
+    let x = 1;
+    for (const [i, m] of casesDeLaScene(montre(), k).entries()) {
+      const large = LARGEURS[i] ?? 0;
+      dessinerUneCase(X, x, y + TETE, haut - TETE, m, sound.lieu, BLANCHE, actesDeLaCase(m), large);
+      x += large;
+    }
     for (const [i, t] of atelier.places.entries()) colonne(X, y + haut, r, k, i, t);
     const g = T.actes;
     rangeeDActes(
@@ -75,8 +79,8 @@ export const feuille: Page = {
     }),
 };
 const BLANCHE = [1, 1, 1] as const;
-/** Six cases se partagent la largeur. */
-const ETROITE = 254 / 6;
+/** Six cases se partagent les 254 unités, chacune à la taille de ses mots : égales, elles coupaient ENERGY et CHORDS. */
+const LARGEURS = [39, 36, 44, 43, 44, 48] as const;
 const autre = (): number => 1 - (ecrite.moitie ?? 0);
 
 function tete(X: Contexte, y: number, k: number): void {
