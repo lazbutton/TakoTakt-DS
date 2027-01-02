@@ -55,8 +55,7 @@ export interface OptionsDeLigne {
 export function poserUneLigne(X: Contexte, x: number, y: number, m: Montre, g: Groupe, o: OptionsDeLigne): void {
   const { l = LARGEUR, h = RANG } = o;
   const haut = y + (h - HAUTEUR) / 2;
-  const course = m.vain || m.choix !== null ? null : courseDe(m.projet, m.adresse, X.joue ? ceQueDitLeMoteur(m.adresse.tranche) : null); // prettier-ignore
-  poser(X, x, haut, l, m, m.vain ? null : o.teinte, valeurMontree(g, m), course);
+  poser(X, x, haut, l, m, m.vain ? null : o.teinte, valeurMontree(g, m), saCourse(X, m));
   // Ce qui ne ferait rien ne se touche pas.
   if (m.vain) return;
   const { id } = m;
@@ -79,6 +78,13 @@ export function poserUneLigne(X: Contexte, x: number, y: number, m: Montre, g: G
     glisser: (d, _, a) => tirer(g, id, d, a.numero),
     ...taperCela(g, m),
   });
+}
+/** Ce que disent les LFO ne se lit que pour ce qu'ils mènent : sinon tout le panneau se redessinerait chaque fois qu'ils le
+ * disent. */
+function saCourse(X: Contexte, m: Montre): Course | null {
+  if (m.vain || m.choix !== null) return null;
+  const la = courseDe(m.projet, m.adresse, null);
+  return la === null || !X.joue ? la : courseDe(m.projet, m.adresse, ceQueDitLeMoteur(m.adresse.tranche));
 }
 /** Des réglages par rangs de quatre (de cinq : Groupe.cinq), « rang » unités l'un sous l'autre. */
 export function poserLesLignes(
