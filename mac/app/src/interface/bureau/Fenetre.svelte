@@ -25,6 +25,7 @@
   import { touches as lesTouches } from './bandes/jouer/touches.svelte';
   import { enregistreur } from './banque/enregistrer.svelte';
   import { clavier } from './clavier';
+  import { carte } from './compose/carte/etat.svelte';
   import { compose } from './compose/etat.svelte';
   import { lecture } from './compose/lecture.svelte';
   import { prise } from './rec/prise.svelte';
@@ -218,6 +219,7 @@
         mouvement,
         mouvements,
         compose,
+        carte,
         lecture,
       },
     });
@@ -255,6 +257,8 @@
     return () => (imports.ecran = null);
   });
   $effect(() => reprise.suivre());
+  // COMPOSE mène la lecture, et la mène encore dans MIX.
+  $effect(() => lecture.suivre());
   // REC suit la lecture.
   $effect(() => prise.suivre());
   // Le vrai champ du nom qu'on écrit : caché, il a le clavier ; la toile montre ce qu'il contient.

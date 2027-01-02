@@ -523,7 +523,11 @@ describe('arranger', () => {
       );
       for (const [k, { pistes }] of x.sections.entries()) {
         expect(pistes.length).toBeGreaterThan(0);
-        for (const t of p.places) expect(entendu(q, k, t)).toBe(pistes.includes(t) ? entendu(p, s, t) : 'muet');
+        for (const t of p.places) {
+          // Le kit du BUILD a un motif à lui, où roulent des coups de plus (S827) : compose-oreille.test.ts le juge.
+          if (typeof x.roulement !== 'string' && k === x.roulement.section && t === x.roulement.tranche) continue;
+          expect(entendu(q, k, t)).toBe(pistes.includes(t) ? entendu(p, s, t) : 'muet');
+        }
       }
       expect(x.rang).toBe(2);
       expect(x.retire).toEqual(sections(p).filter((k) => k !== s));

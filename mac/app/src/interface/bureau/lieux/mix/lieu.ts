@@ -10,7 +10,7 @@ const [ELLE, HAUT, NOMBRES] = [192, 96, 100] as const;
 const [AIR, SOUS] = [24, 12] as const;
 
 export const lieu: Lieu = {
-  besoins: () => ({ bras: false, droite: true, bas: 0 }),
+  besoins: () => ({ bras: false, droite: true, bas: 0, frise: true }),
   droite: () => 'mix',
   arriver: () => atelier.regards.ajouter({ spectres: true }),
   zones(b) {

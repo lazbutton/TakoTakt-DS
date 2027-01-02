@@ -33,7 +33,8 @@ export const lesHuitDuSon = (tranche: number): Groupe => ({
     const repos = reposDeLaMacro(son, m.adresse.rang);
     return valeurDe(p, m.adresse) === repos ? null : regler(m.adresse, repos);
   },
-  avant: (p: Projet) => poserLesMacros(p, tranche),
+  // On essaie un son de la banque : toucher à une molette, c'est le prendre.
+  avant: (p: Projet) => banque.aPrendre ?? poserLesMacros(p, tranche),
 });
 
 const [BRUIT, LARGEUR] = [3, 6] as const;

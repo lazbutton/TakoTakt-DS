@@ -2,7 +2,7 @@
 // la feuille en montre. Un morceau se lit sans s'ouvrir, un à la fois, et ne se relit que s'il a changé.
 import { untrack } from 'svelte';
 
-import { lireProjet, STYLES, type Projet, type Style } from '../../../../modele';
+import { lesPistes, lesSections, lireProjet, secondes, STYLES, type Projet, type Style } from '../../../../modele';
 import type { MorceauDuDossier, SorteDeDossier } from '../../../../pont/api';
 import { atelier } from '../../../etat/atelier.svelte';
 import { projetVide } from '../../../etat/departs';
@@ -15,9 +15,16 @@ import { envoyes } from '../../ds/registre.svelte';
 import { resumer, type Resume } from '../../ds/devenir';
 import { bureau } from '../../etat.svelte';
 import { versLaDs } from '../ds/etat.svelte';
-import { faireVoir } from './loi';
+import { convient, estUnTri, faireVoir, ranger, type Tri } from './loi';
+import { ouvertures } from './ouvertures.svelte';
 
 const FEUILLE = 'songs';
+/** L'ordre choisi, d'une fois sur l'autre. */
+const ORDRE = 'bureau.songs.tri';
+const lOrdre = (): Tri => {
+  const v = typeof localStorage === 'undefined' ? null : localStorage.getItem(ORDRE);
+  return estUnTri(v) ? v : 'recent';
+};
 /** Les cinq départs : quatre styles, et rien. */
 export const DEPARTS: readonly { readonly nom: string; readonly style: Style | null }[] = [
   ...STYLES.map((style) => ({ nom: style.nom, style })),
@@ -26,6 +33,10 @@ export const DEPARTS: readonly { readonly nom: string; readonly style: Style | n
 
 /** Ce qu'on sait d'un morceau sans l'ouvrir ; null : pas encore lu ; « illisible » : il ne s'ouvrira pas. */
 type Lu = Omit<Pochette, 'nom'> & {
+  readonly secondes: number;
+  /** Les places de ses bras, de 1 à 8. */
+  readonly bras: readonly number[];
+  readonly sections: readonly { readonly nom: string; readonly mesures: number }[];
   readonly ailleurs: Resume;
   /** Son état, tel que son fichier le dit ; null : pas encore écrit. */
   readonly marque: string | null;
@@ -40,7 +51,14 @@ export interface Ligne {
   readonly lu: Lu | 'illisible' | null;
 }
 const cleDe = (m: MorceauDuDossier): string => `${m.chemin} ${m.modifie}`;
-const decrire = (p: Projet, marque: string | null): Lu => ({ ...pochetteDe(p), ailleurs: resumer(p), marque });
+const decrire = (p: Projet, marque: string | null): Lu => ({
+  ...pochetteDe(p),
+  secondes: secondes(p),
+  bras: lesPistes(p).map((x) => x.place),
+  sections: lesSections(p).map(({ nom, mesures }) => ({ nom, mesures })),
+  ailleurs: resumer(p),
+  marque,
+});
 
 export class Chansons {
   private morceaux = $state.raw<readonly MorceauDuDossier[]>([]);
@@ -48,9 +66,13 @@ export class Chansons {
   /** Où est le dossier ; null : pas encore demandé, ou il n'y en a aucun (« sansDossier »). */
   ou = $state.raw<{ readonly sorte: SorteDeDossier; readonly refuse: boolean } | null>(null);
   sansDossier = $state(false);
-  /** Le premier rang qu'on voit, et combien il en tient. */
+  /** La première rangée de fiches qu'on voit, combien il en tient, et combien de fiches par rangée. */
   debut = $state(0);
   tient = 1;
+  colonnes = 1;
+  /** Ce qu'on a tapé pour chercher, et l'ordre. */
+  cherche = $state('');
+  tri = $state<Tri>(lOrdre());
   /** NEW est ouvert. */
   neuf = $state(false);
   /** DELETE demande qu'on le redise. */
@@ -63,7 +85,8 @@ export class Chansons {
   private retour: string | null = null;
   private tour = 0;
 
-  readonly liste = $derived.by((): readonly Ligne[] => {
+  /** Tous les morceaux, sans ordre : le morceau ouvert d'abord. */
+  readonly toutes = $derived.by((): readonly Ligne[] => {
     const la = atelier.fichier?.chemin ?? null;
     const sien = this.morceaux.find((m) => m.chemin === la) ?? null;
     const ouvert: Ligne = {
@@ -78,13 +101,27 @@ export class Chansons {
       .map((m): Ligne => ({ chemin: m.chemin, nom: m.nom, ouvert: false, m, lu: this.lus[cleDe(m)] ?? null }));
     return [ouvert, ...autres];
   });
+  /** Ceux qu'on montre : ceux qui conviennent à la recherche, dans l'ordre choisi. */
+  readonly liste = $derived.by((): readonly Ligne[] => {
+    const a = this.toutes.map((ligne) => {
+      const lu = ligne.lu === null || ligne.lu === 'illisible' ? null : ligne.lu;
+      return {
+        ligne,
+        nom: ligne.nom,
+        quand: ligne.ouvert ? Infinity : Math.max(ouvertures.de(ligne.chemin) ?? 0, ligne.m?.modifie ?? 0),
+        ...(lu === null ? {} : { tempo: lu.tempo, ton: lu.ton, secondes: lu.secondes }),
+      };
+    });
+    return ranger(this.cherche === '' ? a : a.filter((q) => convient(q, this.cherche)), this.tri).map((q) => q.ligne);
+  });
   readonly rang = $derived.by((): number =>
     Math.max(
-      this.liste.findIndex((l) => l.chemin === this.voulu && !l.ouvert),
+      this.liste.findIndex((l) => (this.voulu === null ? l.ouvert : l.chemin === this.voulu && !l.ouvert)),
       0,
     ),
   );
-  readonly ici = $derived.by((): Ligne => this.liste[this.rang] ?? (this.liste[0] as Ligne));
+  /** Rien ne convient à la recherche : celui qui est ouvert reste devant soi. */
+  readonly ici = $derived.by((): Ligne => this.liste[this.rang] ?? (this.toutes[0] as Ligne));
 
   /** Où en est ce morceau sur chaque appareil. L'iPhone lit le même dossier : ce qui est dans iCloud Drive y est, quand son app
    * sait l'ouvrir. La DS : ce qu'on en sait d'ici. On le lui a
@@ -106,10 +143,32 @@ export class Chansons {
     if (l === undefined) return;
     this.voulu = l.ouvert ? null : l.chemin;
     this.aJeter = null;
-    this.debut = faireVoir(this.debut, this.rang, this.tient, this.liste.length);
+    this.montrer();
+  }
+  /** La rangée de celui qu'on a devant soi. */
+  private montrer(): void {
+    const { colonnes } = this;
+    this.debut = faireVoir(this.debut, Math.floor(this.rang / colonnes), this.tient, Math.ceil(this.liste.length / colonnes)); // prettier-ignore
   }
   defiler(crans: number): void {
-    this.debut = Math.min(Math.max(this.debut + crans, 0), Math.max(this.liste.length - this.tient, 0));
+    const rangees = Math.ceil(this.liste.length / this.colonnes);
+    this.debut = Math.min(Math.max(this.debut + crans, 0), Math.max(rangees - this.tient, 0));
+  }
+  /** Ce qu'on cherche change : on repart d'en haut. */
+  chercher(tape: string): void {
+    this.cherche = tape.slice(0, 32);
+    this.aJeter = null;
+    this.debut = 0;
+    this.voulu = this.liste[0]?.ouvert === false ? (this.liste[0].chemin ?? null) : null;
+  }
+  trier(tri: Tri): void {
+    this.tri = tri;
+    try {
+      localStorage.setItem(ORDRE, tri);
+    } catch {
+      // Un rangement plein : il vaut pour cette fois.
+    }
+    this.montrer();
   }
 
   /** Suit la feuille et le dossier tant que la fenêtre est là ; rend de quoi arrêter. */
@@ -118,6 +177,12 @@ export class Chansons {
       if (bureau.feuille === FEUILLE) void this.relire();
     };
     const fin = $effect.root(() => {
+      // Le morceau qu'on ouvre : sa fiche le dira.
+      const chemin = $derived(atelier.fichier?.chemin ?? null);
+      $effect(() => {
+        const c = chemin;
+        if (c !== null) untrack(() => ouvertures.noter(c));
+      });
       // Seule : ce que lit « feuille » (le moteur, les bras) change sans qu'elle se referme.
       const ouverte = $derived(bureau.feuille === FEUILLE);
       $effect(() => {
@@ -127,6 +192,7 @@ export class Chansons {
           this.voulu = this.retour;
           this.retour = null;
           this.debut = 0;
+          this.cherche = '';
           void this.relire();
         });
         return () => {
@@ -226,13 +292,19 @@ export class Chansons {
       if (l.ouvert) {
         await atelier.renommer(nom);
         const apres = atelier.fichier?.chemin;
-        if (avant !== null && apres !== undefined) envoyes.suivre(avant, apres);
+        if (avant !== null && apres !== undefined) {
+          envoyes.suivre(avant, apres);
+          ouvertures.suivre(avant, apres);
+        }
         return;
       }
       const r = await window.atelier.dossier?.renommer(l.chemin ?? '', nom);
       if (r?.ok === false) return this.rater(r.raison);
       if (r?.ok !== true) return;
-      if (avant !== null) envoyes.suivre(avant, r.chemin);
+      if (avant !== null) {
+        envoyes.suivre(avant, r.chemin);
+        ouvertures.suivre(avant, r.chemin);
+      }
       this.voulu = r.chemin;
     });
   }
@@ -250,7 +322,8 @@ export class Chansons {
   /** Demandé deux fois : à la corbeille du Mac, d'où il se reprend. Le morceau ouvert ne se jette pas. */
   jeter(): Promise<void> {
     const { chemin, ouvert } = this.ici;
-    if (ouvert || chemin === null) return Promise.resolve();
+    // Aucun ne convient : celui qu'on ne voit pas ne se jette pas.
+    if (ouvert || chemin === null || this.liste.length === 0) return Promise.resolve();
     if (this.aJeter !== chemin) return Promise.resolve(void (this.aJeter = chemin));
     const suivant = this.rang;
     return this.unSeul(async () => {
