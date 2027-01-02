@@ -211,9 +211,15 @@ describe('ce qui règle le bras entier le dit', () => {
     montrer(VERSE, BATTERIE);
     for (const l of [652, 374]) {
       const dit = (): string => ditPar(zonesDuKit({ x: 0, y: 0, l, h: 200 }), 'l’énergie');
-      expect(dit()).toContain('EVERY SECTION');
+      expect(dit()).toMatch(l > 400 ? /IN EVERY SECTION/ : /EVERY \| SECTION/);
+      // Il ne touche pas le mot d'à côté, même sous la banque.
+      const z = zonesDuKit({ x: 0, y: 0, l, h: 200 }).find((x) => x.nom === 'l’énergie');
+      if (z === undefined) throw new Error('l’énergie');
+      const { mots } = dessiner(z);
+      const [a, b] = [/WRITE/, /SECTION$/].map((m) => mots.find((x) => m.test(x.s)));
+      expect((b?.x ?? 0) - ((a?.x ?? 0) + (a?.l ?? 0))).toBeGreaterThan(8);
       bureau.aller('compo');
-      expect(dit()).not.toContain('EVERY SECTION');
+      expect(dit()).not.toMatch(/SECTION/);
       bureau.aller('compose');
       montrer(VERSE, BATTERIE);
     }
@@ -225,13 +231,16 @@ describe('ce qui règle le bras entier le dit', () => {
     const t = atelier.places.find((x) => estUneBoucle(atelier.projet, x));
     if (t === undefined) throw new Error('pas de boucle');
     montrer(VERSE, t);
-    expect(ditPar(laLigne.zones(place()), 'la ligne')).toContain(`CATCH · ${PARTOUT}`);
+    expect(ditPar(laLigne.zones(place()), 'la ligne')).toContain('CATCH · EVERY SECTION');
     const z = laLigne.zones(place(true)).find((x) => x.nom === 'la ligne');
     if (z === undefined) throw new Error('la ligne');
     dessiner(z)
       .cibles.find((c) => c.nom === 'la ligne, CATCH')
       ?.faire?.({} as never);
     expect(ditPar(laLigne.zones(place(true)), 'la ligne')).toContain(PARTOUT);
+    // Un autre bras : ce mot ne parlait pas de lui.
+    bureau.choisir(BASSE);
+    expect(ditPar(laLigne.zones(place(true)), 'la ligne')).not.toContain(PARTOUT);
   });
 
   it('une seule section, ou un bras qui ne joue que là : rien de plus à dire', async () => {

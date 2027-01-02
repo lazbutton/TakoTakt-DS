@@ -42,6 +42,7 @@ import {
   trait,
   type OptionsDeBouton,
 } from '../../traits';
+import { partout } from '../partout.svelte';
 import type { Piece } from '../piece';
 import { arrangement } from './arranger.svelte';
 import { dit } from './dit.svelte';
@@ -71,7 +72,8 @@ function laLigne(X: Contexte, l: number, h: number): void {
   let x = u + leTitre(X, u, h, serre) + (serre ? 12 : 20);
   if (ouvert.quoi === 'de') return lesDes(X, x, l, h);
   x = lesPropositions(X, x, h);
-  x = lesMesures(X, x + (serre ? 2 : 10), h, serre);
+  // Sur une boucle, le mot BARS cède sa place à ce que CATCH change.
+  x = lesMesures(X, x + (serre ? 2 : 10), h, serre || vue.sorte === 'tranche');
   const fin = serre && dit.mot !== null ? x : lesMots(X, x + (serre ? 10 : 22), h, serre);
   corbeille(X.E, l - CORBEILLE / 2, h / 2, vue.plein ? CLAIR : ETEINT);
   if (vue.plein)
@@ -79,7 +81,7 @@ function laLigne(X: Contexte, l: number, h: number): void {
       nom: 'vider',
       faire: () => vider(`${vue.bras ?? ''} · ${vue.section}`.toUpperCase()),
     });
-  passant(X, fin + 20, l - CORBEILLE - 8, h);
+  passant(X, fin + (serre ? 8 : 20), l - CORBEILLE - (serre ? 4 : 8), h);
 }
 
 /** PATTERN, SELECT, PASTE ; rend où ils finissent. */
@@ -112,7 +114,7 @@ function lesPropositions(X: Contexte, x0: number, h: number): number {
   if (vue.sorte === 'tranche') {
     motMelanger(X, x, h);
     x += MELANGER + 4;
-    x = pointille(X, x, h, BOUCLE.attraper, () => capture.demander(atelier.piste), capture.ecoute) + 4;
+    x = pointille(X, x, h, BOUCLE.attraper, attraper, capture.ecoute) + 4;
   } else {
     motIdee(X, x, h);
     x = pointille(X, x + IDEE + 4, h, T.varier, () => {
@@ -123,6 +125,11 @@ function lesPropositions(X: Contexte, x0: number, h: number): number {
   leDe(X, x + DE / 2, h / 2, CLAIR, 5);
   X.cible(x, 0, DE, h, { nom: T.de, faire: () => ouvert.basculer('de') });
   return x + DE;
+}
+/** La boucle change partout : la ligne le dit déjà, sauf serrée ; on le redit en le faisant. */
+function attraper(): void {
+  if (partout.la) dit.dire(T.partout);
+  capture.demander(atelier.piste);
 }
 /** Un mot qui propose ; rend où il finit. « attend » : il attend la mesure. */
 function pointille(X: Contexte, x: number, h: number, s: string, faire: () => void, attend = false): number {
@@ -157,10 +164,20 @@ function lesMesures(X: Contexte, x0: number, h: number, serre: boolean): number 
   return serre ? x : x + 4 + lib(X.E, x + 4, m + 1.5, GRILLE.mesures, { n: FAIBLE });
 }
 
-/** Ce qu'on a demandé, et pourquoi rien n'est venu. */
+/** Au bout de la ligne : pourquoi rien n'est venu, ce qu'attend CATCH ; sinon, ce qui ne serait pas qu'à cette section. */
 function passant(X: Contexte, x: number, a: number, h: number): void {
-  const s = dit.mot ?? (vue.sorte === 'tranche' ? capture.mot : null);
-  if (s !== null) lib(X.E, a, h / 2 - 3, coupe(s, a - x, 1.25), { n: MOT, a: 'd', z: 1.25 });
+  const boucle = vue.sorte === 'tranche';
+  const demande = dit.mot ?? (boucle ? capture.mot : null);
+  if (demande !== null) {
+    // Plus petit plutôt que coupé.
+    const z = largeurMot(demande, 1.25) <= a - x ? 1.25 : 1.1;
+    lib(X.E, a, h / 2 - 3, coupe(demande, a - x, z), { n: MOT, a: 'd', z });
+    return;
+  }
+  const s = !partout.la ? null : ouvert.quoi === 'motif' ? T.partout : boucle ? T.attraper : null;
+  // Entier ou rien : coupé, il dirait autre chose. PATTERN le dit chez lui, et CATCH quand on le touche.
+  const z = s === null ? undefined : [1.25, 1.1].find((t) => largeurMot(s, t) <= a - x);
+  if (s !== null && z !== undefined) lib(X.E, a, h / 2 - 3, s, { n: MOT, a: 'd', z });
 }
 
 // --- Le dé -------------------------------------------------------------------------------------------------------------
@@ -254,7 +271,9 @@ function lArrangement(X: Contexte, x: number, l: number, h: number): void {
 
 // --- PATTERN, sur place ------------------------------------------------------------------------------------------------
 
-const [BORD, HAUT] = [10, 2 * RANG + 8] as const;
+/** Sous ses deux rangs, une ligne pour dire de qui ils sont. */
+const PIED = 12;
+const [BORD, HAUT] = [10, 2 * RANG + 8 + PIED] as const;
 const LARGE = 4 * LARGEUR + 2 * BORD;
 function basculerLeMotif(): void {
   ouvert.basculer('motif');
@@ -268,6 +287,8 @@ function leMotifSurPlace(X: Contexte, l: number, h: number): void {
   const [g, teinte] = [leMotif(atelier.piste), couleurDuBras(vue.place)];
   poserLesLignes(X, BORD, 4, g.lire(atelier.essai ?? atelier.projet), g, { teinte });
   poserLEtalement(X, BORD + 2 * LARGEUR, 4 + RANG, teinte);
+  // (HITS et OVER, à droite, n'écrivent que le motif de la section : la ligne est sous les autres.)
+  if (partout.la) lib(X.E, BORD + 8, h - PIED - 1, T.partout, { n: MOT, z: 1.25 });
 }
 
 // --- La pièce ----------------------------------------------------------------------------------------------------------
