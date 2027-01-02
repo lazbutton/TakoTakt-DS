@@ -50,7 +50,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S832 | La bascule | Opus 5.6 · `xhigh` | L | toutes celles du dessus, sauf S830 et S831 | réunie (`d1da9ffd` à `e8b16815`) |
 | S834 | Les essais d'avant : composer | Sonnet 5.6 · `high` | M | S820, S821, S822, S823, S824, S825, S826, S827, S828 | en route |
 | S835 | Les essais d'avant : le son et le reste | Sonnet 5.6 · `high` | M | S809, S810, S811, S820, S821, S822, S823, S824, S825, S826, S828 | réunie (`061fe0f1`) |
-| S833 | La passe | Sonnet 5.6 · `high` | M | S830, S831, S832, S834, S835 | documents réunis (`403dd970` à `10202f1a`) ; la passe attend S834 |
+| S833 | La passe | Sonnet 5.6 · `high` | M | S830, S831, S832, S834, S835 | documents réunis (`403dd970` à `10202f1a`) ; la passe est en route depuis 18 h 49 |
 | S840 | La DS : des accords pour chaque scène | Opus 5.6 · `xhigh` | L |  | format définitif (`184d0fce`, puis `938f65d3`), la page approuvée se construit |
 | S841 | Le Mac et la DS s'échangent les progressions | Opus 5.6 · `high` | M | S831, S840* | finie sur le format définitif (`ddaf2a02` à `b4d4bf4c`), à réunir avec S840 |
 
