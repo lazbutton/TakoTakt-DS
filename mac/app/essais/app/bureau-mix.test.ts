@@ -94,7 +94,9 @@ describe('un morceau mélangé avant', () => {
     await sain(b);
     expect(await morceau(b)).toBe(avant);
     expect(await b.app.page(`${A}.aAnnuler === null && !${A}.modifie`)).toBe(true);
-    expect([...new Set(await b.app.page<string[]>('window.partis'))].filter((x) => x !== 'ecoute')).toEqual([]);
+    // Ce qu'on demande seulement à regarder ne règle rien : COMPOSE lâche ses effets en partant.
+    const regards = ['ecoute', 'ecoute_effets'];
+    expect([...new Set(await b.app.page<string[]>('window.partis'))].filter((x) => !regards.includes(x))).toEqual([]);
     // Octet pour octet : le fichier, et le son que le moteur en rend.
     expect(readFileSync(fichier).equals(surLeDisque)).toBe(true);
     const ici = JSON.parse(await b.app.page<string>(`JSON.stringify(${A}.projet)`)) as Projet;
