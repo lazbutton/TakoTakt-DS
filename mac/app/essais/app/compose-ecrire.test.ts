@@ -232,6 +232,76 @@ describe('une section copiée', () => {
   });
 });
 
+describe('la tête de lecture tombe sur ce qu’on entend', () => {
+  /** INTRO, trois mesures où la mélodie se tait ; VERSE, deux mesures, et une seule note, au premier pas d'une phrase de deux.
+   * Sans repartir, la phrase compte depuis le début du morceau : sa note tombe au milieu de VERSE. */
+  const uneNote = (repart: number): Projet =>
+    [
+      auMorceauDe('morceau.nb_scenes', 2),
+      auMorceauDe('morceau.tempo', 120),
+      auMorceauDe('morceau.repart', repart),
+      auMorceauDe('scene.cycle', 3, 0),
+      auMorceauDe('scene.cycle', 2, 1),
+      auMorceauDe('scene.melodie', 0, 0),
+      auMorceauDe('scene.melodie', 1, 1),
+      ...[0, 1].map((s) => auMorceauDe(laVariation(MELODIE), 1, s)),
+      regle(MELODIE, 'motif.longueur', 32),
+      { op: 'poser_pas', tranche: MELODIE, rang: 0, pas: Array.from({ length: 32 }, (_, k) => pasDe(k === 0 ? { 'pas.actif': 1, 'pas.note': 72 } : {})) } as const, // prettier-ignore
+    ].reduce((p, o) => appliquer(p, o).projet, laDemoReprise());
+  /** À chaque image : la place dans le morceau, la section qui joue, le niveau de la mélodie, et la tête lue sur la toile du
+   * dessus, en pas de la phrase ; null : elle n'y est pas. Le trait le plus vif de la ligne du haut de la grille. */
+  const RELEVER = `(() => {
+    const e = ${ICI}.ecran, c = document.querySelector('canvas.dessus'), x = c.getContext('2d', { willReadFrequently: true });
+    window.releves = [];
+    const un = () => {
+      const q = e.cibles.findLast((y) => y.nom === 'grille'), k = e.place.s * devicePixelRatio, pos = ${ICI}.magasin.position;
+      if (q !== undefined && pos !== null && pos.lecture === 1) {
+        const d = x.getImageData(Math.round(q.x * k), Math.round((q.y + 1.5) * k), Math.round(q.l * k), 1).data;
+        let [la, vif] = [null, 60];
+        for (let i = 0; i < d.length / 4; i++) if (d[4 * i + 3] > vif) [la, vif] = [i, d[4 * i + 3]];
+        const pas = ${ICI}.battement.direct?.pas ?? pos.pas_morceau;
+        window.releves.push({ pas, scene: pos.scene, db: Math.max(...(${A}.niveaux.tranches[${MELODIE}] ?? [-200])), tete: la === null ? null : (la / (d.length / 4)) * 32 });
+      }
+      window.releve = requestAnimationFrame(un);
+    };
+    un();
+  })()`;
+  interface Releve {
+    readonly pas: number;
+    readonly scene: number;
+    readonly db: number;
+    readonly tete: number | null;
+  }
+  it.each([
+    [1, 48],
+    [0, 64],
+  ])('morceau.repart à %i : la note s’entend au pas %i, et la tête est alors au premier pas', async (repart, ou) => {
+    const b = await ouvrirLeBureau(`compose-ecrire-tete-${repart}`, TAILLES.portable, { lieu: 'compose', projet: uneNote(repart) }); // prettier-ignore
+    await b.app.page(`(${ICI}.lecture.mode = 'song', null)`);
+    await montrer(b, 0, MELODIE);
+    await b.app.page(`(${RELEVER}, null)`);
+    await b.cliquer('lecture');
+    await b.attendre('la fin de VERSE', `window.releves.at(-1)?.pas > 78`);
+    const releves = await b.app.page<Releve[]>('(cancelAnimationFrame(window.releve), window.releves)');
+    await b.cliquer('lecture');
+    const dans = releves.filter((r) => r.scene === 1 && r.pas >= 48 && r.pas < 79);
+    // Ce qu'on entend : la mélodie se taisait, et sonne. Le niveau arrive un peu après la place.
+    const coup = dans.find((r) => r.db > -50)?.pas ?? -1;
+    expect(coup).toBeGreaterThan(ou - 0.5);
+    expect(coup).toBeLessThan(ou + 1.5);
+    // Ce qu'on voit : la tête, d'un bout à l'autre de VERSE, est au pas de la phrase qui part de là.
+    const vus = dans.flatMap((r) => (r.tete === null ? [] : [{ ...r, tete: r.tete }]));
+    expect(vus.length).toBeGreaterThan(30);
+    const ecart = (r: { pas: number; tete: number }): number => {
+      const d = (((r.tete - (r.pas - ou)) % 32) + 48) % 32;
+      return Math.abs(d - 16);
+    };
+    const pires = vus.toSorted((x, y) => ecart(y) - ecart(x)).slice(0, 3);
+    expect(Math.max(...pires.map(ecart)), JSON.stringify(pires)).toBeLessThan(1);
+    expect(await b.plaintes()).toEqual([]);
+  });
+});
+
 describe('à l’œil', () => {
   it('trois tailles, une mélodie, des accords et un kit : rien de coupé, rien dehors ; une image sous 4 ms', async () => {
     const b = await ouvrirLeBureau('compose-ecrire-tailles', TAILLES.petite, {
