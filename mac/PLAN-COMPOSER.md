@@ -36,7 +36,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S811 | Les morceaux et l'export | Sonnet 5.6 · `high` | M |  | |
 | S812 | Ce que le moteur doit encore dire | Opus 5.6 · `high` | M | S802 | |
 | S820 | La carte du morceau | Opus 5.6 · `high` | L | S800*, S801* | |
-| S821 | Les bras et la pieuvre | Opus 5.6 · `high` | L | S800* | |
+| S821 | Les bras et la pieuvre | Opus 5.6 · `high` | L | S800* | réunie (`c41a2520` à `69a8be9a`) |
 | S822 | La règle d'accords | Opus 5.6 · `high` | L | S800*, S823* | en route |
 | S823 | Le morceau apprend les accords par section | Opus 5.6 · `high` | L | S802* | contrat réuni (`3b6608eb`) |
 | S824 | Écrire dans une section | Opus 5.6 · `xhigh` | L | S800*, S801* | |
@@ -95,7 +95,7 @@ Mesuré sur ce Mac le 2 janvier 2027 : les types, 3 s ; ESLint sur `bureau/`, 2 
 
 - **Chacun son tour** : tout ce qui ouvre l'app ou compile le moteur passe par `python3 outils/a_son_tour.py S804 -- <commande>` (`--seul` pour le moteur, `--leger` pour les essais sans fenêtre). S'il rend 75, ton tour n'est pas venu : fais autre chose et reviens.
 - **Tes lois** : `npx vitest related <tes fichiers de src/> --run --maxWorkers=1`, et `npx svelte-check --fail-on-warnings`, `npx eslint <tes dossiers>`, `npx prettier --check <tes dossiers>`.
-- **Ton écran** : `node outils/construire.mjs`, puis un seul fichier d'essai, le tien, court : il ouvre, fait les gestes de ta fiche, photographie à 1180 × 760, 1440 × 900 et 2560 × 1440 dans `mac/build/compose-photos/`. **Regarde tes photos à côté des planches**, et corrige avant de dire fini. Pour une photo de plus : `-t <nom de l'essai>`.
+- **Ton écran** : `node outils/construire.mjs`, puis un seul fichier d'essai (`ATELIER_ESSAIS=app npx vitest run …`, sans quoi il n'est pas trouvé), le tien, court : il ouvre, fait les gestes de ta fiche, photographie à 1180 × 760, 1440 × 900 et 2560 × 1440 dans `mac/build/compose-photos/`. **Regarde tes photos à côté des planches**, et corrige avant de dire fini. Pour une photo de plus : `-t <nom de l'essai>`.
 - **Jamais** la suite entière, un paquet, le mode watch ; un sanitaire, seulement RealtimeSanitizer, une fois, sur les essais d'une fiche du moteur. Jamais un essai affaibli ou sauté : s'il casse parce que l'écran a changé à dessein, réécris-le en gardant ce qu'il vérifiait ; s'il est à une autre fiche, dis-le.
 - **Une image sous 4 ms** à 2560 × 1440, en lecture, mesurée (`ecran.releve`) : c'est la règle de la fenêtre, et ce qui rend les animations possibles.
 
@@ -619,3 +619,4 @@ Ce que chaque fiche a demandé d'écrire ailleurs, et ce qu'elle laisse. Le pilo
 - **S808** : la loi du passe-bande affichée était fausse, jusqu'à 12 dB, et celle du peigne sous 60 Hz ; corrigées dans `ecrans/son/filtre.ts`, elles changent aussi les courbes de l'ancienne fenêtre. La courbe montre la coupure réglée, sans ce que l'enveloppe, la note ou la force y changent. Les vues d'un kit n'ont pas été regardées.
 - **S804** : `bureau/LISEZMOI.md`, ajouter `compo/forces.ts`, `compo/zoom.svelte.ts` et `compo/reperes/`. Les accords, l'arpège et les boucles n'ont pas la bande VEL (la hauteur de leurs pavés dit déjà la force). Le bras en filigrane disparaît quand la grille est trop basse. Le zoom au pavé tactile n'a pas été essayé.
 - **S810** : `mac/LISEZMOI.md`, les repères et le point rouge de MIX, l'annonce de la scène qui vient dans LIVE. Lu, pas essayé : la molette sur un fader de volume de MIX ne ferait rien, et c'était déjà ainsi.
+- **S821** : les mots du bas de la colonne d'avant (TYPE, NAME, SOLO, COPY, REMOVE) font double emploi avec « ··· » ; à ôter avec S834, des essais d'avant les cliquent. Une annonce couvre une seconde ou deux la pieuvre et les deux premiers noms. À 1180 × 760, le nom du son d'un bras est petit (6,5 points). « ··· » ne s'ouvre au clic qu'avec le `souris.ts` de S826.
