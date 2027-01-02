@@ -463,6 +463,56 @@ describe('un bras lancé à la main', () => {
   });
 });
 
+describe('REC et CAPTURE dans LIVE, une case lancée à la main pendant qu’on joue', () => {
+  const lettres = (lettre: number, attend = AUCUNE, mesure = 0): MessageDuMoteur =>
+    ({ type: 'variations', jouent: TRANCHES_DE_PISTE.map((t) => (t === MELODIE ? lettre : 0)), attendent: TRANCHES_DE_PISTE.map((t) => (t === MELODIE ? attend : AUCUNE)), mesures: TRANCHES_DE_PISTE.map((t) => (t === MELODIE ? mesure : 0)) }) as MessageDuMoteur; // prettier-ignore
+  const jouent = (melodie = 1): MessageDuMoteur =>
+    ({ type: 'jouent', pistes: [1, 1, 1, melodie, 1], futs: Array.from({ length: 8 }, () => 1) }) as unknown as MessageDuMoteur; // prettier-ignore
+  const ecrits = (lettre: number): number[] =>
+    Array.from({ length: 16 }, (_, k) => k).filter((k) => atelier.projet.pistes[MELODIE]?.pas[16 * lettre + k]?.reglages['pas.actif'] === 1); // prettier-ignore
+  const C = 2;
+  /** Trois sections qui jouent A, et une qui joue C. */
+  const troisEtC = (): Projet => faire(morceau(4), regler('scene.variation_melodie', C + 1, undefined, 3));
+
+  it('REC : des croches sans s’arrêter ; dès que la case part, elles vont dans son motif', async () => {
+    await ouvrir(troisEtC(), 1, MELODIE, 'live');
+    menerLHeure();
+    pont.dire([jouent(), ...dans(1, 4), lettres(0)]);
+    prise.basculer();
+    pont.dire([position(64.1, 1)]);
+    for (const k of [1, 5, 9, 13]) {
+      heure += 200;
+      jouer(64 + k, 70, 1);
+    }
+    const sienne = variationJouee(atelier.projet, MELODIE, 1);
+    expect(sienne).not.toBe(0);
+    const avant = tout(atelier.projet);
+    pont.dire([lettres(sienne, C, 5)]);
+    heure += 200;
+    pont.dire([position(80.1, 1), lettres(C)]);
+    for (const k of [1, 5, 9]) {
+      heure += 200;
+      jouer(80 + k, 72, 1);
+    }
+    prise.fermer();
+    expect(ecrits(C)).toEqual([1, 5, 9]);
+    expect(changees(avant, tout(atelier.projet))).toEqual([`3/${MELODIE}`]);
+  });
+
+  it('REC : une note jouée avant que la case parte reste à la section, même écrite après', async () => {
+    await ouvrir(troisEtC(), 1, MELODIE, 'live');
+    menerLHeure();
+    pont.dire([jouent(), ...dans(1, 4), lettres(0, C, 5)]);
+    const avant = tout(atelier.projet);
+    prise.basculer();
+    // Jouée un rien avant son pas, le dernier de la mesure : elle attend qu'il soit passé.
+    pont.dire([position(78.6, 1), jouee(78.7, 70), position(80.3, 1), lettres(C), position(81, 1), jouee(81, 70, 0)]);
+    prise.fermer();
+    expect(joues(1)).toContain('15:70');
+    expect(changees(avant, tout(atelier.projet))).toEqual([`1/${MELODIE}`]);
+  });
+});
+
 it('le clavier du Mac joue les accords de la section qu’on regarde, à l’arrêt', async () => {
   let p = morceau(2);
   const septieme = reglage('accord.qualite').choix.findIndex((x) => x.includes('7'));
