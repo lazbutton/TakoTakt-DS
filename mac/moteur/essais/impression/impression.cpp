@@ -260,7 +260,7 @@ ESSAI(impression_vivant_et_imprime) {
         Atelier a(OptionsAtelier{48000, 0, 1, true, true});
         VERIFIER(lien::relire(vivant, a, lu));
         long accords = 0;
-        for (std::size_t i = 0; i < lu.morceau->nb_accords; i++) accords += lu.morceau->accords[i].duree * sequence::IMPULSIONS_NOIRE;
+        for (std::size_t i = 0; i < lu.morceau->nb_accords[0]; i++) accords += lu.morceau->accords[i].duree * sequence::IMPULSIONS_NOIRE;
         const sequence::Motif& mo = lu.morceau->motifs[t];
         const auto impulsions = static_cast<std::uint32_t>(std::lcm(accords, static_cast<long>(mo.longueur) * sequence::DIVISIONS[mo.division]));
         std::vector<msg::PisteImprimee> faites;

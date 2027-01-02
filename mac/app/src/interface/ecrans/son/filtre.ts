@@ -60,7 +60,8 @@ function etat(sorte: 'bas' | 'haut' | 'bande' | 'coupe', f: number, fc: number, 
   const bas = plus(plus(s2, echelle(s, k)), c(1));
   if (sorte === 'bas') return par(c(1), bas);
   if (sorte === 'haut') return par(s2, bas);
-  if (sorte === 'bande') return par(echelle(s, k), bas);
+  // Sa crête vaut 1 / k : la résonance la monte.
+  if (sorte === 'bande') return par(s, bas);
   return par(plus(s2, c(1)), bas);
 }
 
@@ -114,7 +115,9 @@ function reponseSeule(x: Filtre, f: number): C {
       const retour = Math.min(0.5 + 0.54 * r, 0.98);
       const a = (-2 * Math.PI * f) / x.coupure;
       const g = Math.sqrt(1 - Math.min(retour, 0.9) ** 2);
-      return par(c(g), [1 - retour * Math.cos(a), -retour * Math.sin(a)]);
+      // Le continu est ôté de la boucle, à 0,05 % de la coupure : cela se voit sous 60 Hz quand elle résonne.
+      const tour = fois(par(c(0, f), c(0.0005 * x.coupure, f)), c(Math.cos(a), Math.sin(a)));
+      return par(c(g), plus(c(1), echelle(tour, -retour)));
     }
     case TYPE.formant:
     case TYPE.aou: {
@@ -123,7 +126,7 @@ function reponseSeule(x: Filtre, f: number): C {
       let somme = c(0);
       for (let i = 0; i < 3; i++) {
         const q = leFormant(x, i);
-        somme = plus(somme, echelle(etat('bande', f, q.hz, 1 / finesse), q.niveau * gain));
+        somme = plus(somme, echelle(etat('bande', f, q.hz, 1 / finesse), (q.niveau * gain) / finesse));
       }
       return somme;
     }

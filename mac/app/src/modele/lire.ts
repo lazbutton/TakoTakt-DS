@@ -15,6 +15,7 @@ import {
   PLACES_DE_PLUGIN,
   PLUGIN,
   POINTS_MAX,
+  RANGS_DES_ACCORDS,
   SAMPLE_FREQUENCES,
   SAMPLE_SECONDES_MAX,
   SORTES,
@@ -627,7 +628,7 @@ export function lireContenu(o: Objet): Projet {
     origine,
     morceau: {
       reglages: lireReglages(morceau.reglages, 'morceau.reglages'),
-      accords: liste(morceau.accords, 'morceau.accords', NOMBRES.accords, VIDE, lireReglages),
+      accords: liste(morceau.accords, 'morceau.accords', RANGS_DES_ACCORDS, VIDE, lireReglages),
       scenes: liste(morceau.scenes, 'morceau.scenes', NOMBRES.scenes, NOMME_VIDE as Scene, lireScene),
       ...autres(morceau, ['reglages', 'accords', 'scenes']),
     },

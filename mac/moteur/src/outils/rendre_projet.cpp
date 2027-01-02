@@ -250,7 +250,7 @@ bool fut_joue(const sequence::Morceau& m, int voie, std::uint32_t jouent) {
 int tour_du_morceau(const sequence::Morceau& m, std::uint32_t jouent) {
     constexpr long MESURE = sequence::IMPULSIONS_MESURE, MESURES_MAX = 64;
     long accords = 0;
-    for (std::size_t i = 0; i < m.nb_accords; i++) accords += m.accords[i].duree * sequence::IMPULSIONS_NOIRE;
+    for (std::size_t i = 0; i < m.nb_accords[0]; i++) accords += m.accords[i].duree * sequence::IMPULSIONS_NOIRE;
     long tous = std::lcm(std::max(accords, 1L), MESURE), plus_long = accords;
     for (const int p : LES_PISTES) {
         if ((jouent >> cible_de_piste(p) & 1) == 0) continue;
