@@ -57,16 +57,11 @@ const releve = async (b: BureauOuvert): Promise<Releve> => {
   await b.app.page(DETECTEUR);
   return b.app.page('window.releverLesMots()');
 };
-/** La frise se demande par le lieu (S810 le fera pour MIX et LIVE) : ici, on la demande à sa place. */
-const demanderLaFrise = (b: BureauOuvert, lieu: 'mix' | 'live'): Promise<unknown> =>
+/** Va dans ce lieu, et dit s'il a sa frise. */
+const allerVoirLaFrise = (b: BureauOuvert, lieu: 'mix' | 'live'): Promise<unknown> =>
   b.app.page(`(() => {
     ${B}.aller('${lieu}');
     ${ICI}.ecran.image();
-    const L = ${ICI}.ecran.lieu, avant = L.besoins.bind(L);
-    if (!L.friseDemandee) { L.besoins = () => ({ ...avant(), frise: true }); L.friseDemandee = true; }
-    ${B}.aller('compo');
-    ${ICI}.ecran.image();
-    ${B}.aller('${lieu}');
     return ${ICI}.ecran.place.frise !== null;
   })()`);
 const photo = async (b: BureauOuvert, nom: string): Promise<void> => {
@@ -90,7 +85,7 @@ describe('la barre du haut', () => {
     for (const taille of TAILLES) {
       await b.aLaTaille(taille);
       for (const lieu of ['mix', 'live'] as const) {
-        expect(await demanderLaFrise(b, lieu), `frise ${lieu}`).toBe(true);
+        expect(await allerVoirLaFrise(b, lieu), `frise ${lieu}`).toBe(true);
         await b.image();
         const r = await releve(b);
         dits.push(...[...r.mots, ...r.cibles, ...r.cadres].map((m) => `${taille.join('×')} ${lieu} : ${m}`));
@@ -175,7 +170,7 @@ describe('la barre du haut', () => {
     expect(await b.app.page(`${B}.lieu`)).toBe('compo');
     expect(await b.app.page(`${B}.croix`)).toBe('morceau.tonique');
     // La frise : en jouant, un clic sur la quatrième section la fait attendre la mesure.
-    expect(await demanderLaFrise(b, 'mix')).toBe(true);
+    expect(await allerVoirLaFrise(b, 'mix')).toBe(true);
     await b.image();
     await b.app.page(`${A}.basculerLecture()`);
     await b.attendre('ça joue', `${A}.joue`);
