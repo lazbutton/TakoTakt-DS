@@ -49,11 +49,13 @@ interface Mesure {
 }
 /** Ce que coûte une image : en lecture, tout ce qui bouge refait ; puis en tournant le réglage choisi, à chaque image. */
 const MESURER_ICI = `(() => {
-  const { ecran: e, atelier, son, bureau } = ${ICI}, mesure = ${MESURER}(e);
+  const { ecran: e, atelier, son, bureau } = ${ICI};
   const bougent = [...e.posees].filter(([, z]) => z.suit !== 'rien').map(([nom]) => nom);
-  const salir = () => bougent.forEach((nom) => { const z = e.posees.get(nom); if (z) z.sale = true; });
+  const salir = () => (e.dessinable.sale = true) && bougent.forEach((nom) => { const z = e.posees.get(nom); if (z) z.sale = true; });
   const m = son.groupe.lire(atelier.projet).find((x) => x?.id === bureau.croix);
-  const avec = (avant) => {
+  // En réglant, comme sous la souris : ce qu'on vient d'écrire se propage, puis se dessine, dans la même image.
+  const avec = (avant, image = null) => {
+    const mesure = ${MESURER}(image === null ? e : { image });
     mesure(avant);
     const [a, n] = [e.releve, e.images], ms = mesure(avant), c = e.releve, fois = e.images - n;
     const zones = Object.keys(c).map((z) => [z, +((c[z][0] - (a[z]?.[0] ?? 0)) / fois).toFixed(2), +((c[z][1] - (a[z]?.[1] ?? 0)) / fois).toFixed(3)]);
@@ -62,7 +64,7 @@ const MESURER_ICI = `(() => {
   const [lecture, enLecture] = avec(salir);
   const numero = 987654;
   let k = 0;
-  const [reglage, enReglant] = avec(() => { salir(); k++; const o = m.ecrire(m.choix === null ? (k % 40) / 40 : k % m.choix); if (o) atelier.faire(o, numero); });
+  const [reglage, enReglant] = avec(() => { salir(); k++; const o = m.ecrire(m.choix === null ? (k % 40) / 40 : k % m.choix); if (o) atelier.faire(o, numero); }, () => e.montrer());
   atelier.annuler();
   return { lecture, reglage, enLecture, enReglant };
 })()`;
@@ -75,6 +77,8 @@ const sain = async (b: BureauOuvert, ou: string): Promise<void> => {
   expect(await b.hors(), ou).toEqual([]);
   expect((await b.petites()).filter((n) => ici.test(n)), ou).toEqual([]); // prettier-ignore
   expect(await b.plaintes(), ou).toEqual([]);
+  const cadres = `(() => { const { ecran } = ${ICI}; for (const z of ecran.posees.values()) z.sale = true; ecran.image(); return ecran.toile.cadres; })()`; // prettier-ignore
+  expect(await dit<number>(b, cadres), `${ou}, les cadres`).toBeLessThanOrEqual(1);
 };
 const ouvrir = (nom: string, taille: readonly [number, number] = TAILLES.petite): Promise<BureauOuvert> =>
   ouvrirLeBureau(`compose-son-${nom}`, taille, { lieu: 'compose', projet: MORCEAU });
@@ -168,7 +172,6 @@ describe('tout ce qui se règle dans SOUND se règle ici, à 1180 × 760', () =>
       await dit(b, `${SON}.ouvrir()`);
       for (const [i, [e, k]] of pages.entries()) {
         const ici = await la(e, k);
-        // À droite, les huit molettes du bras sont là en plus.
         const manque = (ailleurs[i] ?? []).filter((n) => !ici.includes(n));
         expect(manque, `${e}, page ${k}`).toEqual([]);
         await sain(b, `${e}, page ${k}`);
@@ -314,5 +317,50 @@ describe('à l’écran', () => {
     writeFileSync(join(BUILD, '..', 'compose-son-image.txt'), `${lignes.join('\n')}\n`);
     for (const [e, ms] of Object.entries(cout)) expect(ms, `${e}\n${lignes.join('\n')}`).toBeLessThan(4);
     expect(await b.plaintes()).toEqual([]);
+  });
+});
+
+/** Des gestes au hasard sur tout le son : ses étapes, ses effets, ses réglages, les huit, les bras ; on en sort et on y revient. */
+const auHasard = (combien: number): string => `(async () => {
+  const { ecran, atelier, bureau, compose, son } = ${ICI}, erreurs = [], vues = new Set();
+  let g = 8250, t = 3e7;
+  const al = () => { g = (g + 0x6d2b79f5) | 0; let x = Math.imul(g ^ (g >>> 15), 1 | g); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  for (let n = 0; n < ${combien} && erreurs.length === 0; n++) {
+    ecran.image(); t += 40 + al() * 500;
+    if (bureau.feuille !== null) bureau.fermer();
+    if (al() < 0.03) bureau.choisir(atelier.places[Math.floor(al() * atelier.places.length)]);
+    if (al() < 0.02) son.ouvrirLeBus(5 + Math.floor(al() * 3));
+    if (!son.visible) son.ouvrir();
+    ecran.image();
+    vues.add(son.tranche + son.etape + son.page + (son.choix ?? ''));
+    const C = ecran.cibles.filter((q) => /^(réglage|le dessin|étape|page|un effet|prendre [a-z_]+$|allumer|finir|dose|changer|ôter|fût|CANCEL|BACK|rendre|tous les|défaire|refaire|bouge|but|voir|délier|mener|lier|pas à|CLEAR|comparer|ACCEPT)/.test(q.nom));
+    const q = C[Math.floor(al() * C.length)], maj = { maj: al() < 0.2, alt: false, cmd: false };
+    const [x, y] = [q.x + al() * q.l, q.y + al() * q.h];
+    ecran.survoler({ x, y });
+    for (let f = al() < 0.25 ? 2 : 1; f > 0; f--) {
+      ecran.souris.appuyer(x, y, t += 60, maj);
+      if (al() < 0.5) for (let k = 0; k < 4; k++) { ecran.souris.bouger(x + (al() - 0.5) * 400, y + (al() - 0.5) * 160, maj); if (al() < 0.3) ecran.image(); }
+      ecran.souris.lacher(al() < 0.05);
+    }
+    ecran.image();
+    for (const z of ecran.posees.values()) z.sale = true;
+    ecran.image();
+    if (ecran.toile.cadres > 1) erreurs.push('deux cadres : ' + q.nom);
+    if (compose.tire !== null) erreurs.push('on tire encore : ' + q.nom);
+    if (n % 20 === 0) await new Promise((ok) => setTimeout(ok, 0));
+  }
+  for (let n = 0; n < 5000 && atelier.aAnnuler !== null; n++) atelier.annuler();
+  return { erreurs, vues: vues.size };
+})()`;
+describe('mille gestes au hasard', () => {
+  it('en lecture, à la plus petite taille ; tout défait, le morceau est celui du départ', async () => {
+    const b = await ouvrir('hasard');
+    const tout = await morceau(b);
+    await enJouant(b);
+    const r = await dit<{ erreurs: string[]; vues: number }>(b, auHasard(1000));
+    expect(r.erreurs).toEqual([]);
+    expect(r.vues).toBeGreaterThan(30);
+    expect(await b.plaintes()).toEqual([]);
+    expect(JSON.parse(await morceau(b))).toEqual(JSON.parse(tout));
   });
 });

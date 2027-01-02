@@ -44,6 +44,8 @@ import { onduler, VIGNETTE, type PlaceDeLaChaine, type PlaceDeSound } from './pl
 const LARGE = 104;
 /** Ce que le fil ondule au plus fort, en unités, et à partir de quel niveau il ne bouge plus davantage. */
 const [ONDE, FORT] = [5, 0.3];
+/** À la place des notes, les noms sont plus près de lui. */
+const ONDE_SERREE = 2.5;
 
 /** Ce qu'on a cherché pour une étape, gardé tant que ce qu'elle porte ne change pas (son.porte). */
 const VUS = new WeakMap<object, Map<string, unknown>>();
@@ -94,7 +96,7 @@ function muet(nom: string): Ecran {
 /** Le fil, dans les unités de la fenêtre : chaque zone qu'il traverse le trace, et n'en montre que sa part. « sauf » : le
  * vide qu'il laisse au +, de gauche à droite. */
 function leFil(X: Contexte, L: PlaceDeLaChaine, x: number, y: number, sauf?: readonly [number, number]): void {
-  const force = X.joue ? Math.min(X.niveau(son.tranche) / FORT, 1) * ONDE : 0;
+  const force = X.joue ? Math.min(X.niveau(son.tranche) / FORT, 1) * (figee(L) ? ONDE_SERREE : ONDE) : 0;
   const l = onduler(L.fil, force, X.joue ? X.pas : 0);
   const parts = sauf === undefined ? [l] : [l.filter(([u]) => u <= sauf[0]), l.filter(([u]) => u >= sauf[1])];
   X.dans(-x, -y, (Y) => {
@@ -138,6 +140,8 @@ export function laChaine(L: PlaceDeLaChaine, sortie?: Sortie): readonly Zone[] {
   ];
 }
 
+/** À la place des notes : tout y est plus serré, et le grand dessin à côté. */
+const figee = (L: PlaceDeLaChaine): boolean => L.lignes === 2;
 const estLa = (e: Etape): boolean => e === son.etape && son.choix !== 'ajouter';
 function poserLaVignette(
   X: Contexte,
@@ -170,10 +174,10 @@ function uneEtape(X: Contexte, L: PlaceDeLaChaine, k: number, w: number, h: numb
   const [{ allumee, mots }, nom] = untrack(() => [dite(porte, tranche, e), nomDeLEtape(montre(), tranche, e)] as const);
   if (e === 'fut') void futs.choisi;
   const eteint = i !== null && !allumee;
-  if (!la)
-    voile(E, allumee ? (L.lignes === 1 ? 0.6 : 0.8) : 0.25, () =>
-      untrack(() => poserLaVignette(X, porte, e, cx, sol, z, true)),
-    );
+  // À la place des notes, son dessin est en grand juste à côté, et y bouge : ici elle se fige aussi.
+  const pale = L.lignes === 1 ? 0.6 : 0.8;
+  if (!la || figee(L))
+    voile(E, !allumee ? 0.25 : la ? 1 : pale, () => untrack(() => poserLaVignette(X, porte, e, cx, sol, z, true)));
   // Allumée, un grain ; éteinte, un rond vide.
   if (allumee) grain(E, cx, sol, la ? BLANC : MOT, la ? 2.2 : 1.6, teinte);
   else rond(E, cx, sol, 1.9, la ? CLAIR : MOT, { gras: 0.6 });
@@ -239,7 +243,7 @@ function ceQuiBouge(X: Contexte, L: PlaceDeLaChaine): void {
   regarderLesNiveaux(tranche);
   for (const [k, e] of etapes.entries()) {
     const porte = son.portes[k]?.la ?? null;
-    if (estLa(e) && porte !== null) poserLaVignette(X, porte, e, (k + 0.5) * w, sol, z, false);
+    if (estLa(e) && porte !== null && !figee(L)) poserLaVignette(X, porte, e, (k + 0.5) * w, sol, z, false);
     const crete = niveauApres(p, tranche, etapes, k);
     if (crete === null) continue;
     const x = (k + 1) * w;

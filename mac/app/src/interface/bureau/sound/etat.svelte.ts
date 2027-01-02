@@ -63,6 +63,9 @@ class Porte {
     private readonly k: number,
   ) {}
 }
+/** Le nom d'une des huit, à droite de tout le son. */
+const A_DROITE = 'à droite, ';
+const sansCote = (id: string): string => (id.startsWith(A_DROITE) ? id.slice(A_DROITE.length) : id);
 const DE_LA_VOIX: readonly Etape[] = ['osc', 'filtre', 'env', 'lfo'];
 
 class Son {
@@ -293,8 +296,20 @@ class Son {
     const { tranche, bus } = this;
     return untrack(() => atelier.regards.ajouter({ effets: tranche, ...(bus === null ? { sondes: tranche } : {}) }));
   }
-  /** Les huit molettes du bras, que COMPOSE montre à droite de tout le son. */
+  /** Les huit molettes du bras, que COMPOSE montre à droite de tout le son. Un kit a les mêmes dans son étape : à droite elles
+   * ont un nom à elles, sans quoi la même aurait deux cadres. */
   get lesHuit(): Groupe {
+    const g = this.huitDuBras;
+    const { remettre } = g;
+    return {
+      ...g,
+      lire: (p) => g.lire(p).map((m) => (m === null ? null : { ...m, id: A_DROITE + m.id })),
+      ...(remettre === undefined
+        ? {}
+        : { remettre: (p, m, repere) => remettre(p, { ...m, id: sansCote(m.id) }, repere) }),
+    };
+  }
+  private get huitDuBras(): Groupe {
     return atelier.kit ? lesHuitDuFut(atelier.piste, futs.choisi) : lesHuitDuSon(atelier.piste);
   }
   /** Il y a toujours un réglage choisi : celui qu'on tourne le plus, en arrivant. Une des huit du bras en est un aussi. */
@@ -310,7 +325,9 @@ class Son {
   rendreLeCadre(): void {
     if (bureau.lieu !== 'compose' || this.visible) return;
     untrack(() => {
-      if (this.aCeReglage && nomme(this.lesHuit, montre(), bureau.croix) === null) bureau.croix = null;
+      const { croix } = bureau;
+      if (croix?.startsWith(A_DROITE) === true) bureau.croix = sansCote(croix);
+      else if (this.aCeReglage && nomme(this.huitDuBras, montre(), croix) === null) bureau.croix = null;
     });
   }
 }

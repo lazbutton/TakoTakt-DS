@@ -27,7 +27,7 @@ Ce qui fait bouger, et comparer (S621) :
 
 - **Une étape est un nom** : `osc`, `filtre`, `env`, `lfo` ; `kit`, `fut` ; `boucle` ; `synthe` ; `fx3`, l'effet de l'emplacement 3. La chaîne du modèle a des trous, l'écran n'en montre pas : `pris(p, tranche)` donne les emplacements dans l'ordre. Une étape qui n'existe plus retombe sur celle d'avant.
 - **Une étape dit son état** (S825) : un grain sur le fil, ou un rond vide quand elle est éteinte ; sous son nom, ses deux valeurs (`direLEtape`, `../compose/son/dire.ts`). Entre elle et la suivante, le niveau de ce qui en sort, buté contre un trait quand il est plein (`niveauApres`, `../compose/son/niveau.ts`).
-- **Deux zones pour la chaîne** : les vignettes figées et les mots ne se refont qu'avec le morceau ; par-dessus, le fil, les niveaux et la vignette de l'étape choisie, à chaque image.
+- **Une zone par étape** : sa vignette figée et ses mots ne se refont que si ce qu'elle porte change (`son.portes`) ; par-dessus, à chaque image, le fil, les niveaux, et dans SOUND la vignette de l'étape choisie.
 - **Tout le son est-il à l'écran ?** `son.visible`, jamais `bureau.lieu === 'sound'`. L'ouvrir : `son.ouvrir()`, puis `son.aller(étape)`.
 - **Il y a toujours un réglage choisi** (`phareDe`) : c'est lui que le grand dessin montre, et que MOVED BY et le ruban prennent.
 - **Un effet a tous ses réglages** : les quatre de son dessin, puis les autres dans l'ordre du registre. Un réglage ajouté au registre s'y montre seul. Une vitesse calée se tourne par divisions, à sa place ; l'égaliseur a trois pages.

@@ -5,6 +5,7 @@ import { bureau } from '../../etat.svelte';
 import type { Contexte, Panneau, Zone } from '../../page';
 import { poserLeDessin } from '../../panneaux/reglage/dessin';
 import { dessinDuGroupe, nomme } from '../../panneaux/reglage/groupe';
+import { poserLesLignes } from '../../panneaux/reglage/ligne';
 import { DESSIN, LARGE, MARGE, SOUS, ZOOM } from '../../panneaux/reglage/place';
 import { H_NOM } from '../../panneaux/son/panneau';
 import { poserUnDessin } from '../../dessin';
@@ -26,8 +27,18 @@ function leDessin(X: Contexte): void {
   const duBras = son.bus === null && nomme(g, p, bureau.croix) === null && nomme(son.lesHuit, p, bureau.croix) !== null;
   poserLeDessin(X, MARGE, DESSIN, ZOOM, p, duBras ? son.lesHuit : g);
 }
+/** Ses huit molettes, sous un nom à elles : un seul cadre à l'écran (son.lesHuit). */
+function lesHuit(X: Contexte): void {
+  const g = son.lesHuit;
+  poserLesLignes(X, MARGE, 0, g.lire(montre()), g, { teinte: son.teinte });
+}
 /** « son, le dessin » d'un instrument ou d'un kit, « boucle, le dessin » d'une boucle. */
-const deLEtape = (z: Zone): Zone => (z.nom.endsWith(', le dessin') ? { ...z, dessiner: leDessin } : z);
+const deLEtape = (z: Zone): Zone =>
+  z.nom.endsWith(', le dessin')
+    ? { ...z, dessiner: leDessin }
+    : z.nom === 'son, les huit'
+      ? { ...z, dessiner: lesHuit }
+      : z;
 
 export const avecToutLeSon = (panneau: Panneau): Panneau => ({
   ...panneau,
