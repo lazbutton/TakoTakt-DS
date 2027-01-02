@@ -15,6 +15,7 @@ export { calme } from './mouvement/registre';
 export {
   ACCORDS,
   ageEnLecture,
+  COURT,
   debord,
   eclat,
   EVEIL,
@@ -124,12 +125,24 @@ export function courant(
   teinte: Teinte | null,
 ): void {
   peindre(X.E, (c) => {
-    c.strokeStyle = c.fillStyle = couleur(teinte);
+    c.strokeStyle = couleur(teinte);
     c.globalAlpha = 0.45;
     c.lineWidth = 1.2 * loi.PT;
     couder(c, fil, 8 * loi.PT);
     c.stroke();
-    if (calme()) return;
+  });
+  traines(X, fil, notes, teinte);
+}
+/** Les notes seules, sur un chemin qu'on ne trace pas : celles qui rejoignent le fil en route. */
+export function traines(
+  X: Contexte,
+  fil: readonly Point[],
+  notes: readonly NoteQuiCourt[],
+  teinte: Teinte | null,
+): void {
+  if (calme() || notes.length === 0) return;
+  peindre(X.E, (c) => {
+    c.fillStyle = couleur(teinte);
     for (const { age, de, force } of notes)
       for (const { u, r, o } of loi.traine(age, force)) {
         const [x, y] = loi.surLeFil(fil, de, u);

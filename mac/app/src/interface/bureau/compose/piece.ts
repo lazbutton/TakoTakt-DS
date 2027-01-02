@@ -1,5 +1,5 @@
-// Une pièce de COMPOSE : la pieuvre, la console, la carte, les accords, la ligne, l'éditeur, le son, la banque, les mesures.
-// Elle se pose seule, dans son dossier, et la page la trouve à la construction ; rien à inscrire nulle part :
+// Une pièce de COMPOSE : la pieuvre, la console, la carte, les accords, la ligne, l'éditeur, le son, la banque, les mesures,
+// le fil. Elle se pose seule, dans son dossier, et la page la trouve à la construction ; rien à inscrire nulle part :
 //
 //   bureau/compose/<nom>/piece.ts
 //     export const piece: Piece = {
@@ -30,5 +30,6 @@ export const PIECES = [
   'console',
   'poulpe',
   'mesures',
+  'fil',
 ] as const;
 export type NomDePiece = (typeof PIECES)[number];
