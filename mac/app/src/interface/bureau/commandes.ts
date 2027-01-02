@@ -7,6 +7,7 @@ import { ouvrirLExport } from './feuilles/export/etat.svelte';
 import { reprise } from './feuilles/importer/etat.svelte';
 import { reglages } from './feuilles/reglages/etat.svelte';
 import { montrerLesMorceaux } from './feuilles/songs/etat.svelte';
+import { tour } from './tour/etat.svelte';
 
 const LIEU: Readonly<Record<string, NomDeLieu>> = { composer: 'compo', sculpter: 'sound', mixer: 'mix', jouer: 'live' };
 /** Celles de la fenêtre d'avant, qui n'ont rien à faire ici. */
@@ -39,6 +40,9 @@ export function commander(commande: string): boolean {
       return true;
     case 'importer':
       reprise.montrer();
+      return true;
+    case 'tour':
+      void tour.commencer();
       return true;
     case 'exporter':
       ouvrirLExport();
