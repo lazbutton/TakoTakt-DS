@@ -25,7 +25,7 @@ export const LIGNE = {
   sansKit: 'NO DRUMS HERE, SO NO ROLL',
   sansPlace: 'NO ROOM FOR A ROLL BEFORE THE DROP',
   /** Rien à proposer, et pourquoi. */
-  muet: 'SILENT IN THIS SECTION',
-  rien: 'NOTHING TO CHANGE HERE',
-  personne: 'NOTHING PLAYS IN THIS SECTION',
+  muet: 'SILENT HERE',
+  rien: 'NOTHING TO CHANGE',
+  personne: 'NOTHING PLAYS HERE',
 } as const;

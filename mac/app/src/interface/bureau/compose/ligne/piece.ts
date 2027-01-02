@@ -70,19 +70,7 @@ function laLigne(C: PlaceDeCompose, X: Contexte, l: number, h: number): void {
   if (ouvert.quoi === 'de') return lesDes(X, x, l, h);
   x = lesPropositions(X, x, h);
   x = lesMesures(X, x + (serre ? 2 : 10), h, serre);
-  const colle = seColle();
-  const fin = mots(
-    X,
-    x + (serre ? 10 : 22),
-    0,
-    h,
-    [
-      [HARMONIE.motif, () => basculerLeMotif(), { la: ouvert.quoi === 'motif' }],
-      [GRILLE.choisir, () => (ecriture.choisit = !ecriture.choisit), { la: ecriture.choisit }],
-      ...(colle ? ([[GRILLE.coller, coller]] as const) : []),
-    ],
-    { ecart: serre ? 10 : 20, teinte: couleurDuBras(bureau.place) },
-  );
+  const fin = serre && dit.mot !== null ? x : lesMots(X, x + (serre ? 10 : 22), h, serre);
   corbeille(X.E, l - CORBEILLE / 2, h / 2, vue.plein ? CLAIR : ETEINT);
   if (vue.plein)
     X.cible(l - CORBEILLE, 0, CORBEILLE, h, {
@@ -90,6 +78,22 @@ function laLigne(C: PlaceDeCompose, X: Contexte, l: number, h: number): void {
       faire: () => vider(`${vue.bras ?? ''} · ${vue.section}`.toUpperCase()),
     });
   passant(X, fin + 20, l - CORBEILLE - 8, h);
+}
+
+/** PATTERN, SELECT, PASTE ; rend où ils finissent. */
+function lesMots(X: Contexte, x: number, h: number, serre: boolean): number {
+  return mots(
+    X,
+    x,
+    0,
+    h,
+    [
+      [HARMONIE.motif, () => basculerLeMotif(), { la: ouvert.quoi === 'motif' }],
+      [GRILLE.choisir, () => (ecriture.choisit = !ecriture.choisit), { la: ecriture.choisit }],
+      ...(seColle() ? ([[GRILLE.coller, coller]] as const) : []),
+    ],
+    { ecart: serre ? 10 : 20, teinte: couleurDuBras(bureau.place) },
+  );
 }
 
 /** Le bras et la section, à la teinte du bras ; rend ce qu'il prend. */

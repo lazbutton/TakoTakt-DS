@@ -104,6 +104,11 @@ it('elle se lit aux trois tailles, sous la banque aussi : un bras, un kit, une b
     await b.app.page(`(${C}.banque = true, null)`);
     await calme(b);
     await voir(`banque-${quoi}`);
+    // Un bras qui se tait là : sous la banque aussi, on lit pourquoi rien ne vient.
+    await b.app.page(`(${ICI}.bureau.choisir(${A}.places[3]), null)`);
+    await b.image();
+    await b.cliquer('VARY');
+    await voir(`banque-muet-${quoi}`);
     await b.app.page(`(${C}.banque = false, null)`);
   }
   expect(ecarts).toEqual([]);
@@ -281,13 +286,25 @@ it('une image reste sous 4 ms à 2560 × 1440, en lecture, pendant qu’un dé a
   await b.app.page(`(${C}.choisir(1), null)`);
   await b.cliquer('lecture');
   await b.attendre('elle joue', `${L}.joue === 1`);
-  const fois = (): Promise<number> => b.app.page(`${ICI}.ecran.releve['la ligne'][0]`);
-  await calme(b, 600);
-  const f0 = await fois();
-  for (let i = 0; i < 20; i++)
+  type Fois = Record<string, number>;
+  const fois = (): Promise<Fois> =>
+    b.app.page(`Object.fromEntries(Object.entries(${ICI}.ecran.releve).map(([k, v]) => [k, v[0]]))`);
+  const cran = async (i: number): Promise<void> => {
     await b.app.page(`(${A}.regler({ tranche: 0, rang: 0, id: 'tranche.volume' }, ${-i}, 77), null)`);
-  await b.image();
-  expect((await fois()) - f0).toBe(0);
+    await b.image();
+  };
+  const refaites = (a: Fois, c: Fois): Fois =>
+    Object.fromEntries(Object.entries(c).flatMap(([k, n]) => (n === (a[k] ?? 0) ? [] : [[k, n - (a[k] ?? 0)]])));
+  await calme(b, 600);
+  const de = await fois();
+  await cran(1);
+  const un = await fois();
+  for (let i = 2; i < 22; i++) await cran(i);
+  const vingt = await fois();
+  const releve = { premier: refaites(de, un), vingt: refaites(un, vingt) };
+  writeFileSync(join(PHOTOS, '../compose-ligne-fader.txt'), JSON.stringify(releve));
+  // À chaque cran, rien. (Le premier fait naître « défaire » : la page entière se refait une fois.)
+  expect(releve.vingt['la ligne'] ?? 0).toBe(0);
   await b.cliquer('DICE');
   await b.cliquer('SECTION');
   await b.attendre('elle attend', `${A}.essai !== null`);
