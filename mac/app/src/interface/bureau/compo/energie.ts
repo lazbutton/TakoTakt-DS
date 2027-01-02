@@ -10,7 +10,7 @@ import { bureau } from '../etat.svelte';
 import { idee } from '../harmonie/idee.svelte';
 import type { Contexte } from '../page';
 import type { Groupe } from '../panneaux/reglage/groupe';
-import { LARGEUR, poserUneLigne } from '../panneaux/reglage/ligne';
+import { HAUTEUR, JAUGE, LARGEUR, poserUneLigne } from '../panneaux/reglage/ligne';
 import { BLANC, bouton, couleurDuBras, grain, lib, MOT, sous, type Teinte } from '../traits';
 import { jeu } from './jeu.svelte';
 
@@ -80,7 +80,14 @@ export function energie(X: Contexte, l: number, h: number): void {
   // La scène ou la main y ajoute la sienne : un point dit où l'énergie est vraiment.
   if (jeu.energie !== sienne) {
     const course = LARGEUR - 18;
-    grain(X.E, 5 + (course * (jeu.energie + ENERGIE_MAX)) / (2 * ENERGIE_MAX), h / 2 + 16.5, BLANC, 1.7, teinte);
+    grain(
+      X.E,
+      5 + (course * (jeu.energie + ENERGIE_MAX)) / (2 * ENERGIE_MAX),
+      h / 2 - HAUTEUR / 2 + JAUGE,
+      BLANC,
+      1.7,
+      teinte,
+    );
   }
 
   // Un fill ne se tient que sur la batterie : c'est le seul kit que le moteur relance à la main.

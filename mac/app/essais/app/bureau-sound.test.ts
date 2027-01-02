@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { reglage, type IdReglage } from '../../src/gen/registre';
-import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
+import { ICI, ouvrirLeBureau, SUR_LE_MOT, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { chopDuFichier, sonDuFichier } from '../../src/interface/bras/fichiers/loi';
 import { chargerSon, prendreUnFut, versBase64, type Projet } from '../../src/modele';
 import { MENU } from '../../src/interface/textes/compose-aide';
@@ -230,7 +230,7 @@ describe('le jeu d’un fût, et RUMBLE', () => {
     }
     await photo(b, 'rumble');
     // Deux clics le rendent à son départ.
-    await b.cliquer('réglage grondement.creux@0', { fois: 2 });
+    await b.cliquer('réglage grondement.creux@0', { ...SUR_LE_MOT, fois: 2 });
     expect(await de(0, 'grondement.creux')).toBe(100);
     expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
     // Tout défaire rend le kit tel qu'on l'a trouvé.
@@ -302,7 +302,7 @@ describe('les couches d’un fût, et TUNE TO KEY', () => {
     expect(await de('fut.couches')).toBe(1);
     // Un double clic rend ce que le son avait.
     await b.cliquer('page 2');
-    await b.cliquer('réglage fut_corps.declin@0', { fois: 2 });
+    await b.cliquer('réglage fut_corps.declin@0', { ...SUR_LE_MOT, fois: 2 });
     expect(await de('fut_corps.declin')).toBeCloseTo(285, 0);
     await b.cliquer('défaire');
     for (const etat of etats.toReversed()) {
@@ -659,7 +659,7 @@ describe('comparer', () => {
     await b.cliquer('étape filtre');
     const ici = await b.valeur({ tranche: BASSE, rang: 0, id: 'filtre1.coupure' });
     await b.tirer('réglage filtre1.coupure@0', -30, 0);
-    await b.cliquer('réglage filtre1.coupure@0', { fois: 2 });
+    await b.cliquer('réglage filtre1.coupure@0', { ...SUR_LE_MOT, fois: 2 });
     expect(await b.valeur({ tranche: BASSE, rang: 0, id: 'filtre1.coupure' })).toBe(ici);
     expect(await b.plaintes()).toEqual([]);
   });

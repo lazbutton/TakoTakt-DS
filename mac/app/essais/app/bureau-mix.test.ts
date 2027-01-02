@@ -12,7 +12,7 @@ import { coder } from '../../src/gen/protocole';
 import type { IdReglage } from '../../src/gen/registre';
 import { fichiersDesPistes } from '../../src/interface/feuilles/exporter/plan';
 import { compiler, type Effet, type Operation, type Projet } from '../../src/modele';
-import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
+import { ICI, ouvrirLeBureau, SUR_LE_MOT, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { hasard, type Bilan } from './bureau-hasard';
 import { MOTEUR } from './lancer';
 import { laDemoReprise, projetFait, regle, s } from './parcours';
@@ -158,7 +158,7 @@ describe('les tranches', () => {
     await b.tirer('réglage mix.colle', 40, 0);
     expect(await b.app.page(`${A}.projet.general.effets.filter((e) => e !== null).length`)).toBe(1);
     await photo(b, 'colle');
-    await b.cliquer('réglage mix.colle', { fois: 2 });
+    await b.cliquer('réglage mix.colle', { ...SUR_LE_MOT, fois: 2 });
     expect(await morceau(b)).toBe(tout);
     // Un bras choisi ailleurs ramène à lui.
     await b.app.page(`void ${ICI}.bureau.choisir(3)`);

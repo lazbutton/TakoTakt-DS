@@ -114,5 +114,6 @@ export function gabaritDesMenus(o: OptionsMenus): MenuItemConstructorOptions[] {
         { role: 'zoom', label: MENUS.reduireAgrandir },
       ],
     },
+    { label: MENUS.aide, role: 'help', submenu: [entree('tour')] },
   ];
 }

@@ -18,7 +18,7 @@ export interface EnRoute<F extends Frappe> {
 const AU_PLUS = 14;
 
 /** Celles qui jouent depuis moins d'une demi-seconde, la plus récente d'abord. « ici » : la lecture, en pas de la phrase
- * depuis le début du morceau ; « pas » : ce qu'en dure un, en secondes ; « depuis » : combien ont passé depuis qu'on lit. */
+ * depuis que les motifs ont commencé ; « pas » : ce qu'en dure un, en secondes ; « depuis » : combien ont passé depuis qu'on lit. */
 export function enRoute<F extends Frappe>(
   frappes: readonly F[],
   ici: number,

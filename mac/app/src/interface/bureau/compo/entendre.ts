@@ -40,10 +40,12 @@ export function entendre(v: Vue, c: number): void {
   const force = valeurParmi(e.p.reglages, reglage(idsDe(v.sorte).velocite));
   if (v.sorte === 'tranche') return jouer(v.tranche, [e.fut], force);
   if (v.sorte === 'kit') return jouer(v.tranche, [futDe(c)], force);
-  // Le geste a pu mettre la section à part : sa phrase est dans la lettre qu'elle joue maintenant.
-  const depart = v.section === null ? v.depart : variationJouee(p, v.tranche, v.section);
-  const suite = v.section === null ? ouSuite().suite : suiteDeLaScene(p, v.section);
-  jouer(v.tranche, new Partition(p.morceau, enPhrase(piste, depart), v.tranche, { suite }).notes(c).notes, force);
+  // Dans COMPOSE, sous les accords de la section qu'on montre ; et le geste a pu mettre son motif à part : sa phrase est dans la
+  // lettre qu'elle joue maintenant.
+  const { section, tranche } = v;
+  const depart = section === null ? v.depart : variationJouee(p, tranche, section);
+  const suite = section === null ? ouSuite().suite : suiteDeLaScene(p, section);
+  jouer(tranche, new Partition(p.morceau, enPhrase(piste, depart), tranche, { suite }).notes(c).notes, force);
 }
 export const entendreUneNote = (tranche: number, note: number): void => jouer(tranche, [note], 100);
 /** Un fût, tel qu'il est : son nom touché. En lecture aussi, on veut savoir lequel c'est. */

@@ -7,6 +7,7 @@ import { seTait } from '../../../bras/pas/tours';
 import { atelier } from '../../../etat/atelier.svelte';
 import { magasin } from '../../../etat/magasin.svelte';
 import { ecrit, futJoue, pasDe, type Vue } from '../../compo/loi';
+import { departDesMotifs } from '../../compo/reperes/depart';
 import { moment } from '../../compo/reperes/moment.svelte';
 import { hautDe, lignesDe, paveDe } from '../../compo/reperes/paves';
 import { zoom } from '../../compo/zoom.svelte';
@@ -62,9 +63,10 @@ function dessiner(X: Contexte, C: PlaceDeCompose, g: Boite | null): void {
 
   const ici = X.pas;
   const enPas = DOUBLE / moment.d;
+  const dansLeMotif = Math.max(ici - departDesMotifs(ici) / DOUBLE, 0) * enPas;
   const tempo = magasin.position?.tempo ?? valeurDe(atelier.projet, auMorceau('morceau.tempo'));
   const secondes = (moment.d / TEMPS) * (60 / tempo);
-  for (const { frappe: x, age, pas } of enRoute(fil.frappes, ici * enPas, secondes, parti.lire(ici) * enPas)) {
+  for (const { frappe: x, age, pas } of enRoute(fil.frappes, dansLeMotif, secondes, parti.lire(ici) * enPas)) {
     const c = x.note?.condition ?? 0;
     // Son tour se compte au pas où elle a joué, pas à celui où l'on est.
     if (c !== 0 && x.note !== null && seTait(c, v.tranche, pasDe(ecrit(v, x.note.c)), Math.floor(ici - pas / enPas + 1e-6), futJoue(v, x.note.c))) continue; // prettier-ignore

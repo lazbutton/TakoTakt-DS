@@ -10,7 +10,7 @@
 import { attendue, jouee } from '../../bras/pas/jouee';
 import { idee } from '../harmonie/idee.svelte';
 import { atelier } from '../../etat/atelier.svelte';
-import { variationJouee, type Operation, type Projet } from '../../../modele';
+import { caseDuBras, variationJouee, type Operation, type Projet } from '../../../modele';
 import { avis } from '../compose/editeur/avis.svelte';
 import { dansLaSection, ecrireLeMotif, lesEtapes, type Ecrit } from '../compose/editeur/ecrire';
 import { sectionEcrite } from '../compose/editeur/ou';
@@ -83,6 +83,11 @@ class Ecriture {
   readonly sEntend = $derived.by((): boolean => {
     const { vue: v } = this;
     return v !== null && (v.section === null || lecture.joue === v.section) && jouee(v.tranche) === v.depart;
+  });
+  /** Dans cette section, ce bras se tait : son motif l'y attend, et s'y montre éteint. */
+  readonly seTait = $derived.by((): boolean => {
+    const { section } = this;
+    return section !== null && caseDuBras(atelier.essai ?? atelier.projet, section, atelier.piste)?.joue === false;
   });
   /** Ce qu'on tient est à ce bras et à cette lettre ; dans COMPOSE, à cette section : son motif peut devenir le sien sous la
    * souris, et changer de lettre, sans qu'on perde les notes prises. */

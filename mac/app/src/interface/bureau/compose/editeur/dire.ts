@@ -92,7 +92,7 @@ export function texteDe(d: Dit, nom: (section: number) => string, tient: (s: str
       .map(({ sections, mots: f }) => {
         const l = sections.slice(0, garde).map(nom);
         const reste = sections.length - l.length;
-        return f([l.join(', '), ...(reste > 0 ? [T.autres(reste)] : [])].join(' '));
+        return f([l.join(T.et), ...(reste > 0 ? [T.autres(reste)] : [])].join(' '));
       })
       .join(T.separe);
   for (let n = d.parts.length; n >= 1; n--) {

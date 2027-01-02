@@ -63,7 +63,7 @@ export const feuille: Lieu = {
     const g: Boite = { x: b.x, y: b.y + 8, l: b.l - DROITE - AIR, h: b.h - 8 - PIED };
     const z = DROITE / 128;
     return [
-      { nom: 'chercher et trier', ...g, h: TETE, air: [2, 0, 2, 0], dessiner: tete },
+      { nom: 'chercher et trier', ...g, h: TETE, air: [2, 0, 12, 0], dessiner: tete },
       { nom: 'les morceaux', ...g, y: g.y + TETE, h: g.h - TETE, air: [8, 4, 14, 4], dessiner: lesFiches },
       { nom: 'le disque', x: xd, y: b.y + 8, l: DROITE, h: 64 * z, dessiner: (X) => disques(X, z) },
       { nom: 'le morceau choisi', x: xd, y: b.y + 8 + 64 * z + 10, l: DROITE, h: b.h - PIED - 64 * z - 18, air: [10, 0, 6, 0], dessiner: leChoisi }, // prettier-ignore

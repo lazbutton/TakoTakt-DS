@@ -19,6 +19,8 @@ export const COMMANDES = {
   'point-poser': { nom: 'Set return point', raccourci: null },
   'point-revenir': { nom: 'Back to return point', raccourci: null },
   lire: { nom: 'Play or stop', raccourci: null },
+  // Le tour en six gestes (interface/bureau/tour/, S829) : il vit dans la nouvelle fenêtre.
+  tour: { nom: 'Take the tour', raccourci: null },
   // Les deux modes de la fenêtre, et ce qui s'y déplie.
   composer: { nom: 'Compo', raccourci: 'CmdOrCtrl+1' },
   jouer: { nom: 'Live', raccourci: 'CmdOrCtrl+2' },
@@ -86,4 +88,5 @@ export const MENUS = {
   fenetre: 'Window',
   placerDansLeDock: 'Minimize',
   reduireAgrandir: 'Zoom',
+  aide: 'Help',
 } as const;

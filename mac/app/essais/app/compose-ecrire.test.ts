@@ -10,16 +10,22 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { IdReglage } from '../../src/gen/registre';
 import {
   appliquer,
+  longueurDuFut,
+  longueurDuMotif,
   pasDe,
+  pasEcrit,
+  reglageDeScene,
+  tourDe,
   TRANCHES_DE_PISTE,
   variationDeScene,
   variationJouee,
   type Operation,
+  type Pas,
   type Projet,
 } from '../../src/modele';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { hasard, type Bilan } from './bureau-hasard';
-import { auMorceauDe, BASSE, BATTERIE, laDemoReprise, MELODIE, regle } from './parcours';
+import { ARPEGE, auMorceauDe, BASSE, BATTERIE, laDemoReprise, MELODIE, regle } from './parcours';
 import { MESURER } from './vitesse';
 
 const BUILD = join(import.meta.dirname, '../../../build');
@@ -38,7 +44,7 @@ const laVariation = (tranche: number): IdReglage => {
   if (id === null) throw new Error('pas un bras');
   return id;
 };
-/** La démo, cinq sections d'une ou deux mesures qui jouent toutes la même chose ; la basse, elle, a pris toutes les lettres :
+/** La démo, cinq sections, la quatrième de huit mesures, qui jouent toutes la même chose ; la basse, elle, a pris toutes les lettres :
  * deux mesures, quatre motifs, et OUTRO joue celui d'INTRO. La batterie se tait dans BREAK. */
 function cinqSections(): Projet {
   const note = (n: number): Operation => ({ op: 'poser_pas', tranche: BASSE, rang: 32 * n, pas: [pasDe({ 'pas.actif': 1, 'pas.degre': n })] }); // prettier-ignore
@@ -46,8 +52,17 @@ function cinqSections(): Projet {
     auMorceauDe('morceau.nb_scenes', NOMS.length),
     auMorceauDe('morceau.depart', 0),
     auMorceauDe('morceau.tempo', 160),
-    ...NOMS.map((_, s) => auMorceauDe('scene.cycle', s === 2 ? 2 : 1, s)),
+    ...[1, 1, 2, 8, 1].map((mesures, s) => auMorceauDe('scene.cycle', mesures, s)),
+    // Les scènes de la démo coupent des bras et disent des lettres : celles-ci jouent tout, depuis A.
+    ...NOMS.flatMap((_, s) =>
+      [0, BASSE, ARPEGE, MELODIE, BATTERIE].flatMap((t) => [
+        auMorceauDe(reglageDeScene(t) ?? laVariation(t), 1, s),
+        auMorceauDe(laVariation(t), 1, s),
+      ]),
+    ),
     ...NOMS.map((nom, rang): Operation => ({ op: 'nommer', cible: { quoi: 'scene', rang }, nom })),
+    // (Sa phrase de quatre mesures ne laisserait à la mélodie la place que de deux motifs.)
+    regle(MELODIE, 'motif.longueur', 16),
     regle(BASSE, 'motif.longueur', 32),
     ...[0, 1, 2, 3].map(note),
     ...[0, 1, 2, 3, 0].map((v, s) => auMorceauDe(laVariation(BASSE), 2 * v + 1, s)),
@@ -55,14 +70,17 @@ function cinqSections(): Projet {
   ].reduce((p, o) => appliquer(p, o).projet, laDemoReprise());
 }
 const projet = (b: BureauOuvert): Promise<Projet> => b.app.page<Projet>(`JSON.parse(JSON.stringify(${A}.projet))`);
-/** Ce que les autres sections jouent de ce bras : sa lettre, et les pas qu'elle lit, à l'octet près. */
+/** Ce que les autres sections jouent de ce bras : sa lettre, et les pas que lit chacune de ses boucles, à l'octet près. */
 const jouent = (p: Projet, tranche: number, sauf: number): string =>
   JSON.stringify(
     NOMS.flatMap((_, s) => {
-      if (s === sauf) return [];
-      const de = 16 * variationJouee(p, tranche, s);
       const piste = p.pistes[tranche];
-      return [[de, piste?.pas.slice(de, de + 32), piste?.futs.map((f) => f.frappes.slice(de, de + 32))]];
+      if (s === sauf || piste === undefined) return [];
+      const de = variationJouee(p, tranche, s);
+      const lus = (l: readonly Pas[], pas: number, tour: number): (Pas | undefined)[] =>
+        Array.from({ length: pas }, (_, k) => l[pasEcrit(de, k, tour)]);
+      const futs = piste.futs.map((f, i) => lus(f.frappes, longueurDuFut(piste, i), tourDe(piste, i)));
+      return [[de, lus(piste.pas, longueurDuMotif(piste), tourDe(piste)), futs]];
     }),
   );
 /** Les mots que la toile écrit dans cette zone. */
@@ -88,9 +106,13 @@ const unPasVide = async (b: BureauOuvert, depuis = 0): Promise<readonly [number,
   })()`);
   return [(k + 0.5) / n, 0.45];
 };
-async function sansTravers(b: BureauOuvert): Promise<void> {
+/** Les bords des sections, sur la carte, sont fins exprès : ils se tirent le long d'une ligne (S820).
+ * « serrees » : dans la plus petite fenêtre, M et S d'un fût font la hauteur de sa ligne, que la place de COMPOSE promet à
+ * seize unités ; les vingt-quatre points n'y tiennent pas huit fois. Ailleurs, rien n'y échappe. */
+async function sansTravers(b: BureauOuvert, serrees = false): Promise<void> {
   expect(await b.hors()).toEqual([]);
-  expect(await b.petites(/^(grille|fûts|hauteurs|forces)$/)).toEqual([]);
+  const petites = await b.petites(/^(grille|fûts|hauteurs|forces|bord \d)$/);
+  expect(serrees ? petites.filter((x) => !/^(couper|seul) fût \d 2\d\.\d × 2\d/.test(x)) : petites).toEqual([]);
   expect(await b.plaintes()).toEqual([]);
 }
 
@@ -99,7 +121,9 @@ describe('une section copiée', () => {
     const b = await ouvrirLeBureau('compose-ecrire', TAILLES.portable, { lieu: 'compose', projet: cinqSections() });
     await montrer(b, 2, MELODIE);
     const avant = await projet(b);
-    expect(await mots(b)).toBe('SAME AS INTRO, VERSE, BREAK, OUTRO · WRITE HERE AND IT BECOMES ITS OWN');
+    expect(await mots(b)).toBe('SAME AS INTRO + VERSE + BREAK + OUTRO · WRITE HERE AND IT BECOMES ITS OWN');
+    // (L'ouverture passe de COMPO à COMPOSE en fondu.)
+    await new Promise((ok) => setTimeout(ok, 500));
     await photo(b, 'partage-1440x900');
 
     // Un seul geste, de l'appui au lâcher : il pose la note, puis l'allonge, dans la lettre qu'il vient de prendre.
@@ -145,11 +169,20 @@ describe('une section copiée', () => {
     await b.cliquer('rallumer le bras ici');
     expect([await b.valeur({ tranche: 255, rang: 3, id: 'scene.batterie' }), await mots(b)]).toEqual([1, expect.stringMatching(/^SAME AS/)]); // prettier-ignore
     await b.cliquer('défaire');
-    // Une frappe aussi.
-    await b.cliquer('grille', { ou: [5.5 / 16, 2.5 / 8] });
+    // Une frappe aussi, sur un fût qui n'en a pas.
+    await b.cliquer('grille', { ou: [0.345, 6.5 / 8] });
     expect(await b.valeur({ tranche: 255, rang: 3, id: 'scene.batterie' })).toBe(1);
     expect(jouent(await projet(b), BATTERIE, 3)).toBe(jouent(avant, BATTERIE, 3));
     await b.cliquer('défaire');
+    expect(await projet(b)).toEqual(avant);
+
+    // Les mesures, d'un clic dans la ligne : chaque section garde sa phrase, et la ligne le dit.
+    await montrer(b, 2, BASSE);
+    await b.cliquer('1 mesures');
+    expect(await mots(b)).toMatch(/^(ALSO CHANGES [A-Z +]+ · )?1 BAR IN EVERY SECTION$/);
+    await b.cliquer('défaire');
+    await b.cliquer('4 mesures');
+    expect(await mots(b)).toBe('NO ROOM FOR 4 BARS · 4 PATTERNS TO KEEP');
     expect(await projet(b)).toEqual(avant);
 
     // Une idée : rien n'est écrit avant qu'on la garde, et elle n'est qu'à cette section.
@@ -189,6 +222,8 @@ describe('une section copiée', () => {
     expect(await b.app.page(`${ICI}.ecriture.sEntend`)).toBe(false);
     const avant = await projet(b);
     await b.cliquer('grille', { ou: await unPasVide(b) });
+    // (BREAK dure huit mesures : la page n'a pas suivi le morceau ailleurs entre-temps.)
+    expect([await b.app.page(`${C}.section`), await mots(b)]).toEqual([1, expect.stringMatching(/^ITS OWN NOW/)]);
     const apres = await projet(b);
     expect([variationJouee(apres, MELODIE, 1) === variationJouee(avant, MELODIE, 1), jouent(apres, MELODIE, 1)]).toEqual([false, jouent(avant, MELODIE, 1)]); // prettier-ignore
     await b.cliquer('lecture');
@@ -212,7 +247,7 @@ describe('à l’œil', () => {
       ] as const) {
         await montrer(b, 2, tranche);
         await photo(b, `${nom}-${taille.join('x')}`);
-        await sansTravers(b);
+        await sansTravers(b, taille === TAILLES.petite && tranche === BATTERIE);
       }
     }
     // Ce que coûte une image en lecture, et le premier mouvement d'un geste, qui met tout un kit à part.

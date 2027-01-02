@@ -345,7 +345,7 @@ describe('dans COMPOSE', () => {
     const lus = (): unknown[] => {
       const v = ecriture.vue;
       if (v === null) throw new Error('pas de bras');
-      return [moment.accords.map((a) => a.nom), notesDesDegres(moment.projet, v, moment.tour)(0), moment.derriere];
+      return [moment.accords.map((a) => a.nom), notesDesDegres(moment.projet, v, moment.tourVu)(0), moment.derriere];
     };
     bureau.choisir(1);
     reperes.prendre(0);

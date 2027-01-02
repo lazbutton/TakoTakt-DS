@@ -9,7 +9,8 @@ import { reglage } from '../../../../gen/registre';
 import { valeurDe, type Operation, type Projet } from '../../../../modele';
 
 export type { Dessin, Montre } from '../../../bras/sound/montre';
-export type Case = Montre | null;
+/** « unite » : ce qu'on lit n'est pas la valeur du registre, mais ceci (« st », TUNE d'un fût) ; '' : un nombre sans unité. */
+export type Case = (Montre & { readonly unite?: string }) | null;
 
 export interface Groupe {
   /** Ses réglages dans ce projet, dans l'ordre de leurs places ; null : une place vide. Relu à chaque image et à chaque

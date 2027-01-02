@@ -8,7 +8,7 @@ import { ecriture } from '../../compo/etat.svelte';
 import { reglages, REGLAGES } from '../../compo/reglages';
 import { touche } from '../../compo/touches';
 import { zonesDeLaGrille } from '../../compo/zones-grille';
-import { zonesDuKit } from '../../compo/zones-kit';
+import { KIT_AU_LARGE, zonesDuKit } from '../../compo/zones-kit';
 import type { Contexte } from '../../page';
 import { bouton, CLAIR, court, largeurMot, lib, MOT } from '../../traits';
 import { compose } from '../etat.svelte';
@@ -16,8 +16,8 @@ import type { Piece } from '../piece';
 import { texteDe } from './dire';
 import { parole } from './parole.svelte';
 
-/** La ligne qui dit, entre la grille et les réglages du pas ; ses petites capitales. */
-const [LIGNE, PETIT] = [14, 1.25] as const;
+/** La ligne qui dit, entre la grille et les réglages du pas ; la même au plus court ; ses petites capitales. */
+const [LIGNE, COURTE, PETIT] = [14, 6, 1.25] as const;
 
 /** Dans cette section, le bras joue de nouveau : ce que fait aussi la première note qu'on y pose. */
 function rallumer(): void {
@@ -43,7 +43,12 @@ export const piece: Piece = {
     const { sorte } = ecriture;
     if (e === null || g === null || sorte === null) return [];
     const pas = { x: e.x, y: e.y + e.h - REGLAGES, l: e.l, h: REGLAGES };
-    const dit = { x: g.x, y: pas.y - LIGNE, l: g.l, h: LIGNE };
+    // Sous le premier pas ; sous un kit, dont les fûts prennent plus de large, au bord.
+    const gauche = sorte === 'kit' ? e.x : g.x;
+    // Un kit passe de peu sous ce qu'il lui faut : elle lui rend alors l'air qui l'entoure, et rien ne se serre.
+    const reste = e.h - REGLAGES;
+    const h = sorte === 'kit' && reste - LIGNE < KIT_AU_LARGE && reste - COURTE >= KIT_AU_LARGE - 1e-6 ? COURTE : LIGNE;
+    const dit = { x: gauche, y: pas.y - h, l: e.x + e.l - gauche, h };
     const ecrit = { x: e.x, y: e.y, l: e.l, h: dit.y - e.y };
     return [
       ...(sorte === 'kit' ? zonesDuKit(ecrit) : zonesDeLaGrille(ecrit)),

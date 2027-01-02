@@ -102,6 +102,24 @@ describe('un nom de colonne', () => {
       expect(z, nom).toBeLessThanOrEqual(1.5);
     }
   });
+  it('tient aussi en tête d’une colonne de LIVE et sous le pavé, à la plus petite fenêtre', () => {
+    // 46 et 54 unités de colonne, moins l'air entre deux voisins.
+    for (const [l, grand] of [
+      [38, 1.5],
+      [46, 1.35],
+    ] as const)
+      // prettier-ignore
+      for (const nom of NOMS) {
+        const { lignes, z } = nomEnEntier(nom, l, grand);
+        expect(lignes.join('').replaceAll(' ', ''), nom).toBe(nom.replaceAll(' ', ''));
+        for (const x of lignes) expect(largeurMot(x, z), `${nom} : ${x}`).toBeLessThanOrEqual(l + 1e-9);
+        expect(z, nom).toBeLessThanOrEqual(grand);
+      }
+    expect(nomEnEntier('WARM WIDE CHORDS', 38).lignes).toEqual(['WARM WIDE', 'CHORDS']);
+    // Un mot seul ne se casse pas en deux pour quelques unités : sa lettre rétrécit.
+    for (const nom of ['SUBWOOFER', 'BREAKDOWN']) expect(nomEnEntier(nom, 38).lignes).toEqual([nom]);
+  });
+
   it('tient sur une ligne quand il le peut, et se coupe entre deux mots', () => {
     expect(nomEnEntier('WARM', LARGE)).toEqual({ lignes: ['WARM'], z: 1.5 });
     expect(nomEnEntier('WARM PAD', LARGE).lignes).toEqual(['WARM', 'PAD']);

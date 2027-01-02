@@ -9,7 +9,7 @@ import { briques } from '../etabli/briques.svelte';
 import { dessiner, type Sujet } from '../pupitre/dessin';
 import { instrumentDe } from '../etabli/pistes/loi';
 import { largeurPetit } from '../etabli/lettres';
-import { secondes } from '../pupitre/morceau';
+import { lireLe, lire, secondes } from '../pupitre/morceau';
 import { pageDeQuiJoue } from '../pupitre/pages';
 import type { Contexte } from './page';
 
@@ -48,11 +48,28 @@ export function poserUnDessin(
   const T = X.E.vueDeDessin({ z, x, y, coupe: [x - bord, y, 128 * z + 2 * bord, 64 * z] });
   T.sansTexte = muet;
   try {
-    if (s.sien === undefined) dessiner(T, s, 0);
-    else s.sien.dessiner(T, s.etat, s.t);
+    const poser = (): void => {
+      if (s.sien === undefined) dessiner(T, s, 0);
+      else s.sien.dessiner(T, s.etat, s.t);
+    };
+    if (s.ecran === 'montagnes') commeLesAccords(s.tranche, poser);
+    else poser();
   } finally {
     T.sansTexte = false;
     T.finir();
+  }
+}
+
+/** Les wagons des montagnes suivent la piste nommée « CHORDS », la seule de leur morceau de démonstration : le temps de les
+ * dessiner, c'est le bras qu'ils montrent qui porte ce nom, et lui seul. */
+export function commeLesAccords(tranche: number, faire: () => void): void {
+  const lu = lireLe();
+  if (lu === null) return faire();
+  lire({ ...lu, noms: lu.places.map((t) => (t === tranche ? 'CHORDS' : '')) });
+  try {
+    faire();
+  } finally {
+    lire(lu);
   }
 }
 

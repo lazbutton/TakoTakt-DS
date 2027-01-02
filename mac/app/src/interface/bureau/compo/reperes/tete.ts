@@ -9,6 +9,7 @@ import { ecriture } from '../etat.svelte';
 import { teinteDuBras } from '../grille';
 import { zoom } from '../zoom.svelte';
 import { reperes } from './choix.svelte';
+import { departDesMotifs } from './depart';
 import { rondDe, teinteDe } from './dessous';
 import { plein } from './encre';
 import { moment } from './moment.svelte';
@@ -18,12 +19,15 @@ import { CARTE, gaucheDeLaCarte, type PlaceDeLaGrille } from './place';
 /** Ce que dure un éclat, en secondes ; ce qu'il ajoute de lumière. */
 const [ECLAT, VIF] = [0.3, 0.75] as const;
 const PAR_TEMPS = 24;
+/** Une double croche, en impulsions. */
+const DOUBLE = 6;
 
 /** Où est la lecture dans la phrase, avec sa fraction ; null : à l'arrêt, ou ce bras joue une autre lettre. Lu à chaque image. */
 export function teteFine(X: Contexte): number | null {
   const v = ecriture.vue;
   if (v === null || !X.joue || !ecriture.sEntend) return null;
-  return (((X.pas - moment.motifs) * 6) / moment.d) % v.lus;
+  const { pas } = X;
+  return (Math.max(pas * DOUBLE - departDesMotifs(pas), 0) / moment.d) % v.lus;
 }
 
 /** La tête toute seule, sur une grille de « l » × « h » à elle : une zone « dessus » d'un kit la pose telle quelle. */

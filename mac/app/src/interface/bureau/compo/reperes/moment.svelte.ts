@@ -6,7 +6,7 @@ import { lesSections, placeDeSuite, vueDUnTrait, type PlaceDeSuite } from '../..
 import { Partition } from '../../../ecrans/pas/partition';
 import { atelier } from '../../../etat/atelier.svelte';
 import { magasin } from '../../../etat/magasin.svelte';
-import { ouSuite } from '../../../etat/suite.svelte';
+import { ouSuite, ouSuiteA } from '../../../etat/suite.svelte';
 import { lecture } from '../../compose/lecture.svelte';
 import { ecriture } from '../etat.svelte';
 import { ecrit, futJoue, pasDe } from '../loi';
@@ -18,16 +18,19 @@ const RIEN: Filigrane = { coups: false, traces: [] };
 
 class Moment {
   private readonly ecrit = $derived(atelier.essai ?? atelier.projet);
+  /** Le pas du morceau où l'on est, entier ; −1 : à l'arrêt. */
+  private readonly pas = $derived(atelier.joue && magasin.position !== null ? Math.floor(magasin.position.pas_morceau) : -1); // prettier-ignore
   /** La suite d'accords sous la phrase, et d'où tout s'y compte : ce qu'on entend, ou la section qu'on regarde à côté. */
   private readonly ou = $derived.by((): PlaceDeSuite => {
     const { section } = ecriture;
-    if (section === null || lecture.joue === section) return ouSuite();
+    // En lecture, celle qui joue à ce pas-là : la barre passe un peu avant que le moteur dise la section suivante (depart.ts).
+    if (section === null || lecture.joue === section) return this.pas < 0 ? ouSuite() : ouSuiteA(this.pas);
     return placeDeSuite(this.ecrit, section, lesSections(this.ecrit)[section]?.debut ?? 0);
   });
   /** Le morceau sous ces accords-là : tout s'y lit depuis « motifs », comme s'il n'avait qu'une suite. */
   readonly projet = $derived(vueDUnTrait(this.ecrit, this.ou));
   /** D'où se comptent les motifs, en doubles croches du morceau. */
-  readonly motifs = $derived(this.ou.motifs / DOUBLE);
+  private readonly motifs = $derived(this.ou.motifs / DOUBLE);
   /** Ce que dure un pas de la phrase, en impulsions. */
   readonly d = $derived.by((): number => {
     const v = ecriture.vue;
@@ -35,26 +38,26 @@ class Moment {
     return v === null || piste === undefined ? DOUBLE : new Partition(this.projet.morceau, piste, v.tranche).d;
   });
   private readonly lus = $derived(ecriture.vue?.lus ?? 1);
-  /** Le pas du morceau où l'on est, entier ; −1 : à l'arrêt. */
-  private readonly pas = $derived(atelier.joue && magasin.position !== null ? Math.floor(magasin.position.pas_morceau) : -1); // prettier-ignore
   /** Le pas de la phrase, compté d'où se comptent les motifs ; −1 : à l'arrêt, ou ce bras joue une autre lettre. */
   private readonly rang = $derived(
-    this.pas < 0 || !ecriture.sEntend ? -1 : Math.floor(((this.pas - this.motifs) * DOUBLE) / this.d),
+    this.pas < 0 || !ecriture.sEntend ? -1 : Math.floor((Math.max(this.pas - this.motifs, 0) * DOUBLE) / this.d),
   );
-  /** Combien de pas avaient passé quand la phrase a recommencé. */
-  readonly tour = $derived.by((): number => {
+  /** Combien de pas avaient passé quand la phrase a recommencé, comptés comme « projet » : d'où se comptent les motifs. À l'arrêt, le premier tour qu'on entendrait dans la section. */
+  readonly tourVu = $derived.by((): number => {
     if (this.rang >= 0) return Math.floor(this.rang / this.lus) * this.lus;
     const { section } = ecriture;
     return section === null ? 0 : premierTour(this.ecrit, section, this.ou, this.d, this.lus);
   });
+  /** Le même, compté depuis le début du morceau. */
+  readonly tour = $derived(this.rang < 0 ? 0 : (this.motifs * DOUBLE) / this.d + this.tourVu);
 
   readonly accords = $derived.by((): readonly AccordSous[] => {
     const v = ecriture.vue;
-    return v === null || v.sorte === 'kit' || v.sorte === 'tranche' ? [] : accordsSous(this.projet, v, this.tour);
+    return v === null || v.sorte === 'kit' || v.sorte === 'tranche' ? [] : accordsSous(this.projet, v, this.tourVu);
   });
   /** Celui qui passe ; à l'arrêt, celui du dernier pas touché. */
   readonly ici = $derived.by((): number => {
-    const k = this.rang < 0 ? ecriture.pas : this.rang - this.tour;
+    const k = this.rang < 0 ? ecriture.pas : this.rang - this.tourVu;
     return this.accords.findIndex((a) => k >= a.k && k < a.fin);
   });
 
@@ -63,7 +66,7 @@ class Moment {
   readonly derriere = $derived.by((): Filigrane => {
     const { autre } = reperes;
     const v = ecriture.vue;
-    return autre === null || v === null || reperes.dessous !== 'filigrane' ? RIEN : filigrane(this.projet, v, this.tour, autre, this.sonDepart); // prettier-ignore
+    return autre === null || v === null || reperes.dessous !== 'filigrane' ? RIEN : filigrane(this.projet, v, this.tourVu, autre, this.sonDepart); // prettier-ignore
   });
 
   /** Qui s'entend, écrit : le moteur le redit sans cesse, et la même réponse ne refait rien. */

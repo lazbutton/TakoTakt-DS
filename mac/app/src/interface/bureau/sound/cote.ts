@@ -40,7 +40,7 @@ import {
   trait,
   type OptionsDeBouton,
 } from '../traits';
-import { bougePar, ceQuIlMene, HAUT, onLie, pointsQuiBougent, reglagesALier } from './bouge';
+import { bougePar, ceQuIlMene, HAUT, onLie, reglagesALier } from './bouge';
 import { emplacementDe, nomDuBus, type Etape } from './etapes';
 import { montre, son } from './etat.svelte';
 import { fabrique, seFabrique, TYPES } from './faire.svelte';
@@ -100,7 +100,6 @@ function lesReglages(X: Contexte, rang: number): void {
     const x = MARGE + colonne * LARGEUR * part;
     accorder(X, x, r * rang, MARGE + LARGE - x, rang);
   }
-  pointsQuiBougent(X, cases, rang);
 }
 function lAttraper(X: Contexte, l: number, h: number): void {
   attraperEtChoisir(X, MARGE, l - 2 * MARGE, h);

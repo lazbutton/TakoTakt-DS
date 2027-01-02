@@ -1,12 +1,14 @@
 // Le dessin d'un groupe de réglages : celui du réglage qu'on tient. On y prend le réglage sous la souris (un dessin en a
 // quatre, de gauche à droite), et on le tire ; un double clic le remet, la molette le tourne. Il bouge avec la lecture :
-// il lui faut une zone à lui.
+// il lui faut une zone à lui. Ce que mesure le moteur le fait vivre (vivant.ts).
 import type { Projet } from '../../../../modele';
 import { bureau } from '../../etat.svelte';
 import { poserUnDessin, type OptionsDeDessin } from '../../dessin';
 import type { Contexte } from '../../page';
 import { COLONNES, dessinDuGroupe, sousLeDessin, type Groupe } from './groupe';
 import { remettre, SUR_LE_DESSIN, tirer } from './mener';
+import { ceQueDitLeMoteur } from './regard.svelte';
+import { rendreVivant } from './vivant';
 
 /** Un dessin du Pupitre, en points de sa dalle. */
 export const DALLE = { l: 128, h: 64 } as const;
@@ -22,8 +24,9 @@ export function poserLeDessin(
   o: OptionsDeDessin = {},
 ): void {
   const cases = g.lire(p);
-  const d = dessinDuGroupe(cases, bureau.croix);
-  if (d === null) return;
+  const la = dessinDuGroupe(cases, bureau.croix);
+  if (la === null) return;
+  const d = rendreVivant(la, cases, X.joue, X.joue ? ceQueDitLeMoteur(la.page.tranche) : null);
   poserUnDessin(X, { ...d.page, ...(d.dessin === undefined ? {} : { sien: d.dessin }) }, x, y, z, o);
   const l = DALLE.l * z;
   X.cible(x, y, l, DALLE.h * z, {

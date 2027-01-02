@@ -10,11 +10,14 @@ import { bureau } from '../../etat.svelte';
 import type { Contexte, Panneau, Zone } from '../../page';
 import { BLANC, chevron, chevronBas, CLAIR, coupe, couleurDuBras, court, mot } from '../../traits';
 import { touche } from '../../harmonie/cote.svelte';
+import { leDessin as laNote } from '../../compo/dessin';
+import { ecriture } from '../../compo/etat.svelte';
+import { poserUnDessin } from '../../dessin';
 import { lesEffets } from '../../sound/enLigne';
 import { feuilleNommee } from '../../trouver.svelte';
 import { lesGestesDuSon } from '../banque/panneau';
 import { poserLeDessin } from '../reglage/dessin';
-import type { Groupe } from '../reglage/groupe';
+import { nomme, type Groupe } from '../reglage/groupe';
 import { poserLesLignes, RANG } from '../reglage/ligne';
 import { DESSIN, MARGE, SOUS, ZOOM } from '../reglage/place';
 import { lesHuitDuFut, lesHuitDuSon } from './huit';
@@ -52,8 +55,14 @@ export const panneau: Panneau = {
   },
 };
 
+/** Ce qu'on touche : une molette de ce bras ; une note de la grille, ou l'un de ses réglages, son dessin à elle. */
 function leDessin(X: Contexte): void {
-  poserLeDessin(X, MARGE, DESSIN, ZOOM, montre(), groupe());
+  const g = groupe();
+  const { croix } = bureau;
+  const duPas =
+    croix === null ? ecriture.sel.length > 0 : ecriture.sorte !== null && nomme(g, montre(), croix) === null;
+  if (duPas) poserUnDessin(X, laNote(), MARGE, DESSIN, ZOOM);
+  else poserLeDessin(X, MARGE, DESSIN, ZOOM, montre(), g);
 }
 
 function lesHuit(X: Contexte): void {

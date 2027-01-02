@@ -5,6 +5,7 @@
 //   un nom         un clic lance ; deux nomment
 //   la scène qui joue     « 3/16 » à la place de ses mesures, et un trait qui avance sous son nom
 //   ce qui attend         en tirets d'ambre, qui marchent tant que ça joue
+//   un bras        en tête de sa colonne, son nom entier, sur deux lignes s'il le faut
 //   une case       en jouant, un clic lance ce bras seul ; à l'arrêt, il écrit la lettre d'après. Le bouton droit écrit toujours
 //   BARS           tirer, la molette ; un clic : 4, 8, 16, 32
 import { retient } from '../../bras/scenes/son.svelte';
@@ -35,6 +36,7 @@ import { PAS } from '../../textes/bras-pas';
 import { estCoupee } from '../../modes/zones/pistes/gestes';
 import { bureau } from '../etat.svelte';
 import { estSeule } from '../gestes';
+import { nomEnEntier } from '../mix/colonnes';
 import { ambre } from '../mouvement';
 import type { Contexte } from '../page';
 import { BRAS_MAX } from '../place';
@@ -80,6 +82,10 @@ export const TETE = 24;
 const [DIT, DIT_AU_MOINS] = [1.7, 1.1];
 /** L'air entre un nom et le nombre d'à côté ; la cible de la durée commence au milieu. */
 const ECART = 3.7;
+/** Les deux lignes d'un nom de bras en tête de colonne : la dernière toujours à la même hauteur. Entre deux voisins, plus
+ * d'air qu'une espace. */
+const LIGNES_DE_TETE = [2, 12] as const;
+const ENTRE_DEUX = 8;
 /** Un nom mis à la taille qui remplit sa place la dépasse parfois d'un milliardième : « coupe » y perdrait une lettre. */
 const JEU = 0.01;
 export const SCENES = HUIT;
@@ -163,7 +169,7 @@ export function attentes(X: Contexte, l: number, h: number): void {
     const k = quiAttend(t);
     if (k !== null && k >= de && k < fin) ambre(X, m - 8, m + 8, sousLaLigne(k));
     // Ce qui l'attend et que ne dit aucune case (une lettre lancée depuis COMPO).
-    else if (k === null && enAttente(t) !== null) ambre(X, m - 8, m + 8, 21);
+    else if (k === null && enAttente(t) !== null) ambre(X, m - 8, m + 8, 22);
   }
   const k = atelier.demandee;
   if (k === null || k < de || k >= fin || bureau.saisie?.quoi === `scène ${k}`) return;
@@ -174,7 +180,7 @@ export function attentes(X: Contexte, l: number, h: number): void {
 export function noms(X: Contexte, _: number, h: number): void {
   const { E } = X;
   const { r, de } = lignes(h);
-  lib(E, FIN_DES_NOMS, 9, T.mesures, { n: FAIBLE, z: 1.2, a: 'd' });
+  lib(E, FIN_DES_NOMS, LIGNES_DE_TETE[1] + 1, T.mesures, { n: FAIBLE, z: 1.2, a: 'd' });
   const pages = pagesDeHuit();
   if (pages > 1) feuilleter(X, de, pages);
   const n = nombreDeScenes();
@@ -197,10 +203,7 @@ function cases(X: Contexte, l: number, h: number): void {
   const w = colonne(l);
   const { r, de } = lignes(h);
   const noms = atelier.places.map((t) => court(nomDeLaPiste(atelier.projet, t), 24));
-  // Une taille pour tous : celle du plus long.
-  const z = Math.min(1.5, Math.max(1.1, (w - 5) / Math.max(...noms.map((x) => largeurMot(x, 1)), 1)));
-  for (const [i, t] of atelier.places.entries())
-    tete(X, CASES + i * w, w, i, t, coupe(noms[i] ?? '', w - 5 + JEU, z), z);
+  for (const [i, t] of atelier.places.entries()) tete(X, CASES + i * w, w, i, t, noms[i] ?? '');
   const siennes = nombreDeScenes();
   const vues = Math.max(Math.min(siennes - de, SCENES), 0);
   for (let i = 0; i < vues; i++) ligneDesCases(X, TETE + i * r, r, w, de + i);
@@ -227,15 +230,14 @@ function ouvrirLaScene(k: number): void {
   bureau.ouvrir('scene');
 }
 
-function tete(X: Contexte, x: number, w: number, i: number, t: number, nom: string, z: number): void {
+function tete(X: Contexte, x: number, w: number, i: number, t: number, nom: string): void {
   const entend = atelier.entendues[t] !== false;
   // Barré : coupé à la main, ou tu par un autre écouté seul. Celui que sa scène tait s'éteint seulement.
   const coupe = !entend && (estCoupee(t) || atelier.places.some(estSeule));
-  (coupe ? barre : mot)(X.E, x + w / 2, 8, nom, {
-    z,
-    a: 'c',
-    n: t === atelier.piste ? BLANC : entend ? MOT : FAIBLE,
-  });
+  const n = t === atelier.piste ? BLANC : entend ? MOT : FAIBLE;
+  const { lignes, z } = nomEnEntier(nom, w - ENTRE_DEUX);
+  for (const [k, ligne] of lignes.entries())
+    (coupe ? barre : mot)(X.E, x + w / 2, LIGNES_DE_TETE[k + 2 - lignes.length] ?? 12, ligne, { z, a: 'c', n });
   X.cible(x, 0, w, TETE, { nom: `choisir ${i + 1}`, faire: () => bureau.choisir(t) });
 }
 

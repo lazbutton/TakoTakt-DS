@@ -41,6 +41,9 @@ export function executer(commande: CommandeMenu): void {
       return;
     case 'lire':
       return atelier.basculerLecture();
+    // Le tour vit dans la nouvelle fenêtre : d'ici, il y passe.
+    case 'tour':
+      return void import('../bureau/tour/etat.svelte').then((m) => m.tour.commencer());
     case 'expert':
       return modes.basculerExpert();
     case 'mini':

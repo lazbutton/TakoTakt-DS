@@ -135,6 +135,12 @@ export const GRILLE = {
 
 /** Par leur nom exact. */
 export const EXACTS: Readonly<Record<string, Dit>> = {
+  // --- La carte du tour (bureau/tour/, S829) -------------------------------------------------------------------------
+  'skip the tour': {
+    dit: 'Leaves the tour. Your song comes back, and the Help menu starts it again.',
+    clic: 'LEAVE THE TOUR',
+  },
+  'back to my song': { dit: 'Ends the tour. Your song comes back as you left it.', clic: 'GO BACK' },
   // --- La barre ------------------------------------------------------------------------------------------------------
   COMPOSE: { dit: 'Where you write the song, section by section.', clic: 'GO THERE' },
   COMPO: { dit: 'Where you write what each track plays.', clic: 'GO THERE', commande: 'composer' },
@@ -210,6 +216,10 @@ export const EXACTS: Readonly<Record<string, Dit>> = {
   DONE: { dit: 'Finishes this and goes back.', clic: 'DONE' },
   'keep step sound': { dit: 'This step has a sound of its own. Click to keep it in your sounds.', clic: 'KEEP THIS SOUND' }, // prettier-ignore
   'tenir un fill': { dit: 'Hold it and the drums play a fill.' },
+  'rallumer le bras ici': {
+    dit: 'This track is silent in this section. Makes it play what is written here.',
+    clic: 'PLAY IT HERE',
+  },
   'écrire l’énergie': { dit: 'Writes the hits the energy added or removed into the pattern.', clic: 'WRITE THEM DOWN' },
   SHUFFLE: { dit: 'Plays the slices of this loop in another order.', clic: 'SHUFFLE' },
   CATCH: { dit: 'Turns the bars you just heard into a loop.', clic: 'CATCH A LOOP' },
