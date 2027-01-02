@@ -96,7 +96,7 @@ function tete(X: Contexte, l: number): void {
   lib(E, 0, 10, F.chercher, { n: FAIBLE });
   const x = largeurMot(F.chercher) + 10;
   const dit = cherche === '' ? F.tapez : net(cherche);
-  const w = lib(E, x, 10, coupe(dit, 190, 1.5), { n: cherche === '' ? ETEINT : BLANC }) - x;
+  const w = lib(E, x, 10, coupe(dit, 190, 1.5), { n: cherche === '' ? ETEINT : BLANC });
   trait(E, [[x + (cherche === '' ? -4 : w + 3), 6], [x + (cherche === '' ? -4 : w + 3), 20]], CLAIR, { gras: 0.8 }); // prettier-ignore
   if (cherche !== '') bouton(X, x + w + 12, 0, 48, 28, F.efface, () => chansons.chercher(''), { a: 'g', n: MOT });
   const choix = TRIS.map((t) => [F.tris[t], () => chansons.trier(t), { la: tri === t, nom: `tri ${t}` }] as const);
