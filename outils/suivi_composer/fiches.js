@@ -424,7 +424,7 @@ const FICHES = [
    "S801"
   ],
   "quoi": "Une boucle devient un morceau en un clic, un motif change un peu, et un dé surprend partout.",
-  "fichiers": "mac/app/src/interface/bureau/compose/ligne/, mac/app/src/modele/oreille/des.ts",
+  "fichiers": "mac/app/src/interface/bureau/compose/ligne/, mac/app/src/modele/oreille/des.ts, mac/app/src/modele/oreille/forme.ts",
   "choix": [
    "vi-arranger",
    "vi-varier",

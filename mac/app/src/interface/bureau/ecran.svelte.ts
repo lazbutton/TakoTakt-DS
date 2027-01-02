@@ -6,6 +6,9 @@
 // D'une page à l'autre, l'image d'avant s'efface en 150 ms : elle est copiée une fois sur une seconde toile, posée devant,
 // que le compositeur fait disparaître. Rien ne se redessine pour elle.
 //
+// Une troisième toile, transparente, est entre les deux : les zones « dessus » y passent (une tête de lecture, un courant,
+// une bulle) sans que ce qu'elles couvrent se refasse. Elle ne prend de la mémoire qu'une fois qu'il y en a une.
+//
 // La boucle d'image est celle de l'établi (../etabli/battement.svelte.ts) : rien ne joue, rien n'a changé, rien ne tourne.
 /* eslint-disable svelte/prefer-svelte-reactivity -- les zones posées ne se lisent pas de Svelte : l'image les tient. */
 import { flushSync, untrack } from 'svelte';
@@ -16,15 +19,16 @@ import { atelier } from '../etat/atelier.svelte';
 import { battement, type Dessinable } from '../etabli/battement.svelte';
 import { briques } from '../etabli/briques.svelte';
 import { finesse } from '../etabli/toile';
-import { barre } from './barre';
+import { zonesDeLaBarre } from './barre/zones';
 import { ICI } from './dessin';
 import { colonne } from './colonne';
 import { bureau } from './etat.svelte';
+import { heure, mouvements } from './mouvement/registre';
 import type { Actes, Contexte, Lieu, Panneau, Zone } from './page';
 import { mettreEnPlace, type Boite, type Place } from './place';
 import { curseurDe, sousLePoint, Souris, type Cible, type Point } from './souris';
 import { ToileDuMac, type Air } from './toile';
-import { bandeNommee, feuilleNommee, lieuNomme, panneauNomme } from './trouver.svelte';
+import { bandeNommee, feuilleNommee, lesDessus, lieuNomme, panneauNomme } from './trouver.svelte';
 import { forme } from './traits';
 
 /** Le fondu d'une page à l'autre, en millisecondes. */
@@ -40,6 +44,9 @@ const VIDE: Lieu = { besoins: () => ({ bras: true, droite: false, bas: 0 }), zon
 class Posee {
   sale = true;
   suit: Suit = 'rien';
+  /** Les mouvements dont elle demande l'âge ; l'un d'eux vit : elle se refait à la prochaine image. */
+  readonly ages = new Set<string>();
+  vit = false;
   cibles: readonly Cible[] = [];
   /** Combien de fois elle s'est dessinée, et ce que cela a coûté (ms) : les essais le lisent. */
   fois = 0;
@@ -73,12 +80,23 @@ class Posee {
   ouvrir(): void {
     this.sale = false;
     this.suit = 'rien';
+    this.ages.clear();
+    this.vit = false;
     this.ouverte = true;
     this.tour++;
   }
   oter(): void {
     this.fin();
   }
+}
+
+/** Deux zones, leur air compris, ont-elles un point en commun ? */
+function seTouchent(a: Zone, b: Zone): boolean {
+  const [ag, ah, ad, az] = a.air ?? SANS_AIR;
+  const [bg, bh, bd, bz] = b.air ?? SANS_AIR;
+  return (
+    a.x - ag <= b.x + b.l + bd && b.x - bg <= a.x + a.l + ad && a.y - ah <= b.y + b.h + bz && b.y - bh <= a.y + a.h + az
+  );
 }
 
 export class Ecran {
@@ -102,19 +120,24 @@ export class Ecran {
   readonly droite = $derived(this.nomDroite === null ? null : panneauNomme(this.nomDroite));
   readonly bas = $derived(this.nomBas === null ? null : bandeNommee(this.nomBas));
   // Chacune à part : ce que l'une lit pour se ranger ne refait pas les autres.
-  private readonly auDessus = $derived([{ nom: 'barre', ...this.place.barre, dessiner: barre }] as const);
+  private readonly auDessus = $derived(zonesDeLaBarre(this.place));
   private readonly aGauche = $derived(this.place.bras === null ? [] : colonne(this.place.bras));
   private readonly auMilieu = $derived(this.lieu.zones(this.place.milieu, this.place));
   private readonly aDroite = $derived(this.dans(this.droite, this.place.droite));
   private readonly enBas = $derived(this.dans(this.bas, this.place.bas));
-  /** Toutes les zones de l'écran, dans l'ordre. */
-  readonly zones = $derived<readonly Zone[]>([
-    ...this.auDessus,
-    ...this.aGauche,
-    ...this.auMilieu,
-    ...this.aDroite,
-    ...this.enBas,
-  ]);
+  /** Une bulle, un menu : d'un bord à l'autre de la fenêtre, devant tout. */
+  readonly parDessus = $derived(lesDessus());
+  private readonly devant = $derived.by((): readonly Zone[] => {
+    const { L: l, H: h } = this.place;
+    return this.parDessus
+      .flatMap((d) => d.zones({ x: 0, y: 0, l, h }, this.place))
+      .map((z) => ({ ...z, dessus: true }));
+  });
+  /** Toutes les zones de l'écran, dans l'ordre ; celles de la seconde toile à la fin : elles sont devant. */
+  readonly zones = $derived.by((): readonly Zone[] => {
+    const toutes = [...this.auDessus, ...this.aGauche, ...this.auMilieu, ...this.aDroite, ...this.enBas];
+    return [...toutes.filter((z) => z.dessus !== true), ...toutes.filter((z) => z.dessus === true), ...this.devant];
+  });
   /** Ce qu'on montre : un autre nom, et l'on y passe en fondu. */
   readonly page = $derived(
     [bureau.lieu, bureau.feuille ?? '', this.lieu.page?.() ?? '', this.nomDroite ?? ''].join('|'),
@@ -129,8 +152,16 @@ export class Ecran {
 
   private toile: ToileDuMac | null = null;
   private voile: HTMLCanvasElement | null = null;
+  /** La seconde toile ; « servie » : il y a eu de quoi y mettre, elle a sa taille. */
+  private claire: ToileDuMac | null = null;
+  private servie = false;
   private posees = new Map<string, Posee>();
   private rangees = '';
+  private rangeesDevant = '';
+  /** Quelque chose a changé depuis la dernière image, et pas seulement un mouvement qui vit. */
+  private demandee = true;
+  /** L'heure de cette image, en secondes : tous les âges s'y lisent. */
+  private instant = 0;
   private vue = '';
   private dernierPas = -1;
   private dites: readonly string[] = [];
@@ -220,11 +251,15 @@ export class Ecran {
 
   // --- Poser, ôter -------------------------------------------------------------------------------------------------
 
-  /** Dessine sur ce canvas, jusqu'à ce qu'on appelle ce qu'il rend. « voile » : celui du fondu, posé devant. */
-  brancher(canvas: HTMLCanvasElement, voile: HTMLCanvasElement): () => void {
+  /** Dessine sur ce canvas, jusqu'à ce qu'on appelle ce qu'il rend. « dessus » : la seconde toile, transparente ; « voile » :
+   * celui du fondu, posé devant. */
+  brancher(canvas: HTMLCanvasElement, dessus: HTMLCanvasElement, voile: HTMLCanvasElement): () => void {
     this.toile = new ToileDuMac(canvas);
+    this.claire = ToileDuMac.parDessus(dessus);
+    this.servie = false;
     this.voile = voile;
     this.rangees = '';
+    this.rangeesDevant = '';
     this.vue = '';
     const fins = [
       battement.brancher(),
@@ -241,6 +276,7 @@ export class Ecran {
         });
       }),
       battement.inscrire(this.dessinable),
+      mouvements.entendre(this.partir),
       // La pieuvre de la colonne montre ce que l'app annonce, là où il y a une colonne.
       briques.poser({ id: ICI, ou: 'etabli', tenue: () => this.souris.tient === 'elle' || !this.posees.has('elle') }),
     ];
@@ -253,10 +289,20 @@ export class Ecran {
       this.ici = null;
       this.dessus = null;
       this.toile = null;
+      this.claire = null;
       this.voile = null;
     };
   }
   private readonly salir = (): void => {
+    this.demandee = true;
+    this.dessinable.sale = true;
+    battement.reveiller();
+  };
+  /** Un mouvement part : ce qui en lit l'âge se refait, et rien d'autre. */
+  private readonly partir = (cle: string): void => {
+    const ceux = [...this.posees.values()].filter((p) => p.ages.has(cle));
+    if (ceux.length === 0) return;
+    for (const p of ceux) p.sale = true;
     this.dessinable.sale = true;
     battement.reveiller();
   };
@@ -265,7 +311,7 @@ export class Ecran {
 
   private readonly dessinable: Dessinable = {
     sale: true,
-    vivante: () => briques.sur(ICI) !== null,
+    vivante: () => briques.sur(ICI) !== null || [...this.posees.values()].some((p) => p.vit),
     dessiner: () => this.image(),
   };
 
@@ -283,11 +329,14 @@ export class Ecran {
     const { l, h } = untrack(() => this.mesure);
     if (T === null || l <= 0 || h <= 0) return;
     const de = performance.now();
+    this.instant = heure();
     const d = finesse();
     const place = untrack(() => this.place);
     const page = untrack(() => this.page);
     const zones = untrack(() => this.zones);
-    const rangees = `${l} ${h} ${d} ${JSON.stringify(zones.map((z) => [z.nom, z.x, z.y, z.l, z.h, z.air]))}`;
+    const placesDe = (ceux: readonly Zone[]): string =>
+      `${l} ${h} ${d} ${JSON.stringify(ceux.map((z) => [z.nom, z.x, z.y, z.l, z.h, z.air]))}`;
+    const rangees = placesDe(zones.filter((z) => z.dessus !== true));
     const memeTaille = T.canvas.width === Math.round(l * d) && T.canvas.height === Math.round(h * d);
     if (this.vue !== '' && this.vue !== page && memeTaille) this.fondre(T.canvas);
     this.vue = page;
@@ -296,20 +345,59 @@ export class Ecran {
     if (perdue || rangees !== this.rangees) {
       // Tout a changé de place : l'écran repart de rien.
       T.noircir();
-      for (const p of this.posees.values()) p.sale = true;
+      for (const p of this.posees.values()) if (p.z.dessus !== true) p.sale = true;
       this.rangees = rangees;
     }
+    this.poserLaClaire(
+      placesDe(zones.filter((z) => z.dessus === true)),
+      zones.some((z) => z.dessus === true),
+      d,
+    );
     const pas = Math.floor(battement.direct?.pas ?? 0);
     const auPas = pas !== this.dernierPas;
     this.dernierPas = pas;
-    for (const p of this.posees.values()) if (p.sale || p.suit === 'image' || (p.suit === 'pas' && auPas)) p.ouvrir();
+    // Ce qui suit l'image la suit tant que quelque chose joue ou a changé : une corde qui vibre à l'arrêt ne refait qu'elle.
+    const auVif = this.demandee || battement.vif || briques.sur(ICI) !== null;
+    this.demandee = false;
+    const aRefaire = (p: Posee): boolean =>
+      p.sale || p.vit || (p.suit === 'image' && auVif) || (p.suit === 'pas' && auPas);
     T.cadres = 0;
+    for (const p of this.posees.values()) if (p.z.dessus !== true && aRefaire(p)) p.ouvrir();
     flushSync();
+    this.refaireDevant(aRefaire);
     // Une cible a pu venir sous la souris, ou s'en aller.
     this.eclairer();
     this.lesPrises();
+    // Un mouvement né dans cette image veut la suivante : le battement, lui, a demandé qui vit avant de dessiner.
+    if ([...this.posees.values()].some((p) => p.vit)) battement.reveiller();
     this.images++;
     this.cout += performance.now() - de;
+  }
+  /** La seconde toile à sa taille, s'il y a de quoi y mettre ; ses zones ont changé de place : elle repart vide. */
+  private poserLaClaire(rangees: string, ilYEnA: boolean, d: number): void {
+    const C = this.claire;
+    if (C === null || (!ilYEnA && !this.servie)) return;
+    this.servie = true;
+    const { l, h } = untrack(() => this.mesure);
+    const perdue = C.regler(l, h, { x: 0, y: 0, s: untrack(() => this.place.s) }, d);
+    if (!perdue && rangees === this.rangeesDevant) return;
+    C.noircir();
+    for (const p of this.posees.values()) if (p.z.dessus === true) p.sale = true;
+    this.rangeesDevant = rangees;
+  }
+  /** Devant, elles se recouvrent : ce que touche une zone à refaire se refait avec elle, de la plus basse à la plus haute. */
+  private refaireDevant(aRefaire: (p: Posee) => boolean): void {
+    const C = this.claire;
+    const ceux = [...this.posees.values()].filter((p) => p.z.dessus === true);
+    const refaites = new Set(ceux.filter(aRefaire));
+    if (C === null || refaites.size === 0) return;
+    for (const p of refaites) for (const q of ceux) if (seTouchent(p.z, q.z)) refaites.add(q);
+    for (const p of refaites) C.gommer(p.z, p.z.air ?? SANS_AIR);
+    for (const p of ceux)
+      if (refaites.has(p)) {
+        p.ouvrir();
+        flushSync();
+      }
   }
   /** Les zones que veut l'écran, et rien d'autre. */
   private ranger(zones: readonly Zone[]): void {
@@ -324,7 +412,7 @@ export class Ecran {
     for (const z of voulues.values()) {
       let p = this.posees.get(z.nom);
       if (p === undefined) p = new Posee(z, (x) => this.dessiner(x), this.salir);
-      else if (p.z.dessiner !== z.dessiner) p.sale = true;
+      else if (p.z.dessiner !== z.dessiner || p.z.dessus !== z.dessus) p.sale = true;
       p.z = z;
       posees.set(z.nom, p);
     }
@@ -332,15 +420,15 @@ export class Ecran {
   }
 
   private dessiner(p: Posee): void {
-    const T = this.toile;
-    if (T === null) return;
     const { z } = p;
+    const T = z.dessus === true ? this.claire : this.toile;
+    if (T === null) return;
     const cibles: Cible[] = [];
     const { place } = this;
     const { traverser } = this.lieu;
     T.zone(z, z.air ?? SANS_AIR, () =>
       this.essayer(z.nom, () => {
-        if (traverser !== undefined) {
+        if (traverser !== undefined && z.dessus !== true) {
           T.compterDe(0, 0);
           traverser.call(this.lieu, this.contexte(p, T, [], place, 0, 0), place);
         }
@@ -396,6 +484,12 @@ export class Ecran {
         suivre('image');
         return battement.direct?.niveaux[tranche] ?? 0;
       },
+      age: (cle, duree) => {
+        p.ages.add(cle);
+        const a = mouvements.age(cle, duree, this.instant);
+        if (a !== null) p.vit = true;
+        return a;
+      },
     };
     return moi;
   }
@@ -422,6 +516,7 @@ export class Ecran {
       v.height = canvas.height;
     }
     c.drawImage(canvas, 0, 0);
+    if (this.servie && this.claire !== null) c.drawImage(this.claire.canvas, 0, 0);
     for (const a of v.getAnimations()) a.cancel();
     v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FONDU, easing: 'ease-out' });
     this.fondus++;
@@ -430,7 +525,10 @@ export class Ecran {
   /** Entre deux cibles de la barre, la fenêtre se prend. */
   private lesPrises(): void {
     const { s, L, barre: b } = untrack(() => this.place);
-    const l = [...(this.posees.get('barre')?.cibles ?? [])].sort((p, q) => p.x - q.x);
+    const l = untrack(() => this.auDessus)
+      .flatMap((z) => this.posees.get(z.nom)?.cibles ?? [])
+      .filter((q) => q.y < b.y + b.h)
+      .sort((p, q) => p.x - q.x);
     const vides: Boite[] = [];
     let x = 0;
     for (const q of [...l, { x: L, l: 0 }]) {

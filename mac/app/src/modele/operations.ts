@@ -1023,6 +1023,22 @@ function retourDeScene(p: Projet, o: Operation): Operation | null {
   }
 }
 
+const DE_SCENE: readonly Operation['op'][] = ['inserer_scene', 'retirer_scene', 'deplacer_scene'];
+const bouge = (o: Operation): boolean => DE_SCENE.includes(o.op) || (o.op === 'ensemble' && o.operations.some(bouge));
+/** Un ensemble où des scènes changent de place : le défaire, c'est défaire chacune, à rebours. Remettre ses nœuds ne dirait
+ * pas au moteur où est passée celle qui joue (ARRANGE, S801). null : ce n'en est pas un. */
+function retourDEnsemble(p: Projet, o: Operation): Operation | null {
+  if (o.op !== 'ensemble' || !bouge(o)) return null;
+  const operations: Operation[] = [];
+  let q = p;
+  for (const une of o.operations) {
+    const r = appliquer(q, une);
+    if (r.projet !== q) operations.unshift(r.inverse);
+    q = r.projet;
+  }
+  return { ...o, operations };
+}
+
 /** Le projet d'après, et l'opération qui le défait. Une opération qui ne change rien rend le même projet (===). */
 export function appliquer(p: Projet, o: Operation): { readonly projet: Projet; readonly inverse: Operation } {
   const projet = transformer(p, o);
@@ -1047,7 +1063,7 @@ export function appliquer(p: Projet, o: Operation): { readonly projet: Projet; r
     const retour: Operation = { ...o, de: o.vers, vers: o.de };
     if (differences(p, transformer(projet, retour)).length === 0) return { projet, inverse: retour };
   }
-  const retour = retourDeScene(p, o);
+  const retour = retourDeScene(p, o) ?? retourDEnsemble(p, o);
   // Le moteur suit la scène qui joue : défaire sa place la lui rend aussi.
   if (retour !== null && differences(p, transformer(projet, retour)).length === 0) return { projet, inverse: retour };
   return { projet, inverse };
