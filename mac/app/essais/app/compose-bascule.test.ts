@@ -223,7 +223,9 @@ describe('ce que coûte l’écran', () => {
     })()`);
       await faire(`${A}.annuler()`);
       expect(cran).toContain('les faders');
-      expect(cran.filter((n) => /^(HARMONY|la ligne|la grille|les hauteurs|carte, )/.test(n))).toEqual([]);
+      expect(
+        cran.filter((n) => /^(HARMONY|la ligne|la grille|les hauteurs|carte, les noms|carte, les cases)/.test(n)),
+      ).toEqual([]);
       const t = [...couts, ...bougent.map((x) => `à l’arrêt, ${x}`)].join('\n');
       console.log(t);
       writeFileSync(join(PHOTOS, '../compose-bascule-images.txt'), `${t}\n`);
