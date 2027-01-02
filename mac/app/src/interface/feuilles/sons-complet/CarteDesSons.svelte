@@ -165,10 +165,13 @@
     outline: 1.5px solid var(--blanc);
     outline-offset: -2px;
   }
+  /* La souris est à la carte, qui cherche elle-même le point visé : un son qu'on écoute change de cercle, et Chromium ne
+     dit aucun clic quand l'élément pressé n'est plus là au relâché. Le second d'un double clic se perdait. */
   svg {
     position: absolute;
     inset: 0;
     display: block;
+    pointer-events: none;
   }
   .trait {
     stroke: var(--filet);
@@ -190,9 +193,6 @@
     fill: var(--blanc);
     stroke: var(--piste);
     stroke-width: 3;
-  }
-  text {
-    pointer-events: none;
   }
   .nom {
     fill: var(--second);

@@ -145,10 +145,12 @@
   .ici .dessin {
     color: var(--piste);
   }
+  /* L'étiquette change dès que le son s'entend : le clic est à la tuile, sinon il se perd (sons-complet/CarteDesSons). */
   .dits {
     display: flex;
     align-items: center;
     gap: 6px;
+    pointer-events: none;
   }
   .garde {
     display: flex;

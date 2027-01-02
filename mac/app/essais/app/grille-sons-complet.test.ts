@@ -227,6 +227,28 @@ describe('dans la galerie, devant un faux moteur', () => {
     expect(await nomDuSon()).toBe('Lead chant');
   });
 
+  // Le premier clic change ce qui est sous la souris : le cercle du point, l'étiquette de la tuile. Quand cela tombait
+  // pendant le second appui, le navigateur perdait le second clic, et rien ne se choisissait.
+  it.each([
+    ['un point de la carte', 'solos/banjo', 'Banjo', point('solos/banjo')],
+    ['l’étiquette d’une tuile', 'solos/8_bits', '8 bits', `${tuile('solos/8_bits')} .dits > *`],
+  ])('%s : deux clics choisissent, même quand le son arrive pendant le second', async (_, id, nom, ou) => {
+    await ouvrir();
+    const [x, y] = await g.milieu(ou);
+    const souris = (type: 'mousePressed' | 'mouseReleased', clickCount: number): Promise<unknown> =>
+      g.commande('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount });
+    await souris('mousePressed', 1);
+    await souris('mouseReleased', 1);
+    await souris('mousePressed', 2);
+    await attendreLaTuile(id);
+    await image();
+    await souris('mouseReleased', 2);
+    await quand(`${q(FEUILLE)} === null`);
+    expect(await nomDuSon()).toBe(nom);
+    await annuler();
+    expect(await nomDuSon()).toBe('Lead chant');
+  });
+
   it('le cercle « autour de lui » s’élargit, les noms des voisins avec lui', async () => {
     await ouvrir();
     const largeur = (): Promise<number> => lire(`Number(${q(`${FEUILLE} ellipse`)}.getAttribute('rx'))`);
