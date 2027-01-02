@@ -1,0 +1,54 @@
+// COMPOSE : tout le morceau en haut, une section qu'on écrit dessous, le son du bras à droite, ce qu'on joue en bas. La page
+// ne dessine rien : elle dit où va chaque pièce (../../compose/place.ts) et pose celles qui sont faites (../../compose/<nom>/
+// piece.ts). On l'ouvre par bureau.aller('compose') ; la barre la montrera à la bascule (S832).
+import { atelier } from '../../../etat/atelier.svelte';
+import { compose } from '../../compose/etat.svelte';
+import { PIECES } from '../../compose/piece';
+import { placeDeCompose, type PlaceDeCompose } from '../../compose/place';
+import { ecriture } from '../../compo/etat.svelte';
+import { bureau } from '../../etat.svelte';
+import type { Boite, Lieu, Panneau, Place } from '../../page';
+import { panneauNomme, pieceNommee } from '../../trouver.svelte';
+
+/** La hauteur de ce qu'on joue en bas (../../bandes/jouer/). */
+const JOUER = 54;
+
+const laPlace = (b: Boite, P: Place): PlaceDeCompose =>
+  placeDeCompose(
+    b,
+    {
+      s: P.s,
+      bras: atelier.places.length,
+      kit: ecriture.sorte === 'kit',
+      partage: compose.partage,
+      etage: compose.etage,
+      banque: compose.banque,
+    },
+    P.droite ?? undefined,
+  );
+/** Le son du bras, à droite, quoi qu'on ouvre ; une boucle n'en a pas à choisir : elle a son panneau. */
+const leSon = (): Panneau | null => panneauNomme(ecriture.sorte === 'tranche' ? 'boucle' : 'son');
+
+export const lieu: Lieu = {
+  besoins: () => ({ bras: false, droite: true, bas: JOUER, debout: true }),
+  bas: () => 'jouer',
+  // Ni le bras ni la section : chaque clic ferait un fondu.
+  page: () => `${compose.etage} ${compose.banque ? 'banque' : ''}`,
+  zones(b, P) {
+    const C = laPlace(b, P);
+    return [...PIECES.flatMap((nom) => pieceNommee(nom)?.zones(C) ?? []), ...(leSon()?.zones(C.panneau, P) ?? [])];
+  },
+  touche(e) {
+    for (const nom of PIECES) if (pieceNommee(nom)?.touche?.(e) === true) return true;
+    if (leSon()?.touche?.(e) === true) return true;
+    // Le cadre d'abord, et le nom qu'on écrit : la fenêtre s'en charge.
+    if (e.key !== 'Escape' || e.metaKey || bureau.saisie !== null || bureau.feuille !== null || bureau.croix !== null)
+      return false;
+    return compose.refermer();
+  },
+  arriver: () => () => {
+    compose.tire = null;
+    compose.banque = false;
+    compose.accord = null;
+  },
+};

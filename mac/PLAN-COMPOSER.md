@@ -22,7 +22,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 
 | Fiche | Quoi | Modèle · effort | Taille | Attend | État |
 |---|---|---|---|---|---|
-| S800 | Le socle de COMPOSE | Opus 5.6 · `xhigh` | L |  | |
+| S800 | Le socle de COMPOSE | Opus 5.6 · `xhigh` | L |  | contrat posé |
 | S801 | Les lois des sections | Opus 5.6 · `high` | M |  | contrat posé |
 | S802 | Le moteur apprend les sections | Opus 5.6 · `xhigh` | L |  | |
 | S803 | Les cinq mouvements | Opus 5.6 · `high` | M |  | contrat posé |
@@ -169,7 +169,7 @@ ouSuite(): { suite: number; depuis: number }                                    
 ```ts
 // compose/piece.ts : une pièce se pose seule, compose/<nom>/piece.ts ; rien à inscrire nulle part
 export interface Piece { zones(C: PlaceDeCompose): readonly Zone[]; touche?(e: KeyboardEvent): boolean }
-// compose/place.ts, pure : une Boite par pièce, l'éditeur, le couloir du fil, et r, la hauteur d'un bras
+// compose/place.ts, pure : une Boite par pièce, l'éditeur, le couloir du fil, et r, la hauteur d'un bras ; ce qui n'est pas ouvert vaut null
 placeDeCompose(b: Boite, o: { s: number; bras: number; kit: boolean; partage: number; etage: 'notes' | 'son'; banque: boolean }): PlaceDeCompose
 colonnes(mesures: readonly number[], l: number): readonly { x: number; l: number }[]
 xDuPas(k: number, n: number, l: number): number
@@ -181,7 +181,8 @@ compose.etage: 'notes' | 'son'; compose.banque: boolean; compose.accord: number 
 lecture.mode: 'loop' | 'song'; lecture.aller(section: number): void; lecture.joue: number | null; lecture.attend: { section: number; temps: number } | null; lecture.avance: number // 0 à 1 dans la section
 // la fenêtre
 Zone.dessus?: true; Contexte.age(cle: string, duree: number): number | null; Besoins.debout?: true; bureau.ecrit: boolean
-Place.frise: Boite | null                                                        // sous la barre, dans MIX et LIVE
+Place.frise: Boite | null                                                        // sous la barre, là où le lieu dit Besoins.frise: true (lieux/mix et lieux/live, à S810) ; S806 la dessine
+bureau/<nom>/dessus.ts                                                           // une bulle, un menu : trouvés seuls, devant tout (S826)
 Actes.menu?: () => readonly { mot: string; touche?: string; faire: () => void }[] // ce que dit le clic droit
 Actes.molette : le second axe aussi (g.dx), pour zoomer de côté
 ouvrirLeBureau(nom, taille, { lieu: 'compose' })                                 // dans un essai : l'app, ouverte sur la nouvelle page
