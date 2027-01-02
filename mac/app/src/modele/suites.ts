@@ -98,7 +98,12 @@ function depuisCeTemps(siens: readonly AccordSitue[], temps: number): readonly A
   const coupe = siens[k];
   const tour = [...siens.slice(k), ...siens.slice(0, k)];
   if (coupe === undefined || reste === 0 || siens.length >= NOMBRES.accords) return tour;
-  const part = (n: number): AccordSitue => ({ ...coupe, accord: { ...coupe.accord, [DUREE.id]: n } });
+  // (À sa valeur par défaut, une durée ne s'écrit pas : le fichier rouvert ne la dirait plus.)
+  const sansDuree = Object.fromEntries(Object.entries(coupe.accord).filter(([id]) => id !== DUREE.id));
+  const part = (n: number): AccordSitue => ({
+    ...coupe,
+    accord: n === DUREE.defaut ? sansDuree : { ...coupe.accord, [DUREE.id]: n },
+  });
   return [part(dure(coupe) - reste), ...tour.slice(1), part(reste)];
 }
 
@@ -157,14 +162,6 @@ const toursDesMotifs = (p: Projet): readonly number[] =>
       (n) => n * impulsionsDUnPas(piste),
     ),
   );
-/** Cette section prend-elle ses accords ou ses motifs ailleurs que là où les donnerait un compte d'un trait, depuis le début du
- * morceau (celui d'une DS) ? */
-export function recommence(p: Projet, scene: number): boolean {
-  const la = placeDeSuite(p, scene, lesSections(p)[scene]?.debut ?? 0);
-  const accords = Math.max(tempsDeLaSuite(p, la.suite), 1) * IMPULSIONS.noire;
-  return la.depuis % accords !== 0 || toursDesMotifs(p).some((tour) => la.motifs % tour !== 0);
-}
-
 /** Les sections repartent désormais de leur premier pas (morceau.repart). null : elles le font déjà ; ou bien cela changerait ce
  * que joue une section d'un morceau d'avant, parce qu'elle prend un motif ou la suite A en son milieu, et le morceau garde alors
  * sa façon de compter. « sauf » : une section qui vient de prendre sa suite, dont les accords commencent déjà avec elle. */
