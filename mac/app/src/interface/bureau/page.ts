@@ -6,6 +6,8 @@
 //   bureau/panneaux/<nom>/panneau.ts    export const panneau: Panneau = { … }    un lieu le nomme : droite: () => 'son'
 //   bureau/bandes/<nom>/bande.ts        export const bande: Panneau = { … }      un lieu la nomme : bas: () => 'clavier'
 //   bureau/rec/rec.ts                   export const rec: Rec = { … }            le rond de la barre
+//   bureau/compose/<nom>/piece.ts       export const piece: Piece = { … }        une pièce de COMPOSE (compose/piece.ts)
+//   bureau/<nom>/dessus.ts              export const dessus: Panneau = { … }     ce qui passe par-dessus tout : une bulle, un menu
 //
 // Rien à inscrire : la fenêtre les trouve à la construction. Un lieu dont le fichier manque est éteint et ne se touche pas ;
 // un panneau ou une bande qui manque laisse sa place vide.
@@ -28,6 +30,11 @@
 // Se redessiner. Rien à demander : ce qu'une zone lit de l'app (un $state, atelier.projet, bureau.croix…) pendant qu'elle
 // dessine la refait quand cela change ; X.pasEntier, à chaque pas de la lecture ; X.pas et X.niveau, à chaque image.
 // « dessiner » n'écrit aucun $state. « besoins » et « zones » ne lisent que ce qui change les places.
+//
+// Bouger sans tout redessiner. Ce qui vibre, s'éteint, se trace, demande son âge : X.age('corde 3', 1.8). Tant qu'il vit, sa
+// zone se refait à chaque image, et elle seule ; ages.lancer('corde 3') (ages.ts) le fait partir. Ce qui passe devant une
+// grille sans la refaire (une tête de lecture, un courant, une bulle) est une zone « dessus » : elle va sur une seconde
+// toile, transparente.
 import type { Toile } from '../bras/toile';
 import type { Boite, Besoins, Place } from './place';
 import type { Actes, Point } from './souris';
@@ -55,14 +62,20 @@ export interface Contexte {
   readonly pasEntier: number;
   /** Le niveau d'une tranche, de 0 à 1 : redessine à chaque image. */
   niveau(tranche: number): number;
+  /** L'âge d'un mouvement, en secondes depuis qu'on l'a lancé (ages.ts) ; null : il n'a pas été lancé, ou « duree » secondes
+   * ont passé. Tant qu'il vit, la zone se refait à chaque image ; lancé, il la salit. Hors de là, le lire ne coûte rien. */
+  age(cle: string, duree: number): number | null;
 }
 
-/** Une part de l'écran, dans les unités de la fenêtre. Deux zones ne se recouvrent pas. */
+/** Une part de l'écran, dans les unités de la fenêtre. Deux zones ne se recouvrent pas, sauf au-dessus. */
 export interface Zone extends Boite {
   /** Unique à l'écran. */
   readonly nom: string;
   /** Ce qu'elle peut dépasser de sa boîte (gauche, haut, droite, bas) : ses voisines le lui laissent. */
   readonly air?: Air;
+  /** Par-dessus les autres, sur la seconde toile : elle part transparente, et se refait sans qu'elles se refassent. Celles-là
+   * peuvent se recouvrir : la dernière est devant, et ce qu'on y touche passe avant ce qu'il y a dessous. */
+  readonly dessus?: true;
   dessiner(X: Contexte, l: number, h: number): void;
 }
 

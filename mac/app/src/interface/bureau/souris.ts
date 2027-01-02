@@ -12,8 +12,10 @@
 //   tenir      elle joue : la note part à l'appui et s'arrête au lever. En glissant, elle prend la cible suivante AVANT de
 //              lâcher la sienne, comme sur un clavier
 //   taper      Entrée, tant que son réglage est encadré : un champ où taper sa valeur (taper.ts)
-//   molette    la molette : « true », elle règle comme « glisser » ; une fonction, elle reçoit des crans. Sans rien, elle ne
-//              fait rien : une page qu'on fait défiler ne dérègle pas ce qu'elle survole
+//   molette    la molette : « true », elle règle comme « glisser » ; une fonction, elle reçoit des crans, et sur chaque axe ce
+//              qu'elle a tourné depuis la fois d'avant (g.dx, g.dy, en crans aussi ; g.sens, le plus grand des deux). Sans
+//              rien, elle ne fait rien : une page qu'on fait défiler ne dérègle pas ce qu'elle survole
+//   menu       ce que dit le clic droit : des mots, et ce que chacun fait
 //   lacher     appelée quand elle s'en va, quoi qu'elle ait fait ; « annule » : on la lui a prise
 //
 // Un même geste porte un même numéro du début à la fin (g.numero) : le donner à atelier.regler ou à atelier.faire, et tout
@@ -44,6 +46,11 @@ export interface Geste extends Touches, Point {
   /** Par où il est parti, une fois pour toutes ; null : il n'a pas encore tiré. */
   readonly sens: 'x' | 'y' | null;
 }
+export interface LigneDeMenu {
+  readonly mot: string;
+  readonly touche?: string;
+  readonly faire: () => void;
+}
 /** Ce que fait une cible, sans sa place. */
 export interface Actes {
   /** Son nom : unique à l'écran, c'est par lui que les essais la trouvent. */
@@ -64,6 +71,8 @@ export interface Actes {
   /** Des fichiers du Finder au-dessus d'elle : où, et combien ; null : ils s'en vont. Puis lâchés là. */
   readonly viser?: (p: Point | null, combien: number) => void;
   readonly deposer?: (fichiers: readonly File[], p: Point) => void;
+  /** Ce que dit le clic droit, sa première ligne d'abord ; « touche » : son raccourci, tel qu'on le lit. */
+  readonly menu?: () => readonly LigneDeMenu[];
   /** La forme de la souris dessus ; sans rien : la main sur ce qui se clique, ↕ sur ce qui se tire. */
   readonly curseur?: string;
   /** Sans cela, un filet gris dit qu'elle se touche, quand on passe dessus. */
@@ -126,6 +135,9 @@ interface Roule {
   readonly numero: number;
   d: number;
   t: number;
+  /** Ce qu'elle a tourné de côté, et vers le haut, depuis la dernière fois qu'on l'a dit ; en crans. */
+  dx: number;
+  dy: number;
 }
 
 export interface Autour {
@@ -271,7 +283,7 @@ export class Souris {
     const suite = r !== null && r.nom === q.nom && t - r.t < DELAIS.molette ? r : null;
     if (suite === null) this.faire(() => q.prendre?.(this.geste(q, x, y, touches)));
     const ici: Roule =
-      suite ?? { nom: q.nom, v0: this.faire(() => q.valeur?.()) ?? 0, numero: this.autour.nouveauGeste(), d: 0, t }; // prettier-ignore
+      suite ?? { nom: q.nom, v0: this.faire(() => q.valeur?.()) ?? 0, numero: this.autour.nouveauGeste(), d: 0, t, dx: 0, dy: 0 }; // prettier-ignore
     this.roule = ici;
     ici.t = t;
     const g: Geste = { ...this.geste(q, x, y, touches), numero: ici.numero };
@@ -281,10 +293,19 @@ export class Souris {
     } else {
       const { molette } = q;
       ici.d += chemin / CRAN;
+      const debout = touches.maj && dy === 0;
+      if (!debout) ici.dx += dx / CRAN;
+      ici.dy -= (debout ? dx : dy) / CRAN;
       const crans = Math.trunc(ici.d);
       if (crans === 0) return true;
       ici.d -= crans;
-      this.faire(() => molette(crans, g));
+      const axes = {
+        dx: ici.dx,
+        dy: ici.dy,
+        sens: Math.abs(ici.dx) > Math.abs(ici.dy) ? ('x' as const) : ('y' as const),
+      };
+      ici.dx = ici.dy = 0;
+      this.faire(() => molette(crans, { ...g, ...axes }));
     }
     this.autour.bouge?.();
     return true;
