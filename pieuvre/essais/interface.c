@@ -3288,6 +3288,12 @@ static void essai_hasard(int etapes)
     sons_du_lab();
     poser_aurora("Boréale");
     poser_sample("lourd", 700000);
+    // Un set qui a déjà trois progressions : une scène qui part change d'accords.
+    projet_detacher(&P, 1);
+    projet_detacher(&P, 2);
+    projet_accords(&P, 1)[1].fond = 7;
+    *projet_nb_accords(&P, 2) = 1;
+    P.scenes[4].progression = P.scenes[2].progression;
     static const uint32_t TOUCHES[] = { KEY_A, KEY_B, KEY_X, KEY_Y, KEY_L, KEY_R, KEY_SELECT, KEY_START,
                                         KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT };
     int fautes_avant = echecs;
@@ -4272,6 +4278,7 @@ static void essai_samples(void)
 #include "interface_sequence.h"
 #include "interface_rendus.h"
 #include "interface_sons.h"
+#include "interface_progressions.h"
 
 int main(int argc, char **argv)
 {
@@ -4291,6 +4298,7 @@ int main(int argc, char **argv)
     essai_sequence();
     essai_rendus();
     essai_biblio();
+    essai_progressions();
     essai_cibles();
     essai_hasard(etapes);
     printf("%d essais d'interface (machine forte), %d échecs (%d images)\n", essais, echecs, images);
@@ -4329,6 +4337,7 @@ int main(int argc, char **argv)
     essai_sequence();
     essai_rendus();
     essai_biblio();
+    essai_progressions();
     essai_cibles();
     essai_hasard(etapes);
     printf("%d essais d'interface, %d échecs (%d images)\n", essais, echecs, images);

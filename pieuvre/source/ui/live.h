@@ -236,9 +236,14 @@ static bool lettre_offerte(int s, int g)
 static void donner_lettre(int v)
 {
     const int s = borner(U.scene, 0, P->nb_scenes - 1), ici = projet_progression(P, s), sens = v > ici ? 1 : -1;
-    while (v != ici && v >= 0 && v < NB_PROGRESSIONS && !lettre_offerte(s, v))
-        v += sens;
-    if (v == ici || v < 0 || v >= NB_PROGRESSIONS)
+    // Celle qu'on demande ; sinon la plus proche de ce côté-là, plus loin d'abord.
+    int g = v;
+    while (g >= 0 && g < NB_PROGRESSIONS && !lettre_offerte(s, g))
+        g += sens;
+    for (; g < 0 || g >= NB_PROGRESSIONS || !lettre_offerte(s, g); v -= sens)
+        g = v;
+    v = g;
+    if (v == ici)
         return;
     projet_donner_progression(P, s, v);
     message(MSG_OK, "« %s » joue les accords %c", P->scenes[s].nom, 'A' + v);

@@ -502,6 +502,13 @@ static void essai_track(void)
         p.accords[1].duree = 3;
         p.accords[2].voicing = (uint8_t)(essai % NB_VOICINGS);
         p.accords[0].renv = (uint8_t)(essai % 4);
+        if (essai % 2)
+        {
+            // La première scène a ses accords à elle : c'est elle qu'on entend au départ de la lecture.
+            VERIFIER(projet_detacher(&p, 0) && projet_progression(&p, 0) == 1, "la progression %d", projet_progression(&p, 0));
+            projet_accords(&p, 1)[0].fond = (uint8_t)(essai + 2);
+            projet_accords(&p, 1)[2].duree = 5;
+        }
         VERIFIER(projet_valider(&p), "le projet %d", essai);
         for (int piste = 0; piste < NB_PISTES; piste++)
         {

@@ -175,6 +175,8 @@ static void chef_miroir(int gestes)
     // Compo, toutes ses pages
     toucher(W_ONGLET, 0); for (int p = 0; p <= NB_PISTES; p++) { if (p) toucher(W_PISTE, p); snprintf(nom, sizeof nom, "pas-%d", p); regarder(nom); if (toucher(W_BOUTON, B_ONGLET_PISTE)) { snprintf(nom, sizeof nom, "pas-%d-piste", p); regarder(nom); toucher(W_BOUTON, B_ONGLET_PAS); } }
     toucher(W_ONGLET, 1); toucher(W_ACCORD, 2); regarder("accords"); toucher(W_BOUTON, B_TONALITE); regarder("accords-tonalite"); toucher(W_BOUTON, B_TONALITE);
+    // l'intro prend ses accords, et les change
+    toucher(W_BOUTON, B_SIENS); VERIFIER(projet_progression(&P, 0) == 1, "l'intro n'a pas les siens"); regarder("accords-les-siens"); toucher(W_ACCORD, 3); toucher(W_DEGRE, 4); toucher(W_ACCORD, 0); toucher(W_DEGRE, 1); regarder("accords-les-siens-ecrits");
     toucher(W_ONGLET, 2); toucher(W_PISTE, 0);
     for (int k = 0; k <= GROUPE_PIANO; k++) for (int s = 0; !s || duel_present(W_BOUTON, B_SOUS_PAGE + s); s++) { toucher(W_GROUPE, k); if (s) toucher(W_BOUTON, B_SOUS_PAGE + s); snprintf(nom, sizeof nom, "son-%d-%d", k, s); regarder(nom); if (k == GROUPE_PIANO) break; }
     // la vue des sons, d'un bout à l'autre ; ceux de la carte, un par un : un patch, un sample, une table d'ondes
@@ -195,6 +197,10 @@ static void chef_miroir(int gestes)
     toucher(W_SECTION, SECTION_PROJET); toucher(W_BOUTON, B_ENREG_SOUS); regarder("clavier"); toucher(W_BOUTON, B_CLAVIER_ANNULER);
     // Live, en jouant
     touche(KEY_R); touche(KEY_START); for (int k = 0; k < 4; k++) { toucher(W_ONGLET, k); snprintf(nom, sizeof nom, "live-%d", k); regarder(nom); }
+    // en jouant, de l'intro au couplet : les accords changent avec la scène, chez les deux
+    toucher(W_ONGLET, 1); touche(KEY_START); touche(KEY_START); attendre(20); toucher(W_SCENE, 0); toucher(W_SCENE, 2); toucher(W_CHAMP, F_PROGRESSION); regarder("live-lettres"); toucher(W_SCENE, 0);
+    touche(KEY_START); attendre(40); touche(KEY_R); toucher(W_ONGLET, 1); VERIFIER(seq_progression() == 1, "l'intro joue %c", 'A' + seq_progression()); regarder("accords-intro-joue"); touche(KEY_R); touche(KEY_RIGHT); for (int i = 0; i < 300 && seq_scene_jouee() != 1; i++) image(0, false, 0, 0);
+    touche(KEY_R); VERIFIER(seq_scene_jouee() == 1 && seq_progression() == 0, "le couplet joue %c", 'A' + seq_progression()); regarder("accords-couplet-joue"); touche(KEY_R);
     toucher(W_ONGLET, 2); { int x, y; if (ui_essai_centre(W_XY, 0, &x, &y)) { for (int i = 0; i < 30; i++) image(0, true, x + 20, y - 10); static char t[REGARD_MAX]; for (int i = 0; i < 14; i++) { image(0, true, x + 20, y - 10); radio_dire(REGARD, t, duel_regard(t, REGARD_MAX)); } radio_dire(FENETRE, "live-filtre-tenu", 16); image(0, true, x + 20, y - 10); image(0, false, 0, 0); } }
     touche(KEY_START); touche(KEY_START); touche(KEY_R); attendre(20);
     // un autre projet

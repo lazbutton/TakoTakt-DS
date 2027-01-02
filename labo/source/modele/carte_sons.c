@@ -1332,12 +1332,8 @@ bool carte_projet(const char *fichier, projet_t *p)
     if (!f)
         return false;
     static uint8_t octets[sizeof(projet_t)];
-    static projet_t lu_p;
     size_t lu = fread(octets, 1, sizeof(octets), f);
     fclose(f);
     souffler();
-    if (!projet_relire(octets, lu, &lu_p))
-        return false;
-    *p = lu_p;
-    return true;
+    return projet_relire(octets, lu, p);        // (illisible, il ne touche pas à « p »)
 }
