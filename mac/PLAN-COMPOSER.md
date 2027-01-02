@@ -27,7 +27,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S802 | Le moteur apprend les sections | Opus 5.6 · `xhigh` | L |  | contrat posé, à réunir avec S823 |
 | S803 | Les cinq mouvements | Opus 5.6 · `high` | M |  | réunie (`1a6f1d09` à `5736225f`) |
 | S804 | La grille des notes | Opus 5.6 · `high` | L |  | |
-| S805 | La batterie | Sonnet 5.6 · `high` | M |  | |
+| S805 | La batterie | Sonnet 5.6 · `high` | M |  | réunie (`4f2b55dd`) |
 | S806 | La barre du haut | Sonnet 5.6 · `high` | M |  | |
 | S807 | Les valeurs, et le dessin qui vit | Opus 5.6 · `high` | L |  | |
 | S808 | Voir le son | Opus 5.6 · `high` | L |  | |
@@ -607,3 +607,4 @@ Ce que chaque fiche a demandé d'écrire ailleurs, et ce qu'elle laisse. Le pilo
 - **S801** : un motif oublié peut revenir quand on ôte une section puis qu'on allonge un bras (la règle de COMPO, gardée). `scene.suite` n'a été essayé que sur la valeur brute : repasser `compose-sections` une fois S802 et S823 réunies.
 - **S803** : personne n'a encore vu bouger les cinq mouvements dans une vraie pièce ; `vers` (une place qui glisse) est à essayer dans l'app, dans la carte.
 - **S809** : `bureau/LISEZMOI.md`, le nom du son ouvre la banque par `banque.ouvrir()`. Un export ou un PRINT lancé dans les deux secondes après KEEP est refusé (le moteur n'a qu'un rendu à la fois). Un kit n'a ni étoile ni ligne descriptive ; un son pris par une molette n'entre pas dans RECENT. La bande est à revoir à côté de la vraie grille.
+- **S805** : dans la plus petite fenêtre de COMPOSE, M et S d'un fût font 20 points au lieu de 24 (24 dans COMPO). À quatre mesures, la force d'une frappe se voit peu : les ronds y sont au plus petit. Un kit autre que la batterie, et un fichier lâché sur un nom, sont à essayer dans l'app.
