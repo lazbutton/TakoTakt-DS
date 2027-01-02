@@ -24,7 +24,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 |---|---|---|---|---|---|
 | S800 | Le socle de COMPOSE | Opus 5.6 · `xhigh` | L |  | contrat posé |
 | S801 | Les lois des sections | Opus 5.6 · `high` | M |  | contrat posé |
-| S802 | Le moteur apprend les sections | Opus 5.6 · `xhigh` | L |  | |
+| S802 | Le moteur apprend les sections | Opus 5.6 · `xhigh` | L |  | contrat posé, à réunir avec S823 |
 | S803 | Les cinq mouvements | Opus 5.6 · `high` | M |  | contrat posé |
 | S804 | La grille des notes | Opus 5.6 · `high` | L |  | |
 | S805 | La batterie | Sonnet 5.6 · `high` | M |  | |
@@ -125,7 +125,7 @@ Mesuré sur ce Mac le 2 janvier 2027 : les types, 3 s ; ESLint sur `bureau/`, 2 
 | `morceau.repart` (n 25) | 0 : tout se compte depuis le début du morceau, comme aujourd'hui ; 1 : chaque section repart de son premier pas, motifs et accords. Un morceau neuf naît à 1 ; un morceau d'avant reste à 0 tant qu'on n'y crée ni section ni suite |
 | `section_lancer` (57300) | `scene` : part à la prochaine barre, quoi que dise `morceau.depart` |
 
-**Ce que le moteur dira de plus** (les messages au contrat de S802, leur calcul à S812 ; un écran qui ne les reçoit pas n'en montre rien) : `charge_bras` (57302), la part de chaque bras ; `niveaux_etages` (57303), le niveau après chaque étape et chaque effet du bras qu'on regarde ; `enveloppes` (57304), où en est chaque enveloppe de la dernière note ; `export_mesure` (57305), l'intensité et la crête de ce qu'on vient d'exporter.
+**Ce que le moteur dira de plus** (les messages au contrat de S802, leur calcul à S812 ; un écran qui ne les reçoit pas n'en montre rien), tant que l'app le demande par `ecoute_mesures` (57301) : `charge_bras` (57302), la part de chaque bras ; `niveaux_etages` (57303), le niveau après chaque étape et chaque effet du bras qu'on regarde ; `enveloppes` (57304), où en est chaque enveloppe de la dernière note ; `export_mesure` (57305), l'intensité et la crête de ce qu'on vient d'exporter.
 
 Messages réservés : S802, 57300 à 57309 ; S831, 57310 à 57319.
 
@@ -414,7 +414,8 @@ Les pièces du nouvel écran, et ce qui manque au moteur. Chacune part à la min
 - **Attend** : S802 (son contrat).
 - **En un mot** : Le morceau garde une suite d'accords par section, et tout ce qui lit un accord lit la bonne.
 - **Écrit dans** : `mac/app/src/modele/suites.ts`, `mac/app/src/modele/lire.ts`, `mac/app/src/modele/ecrire.ts`, `mac/app/src/modele/operations.ts`, `mac/app/src/modele/projet.ts`, `mac/app/src/modele/imprimer.ts`, `mac/app/src/modele/versDs.ts`, `mac/app/src/interface/etat/suite.svelte.ts`, `mac/app/src/interface/ecrans/pas/partition.ts`, `mac/app/src/interface/bras/chords/loi.ts`, `mac/contrats/PROJET.md`, `mac/contrats/VERS-DS.md`, `mac/contrats/vecteurs/projets/`
-- **D'abord `suites.ts` et `etat/suite.svelte.ts`**, aux signatures des « Noms convenus », en un commit (titre : « Contrat des suites d'accords »). Dis `contrat` à la page de suivi : S822 l'attend.
+- **Avant tout** : fusionne le contrat de S802 (`80839216`, « Contrat des sections »), qui n'est pas encore dans la branche du plan. Il fait échouer 21 essais de l'app, et c'est à toi de les rendre verts, en premier : `projet.ts:381` et `lire.ts:630` ne gardent que seize accords, et `bureau-reste` veut savoir où se règlent les dix-sept réglages neufs.
+- **Ensuite `suites.ts` et `etat/suite.svelte.ts`**, aux signatures des « Noms convenus », en un commit (titre : « Contrat des suites d'accords »). Dis `contrat` à la page de suivi et au pilote : S822 l'attend.
 - **Un rang d'accord est toujours l'adresse entière** (suite × 16 + place). `inserer_accord`, `retirer_accord` et `deplacer_accord` en déduisent la suite : sans cela, un accord ajouté à A décale B (`operations.ts:443`).
 - **Le format** : version 10, seulement quand une section a sa suite ou que `morceau.repart` vaut 1 (le modèle : `depasseLaHuitieme`, `ecrire.ts:290`). `LUE_PAR_L_IPHONE` reste à 9 : la feuille des morceaux le dit déjà.
 - **Partout où l'on lit un accord**, une ligne, pour passer par la suite de la scène qu'on entend : `Partition` (86 à 165) d'abord, puis `etat/accords.ts:92`, `etat/capture.ts:76`, les pages du Pupitre, `bras/` (bande, pas, rec), `bureau/` (`compo/bande`, `dessin`, `entendre`, `bandes/jouer/touches`, `rec/`), `etabli/`. REC écrit le degré d'une basse sous l'accord entendu (`bras/rec/lois.ts:122`) : la mauvaise suite y écrirait de fausses notes. L'ancienne fenêtre reste sur A.
@@ -567,7 +568,7 @@ La session qui a écrit ce plan, ou une neuve (Opus 5.6 `high`) ouverte sur sa b
 3. **Réunir au fil de l'eau**, jamais par vague : dès qu'une fiche rend la main, lire ses commits et ses photos, fusionner, passer les types et les lois de ce que la réunion touche, noter l'état dans le tableau et dans la page de suivi (`etat: "reunie"`, `commits`, `cout`), **et lancer aussitôt ce qu'elle débloque**. Un contrat se réunit tout de suite, avant le reste de sa fiche.
 4. **Relire pour de vrai** ce qui peut casser un morceau ou le son : S802 et S823 passent par `/code-review high` dans une session neuve avant d'être réunies.
 5. **Le lot 1** : le groupe 1 réuni, passer l'app d'aujourd'hui une fois, envoyer les photos avant et après, et proposer de l'installer. **Montrer tôt** : dès que le socle, la carte, les bras et la règle d'accords sont réunis, photographier l'écran sur un vrai morceau, l'envoyer à l'utilisateur et lui dire la commande pour l'ouvrir (`make -C mac lancer`). Il n'arrête personne ; ce qu'il en dit passe devant le reste.
-6. **Surveiller la machine** : `python3 outils/a_son_tour.py --qui`, `memory_pressure`. Mémoire sous 15 % de libre : ne plus lancer, attendre qu'une session finisse.
+6. **Être prévenu** : `SendMessage` au nom de la session (`ListAgents`), sans message, avec `notify_when_idle` ; un avis arrive quand elle s'arrête. À refaire pour chaque session ouverte. **Surveiller la machine** : `python3 outils/a_son_tour.py --qui`, `memory_pressure`. Mémoire sous 15 % de libre : ne plus lancer, attendre qu'une session finisse.
 7. **Une fiche qui échoue** repart un cran au-dessus, dans une session neuve : Sonnet `high`, Opus `high`, Opus `xhigh`. Une fiche floue se réécrit.
 8. **Ce qui attend l'utilisateur** s'écrit dans la page de suivi, `toi/<numéro>` : `{ "dit": "la question, en une phrase" }`, puis `"fait": true`.
 9. **Pousser, installer, publier** : seulement sur son mot. La passe entière se fait sur GitHub, par une demande de fusion vers `main`.
