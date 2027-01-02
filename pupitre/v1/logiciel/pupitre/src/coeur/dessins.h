@@ -19,7 +19,8 @@ typedef struct
     uint8_t page;
     int8_t actif;                   // la molette qu'on tourne ; −1 : aucune
     uint8_t v[NB_SONS];
-    uint16_t su;                    // ceux que la DS a entendus : les autres s'écrivent en gris
+    uint16_t su;                    // ceux dont on est sûr : les autres s'écrivent en gris
+    uint8_t bras;                   // celui que la DS montre (BRAS_…) ; la batterie n'a encore ni noms ni nombres
 } page_ds_t;
 /** Tracer une page, en entier. Quelques millisecondes : jamais dans la tâche des molettes. */
 void dessiner_ds(const page_ds_t *d, uint8_t *vue);

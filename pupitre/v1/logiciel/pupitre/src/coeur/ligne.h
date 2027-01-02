@@ -25,6 +25,7 @@ extern "C" {
 typedef struct
 {
     session_t s;
+    dits_t dits;                    // ce que la DS a dit depuis le dernier ligne_tic
     bool app, cable;                // dits par le programme : l'app du Mac est là ; un ordinateur a reconnu la prise
     // avec qui on parle : la DS, l'adresse et les deux ports qu'elle appelle
     uint8_t ds[6], elle[4], appelee[4];

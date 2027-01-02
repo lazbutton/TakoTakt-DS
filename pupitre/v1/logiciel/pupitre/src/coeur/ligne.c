@@ -14,6 +14,8 @@ void ligne_init(ligne_t *l, const uint8_t moi[6])
     session_init(&l->s, moi);
 }
 
+static void noter(void *dits, const uint8_t m[3]) { dits_noter(dits, m); }
+
 static bool entendu(uint32_t quand, uint32_t ms, uint32_t depuis) { return quand && ms - quand < depuis; }
 
 // Un présent qui a cette adresse, sans compter la DS elle-même.
@@ -151,6 +153,8 @@ bool ligne_de_la_ds(pont_t *p, const uint8_t *t, int n, uint32_t ms, uint8_t *r,
     {
         memcpy(l->elle, q + 12, 4);
         const int o = session_recevoir(&l->s, port, b, taille, ms, r + 42);
+        if (port == PORT_DONNEES && l->s.etat == SESSION_OUVERTE && session_d_elle(&l->s, b, taille))
+            session_lire(b, taille, noter, &l->dits);
         if (o)
             *nr = paquet(p, port, o, r);
         return true;
@@ -273,7 +277,14 @@ int ligne_tic(pont_t *p, son_t *son, uint32_t ms, uint8_t *t)
     {
         l->vues = l->s.ouvertures;
         son_arrive(son);
+        l->dits.neuf = false;
     }
+    if (l->dits.neuf)
+    {
+        son_entendre(son, &l->dits, ms);
+        l->dits.neuf = false;
+    }
+    son_tic(son, ms);
     if (l->s.accuse)
     {
         l->s.accuse = false;

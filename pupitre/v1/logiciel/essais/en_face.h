@@ -36,6 +36,9 @@ void ds_bras(int piste);
 int ds_valeur(int piste, int reglage);
 void ds_regle(int piste, int reglage, int v);                   // à la main, sur la DS
 int ds_controles(void);                                         // combien de contrôles elle a reçus
+void ds_d_avant(bool oui);                                      // la ROM d'avant le 2 janvier 2027, qui ne dit pas ses valeurs
+void ds_solo(bool oui);                                         // un projet à un seul instrument
+int mac_reglages(void);                                         // les contrôles et les programmes qu'un Mac a reçus d'elle
 /** Ce que la DS écrirait pour ce réglage, à son écran. */
 void ds_texte(int reglage, int v, char t[24]);
 #endif

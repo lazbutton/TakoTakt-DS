@@ -10,9 +10,29 @@ const son_info_t SONS[NB_SONS] = {
     [S_DECLIN] = { 75, 74, "DECAY" }, [S_RELACHE] = { 72, 62, "RELEASE" }, [S_ECHO] = { 91, 45, "ECHO" },
 };
 
+const char *const BRAS[BRAS_INCONNU] = { "CHORDS", "BASS", "ARP", "MELODY", "DRUMS" };
+
+void dits_noter(dits_t *d, const uint8_t m[3])
+{
+    if (m[0] == 0xC0 && m[1] < BRAS_INCONNU)
+    {
+        d->lesquels = 0;                            // elle redit tout à chaque fois
+        d->bras = m[1];
+        d->neuf = true;
+    }
+    else if (d->neuf && m[0] == 0xB1 + d->bras)
+        for (int i = 0; i < NB_SONS; i++)
+            if (SONS[i].cc == m[1])
+            {
+                d->v[i] = m[2] & 127;
+                d->lesquels |= (uint16_t)(1u << i);
+            }
+}
+
 void son_init(son_t *s)
 {
     memset(s, 0, sizeof(*s));
+    s->bras = BRAS_INCONNU;
     for (int i = 0; i < NB_SONS; i++)
         s->v[i] = SONS[i].depart;
 }
@@ -20,6 +40,38 @@ void son_init(son_t *s)
 void son_arrive(son_t *s)
 {
     s->su = s->a_dire = s->frais = s->redit = 0;
+    s->bras = BRAS_INCONNU;
+}
+
+#define MAIN_MS 500             // ce que la DS dit d'une molette qu'on vient de tourner date d'avant : le tour d'après sera juste
+void son_entendre(son_t *s, const dits_t *d, uint32_t ms)
+{
+    const bool autre = d->bras != s->bras;
+    s->entendu_ms = ms;
+    if (autre)
+    {
+        son_arrive(s);              // ce qui attendait encore était pour l'autre bras
+        s->bras = d->bras;
+        s->vu = true;
+    }
+    for (int i = 0; i < NB_SONS; i++)
+    {
+        const uint16_t bit = (uint16_t)(1u << i);
+        if (!(d->lesquels & bit) || (!autre && ((s->a_dire & bit) || ((s->su & bit) && ms - s->cran_ms[i] < MAIN_MS))))
+            continue;
+        s->vu |= s->v[i] != d->v[i] || !(s->su & bit);
+        s->v[i] = d->v[i];
+        s->su |= bit;
+    }
+}
+
+void son_tic(son_t *s, uint32_t ms)
+{
+    if (s->bras == BRAS_INCONNU || ms - s->entendu_ms < SON_SILENCE)
+        return;
+    s->bras = BRAS_INCONNU;
+    s->su = 0;
+    s->vu = true;
 }
 
 // Doucement, un cran vaut un : on entend chaque pas. Vite, il en vaut jusqu'à six : toute la course en un tour de main.
@@ -31,13 +83,13 @@ void son_tourner(son_t *s, int lequel, int crans, bool tenue, uint32_t ms)
     const int k = sens == s->sens[lequel] ? pas(ms - s->cran_ms[lequel]) : 1, v = s->v[lequel] + crans * k, n = v < 0 ? 0 : v > 127 ? 127 : v;
     s->sens[lequel] = (int8_t)sens;
     s->cran_ms[lequel] = ms;
-    s->a_garder |= n != s->v[lequel];
+    s->a_garder |= s->bras == BRAS_INCONNU && n != s->v[lequel];
     const bool neuve = n != s->v[lequel] || !(s->su >> lequel & 1);     // au bout de sa course, la DS n'y est peut-être pas
     s->v[lequel] = (uint8_t)n;
     if (!neuve)
         return;
     const uint16_t bit = (uint16_t)(1u << lequel);
-    if (tenue)                              // on la cale sur la DS : ce n'est plus ce qu'elle a entendu
+    if (tenue && s->bras == BRAS_INCONNU)   // on la cale sur la DS : ce n'est plus ce qu'elle a entendu
     {
         s->su &= (uint16_t)~bit;
         s->a_dire &= (uint16_t)~bit;
@@ -72,7 +124,7 @@ int son_a_dire(son_t *s, uint16_t seq, uint32_t ms, uint8_t m[3 * NB_SONS])
             s->redit |= (uint16_t)(1u << i);
             s->depuis[i] = seq;
         }
-        m[3 * n] = 0xB0;
+        m[3 * n] = s->bras < BRAS_BATTERIE ? (uint8_t)(0xB1 + s->bras) : 0xB0;     // à ce bras-là ; à celui qu'elle montre
         m[3 * n + 1] = SONS[i].cc;
         m[3 * n + 2] = s->v[i];
         n++;

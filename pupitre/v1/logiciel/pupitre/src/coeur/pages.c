@@ -108,7 +108,7 @@ static void sur_ds(pages_t *p, const geste_t *g, uint32_t ms)
         return;
     }
     const int k = PAGES_DS[d->page][m];
-    if (k < 0)
+    if (k < 0 || p->son.bras == BRAS_BATTERIE)      // la DS ne comprend pas encore ce réglage, ou pas pour la batterie
         return;
     son_tourner(&p->son, k, g->crans, p->bas[m] != 0, ms);
     d->actif = (int8_t)m;
@@ -575,6 +575,7 @@ static void composer(pages_t *p, uint32_t ms)
     {
         memcpy(p->dessin.v, p->son.v, sizeof(p->dessin.v));
         p->dessin.su = p->son.su;
+        p->dessin.bras = p->son.bras;
         return;
     }
     if (p->moment == MOMENT_TOURNE || p->moment == MOMENT_CLIQUE)
@@ -715,6 +716,9 @@ bool pages_tic(pages_t *p, uint32_t ms)
     }
     tenir(p, ms);
     moments(p, ms);
+    if (p->son.vu && chez_la_ds(p))
+        p->refaire = true;
+    p->son.vu = false;
     if (p->dessin.actif >= 0 && ms - p->dessin_ms > REGLE_MS)
     {
         p->dessin.actif = -1;

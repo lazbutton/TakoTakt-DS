@@ -126,7 +126,8 @@ void machine_recevoir(machine_t *m, const uint8_t *t, int n)
 static projet_t PROJET; static int nb_controles;
 static void envoi(void *ctx, int canal, const uint8_t *b, int n) { machine_t *m = ctx; if (n > 3 && b[2] == 'I' && b[3] == 'N') m->invitations++; udp(m, m->a_qui[canal], 5004 + canal, m->port_de_qui[canal], b, n); }
 static void midi_ds(void *ctx, const uint8_t *msg, int n) { (void)ctx; if ((msg[0] & 0xF0) == 0xB0) nb_controles++; seq_midi_recu(msg, n); }
-static void midi_mac(void *ctx, const uint8_t *msg, int n) { (void)ctx; (void)msg; (void)n; }
+static int nb_au_mac; static bool d_avant;
+static void midi_mac(void *ctx, const uint8_t *msg, int n) { (void)ctx; (void)n; nb_au_mac += (msg[0] & 0xF0) == 0xB0 || (msg[0] & 0xF0) == 0xC0; }
 static void vers(machine_t *m, const uint8_t *ip, int port) { for (int i = 0; i < 2; i++) { memcpy(m->a_qui[i], ip, 4); m->port_de_qui[i] = port + i; } }
 
 static uint32_t numero_ssrc = 0x12345678;
@@ -170,6 +171,16 @@ void machine_tic(machine_t *m, uint32_t ms)
         memmove(m->file[c], m->file[c] + combien, sizeof(recu_t) * (size_t)(m->nf[c] - combien)); m->nf[c] -= combien;
     }
     rtp_tache(&m->rtp, t);
+    if (m->ds)
+    {
+        // L'ordre de la boucle de la DS (source/main.c) : reseau_envoyer_midi, qui met dans un même paquet les messages de la même trame ;
+        // puis le son d'une image, et ui_tache. Ce qu'elle dit d'elle part donc à l'image d'après, derrière l'accusé d'un cran plus neuf.
+        uint8_t lot[256]; int n = 0; uint32_t trame = 0; midi_horodate_t e;
+        while (seq_midi_horodate(&e)) { if (n && (e.trame != trame || n + e.n > 256)) { rtp_envoyer_midi(&m->rtp, lot, n, t); n = 0; } trame = e.trame; memcpy(lot + n, e.m, e.n); n += e.n; }
+        if (n) rtp_envoyer_midi(&m->rtp, lot, n, t);
+        for (int i = 0; i < 17; i++) seq_bloc();
+        if (!d_avant) seq_dire_son(m->rtp.etat == RTP_CONNECTE && !strcmp(m->rtp.nom_distant, "Pupitre"));
+    }
     if (m->joue && ms - m->joue_ms >= 20) { m->joue_ms = ms; const uint8_t n[7] = { 0x90, (uint8_t)(40 + ms / 20 % 30), 100, 0xF8, 0x80, 50, 0 }; rtp_envoyer_midi(&m->rtp, n, 7, t); }
 }
 
@@ -190,4 +201,7 @@ void ds_bras(int piste) { seq_piste_clavier(piste); }
 int ds_valeur(int piste, int k) { return PROJET.pistes[piste].patch.p[QUI[k]]; }
 void ds_regle(int piste, int k, int v) { PROJET.pistes[piste].patch.p[QUI[k]] = (uint8_t)v; synthe_param(piste, QUI[k], v); }
 int ds_controles(void) { return nb_controles; }
+void ds_d_avant(bool oui) { d_avant = oui; if (oui) seq_dire_son(false); }
+void ds_solo(bool oui) { PROJET.solo = oui; seq_appliquer(); }
+int mac_reglages(void) { return nb_au_mac; }
 void ds_texte(int k, int v, char t[24]) { static bool fait; if (!fait) synthe_init(); fait = true; char fr[24]; synthe_texte_valeur(QUI[k], v, fr); dire_valeur(t, 24, fr, NULL); }

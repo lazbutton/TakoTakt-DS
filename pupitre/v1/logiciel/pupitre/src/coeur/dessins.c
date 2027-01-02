@@ -163,140 +163,211 @@ static pt_t sur(double cx, double cy, double r, double t) { return (pt_t) { cx +
 
 // --- Les grandes lettres (ecrans-trait/lettres.js) : un trait d'un point, deux cercles l'un sur l'autre. Celles qu'il faut ici. ------
 
-#define R 3                                     // 7 de large, 13 de haut
+// `r`, le rayon : 2r + 1 de large, 4r + 1 de haut ; 3 pour les nombres, 2 pour un nom trop long.
+#define GRAND 3
 #define ECART 3
-typedef struct { pt_t P[64]; int n; } boucle_t;
-static void un_arc(boucle_t *b, double cy, double de, double a) { b->n = arc(b->P, b->n, R, cy, R, R, de, a); }
+typedef struct { pt_t P[64]; int n, r; } boucle_t;
+static void un_arc(boucle_t *b, double cy, double de, double a) { b->n = arc(b->P, b->n, b->r, cy, b->r, b->r, de, a); }
 static void un_point(boucle_t *b, double x, double y) { b->P[b->n++] = (pt_t) { x, y }; }
+static void venu(boucle_t *b, double y0, double y1)         // la panse d'un B, d'un P, d'un R
+{
+    un_point(b, 0, y0);
+    un_point(b, b->r, y0);
+    b->n = arc(b->P, b->n, b->r, (y0 + y1) / 2, b->r, (y1 - y0) / 2, 0, 0.5);
+    un_point(b, 0, y1);
+}
 
-static int large_signe(char c) { return c == '1' ? 3 : c == '.' ? 1 : c == 'L' ? 2 * R : 2 * R + 1; }
-static int large_fin(const char *s, int ecart)
+static int large_signe(char c, int r)
+{
+    return c == '1' ? (int)fmax(2, grille(r * 0.75)) + 1 : c == '.' ? 1 : c == 'L' || c == 'E' ? 2 * r : c == 'M' ? 2 * r + 3 : 2 * r + 1;
+}
+static int large_fin(const char *s, int r, int ecart)
 {
     int l = -ecart;
     for (; *s; s++)
-        l += large_signe(*s) + ecart;
+        l += large_signe(*s, r) + ecart;
     return l;
 }
 
 // Les traits d'un signe, dans sa case : la ligne `k` ; faux : il n'y en a plus.
 static bool signe(char c, int k, boucle_t *b)
 {
-    const double X = 2 * R, Y = 4 * R, m = 2 * R, B = 3 * R, q = asin(1.0 / R) / TOUR;
+    const double R = b->r, X = 2 * R, Y = 4 * R, m = 2 * R, B = 3 * R, q = asin(1.0 / R) / TOUR;
     b->n = 0;
-    if (k == 1 && c == '6')
-        un_arc(b, B, 0, 1);
-    else if (k == 1 && c == '8')
-        un_arc(b, B, 0, 1);
-    else if (k == 1 && c == '9')
+    switch (c)
     {
-        un_point(b, X, R);
-        un_arc(b, B, 0.25, 0.75 - q);
-    }
-    else if (k == 1 && (c == 'K' || c == 'R'))
-    {
-        un_point(b, c == 'K' ? X : R, c == 'K' ? 0 : m);
-        un_point(b, c == 'K' ? 0 : X, c == 'K' ? m + 1 : Y);
-    }
-    else if (k == 2 && c == 'K')
-    {
-        un_point(b, 1, m);
-        un_point(b, X, Y);
-    }
-    else if (k == 2 && c == 'R')
-    {
-        un_point(b, 0, 0);
-        un_point(b, R, 0);
-        b->n = arc(b->P, b->n, R, m / 2, R, m / 2, 0, 0.5);
-        un_point(b, 0, m);
-    }
-    else if (k)
-        return false;
-    else
-        switch (c)
+        case '0': case 'O':
+            if (k)
+                return false;
+            un_arc(b, R, 0.75, 1.25);
+            un_arc(b, B, 0.25, 0.75);
+            un_point(b, 0, R);
+            return true;
+        case '1':
         {
-            case '0':
-                un_arc(b, R, 0.75, 1.25);
-                un_arc(b, B, 0.25, 0.75);
-                un_point(b, 0, R);
-                break;
-            case '1':
-                un_point(b, 0, 2);
-                un_point(b, 2, 0);
-                un_point(b, 2, Y);
-                break;
-            case '2':
+            const double h = fmax(2, grille(R * 0.75));
+            un_point(b, 0, h);
+            un_point(b, h, 0);
+            un_point(b, h, Y);
+            return !k;
+        }
+        case '2':
+        {
+            double a = atan2(-R, -B) / TOUR + 1;
+            a = a - floor(a) - acos(R / hypot(R, B)) / TOUR;
+            un_arc(b, R, 0.75, 1 + a);
+            un_point(b, 0, Y);
+            un_point(b, X, Y);
+            return !k;
+        }
+        case '3':
+            un_point(b, 0, 0);
+            un_point(b, X, 0);
+            un_point(b, R, m);
+            un_arc(b, B, 0, 0.75 - q);
+            return !k;
+        case '4':
+        {
+            const double s = grille(1.45 * R);
+            un_point(b, s, Y);
+            un_point(b, s, 0);
+            un_point(b, 0, 2 * s);
+            un_point(b, X, 2 * s);
+            return !k;
+        }
+        case '5':
+            un_point(b, X - (R > 2 ? 1 : 0), 0);
+            un_point(b, 0, 0);
+            un_point(b, 0, m);
+            un_point(b, R, m);
+            un_arc(b, B, 0, 0.75 - q);
+            return !k;
+        case '6':
+            if (k)
+                un_arc(b, B, 0, 1);
+            else
             {
-                double a = atan2(-R, -B) / TOUR + 1;
-                a = a - floor(a) - acos(R / hypot(R, B)) / TOUR;
-                un_arc(b, R, 0.75, 1 + a);
-                un_point(b, 0, Y);
-                un_point(b, X, Y);
-                break;
-            }
-            case '3':
-                un_point(b, 0, 0);
-                un_point(b, X, 0);
-                un_point(b, R, m);
-                un_arc(b, B, 0, 0.75 - q);
-                break;
-            case '4':
-                un_point(b, 4, Y);
-                un_point(b, 4, 0);
-                un_point(b, 0, 8);
-                un_point(b, X, 8);
-                break;
-            case '5':
-                un_point(b, X - 1, 0);
-                un_point(b, 0, 0);
-                un_point(b, 0, m);
-                un_point(b, R, m);
-                un_arc(b, B, 0, 0.75 - q);
-                break;
-            case '6':
                 un_arc(b, R, 1.25 - q, 0.75);
                 un_point(b, 0, B);
-                break;
-            case '7':
-                un_point(b, 0, 0);
-                un_point(b, X, 0);
-                un_point(b, 2, Y);
-                break;
-            case '8': case '9': un_arc(b, R, 0, 1); break;
-            case '.': un_point(b, 0, Y); break;
-            case 'C':
-                un_arc(b, R, 1.25 - q, 0.75);
-                un_arc(b, B, 0.75, 0.25 + q);
-                break;
-            case 'D':
-                un_point(b, 0, 0);
-                un_point(b, R, 0);
-                un_arc(b, R, 0, 0.25);
-                un_arc(b, B, 0.25, 0.5);
+            }
+            return k < 2;
+        case '7':
+            un_point(b, 0, 0);
+            un_point(b, X, 0);
+            un_point(b, grille(R / 2), Y);
+            return !k;
+        case '8':
+            un_arc(b, k ? B : R, 0, 1);
+            return k < 2;
+        case '9':
+            if (k)
+            {
+                un_point(b, X, R);
+                un_arc(b, B, 0.25, 0.75 - q);
+            }
+            else
+                un_arc(b, R, 0, 1);
+            return k < 2;
+        case '.':
+            un_point(b, 0, Y);
+            return !k;
+        case 'A':
+            if (k)
+            {
+                un_point(b, 0, m + 1);
+                un_point(b, X, m + 1);
+            }
+            else
+            {
                 un_point(b, 0, Y);
-                un_point(b, 0, 0);
-                break;
-            case 'L':
+                un_point(b, 0, R);
+                un_arc(b, R, 0.75, 1.25);
+                un_point(b, X, Y);
+            }
+            return k < 2;
+        case 'C':
+            un_arc(b, R, 1.25 - q, 0.75);
+            un_arc(b, B, 0.75, 0.25 + q);
+            return !k;
+        case 'D':
+            un_point(b, 0, 0);
+            un_point(b, R, 0);
+            un_arc(b, R, 0, 0.25);
+            un_arc(b, B, 0.25, 0.5);
+            un_point(b, 0, Y);
+            un_point(b, 0, 0);
+            return !k;
+        case 'E':
+            if (k)
+            {
+                un_point(b, 0, m);
+                un_point(b, X - 2, m);
+            }
+            else
+            {
+                un_point(b, X - 1, 0);
                 un_point(b, 0, 0);
                 un_point(b, 0, Y);
                 un_point(b, X - 1, Y);
-                break;
-            case 'S':
-                un_arc(b, R, 1.25 - q, 0.5);
-                un_arc(b, B, 0, 0.75 - q);
-                break;
-            case 'K': case 'R':
+            }
+            return k < 2;
+        case 'H':
+            un_point(b, k == 1 ? X : 0, k == 2 ? m : 0);
+            un_point(b, k ? X : 0, k == 2 ? m : Y);
+            return k < 3;
+        case 'L':
+            un_point(b, 0, 0);
+            un_point(b, 0, Y);
+            un_point(b, X - 1, Y);
+            return !k;
+        case 'M':
+            un_point(b, 0, Y);
+            un_point(b, 0, 0);
+            un_point(b, R + 1, m);
+            un_point(b, X + 2, 0);
+            un_point(b, X + 2, Y);
+            return !k;
+        case 'S':
+            un_arc(b, R, 1.25 - q, 0.5);
+            un_arc(b, B, 0, 0.75 - q);
+            return !k;
+        case 'U':
+            un_point(b, 0, 0);
+            un_point(b, 0, B);
+            un_arc(b, B, 0.75, 0.25);
+            un_point(b, X, 0);
+            return !k;
+        case 'Y':
+            un_point(b, k ? R : 0, k ? m : 0);
+            un_point(b, R, k ? Y : m);
+            if (!k)
+                un_point(b, X, 0);
+            return k < 2;
+        case 'B': case 'P': case 'R':
+            if (!k)
+            {
                 un_point(b, 0, 0);
                 un_point(b, 0, Y);
-                break;
-            default: return false;
-        }
-    return true;
+            }
+            else if (k == 1)
+                venu(b, 0, c == 'P' ? m + 1 : m);
+            else if (c == 'B')
+                venu(b, m, Y);
+            else
+            {
+                un_point(b, R, m);
+                un_point(b, X, Y);
+            }
+            return k < (c == 'P' ? 2 : 3);
+        default: return false;
+    }
 }
 
-static void fin(double x, double y, const char *s, double n, int ecart)
+static void fin(double x, double y, const char *s, int r, double n, int ecart)
 {
     static boucle_t b;
-    const int l = large_fin(s, ecart);
+    const int l = large_fin(s, r, ecart);
+    b.r = r;
     if (MARGE)
     {
         const double milieu = x + (l - 1) / 2.0, d = grille(en_x(milieu) - milieu);
@@ -311,7 +382,7 @@ static void fin(double x, double y, const char *s, double n, int ecart)
                 b.P[i] = (pt_t) { b.P[i].x + x, b.P[i].y + y };
             trait(b.P, b.n, n);
         }
-        x += large_signe(*s) + ecart;
+        x += large_signe(*s, r) + ecart;
     }
     ancree = false;
 }
@@ -327,10 +398,29 @@ static double gris_nombre(const etat_t *E, int i)
     const bool su = E->d->su >> PAGES_DS[E->d->page][i] & 1;
     return E->libre ? (su ? 15 : 6) : E->d->actif == i ? (su ? 15 : 9) : su ? 6 : 4;
 }
-static bool sert(const etat_t *E, int i) { return PAGES_DS[E->d->page][i] >= 0; }
+static bool sert(const etat_t *E, int i) { return PAGES_DS[E->d->page][i] >= 0 && E->d->bras != BRAS_BATTERIE; }
 // Le nombre d'une molette, au-dessus d'elle, et son unité en petit : les deux ensemble, au milieu (comme les secondes de montagnes.js).
-static int debut(const etat_t *E, int i, int x) { return (int)grille(x - (large_fin(E->dit[i], ECART) + (E->unite[i] ? 6 : 0) - 1) / 2.0); }
-static void nombre(const etat_t *E, int i, int x, int y) { fin(debut(E, i, x), y, E->dit[i], gris_nombre(E, i), ECART); }
+static int debut(const etat_t *E, int i, int x) { return (int)grille(x - (large_fin(E->dit[i], GRAND, ECART) + (E->unite[i] ? 6 : 0) - 1) / 2.0); }
+static void nombre(const etat_t *E, int i, int x, int y) { fin(debut(E, i, x), y, E->dit[i], GRAND, gris_nombre(E, i), ECART); }
+
+static int cadre(pt_t *P, double x, double y, double l, double h)
+{
+    const double X = x + l - 1, Y = y + h - 1;
+    P[0] = P[4] = (pt_t) { x, y };
+    P[1] = (pt_t) { X, y };
+    P[2] = (pt_t) { X, Y };
+    P[3] = (pt_t) { x, Y };
+    return 5;
+}
+// En haut de l'iris et du diapason : la DS, et le bras dans son cadre (son nom s'écrit à la fin, avec les petits mots).
+static int cartouche(const etat_t *E) { return E->d->bras == BRAS_INCONNU ? 0 : texte_large(PETIT, BRAS[E->d->bras]) + 6; }
+static void entete(const etat_t *E)
+{
+    const int l = cartouche(E);
+    fin(1, 1, "DS", GRAND, E->libre ? 15 : 8, 2);
+    if (l)
+        trait(A, cadre(A, 127 - l, 1, l, 9), 7);
+}
 
 // SOUND · TONE : l'iris d'un objectif. La coupure l'ouvre, la résonance fait sonner son bord.
 static void iris(const etat_t *E)
@@ -375,7 +465,7 @@ static void iris(const etat_t *E)
             ligne((pt_t[2]) { { OU[i][0], OU[i][1] + 23 }, { OU[i][0], 63 } }, 2, g, g, E->d->actif != i);
         }
     }
-    fin(1, 1, "DS", E->libre ? 15 : 8, 2);
+    entete(E);
 }
 
 // SOUND · BODY : un diapason couché, juste frappé. Le vibrato au bout des branches, la durée dans leur longueur, l'écho au pied.
@@ -441,7 +531,7 @@ static void diapason(const etat_t *E)
     for (int i = 0; i < 4; i++)
         if (sert(E, i))
             nombre(E, i, 16 + 32 * i, 51);
-    fin(1, 1, "DS", E->libre ? 15 : 8, 2);
+    entete(E);
     #undef CLAIR
     #undef ECARTE
 }
@@ -471,15 +561,6 @@ static double hauteur(const voie_t *W, double x)
     return SOL;
 }
 static double large_pente(double ms) { return grille(mel(4, 30, pow(part(ms / 10000), 0.34))); }
-static int cadre(pt_t *P, double x, double y, double l, double h)
-{
-    const double X = x + l - 1, Y = y + h - 1;
-    P[0] = P[4] = (pt_t) { x, y };
-    P[1] = (pt_t) { X, y };
-    P[2] = (pt_t) { X, Y };
-    P[3] = (pt_t) { x, Y };
-    return 5;
-}
 static void montagnes(const etat_t *E)
 {
     static voie_t W;
@@ -565,9 +646,10 @@ static void phare(const etat_t *E)
         droite(X + c * 3, 11, X + c * 3, 18, bois);
     trait((pt_t[4]) { { X - 4, 10 }, { X, 6 }, { X + 4, 10 }, { X - 4, 10 } }, 4, bois);
     droite(X, 13, X, 15, mel(7, 15, feu));
-    fin(1, 1, "DS", E->libre ? 15 : 6, 2);
+    const char *nom = E->d->bras == BRAS_INCONNU ? "DS" : BRAS[E->d->bras];
+    fin(1, 1, nom, large_fin(nom, GRAND, 2) <= 44 ? GRAND : 2, E->libre ? 15 : 6, 2);      // aussi grand qu'il tient dans le ciel
     if (!E->libre && sert(E, E->d->actif))      // un seul nombre, celui qu'on tourne
-        fin(126 - large_fin(E->dit[E->d->actif], ECART) + 1, 1, E->dit[E->d->actif], gris_nombre(E, E->d->actif), ECART);
+        fin(126 - large_fin(E->dit[E->d->actif], GRAND, ECART) + 1, 1, E->dit[E->d->actif], GRAND, gris_nombre(E, E->d->actif), ECART);
     #undef PART
 }
 
@@ -584,7 +666,7 @@ void dessiner_ds(const page_ds_t *d, uint8_t *vue)
     {
         const int k = PAGES_DS[d->page][i];
         E.v[i] = REPOS[d->page][i];
-        if (k < 0)
+        if (!sert(&E, i))
             continue;
         E.v[i] = k == S_PAN ? (d->v[k] - 64) * 100 / 64.0 : d->page == DS_MONTAGNES ? son_duree(d->v[k]) : d->v[k] * 100 / 127.0;
         son_texte(k, d->v[k], E.dit[i], &E.unite[i]);
@@ -602,6 +684,8 @@ void dessiner_ds(const page_ds_t *d, uint8_t *vue)
         const int x = d->page == DS_MONTAGNES ? X_ENV[i] : d->page == DS_IRIS && i ? 36 : 16 + 32 * i, y = d->page == DS_IRIS && i ? 44 : Y[d->page];
         texte_centre(vue, PETIT, x, y, SONS[PAGES_DS[d->page][i]].nom, (int)gris_mot(&E, i));
         if (E.unite[i])
-            texte(vue, PETIT, debut(&E, i, x) + large_fin(E.dit[i], ECART) + 2, Y_NOMBRE[d->page] + 8, (char[2]) { E.unite[i], 0 }, (int)gris_mot(&E, i));
+            texte(vue, PETIT, debut(&E, i, x) + large_fin(E.dit[i], GRAND, ECART) + 2, Y_NOMBRE[d->page] + 8, (char[2]) { E.unite[i], 0 }, (int)gris_mot(&E, i));
     }
+    if (d->page <= DS_DIAPASON && cartouche(&E))
+        texte(vue, PETIT, 130 - cartouche(&E), 3, BRAS[d->bras], 7);
 }

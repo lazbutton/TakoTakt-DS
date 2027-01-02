@@ -7,7 +7,7 @@
 #include <soc/gpio_reg.h>
 #include "src/puce/puce.h"
 
-#define VERSION 110                 // 1.1 : la DS en ligne
+#define VERSION 120                 // 1.2 : la DS dit ses valeurs
 
 static mains_t mains;
 static pages_t pages;

@@ -154,11 +154,11 @@ static void essai_chargeur(void)
         // les neuf réglages, sur le bras montré à la DS, et sur lui seul
         for (int bras = 0; bras < 4; bras++)
         {
-            ds_bras(bras); int avant[4][NB_SONS]; for (int b = 0; b < 4; b++) for (int k = 0; k < NB_SONS; k++) avant[b][k] = ds_valeur(b, k);
+            ds_bras(bras); avancer(100); int avant[4][NB_SONS]; for (int b = 0; b < 4; b++) for (int k = 0; k < NB_SONS; k++) avant[b][k] = ds_valeur(b, k);
             for (int k = 0; k < NB_SONS; k++) { const int m = aller(k), v = P.son.v[k], sens = v > 60 ? -1 : 1; crans(m, 5 * sens, 90); VRAI(P.son.v[k] == v + 5 * sens, "doucement, un cran vaut un"); }
             avancer(200); for (int k = 0; k < NB_SONS; k++) VRAI(ds_valeur(bras, k) == P.son.v[k], "bras %d, %s : %d ici, %d là-bas", bras, SONS[k].nom, P.son.v[k], ds_valeur(bras, k)); for (int b = 0; b < 4; b++) for (int k = 0; b != bras && k < NB_SONS; k++) VRAI(ds_valeur(b, k) == avant[b][k], "le bras %d n'est pas montré", b);
         }
-        ds_bras(4); const int av = ds_valeur(3, S_COUPURE); crans(aller(S_COUPURE), 6, 20); avancer(200); VRAI(ds_valeur(3, S_COUPURE) == av, "la batterie ne se règle pas encore ainsi");
+        ds_bras(4); avancer(100); const int av = ds_valeur(3, S_COUPURE); crans(aller(S_COUPURE), 6, 20); avancer(200); VRAI(ds_valeur(3, S_COUPURE) == av, "la batterie ne se règle pas encore ainsi"); ds_bras(0);
     }
     // dix minutes sans y toucher, puis dix minutes de musique : la ligne tient, sans une coupure
     depart(AU_CABLE, 5004, false); avancer(600000); VRAI(en_ligne(DS) && ouvertures(DS) == 1 && P.ds, "dix minutes de silence : %d ouvertures", ouvertures(DS)); ds_joue(DS, true); avancer(600000); VRAI(en_ligne(DS) && ouvertures(DS) == 1, "dix minutes de musique : %d ouvertures", ouvertures(DS));
@@ -180,6 +180,32 @@ static void essai_sauts(void)
     ds_veille(DS); avancer(1000); ds_regle(0, S_VIBRATO, 17); machine_redemarre(DS, MS); ATTENDRE(P.ds, 5000); avancer(3000); VRAI(ds_valeur(0, S_VIBRATO) == 17 && !P.son.su, "au retour, rien ne lui est imposé");
     // ce que la carte a retenu, éteinte puis rallumée
     uint8_t v[NB_SONS]; memcpy(v, P.son.v, sizeof(v)); connu_t connus[PONT_CONNUS]; memcpy(connus, N.connus, sizeof(connus)); allumer(connus, v); VRAI(!memcmp(P.son.v, v, sizeof(v)), "ses valeurs d'hier");
+}
+
+// --- La DS dit ses valeurs : tout part de là
+static bool d_accord(int bras) { if (P.son.bras != bras || P.son.su != 511) return false; for (int k = 0; k < NB_SONS; k++) if (P.son.v[k] != ds_valeur(bras, k)) return false; return true; }
+static void essai_dit(void)
+{
+    ds_d_avant(false); depart(AU_CABLE, 5004, false); int pire = 0, t = ATTENDRE(d_accord(0), 1000); VRAI(t >= 0 && t < 100 && P.dessin.bras == BRAS_ACCORDS, "à l'ouverture, elle dit tout en %d ms", t); const int mac0 = mac_reglages();
+    // changer de bras, tourner un réglage à la main, charger un autre son : le Pupitre le montre aussitôt ; le premier cran part de là
+    for (int i = 0; i < 600; i++)
+    {
+        const int bras = au_hasard(4); ds_bras(bras); if (au_hasard(3)) for (int n = 1 + au_hasard(9); n; n--) ds_regle(bras, au_hasard(NB_SONS), au_hasard(128)); t = ATTENDRE(d_accord(bras) && P.dessin.bras == bras, 1500); VRAI(t >= 0, "le bras %d ne s'est pas dit", bras); pire = t > pire ? t : pire;
+        const int k = au_hasard(NB_SONS), sens = au_hasard(2) ? 1 : -1, v = ds_valeur(bras, k), w = v + sens < 0 || v + sens > 127 ? v : v + sens; avancer(100); crans(aller(k), sens, 60); VRAI(ds_valeur(bras, k) == w, "%s : de %d à %d au premier cran, attendu %d", SONS[k].nom, v, ds_valeur(bras, k), w); avancer(1100 + (uint32_t)au_hasard(700));      // on ne règle pas la même chose des deux mains dans la même seconde
+    }
+    VRAI(pire <= 80, "ce qui change sur la DS met %d ms à se voir", pire); printf("  ce qui change sur la DS se voit en %d ms au pire ; 600 premiers crans, aucun saut\n", pire);
+    // tourner sans s'arrêter : ce que la DS dit entre-temps ne fait jamais reculer la main
+    for (int passe = 0; passe < 40; passe++) { air.retard = passe % 2 ? 40 : 3; air.pertes = passe % 4 > 1 ? 15 : 0; const int k = au_hasard(NB_SONS); ds_bras(0); ds_regle(0, k, 0); ATTENDRE(d_accord(0), 8000); const int m = aller(k); int avant = P.son.v[k], recule = 0; for (int i = 0; i < 110 && P.son.v[k] < 127; i++) { geste(GESTE_TOURNE, m, 1); const int ici = P.son.v[k]; recule += ici <= avant; for (int q = 5 + au_hasard(260); q; q--) { avancer(1); recule += P.son.v[k] != ici; } avant = ici; } VRAI(!recule, "la main a reculé %d fois", recule); }
+    // changer de bras en plein geste : le cran de trop ne va jamais au bras suivant
+    memset(&air, 0, sizeof(air)); air.retard = 25; for (int i = 0; i < 400; i++) { const int a = au_hasard(4), b = (a + 1 + au_hasard(3)) % 4, k = au_hasard(NB_SONS); ds_bras(a); ATTENDRE(d_accord(a), 3000); const int v = ds_valeur(b, k), m = aller(k); crans(m, au_hasard(2) ? 6 : -6, 4 + (uint32_t)au_hasard(12)); ds_bras(b); crans(m, 1, (uint32_t)(1 + au_hasard(3))); avancer(60); const int u = ds_valeur(b, k); t = ATTENDRE(d_accord(b), 3000); VRAI(t >= 0, "après le changement, d'accord"); VRAI(abs(u - v) <= 1, "le bras %d a pris les crans du bras %d : %d au lieu de %d", b, a, u, v); }
+    // un air mauvais, des deux mains à la fois : au calme, tout le monde est d'accord
+    for (int i = 0; i < 60; i++) { air.pertes = 10 + au_hasard(40); air.desordre = au_hasard(30); air.doubles = au_hasard(20); for (int n = 0; n < 12; n++) { if (au_hasard(2)) ds_bras(au_hasard(4)); if (au_hasard(2)) ds_regle(au_hasard(4), au_hasard(NB_SONS), au_hasard(128)); if (P.ds) crans(au_hasard(4), 1 + au_hasard(12), (uint32_t)au_hasard(40)); } ds_bras(i % 4); t = ATTENDRE(P.ds && d_accord(i % 4), 40000); VRAI(t >= 0, "%d %% de pertes : pas d'accord", air.pertes); avancer(2500); VRAI(!P.ds || air.pertes > 30 || d_accord(i % 4), "et ils le restent"); }
+    // la batterie : son nom, et rien à tourner ; un projet à un seul instrument : ses quatre bras ont le même son
+    memset(&air, 0, sizeof(air)); air.retard = 3; ds_bras(4); avancer(200); VRAI(P.son.bras == BRAS_BATTERIE && P.dessin.bras == BRAS_BATTERIE, "la batterie"); const int c0 = ds_controles(); for (int i = 0; i < 20; i++) crans(au_hasard(4), 1, 20); avancer(500); VRAI(ds_controles() == c0 && P.dessin.actif < 0, "rien ne part vers la batterie"); ds_solo(true); ds_bras(2); avancer(100); for (int k = 0; k < NB_SONS; k++) VRAI(P.son.v[k] == ds_valeur(0, k), "un seul instrument"); crans(aller(S_RESO), P.son.v[S_RESO] > 60 ? -3 : 3, 90); avancer(100); VRAI(P.son.v[S_RESO] == ds_valeur(0, S_RESO), "et il se règle de n'importe quel bras"); ds_solo(false);
+    // elle se tait (une console qui devient miroir) : on ne sait plus, sans rien inventer ; elle reparle : tout revient
+    ds_bras(1); avancer(200); uint8_t v[NB_SONS]; memcpy(v, P.son.v, sizeof(v)); ds_d_avant(true); avancer(SON_SILENCE + 1500); VRAI(P.ds && P.son.bras == BRAS_INCONNU && !P.son.su && !memcmp(v, P.son.v, sizeof(v)), "elle se tait : en gris"); ds_d_avant(false); avancer(200); VRAI(d_accord(1), "elle reparle");
+    // avec un Mac au bout, elle n'en dit pas un mot
+    le_mac(false, true); ATTENDRE(en_ligne(MAC) && en_ligne(DS), 20000); avancer(5000); ds_bras(3); ds_regle(3, 2, 99); avancer(20000); VRAI(en_ligne(MAC) && mac_reglages() == mac0, "le Mac a reçu %d réglages", mac_reglages() - mac0);
 }
 
 // --- Un air mauvais : à la fin, la DS a toujours la dernière valeur
@@ -271,7 +297,7 @@ static void essai_maison(void)
 static void essai_pages(void)
 {
     depart(AU_CABLE, 5004, false); VRAI(P.a_dessiner && P.dessin.page == DS_IRIS && P.film_la < 0, "la première page, d'elle-même"); for (int k = 1; k <= 5; k++) { crans(TAKO, 1, 60); VRAI(P.dessin.page == k % 4 && P.a_dessiner, "Tako : la page %d", P.dessin.page); } crans(TAKO, -2, 60); VRAI(P.dessin.page == 3, "et retour");
-    crans(TAKO, 1, 60); const int c0 = ds_controles(); crans(2, 5, 40); crans(3, 5, 40); VRAI(ds_controles() == c0 && P.dessin.actif < 0, "une molette sans réglage ne fait rien"); crans(1, 2, 40); VRAI(P.dessin.actif == 1 && P.dessin.v[S_RESO] == 12 + (P.son.v[S_RESO] - 12), "celle qu'on tourne est en blanc"); avancer(1700); VRAI(P.dessin.actif < 0, "puis tout revient");
+    crans(TAKO, 1, 60); const int c0 = ds_controles(); crans(2, 5, 40); crans(3, 5, 40); VRAI(ds_controles() == c0 && P.dessin.actif < 0, "une molette sans réglage ne fait rien"); avancer(100); const int reso = P.son.v[S_RESO]; crans(1, 2, 40); VRAI(P.dessin.actif == 1 && P.dessin.v[S_RESO] == P.son.v[S_RESO] && P.son.v[S_RESO] > reso, "celle qu'on tourne est en blanc"); avancer(1700); VRAI(P.dessin.actif < 0, "puis tout revient");
     // 1 et 4 tenues : les pages de la carte, par-dessus ; encore, et on y revient ; ou toutes seules au bout de vingt secondes
     geste(GESTE_APPUIE, 0, 0); geste(GESTE_APPUIE, 3, 0); avancer(900); VRAI(P.menu && P.page == PAGE_PONT && !P.a_dessiner, "les pages de la carte"); geste(GESTE_LACHE, 0, 0); geste(GESTE_LACHE, 3, 0); VRAI(P.r.reseau == 1, "sans rien éteindre"); crans(TAKO, 1, 50); VRAI(P.page == PAGE_ECRAN, "la lumière"); avancer(21000); VRAI(!P.menu && P.a_dessiner, "elles se referment");
     geste(GESTE_APPUIE, 0, 0); geste(GESTE_APPUIE, 3, 0); avancer(900); geste(GESTE_LACHE, 0, 0); geste(GESTE_LACHE, 3, 0); geste(GESTE_APPUIE, 0, 0); geste(GESTE_APPUIE, 3, 0); avancer(900); VRAI(!P.menu && P.a_dessiner, "encore : on y revient"); geste(GESTE_LACHE, 0, 0); geste(GESTE_LACHE, 3, 0); geste(GESTE_APPUIE, TAKO, 0); avancer(3000); VRAI(P.moment == MOMENT_RIEN, "Tako tenue n'ouvre pas l'apprentissage"); geste(GESTE_LACHE, TAKO, 0);
@@ -284,16 +310,16 @@ static void essai_ecrit(const char *fichier, const char *dossier)
 {
     int faux = 0; for (int k = 0; k < NB_SONS; k++) for (int v = 0; v < 128; v++) { char a[24], b[8], c[24], u; ds_texte(k, v, a); son_texte(k, v, b, &u); snprintf(c, sizeof(c), "%s%c", b, u); if (strcmp(a, c) && faux++ < 5) printf("  %s %d : « %s » à la DS, « %s » ici\n", SONS[k].nom, v, a, c); } VRAI(!faux, "%d valeurs écrites autrement que la DS", faux);
     FILE *f = fopen(fichier, "rb"); VRAI(f != NULL, "pas de %s", fichier); if (!f) return;
-    static uint8_t e[13], g[ECRAN_POINTS], vu[ECRAN_POINTS]; int n = 0, loin = 0, pres = 0, dehors = 0, lumiere = 0;
+    static uint8_t e[14], g[ECRAN_POINTS], vu[ECRAN_POINTS]; int n = 0, loin = 0, pres = 0, dehors = 0, lumiere = 0;
     while (fread(e, 1, sizeof(e), f) == sizeof(e) && fread(g, 1, sizeof(g), f) == sizeof(g))
     {
-        page_ds_t d = { e[0], (int8_t)e[1], { 0 }, (uint16_t)(e[11] << 8 | e[12]) }; memcpy(d.v, e + 2, sizeof(d.v)); dessiner_ds(&d, vu); n++; const int l = ecran_lumiere(vu); lumiere = l > lumiere ? l : lumiere;
+        page_ds_t d = { e[0], (int8_t)e[1], { 0 }, (uint16_t)(e[11] << 8 | e[12]), e[13] }; memcpy(d.v, e + 2, sizeof(d.v)); dessiner_ds(&d, vu); n++; const int l = ecran_lumiere(vu); lumiere = l > lumiere ? l : lumiere;
         for (int i = 0; i < ECRAN_POINTS; i++) { const int q = abs(vu[i] - g[i]), x = i % ECRAN_L, y = i / ECRAN_L; pres += q == 1; loin += q > 1; dehors += vu[i] && (x < MARGE || y < MARGE || x >= ECRAN_L - MARGE || y >= ECRAN_H_ - MARGE); }
     }
     fclose(f); VRAI(n >= 200 && loin <= n / 50 && pres <= n && !dehors, "%d images : %d points à un gris près, %d au-delà, %d dans la marge", n, pres, loin, dehors); VRAI(lumiere < 200, "trop de lumière : %d pour mille", lumiere); printf("  %d images comparées aux dessins d'origine : %d points sur %d à un gris près, %d au-delà ; %d ‰ de lumière au plus\n", n, pres, n * ECRAN_POINTS, loin, lumiere);
     if (!dossier) return;
     // une image de chaque page, au repos et tournée
-    enum { K = 6, M = 8 }; static const page_ds_t D[] = { { DS_IRIS, -1, { 76, 10, 0, 96, 64, 50, 74, 98, 45 }, 511 }, { DS_IRIS, 0, { 104, 40, 0, 96, 64, 50, 74, 98, 45 }, 511 }, { DS_DIAPASON, -1, { 76, 10, 50, 96, 64, 50, 74, 98, 45 }, 511 }, { DS_DIAPASON, 0, { 76, 10, 96, 96, 64, 50, 74, 98, 45 }, 511 }, { DS_MONTAGNES, -1, { 76, 10, 50, 96, 64, 50, 74, 98, 45 }, 511 }, { DS_MONTAGNES, 3, { 76, 10, 50, 96, 64, 50, 74, 112, 45 }, 511 }, { DS_PHARE, -1, { 76, 10, 50, 96, 64, 50, 74, 98, 70 }, 511 }, { DS_PHARE, 0, { 76, 10, 50, 96, 20, 50, 74, 98, 70 }, 511 } };
+    enum { K = 6, M = 8 }; static const page_ds_t D[] = { { DS_IRIS, -1, { 76, 10, 0, 96, 64, 50, 74, 98, 45 }, 511, BRAS_BASSE }, { DS_IRIS, 0, { 104, 40, 0, 96, 64, 50, 74, 98, 45 }, 511, BRAS_BASSE }, { DS_DIAPASON, -1, { 76, 10, 50, 96, 64, 50, 74, 98, 45 }, 511, BRAS_MELODIE }, { DS_DIAPASON, 0, { 76, 10, 96, 96, 64, 50, 74, 98, 45 }, 511, BRAS_MELODIE }, { DS_MONTAGNES, -1, { 76, 10, 50, 96, 64, 50, 74, 98, 45 }, 511, BRAS_ACCORDS }, { DS_MONTAGNES, 3, { 76, 10, 50, 96, 64, 50, 74, 112, 45 }, 511, BRAS_ACCORDS }, { DS_PHARE, -1, { 76, 10, 50, 96, 64, 50, 74, 98, 70 }, 511, BRAS_ACCORDS }, { DS_PHARE, 0, { 76, 10, 50, 96, 20, 50, 74, 98, 70 }, 511, BRAS_ARPEGE } };
     const int l = 2 * (128 * K + M) + M, ht = 4 * (64 * K + M) + M; uint8_t *p = malloc((size_t)(l * ht)); memset(p, 60, (size_t)(l * ht)); for (int i = 0; i < 8; i++) { dessiner_ds(&D[i], vu); for (int y = 0; y < 64 * K; y++) for (int x = 0; x < 128 * K; x++) p[(M + i / 2 * (64 * K + M) + y) * l + M + i % 2 * (128 * K + M) + x] = (uint8_t)(vu[y / K * 128 + x / K] * 17); }
     char nom[600]; snprintf(nom, sizeof(nom), "%s/ds.pgm", dossier); f = fopen(nom, "wb"); if (f) { fprintf(f, "P5 %d %d 255\n", l, ht); fwrite(p, 1, (size_t)(l * ht), f); fclose(f); } free(p);
 }
@@ -343,14 +369,19 @@ static void essai_delai(void)
     // jusqu'au réglage de la DS, l'air à 1 à 4 ms et sa boucle à soixante images par seconde compris
     depart(AU_CABLE, 5004, false); const int m2 = aller(S_COUPURE); int p = 0; s = 0; for (int i = 0; i < 400; i++) { const int v = P.son.v[S_COUPURE]; const uint32_t a = MS; geste(GESTE_TOURNE, m2, v < 64 ? 1 : -1); const int w = P.son.v[S_COUPURE]; ATTENDRE(ds_valeur(0, S_COUPURE) == w, 1000); const int q = (int)(MS - a); s += q; p = q > p ? q : p; avancer(80 + (uint32_t)au_hasard(90)); } printf("  du cran au son de la DS, l'air et son image compris : %.1f ms en moyenne, %d au pire\n", s / 400, p); VRAI(p < 30, "trop long");
     // ce que coûte au processeur de ce Mac une page, et un cran
-    struct timespec a, b; static uint8_t vu[ECRAN_POINTS]; clock_gettime(CLOCK_MONOTONIC, &a); for (int i = 0; i < 400; i++) { page_ds_t q = { (uint8_t)(i % 4), 0, { 76, 40, 60, 96, 30, 50, 74, 98, 90 }, 511 }; q.v[i % 9] = (uint8_t)(i % 128); dessiner_ds(&q, vu); } clock_gettime(CLOCK_MONOTONIC, &b); printf("  une page : %.2f ms de ce Mac, gardiens de mémoire compris\n", ((double)(b.tv_sec - a.tv_sec) * 1e3 + (double)(b.tv_nsec - a.tv_nsec) / 1e6) / 400);
+    struct timespec a, b; static uint8_t vu[ECRAN_POINTS]; clock_gettime(CLOCK_MONOTONIC, &a); for (int i = 0; i < 400; i++) { page_ds_t q = { (uint8_t)(i % 4), 0, { 76, 40, 60, 96, 30, 50, 74, 98, 90 }, 511, BRAS_MELODIE }; q.v[i % 9] = (uint8_t)(i % 128); dessiner_ds(&q, vu); } clock_gettime(CLOCK_MONOTONIC, &b); printf("  une page : %.2f ms de ce Mac, gardiens de mémoire compris\n", ((double)(b.tv_sec - a.tv_sec) * 1e3 + (double)(b.tv_nsec - a.tv_nsec) / 1e6) / 400);
 }
 
 int main(int c, char **v)
 {
     alea = c > 1 ? (uint32_t)atoi(v[1]) * 2654435761u + 1 : 1; const char *dossier = c > 2 && v[2][0] != '-' ? v[2] : NULL; essai_ecrit("dessins-ds.bin", dossier);
     // ./ds 1 - maison : une partie seulement
-    static const struct { const char *nom; void (*f)(void); } PARTIES[] = { { "chargeur", essai_chargeur }, { "sauts", essai_sauts }, { "pages", essai_pages }, { "air", essai_air }, { "coupures", essai_coupures }, { "cable", essai_cable }, { "app", essai_app }, { "maison", essai_maison }, { "delai", essai_delai }, { "hasard", essai_hasard } };
-    for (unsigned i = 0; i < sizeof(PARTIES) / sizeof(PARTIES[0]); i++) { bool oui = c < 4; for (int k = 3; k < c; k++) oui = oui || !strcmp(v[k], PARTIES[i].nom); if (!oui) continue; struct timespec a, b; clock_gettime(CLOCK_MONOTONIC, &a); const int av = echecs; PARTIES[i].f(); clock_gettime(CLOCK_MONOTONIC, &b); printf("%-9s %s, %.1f s\n", PARTIES[i].nom, echecs == av ? "bon" : "ÉCHEC", (double)(b.tv_sec - a.tv_sec) + (double)(b.tv_nsec - a.tv_nsec) / 1e9); }
+    // Chaque partie avec la DS d'aujourd'hui, qui dit ses valeurs, et (sauf « dit ») avec celle d'avant, qui n'en dit rien.
+    static const struct { const char *nom; void (*f)(void); int quelles; } PARTIES[] = { { "dit", essai_dit, 1 }, { "chargeur", essai_chargeur, 3 }, { "sauts", essai_sauts, 2 }, { "pages", essai_pages, 3 }, { "air", essai_air, 3 }, { "coupures", essai_coupures, 3 }, { "cable", essai_cable, 3 }, { "app", essai_app, 3 }, { "maison", essai_maison, 3 }, { "delai", essai_delai, 3 }, { "hasard", essai_hasard, 3 } };
+    for (unsigned i = 0; i < sizeof(PARTIES) / sizeof(PARTIES[0]); i++) for (int d = 0; d < 2; d++)
+    {
+        bool oui = c < 4; for (int k = 3; k < c; k++) oui = oui || !strcmp(v[k], PARTIES[i].nom); if (!oui || !(PARTIES[i].quelles >> d & 1)) continue;
+        struct timespec a, b; clock_gettime(CLOCK_MONOTONIC, &a); const int av = echecs; ds_d_avant(d); PARTIES[i].f(); clock_gettime(CLOCK_MONOTONIC, &b); printf("%-9s %-22s %s, %.1f s\n", PARTIES[i].nom, d ? "(une DS d'avant)" : "", echecs == av ? "bon" : "ÉCHEC", (double)(b.tv_sec - a.tv_sec) + (double)(b.tv_nsec - a.tv_nsec) / 1e9);
+    }
     printf("%.1f h simulées, %d contrôles, %d échec%s\n", simule / 3.6e6, controles, echecs, echecs > 1 ? "s" : ""); return echecs != 0;
 }

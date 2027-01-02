@@ -31,6 +31,8 @@ bool session_parle(const uint8_t *b, int n)
     return (n >= 13 && (b[0] & 0xC0) == 0x80) || mot(b, n) == MOT('C', 'K') || mot(b, n) == MOT('R', 'S');
 }
 
+bool session_d_elle(const session_t *s, const uint8_t *b, int n) { return n >= 13 && (b[0] & 0xC0) == 0x80 && lire32(b + 8) == s->elle; }
+
 static int accord(const session_t *s, uint8_t *o)
 {
     tete(o, MOT('O', 'K'));
@@ -107,9 +109,42 @@ int session_recevoir(session_t *s, int port, const uint8_t *b, int n, uint32_t m
         default:
             break;
     }
-    if (port == PORT_DONNEES && n >= 13 && (b[0] & 0xC0) == 0x80 && lire32(b + 8) == s->elle)
-        s->vu_ms = ms;                      // ses notes et son horloge : on n'en fait rien, mais elle est là
+    if (port == PORT_DONNEES && session_d_elle(s, b, n))
+        s->vu_ms = ms;                      // ses notes, son horloge, et ce que lit session_lire
     return 0;
+}
+
+void session_lire(const uint8_t *b, int n, void (*dire)(void *ctx, const uint8_t m[3]), void *ctx)
+{
+    int i = 12 + 4 * (b[0] & 15);           // les sources, une extension : la DS n'en met pas
+    if (n < 13 || (b[0] & 0xD0) != 0x80 || i >= n)
+        return;
+    const uint8_t h = b[i++];
+    int fin = h & 15;
+    if (h & 0x80)
+    {
+        if (i >= n)
+            return;
+        fin = fin << 8 | b[i++];
+    }
+    fin = i + fin < n ? i + fin : n;
+    uint8_t statut = 0;
+    for (bool duree = h & 0x20; i < fin; duree = true)
+    {
+        for (int k = 0; duree && k < 4 && i < fin && (b[i++] & 0x80); k++)
+            ;                               // le temps depuis le précédent, sur quatre octets au plus
+        if (i >= fin)
+            return;
+        uint8_t m[3] = { b[i] & 0x80 ? b[i++] : statut };
+        const int l = m[0] >= 0xF8 ? 0 : (m[0] & 0xE0) == 0xC0 ? 1 : 2;
+        if (m[0] < 0x80 || (m[0] >= 0xF0 && m[0] < 0xF8) || i + l > fin)
+            return;                         // elle n'envoie rien d'autre : on ne sait pas lire la suite
+        for (int k = 0; k < l; k++)
+            m[1 + k] = b[i++] & 127;
+        if (l)
+            statut = m[0];
+        dire(ctx, m);
+    }
 }
 
 int session_midi(session_t *s, const uint8_t *m, int combien, uint32_t ms, uint8_t *o)

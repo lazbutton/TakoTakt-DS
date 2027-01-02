@@ -34,6 +34,10 @@ typedef struct
 void session_init(session_t *s, const uint8_t mac[6]);
 /** Une invitation ? Son jeton dans *jeton. */
 bool session_invite(const uint8_t *b, int n, uint32_t *jeton);
+/** Un paquet de notes ou de contrôles, et de celle avec qui on est. */
+bool session_d_elle(const session_t *s, const uint8_t *b, int n);
+/** Les messages de trois octets au plus que porte un paquet de la DS, un à un, dans l'ordre. N'importe quels octets : rien n'est lu dehors. */
+void session_lire(const uint8_t *b, int n, void (*dire)(void *ctx, const uint8_t m[3]), void *ctx);
 /** Ce que la DS ne dit qu'une fois en ligne : des notes, une demande d'heure, un accusé. */
 bool session_parle(const uint8_t *b, int n);
 /** Décrocher : l'invitation reçue sur le contrôle. Rend la longueur de la réponse. */
