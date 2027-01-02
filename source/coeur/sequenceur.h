@@ -120,6 +120,10 @@ uint32_t seq_horloge_en_retard(void);   // impulsions datées jouées en retard 
 // La piste que joue le clavier MIDI quand aucun canal ne correspond. La
 // batterie : chaque note frappe un fût (fut_de_note), les CC sont ignorés.
 void seq_piste_clavier(int piste);
+// Le Pupitre est au bout de la session (la) : lui dire le bras montré et les réglages que ses molettes mènent (CONTROLES), dès qu'ils
+// changent et une fois par seconde. À appeler à chaque image. Un contrôle qui arrive alors sur le canal 2 à 6 est pour le bras 1 à 4, ou
+// la batterie, montrés ou non.
+void seq_dire_son(bool la);
 // Les notes tenues au clavier MIDI (pour apprendre un accord).
 int seq_notes_tenues(uint8_t *notes, int max);
 

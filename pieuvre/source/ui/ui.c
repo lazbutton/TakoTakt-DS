@@ -456,6 +456,7 @@ void ui_tache(void)
     tactile(appuye, tenu, lache);
     tenir_stylet();
     seq_piste_clavier(U.page == PAGE_ACCORDS ? PISTE_ACCORDS : U.piste);
+    seq_dire_son(reseau_rtp()->etat == RTP_CONNECTE && !strcmp(reseau_rtp()->nom_distant, "Pupitre"));
     apprendre();
 
     // Live : les gestes tenus au doigt, ou par Y, X et B.
@@ -707,9 +708,10 @@ void ui_init(projet_t *projet, config_t *config)
 #elif MESURE_PAGE >= 30                 // 30 à 35 : les sections de Réglages
     U.page = PAGE_REGLAGES;
     U.section = MESURE_PAGE % 10;
-#elif MESURE_PAGE >= 20                 // 20 Accords, 21 la tonalité
+#elif MESURE_PAGE >= 20                 // 20 Accords, 21 la tonalité, 22 les scènes et leurs accords
     U.page = PAGE_ACCORDS;
-    U.ton_ouvert = MESURE_PAGE % 10;
+    U.ton_ouvert = MESURE_PAGE % 10 == 1;
+    U.scenes_ouvertes = MESURE_PAGE % 10 == 2;
 #elif MESURE_PAGE >= 10                 // 10 à 14 : la page Pas de chaque piste ; 15 à 19 : la piste entière
     U.page = PAGE_PAS;
     U.piste = MESURE_PAGE % 5;

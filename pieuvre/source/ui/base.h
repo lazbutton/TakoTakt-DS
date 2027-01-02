@@ -62,6 +62,7 @@ static struct
     bool suivre;                // la page des pas suit la lecture
     int onglet_pas;             // Pas : le panneau du pas (0) ou celui de la piste (1)
     bool ton_ouvert;            // Accords : le panneau montre la tonalité et la gamme
+    bool scenes_ouvertes;       // Accords : il montre les scènes et leurs accords (jamais les deux)
     // Accords, l'écran du haut en lecture : il suit l'accord qui joue, ou
     // montre l'accord choisi (touché, réglé) jusqu'au prochain accord
     bool accord_montre;

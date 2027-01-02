@@ -81,6 +81,10 @@ static void deplacer(uint32_t dir)
             return;
         }
     }
+    // Les scènes de la page Accords : entre les degrés et elles, la croix passe par ‹, › ou OWN CHORDS, que des cases mieux alignées
+    // feraient sauter.
+    const bool par_ligne = index_de(cle(W_BOUTON, B_SIENS)) >= 0
+                           && ((dir & KEY_UP) ? W[f].genre == W_SCENE : (dir & KEY_DOWN) && (W[f].genre == W_DEGRE || U.focus == cle(W_BOUTON, B_SEPT)));
     int cx = W[f].x * 2 + W[f].l, cy = W[f].y * 2 + W[f].h;
     int meilleur = -1, score_min = 1 << 30;
     for (int i = 0; i < nbW; i++)
@@ -90,6 +94,8 @@ static void deplacer(uint32_t dir)
         // De la vue des sons, → et ← restent aux sons : le nom, juste au-dessus
         // du premier, passerait devant celui d'à côté.
         if (W[f].genre == W_PREREGLAGE && (dir & (KEY_LEFT | KEY_RIGHT)) && W[i].genre == W_BOUTON && W[i].id == B_SONS)
+            continue;
+        if (par_ligne && (W[i].genre != W_BOUTON || W[i].id < B_ACCORDS_MOINS || W[i].id > B_SIENS))
             continue;
         int dx = W[i].x * 2 + W[i].l - cx, dy = W[i].y * 2 + W[i].h - cy;
         int prim, sec;
@@ -127,6 +133,7 @@ static void changer_page(int page)
     lots_lacher();
     // La tonalité ouverte et les autres actions des projets se referment.
     U.ton_ouvert = false;
+    U.scenes_ouvertes = false;
     U.suite = false;
     U.sons_ouverts = false;
     U.sons_fut = false;
@@ -487,6 +494,15 @@ static void appuyer(int id)
             break;
         case B_TONALITE:
             U.ton_ouvert = !U.ton_ouvert;
+            U.scenes_ouvertes = false;
+            break;
+        case B_SCENE_ACCORDS:
+            U.scenes_ouvertes = !U.scenes_ouvertes;
+            U.ton_ouvert = false;
+            break;
+        case B_ACCORDS_MOINS:
+        case B_ACCORDS_PLUS:
+            passer_accords(id == B_ACCORDS_PLUS ? 1 : -1);
             break;
         case B_SUITE:
             U.suite = !U.suite;
@@ -978,7 +994,10 @@ static void activer(const widget_t *w)
             couper(w->id, !U.l_tenu);
             break;
         case W_SCENE:
-            toucher_scene(w->id);
+            if (U.page == PAGE_ACCORDS)
+                montrer_scene(w->id);
+            else
+                toucher_scene(w->id);
             break;
         case W_CIBLE:
             U.cibles ^= (uint8_t)(1 << w->id);
@@ -1063,11 +1082,6 @@ static void activer(const widget_t *w)
                 appuyer(B_SONS);        // la vue des sons, à la page du sien
                 break;
             }
-            if (w->id == F_PROGRESSION)
-            {
-                lettre_suivante();
-                break;
-            }
             int mn, mx, g;
             bornes(w->id, &mn, &mx, &g);
             // (Une forme, un filtre… de la page Son : jusqu'à huit choix.)
@@ -1096,6 +1110,7 @@ static void activer(const widget_t *w)
             }
             U.accord = w->id;
             U.accord_montre = true;
+            U.scenes_ouvertes = false;      // ses réglages reviennent
             seq_ecouter_accord(accord_choisi());
             break;
         case W_DEGRE:
@@ -1103,6 +1118,7 @@ static void activer(const widget_t *w)
                 break;
             accord_degre(P->tonique, P->mode, w->id, P->septiemes, accord_choisi());
             accord_choisi()->renv = 0;
+            U.scenes_ouvertes = false;
             seq_ecouter_accord(accord_choisi());
             break;
         case W_BOUTON:

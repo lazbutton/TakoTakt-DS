@@ -18,6 +18,7 @@
 #define PONT_H
 #include <stdbool.h>
 #include <stdint.h>
+#include "ligne.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -52,7 +53,7 @@ typedef struct
     uint32_t arrive_ms, vu_ms, ping_ms, reponse_ms, envoye_us[4], octets;
 } present_t;
 
-typedef struct
+typedef struct pont
 {
     uint8_t moi[6], moi_maison[6];  // la carte, dans l'air et chez la box
     bool maison;                    // reliée à la maison : on y passe
@@ -69,6 +70,7 @@ typedef struct
     uint32_t colis_numero, colis_dit, colis_ms;
     char colis_nom[25];
     bool colis_neuf;
+    ligne_t ligne;                  // la DS qui appelle le Mac, et la carte qui décroche quand il n'est pas là
     uint32_t passees, jetees;
 } pont_t;
 

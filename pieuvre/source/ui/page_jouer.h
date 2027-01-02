@@ -324,7 +324,7 @@ static void carte_scene(int k)
     // Ses accords : leur lettre, rose dès que ce ne sont plus ceux du morceau ; rien tant que toutes les scènes jouent ceux-là
     const vue_t R = vue_teinte(&V, g ? ROSE : ENCRE);
     if (lettres)
-        lib(&R, PX(x + 20), PX(y + 5), (const char[2]){ (char)('A' + g), 0 }, g ? CLAIR : GRIS_MOT, GAUCHE);
+        lib(&R, PX(joue ? x + 21 : x + 16), PX(y + 5), (const char[2]){ (char)('A' + g), 0 }, g ? BLANC : FAIBLE, GAUCHE);
     if (temps)
         meche(&V, x + 4, x + 55, y + 40, temps);
     else
@@ -373,24 +373,12 @@ static void page_scenes(void)
         mot(&V, MOT_10, PX(78), PX(135), nombre(t, sc->cycle, false), BLANC, MILIEU);
         chevron(&V, PX(104), PX(140), 1, CLAIR);
     }
-    if (bouton_neuf(B_GARDER_ICI, 118, 126, 50, 28, 0, &V))
+    if (bouton_neuf(B_GARDER_ICI, 118, 126, 70, 28, 0, &V))
     {
         signe_garder(&V, PX(130), PX(140), CLAIR);
         lib(&V, PX(141), PX(136), dire("Garder ici"), CLAIR, GAUCHE);
     }
-    // Ses accords : leur lettre. Toucher, la suivante ; glisser, l'une ou l'autre.
-    ajouter(W_CHAMP, F_PROGRESSION, 168, 126, 34, 28);
-    const bool fp = focus(W_CHAMP, F_PROGRESSION);
-    const int g = projet_progression(P, U.scene);
-    if (zone(cle(W_CHAMP, F_PROGRESSION), sig(sig(2, fp), g)))
-    {
-        V = place_neuve(BAS, 168, 126, 34, 28);
-        if (fp)
-            croix_cadre(&V, 168, 126, 34, 28);
-        picto(&V, PICTO_ACCORDS, 171, 134, GRIS_MOT);
-        mot(&V, MOT_10, PX(191), PX(135), (const char[2]){ (char)('A' + g), 0 }, BLANC, GAUCHE);
-    }
-    if (bouton_neuf(B_RENOMMER_SCENE, 202, 126, 50, 28, 0, &V))
+    if (bouton_neuf(B_RENOMMER_SCENE, 192, 126, 60, 28, 0, &V))
         lib(&V, PX(248), PX(136), dire("Renommer"), CLAIR, DROITE);
 }
 

@@ -12,20 +12,31 @@ static const char *nom_tonalite(char t[24])
     return t;
 }
 
-// La tonalité en haut : son nom et un chevron ; ouverte, il est souligné de la teinte des accords.
+// Plusieurs scènes : la page dit de laquelle sont les accords. (Un membre montre ceux de son chef, pas d'une de ses scènes.)
+static bool avec_scenes(void)
+{
+    return P->nb_scenes > 1 && seq_role() != ENS_MEMBRE;
+}
+
+// La tonalité en haut : son nom et un chevron ; ouverte, il est souligné de la teinte des accords. À côté du nom d'une scène, elle est
+// en petites lettres, et la gamme s'abrège s'il le faut (« C# PHR »).
 static void bouton_tonalite(void)
 {
-    ajouter(W_BOUTON, B_TONALITE, 4, 2, 92, 22);
+    const bool court = avec_scenes();
+    const int l = court ? 70 : 92;
+    ajouter(W_BOUTON, B_TONALITE, 4, 2, l, 22);
     const bool f = focus(W_BOUTON, B_TONALITE), ouvert = U.ton_ouvert;
     if (!zone(cle(W_BOUTON, B_TONALITE), sig(sig(sig(sig(1, f), ouvert), P->tonique), P->mode)))
         return;
-    const vue_t V = place_neuve(BAS, 4, 2, 92, 22), R = vue_teinte(&V, ROSE);
+    const vue_t V = place_neuve(BAS, 4, 2, l, 22), R = vue_teinte(&V, ROSE);
     if (f)
-        croix_cadre(&V, 4, 2, 92, 22);
+        croix_cadre(&V, 4, 2, l, 22);
     char t[24];
     nom_tonalite(t);
-    const int taille = largeur_mot(MOT_10, t) <= PX(68) ? MOT_10 : MOT_7;
-    const int w = mot(&V, taille, PX(6), PX(taille == MOT_10 ? 7 : 8), t, BLANC, GAUCHE);
+    if (court && largeur_mot(MOT_7, t) > PX(50))
+        snprintf(t, sizeof(t), "%s %s", NOMS_NOTES[borner(P->tonique, 0, 11)], dire_pour(NOMS_MODES[borner(P->mode, 0, NB_MODES - 1)], "court"));
+    const int taille = !court && largeur_mot(MOT_10, t) <= PX(68) ? MOT_10 : MOT_7;
+    const int w = mot(&V, taille, PX(6), PX(court ? 9 : taille == MOT_10 ? 7 : 8), t, BLANC, GAUCHE);
     if (ouvert)
         dessous(&R, PX(6), PX(6) + w, PX(21), BLANC);
     const int cx = w + PX(13), y0 = PX(ouvert ? 14 : 10), y1 = PX(ouvert ? 9.5 : 14.5);
@@ -135,27 +146,24 @@ static void bouton_septiemes(void)
         dessous(&R, PX(x + 5), PX(x + 24), PX(103.5), BLANC);
 }
 
-// La scène qu'on entend, dont on écrit les accords : leur lettre, et un point par scène du set, à la place qu'elles ont dans Live ›
-// Scènes ; le sien blanc, roses ceux des scènes qui les jouent aussi. Toucher : elle prend les siens (OWN CHORDS). Un morceau d'une
-// seule scène n'a rien à en dire : à la place, combien il a d'accords, comme toujours.
+// La scène qu'on entend, dont on écrit les accords : son nom et un chevron. Souligné de la teinte des accords : elle a les siens ; sans
+// trait, elle joue ceux du morceau. Toucher : les scènes et leurs accords, à la place de l'accord choisi (panneau_scenes).
 static void bouton_scene(void)
 {
-    const int s = scene_jouee();
-    uint32_t avec = 0;
-    for (int k = 0; k < P->nb_scenes; k++)
-        avec |= (uint32_t)(projet_progression(P, k) == U.progression) << k;
-    ajouter(W_BOUTON, B_SIENS, 98, 2, 48, 22);
-    const bool f = focus(W_BOUTON, B_SIENS);
-    if (!zone(cle(W_BOUTON, B_SIENS), sig(sig(sig(sig(f, s), U.progression), avec), P->nb_scenes)))
+    ajouter(W_BOUTON, B_SCENE_ACCORDS, 74, 2, 72, 22);
+    const bool f = focus(W_BOUTON, B_SCENE_ACCORDS), ouvert = U.scenes_ouvertes;
+    char t[NOM_SCENE];
+    snprintf(t, sizeof(t), "%s", scene_dite(scene_jouee()));
+    if (!zone(cle(W_BOUTON, B_SCENE_ACCORDS), sig(sig(sig_texte(f, t), ouvert), U.progression > 0)))
         return;
-    const vue_t V = place_neuve(BAS, 98, 2, 48, 22), R = vue_teinte(&V, ROSE);
+    const vue_t V = place_neuve(BAS, 74, 2, 72, 22), R = vue_teinte(&V, ROSE);
     if (f)
-        croix_cadre(&V, 98, 2, 48, 22);
-    const char lettre[2] = { (char)('A' + U.progression), 0 };
-    mot(&V, MOT_10, PX(104), PX(7), lettre, BLANC, GAUCHE);
-    for (int k = 0; k < P->nb_scenes; k++)
-        point_gris(avec >> k & 1 && k != s ? &R : &V, PX(120) + PX(7) * (k % 4), PX(9) + PX(8) * (k / 4),
-                   k == s ? BLANC : avec >> k & 1 ? CLAIR : ETEINT, k == s ? PART(1.6) : PART(1.1));
+        croix_cadre(&V, 74, 2, 72, 22);
+    couper_au_bord(t, 51);
+    const int w = lib(&V, PX(78), PX(9), t, BLANC, GAUCHE), cx = PX(85) + w, y0 = ouvert ? PX(14) : PX(10.5), y1 = ouvert ? PX(10.5) : PX(14);
+    if (ouvert || U.progression)
+        dessous(&R, PX(78), PX(78) + w, PX(20), BLANC);
+    trait(&V, (pt_t[3]){ pt(cx, y0), pt(cx + PX(3.5), y1), pt(cx + PX(7), y0) }, 3, CLAIR);
 }
 
 // LINK : son mot occupe toute la case (« bouton » le couperait).
@@ -202,12 +210,75 @@ static void panneau_tonalite(void)
     }
 }
 
+// Les scènes ouvertes, à la place de l'accord choisi : « CHORUS PLAYS ‹ C › », OWN CHORDS (éteint : elle est déjà seule à jouer les
+// siens), puis les scènes, chacune la lettre de ses accords.
+static void panneau_scenes(void)
+{
+    const int s = scene_jouee();
+    char t[NOM_SCENE + 16];
+    snprintf(t, sizeof(t), "%s", scene_dite(s));
+    couper_au_bord(t, 51);
+    snprintf(t + strlen(t), sizeof(t) - strlen(t), " %s", dire("joue"));
+    const int w = (largeur_mot(MOT_7, t) + PX(1) - 1) / PX(1);
+    ajouter(W_BOUTON, B_ACCORDS_MOINS, w + 5, 106, 26, 22);
+    ajouter(W_BOUTON, B_ACCORDS_PLUS, w + 31, 106, 26, 22);
+    const int f = focus(W_BOUTON, B_ACCORDS_MOINS) ? 1 : focus(W_BOUTON, B_ACCORDS_PLUS) ? 2 : 0;
+    bool autres = false;
+    for (int g = 0; g < NB_PROGRESSIONS; g++)
+        autres |= g != U.progression && *projet_nb_accords(P, g);
+    if (zone(cle(W_BOUTON, B_ACCORDS_MOINS), sig(sig(sig_texte(f, t), U.progression), autres)))
+    {
+        const vue_t V = place_neuve(BAS, 4, 107, 167, 20);
+        if (f)
+            croix_cadre(&V, w + (f == 1 ? 9 : 37), 107, 16, 20);      // (le chevron seul : la lettre est entre les deux)
+        lib(&V, PX(6), PX(114), t, GRIS_MOT, GAUCHE);
+        chevron(&V, PX(w + 17), PX(118), -1, autres ? CLAIR : ETEINT);
+        mot(&V, MOT_10, PX(w + 31), PX(113), (const char[2]){ (char)('A' + U.progression), 0 }, BLANC, MILIEU);
+        chevron(&V, PX(w + 45), PX(118), 1, autres ? CLAIR : ETEINT);
+    }
+    ajouter(W_BOUTON, B_SIENS, 171, 106, 81, 22);
+    const bool seule = projet_scenes_de(P, U.progression) < 2, fs = focus(W_BOUTON, B_SIENS);
+    if (zone(cle(W_BOUTON, B_SIENS), sig(sig(1, seule), fs)))
+    {
+        const vue_t V = place_neuve(BAS, 171, 107, 81, 20);
+        if (fs)
+            croix_cadre(&V, 171, 107, 81, 20);
+        lib(&V, PX(248), PX(114), dire("Ses accords"), seule ? FOND : BLANC, DROITE);
+    }
+    for (int k = 0; k < NB_SCENES; k++)
+    {
+        const int x = X8[k];
+        const bool existe = k < P->nb_scenes, ici = k == s, attend = existe && seq_joue() && !ici && seq_scene_en_attente() == k;
+        if (existe)
+            ajouter(W_SCENE, k, x, 128, 29, 28);
+        const bool fk = existe && focus(W_SCENE, k);
+        const int g = projet_progression(P, k);
+        if (!zone(cle(W_SCENE, k), sig(sig(sig(sig(sig(1, existe), ici), attend), fk), g)))
+            continue;
+        const vue_t V = place_neuve(BAS, x, 127, 29, 30), R = vue_teinte(&V, ici ? ROSE : ENCRE);
+        if (!existe)
+        {
+            point_gris(&V, PX(x + 14.5), PX(141), ETEINT, PART(0.7));
+            continue;
+        }
+        if (fk)
+            croix_cadre(&V, x, 127, 29, 30);
+        char n[4];
+        lib(&V, PX(x + 5), PX(129), nombre(n, k + 1, false), ici ? CLAIR : FAIBLE, GAUCHE);
+        mot(&V, MOT_10, PX(x + 5), PX(140), (const char[2]){ (char)('A' + g), 0 }, ici ? BLANC : g ? CLAIR : GRIS_MOT, GAUCHE);
+        if (attend)
+            dessous_attend(&V, PX(x + 5), PX(x + 24), PX(154.5));
+        else
+            dessous(&R, PX(x + 5), PX(x + 24), PX(154.5), ici ? BLANC : ETEINT);
+    }
+}
+
 // La tonalité, apprendre, insérer, supprimer ; la progression ; les degrés pour l'écrire ; l'accord choisi en un panneau (son
-// octave : glisser sur lui), ou la tonalité.
+// octave : glisser sur lui), la tonalité, ou les scènes et leurs accords.
 static void page_accords(void)
 {
     bouton_tonalite();
-    if (P->nb_scenes > 1 && seq_role() != ENS_MEMBRE)
+    if (avec_scenes())
         bouton_scene();
     else if (zone(cle(W_DECOR, 20), sig(1, nb_accords())))
     {
@@ -229,6 +300,8 @@ static void page_accords(void)
 
     if (U.ton_ouvert)
         panneau_tonalite();
+    else if (U.scenes_ouvertes && avec_scenes())
+        panneau_scenes();
     else
     {
         static const int ACCORD[5] = { F_FOND, F_QUALITE, F_RENV, F_VOICING, F_ACC_DUREE };

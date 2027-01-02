@@ -34,5 +34,6 @@ void radio_maison(const char *nom, const char *passe);      // le Wi-Fi de la ma
 uint8_t radio_maison_etat();
 void effacer_secret(void *p, size_t n);
 int radio_maison_signal();
+void radio_envoyer(const uint8_t *trame, int n);            // dans l'air, tout de suite ; de n'importe quelle tâche
 uint8_t radio_etat();
 int radio_canal();

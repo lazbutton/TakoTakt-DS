@@ -20,3 +20,7 @@ Pas encore dans git : le site entier, les boîtes à imprimer, la version avec u
 - **Les gestes** : ce que fait chaque molette est dans la maquette (`v1/page/gestes.js`), à valider.
 
 Ce dossier a été reconstitué le 1er janvier 2027 : il vivait hors de git, dans une copie de travail qui a été recyclée. Le contrôle : la maquette identique à celle en ligne, octet pour octet (onze fichiers), le modèle 3D aussi (vingt-quatre), les six pages du plan point pour point, et les essais du logiciel aux mêmes comptes.
+
+## Avec la DS, sans Mac
+
+Le Pupitre sur un chargeur règle le son de la DS par son Wi-Fi. La version 1.2, où la DS dit son bras et ses valeurs (neuf réglages), est sur la carte et sur la R4, essayée avec la vraie DS le 2 janvier 2027. La 1.3 y ajoute la saturation, le bruit, le maintien, la stéréo, un LFO et l'écho, sur six pages : écrite, essayée sur le Mac, pas encore installée. Comment s'en servir, ce qui est vérifié et la suite proposée : `v1/logiciel/LISEZMOI.md`, « La DS, sans Mac ».

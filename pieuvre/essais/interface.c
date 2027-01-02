@@ -1866,6 +1866,16 @@ static void essai_cibles(void)
     toucher(W_BOUTON, B_TONALITE);
     cibles_compo("Accords, la tonalité");
     toucher(W_BOUTON, B_TONALITE);
+    toucher(W_BOUTON, B_SCENE_ACCORDS);
+    cibles_compo("Accords, les scènes");
+    strcpy(P.scenes[0].nom, "WWWWWWWWWWW");      // (le nom coupé pousse ‹ et › au plus loin)
+    P.nb_scenes = NB_SCENES;
+    attendre(2);
+    cibles_compo("Accords, huit scènes, un nom trop long");
+    verifier_ecrans();
+    capture("accords-nom-long");
+    demarrer();
+    toucher(W_ONGLET, PAGE_ACCORDS);
     toucher(W_ONGLET, PAGE_SON);
     for (int g = 0; g <= GROUPE_PIANO; g++)
     {

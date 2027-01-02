@@ -5574,6 +5574,158 @@ static void essai_batterie(void)
     seq_piste_clavier(PISTE_ACCORDS);
 }
 
+// Ce que la DS dit au Pupitre : le bras montré et ses vingt-trois réglages, en un paquet, quand ils changent et une fois par seconde.
+static int lire_dits(uint8_t *m)
+{
+    midi_horodate_t e;
+    int n = 0;
+    uint32_t trame = 0;
+    bool ensemble = true;
+    while (seq_midi_horodate(&e))
+    {
+        ensemble = ensemble && (!n || e.trame == trame);
+        trame = e.trame;
+        memcpy(m + n, e.m, e.n);
+        n += e.n;
+    }
+    VERIFIER(ensemble, "des messages de trames différentes : deux paquets au lieu d'un");
+    return n;
+}
+
+static void essai_pupitre(void)
+{
+    titre("le Pupitre : la DS dit son bras et ses réglages, et rien à personne d'autre");
+    static projet_t P;
+    projet_defaut(&P);
+    synthe_init();
+    seq_init(&P);
+    seq_appliquer();
+    uint8_t m[256], av[3];
+    lire_dits(m);
+    #define TOURS(ms) do { for (int i_ = 0; i_ < (ms); i_++) seq_bloc(); } while (0)
+    // Personne, ou un Mac : pas un mot.
+    for (int k = 0; k < 200; k++)
+    {
+        seq_piste_clavier(k % 5);
+        seq_dire_son(false);
+        TOURS(17);
+    }
+    VERIFIER(!lire_dits(m), "des réglages sont partis vers un Mac");
+    // Il arrive : tout, d'un coup. Puis rien tant que rien ne change, sauf une fois par seconde.
+    seq_piste_clavier(PISTE_BASSE);
+    seq_dire_son(true);
+    int n = lire_dits(m), justes = 0;
+    enum { REGLES = 19, TOUT = 2 + 3 * (REGLES + 4), DE_L_ECHO = 2 + 3 * 3 };
+    static const struct { uint8_t cc, id; } QUOI[REGLES] =
+    {
+        { 1, P_LFO_HAUTEUR }, { 7, P_VOLUME }, { 10, P_PAN }, { 71, P_RESO }, { 72, P_AR }, { 73, P_AA }, { 74, P_COUPURE }, { 75, P_AD }, { 91, P_ECHO },
+        { 70, P_SATURATION }, { 94, P_BRUIT }, { 79, P_AS }, { 93, P_STEREO }, { 80, P_LFO_FORME }, { 76, P_LFO_VITESSE }, { 81, P_LFO_TEMPO },
+        { 77, P_LFO_FILTRE }, { 92, P_TREMOLO }, { 95, P_LFO_LARGEUR },
+    };
+    for (int k = 0; k < REGLES; k++)
+        for (int i = 2; i < n; i += 3)
+            justes += m[i] == 0xB2 && m[i + 1] == QUOI[k].cc && m[i + 2] == P.pistes[PISTE_BASSE].patch.p[QUOI[k].id];
+    for (int i = 2; i < n; i += 3)      // et ce que mène son timbre, et l'écho du morceau
+        justes += (m[i + 1] == 83 && m[i + 2] == patch_timbre(&P.pistes[PISTE_BASSE].patch, false)) || (m[i + 1] == 12 && m[i + 2] == P.echo_temps) || (m[i + 1] == 13 && m[i + 2] == P.echo_retour) || (m[i + 1] == 14 && m[i + 2] == P.echo_niveau);
+    VERIFIER(n == TOUT && m[0] == 0xC0 && m[1] == PISTE_BASSE && justes == REGLES + 4, "%d octets, %d réglages justes", n, justes);
+    int fois = 0;
+    for (int k = 0; k < 600; k++)       // dix secondes
+    {
+        TOURS(17);
+        seq_dire_son(true);
+        fois += lire_dits(m) != 0;
+    }
+    VERIFIER(fois >= 9 && fois <= 11, "redit %d fois en dix secondes", fois);
+    midi_vu_t vus[8];
+    VERIFIER(!seq_journal(vus, 8) || !vus[0].envoye, "le journal MIDI s'en remplit");
+    // Un réglage touché, un bras changé : dit à l'image même. Ce que le Pupitre règle lui-même ne lui est pas répété.
+    TOURS(60);
+    P.pistes[PISTE_BASSE].patch.p[P_RESO] ^= 1;
+    seq_dire_son(true);
+    VERIFIER(lire_dits(m) == TOUT, "un réglage touché ne se dit pas");
+    TOURS(60);
+    P.echo_temps = P.echo_temps == 4 ? 5 : 4;
+    seq_dire_son(true);
+    VERIFIER(lire_dits(m) == TOUT, "l'écho touché ne se dit pas");
+    seq_piste_clavier(PISTE_MELODIE);
+    seq_dire_son(true);
+    VERIFIER(lire_dits(m) == TOUT && m[1] == PISTE_MELODIE, "un bras changé ne se dit pas");
+    TOURS(60);
+    uint8_t cc[3] = { 0xB0 + 1 + PISTE_MELODIE, 74, 33 };
+    seq_midi_recu(cc, 3);
+    seq_dire_son(true);
+    VERIFIER(P.pistes[PISTE_MELODIE].patch.p[P_COUPURE] == 33 && !lire_dits(m), "la DS répète au Pupitre ce qu'il vient de dire");
+    // Le canal 2 à 5 nomme un bras, montré ou non ; le canal 1, celui qu'on montre (un Pupitre d'avant). Sans lui, tout canal est au bras
+    // montré, comme toujours.
+    cc[0] = 0xB0 + 1 + PISTE_ACCORDS;
+    cc[2] = 44;
+    seq_midi_recu(cc, 3);
+    VERIFIER(P.pistes[PISTE_ACCORDS].patch.p[P_COUPURE] == 44 && P.pistes[PISTE_MELODIE].patch.p[P_COUPURE] == 33, "le bras nommé");
+    cc[0] = 0xB0;
+    cc[2] = 55;
+    seq_midi_recu(cc, 3);
+    VERIFIER(P.pistes[PISTE_MELODIE].patch.p[P_COUPURE] == 55, "le canal 1 : le bras montré");
+    // Ce qu'il est seul à mener : chaque valeur dans ses bornes, et le synthé la joue. Ce que mène le timbre ne se règle pas.
+    for (int k = 9; k < REGLES; k++)
+        for (int v = 127; v >= 0; v -= 127)
+        {
+            const uint8_t c[3] = { 0xB0 + 1 + PISTE_MELODIE, QUOI[k].cc, (uint8_t)v };
+            seq_midi_recu(c, 3);
+            const int la = P.pistes[PISTE_MELODIE].patch.p[QUOI[k].id];
+            VERIFIER(la == (v ? PARAMS[QUOI[k].id].max : 0) && synthe_lire_patch(PISTE_MELODIE)->p[QUOI[k].id] == la, "le contrôle %d à %d : %d", QUOI[k].cc, v, la);
+        }
+    static const uint8_t ECHO[3][4] = { { 12, 127, 16, 1 }, { 13, 127, 127, 0 }, { 14, 127, 127, 0 } };     // son contrôle, tout en haut, ce que cela donne, et tout en bas
+    for (int q = 0; q < 2; q++)         // pour un bras ou pour la batterie : c'est celui du morceau
+        for (int k = 0; k < 3; k++)
+            for (int bas = 0; bas < 2; bas++)
+            {
+                const uint8_t c[3] = { (uint8_t)(0xB0 + 1 + (q ? PISTE_BATTERIE : PISTE_MELODIE)), ECHO[k][0], bas ? 0 : 127 };
+                seq_midi_recu(c, 3);
+                const int la = k == 0 ? P.echo_temps : k == 1 ? P.echo_retour : P.echo_niveau;
+                VERIFIER(la == ECHO[k][2 + bas], "l'écho, le contrôle %d : %d", ECHO[k][0], la);
+            }
+    TOURS(60);
+    seq_dire_son(true);
+    VERIFIER(!lire_dits(m), "la DS répète au Pupitre ce qu'il vient de dire");
+    const patch_t sien = P.pistes[PISTE_MELODIE].patch;
+    const uint8_t timbre[3] = { 0xB0 + 1 + PISTE_MELODIE, 83, 1 }, fut[3] = { 0xB0 + 1 + PISTE_BATTERIE, 74, 5 };
+    seq_midi_recu(timbre, 3);
+    seq_midi_recu(fut, 3);
+    VERIFIER(!memcmp(&sien, &P.pistes[PISTE_MELODIE].patch, sizeof(sien)) && P.pistes[PISTE_ACCORDS].patch.p[P_COUPURE] == 44, "ce qui ne se règle pas");
+    // Un Mac, un clavier : ces contrôles-là n'y font rien, comme avant.
+    seq_dire_son(false);
+    const projet_t avant = P;
+    for (int k = 9; k < REGLES + 3; k++)
+    {
+        const uint8_t c[3] = { 0xB0 + 3, k < REGLES ? QUOI[k].cc : ECHO[k - REGLES][0], 77 };
+        seq_midi_recu(c, 3);
+    }
+    VERIFIER(!memcmp(&avant, &P, sizeof(P)), "un contrôle du Pupitre, venu d'un Mac, a changé le projet");
+    cc[0] = 0xB0 + 1 + PISTE_ACCORDS;
+    cc[2] = 66;
+    seq_midi_recu(cc, 3);
+    VERIFIER(P.pistes[PISTE_ACCORDS].patch.p[P_COUPURE] == 44 && P.pistes[PISTE_MELODIE].patch.p[P_COUPURE] == 66, "un Mac sur le canal 2 ne règle plus le bras montré");
+    // La batterie : son nom, et l'écho. Un seul instrument : le son du premier bras, quel que soit celui qu'on montre.
+    seq_piste_clavier(PISTE_BATTERIE);
+    seq_dire_son(true);
+    n = lire_dits(m);
+    VERIFIER(n == DE_L_ECHO && m[0] == 0xC0 && m[1] == PISTE_BATTERIE && m[2] == 0xB1 + PISTE_BATTERIE && m[3] == 12, "la batterie : %d octets", n);
+    P.solo = 1;
+    seq_piste_clavier(PISTE_ARPEGE);
+    seq_dire_son(true);
+    n = lire_dits(m);
+    memcpy(av, m + 2, 3);
+    VERIFIER(n == TOUT && m[1] == PISTE_ARPEGE && av[0] == 0xB0 + 1 + PISTE_ARPEGE && av[2] == P.pistes[0].patch.p[P_LFO_HAUTEUR], "un seul instrument");
+    TOURS(60);
+    cc[0] = 0xB0 + 1 + PISTE_ARPEGE;
+    cc[2] = 77;
+    seq_midi_recu(cc, 3);
+    seq_dire_son(true);
+    VERIFIER(P.pistes[0].patch.p[P_COUPURE] == 77 && !lire_dits(m), "un seul instrument, réglé du Pupitre");
+    seq_dire_son(false);
+    seq_piste_clavier(PISTE_ACCORDS);
+    #undef TOURS
+}
 
 // Le set (Live) : des scènes qui partent au premier temps d'une mesure, la
 // fin du set, le solo, le roulement, le volume et l'envoi de la batterie.
@@ -6140,7 +6292,10 @@ static void essai_progressions_reprendre(void)
         seq_scene(4, 1);
         jouer_jusqu_a(MESURE_I * (uint32_t)(1 + cas % 5) + 10 + (uint32_t)(cas * 7), NULL);
         q = P;
+        const accord_t entendu = *seq_accord_entendu();
         VERIFIER(seq_scene_jouee() == 4 && DETACHER_ICI(&P, 4), "cas %d : pas détachée", cas);
+        VERIFIER(seq_accord_entendu()->fond == entendu.fond && seq_accord_entendu()->qualite == entendu.qualite,
+                 "cas %d : l'écran montre l'accord %d, %d de B au lieu de %d", cas, seq_accord() + 1, seq_accord_entendu()->fond, entendu.fond);
         VERIFIER(projet_progression(&P, 4) == 1 && projet_tour(&P, 1) == projet_tour(&P, 0), "cas %d : %c, un tour de %d temps au lieu de %d",
                  cas, 'A' + projet_progression(&P, 4), projet_tour(&P, 1), projet_tour(&P, 0));
         char quoi[48];
@@ -9596,6 +9751,7 @@ int main(int argc, char **argv)
     essai_rtp_hasard();
     essai_horloge_ds();
     essai_sortie_clic();
+    essai_pupitre();
     essai_sortie_separee();
     essai_son_ailleurs();
     essai_repos();

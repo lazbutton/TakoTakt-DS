@@ -43,6 +43,7 @@ Demandée le 27 décembre 2026. Ses mots, dans l'ordre :
 | Compo › Pas : le segment PISTE (longueur, octave) | `escargot` | |
 | Compo › Accords | `flute` | |
 | Compo › Accords : la tonalité | `annonce-carillon` | |
+| Compo › Accords : les scènes et leurs accords | `flute` | le panneau seul change, à la place des cinq réglages |
 | Compo › Accords : la croix sur un degré | `poteau` : un poteau indicateur, une flèche par accord qui vient souvent ensuite ; en blanc, celui qui est déjà écrit après | **neuf** |
 | Compo › Son : OSC | `balance` ; GLIDE et MODE : `patineur` | **neuf** ; adapté : sans VELO ni BEND |
 | Compo › Son : FILTER | `iris` | adapté : les valeurs comme en bas, sans son cartouche |

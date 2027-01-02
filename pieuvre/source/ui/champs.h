@@ -94,7 +94,6 @@ static void bornes(int id, int *mn, int *mx, int *grand)
         case F_ACC_OCTAVE: *mx = 6; break;
         case F_ACC_DUREE: *mn = 1; *mx = 16; *grand = 4; break;
         case F_TONIQUE: *mx = 11; *grand = 7; break;
-        case F_PROGRESSION: *mx = NB_PROGRESSIONS - 1; break;
         case F_GAMME: *mx = NB_MODES - 1; break;
         case F_CLAVIER: *mx = 6; break;
         case F_TEMPO: *mn = 40; *mx = 240; *grand = 10; break;
@@ -171,7 +170,6 @@ static int champ_lire(int id)
         case F_ACC_OCTAVE: return a->octave;
         case F_ACC_DUREE: return a->duree;
         case F_TONIQUE: return P->tonique;
-        case F_PROGRESSION: return projet_progression(P, U.scene);
         case F_GAMME: return P->mode;
         case F_CLAVIER: return U.octave_clavier;
         case F_TEMPO: return P->tempo;
@@ -304,7 +302,6 @@ static void champ_ecrire(int id, int v)
             break;
         case F_ACC_DUREE: a->duree = (uint8_t)v; break;
         case F_TONIQUE: P->tonique = (uint8_t)v; break;
-        case F_PROGRESSION: donner_lettre(v); break;
         case F_GAMME: P->mode = (uint8_t)v; break;
         case F_CLAVIER: U.octave_clavier = v; break;
         case F_TEMPO:
@@ -396,7 +393,6 @@ static const char *champ_nom(int id)
         case F_ACC_OCTAVE: return "Octave";
         case F_ACC_DUREE: return "Durée";
         case F_TONIQUE: return "Tonalité";
-        case F_PROGRESSION: return "Accords";
         case F_GAMME: return "Gamme";
         case F_CLAVIER: return "Clavier";
         case F_TEMPO: return "Tempo";
@@ -487,7 +483,6 @@ static void champ_texte(int id, int v, char *b)
             strcpy(b, QUALITES[borner(v, 0, NB_QUALITES - 1)].nom[0] ? QUALITES[v].nom : "maj");
             break;
         case F_RENV: sprintf(b, "%d", v); break;        // « 0 », comme la maquette
-        case F_PROGRESSION: sprintf(b, "%c", 'A' + v); break;
         case F_VOICING: strcpy(b, NOMS_VOICINGS[borner(v, 0, NB_VOICINGS - 1)]); break;
         case F_ACC_OCTAVE: sprintf(b, "%d", v); break;
         case F_ACC_DUREE: sprintf(b, "%d temps", v); break;

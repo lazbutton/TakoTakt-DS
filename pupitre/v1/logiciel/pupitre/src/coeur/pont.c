@@ -1,8 +1,7 @@
 #include "pont.h"
-#include <string.h>
+#include "trames.h"
 
 static const uint8_t TOUS[6] = { 255, 255, 255, 255, 255, 255 };
-static const uint8_t RESEAU[3] = { 192, 168, 4 };
 #define PING_ID 0x5450          // « TP » : les nôtres
 #define PORT_COLIS 5009
 
@@ -19,28 +18,6 @@ static const uint8_t NINTENDO[][3] = {
     { 0xb8, 0x8a, 0xec }, { 0xb8, 0xae, 0x6e }, { 0xcc, 0x5b, 0x31 }, { 0xcc, 0x9e, 0x00 }, { 0xcc, 0xfb, 0x65 }, { 0xd8, 0x6b, 0xf7 },
     { 0xdc, 0x68, 0xeb }, { 0xe0, 0x0c, 0x7f }, { 0xe0, 0xe7, 0x51 }, { 0xe8, 0x4e, 0xce }, { 0xe8, 0xda, 0x20 }, { 0xec, 0xc4, 0x0d },
 };
-
-static int lire16(const uint8_t *b) { return b[0] << 8 | b[1]; }
-static uint32_t lire32(const uint8_t *b) { return (uint32_t)b[0] << 24 | (uint32_t)b[1] << 16 | (uint32_t)b[2] << 8 | b[3]; }
-static void mettre16(uint8_t *b, int v) { b[0] = (uint8_t)(v >> 8); b[1] = (uint8_t)v; }
-static void mettre32(uint8_t *b, uint32_t v) { mettre16(b, (int)(v >> 16)); mettre16(b + 2, (int)(v & 0xFFFF)); }
-static void adresse(uint8_t *b, int ip) { memcpy(b, RESEAU, 3); b[3] = (uint8_t)ip; }
-static bool chez_nous(const uint8_t *ip) { return memcmp(ip, RESEAU, 3) == 0; }
-
-static uint32_t somme(const uint8_t *b, int n, uint32_t s)
-{
-    for (int i = 0; i + 1 < n; i += 2)
-        s += (uint32_t)lire16(b + i);
-    if (n & 1)
-        s += (uint32_t)b[n - 1] << 8;
-    return s;
-}
-static int complement(uint32_t s)
-{
-    while (s >> 16)
-        s = (s & 0xFFFF) + (s >> 16);
-    return (int)(~s & 0xFFFF);
-}
 
 // Un nom de huit signes au plus, un chiffre derrière s'il en faut un. (Pas de printf : ceci tourne dans des fils à petite pile.)
 static void nommer(char nom[12], const char *de, int chiffre)
@@ -68,6 +45,7 @@ void pont_init(pont_t *p, const uint8_t moi[6], const connu_t *connus, int nb)
 {
     memset(p, 0, sizeof(*p));
     memcpy(p->moi, moi, 6);
+    ligne_init(&p->ligne, moi);
     for (int i = 0; connus && i < nb && i < PONT_CONNUS; i++)
         if (connus[i].pris == 1 && connus[i].sorte < NB_SORTES)
         {
@@ -199,6 +177,8 @@ void pont_part(pont_t *p, const uint8_t mac[6], int pourquoi, uint32_t ms)
     ecrire(p, '-', mac, pourquoi, ms);
     if (i >= 0 && p->presents[i].cote == COTE_AIR)
         p->presents[i].pris = 0;
+    if (memcmp(mac, p->ligne.ds, 6) == 0)
+        p->ligne.s.etat = SESSION_RIEN;             // elle n'est plus dans l'air : plus personne au bout de la ligne
 }
 
 void pont_pardonner(pont_t *p)
@@ -477,6 +457,7 @@ static int son_adresse(const pont_t *p, int i)
 
 // DHCP : une demande d'adresse. Ni passerelle ni DNS dans la réponse : le Mac garde les siens, l'iPhone garde la 4G. Sauf à la DS :
 // dswifi ne se dit connectée qu'avec une adresse et un serveur DNS (Wifi_AssocStatus) ; sans lui, elle reste sur « Connexion… ».
+// Et sans passerelle, elle ne sait pas appeler une adresse d'un autre réseau, comme celle qu'a le Mac à la maison (ligne.h).
 static bool entre(const pont_t *p, int i);
 static int repondre_dhcp(pont_t *p, int i, const uint8_t *b, int n, uint32_t ms, uint8_t *r)
 {
@@ -585,6 +566,7 @@ static int repondre_dhcp(pont_t *p, int i, const uint8_t *b, int n, uint32_t ms,
         if (a->cote == COTE_AIR && a->sorte == SORTE_DS)
         {
             *o++ = 6; *o++ = 4; memcpy(o, moi, 4); o += 4;
+            *o++ = 3; *o++ = 4; memcpy(o, moi, 4); o += 4;
         }
     }
     *o++ = 255;
@@ -978,7 +960,10 @@ static int de_la_maison(pont_t *p, const uint8_t *t, int n, uint32_t ms, uint8_t
 static int par_la_maison(pont_t *p, int cote, const uint8_t *t, int n, uint32_t ms, uint32_t us, uint8_t *r, int *nr)
 {
     if (cote == COTE_MAISON)
+    {
+        ligne_des_autres(p, t, n, ms);
         return de_la_maison(p, t, n, ms, r, nr);
+    }
     int i = place(p, t + 6);
     if (i < 0)
         i = entrer(p, t + 6, COTE_AIR, 0, ms);
@@ -987,7 +972,18 @@ static int par_la_maison(pont_t *p, int cote, const uint8_t *t, int n, uint32_t 
     p->presents[i].vu_ms = ms;
     p->presents[i].octets += (uint32_t)n;
     if (entre(p, i))
+    {
+        if (p->presents[i].sorte != SORTE_DS)
+            ligne_des_autres(p, t, n, ms);
+        else
+        {
+            if (lire16(t + 12) == 0x0800 && n >= 34)
+                apprendre_ip(p, &p->presents[i], t + 26, true, ms);
+            if (ligne_de_la_ds(p, t, n, ms, r, nr))
+                return PONT_RIEN;
+        }
         return vers_maison(p, i, t, n, ms, us, r, nr);
+    }
     // Il frappe : une adresse d'attente, la nôtre, et rien d'autre.
     bool garder;
     if (lire16(t + 12) == 0x0800)
@@ -1042,6 +1038,10 @@ int pont_trame(pont_t *p, int cote, const uint8_t *t, int n, uint32_t ms, uint32
         *nr = repondre_arp(p, t, n, r);
         garder = garder || *nr;
     }
+    if (!frappe && !(cote == COTE_AIR && a->sorte == SORTE_DS))
+        ligne_des_autres(p, t, n, ms);
+    else if (!frappe && !*nr && ligne_de_la_ds(p, t, n, ms, r, nr))
+        return PONT_RIEN;
     if (garder || frappe)
         return PONT_RIEN;
     int ou = PONT_RIEN;
