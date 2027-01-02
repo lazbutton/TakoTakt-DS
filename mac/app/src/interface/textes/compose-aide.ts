@@ -318,6 +318,18 @@ export const DANS_COMPOSE: readonly (readonly [nom: RegExp, d: Dit])[] = [
   [/^case \d+\.\d+$/, { dit: 'What this track plays in this section. Click to write in it, drag it to copy it elsewhere.', clic: 'WRITE IN IT' }], // prettier-ignore
   [/^(mesures|bord) \d+$/, { dit: 'How long this section lasts. Drag its edge to change it, bar by bar.' }],
   [/^valeur \d+$/, { dit: 'The volume of this track. Click to type it.', clic: 'TYPE A VALUE' }],
+  [/^accord \d+(, tour \d+)?$/, { dit: 'A chord of this section, where it falls. Click to change it, drag its edge to move it.', clic: 'OPEN OR CLOSE IT' }], // prettier-ignore
+  [/^bord de l’accord /, { dit: 'Where this chord starts. Drag it to start earlier or later, beat by beat.' }],
+  [/^un accord de plus$/, { dit: 'Adds a chord: the last one is cut in two.', clic: 'ADD A CHORD' }],
+  [
+    /^harmonie \d+$/,
+    { dit: 'The chords of this section. Drag them onto another section to share them.', clic: 'SHOW IT' },
+  ],
+  [/^seulement ici$/, { dit: 'What you change here stays in this section.', clic: 'ONLY HERE' }],
+  [/^aussi dans les autres$/, { dit: 'What you change here also changes the sections that share these chords.', clic: 'ALSO THERE' }], // prettier-ignore
+  [/^ôter l’accord$/, { dit: 'Removes this chord: the one before it lasts longer.', clic: 'REMOVE' }],
+  [/^couper l’accord$/, { dit: 'Cuts this chord in two: the second one follows it well.', clic: 'SPLIT' }],
+  [/^la tonalité, sous la barre$/, { dit: 'The key and the scale of the song, its swing, and a place to tap its tempo.', clic: 'CHANGE THE KEY' }], // prettier-ignore
 ];
 
 /** Par un motif, quand le nom porte un numéro ou un nom ; le premier qui convient l'emporte. */

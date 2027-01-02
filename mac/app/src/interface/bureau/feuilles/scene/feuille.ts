@@ -11,6 +11,9 @@ import type { Montre } from '../../../bras/sound/montre';
 import { atelier } from '../../../etat/atelier.svelte';
 import { nomsDesScenes } from '../../../pupitre/morceau';
 import { SCENES as T } from '../../../textes/bras-scenes';
+import { ACCORDS } from '../../../textes/compose-accords';
+import { lesLignes } from '../../compose/accords/lire';
+import { quiJouentLesMemes } from '../../compose/accords/loi';
 import { bureau } from '../../etat.svelte';
 import type { Contexte, Lieu } from '../../page';
 import { onTape, poserLeChamp, taperCela } from '../../taper';
@@ -40,6 +43,7 @@ function aGauche(X: Contexte, l: number): void {
   const tempo = casesDeLaScene(atelier.projet, k)[3];
   if (tempo !== undefined)
     dessinerUneCase(X, 0, TETE - 14, CASE, tempo, LIEU, couleurDuBras(bureau.place), actesDeLaCase(tempo));
+  lesAccords(X, LARGEUR + 12, l);
   const haut = TETE + CASE;
   for (const [i, t] of atelier.places.entries()) {
     const y = haut + i * LIGNE;
@@ -50,6 +54,17 @@ function aGauche(X: Contexte, l: number): void {
     if (retient(atelier.projet, k, t)) rond(E, l - 10, y + 13, 2, BLANC);
     X.cible(-6, y, l, LIGNE, { nom: `bras ${i + 1}`, faire: () => bureau.choisir(t) });
   }
+}
+
+/** Les degrés qu'on y entend, et les sections qui jouent les mêmes : ils se changent dans COMPOSE, où l'on dit pour quelles sections. */
+function lesAccords({ E }: Contexte, x: number, l: number): void {
+  const p = atelier.projet;
+  const k = ecrite.scene;
+  const dits = (lesLignes(p)[k]?.accords ?? []).map((a) => a.dit).join(' ');
+  lib(E, x, TETE - 4, ACCORDS.harmonie, { n: MOT, z: 1.25 });
+  lib(E, x, TETE + 7, coupe(dits, l - x - 4, 1.5), { n: CLAIR });
+  const memes = quiJouentLesMemes(p, k).map((s) => nomsDesScenes(p)[s] ?? '');
+  if (memes.length > 0) lib(E, x, TETE + 19, coupe(ACCORDS.aussi(memes.length > 2 ? ACCORDS.autres(memes.length) : memes.join(' · ')), l - x - 4, 1), { n: MOT, z: 1 }); // prettier-ignore
 }
 
 const cases = (): readonly (Montre | null)[] => sonDeScene.cases(atelier.projet, atelier.piste);
