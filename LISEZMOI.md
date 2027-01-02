@@ -2414,8 +2414,9 @@ Réglages › MIDI, port 5004) : son adresse est alors retenue, et l'IP tapée s
 corrige seule.
 
 **Avec le Pupitre, sans Mac.** Le contrôleur maison (`pupitre/`) répond à la
-place du Mac quand il n'est pas là. La DS lui dit le bras montré et neuf de ses
-réglages, et ses molettes les mènent. Réglages › MIDI : le réseau « Pupitre »,
+place du Mac quand il n'est pas là. La DS lui dit le bras montré et ses
+réglages (le filtre, l'enveloppe, le premier LFO, l'écho…), et ses molettes les
+mènent. Réglages › MIDI : le réseau « Pupitre »,
 **Connecter au Mac**, et **Wi-Fi fixe** allumé. Le reste :
 `pupitre/v1/logiciel/LISEZMOI.md`, « La DS, sans Mac ».
 

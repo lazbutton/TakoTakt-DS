@@ -2,12 +2,28 @@
 #include <math.h>
 #include <string.h>
 
-const int8_t PAGES_DS[NB_PAGES_DS][4] = {
-    [DS_IRIS] = { S_COUPURE, S_RESO, -1, -1 },
-    [DS_DIAPASON] = { S_VIBRATO, S_DECLIN, -1, S_ECHO },
-    [DS_MONTAGNES] = { S_ATTAQUE, S_DECLIN, -1, S_RELACHE },
-    [DS_PHARE] = { S_PAN, -1, S_ECHO, S_VOLUME },
+// Sur le bateau, la deuxième molette mène la vitesse du LFO ou son temps, la troisième la dose de ce que montre la quatrième.
+static const int8_t PAGES_DS[NB_PAGES_DS][4] = {
+    [DS_IRIS] = { S_COUPURE, S_RESO, S_DRIVE, S_BRUIT },
+    [DS_DIAPASON] = { S_VIBRATO, S_DECLIN, S_STEREO, S_ECHO },
+    [DS_MONTAGNES] = { S_ATTAQUE, S_DECLIN, S_MAINTIEN, S_RELACHE },
+    [DS_BATEAU] = { S_LFO_FORME, S_LFO_VITESSE, S_LFO_FILTRE, REGLE_VERS },
+    [DS_PHARE] = { S_PAN, S_STEREO, S_ECHO, S_VOLUME },
+    [DS_RICOCHETS] = { S_ECHO_TEMPS, S_ECHO_RETOUR, REGLE_RIEN, S_ECHO_NIVEAU },
 };
+
+int regle_ds(const page_ds_t *d, int molette)
+{
+    const int k = PAGES_DS[d->page][molette], sait = k == REGLE_VERS ? S_LFO_FILTRE : k;
+    if (k == REGLE_RIEN || !(d->connus >> sait & 1) || (d->bras == BRAS_BATTERIE && sait < S_DU_MORCEAU))
+        return REGLE_RIEN;
+    return k == S_LFO_VITESSE && d->v[S_LFO_TEMPO] ? S_LFO_TEMPO : k == S_LFO_FILTRE ? VERS[d->vers & 3] : k;
+}
+
+bool page_ds_sert(const page_ds_t *d, int page)
+{
+    return page == DS_BATEAU ? d->connus >> S_LFO_FILTRE & 1 : page == DS_RICOCHETS ? d->connus >> S_ECHO_TEMPS & 1 : true;
+}
 
 // --- La toile (ecrans-trait/toile.js), et la marge du prototype (page/marge.js) ------------------------------------------------
 // Les places se calculent en `double`, comme là-bas : un point posé sur un entier y reste, et 24,9999999 n'en est pas un.
@@ -60,14 +76,17 @@ static void point(double x, double y, double n)
     eclairer(i, j, (float)n);
 }
 
-// Suivre une ligne, du gris `n` au début au gris `n2` au bout ; `pointille` : un point sur deux.
-static void ligne(const pt_t *P, int nb, double n, double n2, bool pointille)
+// Le crayon : le gris `n` au début, `n2` au bout, de l'un à l'autre en dégradé, ou d'un coup à la part `seuil` du chemin ; son épaisseur
+// `e` ; des tirets, s'il en a : le plein, le vide, d'où ils partent.
+typedef struct { double n, n2, seuil, e; float plein, vide, depart; } crayon_t;
+static void ligne(const pt_t *P, int nb, crayon_t c_)
 {
+    const float demi = (float)(c_.e > 0 ? c_.e / 2 + 0.5 : 1), tour = c_.plein + c_.vide;
     float longue = 0, s = 0;
     if (nb < 1)
         return;
     pt_t a = place(P[0]), b = a;
-    if (n != n2)
+    if (c_.n != c_.n2)
         for (int i = 1; i < nb; i++)
         {
             b = place(P[i]);
@@ -78,32 +97,36 @@ static void ligne(const pt_t *P, int nb, double n, double n2, bool pointille)
     for (int i = nb > 1 ? 1 : 0; i < nb; i++)
     {
         b = place(P[i]);
-        const int g = (int)fmax(X0, ceil(fmin(a.x, b.x) - 1)), d = (int)fmin(X1, floor(fmax(a.x, b.x) + 1));
-        const int h = (int)fmax(Y0, ceil(fmin(a.y, b.y) - 1)), f = (int)fmin(Y1, floor(fmax(a.y, b.y) + 1));
+        const int g = (int)fmax(X0, ceil(fmin(a.x, b.x) - demi)), d = (int)fmin(X1, floor(fmax(a.x, b.x) + demi));
+        const int h = (int)fmax(Y0, ceil(fmin(a.y, b.y) - demi)), f = (int)fmin(Y1, floor(fmax(a.y, b.y) + demi));
         const float ax = (float)a.x, ay = (float)a.y, dx = (float)(b.x - a.x), dy = (float)(b.y - a.y), d2 = dx * dx + dy * dy, l = sqrtf(d2);
         for (int y = h; y <= f; y++)
             for (int x = g; x <= d; x++)
             {
                 const float u = (float)x - ax, v = (float)y - ay, t0 = d2 > 0 ? (u * dx + v * dy) / d2 : 0, t = t0 < 0 ? 0 : t0 > 1 ? 1 : t0;
                 const float p = u - t * dx, q = v - t * dy, e2 = p * p + q * q;
-                if (e2 >= 1)
+                if (e2 >= demi * demi)
                     continue;
-                float c = 1 - sqrtf(e2);
-                if (pointille)
+                float c = fminf(1, demi - sqrtf(e2));
+                if (tour > 0)
                 {
-                    const float z = fmodf(s + t * l, 2);
-                    c *= fmaxf(0, fminf(1, fminf(z + 0.5f, 1 - z + 0.5f)));
+                    const float z0 = fmodf(s + t * l - c_.depart, tour), z = z0 < 0 ? z0 + tour : z0;
+                    c *= fmaxf(0, fminf(1, fminf(z + 0.5f, c_.plein - z + 0.5f)));
                     if (c <= 0)
                         continue;
                 }
-                eclairer(x, y, ((float)n + (float)(n2 - n) * (longue > 0 ? (s + t * l) / longue : 0)) * doux(c));
+                const double k = longue > 0 ? (s + t * l) / longue : 0;
+                eclairer(x, y, (float)(c_.seuil > 0 ? (k <= c_.seuil ? c_.n : c_.n2) : c_.n + (c_.n2 - c_.n) * k) * doux(c));
             }
         s += l;
         a = b;
     }
 }
-static void trait(const pt_t *P, int nb, double n) { ligne(P, nb, n, n, false); }
+static void trait(const pt_t *P, int nb, double n) { ligne(P, nb, (crayon_t) { .n = n, .n2 = n }); }
+static void degrade(const pt_t *P, int nb, double n, double n2) { ligne(P, nb, (crayon_t) { .n = n, .n2 = n2 }); }
 static void droite(double ax, double ay, double bx, double by, double n) { trait((pt_t[2]) { { ax, ay }, { bx, by } }, 2, n); }
+// Le même nombre de 0 à 1 pour les mêmes a et b.
+static double hasard(double a, double b) { const double q = sin(a * 127.1 + b * 311.7) * 43758.5453; return q - floor(q); }
 
 // Vider une forme, avant d'en tracer le bord : ce qui passe devant.
 #define POINTS 270                              // la plus longue : la bague de l'iris, 237
@@ -179,7 +202,7 @@ static void venu(boucle_t *b, double y0, double y1)         // la panse d'un B, 
 
 static int large_signe(char c, int r)
 {
-    return c == '1' ? (int)fmax(2, grille(r * 0.75)) + 1 : c == '.' ? 1 : c == 'L' || c == 'E' ? 2 * r : c == 'M' ? 2 * r + 3 : 2 * r + 1;
+    return c == '1' ? (int)fmax(2, grille(r * 0.75)) + 1 : c == '.' ? 1 : c == 'L' || c == 'E' || c == 'F' ? 2 * r : c == 'M' || c == 'W' ? 2 * r + 3 : c == 'I' ? 1 : 2 * r + 1;
 }
 static int large_fin(const char *s, int r, int ecart)
 {
@@ -297,7 +320,7 @@ static bool signe(char c, int k, boucle_t *b)
             un_point(b, 0, Y);
             un_point(b, 0, 0);
             return !k;
-        case 'E':
+        case 'E': case 'F':
             if (k)
             {
                 un_point(b, 0, m);
@@ -308,13 +331,18 @@ static bool signe(char c, int k, boucle_t *b)
                 un_point(b, X - 1, 0);
                 un_point(b, 0, 0);
                 un_point(b, 0, Y);
-                un_point(b, X - 1, Y);
+                if (c == 'E')
+                    un_point(b, X - 1, Y);
             }
             return k < 2;
         case 'H':
             un_point(b, k == 1 ? X : 0, k == 2 ? m : 0);
             un_point(b, k ? X : 0, k == 2 ? m : Y);
             return k < 3;
+        case 'I':
+            un_point(b, 0, 0);
+            un_point(b, 0, Y);
+            return !k;
         case 'L':
             un_point(b, 0, 0);
             un_point(b, 0, Y);
@@ -327,9 +355,31 @@ static bool signe(char c, int k, boucle_t *b)
             un_point(b, X + 2, 0);
             un_point(b, X + 2, Y);
             return !k;
+        case 'N':
+            un_point(b, 0, Y);
+            un_point(b, 0, 0);
+            un_point(b, X, Y);
+            un_point(b, X, 0);
+            return !k;
         case 'S':
             un_arc(b, R, 1.25 - q, 0.5);
             un_arc(b, B, 0, 0.75 - q);
+            return !k;
+        case 'T':
+            un_point(b, k ? R : 0, 0);
+            un_point(b, k ? R : X, k ? Y : 0);
+            return k < 2;
+        case 'V':
+            un_point(b, 0, 0);
+            un_point(b, R, Y);
+            un_point(b, X, 0);
+            return !k;
+        case 'W':
+            un_point(b, 0, 0);
+            un_point(b, R / 2 + 0.5, Y);
+            un_point(b, R + 1, m);
+            un_point(b, X + 1.5 - R / 2, Y);
+            un_point(b, X + 2, 0);
             return !k;
         case 'U':
             un_point(b, 0, 0);
@@ -387,20 +437,20 @@ static void fin(double x, double y, const char *s, int r, double n, int ecart)
     ancree = false;
 }
 
-// --- Les quatre dessins -----------------------------------------------------------------------------------------------------
+// --- Les six dessins --------------------------------------------------------------------------------------------------------
 
-typedef struct { const page_ds_t *d; bool libre; double v[4]; char dit[4][8], unite[4]; } etat_t;
+typedef struct { const page_ds_t *d; bool libre; int8_t k[4]; double v[4]; char dit[4][8]; const char *unite[4]; } etat_t;
 
 static double gris_mot(const etat_t *E, int i) { return E->libre ? 7 : E->d->actif == i ? 15 : 3; }
 // Un nombre que la DS n'a pas entendu n'est qu'une supposition : en gris.
 static double gris_nombre(const etat_t *E, int i)
 {
-    const bool su = E->d->su >> PAGES_DS[E->d->page][i] & 1;
+    const bool su = E->k[i] < 0 || (E->d->su >> E->k[i] & 1);
     return E->libre ? (su ? 15 : 6) : E->d->actif == i ? (su ? 15 : 9) : su ? 6 : 4;
 }
-static bool sert(const etat_t *E, int i) { return PAGES_DS[E->d->page][i] >= 0 && E->d->bras != BRAS_BATTERIE; }
+static bool sert(const etat_t *E, int i) { return E->k[i] != REGLE_RIEN; }
 // Le nombre d'une molette, au-dessus d'elle, et son unité en petit : les deux ensemble, au milieu (comme les secondes de montagnes.js).
-static int debut(const etat_t *E, int i, int x) { return (int)grille(x - (large_fin(E->dit[i], GRAND, ECART) + (E->unite[i] ? 6 : 0) - 1) / 2.0); }
+static int debut(const etat_t *E, int i, int x) { return (int)grille(x - (large_fin(E->dit[i], GRAND, ECART) + (E->unite[i][0] ? 2 + texte_large(PETIT, E->unite[i]) : 0) - 1) / 2.0); }
 static void nombre(const etat_t *E, int i, int x, int y) { fin(debut(E, i, x), y, E->dit[i], GRAND, gris_nombre(E, i), ECART); }
 
 static int cadre(pt_t *P, double x, double y, double l, double h)
@@ -422,13 +472,14 @@ static void entete(const etat_t *E)
         trait(A, cadre(A, 127 - l, 1, l, 9), 7);
 }
 
-// SOUND · TONE : l'iris d'un objectif. La coupure l'ouvre, la résonance fait sonner son bord.
+// SOUND · TONE : l'iris d'un objectif. La coupure l'ouvre, la résonance fait sonner son bord, le mordant courbe ses lames, le bruit y met
+// de la poussière.
 static void iris(const etat_t *E)
 {
     enum { LAMES = 7 };
-    const double cx = 64, cy = 25, r = 25, coupure = E->v[0] / 100, reso = E->v[1] / 100, n = E->libre ? 1 : 0.62, q = mel(2, r * 0.86, coupure), t0 = 0.012 + coupure * 0.1;
+    const double cx = 64, cy = 25, r = 25, coupure = E->v[0] / 100, reso = E->v[1] / 100, mordant = E->v[2] / 100, bruit = E->v[3] / 100, n = E->libre ? 1 : 0.62, q = mel(2, r * 0.86, coupure), t0 = 0.012 + coupure * 0.1;
     trait(A, arc(A, 0, cx, cy, r, r, 0, 1), 9 * n);
-    const double fort = E->d->actif == 0 ? 1 : n, sonne = E->d->actif == 1 ? 1 : n;
+    const double fort = E->d->actif == 0 || E->d->actif == 2 ? 1 : n, sonne = E->d->actif == 1 ? 1 : n, souffle = E->d->actif == 3 ? 1 : n;
     for (int k = 0; k < LAMES; k++)
     {
         const pt_t a = sur(cx, cy, q, (double)k / LAMES + t0), z = sur(cx, cy, q, (double)(k + 1) / LAMES + t0);
@@ -436,12 +487,13 @@ static void iris(const etat_t *E)
         int nb = 0;
         for (double s = 0; s < 3 * r; s += 0.5)
         {
-            const pt_t p = { a.x + ux * s, a.y + uy * s };
+            const double w = s * (s - l) * mordant * 0.6 / r;
+            const pt_t p = { a.x + ux * s - uy * w, a.y + uy * s + ux * w };
             if (s > l * 0.6 && hypot(p.x - cx, p.y - cy) > r)
                 break;
             A[nb++] = p;
         }
-        ligne(A, nb, 15 * fort, 6 * fort, false);
+        degrade(A, nb, 15 * fort, 6 * fort);
     }
     const double m = reso * 4;
     for (int j = 1; j <= (int)ceil(m); j++)
@@ -453,6 +505,12 @@ static void iris(const etat_t *E)
             A[k] = sur(cx, cy, q - j * 3, (double)k / LAMES + t0);
         trait(A, LAMES + 1, g);
     }
+    const int grains = (int)grille(bruit * 48);
+    for (int i = 0; i < grains; i++)            // bien répartis, chacun d'un point
+    {
+        const pt_t p = sur(cx, cy, sqrt((i + 0.3 + 0.6 * hasard(i, 7)) / grains) * (q - 2), i * 0.618 + 0.12 * hasard(i, 3));
+        point(p.x, p.y, mel(7, 15, hasard(i, 9)) * souffle);
+    }
     static const uint8_t OU[4][2] = { { 16, 24 }, { 43, 44 }, { 85, 44 }, { 112, 24 } };
     for (int i = 0; i < 4; i++)
     {
@@ -462,13 +520,14 @@ static void iris(const etat_t *E)
         if (OU[i][1] < 40)
         {
             const double g = E->libre ? 5 : E->d->actif == i ? 15 : 3;
-            ligne((pt_t[2]) { { OU[i][0], OU[i][1] + 23 }, { OU[i][0], 63 } }, 2, g, g, E->d->actif != i);
+            ligne((pt_t[2]) { { OU[i][0], OU[i][1] + 23 }, { OU[i][0], 63 } }, 2, (crayon_t) { .n = g, .n2 = g, .plein = E->d->actif != i, .vide = E->d->actif != i });
         }
     }
     entete(E);
 }
 
-// SOUND · BODY : un diapason couché, juste frappé. Le vibrato au bout des branches, la durée dans leur longueur, l'écho au pied.
+// SOUND · BODY : un diapason couché, juste frappé. Le vibrato au bout des branches, la durée dans leur longueur, la largeur au coude
+// qui les écarte, l'écho au pied.
 enum { COUDE = 75, PIED = 94, AXE = 36 };
 static double branche_w, branche_bout;
 static double haut(double x, double d)
@@ -476,11 +535,11 @@ static double haut(double x, double d)
     const double h = branche_w + d * pow((COUDE - x) / (COUDE - branche_bout), 1.4), e = floor(h);
     return e + part((h - e - 0.5) * 4 + 0.5);
 }
-static void branche(double d, const double *vus, int nb, double n, double n2, double vite)
+static void branche(double d, const double *vus, int nb, double n, double n2, double vite, double tard)
 {
     for (double x = branche_bout; x < COUDE; x++)
     {
-        const double h = haut(x, d), e = floor(h), g = mel(n, n2, part((x - branche_bout) / (COUDE - branche_bout) * vite));
+        const double h = haut(x, d), e = floor(h), g = mel(n, n2, part((x - branche_bout) / (COUDE - branche_bout) * vite - tard));
         for (int i = 0; i < nb; i++)            // deux traits qui se rejoignent s'arrêtent avant
             if (vus[i] != d && fabs(haut(x, vus[i]) - h) < 1.9)
                 return;
@@ -514,9 +573,12 @@ static void diapason(const etat_t *E)
         if (pres)
             continue;
         vus[nb++] = d;
-        branche(d, vus, nb, G[gr++] * (E->d->actif == 0 ? 1.3 : E->libre ? 1 : 0.5), 3, 1.6);
+        branche(d, vus, nb, G[gr++] * (E->d->actif == 0 ? 1.3 : E->libre ? 1 : 0.5), 3, 1.6, 0);
     }
-    branche(vif, NULL, 0, E->d->actif == 0 ? 15 : CLAIR(1), E->d->actif == 0 ? 6 : CLAIR(1), 1.6);
+    if (E->d->actif == 2)
+        branche(vif, NULL, 0, 6, 15, 2, 1);
+    else
+        branche(vif, NULL, 0, E->d->actif == 0 ? 15 : CLAIR(1), E->d->actif == 0 ? 6 : CLAIR(1), 1.6, 0);
     trait(A, arc(A, 0, COUDE, AXE, branche_w, branche_w, 0, 0.5), E->d->actif == 1 ? 15 : CLAIR(2));
     droite(COUDE + branche_w, AXE, PIED - 2, AXE, CLAIR(3));
     trait(A, arc(A, 0, PIED, AXE, 2, 2, 0, 1), CLAIR(3));
@@ -631,7 +693,7 @@ static void phare(const etat_t *E)
     cacher(A, arc(A, 0, cx, cy, rx, ry, 0, 1));
     tour(bois * 0.35, fut);
     for (int k = 0; k < 2; k++)
-        ligne((pt_t[2]) { { X, Y }, B[k] }, 2, n * mel(1, 0.3, pres), n * mel(1, 0.9, pres), false);
+        degrade((pt_t[2]) { { X, Y }, B[k] }, 2, n * mel(1, 0.3, pres), n * mel(1, 0.9, pres));
     trait(A, arc(A, 0, cx, cy, rx, ry, 0, 1), n);
     // l'écho : des éclats sur l'eau, au-delà ; de face, ils se décalent d'un côté puis de l'autre, comme un reflet
     static const int8_t COTE[5] = { -4, 5, -3, 4, -1 };
@@ -653,38 +715,193 @@ static void phare(const etat_t *E)
     #undef PART
 }
 
+// SOUND · LFO : un bateau en papier sur les vagues (pieuvre/maquette/dessins-ds/bateau.js, qui a les huit formes de la DS). Elles ont la
+// forme du LFO, sa vitesse et sa hauteur ; sur un créneau, il saute. En grand : ce qu'il emmène. Une vitesse d'entre deux temps a des
+// vagues d'entre deux longueurs ; libre, on la compte à 120 à la noire.
+enum { MER = 33, BARQUE = 30 };
+static struct { double h, longue, phase; int forme; } vague;
+static double onde(double p)
+{
+    const double k = floor(p), q = p - k;
+    switch (vague.forme)
+    {
+        case 0: return q < 0.25 ? q * 4 : q < 0.75 ? 2 - q * 4 : q * 4 - 4;                 // triangle
+        case 1: return q < 0.5 ? 1 : -1;                                                    // carré
+        case 2: return 1 - q * 2;                                                           // scie
+        case 3: return hasard(k, 5) * 2 - 1;                                                // hasard
+        case 5: return q * 2 - 1;                                                           // rampe
+        case 6: return mel(hasard(k, 5), hasard(k + 1, 5), q * q * (3 - 2 * q)) * 2 - 1;    // dérive
+        case 7: return 1 - 2 * pow(1 - q, 3);                                               // pompe
+        default: return sin(q * TOUR);
+    }
+}
+static double eau(double x) { return MER - vague.h * onde((x - BARQUE) / vague.longue + vague.phase); }
+static void bateau(const etat_t *E)
+{
+    static const uint8_t LONGUES[10] = { 120, 106, 94, 82, 70, 58, 48, 40, 34, 34 };
+    const double PAS = 1.1, rang = E->v[1], k = floor(rang);        // l'instant choisi par son dessin (FICHE.repos)
+    vague.forme = (int)E->v[0];
+    vague.h = E->v[2] / 100 * 11;
+    vague.longue = mel(LONGUES[(int)k], LONGUES[(int)k + 1], rang - k);
+    vague.phase = PAS * pow(2, rang) / 128;
+    #define CLAIR(i) (E->libre || E->d->actif == (i) ? 15 : 7)
+    // une ligne d'eau plus profonde, qui bouge moins ; puis la surface
+    int nb = 0;
+    for (int x = 0; x <= 127; x += 2)
+        A[nb++] = (pt_t) { x, MER + 11 - vague.h * 0.25 * sin(((x - BARQUE) / vague.longue + vague.phase) * TOUR) };
+    ligne(A, nb, (crayon_t) { .n = E->libre ? 5 : 3, .n2 = E->libre ? 5 : 3, .plein = 9, .vide = 6, .depart = (float)(PAS * 2) });
+    nb = 0;
+    for (double x = 0; x <= 127; x += 0.5)
+        A[nb++] = (pt_t) { x, eau(x) };
+    trait(A, nb, E->d->actif >= 0 && E->d->actif != 3 ? 15 : E->libre ? 14 : 7);
+    // la coque et la voile, un pli, posés sur la vague et penchés avec elle
+    const bool saute = vague.forme == 1 || vague.forme == 3;
+    const double y = saute ? eau(BARQUE) : (eau(BARQUE - 4) + eau(BARQUE) + eau(BARQUE + 4)) / 3;
+    const double a = atan(saute ? 0.12 * sin(PAS * 1.6) : borne((eau(BARQUE + 6) - eau(BARQUE - 6)) / 12, -0.6, 0.6)), c = cos(a), s = sin(a);
+    static const double COQUE[5][2] = { { -11, -5 }, { 11, -5 }, { 7, 1.5 }, { -7, 1.5 }, { -11, -5 } }, VOILE[3][2] = { { -5, -5 }, { 0, -14 }, { 5, -5 } }, MAT[2][2] = { { 0, -14 }, { 0, -5 } };
+    #define POSER(Q, n) for (int i = 0; i < (n); i++) A[i] = (pt_t) { BARQUE + (Q)[i][0] * c - (Q)[i][1] * s, y - 1 + (Q)[i][0] * s + (Q)[i][1] * c }
+    POSER(COQUE, 5);
+    cacher(A, 5);
+    POSER(VOILE, 3);
+    cacher(A, 3);
+    POSER(COQUE, 5);
+    trait(A, 5, CLAIR(3));
+    POSER(VOILE, 3);
+    trait(A, 3, CLAIR(3));
+    POSER(MAT, 2);
+    trait(A, 2, E->libre ? 6 : 4);
+    if (sert(E, 3))
+        fin(126 - large_fin(E->dit[3], GRAND, ECART) + 1, 8, E->dit[3], GRAND, gris_nombre(E, 3), ECART);
+    #undef CLAIR
+    #undef POSER
+}
+
+// EFFECT · ECHO : un galet qui ricoche. L'écart des bonds est le temps de l'écho, leur nombre et leur hauteur son retour, leur éclat son
+// niveau. Celui de la DS ne dérive pas.
+static pt_t bond(const double *x, int k, double f, double u)
+{
+    const double h = 27 * mel(1, f, 0.25) * pow(f, k) * (f > 0) + (k ? 0 : 7 * (1 - f));
+    return (pt_t) { mel(x[k], x[k + 1], u), 34 - 4 * h * u * (1 - u) };
+}
+static void ricochets(const etat_t *E)
+{
+    enum { EAU = 34, GALET = 15, TOUCHES = 24 };
+    #define PART(i) (E->libre || E->d->actif == (i) ? 1 : 0.45)
+    const double ms = E->v[0], f = E->v[1] / 100, mix = mel(0.28, 1, E->v[3] / 100), fort = E->libre || E->d->actif >= 0 ? 1 : 0.45;
+    const double q = log(ms) / log(4000), l = 11 + 33 * q * q, temps = 8.2 * 15000 / 140 / fmax(ms, 40);       // l'instant de son dessin
+    double x[TOUCHES + 1] = { GALET };
+    int nb = 1;
+    for (; nb < TOUCHES && (nb == 1 || pow(f, nb - 1) > 0.09) && x[nb - 1] < 132; nb++)
+        x[nb] = GALET + nb * l;
+    // l'eau s'interrompt autour des touches
+    const int y = (int)grille(en_y(EAU));
+    for (int i = X0; i <= X1; i++)
+    {
+        bool touche = false;
+        for (int k = 0; k < nb; k++)
+            touche = touche || fabs((i - MARGE) * (ECRAN_L - 1.0) / (ECRAN_L - 1 - 2 * MARGE) - x[k]) < 7;
+        if (!touche)
+            eclairer(i, y, E->libre ? 5 : 3);
+    }
+    // l'arrivée, puis un arc par répétition : ceux qu'il a faits sont clairs
+    degrade((pt_t[4]) { { 0, 8 }, { 5, 15 }, { 10, 24 }, { GALET, EAU - 1 } }, 4, 3 * (E->libre ? 1 : 0.45), 11 * (E->libre ? 1 : 0.45));
+    for (int k = 0; k < nb - 1; k++)
+    {
+        const double n = mel(13, 8, part(k / 7.0)) * mix * fort, fait = part(temps - k), loin = fmax(3, n * 0.42);
+        for (int i = 0; i <= 30; i++)
+            A[i] = bond(x, k, f, i / 30.0);
+        ligne(A, 31, (crayon_t) { .n = fait > 0 ? n : loin, .n2 = fait < 1 ? loin : n, .seuil = fait });
+    }
+    for (int k = 0; k < nb; k++)                // un rond à chaque touche, qui s'ouvre quand il passe
+    {
+        const double a = temps - k, r = a < 0 ? 3 : fmin(6, 3 + a * 4), n = (k ? mix : 1) * fort * (a < 0 ? 5 : mel(15, 7, part(a / 2)));
+        trait(A, arc(A, 0, x[k], EAU, r, fmax(1, grille(r / 3)), 0, 1), fmax(3, n));
+    }
+    const int ici = (int)floor(temps);
+    if (ici < nb - 1)
+    {
+        const pt_t g = bond(x, ici, f, temps - ici);
+        ligne((pt_t[2]) { { g.x - 1.5, g.y }, { g.x + 1.5, g.y } }, 2, (crayon_t) { .n = 15 * fmax(mix, 0.5), .n2 = 15 * fmax(mix, 0.5), .e = 2.8 });
+    }
+    cacher((pt_t[4]) { { 82, -1 }, { 128, -1 }, { 128, 16 }, { 82, 16 } }, 4);      // un bond trop haut passe derrière le nom
+    fin(126 - large_fin("ECHO", GRAND, ECART) + 1, 1, "ECHO", GRAND, E->libre ? 15 : 6, ECART);
+    for (int i = 0; i < 4; i++)
+        if (sert(E, i))
+            nombre(E, i, 16 + 32 * i, 51);
+    #undef PART
+}
+
+// La valeur d'un réglage, comme son dessin la compte.
+static double valeur(const page_ds_t *d, int k)
+{
+    const int v = d->v[k];
+    switch (k)
+    {
+        case S_PAN: return (v - 64) * 100 / 64.0;
+        case S_STEREO: return d->page == DS_PHARE ? v * 200 / 127.0 : v * 100 / 127.0;
+        case S_LFO_FORME: return v;
+        case S_LFO_TEMPO:               // huit rangs, de huit mesures à la triple croche : combien de tours en douze mesures (LFO_TEMPOS, synthe.c)
+        {
+            static const uint16_t TOURS[14] = { 3, 3, 6, 12, 24, 32, 48, 64, 72, 96, 144, 192, 288, 384 };
+            return borne(log2(128 * TOURS[v] / 192.0), 0, 8);
+        }
+        case S_LFO_VITESSE: return borne(log2(16 * son_vitesse(v)), 0, 8);
+        case S_ECHO_TEMPS: return v * 125;
+        case S_ATTAQUE: case S_RELACHE: return son_duree(v);
+        case S_DECLIN: return d->page == DS_MONTAGNES ? son_duree(v) : v * 100 / 127.0;
+        default: return v * 100 / 127.0;
+    }
+}
+
 void dessiner_ds(const page_ds_t *d, uint8_t *vue)
 {
-    // Ce que montrent les molettes sans réglage : le repos de chaque dessin ; pour l'iris, ni mordant ni bruit.
-    static const double REPOS[NB_PAGES_DS][4] = { [DS_IRIS] = { 0 }, [DS_DIAPASON] = { 0, 0, 55 }, [DS_MONTAGNES] = { 0, 0, 55 }, [DS_PHARE] = { 0, 100 } };
-    static const uint8_t Y[NB_PAGES_DS] = { 24, 18, 0, 59 }, Y_NOMBRE[NB_PAGES_DS] = { 31, 51, 7 }, X_ENV[4] = { 16, 48, 79, 112 };
+    // Ce que montre une molette sans réglage : le repos de son dessin ; pour l'iris, ni mordant ni bruit.
+    static const double REPOS[NB_PAGES_DS][4] = { [DS_DIAPASON] = { 0, 0, 55 }, [DS_MONTAGNES] = { 0, 0, 55 }, [DS_BATEAU] = { 4, 5 }, [DS_PHARE] = { 0, 100 }, [DS_RICOCHETS] = { 750 } };
+    static const uint8_t Y[NB_PAGES_DS] = { [DS_IRIS] = 24, [DS_DIAPASON] = 18, [DS_BATEAU] = 50, [DS_PHARE] = 59, [DS_RICOCHETS] = 44 };
+    static const uint8_t Y_NOMBRE[NB_PAGES_DS] = { [DS_IRIS] = 31, [DS_DIAPASON] = 51, [DS_MONTAGNES] = 7, [DS_RICOCHETS] = 51 };
+    static const uint8_t X_ENV[4] = { 16, 48, 79, 112 }, X_IRIS[4] = { 16, 36, 92, 112 };
+    static const char *const MENE[4] = { "PITCH", "FILTER", "VOLUME", "" }, *const TIMBRES[3] = { "WIDTH", "FM", "PAN" };
     if (DOUX[256] == 0)
         for (int i = 0; i < 258; i++)
             DOUX[i] = powf((float)i / 256, 0.8f);
     etat_t E = { .d = d, .libre = d->actif < 0 };
     for (int i = 0; i < 4; i++)
     {
-        const int k = PAGES_DS[d->page][i];
+        const int k = regle_ds(d, i);
+        E.k[i] = (int8_t)k;
         E.v[i] = REPOS[d->page][i];
-        if (!sert(&E, i))
+        E.unite[i] = "";
+        if (k == REGLE_VERS)
+            strcpy(E.dit[i], (d->vers & 3) == 3 ? TIMBRES[d->v[S_TIMBRE] % 3] : MENE[d->vers & 3]);
+        if (k < 0)
             continue;
-        E.v[i] = k == S_PAN ? (d->v[k] - 64) * 100 / 64.0 : d->page == DS_MONTAGNES ? son_duree(d->v[k]) : d->v[k] * 100 / 127.0;
+        E.v[i] = valeur(d, k);
         son_texte(k, d->v[k], E.dit[i], &E.unite[i]);
     }
     memset(T, 0, sizeof(T));
-    static void (*const DESSINS[NB_PAGES_DS])(const etat_t *) = { iris, diapason, montagnes, phare };
+    static void (*const DESSINS[NB_PAGES_DS])(const etat_t *) = { iris, diapason, montagnes, bateau, phare, ricochets };
     DESSINS[d->page](&E);
     for (int i = 0; i < ECRAN_POINTS; i++)
         vue[i] = (uint8_t)((T[i] + 2048) >> 12);
-    // leurs noms et leurs unités, en petites capitales
+    // leurs noms et leurs unités, en petites capitales ; sous le bateau, leurs valeurs aussi
     for (int i = 0; i < 4; i++)
     {
         if (!sert(&E, i))
             continue;
-        const int x = d->page == DS_MONTAGNES ? X_ENV[i] : d->page == DS_IRIS && i ? 36 : 16 + 32 * i, y = d->page == DS_IRIS && i ? 44 : Y[d->page];
-        texte_centre(vue, PETIT, x, y, SONS[PAGES_DS[d->page][i]].nom, (int)gris_mot(&E, i));
-        if (E.unite[i])
-            texte(vue, PETIT, debut(&E, i, x) + large_fin(E.dit[i], GRAND, ECART) + 2, Y_NOMBRE[d->page] + 8, (char[2]) { E.unite[i], 0 }, (int)gris_mot(&E, i));
+        const int x = d->page == DS_MONTAGNES ? X_ENV[i] : d->page == DS_IRIS ? X_IRIS[i] : 16 + 32 * i, y = d->page == DS_IRIS && (i == 1 || i == 2) ? 44 : Y[d->page];
+        if (E.k[i] == REGLE_VERS)
+        {
+            texte_droite(vue, PETIT, 126, 1, "LFO 1 TO", (int)gris_mot(&E, i));
+            continue;
+        }
+        texte_centre(vue, PETIT, x, y, d->page == DS_BATEAU && i == 2 ? "DEPTH" : SONS[E.k[i]].nom, (int)gris_mot(&E, i));
+        if (d->page == DS_BATEAU)
+            texte_centre(vue, PETIT, x, 58, E.dit[i], (int)gris_nombre(&E, i));
+        if (E.unite[i][0])
+        {
+            const int ou = d->page == DS_IRIS ? (i == 1 ? 43 : i == 2 ? 85 : x) : x;
+            texte(vue, PETIT, debut(&E, i, ou) + large_fin(E.dit[i], GRAND, ECART) + 2, Y_NOMBRE[d->page] + 8, E.unite[i], (int)gris_mot(&E, i));
+        }
     }
     if (d->page <= DS_DIAPASON && cartouche(&E))
         texte(vue, PETIT, 130 - cartouche(&E), 3, BRAS[d->bras], 7);

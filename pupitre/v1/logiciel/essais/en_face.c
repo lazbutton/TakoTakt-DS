@@ -123,10 +123,12 @@ void machine_recevoir(machine_t *m, const uint8_t *t, int n)
 }
 
 // --- La session : ce que fait source/ds/reseau.c autour de rtpmidi.c
-static projet_t PROJET; static int nb_controles;
+static projet_t PROJET; static int nb_controles, rom;
+// Les neuf contrôles que toutes les ROM comprennent
+static bool des_neuf(int cc) { return cc == 1 || cc == 7 || cc == 10 || (cc >= 71 && cc <= 75) || cc == 91; }
 static void envoi(void *ctx, int canal, const uint8_t *b, int n) { machine_t *m = ctx; if (n > 3 && b[2] == 'I' && b[3] == 'N') m->invitations++; udp(m, m->a_qui[canal], 5004 + canal, m->port_de_qui[canal], b, n); }
-static void midi_ds(void *ctx, const uint8_t *msg, int n) { (void)ctx; if ((msg[0] & 0xF0) == 0xB0) nb_controles++; seq_midi_recu(msg, n); }
-static int nb_au_mac; static bool d_avant;
+static void midi_ds(void *ctx, const uint8_t *msg, int n) { (void)ctx; if ((msg[0] & 0xF0) == 0xB0) { nb_controles++; if (rom != ROM_NEUVE && !des_neuf(msg[1])) return; } seq_midi_recu(msg, n); }
+static int nb_au_mac;
 static void midi_mac(void *ctx, const uint8_t *msg, int n) { (void)ctx; (void)n; nb_au_mac += (msg[0] & 0xF0) == 0xB0 || (msg[0] & 0xF0) == 0xC0; }
 static void vers(machine_t *m, const uint8_t *ip, int port) { for (int i = 0; i < 2; i++) { memcpy(m->a_qui[i], ip, 4); m->port_de_qui[i] = port + i; } }
 
@@ -176,10 +178,10 @@ void machine_tic(machine_t *m, uint32_t ms)
         // L'ordre de la boucle de la DS (source/main.c) : reseau_envoyer_midi, qui met dans un même paquet les messages de la même trame ;
         // puis le son d'une image, et ui_tache. Ce qu'elle dit d'elle part donc à l'image d'après, derrière l'accusé d'un cran plus neuf.
         uint8_t lot[256]; int n = 0; uint32_t trame = 0; midi_horodate_t e;
-        while (seq_midi_horodate(&e)) { if (n && (e.trame != trame || n + e.n > 256)) { rtp_envoyer_midi(&m->rtp, lot, n, t); n = 0; } trame = e.trame; memcpy(lot + n, e.m, e.n); n += e.n; }
+        while (seq_midi_horodate(&e)) { if (rom == ROM_DES_NEUF && (e.m[0] & 0xF0) == 0xB0 && !des_neuf(e.m[1])) continue; if (n && (e.trame != trame || n + e.n > 256)) { rtp_envoyer_midi(&m->rtp, lot, n, t); n = 0; } trame = e.trame; memcpy(lot + n, e.m, e.n); n += e.n; }
         if (n) rtp_envoyer_midi(&m->rtp, lot, n, t);
         for (int i = 0; i < 17; i++) seq_bloc();
-        if (!d_avant) seq_dire_son(m->rtp.etat == RTP_CONNECTE && !strcmp(m->rtp.nom_distant, "Pupitre"));
+        if (rom != ROM_D_AVANT) seq_dire_son(m->rtp.etat == RTP_CONNECTE && !strcmp(m->rtp.nom_distant, "Pupitre"));
     }
     if (m->joue && ms - m->joue_ms >= 20) { m->joue_ms = ms; const uint8_t n[7] = { 0x90, (uint8_t)(40 + ms / 20 % 30), 100, 0xF8, 0x80, 50, 0 }; rtp_envoyer_midi(&m->rtp, n, 7, t); }
 }
@@ -196,12 +198,30 @@ void appeler_a(machine_t *m, const uint8_t ip[4], uint32_t ms) { vers(m, ip, 500
 void ds_joue(machine_t *m, bool oui) { m->joue = oui; }
 void ds_veille(machine_t *m) { rtp_fermer(&m->rtp); m->voulue = false; m->veille_ms = m->ms | 1; }
 
-static const uint8_t QUI[9] = { P_COUPURE, P_RESO, P_LFO_HAUTEUR, P_VOLUME, P_PAN, P_AA, P_AD, P_AR, P_ECHO };      // l'ordre de son.h
+// L'ordre de son.h ; au-delà des réglages d'un patch : ce que mène le timbre, et l'écho du morceau.
+enum { TIMBRE = 200, E_TEMPS, E_RETOUR, E_NIVEAU };
+static const uint8_t QUI[23] = { P_COUPURE, P_RESO, P_LFO_HAUTEUR, P_VOLUME, P_PAN, P_AA, P_AD, P_AR, P_ECHO, P_SATURATION, P_BRUIT, P_AS, P_STEREO, P_LFO_FORME, P_LFO_VITESSE, P_LFO_TEMPO, P_LFO_FILTRE, P_TREMOLO, P_LFO_LARGEUR, TIMBRE, E_TEMPS, E_RETOUR, E_NIVEAU };
 void ds_bras(int piste) { seq_piste_clavier(piste); }
-int ds_valeur(int piste, int k) { return PROJET.pistes[piste].patch.p[QUI[k]]; }
-void ds_regle(int piste, int k, int v) { PROJET.pistes[piste].patch.p[QUI[k]] = (uint8_t)v; synthe_param(piste, QUI[k], v); }
+static uint8_t *de_l_echo(int q) { return q == E_TEMPS ? &PROJET.echo_temps : q == E_RETOUR ? &PROJET.echo_retour : &PROJET.echo_niveau; }
+int ds_valeur(int piste, int k)
+{
+    const int q = QUI[k]; if (q >= E_TEMPS) return *de_l_echo(q); if (piste > 3) return -1;
+    return q == TIMBRE ? patch_timbre(&PROJET.pistes[piste].patch, PROJET.samples[piste][0]) : PROJET.pistes[piste].patch.p[q];
+}
+void ds_regle(int piste, int k, int v)
+{
+    const int q = QUI[k]; if (q >= E_TEMPS) { *de_l_echo(q) = (uint8_t)v; seq_appliquer(); return; } if (piste > 3) return;
+    if (q == TIMBRE) /* formes 1 et 0 : carré et scie (synthe_interne.h) */ { PROJET.pistes[piste].patch.p[P_MODE] = v == TIMBRE_FM ? MODE_FM : MODE_MIX; PROJET.pistes[piste].patch.p[P_FORME1] = PROJET.pistes[piste].patch.p[P_FORME2] = v == TIMBRE_LARGEUR ? 1 : 0; synthe_patch(piste, &PROJET.pistes[piste].patch); return; }
+    PROJET.pistes[piste].patch.p[q] = (uint8_t)v; synthe_param(piste, q, v);
+}
 int ds_controles(void) { return nb_controles; }
-void ds_d_avant(bool oui) { d_avant = oui; if (oui) seq_dire_son(false); }
+void ds_rom(int laquelle) { rom = laquelle; if (rom == ROM_D_AVANT) seq_dire_son(false); }
 void ds_solo(bool oui) { PROJET.solo = oui; seq_appliquer(); }
 int mac_reglages(void) { return nb_au_mac; }
-void ds_texte(int k, int v, char t[24]) { static bool fait; if (!fait) synthe_init(); fait = true; char fr[24]; synthe_texte_valeur(QUI[k], v, fr); dire_valeur(t, 24, fr, NULL); }
+void ds_texte(int k, int v, char t[24])
+{
+    static bool fait; if (!fait) synthe_init(); fait = true; char fr[24]; const int q = QUI[k];
+    if (q == E_TEMPS) sprintf(fr, "%d/16", v); else if (q >= TIMBRE) sprintf(fr, "%d", v); else synthe_texte_valeur(q, v, fr);      // champ_texte, pieuvre/source/ui/champs.h
+    dire_valeur(t, 24, fr, NULL);
+}
+void ds_nom(int k, char t[24]) { const int q = QUI[k]; snprintf(t, 24, "%s", dire(q == E_TEMPS ? "Écho" : q == E_RETOUR ? "Retour" : q == E_NIVEAU ? "Niveau" : q == TIMBRE ? "" : PARAMS[q].nom)); }

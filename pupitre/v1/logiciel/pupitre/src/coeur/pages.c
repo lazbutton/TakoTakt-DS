@@ -61,6 +61,7 @@ void pages_init(pages_t *p, const reglages_t *r, mains_t *mains, pont_t *pont, u
 }
 
 static void garder(pages_t *p) { p->a_garder = true; }
+static int borner(int v, int a, int b) { return v < a ? a : v > b ? b : v; }
 
 // L'app est partie : la carte reprend, à son accueil.
 static void app_partie(pages_t *p)
@@ -95,22 +96,42 @@ void pages_ds(pages_t *p, bool la, uint32_t ms)
     }
 }
 
+// Ce qu'on sait de ses réglages, pour sa page : ce qu'elle montre, et ce que mènent les molettes.
+static void relever_ds(pages_t *p)
+{
+    page_ds_t *d = &p->dessin;
+    memcpy(d->v, p->son.v, sizeof(d->v));
+    d->su = p->son.su;
+    d->connus = p->son.connus;
+    d->vers = p->son.vers;
+    d->bras = p->son.bras;
+    if (d->bras != BRAS_INCONNU && !page_ds_sert(d, d->page))      // revenue, elle n'a encore rien dit : on reste où l'on était
+        d->page = DS_IRIS;
+}
+
 static void sur_ds(pages_t *p, const geste_t *g, uint32_t ms)
 {
     page_ds_t *d = &p->dessin;
     const int m = g->molette;
-    if (g->quoi != GESTE_TOURNE)
-        return;
+    relever_ds(p);
     if (m == TAKO)
     {
-        d->page = (uint8_t)(((d->page + g->crans) % NB_PAGES_DS + NB_PAGES_DS) % NB_PAGES_DS);
-        d->actif = -1;
+        for (int c = g->quoi == GESTE_TOURNE ? g->crans : 0; c; c += c > 0 ? -1 : 1)
+            do
+                d->page = (uint8_t)((d->page + (c > 0 ? 1 : NB_PAGES_DS - 1)) % NB_PAGES_DS);
+            while (!page_ds_sert(d, d->page));
+        d->actif = g->quoi == GESTE_TOURNE ? -1 : d->actif;
         return;
     }
-    const int k = PAGES_DS[d->page][m];
-    if (k < 0 || p->son.bras == BRAS_BATTERIE)      // la DS ne comprend pas encore ce réglage, ou pas pour la batterie
+    const int k = regle_ds(d, m);
+    if (g->quoi == GESTE_TOURNE && k == REGLE_VERS)
+        p->son.vers = (uint8_t)borner(p->son.vers + g->crans, 0, 3);
+    else if (g->quoi == GESTE_TOURNE && k >= 0)
+        son_tourner(&p->son, k, g->crans, p->bas[m] != 0, ms);
+    else if (g->quoi == GESTE_LACHE && (k == S_LFO_VITESSE || k == S_LFO_TEMPO) && p->bas[m] == 1 && !p->tournee[m])
+        son_caler(&p->son, ms);                 // un clic sur RATE : au tempo, ou libre
+    else
         return;
-    son_tourner(&p->son, k, g->crans, p->bas[m] != 0, ms);
     d->actif = (int8_t)m;
     p->dessin_ms = ms;
 }
@@ -245,8 +266,6 @@ static void apprendre(pages_t *p, const geste_t *g, uint32_t ms)
 }
 
 // --- Les gestes -------------------------------------------------------------------------------------------------------------
-
-static int borner(int v, int a, int b) { return v < a ? a : v > b ? b : v; }
 
 static int appareil(const pages_t *p, int molette)      // celui au-dessus de cette molette (1 à 3), sa place parmi les présents
 {
@@ -573,9 +592,7 @@ static void composer(pages_t *p, uint32_t ms)
     p->a_dessiner = p->moment == MOMENT_RIEN && chez_la_ds(p);
     if (p->a_dessiner)
     {
-        memcpy(p->dessin.v, p->son.v, sizeof(p->dessin.v));
-        p->dessin.su = p->son.su;
-        p->dessin.bras = p->son.bras;
+        relever_ds(p);
         return;
     }
     if (p->moment == MOMENT_TOURNE || p->moment == MOMENT_CLIQUE)

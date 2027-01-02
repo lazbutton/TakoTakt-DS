@@ -23,4 +23,4 @@ Ce dossier a été reconstitué le 1er janvier 2027 : il vivait hors de git, dan
 
 ## Avec la DS, sans Mac
 
-La version 1.1 a été essayée avec la vraie DS le 2 janvier 2027. La 1.2, où la DS dit son bras et ses valeurs, est sur la carte depuis le soir même, avec la ROM qui va avec sur la R4, pas encore essayée : le Pupitre sur un chargeur règle neuf réglages du son de la DS par son Wi-Fi. Comment s'en servir, ce qui est vérifié et la suite proposée : `v1/logiciel/LISEZMOI.md`, « La DS, sans Mac ».
+Le Pupitre sur un chargeur règle le son de la DS par son Wi-Fi. La version 1.2, où la DS dit son bras et ses valeurs (neuf réglages), est sur la carte et sur la R4, essayée avec la vraie DS le 2 janvier 2027. La 1.3 y ajoute la saturation, le bruit, le maintien, la stéréo, un LFO et l'écho, sur six pages : écrite, essayée sur le Mac, pas encore installée. Comment s'en servir, ce qui est vérifié et la suite proposée : `v1/logiciel/LISEZMOI.md`, « La DS, sans Mac ».

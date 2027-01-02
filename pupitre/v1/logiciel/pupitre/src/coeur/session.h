@@ -18,7 +18,7 @@ enum { PORT_CONTROLE, PORT_DONNEES };
 enum { SESSION_RIEN, SESSION_APPEL, SESSION_OUVERTE };      // APPEL : décroché sur le contrôle, les données vont suivre
 #define SESSION_SILENCE 31000       // ms : la DS n'a plus rien dit, elle est partie (elle raccroche elle-même à trente secondes)
 #define SESSION_ATTENTE 13000       // ms : décroché, et les données ne viennent pas
-#define SESSION_PAQUET 64           // le plus long de nos paquets
+#define SESSION_PAQUET 110          // le plus long de nos paquets : tous les réglages à la fois
 
 typedef struct
 {

@@ -1767,13 +1767,23 @@ void seq_bloc(void)
 
 // MIDI reçu
 
-// Les contrôles qui règlent le son d'une piste, tous de 0 à 127. Le Pupitre a la même liste (SONS, pupitre/v1/logiciel/pupitre/src/coeur/son.c).
+// Les réglages que mènent des contrôles MIDI, chacun dans ses valeurs à lui. Le Pupitre a la même liste (SONS,
+// pupitre/v1/logiciel/pupitre/src/coeur/son.c).
+enum { R_ECHO_TEMPS = NB_PARAMS, R_ECHO_RETOUR, R_ECHO_NIVEAU, R_TIMBRE };
 static const struct { uint8_t cc, id; } CONTROLES[] =
 {
+    // De n'importe qui : un clavier, un séquenceur
     { 1, P_LFO_HAUTEUR }, { 7, P_VOLUME }, { 10, P_PAN }, { 71, P_RESO }, { 72, P_AR }, { 73, P_AA }, { 74, P_COUPURE },
     { 75, P_AD }, { 91, P_ECHO },
+#define NB_POUR_TOUS 9
+    // Du Pupitre seul. R_TIMBRE se dit et ne se règle pas : ce que mène P_LFO_LARGEUR dans ce son (patch_timbre)
+    { 70, P_SATURATION }, { 94, P_BRUIT }, { 79, P_AS }, { 93, P_STEREO }, { 80, P_LFO_FORME }, { 76, P_LFO_VITESSE }, { 81, P_LFO_TEMPO },
+    { 77, P_LFO_FILTRE }, { 92, P_TREMOLO }, { 95, P_LFO_LARGEUR }, { 83, R_TIMBRE },
+    // Ceux du morceau entier : pour la batterie aussi
+    { 12, R_ECHO_TEMPS }, { 13, R_ECHO_RETOUR }, { 14, R_ECHO_NIVEAU },
+#define NB_DU_MORCEAU 3
 };
-#define NB_CONTROLES (sizeof(CONTROLES) / sizeof(CONTROLES[0]))
+#define NB_CONTROLES (int)(sizeof(CONTROLES) / sizeof(CONTROLES[0]))
 
 // Ce que le Pupitre sait de nous (seq_dire_son) : le bras montré, ses valeurs, la trame où on les lui a dites.
 static struct
@@ -1783,6 +1793,21 @@ static struct
     uint32_t trame;
 } dit;
 
+static int piste_du_son(int piste) { return Q.p->solo || piste == PISTE_BATTERIE ? 0 : piste; }     // un seul instrument : le son de la première
+
+static int reglage(int piste, int id)
+{
+    const patch_t *p = &Q.p->pistes[piste_du_son(piste)].patch;
+    switch (id)
+    {
+        case R_ECHO_TEMPS: return Q.p->echo_temps;
+        case R_ECHO_RETOUR: return Q.p->echo_retour;
+        case R_ECHO_NIVEAU: return Q.p->echo_niveau;
+        case R_TIMBRE: return patch_timbre(p, Q.p->samples[piste_du_son(piste)][0] != 0);
+        default: return p->p[id];
+    }
+}
+
 static void controle(int piste, int cc, int v)
 {
     if (cc == 120 || cc == 123)
@@ -1790,16 +1815,32 @@ static void controle(int piste, int cc, int v)
         tout_lacher();
         return;
     }
-    if (Q.p->solo)
-        piste = 0;      // un seul instrument : le son de la première piste
-    for (unsigned k = 0; k < NB_CONTROLES; k++)
-        if (CONTROLES[k].cc == cc)
+    for (int k = 0; k < (dit.la ? NB_CONTROLES : NB_POUR_TOUS); k++)
+    {
+        const int id = CONTROLES[k].id, son = piste_du_son(piste);
+        if (CONTROLES[k].cc != cc)
+            continue;
+        if (id < NB_PARAMS)
         {
-            if (piste == (Q.p->solo ? 0 : dit.piste))
-                dit.v[k] = (uint8_t)v;      // il le sait, c'est lui qui le dit : pas de réponse
-            Q.p->pistes[piste].patch.p[CONTROLES[k].id] = (uint8_t)v;
-            synthe_param(piste, CONTROLES[k].id, v);
+            if (piste == PISTE_BATTERIE)
+                return;
+            v = borner(v, 0, PARAMS[id].max);
+            Q.p->pistes[son].patch.p[id] = (uint8_t)v;
+            synthe_param(son, id, v);
         }
+        else if (id == R_TIMBRE)
+            return;
+        else
+        {
+            if (id == R_ECHO_TEMPS)
+                Q.p->echo_temps = (uint8_t)borner(v, 1, 16);
+            else
+                *(id == R_ECHO_RETOUR ? &Q.p->echo_retour : &Q.p->echo_niveau) = (uint8_t)v;
+            seq_appliquer();
+        }
+        if (id >= NB_PARAMS || son == piste_du_son(dit.piste))
+            dit.v[k] = (uint8_t)reglage(piste, id);     // il le sait, c'est lui qui le dit : pas de réponse
+    }
 }
 
 // Départ, reprise, arrêt reçus du Mac.
@@ -2036,9 +2077,9 @@ void seq_midi_recu(const uint8_t *msg, int len)
         }
         case 0xB0:
             // Le Pupitre dit de quel bras il parle (seq_dire_son) : un cran de trop pendant qu'on en change ne va pas au suivant.
-            if (dit.la && (msg[0] & 15) >= 1 && (msg[0] & 15) <= NB_PISTES)
+            if (dit.la && (msg[0] & 15) >= 1 && (msg[0] & 15) <= PISTE_BATTERIE + 1)
                 piste = (msg[0] & 15) - 1;
-            if (len >= 3 && piste != PISTE_BATTERIE)
+            if (len >= 3 && (piste != PISTE_BATTERIE || dit.la))
                 controle(piste, msg[1], msg[2]);
             break;
         default:
@@ -2056,24 +2097,24 @@ void seq_piste_clavier(int piste)
 void seq_dire_son(bool la)
 {
     const int piste = Q.piste_clavier;
-    const uint8_t *p = Q.p->pistes[Q.p->solo || piste == PISTE_BATTERIE ? 0 : piste].patch.p;
     const uint32_t depuis = Q.trames - dit.trame;
     bool change = !dit.la || dit.piste != piste;
     dit.la = la;
     if (!la)
         return;
-    for (unsigned k = 0; k < NB_CONTROLES; k++)
-        change |= dit.v[k] != p[CONTROLES[k].id] && depuis > FREQ_ECH / 30 && piste != PISTE_BATTERIE;
-    if (!change && depuis < FREQ_ECH)
-        return;
     uint8_t m[2 + 3 * NB_CONTROLES] = { 0xC0, (uint8_t)piste };
     int n = 2;
-    for (unsigned k = 0; k < NB_CONTROLES && piste != PISTE_BATTERIE; k++)
+    for (int k = piste == PISTE_BATTERIE ? NB_CONTROLES - NB_DU_MORCEAU : 0; k < NB_CONTROLES; k++)
     {
         m[n++] = (uint8_t)(0xB1 + piste);
         m[n++] = CONTROLES[k].cc;
-        m[n++] = dit.v[k] = p[CONTROLES[k].id];
+        m[n++] = (uint8_t)reglage(piste, CONTROLES[k].id);
+        change |= dit.v[k] != m[n - 1] && depuis > FREQ_ECH / 30;
     }
+    if (!change && depuis < FREQ_ECH)
+        return;
+    for (int i = n, k = NB_CONTROLES; i > 2; i -= 3)
+        dit.v[--k] = m[i - 1];
     dit.piste = (uint8_t)piste;
     dit.trame = Q.trames;
     midi_en_file(m, n);

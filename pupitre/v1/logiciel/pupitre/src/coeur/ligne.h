@@ -21,7 +21,7 @@
 extern "C" {
 #endif
 
-#define LIGNE_TRAME 128             // la plus longue trame que fait ligne_tic
+#define LIGNE_TRAME 160             // la plus longue trame que fait ligne_tic
 typedef struct
 {
     session_t s;

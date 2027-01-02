@@ -7,7 +7,7 @@
 #include <soc/gpio_reg.h>
 #include "src/puce/puce.h"
 
-#define VERSION 120                 // 1.2 : la DS dit ses valeurs
+#define VERSION 130                 // 1.3 : le LFO, l'écho, et les places vides des dessins
 
 static mains_t mains;
 static pages_t pages;
@@ -218,9 +218,9 @@ void setup()
     mains_init(&mains, &r.appris);
     pont_init(&pont, moi, r.connus, PONT_CONNUS);
     pages_init(&pages, &r, &mains, &pont, millis());
-    uint8_t v[NB_SONS];
+    uint8_t v[NB_SONS_D_AVANT];         // pour une DS qui ne dit pas ses valeurs
     if (memoire.getBytesLength("son") == sizeof(v) && memoire.getBytes("son", v, sizeof(v)) == sizeof(v))
-        for (int i = 0; i < NB_SONS; i++)
+        for (int i = 0; i < NB_SONS_D_AVANT; i++)
             pages.son.v[i] = v[i] & 127;
 
     for (auto &g : BROCHES)
@@ -346,7 +346,7 @@ void loop()
     }
     if (son_ms && millis() - son_ms > 10000)            // les valeurs laissées : d'où repartira le premier cran, la prochaine fois
     {
-        uint8_t v[NB_SONS];
+        uint8_t v[NB_SONS_D_AVANT];
         son_ms = 0;
         prendre();
         memcpy(v, pages.son.v, sizeof(v));
