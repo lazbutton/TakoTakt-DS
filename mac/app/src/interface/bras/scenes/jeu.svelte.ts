@@ -25,7 +25,7 @@ class DOu {
 const dOu = new DOu();
 
 /** La scène qu'on entend ; à l'arrêt, celle d'où le morceau repartira. */
-export const laScene = (): number => live.moment.scene;
+export const laScene = (): number => live.scene;
 export const ditDe = (scene: number, tranche: number): Dit =>
   joueDans(scene, tranche) ? (variationJouee(atelier.projet, tranche, scene) as Dit) : 'rien';
 /** Ce que fait ce bras en ce moment, d'après le moteur. */
