@@ -82,6 +82,13 @@ class Ecriture {
     const v = voir(p, t, section === null ? this.leDepart : variationJouee(p, t, section), section);
     return v !== null && enAttente.la ? { ...v, propose: true } : v;
   });
+  /** La même phrase, telle qu'elle est maintenant. Dans COMPOSE, celle de sa section, même si la page en montre une autre depuis :
+   * ce qu'on a commencé là (un clic, une valeur qu'on tape, un menu ouvert) s'y finit. */
+  relire(v: Vue): Vue | null {
+    if (v.section === null || (v.section === this.section && v.tranche === atelier.piste)) return this.vue;
+    const p = atelier.essai ?? atelier.projet;
+    return voir(p, v.tranche, variationJouee(p, v.tranche, v.section), v.section);
+  }
   /** Cette phrase est celle qu'on entend : la tête de lecture y passe. */
   readonly sEntend = $derived.by((): boolean => {
     const { vue: v } = this;
@@ -112,6 +119,14 @@ class Ecriture {
     const la = new Set(this.notes.map((x) => x.c));
     return cs.filter((c) => la.has(c)).toSorted((a, b) => a - b);
   });
+  /** Celles qui sont prises dans cette phrase : on peut en montrer une autre. */
+  prisesDans(v: Vue): readonly number[] {
+    const { vue, prises } = this;
+    if (vue !== null && this.cleDe(v) === this.cle) return this.sel;
+    if (prises.cle !== this.cleDe(v)) return [];
+    const la = new Set(notes(v).map((x) => x.c));
+    return prises.cs.filter((c) => la.has(c)).toSorted((a, b) => a - b);
+  }
   /** « v » : la phrase du geste qui les prend ; on peut en regarder une autre avant qu'il finisse. */
   prendre(cs: readonly number[], expres = false, v: Vue | null = this.vue): void {
     this.prises = { cle: this.cleDe(v), cs: [...new Set(cs)] };
