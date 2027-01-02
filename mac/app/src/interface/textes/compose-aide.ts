@@ -173,6 +173,9 @@ export const EXACTS: Readonly<Record<string, Dit>> = {
     clic: 'CHOOSE THE TRACK BEHIND',
   },
   filigrane: { dit: 'The track you see behind this one. Click to write in it.', clic: 'GO TO THAT TRACK' },
+  'montrer les forces': { dit: 'Shows or hides how hard each note is played, under the grid.', clic: 'SHOW OR HIDE' },
+  'remettre un filigrane': { dit: 'Shows another track behind this one.', clic: 'CHOOSE THE TRACK BEHIND' },
+  'derrière aucun': { dit: 'Shows nothing behind this track.', clic: 'SHOW NOTHING BEHIND' },
   'les autres lettres': { dit: 'Shows the four other patterns of this track.', clic: 'SHOW THE OTHERS' },
   vider: { dit: 'Removes every note of this pattern.', clic: 'CLEAR THE PATTERN' },
   IDEA: { dit: 'Proposes something for this bar. Nothing is written until you keep it.', clic: 'PROPOSE AN IDEA' },
@@ -302,6 +305,7 @@ export const DANS_COMPOSE: readonly (readonly [nom: RegExp, d: Dit])[] = [
 
 /** Par un motif, quand le nom porte un numéro ou un nom ; le premier qui convient l'emporte. */
 export const MOTIFS: readonly (readonly [nom: RegExp, d: Dit])[] = [
+  [/^derrière \d+$/, { dit: 'Shows this track behind the one you write.', clic: 'SHOW IT BEHIND' }],
   [/^ligne \d+$/, { dit: 'Click to choose this track, twice to rename it. Drag sideways for its volume, up or down to move it.', clic: 'CHOOSE IT', double: 'RENAME' }], // prettier-ignore
   [/^couper fût \d+$/, { dit: 'Mutes this drum, or brings it back.', clic: 'MUTE OR UNMUTE' }],
   [/^seul fût \d+$/, { dit: 'Plays this drum alone, or all of them again.', clic: 'LISTEN ALONE, OR TO ALL' }],
