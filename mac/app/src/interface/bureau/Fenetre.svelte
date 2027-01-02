@@ -31,6 +31,8 @@
   import { prise } from './rec/prise.svelte';
   import { metronome } from '../etat/metronome.svelte';
   import { avantLaScene, avantLeBras } from './live/attente.svelte';
+  import { change } from './live/change.svelte';
+  import { dit } from './compose/accords/dit.svelte';
   import { mix } from './mix/etat.svelte';
   import * as mouvement from './mouvement';
   import { mouvements } from './mouvement/registre';
@@ -206,7 +208,8 @@
         son,
         jeu,
         live,
-        enLive: { avantLaScene, avantLeBras },
+        enLive: { avantLaScene, avantLeBras, change },
+        harmony: dit,
         magasin,
         lieux,
         battement,

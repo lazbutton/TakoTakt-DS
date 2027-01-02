@@ -172,7 +172,7 @@ describe('au morceau', () => {
       3,
       {},
       { boucles: [3] },
-      { boucles: [boucle(8)] },
+      { boucles: [boucle(16)] },
       { boucles: [boucle(0), boucle(0)] },
       { boucles: [boucle(0, 'é!')] },
       { boucles: [boucle(0, '')] },

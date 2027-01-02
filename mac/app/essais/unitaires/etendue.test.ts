@@ -2,7 +2,7 @@
 // montraient, soixante-quatre pas, quatre lettres et huit scènes, et ne mènent rien plus loin. S732 et S733 l'ôteront.
 import { describe, expect, it } from 'vitest';
 
-import { reglage } from '../../src/gen/registre';
+import { NOMBRES, reglage } from '../../src/gen/registre';
 import { deNorme, montres, PAS_A_L_ECRAN, versNorme } from '../../src/interface/etendue';
 import { GrilleDePiste } from '../../src/interface/modes/zones/grille/lois/grille';
 import { lireProjet } from '../../src/modele';
@@ -13,7 +13,7 @@ const p = lireProjet(lireVecteur('projets/v9_seize.atelier'));
 describe('ce que montrent les écrans d’avant', () => {
   it('soixante-quatre pas par rangée, la même liste d’une image à l’autre', () => {
     const pas = p.pistes[1]?.pas ?? [];
-    expect([pas.length, montres(pas).length]).toEqual([128, PAS_A_L_ECRAN]);
+    expect([pas.length, montres(pas).length]).toEqual([NOMBRES.pas, PAS_A_L_ECRAN]);
     expect(montres(pas)).toBe(montres(pas));
     expect([new GrilleDePiste(p, 1).pas.length, new GrilleDePiste(p, 4).pas.length]).toEqual([64, 512]);
     // Le rang d'une frappe y est celui de son adresse.

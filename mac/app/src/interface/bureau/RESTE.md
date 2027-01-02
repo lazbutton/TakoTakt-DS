@@ -2,34 +2,33 @@
 
 Relevé le 29 décembre 2026, dans le code : le registre (`essais/unitaires/bureau-reste.test.ts` en garde la part des réglages), la ligne d'aide (`../modes/aide/sortes.ts`, les `AIDE` de `../textes/`), les menus (`../../principal/menus.gabarit.ts`), les claviers des deux fenêtres. L'ancienne fenêtre reste à View › Classic window : rien n'est perdu tant qu'elle est là.
 
+Depuis COMPOSE (S832), « COMPO » et « SOUND » ci-dessous sont l'ancienne page, à View › Classic page : où chacune de leurs choses est dans COMPOSE, [`compose/RESTE.md`](compose/RESTE.md).
+
 **manque** : on ne peut pas le faire dans la nouvelle fenêtre. « Je le ferais » ou « je le laisserais » est un avis ; c'est l'utilisateur qui tranche.
 
 ## À trancher
 
 Ce qui manque et demande une page, une place ou un choix, du plus utile au moins utile.
 
-| Quoi                                                                                                          | Avis                                                                                  |
-| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| **Dessiner la forme d'un LFO** (« Drawn »), point par point                                                   | je le ferais, plus tard : le grand dessin de l'étape LFO s'y prête                    |
-| **DS ORIGINAL** : la console joue un morceau repris de la DS                                                  | je le ferais : un mot dans la feuille des morceaux                                    |
-| **Ce que mène chacune des huit molettes** d'un son, et le changer                                             | je le laisserais : la règle les câble bien, et on relie un réglage à un LFO d'un clic |
-| **Le détail d'un lien** : sa courbe, ses bornes, son décalage, son lissage, une source par-dessus une autre   | je le laisserais : la quantité suffit presque toujours                                |
-| **Le suiveur** : écouter autre chose que le kick, son attaque, sa tenue, sa relâche, son seuil                | je le laisserais                                                                      |
-| **La molette, la pression, le hasard, la hauteur** comme sources d'un lien                                    | la molette et la pression, si un clavier branché sert ; le reste, je le laisserais    |
-| **Une scène fût par fût** : le kick joue dans celle-ci, pas dans celle-là                                     | je le laisserais : une variation du kit le fait                                       |
-| **La frise du morceau** : ses scènes à leur longueur                                                          | je la laisserais : la grille de LIVE la dit                                           |
-| **Les notes hors de la gamme** dans la grille                                                                 | à demander                                                                            |
-| **« Follow tempo » d’un nuage de grains** (S751) : une boucle du Lab qui sait son tempo                       | je le laisserais : l’import la dit déjà, et l’iPhone ne le montre pas non plus        |
-| **Les autres bras en filigrane** derrière la grille (« Behind »)                                              | je le laisserais                                                                      |
-| **Écouter un fût seul**, le couper seulement par le bouton droit                                              | je laisserais SOLO                                                                    |
-| **Garder un fût dans ses sons**, le varier, la carte des fûts, une épingle qui le retient quand le kit change | je le laisserais : la banque prend un fût d'un autre kit                              |
-| **Trier les sons à l'oreille**, en croiser quatre ; ôter un des siens                                         | ôter un des siens, oui ; le reste, je le laisserais : VARY, BLEND et le ciel y sont   |
-| **La distorsion au doigt** en LIVE ; les faders d'une autre chose que le volume                               | je le laisserais : CRUSH, et les lignes de MIX                                        |
-| **Le limiteur éteint, les envois avant le fader**                                                             | je le laisserais                                                                      |
-| **Choisir la couleur d'un bras**                                                                              | décidé : une teinte par place                                                         |
-| **La ligne d'aide**, la bascule Expert                                                                        | décidé : pas d'aide, une seule fenêtre pour tout                                      |
-| **Aller d'un bouton à l'autre au clavier** (⌃Tab), un lecteur d'écran                                         | à demander : la nouvelle fenêtre est une image, rien n'y a de nom pour lui            |
-| **La pastille du son en peine** (un bloc raté, des fils mal rangés)                                           | à voir                                                                                |
+| Quoi                                                                                                          | Avis                                                                                           |
+| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Dessiner la forme d'un LFO** (« Drawn »), point par point                                                   | je le ferais, plus tard : le grand dessin de l'étape LFO s'y prête                             |
+| **DS ORIGINAL** : la console joue un morceau repris de la DS                                                  | je le ferais : un mot dans la feuille des morceaux                                             |
+| **Ce que mène chacune des huit molettes** d'un son, et le changer                                             | je le laisserais : la règle les câble bien, et on relie un réglage à un LFO d'un clic          |
+| **Le détail d'un lien** : sa courbe, ses bornes, son décalage, son lissage, une source par-dessus une autre   | je le laisserais : la quantité suffit presque toujours                                         |
+| **Le suiveur** : écouter autre chose que le kick, son attaque, sa tenue, sa relâche, son seuil                | je le laisserais                                                                               |
+| **La molette, la pression, le hasard, la hauteur** comme sources d'un lien                                    | la molette et la pression, si un clavier branché sert ; le reste, je le laisserais             |
+| **Une scène fût par fût** : le kick joue dans celle-ci, pas dans celle-là                                     | je le laisserais : une variation du kit le fait                                                |
+| **Les notes hors de la gamme** dans la grille                                                                 | à demander                                                                                     |
+| **« Follow tempo » d’un nuage de grains** (S751) : une boucle du Lab qui sait son tempo                       | je le laisserais : l’import la dit déjà, et l’iPhone ne le montre pas non plus                 |
+| **Écouter un fût seul**, le couper seulement par le bouton droit                                              | je laisserais SOLO                                                                             |
+| **Garder un fût dans ses sons**, le varier, la carte des fûts, une épingle qui le retient quand le kit change | je le laisserais : la banque prend un fût d'un autre kit                                       |
+| **Trier les sons à l'oreille**, en croiser quatre ; ôter un des siens                                         | ôter un des siens, oui ; le reste, je le laisserais : VARY, BLEND et le ciel y sont            |
+| **La distorsion au doigt** en LIVE ; les faders d'une autre chose que le volume                               | je le laisserais : CRUSH, et les lignes de MIX                                                 |
+| **Le limiteur éteint, les envois avant le fader**                                                             | je le laisserais                                                                               |
+| **Choisir la couleur d'un bras**                                                                              | décidé : une teinte par place                                                                  |
+| **La bascule Expert**                                                                                         | décidé : une seule fenêtre pour tout ; la bulle et le clic droit disent ce qu'est chaque chose |
+| **Aller d'un bouton à l'autre au clavier** (⌃Tab), un lecteur d'écran                                         | à demander : la nouvelle fenêtre est une image, rien n'y a de nom pour lui                     |
 
 ## Écrire
 
@@ -50,6 +49,7 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 | arpège : sens, étendue                                | COMPO, PATTERN                                                                         |
 | énergie d'un kit, fill tous les 4, 8, 16              | COMPO, sous la grille du kit                                                           |
 | rouler un fût, le frapper                             | la bande du bas ; ROLL sous la grille                                                  |
+| les autres bras derrière la grille (« Behind »)       | **ajouté** : un autre bras, en filigrane                                               |
 | couper un fût                                         | **ajouté** : COMPO, le bouton droit sur son nom                                        |
 | le tour qu'un fût fait à lui, son retard (« Late »)   | **ajouté** : SOUND, HIT, LOOPS et LATE                                                 |
 | REC                                                   | la barre                                                                               |
@@ -132,13 +132,16 @@ Ce qui manque et demande une page, une place ou un choix, du plus utile au moins
 
 ## Le morceau, l'app
 
-| L'ancienne                                                                        | La nouvelle                                                           |
-| --------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| nouveau, cinq départs, ouvrir, les récents                                        | la feuille des morceaux (⌘N, ⌘O)                                      |
-| enregistrer, sous un autre nom                                                    | il s'enregistre seul ; ⌘S, ⇧⌘S                                        |
-| reprendre de la DS, la carte, un dossier, le Wi-Fi                                | FROM THE DS, dans la feuille d'avant                                  |
-| exporter : le morceau, la boucle, piste par piste                                 | EXPORT (⌘E)                                                           |
-| les entrées MIDI, l'horloge, les molettes                                         | MIDI, View › Controllers                                              |
-| la sortie, la fréquence, le tampon, les plugins, l'iPad, à propos, les raccourcis | la feuille des réglages (`feuilles/reglages/`)                        |
-| la petite fenêtre, la page de l'iPhone, le zoom                                   | le menu View, comme avant                                             |
-| défaire, refaire, l'espace, le piano sur les touches                              | les mêmes ; 1 à 8 choisissent un bras, ou lancent une scène dans LIVE |
+| L'ancienne                                                                        | La nouvelle                                                                                 |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| nouveau, cinq départs, ouvrir, les récents                                        | la feuille des morceaux (⌘N, ⌘O) : une fiche chacun ; taper cherche, Échap efface ; on trie |
+| enregistrer, sous un autre nom                                                    | il s'enregistre seul ; ⌘S, ⇧⌘S                                                              |
+| reprendre de la DS, la carte, un dossier, le Wi-Fi                                | FROM THE DS, dans la feuille d'avant                                                        |
+| exporter : le morceau, la boucle, piste par piste                                 | EXPORT (⌘E), qui annonce le poids, le temps et l'intensité                                  |
+| les entrées MIDI, l'horloge, les molettes                                         | MIDI, View › Controllers                                                                    |
+| la sortie, la fréquence, le tampon, les plugins, l'iPad, à propos, les raccourcis | la feuille des réglages (`feuilles/reglages/`)                                              |
+| la petite fenêtre, la page de l'iPhone, le zoom                                   | le menu View, comme avant                                                                   |
+| la frise du morceau : ses scènes à leur longueur                                  | **ajouté** : la carte de COMPOSE ; sous la barre dans MIX et LIVE                           |
+| la ligne d'aide                                                                   | **ajouté** : la bulle et le menu du clic droit ; le tour (Help)                             |
+| la pastille du son en peine                                                       | **ajouté** : la charge et les coupures, dans la barre                                       |
+| défaire, refaire, l'espace, le piano sur les touches                              | les mêmes ; 1 à 8 choisissent un bras, ou lancent une scène dans LIVE                       |

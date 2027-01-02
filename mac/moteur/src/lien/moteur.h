@@ -207,7 +207,7 @@ private:
     void noter_les_places();
     void lancer_export(const msg::Exporter& e, bool deroule);
     void suivre_export();
-    void imprimer(const msg::Imprimer& m);
+    void imprimer(std::uint32_t jeton, std::uint8_t tranche, std::uint16_t variations, std::uint32_t impulsions, const std::vector<std::uint8_t>& projet);
     void finir_impression(bool bon, const std::string& texte);
     void abandonner_export(const std::string& pourquoi);
     // L'export d'un morceau qui a une piste du côté de la DS, dans ce programme : la musique s'arrête, il prend la console, et

@@ -59,7 +59,7 @@ async function monter(plus: { readonly morceaux?: Pont['morceaux'] } = {}) {
     const lot = pont.lots.splice(0).flatMap((l) => l.lot);
     for (const x of lot) if (x.type === 'plugin_etat_lire') dire({ type: 'plugin_etat_dit', tranche: BASSE, emplacement: SYNTHE, id: ID, etat: Uint8Array.of(1, 2) }); // prettier-ignore
     await vi.advanceTimersByTimeAsync(10);
-    const ordre = [...lot, ...partis()].find((x) => x.type === 'imprimer');
+    const ordre = [...lot, ...partis()].find((x) => x.type === 'imprimer' || x.type === 'imprimer_lettres');
     return { fin, ordre };
   };
   const boucle = (jeton: number, variation = 0, octets = Uint8Array.of(9, 9, 9)): MessageDuMoteur => ({ type: 'imprimee', jeton, variation, impulsions: 384, trames: 384_000, tete: 4400, gain: -2, octets }); // prettier-ignore
@@ -99,6 +99,21 @@ it('elle demande un rendu tout prêt, suit où il en est, et range les boucles :
   expect(a.impressions.etat(BASSE)?.perime).toBe(true);
   a.impressions.retirer(BASSE);
   expect(a.impressions.etat(BASSE)).toBeNull();
+});
+
+it('une lettre d’après H se demande par le message qui les porte toutes, et sa boucle se range', async () => {
+  const { a, dire, demander, boucle } = await monter();
+  const pas = [pasDe({ 'pas.actif': 1 })];
+  a.faire({ op: 'poser_pas', tranche: BASSE, rang: 15 * 16, pas });
+  a.faire({ op: 'regler', adresse: { tranche: 255, rang: 0, id: 'morceau.nb_scenes' }, valeur: 2 });
+  a.faire({ op: 'regler', adresse: { tranche: 255, rang: 1, id: 'scene.variation_basse' }, valeur: 16 });
+  const { fin, ordre } = await demander();
+  expect(ordre).toMatchObject({ type: 'imprimer_lettres', tranche: BASSE, variations: 0b1000_0000_0000_0001 });
+  if (ordre?.type !== 'imprimer_lettres') return;
+  dire(boucle(ordre.jeton), boucle(ordre.jeton, 15), { type: 'impression_finie', jeton: ordre.jeton, ok: 1, texte: '' }); // prettier-ignore
+  expect(await fin).toMatchObject({ ok: true });
+  expect(a.projet.pistes[BASSE]?.imprime?.boucles.map((b) => b.variation)).toEqual([0, 15]);
+  expect(a.impressions.etat(BASSE)).toMatchObject({ perime: false, manque: [] });
 });
 
 it('ce qui ne s’imprime pas le dit, et le morceau ne change pas', async () => {

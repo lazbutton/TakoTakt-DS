@@ -30,8 +30,38 @@ La fenêtre à deux modes (S100, `mac/PLAN-COMPO.md`), sans écran :
 - `compose-suites.test.ts` (S823) : les accords par section, lus et écrits ; le fichier en version 10 ; REC et CAPTURE dans une section à part, devant les messages du moteur ; ce qu'une DS en perd.
 - `compose-suites-moteur.test.ts` (S823) : le vrai moteur joue un morceau à quatre suites comme on le lit, au même octet. Il lui faut les sections de S802 ; `ATELIER_AUTRE_MOTEUR` en désigne un autre que celui du dossier.
 - `compose-rec.test.ts` (S828) : REC, CAPTURE et les pads dans les sections, sur le vrai état et devant les messages du moteur ; mille prises et pads au hasard, où seule la section jouée change.
+- `compose-motifs.test.ts` (S831) : les lettres quatre par quatre, et quand I à P se montrent.
+- `compose-motifs-moteur.test.ts` (S831) : le vrai moteur joue seize sections, chacune son motif sur huit bras ; rouvert, au même octet ; I à P comme A à H ; un motif changé ne change que sa section. Il lit `src/modele/essais/seize_motifs.ts`.
 - `compose-iphone.test.ts` (S830) : les accords par section sur l'iPhone et l'iPad ; on écrit ceux de la section qu'on entend, un geste finit où il a commencé, un morceau d'avant ne change pas d'un octet.
 - `compo-morceau.ts`, `compo-raccords-morceau.ts` : le morceau des planches (six pistes), et le même à huit.
 - `duo.ts`, `duo-compo.ts`, `duo-ports.ts` : les gestes des deux contrôleurs, en octets, et leurs ports.
+
+COMPOSE (S800 à S832, `mac/PLAN-COMPOSER.md`), sans écran :
+
+- `compose-place.test.ts` (S800) : où va chaque pièce, aux six tailles, d'un à huit bras.
+- `compose-sections.test.ts` (S801) : ce que joue une section, et y toucher sans changer les autres.
+- `compose-mouvement.test.ts` (S803) : les cinq mouvements, point par point contre le code de la maquette.
+- `compose-grille.test.ts` (S804) : les accords sous la phrase, le filigrane, les forces, le zoom. `compose-fleches.test.ts` : ce qu'une flèche traverse revient.
+- `compose-batterie.test.ts` (S805) : les noms des fûts, les temps, les forces.
+- `compose-barre.test.ts` (S806) : la barre aux six tailles, et ce qui cède quand la place manque.
+- `compose-valeurs.test.ts` (S807) : unités, bornes, repos et équivalent musical de tout le registre.
+- `compose-voir.test.ts` (S808) : la courbe du filtre contre la réponse du moteur, les enveloppes, les LFO.
+- `compose-banque.test.ts` (S809) : les huit mots, les étoiles, les derniers pris.
+- `compose-mix-live.test.ts` (S810) : les noms, les crêtes, le point rouge, la scène qui vient.
+- `compose-morceaux.test.ts` (S811) : chercher et trier, le poids annoncé contre les fichiers écrits.
+- `compose-mesures.test.ts` (S812) : ce qu'on demande au moteur de mesurer, et quand.
+- `compose-carte.test.ts` et `compose-carte-entendu.test.ts` (S820) : la carte, et ce qu'on entend après chacun de ses gestes.
+- `compose-bras.test.ts` (S821) : la console et la pieuvre.
+- `compose-accords.test.ts` (S822) : la règle d'accords et chacun de ses gestes.
+- `compose-suites.test.ts` (S823) : les accords par section, lus et écrits ; le fichier en version 10 ; REC et CAPTURE dans une section à part, devant les messages du moteur ; ce qu'une DS en perd.
+- `compose-suites-moteur.test.ts` (S823) : le vrai moteur joue un morceau à quatre suites comme on le lit, au même octet. Il lui faut les sections de S802 ; `ATELIER_AUTRE_MOTEUR` en désigne un autre que celui du dossier.
+- `compose-ecrire.test.ts` (S824) : la grille n'écrit que dans la section montrée. `compose-ou-proposer.test.ts` : la mesure où tombent IDEA et SPREAD.
+- `compose-son.test.ts` (S825) : tout le son à la place des notes.
+- `compose-aide.test.ts` (S826) : chaque réglage et chaque cible a sa phrase. Une cible neuve le fait échouer tant qu'elle n'en a pas.
+- `compose-ligne.test.ts`, `compose-oreille.test.ts` et `compose-oreille-moteur.test.ts` (S827) : la ligne sous la grille, le dé et ARRANGE ; le dernier mesure le niveau avec le vrai moteur.
+- `compose-rec.test.ts` (S828) : REC, CAPTURE et les pads dans les sections, sur le vrai état et devant les messages du moteur ; mille prises et pads au hasard, où seule la section jouée change.
+- `compose-tour.test.ts` (S829) : les lois du tour en six gestes.
+- `compose-iphone.test.ts` (S830) : les accords par section sur l'iPhone et l'iPad ; on écrit ceux de la section qu'on entend, un geste finit où il a commencé, un morceau d'avant ne change pas d'un octet.
+- `compose-bascule.test.ts` (S832) : les trois lieux, l'ancienne page, un morceau gardé dans l'une qui s'ouvre dans l'autre.
 
 Le pont d'une coque (S402, `src/pont-coque/`) : `pont-coque-fil.test.ts` (le fil d'une coque native, le base64), `pont-coque-moteur.test.ts` (le bonjour, les pings, chaque état quand le tuyau se ferme et se rouvre), `pont-coque-pont.test.ts` (le même `Pont` qu'Electron, ce qui part vérifié, les lots et le message pressé, ce qu'un téléphone n'a pas ; le magasin par-dessus), `pont-coque-fichiers.test.ts` (S411 : la bibliothèque dans le dossier, ouvrir par le sélecteur, renommer, « Ouvrir avec », un `.sds` sans carte, l'export). `pont-coque-faux.ts` : `FausseCoque`, une coque en mémoire avec un faux moteur au bout de son tuyau.

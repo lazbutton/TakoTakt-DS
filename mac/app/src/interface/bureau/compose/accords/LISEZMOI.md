@@ -31,4 +31,9 @@ Chaque section peut avoir ses accords (`modele/suites.ts`). Ici : la règle au-d
 - **REMOVE** rend la durée à l'accord d'avant ; « + » coupe le dernier en deux, ou le plus long : un temps au moins, seize accords au plus.
 - **En pointillé** : l'app le propose (`atelier.essai`), ou bien on le tire d'une autre section.
 
+## Dire, et montrer
+
+- **Un mot sur la ligne HARMONY** (`dit.dire`) prend la place du mot six secondes ; un « défaire » l'ôte. Ce qui n'est pas ce que vient de faire le geste se dit à sa suite (`dit.ensuite(mot, vrai)`) : ainsi « NOT ON IPHONE YET », une fois par morceau ouvert, et rien ne passe sur les bras.
+- **La teinte d'un accord** est `teinteDesAccords()` (`../../harmonie/teinte.ts`) : celle du bras qui les joue, comme sur la planche 02 et devant les lignes de la grille ; sans ce bras, du blanc. La tonalité est au morceau : du blanc.
+
 Les essais : `essais/unitaires/compose-accords.test.ts` ; `essais/app/compose-accords.test.ts` relève en notes ce que rend le moteur, section par section (`mac/build/compose-accords.txt`), et fait les gestes à la souris.

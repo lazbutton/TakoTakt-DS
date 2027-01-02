@@ -29,7 +29,7 @@ constexpr std::array<int, 2> KITS = {4, 9};
 std::uint16_t scene_de(int rang) { return static_cast<std::uint16_t>(id::scene_variation_accords + rang); }
 bool est_un_kit(int t) { return std::find(KITS.begin(), KITS.end(), t) != KITS.end(); }
 
-// Huit pistes, dont deux kits ; soixante-quatre pas chacune, tout au hasard, et tout ce que chaque voie tire pour elle.
+// Huit pistes, dont deux kits ; deux cent cinquante-six pas chacune, tout au hasard, et tout ce que chaque voie tire pour elle.
 void morceau_au_hasard(seq::Morceau& m, Suite& s) {
     regler(m, MORCEAU, 0, id::morceau_tempo, s.entre(700, 1800) / 10.0);
     regler(m, MORCEAU, 0, id::morceau_swing, s.une_sur(3) ? 50 : s.entre(50, 75));
@@ -86,7 +86,8 @@ int impulsions(const seq::Morceau& m, int t) { return seq::DIVISIONS[m.motifs[st
 // Le pas écrit qu'on doit entendre au pas k de cette voie.
 int attendu(const seq::Morceau& m, const Suivies& v, int voie, int k) {
     const int t = seq::piste_de(voie), mesure = std::min(k * impulsions(m, t) / seq::IMPULSIONS_MESURE, MESURES - 1);
-    // Pas à pas : au bout de sa moitié, A à D ou E à H, elle en reprend le début ; plus longue, au bout des cent vingt-huit.
+    // Pas à pas : au bout de ses quatre lettres, A à D, E à H, I à L ou M à P, elle en reprend le début ; plus longue, au bout de
+    // ses huit, A à H ou I à P.
     const int tour = std::max(int{m.motifs[static_cast<std::size_t>(t)].longueur}, m.longueur_de(voie)) > 64 ? 128 : 64;
     int ici = v[static_cast<std::size_t>(t)][static_cast<std::size_t>(mesure)] * 16;
     for (int i = k % m.longueur_de(voie); i > 0; i--)
@@ -172,12 +173,12 @@ ESSAI(variations_comme_recopiees_a_la_main) {
         const int comment = static_cast<int>(graine % 4);
         Suivies v{};
         for (const int t : LES_PISTES)
-            for (int x = 0; x < MESURES; x++) v[static_cast<std::size_t>(t)][static_cast<std::size_t>(x)] = comment == 0 && x > 0 ? v[static_cast<std::size_t>(t)][0] : s.entre(0, 3);
+            for (int x = 0; x < MESURES; x++) v[static_cast<std::size_t>(t)][static_cast<std::size_t>(x)] = comment == 0 && x > 0 ? v[static_cast<std::size_t>(t)][0] : s.entre(0, seq::VARIATIONS - 1);
         std::array<std::array<bool, MESURES>, PISTES> a_la_main{};
         for (int i = 0; i < PISTES; i++) {
             const int t = LES_PISTES[static_cast<std::size_t>(i)];
             const auto& siennes = v[static_cast<std::size_t>(t)];
-            const int sienne = comment == 0 ? siennes[0] : s.entre(0, 3);
+            const int sienne = comment == 0 ? siennes[0] : s.entre(0, seq::VARIATIONS - 1);
             regler(*a.morceau, t, 0, id::motif_depart, sienne);
             for (int x = 0; x < MESURES; x++) {
                 const auto m = static_cast<std::size_t>(x);
@@ -185,7 +186,7 @@ ESSAI(variations_comme_recopiees_a_la_main) {
                 a_la_main[static_cast<std::size_t>(i)][m] = comment == 2 || (comment == 3 && s.une_sur(3));
                 if (comment != 1 && comment != 3) continue;
                 // Lancée à la main, la scène en dit une autre ; égale à celle de la piste, la scène n'en dit rien une fois sur deux.
-                const int dite = a_la_main[static_cast<std::size_t>(i)][m] ? s.entre(0, 4) : (siennes[m] == sienne && s.une_sur(2) ? 0 : siennes[m] + 1);
+                const int dite = a_la_main[static_cast<std::size_t>(i)][m] ? s.entre(0, seq::VARIATIONS) : (siennes[m] == sienne && s.une_sur(2) ? 0 : siennes[m] + 1);
                 regler(*a.morceau, MORCEAU, x, scene_de(i), dite);
             }
         }
@@ -280,7 +281,7 @@ ESSAI(variations_partent_comme_une_scene) {
     VERIFIER(b.dite().attend == -1);
     b.a.s->lancer_variation(1, 2);
     b.a.s->lancer_variation(1, 3);
-    b.a.s->lancer_variation(1, 8);
+    b.a.s->lancer_variation(1, 16);
     b.a.s->lancer_variation(1, -2);
     b.a.s->lancer_variation(5, 1);
     VERIFIER(b.dite().attend == 3);
@@ -546,7 +547,7 @@ ESSAI(cases_les_regles) {
     // Redemandée, elle s'annule ; ce qui n'existe pas ne fait rien.
     b.a.s->lancer_case(1, SILENCE);
     b.a.s->lancer_case(1, SILENCE);
-    b.a.s->lancer_case(1, 9);
+    b.a.s->lancer_case(1, SILENCE + 1);
     b.a.s->lancer_case(6, 1);
     VERIFIER(b.attend() == Case{});
     b.jusqua(6.5);

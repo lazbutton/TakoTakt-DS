@@ -33,7 +33,7 @@ ESSAI(sequence_chaque_reglage_du_morceau_a_sa_place) {
     VERIFIER(pris > 50);
     // Hors de sa portée, ou inconnu : rien.
     VERIFIER(!regler(*m, 4, 0, reg::id::pas_actif, 1));
-    VERIFIER(!regler(*m, 0, 128, reg::id::pas_actif, 1));
+    VERIFIER(!regler(*m, 0, seq::PAS, reg::id::pas_actif, 1));
     VERIFIER(!regler(*m, 6, 0, reg::id::tranche_muet, 1));
     VERIFIER(!regler(*m, 0, 0, 65535, 1));
     // Dans ses bornes, et arrondi s'il est entier.
@@ -46,7 +46,7 @@ ESSAI(sequence_chaque_reglage_du_morceau_a_sa_place) {
     regler(*m, 4, 2 * 64 + 5, reg::id::frappe_velocite, 77);
     VERIFIER(m->pas[seq::BATTERIE + 2][5].velocite == 77);
     // Un kit de plus a ses frappes à lui, au même rang ; ni la batterie, ni l'instrument de sa piste n'en savent rien.
-    VERIFIER(regler(*m, 9, 2 * 64 + 5, reg::id::frappe_velocite, 78) && !regler(*m, 9, 1024, reg::id::frappe_velocite, 78));
+    VERIFIER(regler(*m, 9, 2 * 64 + 5, reg::id::frappe_velocite, 78) && !regler(*m, 9, 2048, reg::id::frappe_velocite, 78));
     VERIFIER(m->pas[static_cast<std::size_t>(seq::voie_du_fut(9, 2))][5].velocite == 78 && m->pas[seq::BATTERIE + 2][5].velocite == 77);
     VERIFIER(regler(*m, 9, 5, reg::id::frappe_velocite, 79) && m->pas[static_cast<std::size_t>(seq::voie_de(9))][5].velocite == 100);
     regler(*m, 4, 0, reg::id::piste_sorte, 0);
@@ -216,7 +216,7 @@ ESSAI(sequence_les_verrous_d_un_morceau) {
     // Ne se verrouille pas ; pas de cette tranche ; pas un pas.
     VERIFIER(!m->verrouiller(1, 0, 0, reg::id::melange_jeu, 1));
     VERIFIER(!m->verrouiller(4, 0, 0, coupure, 500));
-    VERIFIER(!m->verrouiller(1, 128, 0, coupure, 500));
+    VERIFIER(!m->verrouiller(1, seq::PAS, 0, coupure, 500));
     VERIFIER(!m->verrouiller(5, 0, 0, coupure, 500));
     // Posé, changé (dans ses bornes), relâché.
     VERIFIER(m->verrouiller(1, 3, 0, coupure, 500) && m->verrouiller(1, 3, 0, coupure, 1e9) && compter(1, 3) == 1);

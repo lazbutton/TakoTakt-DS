@@ -56,7 +56,7 @@ La loi d'Energy et de Fill est écrite deux fois, ici et dans l'app (`app/src/mo
 
 ## Les variations (S510)
 
-Les cent vingt-huit pas d'une piste, ou de chaque fût d'un kit, font huit variations de seize pas, A à H. **Rien ne les sépare** : la variation qui joue dit seulement où la boucle commence à lire (`pas_ecrit`). La longueur reste celle du motif, et celle de chaque fût la sienne ; une boucle de soixante-quatre pas au plus tourne dans la moitié où elle commence (trente-deux pas depuis D : D, puis A ; depuis H : H, puis E), une plus longue dans les cent vingt-huit (`tour_de`). Les frappes 64 à 127 d'un fût viennent après les 512 d'avant (`rang_de_la_frappe`).
+Les deux cent cinquante-six pas d'une piste, ou de chaque fût d'un kit, font seize variations de seize pas, A à P. **Rien ne les sépare** : la variation qui joue dit seulement où la boucle commence à lire (`pas_ecrit`). La longueur reste celle du motif, et celle de chaque fût la sienne ; une boucle de soixante-quatre pas au plus tourne dans les quatre lettres où elle commence (trente-deux pas depuis D : D, puis A ; depuis H : H, puis E), une plus longue dans les huit, A à H ou I à P (`tour_de`) ; aucune ne passe `PAS_PAR_TOUR`. Les frappes 64 à 127 d'un fût viennent après les 512 d'avant, et ainsi de suite (`rang_de_la_frappe`). **Un pas écrit va jusqu'à 255** : son numéro plus un, ou une valeur à part, ne tient plus dans un octet.
 
 - **Laquelle joue**, du plus fort au plus faible : celle qu'une main a lancée (`lancer_variation`, le message `piste_variation`) ; ce que dit la scène (`scene.variation_*`) ; ce que dit la piste (`motif.depart`). Les deux derniers se lisent à mesure : changés en jouant, ils valent pour les pas pas encore décidés.
 - **Une variation lancée part comme une scène** : au premier temps d'une mesure, selon `morceau.depart` ; dans le déroulé, au plus tard à la fin de la scène qui joue. Redemandée, elle s'annule. `DE_LA_SCENE` rend la piste à sa scène.
@@ -65,7 +65,7 @@ Les cent vingt-huit pas d'une piste, ou de chaque fût d'un kit, font huit varia
 - **Un pas est de la mesure où il est écrit** (`variation_a`) : avancé, il lit déjà la variation qui part ; retenu après le premier temps, encore celle d'avant (`avant_`).
 - **Energy** compte les frappes que lit la variation : le rang de chacune se recompte quand elle change, et celui de la mesure à venir est prêt avant elle, dans tout kit. Une frappe se repère par sa place dans la boucle.
 
-`essais/sequence/variations.cpp` : quarante morceaux au hasard, 544 changements par la piste, une scène, une main ou les deux, contre le même morceau où l'on a recopié les variations l'une derrière l'autre à la main : 62 251 événements, les mêmes, à l'échantillon (hasard, swing, décalages, glissés, égrenage, verrous et longueurs de fûts compris).
+`essais/sequence/variations.cpp` : quarante morceaux au hasard, 681 changements par la piste, une scène, une main ou les deux, contre le même morceau où l'on a recopié les variations l'une derrière l'autre à la main : 62 811 événements, les mêmes, à l'échantillon (hasard, swing, décalages, glissés, égrenage, verrous et longueurs de fûts compris).
 
 ## Les conditions d'un pas (S721)
 

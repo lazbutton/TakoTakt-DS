@@ -67,6 +67,7 @@ import { ouSuiteA, sceneA } from '../../etat/suite.svelte';
 import { GREFFONS } from '../../textes/bureau-greffons';
 import { ecriture } from '../compo/etat.svelte';
 import { avis } from '../compose/editeur/avis.svelte';
+import { change } from '../live/change.svelte';
 import { dansLaSection, type Ecrit } from '../compose/editeur/ecrire';
 import { ecran } from '../ecran.svelte';
 import { bureau } from '../etat.svelte';
@@ -310,8 +311,14 @@ class PriseDuBureau {
     for (const [x, siens] of places.values()) {
       const dans = (p: Projet, depart: number): readonly Operation[] =>
         quoi(p, siens, ({ k, la }, fut) => rangDe(p, tranche, k, depart, fut, la.ou));
-      if (!('section' in x)) this.faire(dans(atelier.projet, x.variation));
-      else this.ecrireChezElle(x.section, tranche, dans, rallume);
+      if ('section' in x) {
+        this.ecrireChezElle(x.section, tranche, dans, rallume);
+        continue;
+      }
+      const avant = atelier.projet;
+      this.faire(dans(avant, x.variation));
+      // Un motif lancé à la main dans LIVE est à des sections : elles changent, et l'écran les nomme.
+      if (atelier.meneLeMorceau) change.ecrit(this.numero, tranche, avant);
     }
   }
   private ecrireChezElle(
