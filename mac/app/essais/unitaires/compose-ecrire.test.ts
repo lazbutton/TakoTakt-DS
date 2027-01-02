@@ -27,6 +27,7 @@ import { dansLaSection, lesEtapes } from '../../src/interface/bureau/compose/edi
 import { parole } from '../../src/interface/bureau/compose/editeur/parole.svelte';
 import { piece as editeur } from '../../src/interface/bureau/compose/editeur/piece';
 import { compose } from '../../src/interface/bureau/compose/etat.svelte';
+import { Suivie } from '../../src/interface/bureau/compose/suivie';
 import { tirage } from '../../src/interface/bureau/compose/ligne/tirage.svelte';
 import { bureau } from '../../src/interface/bureau/etat.svelte';
 import { idee } from '../../src/interface/bureau/harmonie/idee.svelte';
@@ -690,6 +691,23 @@ describe('la page passe à une autre section pendant qu’on écrit (SONG suit l
     q?.suivre?.((5.5 / 16) * 620, 30, true, m, geste(m));
     q?.suivre?.((5.5 / 16) * 620, 32, false, m, geste(m));
     expect([(forceDe(1, 5) ?? 100) < 60, autres()]).toEqual([true, avant]);
+  });
+  // (Dans Node, Svelte ne fait pas vivre les effets : la règle est ici, son branchement dans l'essai à fenêtre.)
+  it('un champ ou un menu ouvert : la page reste, puis rejoint ce qu’on entend', () => {
+    const p = new Suivie();
+    expect(p.passer(1, 0, false)).toBe(1);
+    expect([p.passer(2, 1, true), p.passer(3, 1, true)]).toEqual([null, null]);
+    expect(p.refermer(3, 1)).toBe(3);
+    // Plus rien à rejoindre.
+    expect(p.refermer(3, 1)).toBe(null);
+    // À l'arrêt, elle reste.
+    expect([p.passer(2, 1, true), p.refermer(null, 1)]).toEqual([null, null]);
+  });
+  it('on regardait une autre section exprès, ou l’on vient d’en choisir une : refermer n’y change rien', () => {
+    const p = new Suivie();
+    expect(p.refermer(0, 3)).toBe(null);
+    expect([p.passer(1, 0, true), p.refermer(1, 3)]).toEqual([null, null]);
+    expect(p.refermer(1, 0)).toBe(null);
   });
   it('dans COMPO, rien ne change : on écrit dans ce qu’on montre', async () => {
     await ouvrir(morceau(2), 1);
