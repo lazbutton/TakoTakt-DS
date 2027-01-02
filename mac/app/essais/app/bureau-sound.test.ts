@@ -633,7 +633,9 @@ describe('ce qui fait bouger (S621)', () => {
     // COMPOSE a écrit dans la copie qu'il a faite du motif pour la section : elle reste, sans plus rien de peint, égale au
     // motif d'où elle vient ; le reste du morceau n'a pas bougé.
     const sansVerrous = await pistes(b);
-    const [avant, apres] = [tout, sansVerrous].map((x) => JSON.parse(x) as { pas: unknown[] }[]);
+    type Bras = readonly { readonly pas: unknown[] }[];
+    const avant = JSON.parse(tout) as Bras;
+    const apres = JSON.parse(sansVerrous) as Bras;
     const depart = await b.app.page<number>(`${ICI}.ecriture.vue.depart`);
     expect(depart).toBeGreaterThan(0);
     const copie = [depart * PAS_PAR_VARIATION, (depart + 1) * PAS_PAR_VARIATION] as const;
