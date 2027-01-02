@@ -41,7 +41,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S823 | Le morceau apprend les accords par section | Opus 5.6 · `high` | L | S802* | contrat réuni (`3b6608eb`) |
 | S824 | Écrire dans une section | Opus 5.6 · `xhigh` | L | S800*, S801* | |
 | S825 | Le son en entier, sur place | Opus 5.6 · `high` | L | S800*, S808 | en route |
-| S826 | La bulle, les mots, le clic droit | Opus 5.6 · `high` | L | S800* | |
+| S826 | La bulle, les mots, le clic droit | Opus 5.6 · `high` | L | S800* | réunie (`075df099` à `b59a707e`), ses mots attendent l'utilisateur |
 | S827 | ARRANGE, VARY et le dé | Opus 5.6 · `high` | M | S800*, S801 | |
 | S828 | REC, les pads et LIVE suivent la section | Opus 5.6 · `high` | M | S824 | |
 | S829 | Le tour en six gestes | Sonnet 5.6 · `high` | M | S826 | |
@@ -105,6 +105,7 @@ Mesuré sur ce Mac le 2 janvier 2027 : les types, 3 s ; ESLint sur `bureau/`, 2 
 - **Ses dessins, tels quels** : `poserUnDessin`, jamais une copie ni une retouche. Personne n'écrit dans `pupitre/` pendant ce plan : une autre session y a du travail en cours. Aucun contrôleur dessiné ni nommé. « Plug-in », jamais « VST ».
 - **Rien n'est caché au survol** : un volume, M, S, un réglage se voient toujours. Une bulle explique, elle ne cache rien.
 - Tout se fait à la souris seule. Une cible fait 24 points, sauf une case de grille. Un geste, un « défaire ».
+- **Une cible neuve a sa phrase** : une ligne dans `textes/compose-aide.ts` (S826), sans quoi `essais/unitaires/compose-aide.test.ts` échoue ; son menu du clic droit, par `Actes.menu`. Le mode d'emploi : `bureau/aide/LISEZMOI.md`.
 - **Au repos, rien ne change** : un morceau d'avant rend les mêmes octets et ne se réécrit pas parce qu'on le regarde.
 - Ne dis jamais « ça sonne » : dis ce que tu as mesuré.
 - Le dépôt est public : aucun nom privé, aucun chemin de la machine, aucun sample de l'utilisateur.
@@ -396,7 +397,7 @@ Les pièces du nouvel écran, et ce qui manque au moteur. Chacune part à la min
 - **Écrit dans** : `mac/app/src/interface/bureau/compose/console/`, `mac/app/src/interface/bureau/compose/poulpe/`, `mac/app/src/interface/bureau/colonne.ts`, `mac/app/src/interface/bureau/gestes.ts`
 - **Tes choix** : `c-console`, `b-joue`, `b-actes`, `b-niveau`, `j-pieuvre`
 - **À voir** : les planches 01 et 07 ; `bras` et `pieuvre` de la maquette ; « Les cinq mouvements » de son `LISEZMOI.md`.
-- **La console** : le signe, le nom, le son en entier, M, S, un fader avec sa valeur en dB (`uneLigne`, `mix/colonnes.ts:108`), le niveau qui vit dessous. Une ligne fait 24 points au moins. « ··· » et le clic droit : TYPE, NAME, COPY, REMOVE, LOUDER ALONE. Les gestes d'aujourd'hui restent, et les noms des cibles aussi (`ligne 2`, `couper 3`) : les essais les cherchent.
+- **La console** : le signe, le nom, le son en entier, M, S, un fader avec sa valeur en dB (`uneLigne`, `mix/colonnes.ts:108`), le niveau qui vit dessous. Une ligne fait 24 points au moins. « ··· » et le clic droit : TYPE, NAME, SOLO, COPY, REMOVE. Les gestes d'aujourd'hui restent, et les noms des cibles aussi (`ligne 2`, `couper 3`) : les essais les cherchent.
 - **La pieuvre** : sa tête et ses yeux sont ceux du Pupitre (`pupitre/ecrans/poulpe.js`), à prendre, pas à redessiner ; ses bras sont neufs, par `bras` de `mouvement.ts`. Le bras choisi est blanc ; un bras coupé se range ; la main tombe sur la piste quand elle joue ; elle bat avec la grosse caisse ; elle regarde ce qu'on touche ; rien ne bouge depuis une demi-minute, elle s'endort. À l'arrêt il n'y a pas d'horloge, et les bras n'ondulent pas : `battement.tenir` en donne une le temps d'un geste, jamais pour rien.
 - **Un son ou un effet tiré sur un bras** (`compose.tire`) : la ligne s'éclaire, et dit ce que fera le lâcher.
 - **La colonne d'avant** (LIVE, les feuilles) gagne la même chose : ce qui joue, ce qui attend, le niveau, « ··· ».
@@ -620,3 +621,4 @@ Ce que chaque fiche a demandé d'écrire ailleurs, et ce qu'elle laisse. Le pilo
 - **S804** : `bureau/LISEZMOI.md`, ajouter `compo/forces.ts`, `compo/zoom.svelte.ts` et `compo/reperes/`. Les accords, l'arpège et les boucles n'ont pas la bande VEL (la hauteur de leurs pavés dit déjà la force). Le bras en filigrane disparaît quand la grille est trop basse. Le zoom au pavé tactile n'a pas été essayé.
 - **S810** : `mac/LISEZMOI.md`, les repères et le point rouge de MIX, l'annonce de la scène qui vient dans LIVE. Lu, pas essayé : la molette sur un fader de volume de MIX ne ferait rien, et c'était déjà ainsi.
 - **S821** : les mots du bas de la colonne d'avant (TYPE, NAME, SOLO, COPY, REMOVE) font double emploi avec « ··· » ; à ôter avec S834, des essais d'avant les cliquent. Une annonce couvre une seconde ou deux la pieuvre et les deux premiers noms. À 1180 × 760, le nom du son d'un bras est petit (6,5 points). « ··· » ne s'ouvre au clic qu'avec le `souris.ts` de S826.
+- **S826** : les phrases de la carte, de la console et de la ligne de COMPOSE ont été écrites d'après le code en cours ; les relire à l'écran (S832). KEY TRACK, CUT GROUP, LOOP FROM, RND PITCH et RND LEVEL demanderaient des lettres plus petites, et seraient coupés sur l'iPhone.

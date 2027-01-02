@@ -304,11 +304,11 @@ export const DANS_COMPOSE: readonly (readonly [nom: RegExp, d: Dit])[] = [
   [/^case \d+\.\d+$/, { dit: 'What this track plays in this section. Click to write in it, drag it to copy it elsewhere.', clic: 'WRITE IN IT' }], // prettier-ignore
   [/^(mesures|bord) \d+$/, { dit: 'How long this section lasts. Drag its edge to change it, bar by bar.' }],
   [/^valeur \d+$/, { dit: 'The volume of this track. Click to type it.', clic: 'TYPE A VALUE' }],
-  [/^··· \d+$/, { dit: 'What you can do with this track.' }],
 ];
 
 /** Par un motif, quand le nom porte un numéro ou un nom ; le premier qui convient l'emporte. */
 export const MOTIFS: readonly (readonly [nom: RegExp, d: Dit])[] = [
+  [/^··· \d+$/, { dit: 'What you can do with this track.' }],
   [/^derrière \d+$/, { dit: 'Shows this track behind the one you write.', clic: 'SHOW IT BEHIND' }],
   [/^ligne \d+$/, { dit: 'Click to choose this track, twice to rename it. Drag sideways for its volume, up or down to move it.', clic: 'CHOOSE IT', double: 'RENAME' }], // prettier-ignore
   [/^couper fût \d+$/, { dit: 'Mutes this drum, or brings it back.', clic: 'MUTE OR UNMUTE' }],
