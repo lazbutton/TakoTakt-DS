@@ -11,7 +11,7 @@
 //   son.accueillir(e)  l'effet qu'on vient de choisir va à sa place
 import { untrack } from 'svelte';
 
-import { appliquer, joueTelQuel, type Effet, type Operation, type Projet } from '../../../modele';
+import { joueTelQuel, type Effet, type Operation, type Projet } from '../../../modele';
 import { passerEnCouches } from '../../ecrans/batterie/fut';
 import { preparerLaCouche } from '../../bras/sound/couches';
 import { avant } from '../../etabli/sections/sound/garde.svelte';
@@ -290,21 +290,14 @@ class Son {
 
   /** Le geste qui range, et d'où l'effet est parti. */
   private range: { readonly numero: number; readonly de: number } | null = null;
-  /** Le même geste l'emmène ailleurs : il ne rangeait donc rien. */
+  /** Le même geste l'emmène ailleurs : il ne rangeait donc rien. Remis, jamais annulé : pendant REC, toute la prise n'est qu'un
+   * « défaire ». Revenu à son départ, un geste ne laisse rien à défaire. */
   derangerSous(numero: number): void {
     const x = this.range;
     if (x?.numero !== numero) return;
     this.range = null;
-    const [p, tranche, ici] = [atelier.projet, this.tranche, emplacementDe(this.etape)];
-    if (ici !== null && ici !== x.de) {
-      const rendu = appliquer(p, deplacer(tranche, ici, x.de)).projet;
-      atelier.annuler();
-      // Autre chose s'est fait pendant ce temps, qu'un « défaire » n'a pas à reprendre : on remet, sans annuler.
-      if (JSON.stringify(atelier.projet.pistes[tranche]?.effets) !== JSON.stringify(rendu.pistes[tranche]?.effets)) {
-        atelier.refaire();
-        atelier.faire(deplacer(tranche, ici, x.de), numero);
-      }
-    }
+    const [tranche, ici] = [this.tranche, emplacementDe(this.etape)];
+    if (ici !== null && ici !== x.de) atelier.faire(deplacer(tranche, ici, x.de), numero);
     this.voulue = { etape: etapeDe(x.de), tranche };
   }
 
