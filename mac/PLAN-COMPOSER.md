@@ -37,7 +37,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S812 | Ce que le moteur doit encore dire | Opus 5.6 · `high` | M | S802 | en route |
 | S820 | La carte du morceau | Opus 5.6 · `high` | L | S800*, S801* | réunie (`0b9f7ad1` à `9b74089a`) |
 | S821 | Les bras et la pieuvre | Opus 5.6 · `high` | L | S800* | réunie (`c41a2520` à `69a8be9a`) |
-| S822 | La règle d'accords | Opus 5.6 · `high` | L | S800*, S823* | en route |
+| S822 | La règle d'accords | Opus 5.6 · `high` | L | S800*, S823* | réunie (`8a42e3a0` à `5b9da118`) |
 | S823 | Le morceau apprend les accords par section | Opus 5.6 · `high` | L | S802* | réunie (`309e0a32` à `f7f94049`, puis `27ec0d2c`) |
 | S824 | Écrire dans une section | Opus 5.6 · `xhigh` | L | S800*, S801* | réunie (`a36db46d` à `4e855dda`, puis `f9faf619`) |
 | S825 | Le son en entier, sur place | Opus 5.6 · `high` | L | S800*, S808 | réunie (`e8f64936` à `ff686498`) |
@@ -638,3 +638,4 @@ Ce que chaque fiche a demandé d'écrire ailleurs, et ce qu'elle laisse. Le pilo
 - **S824** : la ligne « SAME AS INTRO, BREAK, DROP » : dans le trait, une virgule se lit comme un point ; lui préférer « + » (S832). La pieuvre, elle, déroule bien ses bras en entier, vu sur les photos de S822 et de S825.
 - **S807** : dans un essai, cliquer un réglage en son milieu ouvre le champ ; pour choisir ou remettre, `SUR_LE_MOT` (`essais/app/bureau.ts`), à dire dans `essais/app/LISEZMOI.md`. Un groupe dont le nombre n'est pas la valeur du registre dit son `unite`. Dans l'ancienne page COMPO, une note prise montre son dessin deux fois. Ce qu'une enveloppe ou la vélocité mène montre sa course, sans point, jusqu'à S812.
 - **S825** : « tout le son est-il à l'écran ? » se demande par `son.visible`, et s'ouvre par `son.ouvrir()` (à dire dans `bureau/LISEZMOI.md`). Le niveau entre deux effets, et avant ceux d'un kit, attend S812 (bouchon dans `compose/son/niveau.ts`). La banque ouverte, il ne reste que la chaîne et les réglages. L'étape qu'on règle ne se redessine, dans la chaîne, qu'une fois la main posée. Depuis COMPO, ECHO, REVERB et ALL mènent encore à SOUND, jusqu'à S832.
+- **S822** : une phrase plus courte que la suite ne peut pas être en face de tous ses accords : la règle montre alors la suite entière, et un trait dit quel tour est dans la grille. BEATS s'ajoute à la maquette, pour allonger une suite. L'annonce « NOT ON IPHONE YET » couvre la console au premier accord mis à part, et l'accord ouvert est souligné à la teinte d'ARP : à S832. `bureau-harmonie` et `compose-grille` à fenêtre sont à repasser sur la version réunie (S834, S833).
