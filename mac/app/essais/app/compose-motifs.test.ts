@@ -78,7 +78,7 @@ it('sur le Mac : il se joue jusqu’à P, on y écrit sans rien changer ailleurs
   expect(tour).toEqual(['ABCD', 'EFGH', 'IJKL', 'MNOP', 'ABCD']);
   expect(await b.hors()).toEqual([]);
   await b.app.page(`(${ICI}.bureau.aller('live'), null)`);
-  await b.image();
+  await b.app.page('new Promise((ok) => setTimeout(ok, 900))');
   await photo('live');
   expect(fichier(await dit())).toBe(TEXTE);
   expect(await b.plaintes()).toEqual([]);
