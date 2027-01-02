@@ -5,7 +5,7 @@ import { untrack } from 'svelte';
 
 import { atelier } from '../../../etat/atelier.svelte';
 import type { Modulations } from '../../../etat/regards.svelte';
-import { bureau } from '../../etat.svelte';
+import { son } from '../../sound/etat.svelte';
 import { bougeToutSeul } from './course';
 
 /** Ce que font les LFO de cette tranche ; null : il ne le dit pas. Le lire en dessinant redessine quand il le dit. */
@@ -13,7 +13,7 @@ export const ceQueDitLeMoteur = (tranche: number): Modulations | null => atelier
 
 $effect.root(() => {
   const vise = $derived.by((): number | null => {
-    if (!atelier.joue || bureau.lieu === 'sound') return null;
+    if (!atelier.joue || son.visible) return null;
     const { piste } = atelier;
     return bougeToutSeul(atelier.projet, piste) ? piste : null;
   });

@@ -89,7 +89,8 @@ export const DETECTEUR = `(() => {
       const [x0, y0, x1, y1] = [q.x + 1, q.y + 1, q.x + q.l - 1, q.y + q.h - 1];
       if (x0 < b.x - g - T || y0 < b.y - h - T || x1 > b.x + b.l + d + T || y1 > b.y + b.h + z + T) cadres.push(q.nom + ' : son cadre est coupé (' + b.nom + ')');
       for (const m of M) {
-        if (m.sorte !== 'mot') continue;
+        // Devant un panneau, ce qu'il cache de ce qui est dessous ne se voit pas : ses cadres n'y passent pas.
+        if (m.sorte !== 'mot' || (devant.includes(p.z) && m.zone[0] !== p.z && m.zone[0].dessus !== true)) continue;
         const [a0, a1, c0, c1] = [m.x, m.x + m.l, m.y, m.y + m.h];
         const cote = (x) => x > a0 - 1.2 && x < a1 + 1.2 && Math.min(y1, c1) - Math.max(y0, c0) > 1;
         const barre = (y) => y > c0 - 0.4 && y < c1 + 0.4 && Math.min(x1, a1) - Math.max(x0, a0) > 1;

@@ -38,9 +38,11 @@ describe('la ligne d’un bras', () => {
             expect(u * F.s).toBeGreaterThanOrEqual(CIBLE - 1e-6);
           // La valeur la plus large ne mord pas sur le curseur.
           expect(P.valeur - largeurMot('-88.8', 1.35)).toBeGreaterThan(P.a + 2);
-          // Un nom ordinaire tient en entier, et le son le plus long de la maquette aussi.
+          // Un nom ordinaire tient en entier. Le son le plus long de la maquette aussi, sauf dans les plus petites fenêtres, où
+          // il dit ses deux premiers fûts : jamais un mot coupé, ni contre la lettre M.
           expect(largeurMot('MELODY 2', P.zNom)).toBeLessThan(P.large);
-          if (!P.serree) expect(enEntier('ROUND · BRIGHT · 808', P.largeSon, P.zSon).s).toBe('ROUND · BRIGHT · 808');
+          const dit = enEntier('ROUND · BRIGHT · 808', P.large, P.zSon).s;
+          expect(l >= 1440 ? ['ROUND · BRIGHT · 808'] : ['ROUND · BRIGHT · 808', 'ROUND · BRIGHT']).toContain(dit);
           // De haut en bas, dans sa ligne.
           expect(P.yNom).toBeGreaterThan(P.serree ? 0 : 1);
           expect(P.ySon + 5 * P.zSon).toBeLessThanOrEqual(C.r - (P.serree ? 0 : 2));
@@ -56,7 +58,8 @@ describe('la ligne d’un bras', () => {
     const son = 'ROUND · BRIGHT · 808';
     const entier = largeurMot(son, 1.1);
     expect(enEntier(son, entier + 0.1, 1.2)).toEqual({ s: son, z: 1.1 });
-    expect(enEntier(son, 40, 1.2).s.length).toBeLessThan(son.length);
+    expect(enEntier(son, entier * 0.8, 1.2).s).toBe('ROUND · BRIGHT');
+    expect(enEntier('MAMMOTH', 20, 1.2).s.length).toBeLessThan('MAMMOTH'.length);
   });
 });
 

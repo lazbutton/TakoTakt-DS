@@ -17,7 +17,7 @@ export const LIGNE = {
   autre: 'ANOTHER',
   revenir: 'BACK',
   /** Ce que la proposition change de plus que la section qu'on regarde. */
-  avec: (noms: readonly string[]): string => `ALSO IN ${noms.join(', ')}`,
+  avec: (noms: readonly string[]): string => `ALSO IN ${noms.join(' + ')}`,
   partout: 'IN EVERY SECTION',
   /** La même, là où la place manque. */
   partoutCourt: 'EVERY SECTION',

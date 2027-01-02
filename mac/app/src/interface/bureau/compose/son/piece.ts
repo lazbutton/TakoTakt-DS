@@ -46,7 +46,7 @@ const lEtape: Zone['dessiner'] = (X, l, h) => {
 };
 
 function lesVues(vues: NonNullable<PlaceSurPlace['vues']>): readonly Zone[] {
-  const air = [3, 0, 3, 0] as const;
+  const air = [7, 0, 4, 0] as const;
   const { ruban: r, liens, comparer: c } = vues;
   return [
     { nom: 'son, ce que fait l’étape', ...vues.etape, air, dessiner: lEtape },
@@ -80,7 +80,7 @@ export const piece: Piece = {
       {
         nom: 'son, rendre les notes',
         ...L.fermer,
-        air: [0, 0, 4, 0],
+        air: [0, 0, 7, 0],
         dessiner: (X, l, h) => bouton(X, 0, 0, l, h, T.notes, () => son.refermer(), { a: 'd', n: MOT, nom: 'rendre les notes' }), // prettier-ignore
       },
       ...(son.choix !== null

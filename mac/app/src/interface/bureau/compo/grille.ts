@@ -92,6 +92,7 @@ export function hauteurs(X: Contexte, l: number, h: number): void {
   // Cliquer la fait entendre ; tirer, ou la molette, fait défiler ; ⌥ molette grossit.
   X.cible(-4, 0, l + 4, h, {
     nom: 'hauteurs',
+    nue: true,
     curseur: 'ns-resize',
     valeur: () => hautDe(v, nb),
     faire: (g) => entendreUneNote(v.tranche, hauteurDeLaLigne(v, hautDe(v, nb), Math.floor(g.y / r))),

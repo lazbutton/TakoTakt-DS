@@ -4,7 +4,7 @@ export const BUREAU = {
   /** Ce qu'en dit un lecteur d'écran. */
   dit: 'TakoTakt',
   nom: 'Name',
-  lieux: { compo: 'COMPO', sound: 'SOUND', mix: 'MIX', live: 'LIVE' },
+  lieux: { compose: 'COMPOSE', mix: 'MIX', live: 'LIVE', compo: 'COMPO', sound: 'SOUND' },
   rec: 'REC',
   /** Écrire ce qu'on vient de jouer sans lui. */
   reprendre: 'CAPTURE',

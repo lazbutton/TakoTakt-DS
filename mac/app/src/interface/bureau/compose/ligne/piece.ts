@@ -44,6 +44,7 @@ import {
 } from '../../traits';
 import { partout } from '../partout.svelte';
 import type { Piece } from '../piece';
+import { NOMS } from '../place';
 import { arrangement } from './arranger.svelte';
 import { dit } from './dit.svelte';
 import { ROULE, tirage, type Tirage } from './tirage.svelte';
@@ -53,17 +54,16 @@ import { ouvert, vue } from './vue.svelte';
 const [CHIFFRE, CORBEILLE, DE] = [20, 24, 24] as const;
 /** Ce qu'il faut tirer sur les mesures pour un pas de plus, en unités. */
 const PAR_PAS = 4;
-/** Sous cette largeur (la banque est ouverte), la ligne se serre : le bras sans sa section, pas de BARS. */
-const SERREE = 540;
+/** Ce que prend tout ce qui suit le titre ; PASTE en plus. Sans cette place (la banque est ouverte), la ligne se serre : le bras
+ * sans sa section, pas de BARS. */
+const [APRES_LE_TITRE, COLLER] = [412, 50] as const;
 
 // --- La ligne ----------------------------------------------------------------------------------------------------------
 
-/** Ce que les noms de la grille prennent à gauche : la ligne commence où commencent les pas. */
-let marge = 0;
 function laLigne(X: Contexte, l: number, h: number): void {
   if (vue.bras === null) return;
-  const serre = l < SERREE;
-  const u = serre ? 0 : marge;
+  const serre = l < NOMS + largeurMot(titreDe(false), 1.5) + APRES_LE_TITRE + (seColle() ? COLLER : 0);
+  const u = serre ? 0 : NOMS;
   const { garde } = vue;
   if (arrangement.tient !== null) return lArrangement(X, u, l, h);
   if (tirage.tient !== null) return leTirage(X, u, l, h, tirage.tient);
@@ -100,11 +100,13 @@ function lesMots(X: Contexte, x: number, h: number, serre: boolean): number {
   );
 }
 
+function titreDe(serre: boolean): string {
+  const bras = coupe((vue.bras ?? '').toUpperCase(), serre ? 44 : 84, 1.5);
+  return serre ? bras : `${bras} · ${coupe(vue.section.toUpperCase(), 84, 1.5)}`;
+}
 /** Le bras et la section, à la teinte du bras ; rend ce qu'il prend. */
 function leTitre(X: Contexte, x: number, h: number, serre: boolean): number {
-  const bras = coupe((vue.bras ?? '').toUpperCase(), serre ? 44 : 84, 1.5);
-  const titre = serre ? bras : `${bras} · ${coupe(vue.section.toUpperCase(), 84, 1.5)}`;
-  return lib(X.E, x, h / 2 - 3.5, titre, { n: BLANC, teinte: couleurDuBras(vue.place) });
+  return lib(X.E, x, h / 2 - 3.5, titreDe(serre), { n: BLANC, teinte: couleurDuBras(vue.place) });
 }
 
 /** IDEA, VARY et le dé, leur pointillé dessous : ils proposent, ils n'écrivent pas. Une boucle ne s'invente pas : SHUFFLE, et
@@ -300,15 +302,14 @@ export const piece: Piece = {
   zones(C) {
     const { ligne } = C;
     if (ligne === null) return [];
-    marge = (C.grille?.x ?? ligne.x) - ligne.x;
     // (Toujours la même fonction : une neuve ferait refaire la ligne à chaque rangement.)
     const zones: Zone[] = [{ nom: 'la ligne', ...ligne, dessiner: laLigne }];
-    if (ouvert.quoi === 'motif' && C.grille !== null)
+    if (ouvert.quoi === 'motif')
       zones.push({
         nom: 'la ligne, le motif',
-        x: C.grille.x,
+        x: ligne.x + NOMS,
         y: ligne.y + ligne.h,
-        l: Math.min(LARGE, C.grille.l),
+        l: Math.min(LARGE, ligne.l - NOMS),
         h: Math.min(HAUT, C.editeur?.h ?? HAUT),
         dessus: true,
         dessiner: leMotifSurPlace,

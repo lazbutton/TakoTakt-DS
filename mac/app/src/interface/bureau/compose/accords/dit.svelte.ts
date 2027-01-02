@@ -11,7 +11,9 @@ class Dit {
   private minuterie: ReturnType<typeof setTimeout> | undefined;
 
   get mot(): string | null {
-    return this.x?.scenes === atelier.projet.morceau.scenes ? this.x.mot : null;
+    // Sans rien à dire, ne pas lire le morceau : la ligne HARMONY se referait à chaque cran d'un fader.
+    const { x } = this;
+    return x !== null && x.scenes === atelier.projet.morceau.scenes ? x.mot : null;
   }
   dire(mot: string): void {
     clearTimeout(this.minuterie);

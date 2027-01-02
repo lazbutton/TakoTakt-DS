@@ -28,13 +28,14 @@ export const vue = new LaVue();
 
 type Quoi = 'motif' | 'de';
 class Ouvert {
-  private x = $state.raw<{ readonly quoi: Quoi; readonly piste: number } | null>(null);
-  /** Choisir un autre bras le referme. */
+  private x = $state.raw<{ readonly quoi: Quoi; readonly ou: string } | null>(null);
+  private readonly ou = $derived(`${atelier.piste} ${bureau.fois} ${bureau.lieu}`);
+  /** Choisir un bras, ou aller ailleurs, le referme pour de bon. */
   get quoi(): Quoi | null {
-    return this.x?.piste === atelier.piste ? this.x.quoi : null;
+    return this.x?.ou === this.ou ? this.x.quoi : null;
   }
   basculer(quoi: Quoi): void {
-    this.x = this.quoi === quoi ? null : { quoi, piste: atelier.piste };
+    this.x = this.quoi === quoi ? null : { quoi, ou: this.ou };
   }
   fermer(): boolean {
     const avait = this.quoi !== null;
