@@ -14,7 +14,7 @@ const AUCUNE = 255;
 /** Celle d'où part sa boucle, de 0 à 3. */
 export function jouee(tranche: number): number {
   const dite = magasin.variations?.jouent[TRANCHES_DE_PISTE.indexOf(tranche)];
-  return dite ?? variationJouee(atelier.projet, tranche, live.moment.scene);
+  return dite ?? variationJouee(atelier.projet, tranche, live.scene);
 }
 /** Celle qui part à la mesure ; null : aucune n'attend. */
 export function attendue(tranche: number): number | null {
