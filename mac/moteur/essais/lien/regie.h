@@ -150,14 +150,15 @@ struct Regie {
     bool bloquee = false;                       // la console n'a pas rempli l'anneau : elle attend ce qui ne vient pas
 
     // « exemples » : les modules d'exemple de l'ossature, dont on connaît le son, et non les vrais.
-    // « comme_l_export » : voir Moteur.
-    explicit Regie(double frequence = 48000, std::uint32_t bloc = 512, bool exemples = false, bool comme_l_export = false) {
+    // « comme_l_export » : voir Moteur. « exporte » : ce que devient un export, plutôt que d'en lancer un.
+    explicit Regie(double frequence = 48000, std::uint32_t bloc = 512, bool exemples = false, bool comme_l_export = false,
+                   std::unique_ptr<lien::Export> exporte = std::make_unique<lien::ExportAPart>()) {
         fabrique::exemples_seulement(exemples);
         auto s = std::make_unique<SortieALaMain>();
         sortie = s.get();
         auto m = std::make_unique<MidiALaMain>();
         midi = m.get();
-        moteur = std::make_unique<lien::Moteur>(serveur, false, std::move(s), std::move(m), comme_l_export);
+        moteur = std::make_unique<lien::Moteur>(serveur, lien::OptionsMoteur{false, comme_l_export}, std::move(s), std::move(m), std::move(exporte));
         espion = std::make_unique<Espion>(moteur->conducteur());
         moteur->atelier().mener(espion.get());
         dire(msg::Sortie{"main", frequence, bloc});

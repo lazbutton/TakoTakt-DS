@@ -31,7 +31,7 @@ std::uint16_t nombre_de(int suite) { return static_cast<std::uint16_t>(suite == 
 // --- Un morceau au hasard, et le même écrit à la main --------------------------------------------------------------------
 
 constexpr int MESURES = 8;              // ce que tiennent les cent vingt-huit pas de la copie, à la double croche
-constexpr int COMPAREES = 6;            // moins ce que regarde une note de six noires, et un pas en avance
+constexpr int COMPAREES = 6;            // moins ce que regarde une note de deux mesures
 
 struct Scene {
     int debut = 0, cycle = 0, suite = 0;
@@ -53,7 +53,6 @@ struct AuHasard {
     Atelier a, main;
     std::vector<Scene> scenes;
     bool repart = false;
-    std::array<int, TRANCHES> longueur{};
 
     template <typename F>
     void les_deux(F faire) {
@@ -66,7 +65,10 @@ struct AuHasard {
         return scenes.back();
     }
 
-    AuHasard(std::uint32_t graine, bool les_suites, bool repart_) : repart(repart_) {
+    // « liees » : des notes longues qui ne tiennent qu'une part de leur dernier pas, à moins que le suivant glisse. Il faut donc
+    // savoir, en les jouant, ce qui jouera quand elles finiront : toutes les scènes font alors jouer tout le monde, parce que la
+    // copie, comptée depuis le début du morceau, ne voit une coupure qu'à une mesure.
+    AuHasard(std::uint32_t graine, bool les_suites, bool repart_, bool liees) : repart(repart_) {
         Suite s(graine * 97);
         for (int debut = 0; debut < MESURES + 2;) {
             const int cycle = s.entre(1, 3);
@@ -85,12 +87,12 @@ struct AuHasard {
             regler(*a.morceau, MORCEAU, x, id::scene_suite, sc.suite);
             les_deux([&](seq::Morceau& m) { regler(m, MORCEAU, x, id::scene_cycle, sc.cycle); });
             for (std::uint16_t c = 0; c < CIBLES; c++) {
-                const int joue = s.une_sur(10) ? 0 : 1;
+                const int joue = !liees && s.une_sur(10) ? 0 : 1;
                 les_deux([&](seq::Morceau& m) { regler(m, MORCEAU, x, static_cast<std::uint16_t>(id::scene_accords + c), joue); });
             }
         }
         les_accords(s);
-        for (const int t : {0, BASSE, 2, 3, KIT, 8, KIT_DE_PLUS}) une_piste(s, t);
+        for (const int t : {0, BASSE, 2, 3, KIT, 8, KIT_DE_PLUS}) une_piste(s, t, liees);
     }
 
     // Les seize suites, puis ce qu'on en entend de bout en bout : la suite A du second. Un accord que coupe une section y est
@@ -140,7 +142,7 @@ struct AuHasard {
         }
     }
 
-    void une_piste(Suite& s, int t) {
+    void une_piste(Suite& s, int t, bool liees) {
         const bool kit = t == KIT || t == KIT_DE_PLUS;
         const int division = s.une_sur(2) ? 3 : s.entre(0, 3), d = seq::DIVISIONS[static_cast<std::size_t>(division)];
         const int sens = s.entre(0, 5), octaves = s.entre(1, 3), suit = s.une_sur(4) ? 0 : 1, sien = s.une_sur(3) ? s.entre(50, 75) : 50;
@@ -164,7 +166,7 @@ struct AuHasard {
             if (kit) regler(*a.morceau, t, f, id::fut_jeu_longueur, propre);
             struct UnPas {
                 bool ecrit = false;
-                int v = 0, condition = 0, chance = 0, fois = 0, elan = 0, ms = 0, coupure = 0, note = 0, degre = 0, duree = 0, glisse = 0;
+                int v = 0, condition = 0, chance = 0, fois = 0, elan = 0, ms = 0, coupure = 0, note = 0, degre = 0, duree = 0, part = 100, glisse = 0;
             };
             std::array<UnPas, 64> pas{};
             const auto poser = [&](seq::Morceau& m, int i, const UnPas& p, int condition) {
@@ -180,6 +182,7 @@ struct AuHasard {
                     regler(m, t, rang, id::pas_note, p.note);
                     regler(m, t, rang, id::pas_degre, p.degre);
                     regler(m, t, rang, id::pas_duree, p.duree);
+                    regler(m, t, rang, id::pas_part, p.part);
                     regler(m, t, rang, id::pas_glisse, p.glisse);
                 }
                 const auto n = kit ? seq::numero_de_la_frappe(t, rang) : static_cast<std::uint16_t>(rang);
@@ -189,9 +192,10 @@ struct AuHasard {
                 if (s.une_sur(kit ? 3 : 2)) continue;
                 constexpr std::array<int, 5> CONDITIONS = {0, 1, 2, 6, 7};
                 UnPas& p = pas[static_cast<std::size_t>(i)];
-                p = {true, s.entre(1, 127), s.une_sur(3) ? CONDITIONS[static_cast<std::size_t>(s.entre(0, 4))] : 0, s.une_sur(3) ? s.entre(20, 100) : 100,
+                // (Sans repartir, le moteur ne compte pas le tour d'un pas lointain : il l'a toujours lu depuis la section qui joue.)
+                p = {true, s.entre(1, 127), (!liees || repart) && s.une_sur(3) ? CONDITIONS[static_cast<std::size_t>(s.entre(0, 4))] : 0, s.une_sur(3) ? s.entre(20, 100) : 100,
                      s.une_sur(4) ? s.entre(2, 4) : 1, s.entre(-60, 60), s.une_sur(3) ? s.entre(-125, 125) : 0, s.une_sur(4) ? s.entre(1, 20) : 0,
-                     s.entre(40, 80), s.entre(0, 5), s.entre(1, 6), s.une_sur(4) ? 1 : 0};
+                     s.entre(40, 80), s.entre(0, 5), s.entre(1, liees && s.une_sur(2) ? 192 / d : 6), liees ? s.entre(10, 100) : 100, s.une_sur(liees ? 2 : 4) ? 1 : 0};
                 poser(*a.morceau, i, p, p.condition);
             }
             // La copie : à chaque pas du morceau, celui qu'on doit y entendre, compté un à un depuis le début de sa boucle.
@@ -221,7 +225,7 @@ ESSAI(sections_comme_deroulees_a_la_main) {
     for (std::uint32_t graine = 1; graine <= 60; graine++) {
         // Des suites ; des sections qui repartent ; les deux. Dans le déroulé, puis lancées une à une dans la boucle.
         const bool les_suites = graine % 3 != 1, repart = graine % 3 != 0, a_la_main = graine % 2 == 0;
-        AuHasard h(graine, les_suites, repart);
+        AuHasard h(graine, les_suites, repart, !a_la_main && graine % 4 == 1);
         const double mesure = 4 * 60 * 48000 / h.a.morceau->tempo;
         for (Atelier* q : {&h.a, &h.main}) {
             q->charger();
@@ -394,7 +398,7 @@ ESSAI(sections_l_accord_change_a_la_barre) {
 
 ESSAI(sections_les_motifs_repartent) {
     // Un motif de trois mesures sous des sections de deux : sa première note de chaque mesure dit laquelle joue.
-    const auto jouer = [](bool repart) {
+    const auto jouer = [](bool repart, int scene = 0, int mesure = 0, int tenue = 0) {
         Atelier a;
         seq::Morceau& m = *a.morceau;
         regler(m, MORCEAU, 0, id::morceau_repart, repart ? 1 : 0);
@@ -410,7 +414,8 @@ ESSAI(sections_les_motifs_repartent) {
             regler(m, KIT, seq::rang_de_la_frappe(k, 16 * k), id::frappe_actif, 1);
         }
         a.charger();
-        a.s->lire_deroule(0, 0);
+        a.s->tenir(tenue);
+        a.s->lire_deroule(scene, mesure);
         a.jusqua(6 * MESURE, 512);
         std::string s;
         for (const Evt& x : a.evts) {
@@ -421,6 +426,66 @@ ESSAI(sections_les_motifs_repartent) {
     };
     VERIFIER_TEXTE(jouer(false), "1a2b3c1a2b3c");
     VERIFIER_TEXTE(jouer(true), "1a2b1a2b1a2b");
+    // Parti du milieu d'une section : ce qu'elle joue quand on l'atteint.
+    VERIFIER_TEXTE(jouer(false, 1, 1), "1a2b3c");
+    VERIFIER_TEXTE(jouer(true, 1, 1), "2b1a2b");
+    // Une section qui tourne reprend les siens à chaque tour ; sans repartir, la boucle passe par-dessus.
+    VERIFIER_TEXTE(jouer(false, 1, 0, 1), "3c1a2b3c1a2b");
+    VERIFIER_TEXTE(jouer(true, 1, 0, 1), "1a2b1a2b1a2b");
+    VERIFIER_TEXTE(jouer(true, 1, 1, 1), "2b1a2b1a2b1a");
+}
+
+// Une note ne tient qu'une part de son dernier pas, sauf si le suivant glisse : elle le sait en partant, et le pas où elle finit
+// peut être à une section qui ne commence que deux barres plus loin.
+ESSAI(sections_une_longue_note_avant_un_glisse) {
+    struct Cas {
+        bool glisse = false;            // le premier pas du motif glisse
+        int tenue = 0, lettre = 0;      // la section tourne ; ce que joue la suivante
+        bool muette = false;            // la suivante fait taire la piste
+        bool au_32 = false;             // le pas 32 glisse, mais aucune section de deux mesures ne va jusqu'à lui
+        bool retard = false;            // le pas 31 joue, retenu de 100 ms : il n'est pas décidé quand finirait la part
+    };
+    // Un motif de trois mesures, des sections de deux. Le pas 8 tient vingt-quatre pas, et finit donc au premier de la section
+    // suivante. Rend l'instant où sa note finit, en doubles croches.
+    const auto fin = [](const Cas& c) {
+        Atelier a;
+        seq::Morceau& m = *a.morceau;
+        regler(m, MORCEAU, 0, id::morceau_repart, 1);
+        regler(m, MORCEAU, 0, id::morceau_nb_scenes, 3);
+        for (int s = 0; s < 3; s++) regler(m, MORCEAU, s, id::scene_cycle, 2);
+        regler(m, MORCEAU, 1, id::scene_variation_basse, c.lettre);
+        regler(m, MORCEAU, 1, id::scene_basse, c.muette ? 0 : 1);
+        regler(m, BASSE, 0, id::motif_sens, 5);
+        regler(m, BASSE, 0, id::motif_suit, 0);
+        regler(m, BASSE, 0, id::motif_longueur, 48);
+        for (const int k : {0, 8, 31, 32, 48}) {
+            regler(m, BASSE, k, id::pas_actif, k == 31 ? c.retard : (k != 32 || c.au_32));
+            regler(m, BASSE, k, id::pas_note, 60 + k);
+        }
+        regler(m, BASSE, 8, id::pas_duree, 24);
+        regler(m, BASSE, 8, id::pas_part, 50);
+        regler(m, BASSE, 0, id::pas_glisse, c.glisse);
+        regler(m, BASSE, 32, id::pas_glisse, c.au_32);
+        regler(m, BASSE, 31, id::pas_decalage, 100);
+        a.charger();
+        a.s->tenir(c.tenue);
+        a.s->lire_deroule(0, 0);
+        a.jusqua(3 * MESURE, 512);
+        for (const Evt& x : a.evts)
+            if (x.e.sorte == Fait::NoteRelachee && x.e.note == 68) return static_cast<double>(x.t) / static_cast<double>(CROCHE);
+        return -1.0;
+    };
+    for (const int tenue : {0, 1}) {        // la section suivante, ou la même qui recommence
+        VERIFIER_PROCHE(fin({.glisse = true, .tenue = tenue}), 32, 1e-9);           // il glisse : elle tient jusqu'à lui
+        VERIFIER_PROCHE(fin({.glisse = false, .tenue = tenue}), 31.5, 1e-9);        // la moitié de son dernier pas
+        VERIFIER_PROCHE(fin({.glisse = true, .tenue = tenue, .retard = true}), 32, 1e-9);
+        VERIFIER_PROCHE(fin({.glisse = false, .tenue = tenue, .au_32 = true}), 31.5, 1e-9);
+    }
+    // Ce que dit la section qui vient : une autre lettre (D, dont le premier pas ne glisse pas), ou elle fait taire la piste.
+    for (const bool retard : {false, true}) {
+        VERIFIER_PROCHE(fin({.glisse = true, .lettre = 4, .retard = retard}), 31.5, 1e-9);
+        VERIFIER_PROCHE(fin({.glisse = true, .muette = true, .retard = retard}), 31.5, 1e-9);
+    }
 }
 
 // Un pas écrit avant la barre et entendu après est à la section d'avant ; écrit après et entendu avant, à celle qui vient. Une
@@ -502,6 +567,24 @@ ESSAI(sections_partent_a_la_prochaine_barre) {
         s.lancer_variation(BASSE, 1);           // B : rien n'y est écrit
         s.lancer_section(2);
     }), "CC....");
+    // De même quand morceau.depart est loin : ce qu'on demande après une section part avec elle, et non huit mesures après.
+    VERIFIER_TEXTE(partie(3, false, [](seq::Sequenceur& s, auto&&) {
+        s.lancer_section(2);
+        s.lancer_variation(BASSE, 1);
+        VERIFIER(s.place().variations[BASSE].attend == 1 && s.place().variations[BASSE].mesure == 2);
+    }), "CC....");
+    VERIFIER_TEXTE(partie(3, true, [](seq::Sequenceur& s, auto&&) {
+        s.lancer_section(2);
+        s.lancer_case(BASSE, seq::Sequenceur::SILENCE);
+    }), "CC....");
+    // « scene », la variation qui part avec elle dans huit mesures, puis la section : les deux viennent à la prochaine barre.
+    VERIFIER_TEXTE(partie(3, false, [](seq::Sequenceur& s, auto&&) {
+        s.lancer_scene(2);
+        s.lancer_variation(BASSE, 1);
+        s.lancer_section(2);
+    }), "CC....");
+    // Sans section qui attend, une variation garde son départ.
+    VERIFIER_TEXTE(partie(3, false, [](seq::Sequenceur& s, auto&&) { s.lancer_variation(BASSE, 1); }), "CCDDCC");
     // La même, relancée, repart de son premier accord.
     VERIFIER_TEXTE(partie(0, false, [](seq::Sequenceur& s, auto&& jusqua) {
         s.lancer_section(2);
@@ -557,4 +640,12 @@ ESSAI(sections_le_tour_du_morceau) {
     VERIFIER(tour() == 3);
     regler(*b.a.morceau, MORCEAU, 0, id::scene_suite, 1);
     VERIFIER(tour() == 2);
+    // Tenue, elle reprend ses accords à chaque cycle de deux mesures ; son motif de trois passe par-dessus, à moins de repartir.
+    regler(*b.a.morceau, MORCEAU, 0, id::scene_suite, 2);
+    const auto tenue = [&] { return outils::tour_du_morceau(*b.a.morceau, seq::TOUTES, true); };
+    VERIFIER(tenue() == 2);
+    regler(*b.a.morceau, BASSE, 0, id::motif_longueur, 48);
+    VERIFIER(tenue() == 6);
+    regler(*b.a.morceau, MORCEAU, 0, id::morceau_repart, 1);
+    VERIFIER(tenue() == 2);
 }

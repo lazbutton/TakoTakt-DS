@@ -134,6 +134,11 @@ int rendre_fichier(int argc, char** argv) {
         } else if (a == "--mesures" && i + 1 < argc && nombre(argv[i + 1], 0, 65535, v)) {
             quoi.mesures = static_cast<int>(v);
             i++;
+        } else if (a == "--depuis" && i + 1 < argc && nombre(argv[i + 1], 0, 65535, v)) {
+            quoi.depuis = static_cast<int>(v);
+            i++;
+        } else if (a == "--tenue") {
+            quoi.tenue = true;
         } else if (a == "-" || a.substr(0, 2) != "--") {
             noms.emplace_back(a);
         } else {
@@ -141,7 +146,8 @@ int rendre_fichier(int argc, char** argv) {
         }
     }
     // La console seule n'a pas de déroulé, et il a ses propres mesures.
-    if (!compris || noms.size() != 2 || (messages && ds_seule) || (quoi.deroule && (ds_seule || quoi.mesures > 0))) {
+    const bool une_section = quoi.depuis > 0 || quoi.tenue;
+    if (!compris || noms.size() != 2 || (messages && ds_seule) || (quoi.deroule && (ds_seule || quoi.mesures > 0)) || (une_section && (quoi.deroule || ds_seule))) {
         std::fputs(AIDE_COMMANDES, stderr);
         return 2;
     }

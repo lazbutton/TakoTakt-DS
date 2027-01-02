@@ -31,6 +31,7 @@ struct Commande {
         seule,          // rang : la cible ; valeur : 1 ou 0
         charger,        // morceau
         lire_deroule,   // rang : la scène ; pas : la mesure dans la scène
+        lire_section,   // rang : la scène ; pas : la mesure du morceau où elle commence
         deplacer_scene, // rang : la scène ; pas : sa place ; id : combien le morceau en a après
         doser,          // rang : le geste du live (reg::geste::…) ; valeur : sa dose
         viser,          // rang : de même ; pas : les pistes qu'il prend, un bit chacune

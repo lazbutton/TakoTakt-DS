@@ -45,12 +45,7 @@ void ExportIci::rendre(const std::vector<std::uint8_t>& projet, const lien::Dema
         const ssize_t n = write(dit_[1], &c, 1);
         (void)n;
     };
-    outils::Rendu quoi;
-    quoi.frequence = d.frequence;
-    quoi.format = d.bits == 16 ? outils::FormatWav::entier16 : (d.bits == 24 ? outils::FormatWav::entier24 : outils::FormatWav::flottant32);
-    quoi.mesures = d.deroule ? 0 : d.mesures;
-    quoi.deroule = d.deroule;
-    quoi.pistes = d.pistes;
+    const outils::Rendu quoi = lien::rendu_de(d);
     outils::Rendus faits;
     int dite = -1;
     const auto avance = [&](double p) {

@@ -128,6 +128,9 @@ public:
     // qui joue est ce que dit la scène, moins ce qui est coupé ; à l'arrêt, la boucle (lire) retrouve sa scène et
     // ses coupures. Une scène qui n'existe pas : rien ne change.
     void lire_deroule(int scene, int mesure) noexcept [[clang::nonblocking]];
+    // Le déroulé encore, mais cette section commence à cette mesure du morceau, et non à sa place : ce qu'on entend d'une section
+    // partie plus tard, ou qui tourne (« tenir »), au même endroit de ses motifs et du même hasard. L'export s'en sert.
+    void lire_section(int scene, int debut) noexcept [[clang::nonblocking]];
     // La place où la lecture s'arrêtera d'elle-même, en impulsions. L'infini : elle ne s'arrêtera pas, ou une scène
     // demandée la prolonge.
     double fin() const noexcept [[clang::nonblocking]];
@@ -151,7 +154,8 @@ public:
     void lancer_scene(int scene) noexcept [[clang::nonblocking]];
 
     // Une section, c'est-à-dire une scène, à la prochaine barre, quoi que dise morceau.depart (S802). Redemandée pendant qu'elle
-    // attend, elle attend toujours ; une autre la remplace. Le reste est à lancer_scene.
+    // attend, elle attend toujours ; une autre la remplace. Ce qu'on a demandé après elle pour une piste part avec elle. Le
+    // reste est à lancer_scene.
     void lancer_section(int scene) noexcept [[clang::nonblocking]];
 
     // La variation d'une seule piste, lancée à la main (S510) : de 0 à 7, ou DE_LA_SCENE pour la rendre à ce que dit sa
@@ -319,6 +323,7 @@ private:
         std::int64_t debut = 0;
     };
     Section section_a(double place_) const noexcept [[clang::nonblocking]];
+    bool plus_loin(double place_, Section& s) const noexcept [[clang::nonblocking]];
     int accord_a(double place_, double& debut) const noexcept [[clang::nonblocking]];
     // Ce qu'une demande change à ce que joue une piste : sa lettre, si elle joue, ou les deux.
     enum class Presence : std::uint8_t { inchangee, joue, se_tait, de_la_scene };
@@ -334,6 +339,7 @@ private:
     };
     void demander(int tranche, const Demande& d) noexcept [[clang::nonblocking]];
     bool part(int tranche) const noexcept [[clang::nonblocking]];
+    std::int64_t depart_de(int tranche) const noexcept [[clang::nonblocking]];
     void mettre(Cases& c, int tranche, Presence p, int scene) const noexcept [[clang::nonblocking]];
     std::uint16_t avec_la_case(std::uint16_t jouent, int tranche, Presence p, int scene) const noexcept [[clang::nonblocking]];
     void oublier_les_demandes() noexcept [[clang::nonblocking]];
@@ -343,7 +349,9 @@ private:
     std::uint16_t jouent_de(int scene, const Cases& c) const noexcept [[clang::nonblocking]];
     std::int64_t fin_de_la_scene() const noexcept [[clang::nonblocking]];
     int ce_qui_commence() const noexcept [[clang::nonblocking]];
-    int apres_la_scene() const noexcept [[clang::nonblocking]];
+    int apres(int scene) const noexcept [[clang::nonblocking]];
+    int apres_la_scene() const noexcept [[clang::nonblocking]] { return apres(scene_); }
+    int cycle_de(int scene) const noexcept [[clang::nonblocking]];
     bool apres_la_fin(double place_) const noexcept [[clang::nonblocking]];
     Deroule ou_en_est_le_deroule(double place_) const noexcept [[clang::nonblocking]];
     void cesser(bool fini) noexcept [[clang::nonblocking]];
@@ -406,6 +414,7 @@ private:
 
     // Un départ, sans décompte.
     void partir(int mesure) noexcept [[clang::nonblocking]];
+    void derouler(int scene, int debut, int dedans) noexcept [[clang::nonblocking]];
     void compter_une_mesure() noexcept [[clang::nonblocking]];
     // Le métronome bat ; et le décompte, qui rend combien d'échantillons il a pris au bloc.
     bool cliquer(FileEvenements& f, bool premier) noexcept [[clang::nonblocking]];

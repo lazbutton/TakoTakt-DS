@@ -247,13 +247,17 @@ bool fut_joue(const sequence::Morceau& m, int voie, std::uint32_t jouent) {
 
 }  // namespace
 
-int tour_du_morceau(const sequence::Morceau& m, std::uint32_t jouent) {
+int tour_du_morceau(const sequence::Morceau& m, std::uint32_t jouent, bool tenue) {
     constexpr long MESURE = sequence::IMPULSIONS_MESURE, MESURES_MAX = 64;
+    // Tenue, elle reprend sa suite à chaque cycle, et ses motifs aussi si les sections repartent.
+    const int cycle = std::max<int>(m.scenes[0].cycle, 1);
+    if (tenue && m.repart) return cycle;
     long accords = 0;
     // La suite de la première scène, celle où la boucle commence.
     const int suite = m.scenes[0].suite;
     for (int i = 0; i < m.nb_accords[static_cast<std::size_t>(suite)]; i++)
         accords += m.accords[static_cast<std::size_t>(sequence::rang_d_accord(suite, i))].duree * sequence::IMPULSIONS_NOIRE;
+    if (tenue) accords = cycle * MESURE;
     long tous = std::lcm(std::max(accords, 1L), MESURE), plus_long = accords;
     for (const int p : LES_PISTES) {
         if ((jouent >> cible_de_piste(p) & 1) == 0) continue;
@@ -334,7 +338,7 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
         return false;
     }
     if (quoi.deroule) faits.mesures = projet.morceau->debut_de(projet.morceau->nb_scenes);
-    else faits.mesures = quoi.mesures > 0 ? quoi.mesures : tour_du_morceau(*projet.morceau, entendues(*projet.morceau));
+    else faits.mesures = quoi.mesures > 0 ? quoi.mesures : tour_du_morceau(*projet.morceau, entendues(*projet.morceau), quoi.tenue);
     const auto duree = static_cast<std::uint64_t>(std::ceil((quoi.deroule ? trames_du_deroule(*projet.morceau, f) : faits.mesures * 4.0 * 60 * f / projet.morceau->tempo_de(0)) - 1e-6));
     const std::uint32_t rang = conducteur.charger(std::move(projet.morceau));
     // Aucun fil du son ne tourne : tout se prend ici, tout de suite.
@@ -390,7 +394,16 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
     const std::uint64_t debut = atelier.trames(), fin = debut + duree;
     // Le déroulé s'arrête de lui-même : rien n'y touche, et le fichier est ce qu'on entend en le lisant.
     if (!quoi.deroule) meneur.finir_a(fin);
-    conducteur.envoyer({.quoi = quoi.deroule ? sequence::Commande::Quoi::lire_deroule : sequence::Commande::Quoi::lire});
+    using Quoi = sequence::Commande::Quoi;
+    const auto depuis = static_cast<std::uint16_t>(std::clamp(quoi.depuis, 0, 65535));
+    if (quoi.deroule) {
+        conducteur.envoyer({.quoi = Quoi::lire_deroule});
+    } else if (quoi.tenue) {
+        conducteur.envoyer({.quoi = Quoi::tenir, .rang = 1});
+        conducteur.envoyer({.quoi = Quoi::lire_section, .pas = depuis});
+    } else {
+        conducteur.envoyer({.quoi = Quoi::lire, .rang = depuis});
+    }
 
     // Le premier tour dit les retards : ils ne changent plus.
     if (!tourner()) return rate("la console DS n'a pas suivi");

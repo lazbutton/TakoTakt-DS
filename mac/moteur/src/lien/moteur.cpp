@@ -1540,6 +1540,13 @@ void Moteur::lancer_export(const msg::Exporter& e, bool deroule) {
         ProjetDit::Variations variations{};
         for (std::size_t i = 0; i < variations.size(); i++) variations[i] = octet(p.variations[i].joue);
         projet = dit_.en_trames(jouent, variations, octet(p.scene));
+        // Ses accords se comptent d'où elle a commencé, et ses motifs peut-être pas : la boucle part donc de là. Dans le déroulé, où
+        // une section finit, elle les reprend à chaque tour ; lue seule, elle les laisse tourner. Un morceau d'avant se compte tout
+        // entier de son début, et sa boucle avec.
+        if (dit_.se_compte_d_elle_meme(octet(p.scene))) {
+            d.depuis = static_cast<int>(std::clamp<std::int64_t>(p.depuis, 0, 65535));
+            d.tenue = p.deroule.lecture;
+        }
     }
     if (atelier_mene_) plugins_.ajouter_a(projet, vers_l_app());
     if (e.quoi > 1 || e.format > 2) pourquoi = "une sorte d'export inconnue";
