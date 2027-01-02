@@ -524,10 +524,40 @@ describe('REC et CAPTURE dans LIVE, une case lancée à la main pendant qu’on 
     const avant = tout(atelier.projet);
     prise.basculer();
     // Jouée un rien avant son pas, le dernier de la mesure : elle attend qu'il soit passé.
-    pont.dire([position(78.6, 1), jouee(78.7, 70), position(80.3, 1), lettres(C), position(81, 1), jouee(81, 70, 0)]);
+    pont.dire([position(78.6, 1), jouee(78.7, 70), lettres(C), position(80.3, 1), position(81, 1), jouee(81, 70, 0)]);
     prise.fermer();
     expect(joues(1)).toContain('15:70');
     expect(changees(avant, tout(atelier.projet))).toEqual([`1/${MELODIE}`]);
+  });
+
+  it('REC : une note tenue pendant que son bras change de motif garde sa durée là où elle est écrite', async () => {
+    await ouvrir(troisEtC(), 1, MELODIE, 'live');
+    menerLHeure();
+    pont.dire([jouent(), ...dans(1, 4), lettres(0, C, 5)]);
+    prise.basculer();
+    pont.dire([position(77, 1), jouee(77.1, 70), position(78, 1), position(80.1, 1), lettres(C)]);
+    const c = JSON.stringify(atelier.projet.pistes[MELODIE]?.pas.slice(16 * C, 16 * C + 16));
+    heure += 1000;
+    pont.dire([position(82, 1), jouee(82.1, 70, 0)]);
+    prise.fermer();
+    const de = 16 * variationJouee(atelier.projet, MELODIE, 1);
+    expect(atelier.projet.pistes[MELODIE]?.pas[de + 13]?.reglages['pas.duree']).toBe(5);
+    expect(JSON.stringify(atelier.projet.pistes[MELODIE]?.pas.slice(16 * C, 16 * C + 16))).toBe(c);
+  });
+
+  it('REC : tenue jusque dans la scène d’après, de même', async () => {
+    await ouvrir(troisEtC(), 1, MELODIE, 'live');
+    menerLHeure();
+    pont.dire([jouent(), ...dans(1, 4), lettres(C)]);
+    prise.basculer();
+    pont.dire([position(77, 1), jouee(77.1, 70), position(78, 1)]);
+    expect(ecrits(C)).toContain(13);
+    heure += 1000;
+    // Une scène part : elle emporte ce qu'on tenait à la main.
+    pont.dire([...dans(2, 5), lettres(0), position(82, 2), jouee(82.1, 70, 0)]);
+    prise.fermer();
+    expect(atelier.projet.pistes[MELODIE]?.pas[16 * C + 13]?.reglages['pas.duree']).toBe(5);
+    expect([joues(1), joues(2)]).toEqual([['0:60', '2:64'], ['0:60', '2:64']]); // prettier-ignore
   });
 
   it('CAPTURE, à l’arrêt : dans le motif de la case, pas dans la section', async () => {
