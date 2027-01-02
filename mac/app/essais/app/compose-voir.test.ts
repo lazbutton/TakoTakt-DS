@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { IdReglage } from '../../src/gen/registre';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
+import { DETECTEUR, type Releve } from './bureau-mots';
 import { BUILD, laDemoReprise, projetFait, regle, s } from './parcours';
 import { MESURER } from './vitesse';
 
@@ -153,12 +154,18 @@ describe('à l’œil', () => {
   for (const t of ['petite', 'portable', 'grande'] as const)
     it(`les vues à ${TAILLES[t].join(' × ')}, et ce qu’elles coûtent`, async () => {
       const b = await ouvrirLeBureau(`voir-${t}`, TAILLES[t], { projet: MORCEAU, finesse: 2 });
+      await b.app.page(DETECTEUR);
       await dansSound(b);
       await jouer(b);
       for (const e of ['osc', 'filtre', 'env', 'lfo']) {
         await b.cliquer(`étape ${e}`);
         await photo(b, `${t}-${e}`);
         expect([await b.hors(), await b.petites()], e).toEqual([[], []]);
+        // Aucun mot coupé ni collé, aucun filet de survol sur un mot : la liste à son début, puis sa suite.
+        for (const suite of [false, true]) {
+          if (suite) await b.cliquer('qui, la suite');
+          expect(await b.app.page<Releve>('window.releverLesMots()'), `${e} ${suite}`).toMatchObject({ mots: [], cadres: [] }); // prettier-ignore
+        }
       }
       // Hors des relevés du moteur, une zone ne se refait que salie : sans cela on mesurerait des images où les vues dorment.
       const mesurer = (zones: readonly string[], avant = ''): Promise<{ image: number; vues: number }> =>

@@ -12,7 +12,7 @@ import { BLANC, CLAIR, coupe, ETEINT, FAIBLE, grain, largeurMot, lib, trait } fr
 import { montre, son } from '../etat.svelte';
 import { menes, type Mene } from '../liens';
 import { allerVoir, type Aller } from './aller';
-import { TITRE, titre } from './communs';
+import { autour, TITRE, titre } from './communs';
 import { ondeDuLfo } from './loi';
 import { regarder } from './regarder.svelte';
 
@@ -37,9 +37,10 @@ export function lesLfo(X: Contexte, l: number, h: number, aller: Aller = allerVo
   const p = montre();
   const r = (h - TITRE) / LFOS.length;
   const w = Math.min(l * 0.38, 130);
+  const ligne = autour(l);
   LFOS.forEach((_, i) => {
     X.dans(0, TITRE + i * r, (Y) => un(Y, p, tranche, i, l, r, w));
-    X.cible(0, TITRE + i * r, l, r, {
+    X.cible(ligne.x, TITRE + i * r, ligne.l, r, {
       nom: `voir lfo ${i + 1}`,
       curseur: 'pointer',
       faire: () => aller({ etape: 'lfo', page: i, id: `lfo${i + 1}.vitesse@0` }),
