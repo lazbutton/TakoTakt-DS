@@ -1,7 +1,7 @@
 // Le projet en mémoire. Des données pures, jamais modifiées sur place : une opération en rend un nouveau,
 // qui partage avec l'ancien tout ce qui n'a pas changé (comparer deux nœuds par === suffit alors).
 //
-// Les listes ont ici leur longueur entière (128 pas, 8 fûts, 256 fils…), les places libres tenues par un même
+// Les listes ont ici leur longueur entière (256 pas, 8 fûts, 256 fils…), les places libres tenues par un même
 // objet vide ; dans le fichier, elles sont coupées après la dernière place qui dit quelque chose.
 import {
   adresseValide,
@@ -201,7 +201,7 @@ export interface Piste extends Bus {
   readonly teinte: string;
   readonly son: Son;
   readonly motif: Reglages;
-  /** 128 pas ; aucun pour un kit. */
+  /** 256 pas ; aucun pour un kit. */
   readonly pas: readonly Pas[];
   /** Huit fûts pour un kit (estUnKit) ; aucun pour un instrument. */
   readonly futs: readonly Fut[];

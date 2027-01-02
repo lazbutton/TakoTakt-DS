@@ -97,7 +97,7 @@ export function rangDe(
   const part = partitionDe(p, tranche, ou);
   const piste = p.pistes[tranche];
   if (part === null || piste === undefined) return 0;
-  // Passé quatre mesures, la boucle tourne dans les huit lettres (tourDe).
+  // Passé quatre mesures, la boucle tourne dans huit lettres (tourDe).
   if (fut === null) return pasEcrit(variation, part.rang(k), tourDe(piste));
   return rangDeFrappe(fut, pasEcrit(variation, part.rangDuFut(k, fut), tourDe(piste, fut)));
 }

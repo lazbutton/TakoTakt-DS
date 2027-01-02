@@ -50,7 +50,7 @@ export interface Ecrit {
   readonly p: Pas;
   readonly fut: number;
 }
-/** Les cent vingt-huit pas d'un bras, dans l'ordre où ils sont écrits ; pour un kit, cent vingt-huit par fût, à la suite. */
+/** Tous les pas d'un bras, dans l'ordre où ils sont écrits ; pour un kit, ceux de chaque fût, à la suite. */
 export type Motif = readonly Ecrit[];
 const RIEN: Ecrit = { p: PAS_VIDE, fut: 0 };
 

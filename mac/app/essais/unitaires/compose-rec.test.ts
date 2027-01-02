@@ -303,7 +303,8 @@ describe('CAPTURE', () => {
     expect(octets()).toBe(ecrit);
   });
   it('plus de place pour un motif à elle : la ligne nomme les sections qui changent avec', async () => {
-    await ouvrir(morceau(4, regler('motif.longueur', 64, MELODIE)), 0);
+    // Huit mesures : un bras n'en garde que deux motifs.
+    await ouvrir(morceau(4, regler('motif.longueur', 128, MELODIE)), 0);
     const avant = tout(atelier.projet);
     pont.dire(dans(1, 4));
     jouer(120, 70, 1);
