@@ -71,9 +71,9 @@ export function doubler(): void {
 }
 function doublerDansLaSection(section: number, v: Vue, x: Presse, ou: number): void {
   const numero = nouveauGeste();
-  let { lus } = v;
-  while (ou + x.long > lus && lus < 64) lus = 2 * Math.ceil(lus / PAS_PAR_VARIATION) * PAS_PAR_VARIATION;
-  if (lus !== v.lus && ou + x.long > v.n && !faireTantDePas(section, v.tranche, lus, numero)) return;
+  let { n } = v;
+  while (ou + x.long > n && n < 64) n *= 2;
+  if (n !== v.n && !faireTantDePas(section, v.tranche, n, numero)) return;
   const ici = ecriture.vue;
   if (ici === null || ou >= ici.n) return;
   const { motif, cs } = collerDans(ici, x, ou);
@@ -145,7 +145,7 @@ function faireTantDePas(section: number, tranche: number, pas: number, numero: n
   const noeuds = differences(la, ici);
   if (noeuds.length > 0) atelier.faire({ op: 'remettre', noeuds }, numero);
   allonge = { numero, avant, apres: atelier.projet };
-  if (la === avant) avis.oublier(numero);
+  if (differences(la, avant).length === 0) avis.oublier(numero);
   else avis.allonge(section, tranche, numero, pas, quiChangent(avant, la, tranche, section));
   return true;
 }

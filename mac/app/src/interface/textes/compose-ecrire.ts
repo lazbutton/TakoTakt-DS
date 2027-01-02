@@ -14,7 +14,8 @@ export const ECRIRE = {
   avec: (noms: string): string => `ALSO CHANGES ${noms}`,
   neuf: 'ITS OWN NOW',
   recouvre: (lettres: string): string => `REPLACES OLD PATTERN ${lettres}`,
-  attendaient: (noms: string): string => `SILENT IN ${noms}`,
+  /** Le bras s'y taisait, et gardait ce motif-là. */
+  attendaient: (noms: string): string => `IT WAITED IN ${noms}`,
   muet: (nom: string): string => `SILENT IN ${nom}`,
   rallumer: 'PLAY IT HERE',
   joue: (nom: string): string => `PLAYS IN ${nom} NOW`,

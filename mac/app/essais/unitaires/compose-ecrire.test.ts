@@ -405,6 +405,20 @@ describe('quand la place manque', () => {
   });
 });
 
+it('le motif qui attendait une section où le bras se tait ne s’en va pas sans qu’on le dise', async () => {
+  // Les huit lettres sont prises : la sienne, sept autres, et l'une d'elles attend S3, où la mélodie se tait.
+  let p = morceau(9);
+  for (const [s, l] of [2, 3, 4, 5, 6, 7, 8].entries())
+    p = faire(
+      p,
+      duMorceau('scene.variation_melodie' as IdReglage, l, s + 2),
+      poser(MELODIE, 16 * (s + 1), note(50 + s)),
+    );
+  await ouvrir(faire(p, faireTaire(p, 2, MELODIE)), 1);
+  cliquer(5, 3);
+  expect(dit()).toBe('ITS OWN NOW · REPLACES OLD PATTERN B · IT WAITED IN S3.');
+});
+
 describe('les mesures', () => {
   it('de deux à quatre, chaque section garde sa phrase ; raccourcir dit qui change', async () => {
     let p = morceau(3);
@@ -427,6 +441,7 @@ describe('les mesures', () => {
     const [avant, aAnnuler] = [octets(atelier.projet), atelier.aAnnuler];
     const n = nouveauGeste();
     for (const pas of [33, 40, 64, 50, 32]) longueur(pas, n);
+    expect(dit()).toBe('');
     expect([octets(atelier.projet), atelier.aAnnuler]).toEqual([avant, aAnnuler]);
     const m = nouveauGeste();
     for (const pas of [33, 64, 128, 64]) longueur(pas, m);
@@ -434,6 +449,19 @@ describe('les mesures', () => {
     atelier.annuler();
     expect(octets(atelier.projet)).toBe(avant);
   });
+});
+
+it('DOUBLE allonge le bras s’il le faut, et chaque section garde la sienne ; un seul « défaire »', async () => {
+  await ouvrir(morceau(3), 1);
+  const [avant, ecrit] = [tout(atelier.projet), octets(atelier.projet)];
+  toutPrendre();
+  for (const n of [16, 16, 16, 32]) {
+    doubler();
+    expect(vue().lus).toBe(n);
+  }
+  expect(changees(avant, tout(atelier.projet))).toEqual([`1/${MELODIE}`]);
+  for (let i = 0; i < 4; i++) atelier.annuler();
+  expect(octets(atelier.projet)).toBe(ecrit);
 });
 
 describe('une idée', () => {
