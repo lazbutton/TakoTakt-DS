@@ -22,7 +22,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 
 | Fiche | Quoi | Modèle · effort | Taille | Attend | État |
 |---|---|---|---|---|---|
-| S800 | Le socle de COMPOSE | Opus 5.6 · `xhigh` | L |  | contrat posé |
+| S800 | Le socle de COMPOSE | Opus 5.6 · `xhigh` | L |  | réunie (`2097e2c0` à `f541a955`) |
 | S801 | Les lois des sections | Opus 5.6 · `high` | M |  | réunie (`1f4d796c`, `e431f778`, `8e270f08`) |
 | S802 | Le moteur apprend les sections | Opus 5.6 · `xhigh` | L |  | contrat réuni |
 | S803 | Les cinq mouvements | Opus 5.6 · `high` | M |  | réunie (`1a6f1d09` à `5736225f`) |
@@ -194,7 +194,7 @@ compo/zones-grille.ts  zonesDeLaGrille(b: Boite): readonly Zone[]               
 compo/zones-kit.ts     zonesDuKit(b: Boite): readonly Zone[]                     // S805
 ```
 
-Les pièces : `poulpe`, `console`, `carte`, `accords`, `ligne`, `editeur`, `son`, `banque`, `mesures`. Une pièce qui manque laisse sa place vide.
+Les pièces : `poulpe`, `console`, `carte`, `accords`, `ligne`, `editeur`, `son`, `banque`, `mesures`, `fil`. Une pièce qui manque laisse sa place vide.
 
 ### Les mouvements (S803), `mouvement.ts`
 
@@ -254,11 +254,12 @@ Personne n'y attend personne : lance-les d'un coup. Les trois premières posent 
 ### S803 · Les cinq mouvements · Opus 5.6 `high` · M
 - **Attend** : rien.
 - **En un mot** : Ce qui fait vivre l'écran : la corde, le courant, l'ambre, le trait, les bras.
-- **Écrit dans** : `mac/app/src/interface/bureau/mouvement.ts`, `mac/app/src/interface/bureau/mouvement/`
+- **Écrit dans** : `mac/app/src/interface/bureau/mouvement.ts`, `mac/app/src/interface/bureau/mouvement/`, `mac/app/src/interface/bureau/compose/fil/`
 - **À voir** : `outils/maquette_compose/LISEZMOI.md`, « Les cinq mouvements », puis les fonctions qu'il nomme ; joue la maquette cinq minutes avant d'écrire.
 - **D'abord les signatures** des « Noms convenus », chacune dessinant sa forme au repos, en un commit (titre : « Contrat des mouvements ») : les pièces s'en servent tout de suite. `Contexte.age` vient de S800 ; d'ici là, un bouchon.
 - **Les lois d'abord, sans écran** : l'enveloppe de la corde (52 rad/s, éteinte en un tiers de seconde), le chemin du courant, la phase de l'ambre, le tracé de gauche à droite. En lecture, l'âge d'une note se calcule de la position du moteur : il ne dit que les notes jouées à la main.
 - **Ce que cela coûte** : une corde ne refait que sa zone, 1,8 s au plus ; le courant et la tête de lecture vont sur la toile du dessus ; l'ambre, sur six unités sous les noms. Rien ne tourne quand rien ne bouge.
+- **Le fil du son** (ajouté le 2 janvier à 15 h 10 : S800 a vu qu'il n'était à personne) : une dixième pièce, `fil`, dans le couloir `C.fil`. De la règle d'accords au son, puis à la sortie : chaque note du bras choisi y court (`courant`), à sa teinte, d'où elle est tombée dans la grille.
 - **Aussi** : ce que MIX et LIVE peuvent prendre (un fader qui vibre, une scène qui attend en tirets), prêt à poser par S810.
 - **Vérifier** : `essais/unitaires/compose-mouvement.test.ts` ; une page d'essai qui montre les cinq, photographiée à trois instants.
 - **Fini quand** : à côté de la maquette, chaque mouvement a la même durée et la même ampleur, mesurées ; « réduire les animations » les arrête tous ; dix cordes et trois courants à la fois restent sous 1 ms.
@@ -537,6 +538,7 @@ Les pièces côte à côte, puis tout repasser une fois.
 - **Écrit dans** : `mac/app/src/interface/bureau/`, `mac/app/src/interface/textes/bureau-socle.ts`, `mac/app/src/interface/textes/menus.ts`, `mac/app/src/principal/menus.gabarit.ts`, `mac/app/essais/app/compose-bascule.test.ts`, `mac/app/essais/app/bureau-tour.test.ts`, `mac/app/essais/app/bureau-hasard.ts`, `mac/app/essais/unitaires/`
 - **« compo » en dur** : `etat.svelte.ts:20, 43, 55` ; `commandes.ts:11` ; `../textes/bureau-socle.ts:7` ; `../textes/menus.ts:50` et `principal/menus.gabarit.ts:29` ; `feuilles/reglages/raccourcis.ts:22` ; `harmonie/idee.svelte.ts:107` ; `bandes/jouer/touches.svelte.ts:24` ; `manettes/suivre.ts:17, 27` ; `manettes/ecran.svelte.ts:51-54`. La barre dit COMPOSE, MIX, LIVE ; ⌘1 à ⌘3 aussi. Un morceau gardé dans SOUND rouvre sur COMPOSE, le son ouvert.
 - **L'ancienne page reste** à View › Classic page, d'un clic, jusqu'au mot de l'utilisateur. Rien de ce qu'elle sait faire ne manque dans la nouvelle : `RESTE.md`, ligne par ligne, et ce que la maquette n'a pas dessiné (PATTERN, SELECT, PASTE, TAP, CATCH) a sa place.
+- **Une section part toujours à la prochaine barre** : `lecture.aller` (`compose/lecture.svelte.ts`) passe encore par `atelier.lancerScene`, donc par « morceau.depart » ; la faire passer par `section_lancer` (57300), que le moteur de S802 comprend.
 - **La tête de lecture d'un kit** : `teteSeule` (`compo/reperes/tete.ts`, S804) évite de refaire sa grille à chaque pas ; S805 ne l'a pas prise.
 - **Recoudre** : les pièces côte à côte pour la première fois. Regarder l'écran entier à six tailles, à côté des onze planches ; les mots, les gris, les espaces d'une seule main.
 - **Les essais d'avant** sont à S834 et S835, en même temps que toi : ce qui manque à la nouvelle page te revient par le pilote, et tu le répares. À toi, le tour (`bureau-tour`) : partout, un écran de plus par état.
@@ -615,3 +617,4 @@ Ce que chaque fiche a demandé d'écrire ailleurs, et ce qu'elle laisse. Le pilo
 - **S805** : dans la plus petite fenêtre de COMPOSE, M et S d'un fût font 20 points au lieu de 24 (24 dans COMPO). À quatre mesures, la force d'une frappe se voit peu : les ronds y sont au plus petit. Un kit autre que la batterie, et un fichier lâché sur un nom, sont à essayer dans l'app.
 - **S808** : la loi du passe-bande affichée était fausse, jusqu'à 12 dB, et celle du peigne sous 60 Hz ; corrigées dans `ecrans/son/filtre.ts`, elles changent aussi les courbes de l'ancienne fenêtre. La courbe montre la coupure réglée, sans ce que l'enveloppe, la note ou la force y changent. Les vues d'un kit n'ont pas été regardées.
 - **S804** : `bureau/LISEZMOI.md`, ajouter `compo/forces.ts`, `compo/zoom.svelte.ts` et `compo/reperes/`. Les accords, l'arpège et les boucles n'ont pas la bande VEL (la hauteur de leurs pavés dit déjà la force). Le bras en filigrane disparaît quand la grille est trop basse. Le zoom au pavé tactile n'a pas été essayé.
+- **S810** : `mac/LISEZMOI.md`, les repères et le point rouge de MIX, l'annonce de la scène qui vient dans LIVE. Lu, pas essayé : la molette sur un fader de volume de MIX ne ferait rien, et c'était déjà ainsi.
