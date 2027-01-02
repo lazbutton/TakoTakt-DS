@@ -8,6 +8,7 @@ La grille, la bande ou les fûts, et les réglages du pas, dans la boîte de COM
 | `ou.ts`            | `sectionEcrite()` : `compose.section` dans COMPOSE, `null` ailleurs (la lettre qui joue)     |
 | `ecrire.ts`        | la loi, sans écran : ce qu'une écriture fait au morceau, en étapes, et qui d'autre change    |
 | `avis.svelte.ts`   | ce que vient de faire le dernier geste aux autres sections                                   |
+| `tour.ts`          | LOOPS d'un fût : il fait ce tour dans toutes les sections, et chacune garde ses frappes      |
 | `dire.ts`          | les mots de la ligne, sans écran ; les textes sont dans `textes/compose-ecrire.ts`           |
 | `parole.svelte.ts` | `parole.ici` : ce qu'elle dit en ce moment ; ne se refait que si un bras ou une scène change |
 
@@ -28,9 +29,11 @@ Dans COMPO, les deux écrivent comme avant, dans la lettre qui joue. **Lire** : 
 
 - **Dans l'ordre, sous un même numéro** : la copie, la lettre, les notes, puis le bras qui se rallume. Jamais un ensemble : le moteur apprendrait la lettre avant ses pas. Un seul « défaire ».
 - **Un geste repart de la phrase où il a commencé**, lue dans la lettre partagée. Au deuxième mouvement, la section a la sienne : `porter` (`compo/loi.ts`) y met la phrase, pas à pas. Il finit dans sa section même si l'on en regarde une autre avant de lâcher (SONG suit le morceau).
-- **Revenu d'où il est parti**, il n'a rien écrit : la copie et la lettre se défont avec lui (`Ecrit.retour`).
+- **Revenu d'où il est parti** (la phrase d'avant sa première écriture : une note qu'il vient de poser n'y est pas), il n'a rien écrit : la copie et la lettre se défont avec lui (`Ecrit.retour`).
 - **Ce qu'on tient est à la section**, pas à la lettre : les notes prises, et les lignes qu'on voit.
 - **Plus de place** : on écrit quand même, et la ligne nomme d'avance les sections qui changent (`ALSO CHANGES …`). `quiChangent` compare ce qu'on entend avant et après, section par section : c'est elle qui fait foi, quelle que soit l'opération.
+- **Une section où le bras se tait garde son motif** : elle compte comme les autres dans `chezElle`. Quand la place manque, c'est lui qui cède, et la ligne le dit (`IT WAITED IN …`), avec les lettres effacées (`REPLACES OLD PATTERN …`). `ceQuiSEfface` (`modele/sections.ts`) compare avant et après : c'est elle qui fait foi, pour une écriture, une longueur, VARY et le dé. Ce qui écrit un motif par un autre chemin l'appelle aussi.
+- **LOOPS d'un fût** passe par `allongerLeFut`, comme la phrase par `allongerLeBras`. Sans la place, il s'arrête à la dernière mesure qui tient ; aucun mot ne le dit alors, la ligne n'est pas à l'écran quand tout le son est ouvert.
 - **Écrire rallume** : une note posée ou changée dans une section où le bras se tait l'y fait jouer, et de même un fût que la section coupait. Ôter ne rallume rien.
 - **La longueur est au bras**, pas à la section : `allongerLeBras` range ses motifs pour qu'aucun n'en lise un autre. Sans la place, rien ne bouge. Tirer la longueur repart du morceau d'avant le geste : aller loin et revenir ne laisse rien de rangé autrement.
 - **Une idée** (`harmonie/idee.svelte.ts`) se compte dans la lettre écrite ; `porterDans` en fait ce qu'elle est pour cette section seule.

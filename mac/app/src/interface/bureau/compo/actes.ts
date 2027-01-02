@@ -3,7 +3,7 @@ import { atelier } from '../../etat/atelier.svelte';
 import { nouveauGeste } from '../../composants/gestes';
 import { annoncer } from '../../etabli/annonces/annoncer';
 import { idee } from '../harmonie/idee.svelte';
-import { allongerLeBras, appliquer, differences, estUneBoucle, PAS_PAR_VARIATION, type Operation, type Projet } from '../../../modele'; // prettier-ignore
+import { allongerLeBras, appliquer, ceQuiSEfface, differences, estUneBoucle, PAS_PAR_VARIATION, type Operation, type Projet } from '../../../modele'; // prettier-ignore
 import { avis } from '../compose/editeur/avis.svelte';
 import { quiChangent } from '../compose/editeur/ecrire';
 import { entendre } from './entendre';
@@ -146,7 +146,15 @@ function faireTantDePas(section: number, tranche: number, pas: number, numero: n
   if (noeuds.length > 0) atelier.faire({ op: 'remettre', noeuds }, numero);
   allonge = { numero, avant, apres: atelier.projet };
   if (differences(la, avant).length === 0) avis.oublier(numero);
-  else avis.allonge(section, tranche, numero, pas, quiChangent(avant, la, tranche, section));
+  else
+    avis.allonge(
+      section,
+      tranche,
+      numero,
+      pas,
+      quiChangent(avant, la, tranche, section),
+      ceQuiSEfface(avant, la, tranche, section),
+    );
   return true;
 }
 /** Une boucle attrapée garde ses tranches où elles sont : on en lit plus ou moins. */

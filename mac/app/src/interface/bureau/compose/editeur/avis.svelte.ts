@@ -1,5 +1,6 @@
 // Ce que vient de faire le dernier geste aux autres sections, le temps qu'on le lise : jusqu'au geste d'après, ou qu'on aille
 // ailleurs. Les mots sont dans dire.ts ; qui écrit le note ici (../../compo/etat.svelte.ts).
+import type { Efface } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { compose } from '../etat.svelte';
 import { RIEN_DE_FAIT, type Fait } from './dire';
@@ -56,11 +57,22 @@ class Avis {
       longueur: null,
     });
   }
+  /** Un motif qu'on n'entendait pas s'est effacé ; rien à dire sinon. */
+  efface(section: number, tranche: number, numero: number, e: Efface): void {
+    if (e.recouvre.length + e.attendaient.length > 0) this.ajouter(section, tranche, numero, { ...RIEN_DE_FAIT, ...e });
+  }
   /** La phrase a changé de longueur, dans toutes les sections ; « avec » : celles qui ne s'entendent plus pareil. Ce qui vaut
    * d'un bout à l'autre du geste est ce qu'il a fait en dernier. */
-  allonge(section: number, tranche: number, numero: number, pas: number, avec: readonly number[]): void {
+  allonge(
+    section: number,
+    tranche: number,
+    numero: number,
+    pas: number,
+    avec: readonly number[],
+    efface: Efface,
+  ): void {
     if (this.note?.numero === numero) this.note = null;
-    this.ajouter(section, tranche, numero, { ...RIEN_DE_FAIT, avec, longueur: { pas, refuse: false } });
+    this.ajouter(section, tranche, numero, { ...RIEN_DE_FAIT, avec, ...efface, longueur: { pas, refuse: false } });
   }
   refuse(section: number, tranche: number, numero: number, pas: number): void {
     this.ajouter(section, tranche, numero, { ...RIEN_DE_FAIT, longueur: { pas, refuse: true } });

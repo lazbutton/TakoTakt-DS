@@ -208,13 +208,17 @@ class Ecriture {
 
   /** Ce qu'il faut refaire à l'envers pour que le geste n'ait rien mis à part. */
   private aPart: { readonly numero: number; readonly retour: readonly Operation[] } | null = null;
+  /** La phrase d'où part le geste : une note qu'il vient de poser n'y est pas, et y revenir n'est pas l'ôter. */
+  private origine: { readonly numero: number; readonly v: Vue } | null = null;
   private ecrireChezElle(v: Vue, motif: Motif, numero: number): void {
     const { section, tranche } = v;
     if (section === null) return;
+    if (this.origine?.numero !== numero) this.origine = { numero, v };
+    const { v: o } = this.origine;
     this.poser(section, tranche, ecrireLeMotif(atelier.projet, v, motif), numero);
     // Revenu d'où il est parti, le geste n'a rien écrit : la section rejoue le motif qu'elle partageait.
-    if (this.aPart?.numero !== numero || versCela(v, v.motif, porter(v, motif, v)).length > 0) return;
-    for (const o of this.aPart.retour) atelier.faire(o, numero);
+    if (this.aPart?.numero !== numero || versCela(o, o.motif, porter(v, motif, o)).length > 0) return;
+    for (const x of this.aPart.retour) atelier.faire(x, numero);
     this.aPart = null;
     avis.oublier(numero);
   }

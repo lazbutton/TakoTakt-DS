@@ -5,12 +5,14 @@ import { describe, expect, it } from 'vitest';
 import { NOMBRES, type IdReglage } from '../../src/gen/registre';
 import {
   allongerLeBras,
+  allongerLeFut,
   appliquer,
   attraper,
   auMorceau,
   aUnKit,
   BATTERIE,
   caseDuBras,
+  ceQuiSEfface,
   chezElle,
   compiler,
   copierLaCase,
@@ -132,6 +134,59 @@ function lettres(p: Projet, tranche: number, depart: number): Set<number> {
   return l;
 }
 
+/** Ce qu'on entendrait d'un pas ; « . » : rien, même si la DS y a laissé une note. */
+const sonne = (x: Pas | undefined): string =>
+  x === undefined ||
+  (x.reglages['pas.actif'] !== 1 && x.reglages['frappe.actif'] !== 1 && Object.keys(x.verrous).length === 0)
+    ? '.'
+    : texte(x);
+/** Les motifs qu'on n'entend pas, par section : ce que lit chaque boucle là où le bras se tait. */
+function muets(p: Projet, tranche: number): ReadonlyMap<number, readonly (readonly string[])[]> {
+  const piste = p.pistes[tranche];
+  const boucle = (l: readonly Pas[], depart: number, pas: number, tour: number): string[] =>
+    Array.from({ length: pas }, (_, k) => sonne(l[pasEcrit(depart, k, tour)]));
+  return new Map(
+    sections(p).flatMap((s) => {
+      if (piste === undefined || entendu(p, s, tranche) !== 'muet') return [];
+      const depart = variationJouee(p, tranche, s);
+      const l =
+        piste.futs.length === 0
+          ? [boucle(piste.pas, depart, longueurDuMotif(piste), tourDe(piste))]
+          : piste.futs.map((f, i) => boucle(f.frappes, depart, longueurDuFut(piste, i), tourDe(piste, i)));
+      return [[s, l] as const];
+    }),
+  );
+}
+/** Les sections où le bras se tait et dont le motif n'est plus là ; un motif vide n'est pas perdu. */
+function perdus(p: Projet, q: Projet, tranche: number, sauf: number): number[] {
+  const apres = muets(q, tranche);
+  return [...muets(p, tranche)].flatMap(([s, l]) => {
+    const la = apres.get(s);
+    const garde =
+      l.every((x) => x.every((y) => y === '.')) ||
+      l.every((x, i) => (la?.[i] ?? []).every((y, k) => k >= x.length || y === x[k]));
+    return s === sauf || la === undefined || garde ? [] : [s];
+  });
+}
+/** Les mesures écrites de ce bras qu'on ne retrouve nulle part, et que ni cette section ni une qu'on entend ne lisait. */
+function oubliees(p: Projet, q: Projet, tranche: number, section: number): number[] {
+  const mesures = (r: Projet): string[][] => {
+    const piste = r.pistes[tranche];
+    const l = piste === undefined ? [] : piste.futs.length === 0 ? [piste.pas] : piste.futs.map((f) => f.frappes);
+    return l.map((x) => Array.from({ length: 8 }, (_, m) => Array.from({ length: 16 }, (_, k) => sonne(x[16 * m + k])).join(''))); // prettier-ignore
+  };
+  const lues = new Set(
+    sections(p).flatMap((s) =>
+      s === section || entendu(p, s, tranche) !== 'muet' ? [...lettres(p, tranche, variationJouee(p, tranche, s))] : [],
+    ),
+  );
+  const apres = mesures(q);
+  const perdues = mesures(p).flatMap((l, i) =>
+    l.flatMap((m, x) => (/^\.+$/.test(m) || lues.has(x) || (apres[i] ?? []).includes(m) ? [] : [x])),
+  );
+  return [...new Set(perdues)].sort((a, b) => a - b);
+}
+
 // --- Des morceaux --------------------------------------------------------------------------------------------------
 
 /** Cinq bras qui jouent, un kit de plus, une mélodie de plus. « longueurs » : celles de leurs motifs. */
@@ -172,8 +227,9 @@ function ecrire(h: Hasard, p: Projet, tranche: number, depart: number): Operatio
 
 // --- Dix mille gestes ----------------------------------------------------------------------------------------------
 
-const GESTES = ['ecrire', 'ecrire', 'ecrire', 'varier', 'dupliquer', 'dupliquer', 'taire', 'jouer', 'copier', 'copier', 'ranger', 'retirer', 'allonger', 'arranger'] as const; // prettier-ignore
+const GESTES = ['ecrire', 'ecrire', 'ecrire', 'varier', 'dupliquer', 'dupliquer', 'taire', 'taire', 'jouer', 'copier', 'copier', 'ranger', 'retirer', 'allonger', 'tour', 'arranger'] as const; // prettier-ignore
 
+const comptes = new Map<string, number>();
 /** Un geste au hasard : ce qu'il fait, et ce qu'il a le droit de changer. Rend son nom ; null : il n'y avait rien à faire. */
 function unGeste(h: Hasard, histoire: Historique, geste: string): string | null {
   const p = histoire.projet;
@@ -190,6 +246,13 @@ function unGeste(h: Hasard, histoire: Historique, geste: string): string | null 
   const reste = (permis: readonly string[]): void => {
     const trop = changees(avant, apres()).filter((c) => !permis.includes(c));
     if (trop.length > 0) throw new Error(`${quoi} ${s}/${t} a changé ${trop.join(' ')}`);
+  };
+  /** Ce qu'on n'entend pas ne s'efface pas sans un mot : rend les sections dont le motif muet n'est plus là. */
+  const efface = (): number[] => {
+    const q = histoire.projet;
+    const la = perdus(p, q, t, s);
+    expect(ceQuiSEfface(p, q, t, s)).toEqual({ attendaient: la, recouvre: oubliees(p, q, t, s) });
+    return la;
   };
 
   switch (quoi) {
@@ -210,6 +273,14 @@ function unGeste(h: Hasard, histoire: Historique, geste: string): string | null 
         histoire.faire(ecrire(h, histoire.projet, t, depart), geste);
       }
       expect(variationJouee(histoire.projet, t, s)).toBe(depart);
+      // Un motif muet ne cède que faute de place, et chezElle l'avait dit.
+      const cedes = efface();
+      if (cedes.length > 0) comptes.set('un muet cède', (comptes.get('un muet cède') ?? 0) + 1);
+      for (const k of cedes) expect(chez?.attendaient).toContain(k);
+      if ((chez?.attendaient.length ?? 0) > 0 && !estUneBoucle(p, t)) {
+        const ailleurs = new Set(sections(p).flatMap((k) => (k === s ? [] : [...lettres(p, t, variationJouee(p, t, k))]))); // prettier-ignore
+        for (let v = 0; v < 8; v++) expect([...lettres(p, t, v)].some((l) => ailleurs.has(l))).toBe(true);
+      }
       const avec = chez?.avec ?? [];
       reste([s, ...avec].map((k) => `${k}/${t}`));
       if (avec.length > 0) {
@@ -219,7 +290,7 @@ function unGeste(h: Hasard, histoire: Historique, geste: string): string | null 
         // (Une boucle attrapée de quatre mesures se lit depuis A : elle partage toujours.)
         if (estUneBoucle(p, t)) expect(chez?.copie ?? chez?.lettre ?? null).toBeNull();
         else for (let v = 0; v < 8; v++) expect([...lettres(p, t, v)].some((l) => prises.has(l))).toBe(true);
-      } else if (chez !== null) expect(quiPartagent(histoire.projet, s, t)).toEqual([]);
+      } else if (chez !== null) expect(quiPartagent(histoire.projet, s, t)).toEqual(chez.attendaient);
       return avec.length > 0 ? `${quoi} avec` : chez === null ? `${quoi} chez elle` : `${quoi} à part`;
     }
     case 'dupliquer':
@@ -257,9 +328,11 @@ function unGeste(h: Hasard, histoire: Historique, geste: string): string | null 
       if (avant.length === 1 || !seule({ op: 'retirer_scene', rang: s })) return null;
       expect(apres()).toEqual(avant.toSpliced(s, 1));
       return quoi;
-    case 'allonger': {
+    case 'allonger':
+    case 'tour': {
+      if (quoi === 'tour' && !aUnKit(p, t)) return null;
       const pas = h.un([8, 16, 16, 16, 24, 32, 32, 48, 64, 96, 128]);
-      const o = allongerLeBras(p, t, pas);
+      const o = quoi === 'tour' ? allongerLeFut(p, t, h.entier(3), h.chance(0.3) ? 0 : pas) : allongerLeBras(p, t, pas);
       if (!seule(o)) return `${quoi} sans place`;
       const q = histoire.projet;
       for (const k of sections(p)) {
@@ -271,6 +344,7 @@ function unGeste(h: Hasard, histoire: Historique, geste: string): string | null 
         }
       }
       reste(sections(p).map((k) => `${k}/${t}`));
+      if (efface().length > 0) return `${quoi} sur un muet`;
       return quoi;
     }
     case 'arranger': {
@@ -283,7 +357,6 @@ function unGeste(h: Hasard, histoire: Historique, geste: string): string | null 
 }
 
 describe('dix mille gestes au hasard', () => {
-  const comptes = new Map<string, number>();
   it.each(Array.from({ length: 20 }, (_, g) => g))(
     'cinq cents, du morceau %i : rien ne change ailleurs, chacun se défait et se refait',
     (graine) => {
@@ -325,6 +398,10 @@ describe('dix mille gestes au hasard', () => {
       'retirer',
       'allonger',
       'allonger sans place',
+      'allonger sur un muet',
+      'tour',
+      'tour sans place',
+      'un muet cède',
       'arranger',
     ])
       // prettier-ignore
@@ -439,11 +516,28 @@ describe('le motif devient le sien', () => {
     expect(chezElle(q, 1, MELODIE)).toMatchObject({ depart: 7, recouvre: [7], avec: [] });
     expect(chezElle(faire(q, faireJouer(q, 8, MELODIE)), 1, MELODIE)).toMatchObject({ depart: 0, avec: [0] });
   });
+  it('une section où le bras se tait compte : écrire, vider ou varier ailleurs lui laisse son motif', () => {
+    let p = faire(deux(), poser(BASSE, 4, note(50)));
+    p = faire(p, faireTaire(p, 1, BASSE));
+    const attend = (q: Projet): string => entendu(faire(q, faireJouer(q, 1, BASSE)), 1, BASSE);
+    const chez = chezElle(p, 0, BASSE);
+    const q = faire(p, chez?.copie, chez?.lettre);
+    const depart = variationJouee(q, BASSE, 0);
+    for (const pas of [note(30), pasDe({})]) expect(attend(faire(q, poser(BASSE, 16 * depart, pas)))).toBe(attend(p));
+    expect(attend(faire(p, oreille.varierDans(p, 0, BASSE, 3)?.operation))).toBe(attend(p));
+  });
   it('une boucle attrapée de quatre mesures ne se recopie pas', () => {
     const p = morceau(new Hasard(1), true);
     const t = p.places.at(-1) ?? 0;
     const q = faire(p, dupliquerLaSection(p, 0));
-    expect(chezElle(q, 1, t)).toEqual({ depart: 0, copie: null, lettre: null, avec: [0], recouvre: [] });
+    expect(chezElle(q, 1, t)).toEqual({
+      depart: 0,
+      copie: null,
+      lettre: null,
+      avec: [0],
+      attendaient: [],
+      recouvre: [],
+    });
     expect(allongerLeBras(q, t, 32)).toBeNull();
   });
 });

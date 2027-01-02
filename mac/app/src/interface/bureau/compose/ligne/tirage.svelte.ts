@@ -9,7 +9,7 @@
 // ses pas.
 import { untrack } from 'svelte';
 
-import { caseDuBras, oreille, type Operation } from '../../../../modele';
+import { caseDuBras, ceQuiSEfface, lesPistes, oreille, type Operation } from '../../../../modele';
 import { nouveauGeste } from '../../../composants/gestes';
 import { enAttente } from '../../../etabli/sections/compose/attente.svelte';
 import { atelier } from '../../../etat/atelier.svelte';
@@ -17,6 +17,7 @@ import { LIGNE as T } from '../../../textes/compose-ligne';
 import { bureau } from '../../etat.svelte';
 import { idee } from '../../harmonie/idee.svelte';
 import { lancer, tracer } from '../../mouvement';
+import { avis } from '../editeur/avis.svelte';
 import { compose } from '../etat.svelte';
 import { dit } from './dit.svelte';
 
@@ -82,7 +83,17 @@ class LeTirage {
     this.x = null;
     const numero = nouveauGeste();
     this.enDouceur(la.sorte, la.tranche, () => {
+      const avant = atelier.projet;
       for (const o of la.etapes) atelier.faire(o, numero);
+      // Le dé d'une section écrit dans plusieurs bras : tous ceux dont un motif attendait, et les lettres du sien.
+      const efface = lesPistes(avant).map((x) => ({
+        ...ceQuiSEfface(avant, atelier.projet, x.tranche, la.section),
+        tranche: x.tranche,
+      }));
+      avis.efface(la.section, la.tranche, numero, {
+        recouvre: efface.find((x) => x.tranche === la.tranche)?.recouvre ?? [],
+        attendaient: [...new Set(efface.flatMap((x) => x.attendaient))].sort((a, b) => a - b),
+      });
     });
   }
   revenir(): void {
