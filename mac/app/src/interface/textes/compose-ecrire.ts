@@ -5,6 +5,8 @@ const longueur = (pas: number): string => (pas % 16 === 0 ? pluriel(pas / 16, 'B
 
 export const ECRIRE = {
   separe: ' · ',
+  /** D'un nom à l'autre : les petites capitales dessinent la virgule comme un point. */
+  et: ' + ',
   /** Le même motif ailleurs, et de la place : rien ne presse. */
   partage: (noms: string): string => `SAME AS ${noms}`,
   deviendra: 'WRITE HERE AND IT BECOMES ITS OWN',
@@ -23,5 +25,5 @@ export const ECRIRE = {
   pasLaPlace: (pas: number): string => `NO ROOM FOR ${longueur(pas)}`,
   motifs: (n: number): string => `${pluriel(n, 'PATTERN')} TO KEEP`,
   /** Ceux qui ne tiennent plus sur la ligne. */
-  autres: (n: number): string => `+${n}`,
+  autres: (n: number): string => `AND ${n} MORE`,
 } as const;

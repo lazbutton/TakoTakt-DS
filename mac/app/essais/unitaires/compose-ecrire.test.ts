@@ -343,7 +343,7 @@ describe('un bras qui se tait', () => {
     await ouvrir(faire(p, faireTaire(p, 1, MELODIE)), 1);
     const avant = octets(atelier.projet);
     const origine = entendu(p, 0, MELODIE);
-    expect(dit()).toBe('SILENT IN S2.');
+    expect([dit(), ecriture.seTait]).toEqual(['SILENT IN S2.', true]);
     toutPrendre();
     effacer();
     expect([caseDuBras(atelier.projet, 1, MELODIE)?.joue, entendu(atelier.projet, 0, MELODIE)]).toEqual([
@@ -356,7 +356,7 @@ describe('un bras qui se tait', () => {
       true,
       origine,
     ]);
-    expect(dit()).toBe('ITS OWN NOW · PLAYS IN S2. NOW');
+    expect([dit(), ecriture.seTait]).toEqual(['ITS OWN NOW · PLAYS IN S2. NOW', false]);
     atelier.annuler();
     expect(octets(atelier.projet)).toBe(avant);
   });
@@ -434,7 +434,7 @@ describe('les mesures', () => {
     expect(octets(atelier.projet)).toBe(ecrit);
     atelier.faire(poser(BASSE, 16, note(50)));
     mesures(1);
-    expect(dit()).toBe('ALSO CHANGES S1., S3. · 1 BAR IN EVERY SECTION');
+    expect(dit()).toBe('ALSO CHANGES S1. + S3. · 1 BAR IN EVERY SECTION');
   });
   it('tirer la longueur et revenir ne range rien autrement ; un seul « défaire »', async () => {
     await ouvrir(morceau(3), 1, BASSE);
@@ -534,10 +534,10 @@ it('la ligne serre ses mots, et garde toujours ce qui change', () => {
   };
   const noms = ['INTRO', 'VERSE', 'BREAK', 'DROP'];
   const en = (n: number): string => texteDe(d, (s) => noms[s] ?? '', (x) => x.length <= n); // prettier-ignore
-  expect(en(99)).toBe('ALSO CHANGES INTRO, VERSE, BREAK, DROP · NO ROOM FOR ITS OWN');
-  expect(en(45)).toBe('ALSO CHANGES INTRO, VERSE, BREAK, DROP');
-  expect(en(30)).toBe('ALSO CHANGES INTRO, VERSE +2');
-  expect(en(3)).toBe('ALSO CHANGES INTRO +3');
+  expect(en(99)).toBe('ALSO CHANGES INTRO + VERSE + BREAK + DROP · NO ROOM FOR ITS OWN');
+  expect(en(45)).toBe('ALSO CHANGES INTRO + VERSE + BREAK + DROP');
+  expect(en(40)).toBe('ALSO CHANGES INTRO + VERSE AND 2 MORE');
+  expect(en(3)).toBe('ALSO CHANGES INTRO AND 3 MORE');
 });
 
 describe('dans COMPO, rien ne change', () => {
@@ -640,7 +640,7 @@ function unGeste(h: Hasard, quoi: (typeof GESTES)[number]): void {
   }
 }
 /** Ce que la ligne dit qui change, par son texte : ce qu'on lit à l'écran. */
-const ditQuiChange = (t: string): string[] => /ALSO CHANGES ([^·]*)/.exec(t)?.[1]?.trim().split(', ') ?? [];
+const ditQuiChange = (t: string): string[] => /ALSO CHANGES ([^·]*)/.exec(t)?.[1]?.trim().split(T.et) ?? [];
 
 describe('des gestes au hasard, dans des sections au hasard', () => {
   it.each([1, 2, 3, 4, 5])(

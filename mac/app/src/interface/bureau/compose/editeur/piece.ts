@@ -43,7 +43,9 @@ export const piece: Piece = {
     const { sorte } = ecriture;
     if (e === null || g === null || sorte === null) return [];
     const pas = { x: e.x, y: e.y + e.h - REGLAGES, l: e.l, h: REGLAGES };
-    const dit = { x: g.x, y: pas.y - LIGNE, l: g.l, h: LIGNE };
+    // Sous le premier pas ; sous un kit, dont les fûts prennent plus de large, au bord.
+    const gauche = sorte === 'kit' ? e.x : g.x;
+    const dit = { x: gauche, y: pas.y - LIGNE, l: e.x + e.l - gauche, h: LIGNE };
     const ecrit = { x: e.x, y: e.y, l: e.l, h: dit.y - e.y };
     return [
       ...(sorte === 'kit' ? zonesDuKit(ecrit) : zonesDeLaGrille(ecrit)),
