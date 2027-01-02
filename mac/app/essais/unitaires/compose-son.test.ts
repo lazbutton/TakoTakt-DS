@@ -3,8 +3,18 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { bureau } from '../../src/interface/bureau/etat.svelte';
+import { compose } from '../../src/interface/bureau/compose/etat.svelte';
+import { effetTire } from '../../src/interface/bureau/compose/son/tirer.svelte';
+import { prise } from '../../src/interface/bureau/rec/prise.svelte';
+import { son } from '../../src/interface/bureau/sound/etat.svelte';
+import { nouveauGeste } from '../../src/interface/composants/gestes';
+import { atelier } from '../../src/interface/etat/atelier.svelte';
+import { FauxPont } from '../../src/interface/etat/faux';
+import { magasin } from '../../src/interface/etat/magasin.svelte';
+import type { MessageDuMoteur } from '../../src/pont/api';
 import { placeDeCompose } from '../../src/interface/bureau/compose/place';
 import { direLEtape } from '../../src/interface/bureau/compose/son/dire';
 import { hauteurDuNiveau, sature } from '../../src/interface/bureau/compose/son/niveau';
@@ -105,5 +115,90 @@ describe('le niveau entre deux étapes', () => {
     const pas = (a: number): number => hauteurDuNiveau(a) - hauteurDuNiveau(a / 2);
     expect(pas(1)).toBeCloseTo(pas(0.25), 9);
     expect([sature(1), sature(0.9)]).toEqual([true, false]);
+  });
+});
+
+describe('un effet rangé, puis emmené ailleurs du même geste', () => {
+  const [MELODIE, ACCORDS] = [3, 0];
+  const sortes = (t: number): (string | null)[] => (atelier.projet.pistes[t]?.effets ?? []).map((e) => e?.sorte ?? null); // prettier-ignore
+  const notes = (): string => JSON.stringify(atelier.projet.pistes[MELODIE]?.pas);
+  const position = (pas: number): MessageDuMoteur =>
+    ({ type: 'position', lecture: 1, pas_morceau: pas, mesure: Math.floor(pas / 16), tempo: 120, scene: 0, scene_suivante: 255, mesure_scene: 0, accord: 0 }) as unknown as MessageDuMoteur; // prettier-ignore
+  const jouee = (pas: number, note: number, velocite: number): MessageDuMoteur =>
+    ({
+      type: 'note_jouee',
+      tranche: MELODIE,
+      note,
+      velocite,
+      midi: 1,
+      lecture: 1,
+      pas_morceau: pas,
+    }) as MessageDuMoteur;
+  /** Quatre mesures, une note tous les quatre pas. */
+  function jouer(): void {
+    for (let pas = 0; pas < 64; pas += 4)
+      pont.dire([position(pas), jouee(pas, 60 + ((pas / 4) % 12), 90), position(pas + 1.5), jouee(pas + 1.5, 60 + ((pas / 4) % 12), 0)]); // prettier-ignore
+  }
+  /** Le premier effet, une place de côté, puis hors de la chaîne ; comme la souris, sous un seul numéro. */
+  function emmener(): void {
+    const numero = nouveauGeste();
+    const g = (x: number, y: number) => ({ x, y, dx: x, dy: y, sens: 'x', numero, maj: false, alt: false, cmd: false }) as const; // prettier-ignore
+    son.aller('fx0');
+    expect(effetTire.mener(0, g(60, 20), 62)).toBe(false);
+    son.ranger(1, numero);
+    expect(sortes(MELODIE).slice(0, 2)).toEqual(['echo', 'bits']);
+    expect(effetTire.mener(0, g(60, -40), 62)).toBe(true);
+  }
+
+  let pont: FauxPont;
+  let fins: (() => void)[] = [];
+  beforeEach(async () => {
+    pont = new FauxPont();
+    pont.reponse = 'abandonner';
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('window', Object.assign(globalThis, { atelier: pont }));
+    fins = [atelier.brancher(pont), magasin.brancher(pont)];
+    pont.demarrer();
+    const vider = (t: number): Operation[] => Array.from({ length: 8 }, (_, i) => ({ op: 'poser_effet', tranche: t, emplacement: i, effet: null })); // prettier-ignore
+    const p = faire(DEMO, ...vider(MELODIE), ...vider(ACCORDS), { op: 'poser_effet', tranche: MELODIE, emplacement: 0, effet: neuf(MELODIE, 'bits') }, { op: 'poser_effet', tranche: MELODIE, emplacement: 1, effet: neuf(MELODIE, 'echo') }); // prettier-ignore
+    expect(await atelier.ouvrirImporte(p)).toBe(true);
+    magasin.presser();
+    bureau.aller('compose');
+    bureau.choisir(MELODIE);
+    expect(son.ouvrir()).toBe(true);
+    fins.push(prise.suivre());
+  });
+  afterEach(() => {
+    effetTire.lacher();
+    for (const f of fins.toReversed()) f();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('pendant REC : l’effet reprend sa place, la prise reste, et la copie en est', () => {
+    const avant = notes();
+    prise.basculer();
+    jouer();
+    const jouees = notes();
+    expect(jouees).not.toBe(avant);
+    emmener();
+    expect(sortes(MELODIE).slice(0, 2)).toEqual(['bits', 'echo']);
+    expect(notes()).toBe(jouees);
+    // La console le prend, comme au lever de la souris.
+    const { tire } = compose;
+    compose.tire = null;
+    tire?.lacher({ section: null, tranche: ACCORDS });
+    effetTire.lacher();
+    expect([sortes(ACCORDS)[0], sortes(MELODIE).slice(0, 2)]).toEqual(['bits', ['bits', 'echo']]);
+    expect(notes()).toBe(jouees);
+  });
+
+  it('sans REC : lâché dans le vide, rien n’est à défaire, et le « défaire » d’avant est toujours le sien', () => {
+    atelier.faire(regler(MELODIE, 0, 'tranche.volume', -9));
+    const tout = JSON.stringify(atelier.projet);
+    const { aAnnuler } = atelier;
+    emmener();
+    effetTire.lacher();
+    expect([JSON.stringify(atelier.projet), atelier.aAnnuler, compose.tire]).toEqual([tout, aAnnuler, null]);
   });
 });

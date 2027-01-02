@@ -574,6 +574,18 @@ describe('REC et CAPTURE dans LIVE, une case lancée à la main pendant qu’on 
     expect(changees(avant, tout(atelier.projet))).toEqual([`3/${MELODIE}`]);
   });
 
+  it('CAPTURE : la section a changé de place depuis ; la case garde son motif', async () => {
+    await ouvrir(troisEtC(), 1, MELODIE, 'live');
+    menerLHeure();
+    pont.dire([jouent(), ...dans(1, 4), lettres(C)]);
+    jouer(69, 70, 1);
+    arreter(76, 1);
+    atelier.faire({ op: 'deplacer_scene', de: 1, vers: 3 });
+    const avant = tout(atelier.projet);
+    reprendre();
+    expect([ecrits(C), changees(avant, tout(atelier.projet))]).toEqual([[5], [`2/${MELODIE}`]]);
+  });
+
   it('un bras que la main a fait taire : ce qu’on joue par-dessus va à la section', async () => {
     await ouvrir(troisEtC(), 1, MELODIE, 'live');
     menerLHeure();

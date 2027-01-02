@@ -47,15 +47,15 @@ export const sectionOuEcrire = (scene: number): number | null => (atelier.meneLe
  * après l'arrêt. */
 export function lettreTenue(tranche: number): (pas: number) => number | null {
   if (!atelier.joue || !atelier.meneLeMorceau || bureau.lieu !== 'live') return () => null;
-  const scene = laScene();
+  const la = magasin.position?.pas_morceau ?? 0;
   const sceneDe = sceneDansCetteLecture();
   const ici = atelier.quiJouent[tranche] === true && tenuALaMain(tranche) ? jouee(tranche) : null;
   const vient = attendue(tranche);
   const mesure = magasin.variations?.mesures[TRANCHES_DE_PISTE.indexOf(tranche)] ?? 0;
-  const apres = vient === ditDe(scene, tranche) ? null : vient;
+  const apres = vient === ditDe(laScene(), tranche) ? null : vient;
   return (pas) => {
-    // Une scène qui part emporte ce que tenait la main.
-    if (sceneDe(pas) !== scene) return null;
+    // Une scène qui part emporte ce que tenait la main. (Comparées maintenant : elles ont pu changer de place au morceau.)
+    if (sceneDe(pas) !== sceneDe(la)) return null;
     return vient !== null && Math.floor(pas / PAS_PAR_MESURE + 1e-6) >= mesure ? apres : ici;
   };
 }
