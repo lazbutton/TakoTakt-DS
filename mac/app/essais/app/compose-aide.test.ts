@@ -159,12 +159,15 @@ it(
 
     // --- Le menu ---
     await b.cliquer('return point', { droit: true });
-    expect(await lesLignes(b)).toEqual([MENU.point, EXACTS['return point']?.clic]);
+    expect(await lesLignes(b)).toEqual([MENU.point]);
     expect(await point()).toBe(false);
     await photo(b, 'menu-point');
     await b.cliquer(`menu : ${MENU.point}`);
     expect(await point()).toBe(true);
     expect(await lesLignes(b)).toEqual([]);
+    await b.cliquer('return point', { droit: true });
+    expect(await lesLignes(b)).toEqual([MENU.point, MENU.revenirAuPoint]);
+    await b.frapper('Escape');
 
     // Un clic ailleurs le referme, et ne fait rien d'autre.
     await b.cliquer('tempo', { droit: true });
