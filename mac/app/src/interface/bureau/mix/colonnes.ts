@@ -9,6 +9,7 @@ import { couper, isoler } from '../../bras/gestes';
 import { MIX as T } from '../../textes/bureau-mix';
 import { bureau } from '../etat.svelte';
 import { estSeule } from '../gestes';
+import { cordeDebout, pincer } from '../mouvement';
 import type { Contexte } from '../page';
 import { nomme, type Groupe } from '../panneaux/reglage/groupe';
 import { cliquer, COURSE, remettre, tirer } from '../panneaux/reglage/mener';
@@ -219,7 +220,14 @@ export function volumes(X: Contexte, l: number, h: number, colonnes = lesColonne
     const on = entend(t);
     const y = bas - v.place * course;
     lib(E, cx, 0, v.dit, { n: la ? BLANC : on ? MOT : FAIBLE, a: 'c', z: 1.3 });
-    trait(E, [[cx, haut], [cx, bas]], ETEINT, { gras: 0.6 }); // prettier-ignore
+    // Le fil est une corde : il vibre quand la main vient de régler ce fader.
+    const corde = `volume ${nomDe(c)}`;
+    cordeDebout(X, corde, cx, haut, bas, ETEINT);
+    const regler = (faire: () => void): void => {
+      const avant = nomme(g, atelier.projet, 'tranche.volume')?.place;
+      faire();
+      if (nomme(g, atelier.projet, 'tranche.volume')?.place !== avant) pincer(corde, 0.6);
+    };
     for (const db of REPERES) trait(E, [[cx - 5, aDb(db)], [cx - 2, aDb(db)]], db === 0 ? MOT : 4, { gras: 0.6 }); // prettier-ignore
     if (v.place > 0) trait(E, [[cx, y], [cx, bas]], on ? BLANC : FAIBLE, { gras: 0.9, teinte: on ? c.teinte : null }); // prettier-ignore
     // La barre du niveau et sa crête se lisent aux mêmes repères que le fader.
@@ -235,19 +243,19 @@ export function volumes(X: Contexte, l: number, h: number, colonnes = lesColonne
     // Du côté DS, la console ne l'écoute pas.
     if (c.place > 0 && estALaConsole(atelier.projet, t)) continue;
     X.cible(cx - c.l / 2, haut - 8, c.l, course + 10, {
-      nom: `volume ${nomDe(c)}`,
+      nom: corde,
       curseur: 'ns-resize',
       molette: true,
       faire: () => mix.choisir(t),
       double: (a) => {
         mix.choisir(t);
-        remettre(g, 'tranche.volume', a.numero);
+        regler(() => remettre(g, 'tranche.volume', a.numero));
         if (t === GENERAL) bureau.croix = null;
       },
       glisser: (_, __, a) => {
         mix.choisir(t);
         // Le fader suit la souris, unité pour unité.
-        tirer(g, 'tranche.volume', (-a.dy * COURSE) / course, a.numero);
+        regler(() => tirer(g, 'tranche.volume', (-a.dy * COURSE) / course, a.numero));
         // Le panneau de ce qui sort n'a pas le volume : rien n'y est choisi.
         if (t === GENERAL) bureau.croix = null;
       },
