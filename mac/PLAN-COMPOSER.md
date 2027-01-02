@@ -25,7 +25,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S800 | Le socle de COMPOSE | Opus 5.6 · `xhigh` | L |  | contrat posé |
 | S801 | Les lois des sections | Opus 5.6 · `high` | M |  | réunie (`1f4d796c`, `e431f778`, `8e270f08`) |
 | S802 | Le moteur apprend les sections | Opus 5.6 · `xhigh` | L |  | contrat posé, à réunir avec S823 |
-| S803 | Les cinq mouvements | Opus 5.6 · `high` | M |  | contrat posé |
+| S803 | Les cinq mouvements | Opus 5.6 · `high` | M |  | réunie (`1a6f1d09` à `5736225f`) |
 | S804 | La grille des notes | Opus 5.6 · `high` | L |  | |
 | S805 | La batterie | Sonnet 5.6 · `high` | M |  | |
 | S806 | La barre du haut | Sonnet 5.6 · `high` | M |  | |
@@ -206,7 +206,7 @@ trace(X: Contexte, cle: string, rang?: number): number                          
 bras(X: Contexte, cou: Point, main: Point, o: { niveau: number; long: number; rang: number; combien?: number; la: boolean; teinte: Teinte }): void
 ```
 
-Un seul registre de ce qui bouge, `mouvement/registre.ts` : `lancer` y écrit, `Contexte.age` (S800) le lit, et `mouvements.entendre` dit à la fenêtre quelle zone salir.
+Un seul registre de ce qui bouge, `mouvement/registre.ts` : `lancer` y écrit, `Contexte.age` (S800) le lit, et `mouvements.entendre` dit à la fenêtre quelle zone salir. Le reste (la corde debout d'un fader, celle d'une grille qu'une note frappe, le contour d'un panneau, la note qui pousse, la place qui glisse, les allures du trait) est dans `mouvement/LISEZMOI.md`, qui fait foi.
 
 ## Groupe 1 · Tout de suite, douze ensemble
 
@@ -393,7 +393,7 @@ Les pièces du nouvel écran, et ce qui manque au moteur. Chacune part à la min
 - **Tes choix** : `c-console`, `b-joue`, `b-actes`, `b-niveau`, `j-pieuvre`
 - **À voir** : les planches 01 et 07 ; `bras` et `pieuvre` de la maquette ; « Les cinq mouvements » de son `LISEZMOI.md`.
 - **La console** : le signe, le nom, le son en entier, M, S, un fader avec sa valeur en dB (`uneLigne`, `mix/colonnes.ts:108`), le niveau qui vit dessous. Une ligne fait 24 points au moins. « ··· » et le clic droit : TYPE, NAME, COPY, REMOVE, LOUDER ALONE. Les gestes d'aujourd'hui restent, et les noms des cibles aussi (`ligne 2`, `couper 3`) : les essais les cherchent.
-- **La pieuvre** : sa tête et ses yeux sont ceux du Pupitre (`pupitre/ecrans/poulpe.js`), à prendre, pas à redessiner ; ses bras sont neufs, par `bras` de `mouvement.ts`. Le bras choisi est blanc ; un bras coupé se range ; la main tombe sur la piste quand elle joue ; elle bat avec la grosse caisse ; elle regarde ce qu'on touche ; rien ne bouge depuis une demi-minute, elle s'endort. À l'arrêt il n'y a pas d'horloge : `battement.tenir` en donne une le temps d'un geste.
+- **La pieuvre** : sa tête et ses yeux sont ceux du Pupitre (`pupitre/ecrans/poulpe.js`), à prendre, pas à redessiner ; ses bras sont neufs, par `bras` de `mouvement.ts`. Le bras choisi est blanc ; un bras coupé se range ; la main tombe sur la piste quand elle joue ; elle bat avec la grosse caisse ; elle regarde ce qu'on touche ; rien ne bouge depuis une demi-minute, elle s'endort. À l'arrêt il n'y a pas d'horloge, et les bras n'ondulent pas : `battement.tenir` en donne une le temps d'un geste, jamais pour rien.
 - **Un son ou un effet tiré sur un bras** (`compose.tire`) : la ligne s'éclaire, et dit ce que fera le lâcher.
 - **La colonne d'avant** (LIVE, les feuilles) gagne la même chose : ce qui joue, ce qui attend, le niveau, « ··· ».
 - **Vérifier** : `essais/app/compose-bras.test.ts` ; `bureau-socle`, sans fenêtre.
