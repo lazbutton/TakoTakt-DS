@@ -16,7 +16,7 @@ export interface Segment {
   readonly a: number;
 }
 /** Deux millisecondes se voient à côté de dix secondes : un temps vingt fois plus long prend deux à trois fois plus de place. */
-const place = (ms: number): number => 1.4 + Math.log2(1 + ms / 20);
+const place = (ms: number): number => 1.8 + Math.log2(1 + ms / 20);
 const TENU = 3;
 
 /** Ses temps, de gauche à droite ; ceux qui ne feraient rien n'y sont pas. */
@@ -63,6 +63,23 @@ export function courbeDeLEnveloppe(e: Enveloppe, segments = segmentsDe(e)): read
 export function surLEnveloppe(segments: readonly Segment[], nom: Temps, part: number): number | null {
   const s = segments.find((x) => x.nom === nom);
   return s === undefined ? null : s.de + (s.a - s.de) * Math.min(Math.max(part, 0), 1);
+}
+
+/** Où en est une enveloppe de la dernière note : la part déjà faite de ce temps, et son niveau, de 0 à 1. */
+export interface OuEnEstElle {
+  readonly temps: Temps;
+  readonly part: number;
+  readonly niveau: number;
+}
+/** Le rang de chaque temps dans le message « enveloppes » (57304) ; 0 : au repos. */
+const TEMPS: readonly (Temps | null)[] = [null, 'delai', 'attaque', 'palier', 'declin', 'maintien', 'relache'];
+/** Ce que dit le moteur de l'enveloppe de ce rang (volume, filtre, mod) ; null : rien, ou au repos. */
+export function dIci(
+  m: { readonly segments: readonly number[]; readonly places: readonly number[]; readonly niveaux: readonly number[] },
+  rang: number,
+): OuEnEstElle | null {
+  const temps = TEMPS[m.segments[rang] ?? 0] ?? null;
+  return temps === null ? null : { temps, part: m.places[rang] ?? 0, niveau: m.niveaux[rang] ?? 0 };
 }
 
 // --- Un LFO -----------------------------------------------------------------------------------------------------

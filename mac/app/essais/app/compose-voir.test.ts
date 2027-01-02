@@ -53,6 +53,88 @@ async function jouer(b: BureauOuvert): Promise<void> {
   await b.attendre('le moteur dit l’onde', `${A}.regards.onde(${BASSE}, 2) !== null`);
 }
 
+const lire = async (b: BureauOuvert, ids: readonly IdReglage[]): Promise<number[]> => {
+  const l: number[] = [];
+  for (const id of ids) l.push(await b.valeur({ tranche: BASSE, rang: 0, id }));
+  return l;
+};
+
+describe('les gestes, à 1440 × 900', () => {
+  it('on tire le filtre : de côté ce qui l’ouvre, en hauteur la résonance, un « défaire » chacun', async () => {
+    const b = await ouvrirLeBureau('voir-filtre', TAILLES.portable, { projet: MORCEAU });
+    for (const lieu of ['sound', 'compose']) {
+      await b.app.page(`(${ICI}.bureau.choisir(${BASSE}), ${ICI}.bureau.aller(${s(lieu)}))`);
+      if (lieu === 'sound') await b.cliquer('étape filtre');
+      const DEUX = ['filtre1.coupure', 'filtre1.reso'] as const;
+      const [coupure, reso] = await lire(b, DEUX);
+      const { l, h } = await b.ou('tirer le filtre');
+      await b.tirer('tirer le filtre', l / 4, 2);
+      const [c1 = 0, r1] = await lire(b, DEUX);
+      // Un quart de l'axe, de 40 Hz à 16 kHz, moins les trois points du seuil : la poignée suit la souris.
+      expect(Math.log(c1 / (coupure ?? 1)) / Math.log(400), lieu).toBeCloseTo((l / 4 - 3) / l, 2);
+      expect(r1, lieu).toBe(reso);
+      await b.cliquer('défaire');
+      expect(await lire(b, DEUX), lieu).toEqual([coupure, reso]);
+      await b.tirer('tirer le filtre', 2, -h / 5);
+      const [c2, r2 = 0] = await lire(b, DEUX);
+      expect(c2, lieu).toBe(coupure);
+      expect(r2 - (reso ?? 0), lieu).toBeGreaterThan(12);
+      await b.cliquer('défaire');
+      expect(await lire(b, DEUX), lieu).toEqual([coupure, reso]);
+      // Une voyelle n'a pas de coupure : c'est elle qu'on tire.
+      await b.app.page(`${A}.regler({ tranche: ${BASSE}, rang: 0, id: 'filtre1.type' }, 6)`);
+      await b.image();
+      await b.tirer('tirer le filtre', l / 4, 0);
+      expect(await lire(b, ['filtre1.voyelle', 'filtre1.coupure']), lieu).toEqual([expect.closeTo(25, -1), coupure]);
+      // Un filtre éteint s'allume.
+      await b.app.page(`${A}.regler({ tranche: ${BASSE}, rang: 0, id: 'filtre1.type' }, 0)`);
+      await b.app.page(`${A}.regler({ tranche: ${BASSE}, rang: 0, id: 'filtre1.actif' }, 0)`);
+      await b.image();
+      await b.tirer('tirer le filtre', -l / 5, 0);
+      expect(await lire(b, ['filtre1.actif']), lieu).toEqual([1]);
+      for (let i = 0; i < 5; i++) await b.app.page(`${A}.annuler()`);
+      await b.image();
+      expect(await lire(b, ['filtre1.type', ...DEUX]), lieu).toEqual([0, coupure, reso]);
+    }
+    expect(await b.plaintes()).toEqual([]);
+  });
+
+  it('rien n’est demandé au moteur quand personne ne regarde ; un clic mène à ce qui bouge', async () => {
+    const b = await ouvrirLeBureau('voir-regards', TAILLES.portable, { projet: MORCEAU });
+    await b.app.page(`(${ICI}.bureau.choisir(${BASSE}), 0)`);
+    const AUCUNE = 255;
+    const demande = async (faire: string): Promise<[number, number]> => {
+      await b.app.page(`(${faire}, 0)`);
+      // Plus que ce qu'une vue garde avant de rendre son regard.
+      await new Promise((ok) => setTimeout(ok, 500));
+      return b.app.page(`[${A}.regards.sondes, ${A}.regards.effets]`);
+    };
+    const aller = (lieu: string): string => `${ICI}.bureau.aller(${s(lieu)})`;
+    expect(await demande(aller('compo'))).toEqual([AUCUNE, AUCUNE]);
+    expect(await demande(aller('compose'))).toEqual([BASSE, BASSE]);
+    expect(await demande(`${ICI}.bureau.choisir(3)`)).toEqual([3, 3]);
+    expect(await demande(`${ICI}.bureau.ouvrir('songs')`)).toEqual([AUCUNE, AUCUNE]);
+    expect(await demande(`${ICI}.bureau.fermer()`)).toEqual([3, 3]);
+    expect(await demande(aller('live'))).toEqual([AUCUNE, AUCUNE]);
+    expect(await demande(`(${ICI}.bureau.choisir(${BASSE}), ${aller('sound')})`)).toEqual([BASSE, BASSE]);
+    expect(await demande(aller('compo'))).toEqual([AUCUNE, AUCUNE]);
+
+    await b.cliquer('SOUND');
+    await b.cliquer('étape osc');
+    await b.cliquer('qui lfo2 coupure');
+    expect(await b.app.page(`[${SON}.etape, ${SON}.page, ${ICI}.bureau.croix]`)).toEqual(['filtre', 0, 'filtre1.coupure@0']); // prettier-ignore
+    await b.cliquer('étape lfo');
+    await b.cliquer('voir lfo 2');
+    expect(await b.app.page(`[${SON}.etape, ${SON}.page]`)).toEqual(['lfo', 1]);
+    // Le point est sur l'onde : ce que dit le moteur d'un sinus est le sinus de sa place.
+    await jouer(b);
+    await b.attendre('le LFO tourne', `${A}.regards.modulations(${BASSE})?.phases[1] != null`);
+    const [place, vaut] = await b.app.page<[number, number]>(`(({ phases, valeurs }) => [phases[1], valeurs[1]])(${A}.regards.modulations(${BASSE}))`); // prettier-ignore
+    expect(vaut).toBeCloseTo(Math.sin(2 * Math.PI * place), 1);
+    expect(await b.plaintes()).toEqual([]);
+  });
+});
+
 describe('à l’œil', () => {
   for (const t of ['petite', 'portable', 'grande'] as const)
     it(`les vues à ${TAILLES[t].join(' × ')}, et ce qu’elles coûtent`, async () => {
@@ -77,6 +159,9 @@ describe('à l’œil', () => {
         }
         return dit;
       })()`);
+      await b.app.page(`${ICI}.bureau.aller('compose')`);
+      await b.attendre('le moteur dit l’onde', `${A}.regards.onde(${BASSE}, 4) !== null`);
+      await photo(b, `${t}-compose`);
       writeFileSync(join(BUILD, '..', `compose-voir-image-${t}.txt`), `${s(cout)} ms, à ${TAILLES[t].join(' × ')}, deux pixels par point\n`); // prettier-ignore
       expect(await b.plaintes()).toEqual([]);
     });

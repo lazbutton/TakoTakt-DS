@@ -6,3 +6,4 @@ export { lesLfo } from './lfo';
 export { lOnde } from './onde';
 export { quiBougeQuoi } from './qui';
 export { laSortie } from './sortie';
+export { leSpectreSeul } from './spectre';

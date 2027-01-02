@@ -2,7 +2,7 @@
 import type { Contexte } from '../../page';
 import { BLANC, CLAIR, coupe, lib } from '../../traits';
 import type { Etape } from '../etapes';
-import type { Temps } from './loi';
+import type { OuEnEstElle } from './loi';
 
 /** La hauteur du titre, son air compris. */
 export const TITRE = 13;
@@ -22,12 +22,6 @@ export function etageDe(e: Etape): number {
   return 4;
 }
 
-/** Où en est une enveloppe de la dernière note. */
-export interface OuEnEstElle {
-  readonly temps: Temps;
-  /** La part déjà faite de ce temps, et son niveau, de 0 à 1. */
-  readonly part: number;
-  readonly niveau: number;
-}
-/** Bouchon de S812, le message « enveloppes » (57304) : le moteur ne le dit pas encore, aucun point ne court. */
+/** Bouchon de S812 : le message « enveloppes » (57304) n'arrive pas encore, aucun point ne court. Quand il arrive, demander par
+ * « regarder » ce que S812 aura ajouté au Regard, et rendre dIci(message, laquelle), de loi.ts. */
 export const ouEnEstLEnveloppe: (tranche: number, laquelle: 0 | 1 | 2) => OuEnEstElle | null = () => null;

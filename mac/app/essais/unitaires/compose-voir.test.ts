@@ -1,4 +1,5 @@
-// Voir le son (S808), sans écran : la courbe du filtre contre la réponse du moteur.
+// Voir le son (S808), sans écran : la courbe du filtre contre la réponse du moteur ; les temps d'une enveloppe et leur courbe ;
+// l'onde d'un LFO qui avance ; qui bouge quoi ; tirer un filtre.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,9 +9,22 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { IdReglage } from '../../src/gen/registre';
 import { TYPE } from '../../src/interface/ecrans/son/filtre';
 import { AIGU, filtresDe, gainDesFiltres, GRAVE } from '../../src/interface/bureau/sound/courbe';
+import { ouSeRegle, quiBouge } from '../../src/interface/bureau/sound/liens';
+import {
+  chemins,
+  courbeDeLEnveloppe,
+  dIci,
+  ondeDuLfo,
+  segmentsDe,
+  surLEnveloppe,
+  valeurAu,
+  type OndeDuLfo,
+} from '../../src/interface/bureau/sound/voir/loi';
+import { FORME } from '../../src/interface/ecrans/modulation/lois';
+import type { Enveloppe } from '../../src/interface/ecrans/son/loiEnveloppe';
 import type { Projet } from '../../src/modele';
 import { MOTEUR } from '../app/lancer';
-import { enTrames, projetFait, projetNu, regle } from '../app/parcours';
+import { enTrames, laDemoReprise, projetFait, projetNu, regle } from '../app/parcours';
 import { BUILD, dossierDEssai } from './dossier';
 
 const DOSSIER = dossierDEssai('compose-voir');
@@ -149,4 +163,123 @@ describe('la courbe du filtre', () => {
       expect(lignes.filter((x) => Math.abs(x.pire) > 1)).toEqual([]);
     },
   );
+});
+
+describe('l’enveloppe', () => {
+  const E: Enveloppe = { delai: 0, attaque: 2, palier: 0, declin: 200, maintien: 60, relache: 100, courbe: 0, courbe_attaque: 0, boucle: 0 }; // prettier-ignore
+  const noms = (e: Enveloppe): string => segmentsDe(e).map((s) => s.nom).join(' '); // prettier-ignore
+
+  it('ne montre que les temps qui font quelque chose, d’un bord à l’autre', () => {
+    expect(noms(E)).toBe('attaque declin maintien relache');
+    expect(noms({ ...E, delai: 50, palier: 30 })).toBe('delai attaque palier declin maintien relache');
+    expect(noms({ ...E, maintien: 100 })).toBe('attaque maintien relache');
+    expect(noms({ ...E, maintien: 0 })).toBe('attaque declin relache');
+    expect(noms({ ...E, boucle: 1 })).toBe('attaque declin relache');
+    for (const e of [E, { ...E, delai: 10000, relache: 10000, attaque: 0 }]) {
+      const l = segmentsDe(e);
+      expect([l[0]?.de, l.at(-1)?.a]).toEqual([0, expect.closeTo(1, 9)]);
+      // Deux millisecondes se voient à côté de dix secondes.
+      expect(Math.min(...l.map((s) => s.a - s.de))).toBeGreaterThan(0.05);
+    }
+  });
+
+  it('monte à un, descend à son maintien, s’éteint ; les temps se touchent', () => {
+    for (const e of [
+      E,
+      { ...E, courbe: 80, courbe_attaque: -60 },
+      { ...E, boucle: 1 },
+      { ...E, attaque: 0, relache: 0 },
+    ]) {
+      const c = courbeDeLEnveloppe(e);
+      expect(c[0]?.[1]).toBe(0);
+      expect(Math.max(...c.map(([, y]) => y))).toBeCloseTo(1, 6);
+      expect(c.at(-1)?.[1]).toBeCloseTo(0, 6);
+      expect(valeurAu(e, 'declin', 1)).toBeCloseTo(0.6, 6);
+      expect(valeurAu(e, 'relache', 0)).toBeCloseTo(0.6, 6);
+      for (let i = 1; i < c.length; i++) {
+        const [[x0, y0], [x1, y1]] = [c[i - 1] ?? [0, 0], c[i] ?? [0, 0]];
+        expect(x1).toBeGreaterThanOrEqual(x0);
+        // D'un temps au suivant, pas de marche.
+        if (x1 === x0) expect(y1).toBeCloseTo(y0, 6);
+      }
+    }
+  });
+
+  it('place la dernière note là où le moteur la dit', () => {
+    const l = segmentsDe(E);
+    const m = { segments: [4, 0, 6], places: [0.5, 0, 0.25], niveaux: [0.7, 0, 0.3] };
+    expect(dIci(m, 0)).toEqual({ temps: 'declin', part: 0.5, niveau: 0.7 });
+    expect(dIci(m, 1)).toBeNull();
+    const declin = l.find((s) => s.nom === 'declin');
+    expect(surLEnveloppe(l, 'declin', 0.5)).toBeCloseTo(((declin?.de ?? 0) + (declin?.a ?? 0)) / 2, 9);
+    expect(surLEnveloppe(l, 'palier', 0.5)).toBeNull();
+  });
+});
+
+describe('un LFO', () => {
+  const L: OndeDuLfo = { forme: FORME.sinus, dessin: [], place: 0.25, valeur: 1, seul: false, fige: false };
+  it('avance sous son point, qui reste au milieu et sur l’onde', () => {
+    for (const place of [0, 0.1, 0.5, 0.99]) {
+      const valeur = Math.sin(2 * Math.PI * place);
+      const { onde, point } = ondeDuLfo({ ...L, place, valeur });
+      expect(point?.[0]).toBe(0.5);
+      expect(onde.find(([x]) => x === 0.5)?.[1]).toBeCloseTo(valeur, 9);
+    }
+  });
+  it('trop vite pour se lire, ou animations réduites : l’onde reste, le point court', () => {
+    const [a, b] = [0.2, 0.8].map((place) => ondeDuLfo({ ...L, place, fige: true }));
+    expect(a?.onde).toEqual(b?.onde);
+    expect([a?.point?.[0], b?.point?.[0]]).toEqual([0.2, 0.8]);
+  });
+  it('au hasard : seulement le tour en cours, à ce que dit le moteur', () => {
+    const { onde } = ondeDuLfo({ ...L, forme: FORME.hasard, place: 0.5, valeur: -0.3 });
+    expect(new Set(onde.map(([, y]) => y))).toEqual(new Set([-0.3]));
+    expect([onde[0]?.[0], onde.at(-1)?.[0]]).toEqual([expect.closeTo(1 / 6, 1), expect.closeTo(5 / 6, 1)]);
+  });
+  it('une seule fois par note : plate avant et après', () => {
+    const { onde } = ondeDuLfo({ ...L, forme: FORME.scie, seul: true, place: 0.9, valeur: null });
+    expect(onde.at(-1)?.[1]).toBeCloseTo(1, 6);
+    expect(onde[0]?.[1]).toBeGreaterThan(-1);
+  });
+  it('arrêté : il se montre, sans point', () =>
+    expect(ondeDuLfo({ ...L, place: null, valeur: null }).point).toBeNull());
+});
+
+describe('qui bouge quoi', () => {
+  const P = projetFait(laDemoReprise(), [
+    ...Array.from({ length: 32 }, (_, rang) => ({ op: 'poser_fil', tranche: BRAS, rang, fil: null }) as const),
+    { op: 'poser_fil', tranche: BRAS, rang: 0, fil: { source: 'lfo2', cible: 'filtre1.coupure', reglages: { 'fil.quantite': 25 } } }, // prettier-ignore
+    ...(['filtre1.env', 'filtre1.suivi', 'filtre1.velocite', 'filtre2.actif'] as const).map((id) => regle(BRAS, id, 0)),
+    regle(BRAS, 'filtre1.actif', 1),
+    regle(BRAS, 'filtre1.type', TYPE.bas12),
+    regle(BRAS, 'ampli.velocite', 100),
+  ]);
+  const dit = (p: Projet, tranche = BRAS): string[] =>
+    quiBouge(p, tranche).map((b) => `${b.source} ${b.cible} ${b.combien ?? ''}`.trim());
+
+  it('dit les fils, et aussi l’enveloppe et la force, qui n’en sont pas', () => {
+    expect(dit(P)).toEqual(['lfo2 Filter 1 Cutoff 25', 'velocite Volume']);
+    expect(dit(avec(P, { 'filtre1.env': 9, 'filtre1.velocite': 40, 'ampli.velocite': 50 }))).toEqual([
+      'lfo2 Filter 1 Cutoff 25',
+      'env_filtre Cutoff 9',
+      'velocite Cutoff 40',
+      'velocite Volume 50',
+    ]);
+  });
+  it('une voyelle garde son nom ; un filtre éteint ne se dit pas ; un kit n’a pas de filtre', () => {
+    expect(dit(avec(P, { 'filtre1.env': 9, 'filtre1.type': TYPE.formant }))).toContain('env_filtre Vowel 9');
+    expect(dit(avec(P, { 'filtre1.env': 9, 'filtre1.actif': 0 })).join()).not.toContain('env_filtre');
+    expect(dit(P, 4).join()).not.toMatch(/Cutoff|env_/);
+  });
+  it('chaque ligne mène à une page qui montre son réglage', () => {
+    for (const b of quiBouge(avec(P, { 'filtre1.env': 9 }), BRAS))
+      expect(ouSeRegle(P, b.adresse), b.cle).not.toBeNull();
+    expect(ouSeRegle(P, { tranche: BRAS, rang: 0, id: 'filtre2.coupure' })).toMatchObject({ etape: 'filtre', page: 1 });
+  });
+});
+
+it('tirer de côté ne touche pas à la résonance tant que la main ne fait que trembler', () => {
+  expect(chemins(60, -5, 'x')).toEqual([60, -0]);
+  expect(chemins(60, -28, 'x')).toEqual([60, -20]);
+  expect(chemins(-5, 40, 'y')).toEqual([-0, 40]);
 });

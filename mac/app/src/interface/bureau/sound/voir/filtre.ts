@@ -53,14 +53,13 @@ function courbe(p: Projet, tranche: number, l: number): readonly number[] {
 // --- Le tirer ---------------------------------------------------------------------------------------------------
 
 /** Celui dont on prend la poignée : le plus proche de la souris, parmi ceux qui sont allumés ; sinon celui de la page. */
-function lequel({ filtres }: DeuxFiltres, x: number, l: number): 1 | 2 {
-  const ici = son.etape === 'filtre' && son.page === 1 ? 2 : 1;
+function lequel({ filtres }: DeuxFiltres, x: number, l: number, page: 1 | 2): 1 | 2 {
   const loin = (n: 1 | 2): number => {
     const f = filtres[n === 1 ? 0 : 1];
     return f.actif ? Math.abs(l * placeDuHertz(frequenceDe(f)) - x) : Infinity;
   };
   const [un, deux] = [loin(1), loin(2)];
-  return un === deux ? ici : un < deux ? 1 : 2;
+  return un === deux ? page : un < deux ? 1 : 2;
 }
 const groupe = (tranche: number, n: 1 | 2): Groupe => groupeDe({ tranche, etape: 'filtre', page: n - 1, fut: 0 }, montre()); // prettier-ignore
 /** Ce qui ouvre ce filtre, et sa résonance : les cases de la page FILTER, dont l'écriture allume un filtre éteint. */
@@ -72,20 +71,17 @@ function lesDeux(g: Groupe, p: Projet, n: 1 | 2): readonly [Montre, Montre] | nu
 }
 let pris: { readonly n: 1 | 2; readonly g: Groupe; readonly tranche: number; readonly depart: readonly [Montre, Montre] } | null = null; // prettier-ignore
 
-/** Dans SOUND, le prendre le choisit, et sa page vient. Ailleurs, rien d'autre ne change. */
-function choisir(n: 1 | 2, id: string): void {
-  if (bureau.lieu !== 'sound') return;
-  son.aller('filtre', n - 1);
-  bureau.croix = id;
-}
-function prendre(x: number, l: number): void {
+/** Sur la page FILTER, le prendre le choisit, et sa page vient. Ailleurs, rien d'autre ne change. */
+function prendre(x: number, l: number, page: 1 | 2 | null): void {
   const { tranche } = son;
   const p = atelier.projet;
-  const n = lequel(filtresDe(p, tranche), x, l);
+  const n = lequel(filtresDe(p, tranche), x, l, page ?? 1);
   const g = groupe(tranche, n);
   const depart = lesDeux(g, p, n);
   pris = depart === null ? null : { n, g, tranche, depart };
-  if (depart !== null) choisir(n, depart[0].id);
+  if (depart === null || page === null) return;
+  son.aller('filtre', n - 1);
+  bureau.croix = depart[0].id;
 }
 const borne = (v: number): number => Math.min(Math.max(v, 0), 1);
 function tirer(g: Geste, l: number, h: number): void {
@@ -104,10 +100,11 @@ function tirer(g: Geste, l: number, h: number): void {
   }
 }
 /** Deux clics : les deux se reposent. */
-function reposer(g: Geste): void {
+function reposer(g: Geste, page: 1 | 2 | null): void {
   if (pris === null) return;
-  const { depart, g: cases, n } = pris;
-  const sien = bureau.lieu === 'sound' && son.etape === 'filtre' && son.page === n - 1 ? son.groupe : cases;
+  const { depart, g: cases } = pris;
+  // Sur sa page, comme le son l'avait quand on l'a pris.
+  const sien = page === null ? cases : son.groupe;
   for (const { id } of depart) {
     const m = nomme(sien, atelier.projet, id);
     const o = m === null ? null : remise(sien, atelier.projet, m);
@@ -117,14 +114,15 @@ function reposer(g: Geste): void {
 
 // --- La vue -----------------------------------------------------------------------------------------------------
 
-export function leFiltre(X: Contexte, l: number, h: number): void {
+/** « page » : celui que montre la page FILTER ; null : on n'y est pas. */
+export function leFiltre(X: Contexte, l: number, h: number, page: 1 | 2 | null = null): void {
   const { E } = X;
   const { tranche, teinte } = son;
   regarder({ effets: tranche });
   regarder({ sondes: tranche });
   const p = montre();
   const lus = filtresDe(p, tranche);
-  const ici = son.etape === 'filtre' && son.page === 1 ? 2 : lus.filtres[0].actif || !lus.filtres[1].actif ? 1 : 2;
+  const ici = page ?? (lus.filtres[0].actif || !lus.filtres[1].actif ? 1 : 2);
   const cases = lesDeux(groupe(tranche, ici), p, ici);
   const eteint = !lus.filtres[ici === 1 ? 0 : 1].actif;
   const nom = lus.filtres[0].actif && lus.filtres[1].actif ? `${T.filtre} ${ici}` : T.filtre;
@@ -154,9 +152,9 @@ export function leFiltre(X: Contexte, l: number, h: number): void {
     nue: true,
     curseur: 'move',
     molette: true,
-    prendre: (g) => prendre(g.x, l),
+    prendre: (g) => prendre(g.x, l, page),
     glisser: (_, __, g) => tirer(g, l, sol - haut),
-    double: reposer,
+    double: (g) => reposer(g, page),
     lacher: () => (pris = null),
   });
 }
