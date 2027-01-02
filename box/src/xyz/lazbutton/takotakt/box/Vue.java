@@ -653,7 +653,7 @@ final class Vue extends View
     {
         panneau(c, x, y, l, hh, PANNEAU);
         float px = x + 4 * u, droite = x + l - 4 * u;
-        String[] a = mi.accords();
+        String[] a = mi.accords(v.progression);
         int n = a.length, k = n == 0 ? 0 : Math.max(0, Math.min(n - 1, v.accord));
         ecrire(c, "Accord", px, y + 6.5f * u, 3.4f * u, demi, LEGENDE, 0, false);
         String nom = n == 0 || v.impulsion < 0 ? "—" : a[k];
@@ -773,7 +773,8 @@ final class Vue extends View
             visualiseur = new Visualiseur(gras, demi);
         Miroir mi = miroir;
         scene.histoire(histoire);
-        visualiseur.dessiner(c, w, h, histoire, scene.vu(), mi.etat(), mi.projet(), mi.accords(), System.nanoTime(),
+        Scene.Vu v = scene.vu();
+        visualiseur.dessiner(c, w, h, histoire, v, mi.etat(), mi.projet(), mi.accords(v.progression), System.nanoTime(),
                              getResources().getDisplayMetrics().density);
     }
 }

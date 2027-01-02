@@ -143,9 +143,11 @@ FONCTION(jlongArray, etat)(JNIEnv *env, jclass c)
 
 static projet_t copie;      // le projet lu sous le verrou, puis mis en textes
 
+static int voulue;          // la progression dont on lit les accords
+
 static const char *nom_accord(int i, char *t)
 {
-    accord_nom(&copie.accords[i], t);
+    accord_nom(&projet_accords(&copie, voulue)[i], t);
     return t;
 }
 
@@ -174,12 +176,13 @@ FONCTION(jstring, projetNom)(JNIEnv *env, jclass c)
     return (*env)->NewStringUTF(env, copie.nom);
 }
 
-FONCTION(jobjectArray, accords)(JNIEnv *env, jclass c)
+// Les noms des accords d'une progression ; une qui n'est pas écrite n'en a pas.
+FONCTION(jobjectArray, accords)(JNIEnv *env, jclass c, jint progression)
 {
-    if (!copier_projet())
+    if (progression < 0 || progression >= NB_PROGRESSIONS || !copier_projet())
         return NULL;
-    int n = copie.nb_accords < 1 ? 1 : (copie.nb_accords > NB_ACCORDS ? NB_ACCORDS : copie.nb_accords);
-    return textes(env, n, nom_accord);
+    voulue = progression;
+    return textes(env, *projet_nb_accords(&copie, voulue), nom_accord);
 }
 
 FONCTION(jobjectArray, scenes)(JNIEnv *env, jclass c)

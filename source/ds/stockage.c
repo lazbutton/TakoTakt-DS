@@ -297,14 +297,13 @@ static bool relire_projet(const char *nom, projet_t *p)
     FILE *f = fopen(nom, "rb");
     if (!f)
         return false;
-    static uint8_t octets[sizeof(projet_t)];
-    size_t lu = fread(octets, 1, sizeof(octets), f);
+    // Sa place, le temps de le lire ; un fichier illisible ne touche pas à « p » (projet_relire).
+    uint8_t *octets = malloc(sizeof(projet_t));
+    const size_t lu = octets ? fread(octets, 1, sizeof(projet_t), f) : 0;
     fclose(f);
-    static projet_t lu_p;
-    if (!projet_relire(octets, lu, &lu_p))
-        return false;
-    *p = lu_p;
-    return true;
+    const bool la = octets && projet_relire(octets, lu, p);
+    free(octets);
+    return la;
 }
 
 bool stockage_charger(const char *fichier, projet_t *p)

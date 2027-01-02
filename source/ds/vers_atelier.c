@@ -21,7 +21,7 @@
 static int etat;                // ATELIER_…
 static bool recoit;             // c'est l'Atelier qui envoie
 static colis_t colis;
-static projet_t projet;         // en attendant le Wi-Fi ; ou celui qui arrive
+static projet_t projet;         // celui qu'on envoie, tel qu'il était au départ (on peut continuer d'écrire) ; ou celui qui arrive
 static char fichier[FICHIER_MAX];       // le sien sur la carte
 static uint32_t mac;            // l'adresse du Mac de la config
 static uint32_t pair;           // l'Atelier qui a répondu

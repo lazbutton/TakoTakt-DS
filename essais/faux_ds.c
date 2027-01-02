@@ -1272,7 +1272,7 @@ static void ensemble_tache(void)
             demande_vue = ens.demande;
             faux_chef_joue(ens.voulu);
         }
-        seq_repere_t rp = { false, chef_departs, projet_chef.tempo, 0, 0, false, 0, 0 };
+        seq_repere_t rp = { .departs = chef_departs, .tempo = projet_chef.tempo };
         if (chef_t0 && t + 33513982u / 16 >= chef_t0)
         {
             uint64_t periode = 33513982ull * 60 / ((uint64_t)projet_chef.tempo * PPQN);

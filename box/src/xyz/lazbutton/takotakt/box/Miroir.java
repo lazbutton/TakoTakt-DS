@@ -35,7 +35,8 @@ final class Miroir extends Thread
     private volatile long[] etat = new long[13];
     private volatile String chefIp = "";
     private volatile String projet = "";
-    private volatile String[] accords = new String[0], scenes = new String[0];
+    private volatile String[][] accords = new String[Coeur.PROGRESSIONS][0];
+    private volatile String[] scenes = new String[0];
     private volatile byte[] live;
 
     Miroir(Appareils appareils, Scene scene, BoiteNoire boite)
@@ -69,9 +70,10 @@ final class Miroir extends Thread
         return projet;
     }
 
-    String[] accords()
+    // Les accords de la progression qu'on entend (Scene.Vu.progression).
+    String[] accords(int progression)
     {
-        return accords;
+        return accords[Math.max(0, Math.min(Coeur.PROGRESSIONS - 1, progression))];
     }
 
     String[] scenes()
@@ -174,8 +176,13 @@ final class Miroir extends Thread
                         projets = e[Coeur.PROJETS];
                         String n = Coeur.projetNom();
                         projet = n == null ? "" : n;
-                        String[] a = Coeur.accords();
-                        accords = a == null ? new String[0] : a;
+                        String[][] toutes = new String[Coeur.PROGRESSIONS][];
+                        for (int g = 0; g < toutes.length; g++)
+                        {
+                            String[] a = Coeur.accords(g);
+                            toutes[g] = a == null ? new String[0] : a;
+                        }
+                        accords = toutes;
                         String[] sc = Coeur.scenes();
                         scenes = sc == null ? new String[0] : sc;
                         canaux = Coeur.canaux();
