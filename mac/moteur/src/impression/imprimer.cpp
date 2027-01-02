@@ -60,8 +60,10 @@ bool imprimer(std::span<const std::uint8_t> trames, const Demande& d, std::vecto
         plugins.relire(trames, liste, dire);
         if (const std::string defaut = plugins.en_defaut(); !defaut.empty()) return rate(defaut);
     }
-    // La boucle est celle de la piste, pas d'une scène : la première, d'où part la lecture, ne lui prête ni son tempo ni son son.
+    // La boucle est celle de la piste, pas d'une scène : la première, d'où part la lecture, ne lui prête ni son tempo, ni ses
+    // accords, ni son son. Les accords sont ceux du morceau, la suite A.
     projet.morceau->scenes[0].tempo = 0;
+    projet.morceau->scenes[0].suite = 0;
     projet.morceau->scenes[0].sons.fill(sequence::AUCUN_VERROU);
     const double exacte = d.impulsions * FREQUENCE * 60 / (projet.morceau->tempo * sequence::IMPULSIONS_NOIRE);
     if (d.impulsions == 0 || exacte > SECONDES_MAX * FREQUENCE || exacte < 4 * AUTOUR) return rate("this loop is too long to print");

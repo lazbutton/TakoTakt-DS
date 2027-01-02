@@ -207,6 +207,14 @@ std::uint8_t ProjetDit::places_menees(std::uint8_t tranche, std::uint8_t emplace
     return menees;
 }
 
+bool ProjetDit::se_compte_d_elle_meme(std::uint8_t scene) const {
+    const auto dit = [this](std::uint16_t rang, std::uint16_t id) {
+        const auto r = reglages_.find({reg::tranche::morceau, rang, id});
+        return r != reglages_.end() && r->second != 0;
+    };
+    return dit(0, reg::id::morceau_repart) || dit(scene, reg::id::scene_suite);
+}
+
 std::vector<std::uint8_t> ProjetDit::en_trames(std::optional<std::uint32_t> jouent, const std::optional<Variations>& variations, std::optional<std::uint8_t> scene) const {
     std::vector<std::uint8_t> o;
     msg::coder(msg::ProjetDebut{}, o);
@@ -237,10 +245,23 @@ std::vector<std::uint8_t> ProjetDit::en_trames(std::optional<std::uint32_t> joue
             if ((*variations)[i] != 0) reglages[{LES_PISTES[i], 0, reg::id::motif_depart}] = (*variations)[i];
     }
     if (scene) {
-        const auto sien = reglages.find({reg::tranche::morceau, *scene, reg::id::scene_tempo});
-        const double tempo = sien != reglages.end() ? sien->second : 0;
-        std::erase_if(reglages, [](const auto& r) { return std::get<2>(r.first) == reg::id::scene_tempo; });
-        if (tempo > 0) reglages[{reg::tranche::morceau, 0, reg::id::scene_tempo}] = tempo;
+        // La boucle part de la première scène : elle y prend le tempo et la suite d'accords de celle qu'on entend.
+        for (const std::uint16_t id : {reg::id::scene_tempo, reg::id::scene_suite}) {
+            const auto sien = reglages.find({reg::tranche::morceau, *scene, id});
+            const double v = sien != reglages.end() ? sien->second : 0;
+            std::erase_if(reglages, [id](const auto& r) { return std::get<2>(r.first) == id; });
+            if (v > 0) reglages[{reg::tranche::morceau, 0, id}] = v;
+        }
+        // Celle qui se compte d'elle-même peut tourner sur son cycle : il vient avec elle, et son énergie. Ce qu'elle tait, les
+        // coupures le disent déjà.
+        if (se_compte_d_elle_meme(*scene)) {
+            for (const std::uint16_t id : {reg::id::scene_cycle, reg::id::scene_energie}) {
+                const auto sien = reglages_.find({reg::tranche::morceau, *scene, id});
+                reglages.erase({reg::tranche::morceau, 0, id});
+                if (sien != reglages_.end()) reglages[{reg::tranche::morceau, 0, id}] = sien->second;
+            }
+            for (std::uint16_t id = reg::id::scene_accords; jouent && id <= reg::id::scene_piste8; id++) reglages.erase({reg::tranche::morceau, 0, id});
+        }
     }
     msg::Reglages lot;
     auto vider = [&] {

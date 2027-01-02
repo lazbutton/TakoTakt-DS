@@ -77,7 +77,9 @@ function reglerLesMesures(scene: number, n: number, geste: number): void {
 export const CASES = 92;
 export const APRES = 40;
 export const TETE = 24;
-const [NOM, DIT, DIT_AU_MOINS] = [64, 1.7, 1.2];
+const [DIT, DIT_AU_MOINS] = [1.7, 1.1];
+/** L'air entre un nom et le nombre d'à côté ; la cible de la durée commence au milieu. */
+const ECART = 3.7;
 /** Un nom mis à la taille qui remplit sa place la dépasse parfois d'un milliardième : « coupe » y perdrait une lettre. */
 const JEU = 0.01;
 export const SCENES = HUIT;
@@ -127,17 +129,26 @@ function compteDe(k: number): string | null {
   const { moment } = live;
   return atelier.joue && moment.quoi !== 'arret' && moment.scene === k ? `${moment.mesure}/${moment.mesures}` : null;
 }
-/** Le nom d'une scène tel qu'il s'écrit, et sa longueur : « compte » lui prend de la place, et un nom long s'écrit un peu
- * plus petit avant de se couper. */
+/** Le nombre au bout de la ligne : « 3/16 » sous ce qu'on entend, dans combien de mesures part celle qu'on a lancée, sinon
+ * sa durée. */
+function leNombre(k: number): { readonly dit: string; readonly sorte: 'compte' | 'dans' | 'duree' } {
+  const compte = compteDe(k);
+  if (compte !== null) return { dit: compte, sorte: 'compte' };
+  const dans = atelier.demandee === k ? avantLaScene() : null;
+  return dans === null ? { dit: String(mesures(k)), sorte: 'duree' } : { dit: String(dans), sorte: 'dans' };
+}
+/** Le nom d'une scène tel qu'il s'écrit à côté de ce nombre, sa longueur, et où commence la cible de la durée : avant le
+ * nombre, que ni elle ni celle de la scène ne doivent traverser. Un nom long s'écrit un peu plus petit avant de se couper. */
 export function leNom(
   nom: string,
-  compte: string | null,
-): { readonly dit: string; readonly z: number; readonly long: number } {
-  const place = compte === null ? NOM : Math.min(NOM, FIN_DES_NOMS - largeurMot(compte, 1.35) - 5);
+  nombre: string,
+): { readonly dit: string; readonly z: number; readonly long: number; readonly duree: number } {
+  const duree = Math.min(CASES - 28, FIN_DES_NOMS - largeurMot(nombre, 1.35) - ECART);
+  const place = duree - ECART;
   const entier = court(nom, 24);
   const z = Math.min(DIT, Math.max(DIT_AU_MOINS, place / Math.max(largeurMot(entier, 1), 1)));
   const dit = coupe(entier, place + JEU, z);
-  return { dit, z, long: Math.min(place, largeurMot(dit, z)) };
+  return { dit, z, long: Math.min(place, largeurMot(dit, z)), duree };
 }
 
 /** Sous ce qui attend la mesure, les tirets d'ambre : sous le nom d'une scène, sous une case, sous la tête d'un bras.
@@ -156,7 +167,7 @@ export function attentes(X: Contexte, l: number, h: number): void {
   }
   const k = atelier.demandee;
   if (k === null || k < de || k >= fin || bureau.saisie?.quoi === `scène ${k}`) return;
-  ambre(X, 0, leNom(nomsDesScenes(atelier.projet)[k] ?? '', compteDe(k)).long, sousLaLigne(k));
+  ambre(X, 0, leNom(nomsDesScenes(atelier.projet)[k] ?? '', leNombre(k).dit).long, sousLaLigne(k));
 }
 
 /** Les noms, les mesures, ce qui ajoute : la colonne de gauche. Le trait qui avance n'y refait qu'elle. */
@@ -239,15 +250,15 @@ function ligneDuNom(X: Contexte, y: number, r: number, k: number, nom: string): 
   const la = k === laScene();
   const attend = atelier.demandee === k;
   // Celle qu'on entend, tant que ça joue : sa mesure, celle du moteur, et un trait qui avance.
-  const compte = compteDe(k);
-  const joue = compte !== null;
+  const nombre = leNombre(k);
+  const joue = nombre.sorte === 'compte';
+  const { dit, z, long, duree } = leNom(nom, nombre.dit);
   const s = bureau.saisie;
   if (s?.quoi === `scène ${k}`) {
     // Le nom glisse sous sa colonne : la place où l'on écrit reste visible.
     const ecrit = largeurMot(s.texte.slice(0, Math.max(s.de, s.a)), DIT);
     champ(E, Math.min(0, FIN_DES_NOMS - ecrit - 4), m - 5, s, DIT);
   } else {
-    const { dit, z, long } = leNom(nom, compte);
     mot(E, 0, m + 2.5 * (DIT - z) - 6, dit, { n: la || attend ? BLANC : CLAIR, z });
     if (la && !joue && !attend) sous(E, 0, long, m + 8.4, { n: BLANC });
   }
@@ -256,7 +267,7 @@ function ligneDuNom(X: Contexte, y: number, r: number, k: number, nom: string): 
     const a = FIN_DES_NOMS * live.moment.avance;
     if (a > 0.5) trait(E, [[0, m + 8.4], [a, m + 8.4]], BLANC, { gras: 1.4 }); // prettier-ignore
   }
-  X.cible(-4, y, 68, r, {
+  X.cible(-4, y, duree + 4, r, {
     nom: `scène ${k + 1}`,
     faire: () => lancer(k),
     double: () => {
@@ -268,11 +279,13 @@ function ligneDuNom(X: Contexte, y: number, r: number, k: number, nom: string): 
 
   if (atelier.places.some((t) => retient(atelier.projet, k, t))) rond(E, CASES - 5, m, 2, BLANC);
 
-  const dans = attend ? avantLaScene() : null;
-  if (compte !== null) lib(E, FIN_DES_NOMS, m - 3.8, compte, { n: BLANC, z: 1.35, a: 'd' });
-  else if (dans !== null) lib(E, FIN_DES_NOMS, m - 3.8, String(dans), { n: BLANC, teinte: AMBRE, z: 1.35, a: 'd' });
-  else lib(E, FIN_DES_NOMS, m - 3.8, String(mesures(k)), { n: la ? CLAIR : MOT, z: 1.35, a: 'd' });
-  X.cible(CASES - 28, y, 24, r, {
+  lib(E, FIN_DES_NOMS, m - 3.8, nombre.dit, {
+    n: nombre.sorte !== 'duree' ? BLANC : la ? CLAIR : MOT,
+    teinte: nombre.sorte === 'dans' ? AMBRE : null,
+    z: 1.35,
+    a: 'd',
+  });
+  X.cible(duree, y, CASES - 4 - duree, r, {
     nom: `durée ${k + 1}`,
     curseur: 'ns-resize',
     valeur: () => mesures(k),

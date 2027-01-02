@@ -27,6 +27,10 @@ struct Rendu {
     FormatWav format = FormatWav::entier24;
     int mesures = 0;            // 0 : un tour du morceau
     bool deroule = false;       // rendre_projet : le morceau entier, scène après scène ; « mesures » ne compte pas
+    // rendre_projet : d'où se compte la boucle de la première scène, en mesures du morceau ; et si elle reprend ses accords à
+    // chaque tour de son cycle, comme dans le déroulé, plutôt que de les laisser tourner (S802).
+    int depuis = 0;
+    bool tenue = false;
     bool pistes = false;        // un fichier par piste qui s'entend, dans le dossier « vers »
 };
 
@@ -67,7 +71,7 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
                    std::string& pourquoi, const Avance& avance = {}, ds::ConsoleDS* pretee = nullptr);
 
 // La longueur d'un tour, en mesures : après lui, les accords et tous les motifs qui jouent se retrouvent
-// ensemble à leur début. Au plus 64 (sinon : le plus long d'entre eux). « jouent » : les cibles qui jouent.
-int tour_du_morceau(const sequence::Morceau& m, std::uint32_t jouent);
+// ensemble à leur début. Au plus 64 (sinon : le plus long d'entre eux). « jouent » : les cibles qui jouent. « tenue » : voir Rendu.
+int tour_du_morceau(const sequence::Morceau& m, std::uint32_t jouent, bool tenue = false);
 
 }  // namespace atelier::outils
