@@ -12,11 +12,11 @@ export const [BAS, HAUT] = [-78, -2] as const;
 
 export const placeDuHertz = (hz: number): number => Math.log(hz / GRAVE) / Math.log(AIGU / GRAVE);
 export const hertzALaPlace = (u: number): number => GRAVE * (AIGU / GRAVE) ** u;
-/** La courbe d'un spectre, de 0 à 1 dans chaque sens. */
-export function courbeDe(bandes: readonly number[]): [number, number][] {
+/** La courbe d'un spectre, de 0 à 1 dans chaque sens ; « bas » et « haut » : la course montrée, en dB. */
+export function courbeDe(bandes: readonly number[], bas: number = BAS, haut: number = HAUT): [number, number][] {
   return bandes.flatMap((db, i): [number, number][] => {
     const x = placeDuHertz(DE * (A / DE) ** ((i + 0.5) / bandes.length));
-    return x < 0 || x > 1 ? [] : [[x, Math.min(Math.max((db - BAS) / (HAUT - BAS), 0), 1)]];
+    return x < 0 || x > 1 ? [] : [[x, Math.min(Math.max((db - bas) / (haut - bas), 0), 1)]];
   });
 }
 export const sonne = (bandes: readonly number[]): boolean => bandes.some((db) => db > BAS);

@@ -6,6 +6,7 @@ import {
   aUnKit,
   ecrireCible,
   lireCible,
+  ouvertureDe,
   valeurDe,
   valeurParmi,
   viseSurLaPiste,
@@ -18,7 +19,7 @@ import { doser, mener, quantiteDePose } from '../../ecrans/modulation/lois';
 import { liensDe } from '../../etabli/sections/sound/etapes/motion/liens';
 import { ensemble, nomDuReglage, placeDuReglage, regler } from '../../bras/sound/montre';
 import { SOUND as T } from '../../textes/bureau-sound';
-import { nomDeLEffet } from './etapes';
+import { etapesDe, groupeDe, nomDeLEffet, pagesDe, type Etape } from './etapes';
 
 export type Source = keyof typeof T.sources;
 const D_UN_INSTRUMENT: readonly Source[] = ['lfo1', 'lfo2', 'lfo3', 'lfo4', 'env_mod', 'suiveur', 'velocite'];
@@ -151,4 +152,85 @@ export function placeMenee(p: Projet, a: Adresse, vaut: (source: string) => numb
   if (apports.length === 0) return null;
   const v = Math.min(Math.max(mener(r, valeurDe(p, a), apports), r.min), r.max);
   return placeDuReglage(r, v);
+}
+
+// --- Qui bouge quoi ---------------------------------------------------------------------------------------------
+
+/** Où se règle quelque chose dans la chaîne. */
+export interface OuCa {
+  readonly etape: Etape;
+  readonly page: number;
+  /** Le réglage à encadrer. */
+  readonly id: string;
+}
+/** La page qui montre ce réglage, en suivant la chaîne ; null : aucune. */
+export function ouSeRegle(p: Projet, a: Adresse): OuCa | null {
+  const { tranche, rang } = a;
+  for (const etape of etapesDe(p, tranche)) {
+    const pages = Math.max(pagesDe(p, tranche, etape, rang).length, 1);
+    for (let page = 0; page < pages; page++) {
+      const m = groupeDe({ tranche, etape, page, fut: etape === 'fut' ? rang : 0 }, p)
+        .lire(p)
+        .find((c) => c?.adresse.id === a.id && c.adresse.rang === rang);
+      if (m) return { etape, page, id: m.id };
+    }
+  }
+  return null;
+}
+
+export interface Bouge {
+  readonly cle: string;
+  readonly source: string;
+  readonly cible: string;
+  /** De combien, signé, comme son réglage l'écrit ; null : tout entier, rien à en dire. */
+  readonly combien: number | null;
+  /** Ce qu'il faut montrer quand on y va. */
+  readonly adresse: Adresse;
+}
+const A_LA_COUPURE = [
+  ['env', 'env_filtre'],
+  ['velocite', 'velocite'],
+  ['suivi', 'note'],
+] as const;
+/** Tout ce qui bouge seul dans ce son : ses fils, puis ce qu'un filtre et le volume font de l'enveloppe, de la force et de la
+ * note, qui sont des réglages et non des fils. Les huit molettes n'y sont pas : c'est la main qui les mène. */
+export function quiBouge(p: Projet, tranche: number): readonly Bouge[] {
+  const a = (id: IdReglage): Adresse => ({ tranche, rang: 0, id });
+  const fils = liensDe(p, tranche).map((l): Bouge => {
+    const { cible } = l.fils[0].fil;
+    const { id, rang } = lireCible(cible);
+    return {
+      cle: `${l.source} ${l.but.cle}`,
+      source: l.source,
+      cible: l.fils.length > 1 ? l.but.nom : nomDuBut(p, tranche, cible),
+      combien: ecrite(quantiteDe(l.fils[0].fil)),
+      adresse: { tranche, rang, id: id as IdReglage },
+    };
+  });
+  const etapes = etapesDe(p, tranche);
+  const reglages: Bouge[] = [];
+  if (etapes.includes('filtre')) {
+    const allumes = ([1, 2] as const).filter((n) => valeurDe(p, a(`filtre${n}.actif`)) >= 0.5);
+    for (const n of allumes)
+      for (const [nom, source] of A_LA_COUPURE) {
+        const adresse = a(`filtre${n}.${nom}`);
+        const combien = ecrite(valeurDe(p, adresse));
+        if (combien === 0) continue;
+        // Une voyelle tient lieu de coupure : ce qui l'ouvre garde son nom à elle.
+        const ouvre = nomDuReglage(reglage(`filtre${n}.${ouvertureDe(valeurDe(p, a(`filtre${n}.type`)))}`));
+        const cible = allumes.length > 1 ? `Filter ${n} ${ouvre}` : ouvre;
+        reglages.push({ cle: adresse.id, source, cible, combien, adresse });
+      }
+  }
+  const force = a('ampli.velocite');
+  const volume = ecrite(valeurDe(p, force));
+  if (etapes.includes('osc') && volume !== 0)
+    reglages.push({
+      cle: force.id,
+      source: 'velocite',
+      cible: nomDuReglage(reglage('ampli.volume')),
+      combien: volume === 100 ? null : volume,
+      adresse: force,
+    });
+  return [...fils, ...reglages];
 }
