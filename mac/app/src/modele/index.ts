@@ -2,6 +2,7 @@
 export * from './projet';
 export * from './pistes';
 export * from './variations';
+export * from './sections';
 export { peutDevenir, trancheEnSorte } from './sortes';
 export * from './boucle';
 export * from './kit';
