@@ -10,6 +10,8 @@ Lourd : ouvrir l'app (un essai à fenêtre, une photo) : un cœur sur dix, 1,5 G
 Seul : compiler le moteur, l'essayer. Rien de lourd à côté, même quand il y a deux places.
 Léger : les types (trois secondes, 800 Mo), les essais sans fenêtre. Trois à la fois.
 
+« --en-retrait » : ce qui peut attendre (repasser les essais d'avant) ne prend un billet que quand personne d'autre n'attend.
+
 « --places 2 » ouvre une seconde place aux essais à fenêtre : le pilote, sur un mot de l'utilisateur. « --places 1 » la
 referme.
 
@@ -120,6 +122,16 @@ def attendre_son_tour(chemin, sorte, nom, patience):
         time.sleep(1)
 
 
+def laisser_passer(sorte, patience):
+    """En retrait : tant que quelqu'un attend, on ne prend même pas de billet. Faux : la patience est à bout."""
+    fin = time.time() + patience * 60
+    while any(not b.get("commence") for _, b in la_file(sorte)):
+        if time.time() > fin:
+            return False
+        time.sleep(5 + os.getpid() % 5)  # deux en retrait ne se jettent pas ensemble sur la même place
+    return True
+
+
 def main(mots):
     if mots == ["--qui"]:
         qui()
@@ -142,6 +154,9 @@ def main(mots):
     if not commande:
         return 64
     os.makedirs(os.path.join(DOSSIER, sorte), exist_ok=True)
+    if "--en-retrait" in options and not laisser_passer(sorte, patience):
+        print(f"[{nom}] en retrait : toujours du monde après {patience:g} min, rien n'est lancé", file=sys.stderr)
+        return TROP_TARD
     billet = {"pid": os.getpid(), "nom": nom, "quoi": " ".join(commande), "depuis": time.time(), "seul": "--seul" in options}
     chemin = os.path.join(DOSSIER, sorte, f"{time.time_ns():020d}-{os.getpid()}")
     ecrire(chemin, billet)
