@@ -286,9 +286,10 @@ describe('la suite et l’accord', () => {
     expect(await noms(b)).not.toContain('la tonalité ouverte');
   });
 
-  // Ce que l'ancien panneau savait et que la bulle de COMPOSE n'a pas : signalé au pilote.
-  it('un degré posé montre le poteau', async () => {
-    const b = await ouvrir('harmonie-poteau');
+  // Le poteau est au panneau de l'ancienne page (View › Classic page). Dans COMPOSE, le son du bras reste à droite, et la bulle
+  // de l'accord d'après y marque les degrés qui iraient (`quiIraient`, panneaux/accord/choix.ts).
+  it('dans l’ancienne page, un degré posé montre le poteau', async () => {
+    const b = await ouvrirLeBureau('harmonie-poteau', TAILLES.portable, { lieu: 'compo' });
     await b.cliquer('accord 2');
     await dansLaGamme(b);
     await b.cliquer('degré 5');
