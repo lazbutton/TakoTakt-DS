@@ -141,6 +141,8 @@ function leBord(X: Contexte, C: PlaceDeCompose, i: number, k: number, x: number,
   X.cible(x - C.cible / 2, TRAIT - C.cible / 2, C.cible, C.cible, {
     nom: `bord de l’accord ${k + 1}${vue.regle.accords.findIndex((a) => a.k === k) === i ? '' : `, rang ${i + 1}`}`,
     curseur: 'ew-resize',
+    // La poignée se voit toujours ; le filet du survol passerait sur le nom de l'accord.
+    nue: true,
     faire: () => accord.ouvrir(k),
     glisser: (_d, _v0, g) => mener(k, g.dx, parTemps, g.numero),
     lacher: () => void (tire = null),

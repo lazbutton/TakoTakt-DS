@@ -174,14 +174,27 @@ async function chezVerse(b: BureauOuvert, quoi: string, geste: () => Promise<unk
   expect(await morceau(b), `${quoi}, défait`).toBe(avant);
   await b.image();
 }
-/** Ce qui ne va pas dans ce qu'on lit et ce qu'on touche, pour mes pièces ; les autres ont leur essai. */
-async function relever(b: BureauOuvert, quoi: string): Promise<string[]> {
-  const r = await b.app.page<Releve>('window.releverLesMots()');
+/** Le détecteur ne lit que la toile du fond : ce qui s'ouvre devant la cache. Chacune a le sien, et ne juge que ses cibles et ses mots. */
+const DERRIERE = DETECTEUR.replaceAll('ecran.posees.values()', '[...ecran.posees.values()].filter((p) => p.z.dessus !== true)'); // prettier-ignore
+const DEVANT = DETECTEUR.replaceAll(
+  'ecran.posees.values()',
+  '[...ecran.posees.values()].filter((p) => p.z.dessus === true)',
+)
+  .replace('const T = ecran.toile', 'const T = ecran.claire')
+  .replaceAll("ecran.rangees = ''", "ecran.rangees = ecran.rangeesDevant = ''")
+  .replace('window.releverLesMots', 'window.releverDevant');
+const DEUX = `(${DERRIERE}, ${DEVANT}, null)`;
+/** Ce qui ne va pas dans ce qu'on lit et ce qu'on touche, pour mes pièces ; les autres ont leur essai. « ouvert » : un panneau l'est. */
+async function relever(b: BureauOuvert, quoi: string, ouvert = true): Promise<string[]> {
   const miennes = (l: readonly string[]): string[] =>
-    l.filter((x) =>
-      /accord|harmonie|tonalit|degré|couleur|sorte|fondamentale|SPLIT|LINK|REMOVE|ANY|IN KEY|TAP|ici|autres/.test(x),
-    );
-  return [...r.mots, ...miennes(r.cibles), ...miennes(r.cadres)].map((x) => `${quoi} : ${x}`);
+    l.filter((x) => /accord|harmonie|tonalit|degré|couleur|sorte|fondamentale|LINK|ANY|IN KEY|TAP|ici|autres/.test(x));
+  const fond = await b.app.page<Releve>('window.releverLesMots()');
+  const devant = await b.app.page<Releve>('window.releverDevant()');
+  // Il lit bien ce qui est ouvert : sans cela, il ne trouverait jamais rien.
+  if (ouvert) expect(devant.combien, quoi).toBeGreaterThan(6);
+  return [...fond.mots, ...devant.mots, ...miennes([...fond.cibles, ...fond.cadres, ...devant.cadres])].map(
+    (x) => `${quoi} : ${x}`,
+  );
 }
 const ouvrir = (nom: string, taille: readonly [number, number] = TAILLES.portable, finesse = 1) =>
   ouvrirLeBureau(nom, taille, { lieu: 'compose', projet: morceauDesSections(4, 5), finesse });
@@ -189,7 +202,7 @@ const ouvrir = (nom: string, taille: readonly [number, number] = TAILLES.portabl
 describe('la règle et la ligne HARMONY, à la souris', () => {
   it('ouvrir, poser, tirer un bord, ajouter, couper, ôter, relier : VERSE seule change, et un « défaire » chacun', async () => {
     const b = await ouvrir('compose-accords-gestes');
-    await b.app.page(`(${DETECTEUR}, ${C}.choisir(1, 1), null)`);
+    await b.app.page(`(${DEUX}, ${C}.choisir(1, 1), null)`);
     await b.image();
     const tout = await morceau(b);
     // Ouvrir, lire, changer de façon : rien ne s'écrit.
@@ -254,7 +267,7 @@ describe('la règle et la ligne HARMONY, à la souris', () => {
 
   it('HARMONY : cliquer montre, tirer une ligne sur une autre section lui donne ses accords ; la tonalité s’ouvre sur place', async () => {
     const b = await ouvrir('compose-accords-harmonie');
-    await b.app.page(`(${DETECTEUR}, ${C}.choisir(1, 1), null)`);
+    await b.app.page(`(${DEUX}, ${C}.choisir(1, 1), null)`);
     await b.image();
     await b.cliquer('accord 1');
     await b.cliquer('degré 6');
@@ -303,7 +316,7 @@ describe('la règle et la ligne HARMONY, à la souris', () => {
 
 it('à l’œil, aux trois tailles ; et ce que coûte une image, en lecture, à 2560 × 1440', async () => {
   const b = await ouvrir('compose-accords-tailles', TAILLES.petite);
-  await b.app.page(`(${DETECTEUR}, ${C}.choisir(1, 1), null)`);
+  await b.app.page(`(${DEUX}, ${C}.choisir(1, 1), null)`);
   await b.image();
   await b.cliquer('accord 1');
   await b.cliquer('degré 6');
@@ -312,7 +325,7 @@ it('à l’œil, aux trois tailles ; et ce que coûte une image, en lecture, à 
     await b.aLaTaille(taille);
     await b.app.page(`(${C}.accord = null, null)`);
     await attendre(b, 800);
-    ecarts.push(...(await relever(b, `la règle, ${taille[0]}`)));
+    ecarts.push(...(await relever(b, `la règle, ${taille[0]}`, false)));
     await photo(b, `regle-${taille[0]}`);
     for (const tous of [false, true]) {
       if ((await b.app.page(`${C}.accord`)) === null) await b.cliquer('accord 1');

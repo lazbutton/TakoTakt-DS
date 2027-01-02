@@ -295,8 +295,9 @@ describe('dans COMPOSE', () => {
     accord.poser(accord.place, 4, 1);
     expect(suites()).toEqual([0, 1, 0, 0]);
     atelier.annuler();
+    expect(dit.mot).not.toBe(null);
     atelier.annuler();
-    expect(octets(atelier.projet)).toBe(avantOctets);
+    expect([octets(atelier.projet), dit.mot]).toEqual([avantOctets, null]);
   });
   it('ALSO IN change les quatre ; rouvrir un accord l’oublie', () => {
     accord.ouvrir(0);
