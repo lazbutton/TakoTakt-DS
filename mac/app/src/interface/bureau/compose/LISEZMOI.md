@@ -1,6 +1,6 @@
 # COMPOSE : la page (S800)
 
-Tout le morceau en haut, une section qu'on écrit dessous, le son du bras à droite, ce qu'on joue en bas. La maquette fait foi : `outils/maquette_compose/`, ses planches `mac/maquettes/compose/`. On l'ouvre par `bureau.aller('compose')` ; la barre la montrera à la bascule (S832).
+Tout le morceau en haut, une section qu'on écrit dessous, le son du bras à droite, ce qu'on joue en bas. La maquette fait foi : `outils/maquette_compose/`, ses planches `mac/maquettes/compose/`. L'app s'ouvre dessus (S832) ; l'ancienne page, COMPO et SOUND, est à View › Classic page (`bureau.classique`).
 
 La page ne dessine rien. `../lieux/compose/lieu.ts` demande à `place.ts` où va chaque pièce, et pose celles qu'il trouve.
 
@@ -46,9 +46,9 @@ export const piece: Piece = {
 
 - **`compose.choisir(section, tranche?)`** montre une section, et en LOOP y passe à la barre. En SONG, elle se regarde sans que la lecture bouge. `compose.montrer` ne touche jamais à la lecture.
 - **Elle s'allume dès le clic** : `lecture.attend` la dit avant que le moteur ait répondu. `temps` ne change qu'au temps ; `lecture.avance`, lui, change à chaque image : le lire dans une zone étroite.
-- **LOOP est tenu par le moteur** (`partie_tenue`) : la page ne relance rien, et la section tourne encore dans MIX. Passer par COMPO ou par LIVE rend la lecture d'avant.
+- **LOOP est tenu par le moteur** (`partie_tenue`) : la page ne relance rien, et la section tourne encore dans MIX. Passer par LIVE, ou par l'ancienne page, rend la lecture d'avant.
 - **« Lire » part du début de la section**, d'où qu'il vienne (la barre, l'espace, un contrôleur) : `atelier.menerLeMorceau(() => compose.section)`.
-- **À la barre** : `atelier.lancerScene`, donc ce que dit « morceau.depart » (une mesure, d'office). `section_lancer` (57300, S802) le fera quoi qu'il dise.
+- **À la barre** : `atelier.lancerLaSection` (`section_lancer`, 57300), quoi que dise « morceau.depart », qui vaut pour LIVE.
 - **La page attend** tant qu'une main est occupée à la section qu'on voit (`laMain.tient`, `main.svelte.ts`) : un champ, un menu, ce que la souris règle ou tire, sa molette, une flèche, un pas tenu d'un pad, un bouton qu'on tourne. Pas ce qui joue tant qu'on le tient. Lâché, elle rejoint (`suivie.ts`) ce qu'on entend, sauf si l'on est allé ailleurs entre-temps.
 - **La page suit** ce qu'on entend : en SONG, et quand une scène est lancée d'ailleurs. Pas tant qu'une section demandée attend encore.
 

@@ -23,7 +23,7 @@ import { atelier } from '../../etat/atelier.svelte';
 import { deplacerLaScene, nombreDeScenes } from '../../modes/zones/scenes/matrice/gestes';
 import { LIVE as DOIGT } from '../../textes/bras-live';
 import { MENU as M, type Dit } from '../../textes/compose-aide';
-import { COMMANDES, LIEUX_DU_MENU } from '../../textes/menus';
+import { COMMANDES, LIEUX_CLASSIQUES_DU_MENU, LIEUX_DU_MENU, type LieuxDuMenu } from '../../textes/menus';
 import { coller, copier, couper as couperLesNotes, doubler, effacer, seColle, toutPrendre } from '../compo/actes';
 import { ecriture } from '../compo/etat.svelte';
 import { ecran } from '../ecran.svelte';
@@ -197,7 +197,7 @@ function jouer(q: Cible): void {
 }
 function laTouche(d: Dit | null): string | undefined {
   if (d?.commande === undefined) return d?.touche;
-  const lieux: Readonly<Record<string, { readonly raccourci: string }>> = LIEUX_DU_MENU;
+  const lieux: LieuxDuMenu = bureau.classique ? LIEUX_CLASSIQUES_DU_MENU : LIEUX_DU_MENU;
   const r = lieux[d.commande]?.raccourci ?? COMMANDES[d.commande].raccourci;
   return r === null ? undefined : enMots(r);
 }

@@ -54,14 +54,9 @@ class EcranDuBureau implements EcranDesRoles {
   get mode(): 'compo' | 'live' {
     return bureau.lieu === 'live' ? 'live' : 'compo';
   }
-  /** De LIVE, on revient là où l'on écrivait. */
-  private ecrivait: 'compo' | 'compose' = 'compo';
+  /** De LIVE, on revient là où l'on écrit. */
   aller(mode: 'compo' | 'live'): void {
-    if (mode !== this.mode) bureau.aller(mode === 'compo' ? this.ecrivait : mode);
-  }
-  suivreLeLieu(): void {
-    const { lieu } = bureau;
-    if (lieu === 'compo' || lieu === 'compose') this.ecrivait = lieu;
+    if (mode !== this.mode) bureau.aller(mode === 'live' ? 'live' : bureau.classique ? 'compo' : 'compose');
   }
   /** Ce que l'app propose se voit dans la grille : sur les pads aussi. */
   get projet() {
@@ -268,7 +263,3 @@ class EcranDuBureau implements EcranDesRoles {
   readonly annonces = { arrive: () => T.annonces.arrive, parti: () => T.annonces.parti, programme: T.annonces.programme }; // prettier-ignore
 }
 export const ecranDuBureau = new EcranDuBureau();
-
-$effect.root(() => {
-  $effect(() => ecranDuBureau.suivreLeLieu());
-});

@@ -1,9 +1,11 @@
 // Où l'on est dans la fenêtre du Mac. Rien du morceau : il se lit dans « atelier » et s'écrit par lui. Le bras choisi est
 // atelier.piste ; sa place, de 1 à 8, dit sa couleur.
 //
-//   bureau.lieu        'compo' | 'sound' | 'mix' | 'live'      bureau.aller('sound')
-//                      'compose' : la page qui remplacera les deux premiers ; la barre ne la montre pas encore
-//   bureau.ecrit       on écrit ici : COMPO, ou COMPOSE
+//   bureau.lieu        'compose' | 'mix' | 'live'              bureau.aller('mix')
+//   bureau.lieux       ceux de la barre, dans l'ordre
+//   bureau.classique   l'ancienne page (View › Classic page) : 'compo' et 'sound' à la place de 'compose'. Y aller la montre,
+//                      aller dans 'compose' la quitte ; un morceau qu'on ouvre ne change pas de page
+//   bureau.ecrit       on écrit ici : COMPOSE, ou COMPO
 //   bureau.feuille     ce qui est ouvert à la place du lieu ; null : rien
 //                      bureau.ouvrir('type')                   bureau.fermer()
 //   bureau.croix       ce qu'on a choisi, LE cadre de l'écran (le nom d'un réglage) ; null : rien
@@ -15,14 +17,20 @@ import { untrack } from 'svelte';
 import { bras } from '../bras/etat.svelte';
 import { atelier } from '../etat/atelier.svelte';
 import { Garde } from '../etat/garder';
+import { stockage } from '../ecrans/sonotheque/miens';
 import { magasin } from '../etat/magasin.svelte';
 import type { Json } from '../../modele';
 import { feuilleNommee, lieuNomme } from './trouver.svelte';
 
-export const LIEUX = ['compo', 'sound', 'mix', 'live'] as const;
-/** COMPOSE s'ouvre par « aller », à côté de ceux de la barre, jusqu'à la bascule (S832). */
-export type NomDeLieu = (typeof LIEUX)[number] | 'compose';
-const estUnLieu = (v: Json): v is NomDeLieu => v === 'compose' || (LIEUX as readonly Json[]).includes(v);
+export const LIEUX = ['compose', 'mix', 'live'] as const;
+/** Ceux de l'ancienne page (S610, S620), gardée jusqu'au mot de l'utilisateur. */
+export const LIEUX_CLASSIQUES = ['compo', 'sound', 'mix', 'live'] as const;
+export type NomDeLieu = (typeof LIEUX)[number] | (typeof LIEUX_CLASSIQUES)[number];
+const estUnLieu = (v: Json): v is NomDeLieu => ([...LIEUX, ...LIEUX_CLASSIQUES] as readonly Json[]).includes(v);
+/** À l'app, pas au morceau. */
+const CLASSIQUE = 'bureau.classique';
+/** Ce que COMPOSE montre sous la carte, les notes ou tout le son (compose/etat.svelte.ts) : gardé avec le morceau. */
+export const ETAGE = 'compose.etage';
 
 /** Les feuilles qui parlent d'un bras : sans aucun bras, elles n'ont plus rien à dire. */
 const D_UN_BRAS: readonly string[] = ['type', 'banque', 'scene'];
@@ -43,7 +51,8 @@ export interface Saisie {
 }
 
 export class Bureau {
-  private readonly garde = new Garde<NomDeLieu>('bureau.lieu', 'compo', estUnLieu);
+  private readonly garde = new Garde<NomDeLieu>('bureau.lieu', 'compose', estUnLieu);
+  private ancienne = $state.raw(stockage().getItem(CLASSIQUE) === '1');
   private ouverte = $state<string | null>(null);
   /** Combien de fois on a choisi un bras, le même compris : ce qui montrait l'écho ou ALL à sa place le lui rend. */
   fois = $state.raw(0);
@@ -55,26 +64,40 @@ export class Bureau {
   estFait(lieu: NomDeLieu): boolean {
     return lieuNomme(lieu) !== null;
   }
+  get classique(): boolean {
+    return this.ancienne;
+  }
+  get lieux(): readonly NomDeLieu[] {
+    return this.ancienne ? LIEUX_CLASSIQUES : LIEUX;
+  }
+  /** Un morceau gardé dans l'autre page s'ouvre dans celle qu'on montre. */
   get lieu(): NomDeLieu {
     const l = this.garde.v;
-    return this.estFait(l) ? l : (LIEUX.find((x) => this.estFait(x)) ?? 'compo');
+    return this.lieux.includes(l) && this.estFait(l) ? l : this.ancienne ? 'compo' : 'compose';
   }
   /** On écrit ici ce que joue un bras. */
   get ecrit(): boolean {
-    return this.lieu === 'compo' || this.lieu === 'compose';
+    return this.lieu === 'compose' || this.lieu === 'compo';
   }
   /** Va à ce lieu ; ce qui était ouvert se referme. Rend faux s'il n'est pas fait. */
   aller(lieu: NomDeLieu): boolean {
     if (!this.estFait(lieu)) return false;
     this.fermer();
+    // MIX et LIVE sont aux deux pages : y passer n'en change pas.
+    if (!this.lieux.includes(lieu)) {
+      this.ancienne = !this.ancienne;
+      stockage().setItem(CLASSIQUE, this.ancienne ? '1' : '0');
+    }
+    // Gardé dans SOUND, il s'est ouvert sur tout le son : parti ailleurs, il y revient.
+    if (this.garde.v === 'sound' && !this.ancienne && atelier.ecran[ETAGE] === undefined)
+      atelier.noterEcran(ETAGE, 'son');
     this.garde.v = lieu;
     return true;
   }
-  /** Le lieu d'après, ou d'avant (−1), parmi ceux qui sont faits. COMPOSE a la place de COMPO. */
+  /** Le lieu d'après, ou d'avant (−1), parmi ceux qui sont faits. */
   voisin(sens: 1 | -1): void {
-    const faits = LIEUX.filter((l) => this.estFait(l));
-    const ici = this.lieu === 'compose' ? 'compo' : this.lieu;
-    const l = faits[(faits.indexOf(ici) + sens + faits.length) % faits.length];
+    const faits = this.lieux.filter((l) => this.estFait(l));
+    const l = faits[(faits.indexOf(this.lieu) + sens + faits.length) % faits.length];
     if (l !== undefined) this.aller(l);
   }
 

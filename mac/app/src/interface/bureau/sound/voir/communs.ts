@@ -15,7 +15,8 @@ export const tientAuTitre = (l: number, nom: string, lu: string): boolean =>
 /** Le nom de la vue, à gauche ; ce qu'on y lit, à droite. */
 export function titre({ E }: Contexte, l: number, nom: string, lu = '', n: number = BLANC): void {
   const w = lib(E, 0, 1, coupe(nom, l, Z), { n: CLAIR, z: Z });
-  if (lu !== '' && l - w > 24) lib(E, l, 1, coupe(lu, l - w - 8, Z), { n, a: 'd', z: Z });
+  // Entier, ou rien : une phrase coupée n'en dit pas plus.
+  if (lu !== '' && largeurMot(lu, Z) <= l - w - 8) lib(E, l, 1, lu, { n, a: 'd', z: Z });
 }
 
 /** La cible d'une ligne dont les mots vont d'un bord à l'autre de la vue : le filet du survol passe autour d'eux, pas dessus. L'air

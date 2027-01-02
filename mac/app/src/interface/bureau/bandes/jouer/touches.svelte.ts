@@ -20,20 +20,21 @@ import { tourner } from '../../manettes/tour';
 export const BLANCHES = 15;
 export const ETENDUE = 24;
 
+/** Un accord est ouvert : à droite de COMPO, ou sur place dans COMPOSE. */
+const enReglant = (): boolean =>
+  bureau.lieu === 'compose' ? compose.accord !== null : bureau.lieu === 'compo' && cote.nom === 'accord';
 /** Ce que montre la bande de ce bras. Pendant qu'on règle un accord, ses notes se cherchent une à une. */
 export function quoiJouer(tranche: number): 'futs' | 'tranches' | 'degres' | 'touches' {
   if (estUneBoucle(atelier.projet, tranche)) return 'tranches';
   if (atelier.estUnKit(tranche)) return 'futs';
-  const enAccords =
-    sorteDe(atelier.projet, tranche) === 'accords' && !(bureau.lieu === 'compo' && cote.nom === 'accord');
+  const enAccords = sorteDe(atelier.projet, tranche) === 'accords' && !enReglant();
   return enAccords ? 'degres' : 'touches';
 }
 
 /** L'accord qu'on entend ; à l'arrêt, celui qu'on règle, sinon le premier. « pas » : null à l'arrêt. */
 export function lAccordIci(tranche: number, pas: number | null): Reglages {
   const p = atelier.projet;
-  if (pas === null && (cote.nom === 'accord' || (bureau.lieu === 'compose' && compose.accord !== null)))
-    return accord.vue.morceau.accords[accord.place] ?? {};
+  if (pas === null && (cote.nom === 'accord' || enReglant())) return accord.vue.morceau.accords[accord.place] ?? {};
   return accordAu(p, tranche, pas ?? 0);
 }
 export function lesSept(

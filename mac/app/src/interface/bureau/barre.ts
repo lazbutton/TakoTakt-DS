@@ -1,4 +1,4 @@
-// La barre du haut, son premier rang : le nom du morceau ; la tonalité, LOOP et SONG (là où ils agissent), CLICK ; COMPO, SOUND, MIX, LIVE ;
+// La barre du haut, son premier rang : le nom du morceau ; la tonalité, LOOP et SONG (là où ils agissent), CLICK ; COMPOSE, MIX, LIVE ;
 // défaire, refaire, le point de retour, REC, le tempo, la lecture. Tout y est centré sur les trois feux de macOS, le nom
 // commence après eux, et REC a la place de CAPTURE à sa gauche. Dessous, le second rang (barre/) dit la section qui joue,
 // ce qui sort, le temps et la charge. Ce qui est vide entre deux cibles déplace la fenêtre (ecran.svelte.ts).
@@ -18,7 +18,7 @@ import { laBarre } from './barre/etat.svelte';
 import { aGauche, HAUT, rangs, type Mot } from './barre/loi';
 import { lecture as sens } from './compose/lecture.svelte';
 import { ouvert } from './compose/accords/etat.svelte';
-import { bureau, LIEUX } from './etat.svelte';
+import { bureau } from './etat.svelte';
 import { cote } from './harmonie/cote.svelte';
 import type { Contexte } from './page';
 import {
@@ -68,10 +68,16 @@ function petitMot(X: Contexte, ou: Mot, texte: string, choisi: boolean, nom: str
 
 /** Le panneau du morceau, où sa tonalité se change. */
 function ouvrirLaTonalite(): void {
-  // Dans COMPOSE, elle s'ouvre sur place : on ne quitte pas la page pour elle.
-  if (bureau.lieu === 'compose') return ouvert.basculerLaTonalite();
-  bureau.aller('compo');
-  cote.montrer('morceau', 'morceau.tonique');
+  if (bureau.classique) {
+    bureau.aller('compo');
+    return cote.montrer('morceau', 'morceau.tonique');
+  }
+  // Elle s'ouvre sur place dans COMPOSE ; de MIX ou de LIVE, on y va.
+  if (bureau.lieu !== 'compose') {
+    bureau.aller('compose');
+    if (ouvert.tonalite) return;
+  }
+  ouvert.basculerLaTonalite();
 }
 
 export function barre(X: Contexte): void {
@@ -79,11 +85,12 @@ export function barre(X: Contexte): void {
   const { L, ligne: m, debut } = X.place;
   const [y, { h }] = [HAUT, rangs(m)];
 
-  // Les quatre lieux, au milieu.
-  const larges = LIEUX.map((l) => largeurMot(T.lieux[l]) + 20);
+  // Les lieux, au milieu.
+  const { lieux } = bureau;
+  const larges = lieux.map((l) => largeurMot(T.lieux[l]) + 20);
   let x = L / 2 - larges.reduce((a, b) => a + b, 0) / 2;
   const lx = x;
-  for (const [i, lieu] of LIEUX.entries()) {
+  for (const [i, lieu] of lieux.entries()) {
     const l = larges[i] ?? 0;
     const fait = bureau.estFait(lieu);
     const la = lieu === bureau.lieu && bureau.feuille !== MORCEAUX;

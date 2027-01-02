@@ -27,9 +27,10 @@ export function regle({ E }: Contexte, l: number, h: number): void {
   const p = atelier.essai ?? atelier.projet;
   const w = l / v.n;
   const serre = w * parTemps(v, p) < SERRE;
+  const z = Math.min(h / 5, 1.25);
   for (const t of temps(v, p)) {
     const premier = t.temps === 1;
     if (serre && !premier) continue;
-    mot(E, (t.k + 0.5) * w, h - 7.5, String(serre ? t.mesure : t.temps), { z: 1.25, a: 'c', n: premier ? BLANC : MOT });
+    mot(E, (t.k + 0.5) * w, Math.max(h - 7.5, 0), String(serre ? t.mesure : t.temps), { z, a: 'c', n: premier ? BLANC : MOT }); // prettier-ignore
   }
 }

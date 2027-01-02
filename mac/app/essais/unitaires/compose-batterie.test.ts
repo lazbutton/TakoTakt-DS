@@ -62,7 +62,8 @@ describe('les zones d’un kit', () => {
         expect((grille?.x ?? 0) + (grille?.l ?? 0)).toBe(boite.x + l);
         for (const [i, a] of zones.entries()) {
           expect(a.x >= boite.x && a.y >= boite.y && a.x + a.l <= boite.x + l && a.y + a.h <= boite.y + h).toBe(true);
-          for (const b of zones.slice(i + 1))
+          // Ce qui passe par-dessus (la tête de lecture) couvre, exprès.
+          for (const b of a.dessus === true ? [] : zones.slice(i + 1).filter((z) => z.dessus !== true))
             expect(
               a.x < b.x + b.l && b.x < a.x + a.l && a.y < b.y + b.h && b.y < a.y + a.h,
               `${a.nom} / ${b.nom}`,

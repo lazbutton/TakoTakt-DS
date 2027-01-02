@@ -1,6 +1,6 @@
 // COMPOSE : tout le morceau en haut, une section qu'on écrit dessous, le son du bras à droite, ce qu'on joue en bas. La page
 // ne dessine rien : elle dit où va chaque pièce (../../compose/place.ts) et pose celles qui sont faites (../../compose/<nom>/
-// piece.ts). On l'ouvre par bureau.aller('compose') ; la barre la montrera à la bascule (S832).
+// piece.ts).
 import { auMorceau } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { compose } from '../../compose/etat.svelte';

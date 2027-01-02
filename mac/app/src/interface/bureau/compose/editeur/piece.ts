@@ -17,7 +17,9 @@ import { texteDe } from './dire';
 import { parole } from './parole.svelte';
 
 /** La ligne qui dit, entre la grille et les réglages du pas ; la même au plus court ; ses petites capitales. */
-const [LIGNE, COURTE, PETIT] = [14, 6, 1.25] as const;
+const [LIGNE, COURTE, PETIT] = [14, 8, 1.25] as const;
+/** Ce qu'il faut aux réglages du pas pour que huit s'y mettent sans se serrer. */
+const AU_LARGE = 496;
 
 /** Dans cette section, le bras joue de nouveau : ce que fait aussi la première note qu'on y pose. */
 function rallumer(): void {
@@ -42,12 +44,13 @@ export const piece: Piece = {
   zones({ editeur: e, grille: g, cible }) {
     const { sorte } = ecriture;
     if (e === null || g === null || sorte === null) return [];
-    const pas = { x: e.x, y: e.y + e.h - REGLAGES, l: e.l, h: REGLAGES };
-    // Sous le premier pas ; sous un kit, dont les fûts prennent plus de large, au bord.
+    // Sous le premier pas ; d'un kit, sous ses fûts et son énergie, au bord. La banque ouverte, les réglages prennent tout.
     const gauche = sorte === 'kit' ? e.x : g.x;
-    // Un kit passe de peu sous ce qu'il lui faut : elle lui rend alors l'air qui l'entoure, et rien ne se serre.
+    const debut = e.x + e.l - gauche >= AU_LARGE ? gauche : e.x;
+    const pas = { x: debut, y: e.y + e.h - REGLAGES, l: e.x + e.l - debut, h: REGLAGES };
+    // Un kit passe sous ce qu'il lui faut : elle lui rend alors l'air qui l'entoure.
     const reste = e.h - REGLAGES;
-    const h = sorte === 'kit' && reste - LIGNE < KIT_AU_LARGE && reste - COURTE >= KIT_AU_LARGE - 1e-6 ? COURTE : LIGNE;
+    const h = sorte === 'kit' && reste - LIGNE < KIT_AU_LARGE ? COURTE : LIGNE;
     const dit = { x: gauche, y: pas.y - h, l: e.x + e.l - gauche, h };
     const ecrit = { x: e.x, y: e.y, l: e.l, h: dit.y - e.y };
     return [

@@ -38,7 +38,7 @@ const etat = (b: BureauOuvert): Promise<unknown> =>
     return { projet: JSON.stringify(a.projet), fichier: a.fichier?.chemin ?? null, modifie: a.modifie,
       annuler: JSON.stringify(a.aAnnuler), piste: a.piste, lieu: ${ICI}.bureau.lieu, titre: a.titre, visite: a.enVisite }; })()`); // prettier-ignore
 
-/** Les six gestes, à la souris seule, depuis la première étape dans COMPO. */
+/** Les six gestes, à la souris seule, depuis la première étape dans COMPOSE. */
 async function jouer(b: BureauOuvert, photos: string | null): Promise<void> {
   const prendre = async (n: number): Promise<void> => {
     if (photos !== null) await photo(b, `${photos}-${n}`);
@@ -55,12 +55,12 @@ async function jouer(b: BureauOuvert, photos: string | null): Promise<void> {
   await a(b, 3, 'réglage ');
   await prendre(4);
   await b.tirer(await vise(b), 0, -50);
-  await a(b, 4, 'LIVE');
-  await b.cliquer('LIVE');
-  await a(b, 4, 'scène 2');
+  // La deuxième section de la carte ; elle part à la barre, et c'est elle qu'on voit.
+  await a(b, 4, 'section 1');
   await prendre(5);
-  await b.cliquer('scène 2');
+  await b.cliquer('section 1');
   await a(b, 5, 'MIX');
+  expect(await b.app.page(`[${ICI}.bureau.lieu, ${ICI}.compose.section]`)).toEqual(['compose', 1]);
   await b.cliquer('MIX');
   // « Export » n'est que sur la tranche de ce qui sort.
   await a(b, 5, 'volume ALL');
@@ -79,7 +79,7 @@ async function jouer(b: BureauOuvert, photos: string | null): Promise<void> {
 
 describe('le tour en six gestes', () => {
   it('va au bout à la souris seule ; le morceau d’avant revient tel qu’il était', async () => {
-    const b = await ouvrirLeBureau('compose-tour', TAILLES.portable, { lieu: 'compo' });
+    const b = await ouvrirLeBureau('compose-tour', TAILLES.portable, { lieu: 'compose' });
     // De quoi défaire, et un morceau écrit : c'est cela qui doit revenir.
     await b.tirer('tempo', 40, 0);
     await b.attendre('écrit', `!${A}.modifie && ${A}.fichier !== null`);
@@ -107,6 +107,7 @@ describe('le tour en six gestes', () => {
     expect(await b.plaintes()).toEqual([]);
   });
 
+  // Dans l'ancienne page (S832), tant qu'elle est au menu : la même chose par ses chemins à elle.
   it('se saute, et se reprend du menu où on l’a laissé ; un autre morceau ouvert l’arrête', async () => {
     const b = await ouvrirLeBureau('compose-tour-saute', TAILLES.petite, { lieu: 'compo' });
     const avant = await etat(b);
@@ -152,9 +153,12 @@ describe('le tour en six gestes', () => {
     expect(await b.app.page(`${ICI}.bureau.lieu`)).toBe('compose');
     await photo(b, '2560x1440-compose-1');
     await b.cliquer('lecture');
-    // La grille de COMPOSE est une pièce à venir (S824) : sans elle, le trait mène à COMPO.
-    await b.attendre('la deuxième étape', `${T}.etape === 1 && ${T}.vise !== null`);
-    expect(['grille', 'COMPO']).toContain(await vise(b));
+    await a(b, 1, 'grille');
+    // Tout le son ouvert cache la grille : le trait mène au mot qui la rend.
+    await b.app.page(`void ${ICI}.son.ouvrir()`);
+    await a(b, 1, 'rendre les notes');
+    await b.cliquer('rendre les notes');
+    await a(b, 1, 'grille');
     await b.cliquer('skip the tour');
     await b.app.page(`localStorage.setItem('tour.etape', '4')`);
     await auMenu(b);
