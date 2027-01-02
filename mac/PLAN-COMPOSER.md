@@ -23,7 +23,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | Fiche | Quoi | Modèle · effort | Taille | Attend | État |
 |---|---|---|---|---|---|
 | S800 | Le socle de COMPOSE | Opus 5.6 · `xhigh` | L |  | contrat posé |
-| S801 | Les lois des sections | Opus 5.6 · `high` | M |  | contrat posé |
+| S801 | Les lois des sections | Opus 5.6 · `high` | M |  | réunie (`1f4d796c`, `e431f778`, `8e270f08`) |
 | S802 | Le moteur apprend les sections | Opus 5.6 · `xhigh` | L |  | contrat posé, à réunir avec S823 |
 | S803 | Les cinq mouvements | Opus 5.6 · `high` | M |  | contrat posé |
 | S804 | La grille des notes | Opus 5.6 · `high` | L |  | |
@@ -380,6 +380,7 @@ Les pièces du nouvel écran, et ce qui manque au moteur. Chacune part à la min
 - **Ce qu'elle montre** : le nom de chaque section, ses mesures, une colonne large comme elle dure ; dans chaque case, les coups du motif ; le même motif qu'à gauche, et le trait continue. Un seul cadre, la case qu'on écrit, et ses deux traits qui l'ouvrent sur la grille. Ce qui attend la mesure : `ambre`, et le compte des temps.
 - **Ce qu'on y fait** : cliquer une case la montre, et en LOOP y passe à la barre ; ⌘D ou « + » duplique, tirer un nom en tenant ⌥ aussi ; tirer un nom le range ; deux clics le nomment ; tirer le bord d'une section change ses mesures ; tirer une case sur une autre y copie son motif ; le clic droit : couper ici, retirer la section. La séparation du bas se tire (`compose.partage`).
 - **Ce qu'on tire d'ailleurs** (un son de la banque, un effet de la chaîne) passe par `compose.tire` : la case s'éclaire, le lâcher dit où.
+- **Ranger une section** se fait par `atelier.faire` **sans numéro de geste** : avec un numéro, « défaire » ne dirait pas au moteur où est passée la section qui joue.
 - **Seize sections** dans 350 unités : 22 chacune, trois lettres au plus ; la largeur dit la durée.
 - **Ne lis pas `atelier.projet` en dessinant** : la carte se referait à chaque cran d'un fader. Un `$derived` de ce qu'elle montre. La tête de lecture et l'ambre sont des zones étroites, `dessus`.
 - **Vérifier** : `essais/app/compose-carte.test.ts` ; trois mille gestes au hasard (`essais/app/bureau-hasard.ts`).
@@ -431,7 +432,7 @@ Les pièces du nouvel écran, et ce qui manque au moteur. Chacune part à la min
 - **Écrit dans** : `mac/app/src/interface/bureau/compose/editeur/`, `mac/app/src/interface/bureau/compo/etat.svelte.ts`, `mac/app/src/interface/bureau/compo/souris.ts`, `mac/app/src/interface/bureau/compo/touches.ts`, `mac/app/src/interface/bureau/compo/actes.ts`, `mac/app/src/interface/bureau/compo/loi.ts`, `mac/app/src/interface/bureau/compo/entendre.ts`, `mac/app/src/interface/bureau/harmonie/idee.svelte.ts`, `mac/app/src/interface/bureau/boucle/tranches.ts`
 - **Aujourd'hui** la grille montre la lettre que dit le moteur (`compo/etat.svelte.ts:56`). Dans COMPOSE, elle montre celle que joue `compose.section`, qu'on l'entende ou non. Dans COMPO, rien ne change : `bureau.lieu` décide.
 - **Le premier geste d'une écriture passe par `chezElle`** : la copie, puis la lettre, puis les notes, sous un même numéro. Un geste garde la lettre de son départ (`souris.ts:80-136`) : son deuxième mouvement récrirait la lettre partagée. La sélection contient la lettre (`etat.svelte.ts:63`) : la refaire, sans perdre les notes prises ni recadrer les lignes sous la souris.
-- **Plus de place** (`avec` n'est pas vide) : on écrit quand même, et l'écran dit quelles sections changent aussi.
+- **Plus de place** (`avec` n'est pas vide) : on écrit quand même, et l'écran dit quelles sections changent aussi ; `recouvre` nomme les lettres oubliées que la copie remplace. `chezElle` ne rallume pas un bras qui se tait : c'est `faireJouer`.
 - **Passer de deux à quatre mesures** range le bras (`allongerLeBras`) au lieu de jouer la lettre d'une autre section.
 - **La pièce `editeur`** pose dans sa boîte ce qui existe : hauteurs, grille, bande, kit, énergie, réglages du pas. Sous la grille, un autre bras en filigrane vient de S804.
 - **Aussi** : tirer une note en tenant ⌥ la copie (`vi-glisser`, avec S820).
@@ -465,11 +466,13 @@ Les pièces du nouvel écran, et ce qui manque au moteur. Chacune part à la min
 ### S827 · ARRANGE, VARY et le dé · Opus 5.6 `high` · M
 - **Attend** : S800 (son contrat), S801.
 - **En un mot** : Une boucle devient un morceau en un clic, un motif change un peu, et un dé surprend partout.
-- **Écrit dans** : `mac/app/src/interface/bureau/compose/ligne/`, `mac/app/src/modele/oreille/des.ts`
+- **Écrit dans** : `mac/app/src/interface/bureau/compose/ligne/`, `mac/app/src/modele/oreille/des.ts`, `mac/app/src/modele/oreille/forme.ts`
 - **Tes choix** : `vi-arranger`, `vi-varier`, `j-de`
 - **À voir** : la planche 08 ; `arranger`, `varier` et la ligne de `editeur` dans la maquette.
 - **La ligne**, sous la règle : le bras et la section, IDEA, VARY, 1 2 4 8 BARS, PATTERN (qui s'ouvre sur place), SELECT, la corbeille ; les lettres n'y sont plus. CATCH pour une boucle.
 - **ARRANGE** propose INTRO, BUILD, DROP, BREAK, OUTRO à partir de la section qui tourne (`arranger`, S801), en pointillé sur la carte : KEEP ou BACK. Se dessine sans se faire entendre : `atelier.essayer` ne sait pas défaire un changement de rang des scènes.
+- **Les roulements**, que la page de choix lui promet (« où vont les roulements ») : `arranger` ne change encore que qui joue. Ajoute celui qui mène au DROP, à la dernière mesure du BUILD, sur un motif à elle (`chezElle`) ; sans place, sans roulement, et l'écran le dit.
+- **ARRANGE se prend sans numéro de geste** (sinon « défaire » perd la section qui joue) ; **VARY**, par ses `etapes`, dans l'ordre, sous un même numéro.
 - **VARY** : une autre proposition à chaque clic, KEEP ou BACK, un seul « défaire ».
 - **Le dé** : un rythme, une suite d'accords, une chaîne d'effets, une section. Toujours dans la gamme, toujours une idée qui attend KEEP (`harmonie/idee.svelte.ts`, sans l'écrire). La graine se tient : le même dé redonne la même chose.
 - **Vérifier** : `essais/unitaires/compose-oreille.test.ts` (mille tirages par sorte), `essais/app/compose-ligne.test.ts`.
