@@ -44,7 +44,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S826 | La bulle, les mots, le clic droit | Opus 5.6 · `high` | L | S800* | réunie (`075df099` à `b59a707e`), ses mots attendent l'utilisateur |
 | S827 | ARRANGE, VARY et le dé | Opus 5.6 · `high` | M | S800*, S801 | réunie (`207d167c` à `65b0562a`) |
 | S828 | REC, les pads et LIVE suivent la section | Opus 5.6 · `high` | M | S824 | |
-| S829 | Le tour en six gestes | Sonnet 5.6 · `high` | M | S826 | en route |
+| S829 | Le tour en six gestes | Sonnet 5.6 · `high` | M | S826 | réunie (`8e3590f6`, `08284e46`) |
 | S830 | L'iPhone et l'iPad suivent | Opus 5.6 · `high` | M | S823 | en route |
 | S831 | Deux fois plus de motifs | Opus 5.6 · `xhigh` | L | S812, S823 | |
 | S832 | La bascule | Opus 5.6 · `xhigh` | L | toutes celles du dessus, sauf S830 et S831 | |
@@ -543,6 +543,7 @@ Les pièces côte à côte, puis tout repasser une fois.
 - **L'ancienne page reste** à View › Classic page, d'un clic, jusqu'au mot de l'utilisateur. Rien de ce qu'elle sait faire ne manque dans la nouvelle : `RESTE.md`, ligne par ligne, et ce que la maquette n'a pas dessiné (PATTERN, SELECT, PASTE, TAP, CATCH) a sa place.
 - **Une section part toujours à la prochaine barre** : `lecture.aller` (`compose/lecture.svelte.ts`) passe encore par `atelier.lancerScene`, donc par « morceau.depart » ; la faire passer par `section_lancer` (57300), que le moteur de S802 comprend.
 - **Un cran de fader ne refait ni la carte ni les noms** (vu par S827) : `compose.section` lit tout le morceau pour savoir combien il a de scènes ; un `$derived` de ce seul nombre suffit.
+- **Le tour** : les chemins de secours `COMPO` de `tour/loi.ts` passent à `COMPOSE` ; ses gestes 2, 3 et 4 n'ont jamais été essayés dans COMPOSE.
 - **La tête de lecture d'un kit** : `teteSeule` (`compo/reperes/tete.ts`, S804) évite de refaire sa grille à chaque pas ; S805 ne l'a pas prise.
 - **Recoudre** : les pièces côte à côte pour la première fois. Regarder l'écran entier à six tailles, à côté des onze planches ; les mots, les gris, les espaces d'une seule main.
 - **Les essais d'avant** sont à S834 et S835, en même temps que toi : ce qui manque à la nouvelle page te revient par le pilote, et tu le répares. À toi, le tour (`bureau-tour`) : partout, un écran de plus par état.
@@ -632,3 +633,4 @@ Ce que chaque fiche a demandé d'écrire ailleurs, et ce qu'elle laisse. Le pilo
 - **Le fil du son (S803)** : une note qui n'a qu'une chance de jouer ne court pas, le moteur ne dit pas lesquelles ont joué ; ni le swing ni le décalage d'un pas n'y sont, comme dans la grille. À revoir avec la vraie grille de S824. Vu en passant : après l'arrêt, le panneau du son se redessine encore plusieurs secondes.
 - **S802** : relue à part ; quatre défauts trouvés et corrigés, chacun avec son essai. Écarté, parce que cela changerait un morceau d'avant : la boucle exportée d'une scène autre que la première perd l'énergie de cette scène (lu, pas essayé) ; à dire à l'utilisateur. Du même ordre, trouvé à la seconde relecture : énergie négative et un fût que la section tait, la lecture compte les fûts de la section, l'export les huit (`src/lien/projet.cpp:263`, `src/sequence/sequenceur.cpp:452`) ; à −30, huit charleys sur seize s'entendent et le fichier n'en a aucun. Corriger les deux ensemble, sur son mot : cela change l'export de boucles existantes, pas ce qu'on entend. RealtimeSanitizer à repasser sur `34d8a3bc` (S812).
 - **S823** : relue à part ; huit défauts trouvés et corrigés, chacun avec son essai. `compo-raccords` est rouge : les essais `compose-…` de chaque fiche doivent être nommés dans les deux modes d'emploi d'`essais/` (`essais/unitaires/LISEZMOI.md`, `essais/app/LISEZMOI.md`), vingt-huit lignes à écrire (S833).
+- **S829** : le tour part une fois chez qui a déjà l'app, l'utilisateur compris ; à lui dire quand on installe. Son sixième geste écrit un vrai « Tour example.wav » dans le dossier d'export. Un menu Help existe désormais (`mac/LISEZMOI.md`).
