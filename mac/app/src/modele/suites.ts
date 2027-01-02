@@ -152,7 +152,7 @@ export function accordsEntendus(p: Projet, scene: number): readonly AccordSitue[
 
 /** Une suite que personne ne joue : la première jamais écrite, sinon la première qu'aucune scène ne joue plus ; A en dernier,
  * elle est au morceau. */
-function suiteLibre(p: Projet): number | null {
+export function suiteLibre(p: Projet): number | null {
   const jouees = new Set(lesSections(p).map(({ rang }) => suiteDeLaScene(p, rang)));
   const libres = [...Array.from({ length: NOMBRES.suites - 1 }, (_, i) => i + 1), 0].filter((s) => !jouees.has(s));
   return libres.find((s) => s !== 0 && estVide(p, s)) ?? libres[0] ?? null;
