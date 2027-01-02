@@ -133,6 +133,10 @@ export class Atelier {
   modifie = $state(false);
   /** Le morceau s'enregistre seul, dans le dossier de l'app (S650, seul.svelte.ts) : rien ne se demande plus. */
   seul = $state(false);
+  /** Un morceau d'exemple est prêté à la place du nôtre (le tour, S829) : rien ne s'en écrit. */
+  enVisite = $state(false);
+  /** Ce qui s'annonce quand on demande d'enregistrer le morceau prêté. */
+  private nonEcrit = '';
   aAnnuler = $state.raw<Operation | null>(null);
   aRefaire = $state.raw<Operation | null>(null);
 
@@ -509,7 +513,8 @@ export class Atelier {
   }
   private direLeDocument(): void {
     const seul = this.seul ? { seul: true } : {};
-    this.pont?.document.dire({ nom: this.titre, chemin: this.fichier?.chemin ?? null, modifie: this.modifie, ...seul });
+    const modifie = this.modifie && !this.enVisite;
+    this.pont?.document.dire({ nom: this.titre, chemin: this.fichier?.chemin ?? null, modifie, ...seul });
   }
   /** La fenêtre qu'on montre enregistre-t-elle d'elle-même ? */
   enregistrerSeul(oui: boolean): void {
@@ -724,7 +729,7 @@ export class Atelier {
 
   /** Le projet ouvert peut-il laisser sa place ? Demande, s'il serait perdu et qu'on n'a pas déjà dit l'abandonner. */
   async peutPartir(): Promise<boolean> {
-    if (!this.modifie || this.abandonne === this.h.projet || this.pont === null) return true;
+    if (this.enVisite || !this.modifie || this.abandonne === this.h.projet || this.pont === null) return true;
     // Il s'écrit, sans rien demander ; s'il ne peut pas, la question vaut mieux que de le perdre.
     if (this.seul && (await this.enregistrer())) return true;
     const quoi = await this.pont.document.quoiFaire();
@@ -752,6 +757,7 @@ export class Atelier {
     this.prise = null;
     this.aEcrire = false;
     this.point = null;
+    this.enVisite = false;
     this.h = h;
     this.impressions.autreMorceau();
     this.fichier = fichier;
@@ -768,6 +774,33 @@ export class Atelier {
     this.niveaux.recommencer();
     this.suivre();
     this.toutDire();
+  }
+
+  /**
+   * Prête un morceau d'exemple à la place de celui qui est ouvert (le tour, S829), sans y toucher : le nôtre garde son
+   * fichier, ses annulations et l'endroit où l'on en était. Changé, il s'écrit d'abord ; s'il ne peut pas, rien ne se
+   * prête. Rien de l'exemple ne s'écrit : « nonEcrit » le dit à qui le demande. Rend de quoi revenir au nôtre. Un autre
+   * morceau ouvert pendant ce temps termine le prêt (enVisite), et revenir ne fait plus rien.
+   */
+  async preter(exemple: Projet, nonEcrit: string): Promise<(() => void) | null> {
+    this.finirEssai();
+    if (this.enVisite || (this.modifie && !(await this.enregistrer()))) return null;
+    const { h, fichier, point, piste, onglet, page, ecran } = this;
+    const prete = new Historique(exemple);
+    this.poser(prete, null);
+    this.enVisite = true;
+    this.nonEcrit = nonEcrit;
+    this.direLeDocument();
+    return () => {
+      if (this.h !== prete) return;
+      this.poser(h, fichier);
+      this.point = point;
+      this.ecran = ecran;
+      this.piste = piste;
+      this.onglet = onglet;
+      this.page = page;
+      this.claviers.direPiste();
+    };
   }
 
   /** Un morceau neuf à la place de celui qui est ouvert : « Empty », ou celui que fait un style (feuilles/depart/). Vrai :
@@ -873,6 +906,10 @@ export class Atelier {
   private async ecrire(ailleurs: boolean): Promise<boolean> {
     const { pont } = this;
     if (pont === null) return false;
+    if (this.enVisite) {
+      this.annoncer(this.nonEcrit);
+      return false;
+    }
     const [h, titre, chemin] = [this.h, this.titre, ailleurs ? null : (this.fichier?.chemin ?? null)];
     // Ce que ses plugins valent maintenant ; un autre morceau ouvert pendant ce temps ne change pas celui qu'on écrit.
     const relu = this.plugins.relire();
@@ -923,7 +960,7 @@ export class Atelier {
    */
   async ecrireEnPassant(): Promise<'ecrit' | 'separe' | 'attend' | Echec> {
     const { pont, h } = this;
-    if (pont === null || !this.modifie || this.enTrain > 0) return 'attend';
+    if (pont === null || this.enVisite || !this.modifie || this.enTrain > 0) return 'attend';
     if (this.prise !== null) {
       this.aEcrire = true;
       return 'attend';
