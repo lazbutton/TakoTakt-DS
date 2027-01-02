@@ -1,14 +1,14 @@
 # harmonie : la suite d'accords, l'idée, et ce que montre le panneau de droite (S612)
 
-| Fichier            | Quoi                                                                                                       |
-| ------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `suite.ts`         | la suite d'accords en haut de COMPO, seize au plus, sur deux rangées au-delà de huit ; la tonalité au bout |
-| `accord.svelte.ts` | l'accord qu'on règle : IN KEY ou ANY CHORD, le poteau ; choisir, poser, déplacer, et le faire entendre     |
-| `nom.ts`           | un nom d'accord tel que les grandes lettres savent l'écrire                                                |
-| `cote.svelte.ts`   | `cote.nom` : `son`, `accord`, `motif` ou `morceau`, le panneau de droite ; Échap                           |
-| `idee.svelte.ts`   | l'idée qui attend : `demander`, `tourner` (les motifs prêts), `garder`, `revenir`, `retoucher`, `tient`    |
-| `proposer.ts`      | ce qu'elle propose, sans écran                                                                             |
-| `idee.ts`          | IDEA et PATTERN dans la ligne de COMPO, et cette ligne tant qu'une idée attend                             |
+| Fichier            | Quoi                                                                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `suite.ts`         | la suite de la section qu'on entend, en haut de COMPO, seize au plus, sur deux rangées au-delà de huit ; la tonalité au bout |
+| `accord.svelte.ts` | l'accord qu'on règle : IN KEY ou ANY CHORD, le poteau ; choisir, poser, déplacer, et le faire entendre                       |
+| `nom.ts`           | un nom d'accord tel que les grandes lettres savent l'écrire                                                                  |
+| `cote.svelte.ts`   | `cote.nom` : `son`, `accord`, `motif` ou `morceau`, le panneau de droite ; Échap                                             |
+| `idee.svelte.ts`   | l'idée qui attend : `demander`, `tourner` (les motifs prêts), `garder`, `revenir`, `retoucher`, `tient`                      |
+| `proposer.ts`      | ce qu'elle propose, sans écran                                                                                               |
+| `idee.ts`          | IDEA et PATTERN dans la ligne de COMPO, et cette ligne tant qu'une idée attend                                               |
 
 Les panneaux : `../panneaux/accord/`, `motif/`, `morceau/`. Chacun n'a que son `Groupe` et ses zones ; la pièce est `../panneaux/reglage/`.
 

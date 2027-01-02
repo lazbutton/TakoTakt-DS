@@ -253,6 +253,10 @@ export const EXACTS: Readonly<Record<string, Dit>> = {
   'son d’après': { dit: 'Takes the sound after this one, in the same family.', clic: 'NEXT SOUND' },
   'la banque de sons': { dit: 'The sound of this track. Click to choose another.', clic: 'OPEN THE SOUNDS' },
   'tous les réglages': { dit: 'Opens every setting of this sound.', clic: 'OPEN ALL SETTINGS' },
+  'rendre les notes': {
+    dit: 'Closes the sound and shows the notes again. Esc does it too.',
+    clic: 'BACK TO THE NOTES',
+  },
   'un effet de plus': { dit: 'Adds an effect at the end of the chain.', clic: 'ADD AN EFFECT' },
   'ajouter un effet': { dit: 'Adds an effect at the end of the chain.', clic: 'ADD AN EFFECT' },
   comparer: { dit: 'Hold it to hear the sound as it was before your changes.' },
@@ -314,6 +318,18 @@ export const DANS_COMPOSE: readonly (readonly [nom: RegExp, d: Dit])[] = [
   [/^case \d+\.\d+$/, { dit: 'What this track plays in this section. Click to write in it, drag it to copy it elsewhere.', clic: 'WRITE IN IT' }], // prettier-ignore
   [/^(mesures|bord) \d+$/, { dit: 'How long this section lasts. Drag its edge to change it, bar by bar.' }],
   [/^valeur \d+$/, { dit: 'The volume of this track. Click to type it.', clic: 'TYPE A VALUE' }],
+  [/^accord \d+(, tour \d+)?$/, { dit: 'A chord of this section, where it falls. Click to change it, drag its edge to move it.', clic: 'OPEN OR CLOSE IT' }], // prettier-ignore
+  [/^bord de l’accord /, { dit: 'Where this chord starts. Drag it to start earlier or later, beat by beat.' }],
+  [/^un accord de plus$/, { dit: 'Adds a chord: the last one is cut in two.', clic: 'ADD A CHORD' }],
+  [
+    /^harmonie \d+$/,
+    { dit: 'The chords of this section. Drag them onto another section to share them.', clic: 'SHOW IT' },
+  ],
+  [/^seulement ici$/, { dit: 'What you change here stays in this section.', clic: 'ONLY HERE' }],
+  [/^aussi dans les autres$/, { dit: 'What you change here also changes the sections that share these chords.', clic: 'ALSO THERE' }], // prettier-ignore
+  [/^ôter l’accord$/, { dit: 'Removes this chord: the one before it lasts longer.', clic: 'REMOVE' }],
+  [/^couper l’accord$/, { dit: 'Cuts this chord in two: the second one follows it well.', clic: 'SPLIT' }],
+  [/^la tonalité, sous la barre$/, { dit: 'The key and the scale of the song, its swing, and a place to tap its tempo.', clic: 'CHANGE THE KEY' }], // prettier-ignore
 ];
 
 /** Par un motif, quand le nom porte un numéro ou un nom ; le premier qui convient l'emporte. */
@@ -346,7 +362,7 @@ export const MOTIFS: readonly (readonly [nom: RegExp, d: Dit])[] = [
   [/^allumer l’effet \d+$/, { dit: 'Turns this effect on or off. Its settings stay.', clic: 'TURN ON OR OFF' }],
   [/^(finir|ouvrir) l’effet \d+$/, { dit: 'Opens the settings of this effect.', clic: 'OPEN ITS SETTINGS' }],
   [/^dose de l’effet \d+$/, { dit: 'How much you hear this effect.', double: 'RESET' }],
-  [/^étape fx/, { dit: 'An effect of this track. Click to set it, drag to move it in the chain.', clic: 'OPEN ITS SETTINGS', double: 'TURN ON OR OFF' }], // prettier-ignore
+  [/^étape fx/, { dit: 'An effect of this track. Click to set it, drag to move it in the chain, or onto another track to copy it.', clic: 'OPEN ITS SETTINGS', double: 'TURN ON OR OFF' }], // prettier-ignore
   [/^étape /, { dit: 'One step in the making of this sound. Click to see its settings.', clic: 'OPEN ITS SETTINGS' }],
   [/^page \d+$/, { dit: 'More settings of this step.', clic: 'OPEN THIS PAGE' }],
   [/^fût /, { dit: 'A drum of the kit. Click to hear it and to set it.', clic: 'CHOOSE THIS DRUM' }],

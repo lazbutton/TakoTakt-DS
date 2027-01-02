@@ -1,7 +1,9 @@
 // La suite d'accords que suivent tous les bras, en haut de COMPO ; la tonalité au bout. `suite` de la maquette
 // (outils/maquettes_bureau/source/compo.js). Chaque accord est large de ce qu'il dure. Cliquer l'ouvre à droite, recliquer
 // ramène au son ; tirer l'allonge, d'un temps à la fois. Au-delà de huit, deux rangées : les seize se lisent toujours.
-import { reglage } from '../../../gen/registre';
+//
+// C'est la suite de la section qu'on entend, lue à la place d'A (./accord.svelte.ts) : ses accords s'y comptent de 0.
+import { NOMBRES, reglage } from '../../../gen/registre';
 import { auMorceau, type Projet } from '../../../modele';
 import {
   ACCORDS_MAX,
@@ -9,13 +11,13 @@ import {
   fondamentaleDe,
   lAccord,
   largeurs,
-  nombreDAccords,
   nomDe,
   qualiteDe,
   tempsDe,
 } from '../../bras/chords/loi';
-import { rangAuPas, rangChoisi } from '../../etabli/sections/compose/chords/accords';
+import { rangAuPas } from '../../etabli/sections/compose/chords/accords';
 import { atelier } from '../../etat/atelier.svelte';
+import { ouSuite } from '../../etat/suite.svelte';
 import { CHORDS } from '../../textes/bras-chords';
 import type { Contexte } from '../page';
 import { BLANC, CLAIR, FOND, grain, largeurNombre, lib, MOT, mot, nombre, plus, trait } from '../traits';
@@ -30,16 +32,17 @@ const [TON, PLUS] = [62, 26] as const;
 const PAR_RANG = 8;
 /** Un temps de plus, en unités tirées. */
 const PAR_TEMPS = 14;
+/** Une double croche, en impulsions. */
+const DOUBLE = 6;
 const DUREE = reglage('accord.duree');
 const TONIQUES = reglage('morceau.tonique').choix;
 
 export function suite(X: Contexte, l: number, h: number): void {
   // Un accord se lit tel qu'il est écrit : une idée ne touche jamais la suite.
-  const p = atelier.projet;
-  const n = nombreDAccords(p);
+  const { vue: p, nombre: n } = accord;
   const rangs = n > PAR_RANG ? 2 : 1;
   const parRang = Math.ceil(n / rangs);
-  const joue = X.joue ? rangAuPas(p, X.pasEntier) : -1;
+  const joue = X.joue ? rangAuPas(atelier.projet, X.pasEntier) % NOMBRES.accords : -1;
   const large = l - TON - (n < ACCORDS_MAX ? PLUS : 0);
   const r = h / rangs;
   for (let i = 0; i < rangs; i++) {
@@ -59,10 +62,9 @@ export function suite(X: Contexte, l: number, h: number): void {
     X.cible(large, 0, PLUS, h, {
       nom: 'un accord de plus',
       faire: () => {
-        const rang = rangChoisi();
-        atelier.faire({ op: 'inserer_accord', rang: rang + 1, accord: apres(atelier.projet, rang) });
+        accord.faire((q, [k = 0]) => [{ op: 'inserer_accord', rang: k + 1, accord: apres(q, k) }, k + 1]);
         cote.montrer('accord');
-        accord.choisir(rang + 1, true);
+        accord.choisir(accord.place, true);
       },
     });
   }
@@ -72,7 +74,7 @@ export function suite(X: Contexte, l: number, h: number): void {
 function unAccord(X: Contexte, p: Projet, k: number, x: number, y: number, l: number, h: number, joue: boolean): void {
   const { E } = X;
   const a = lAccord(p, k);
-  const la = cote.nom === 'accord' && k === rangChoisi();
+  const la = cote.nom === 'accord' && k === accord.place;
   const nom = enLettres(nomDe(fondamentaleDe(a), qualiteDe(a)));
   // Toujours en lettres fines : les petites capitales écriraient « m7 » comme « M7 ».
   const z = Math.min(h > 30 ? 2 : 1.15, (l - 8) / largeurNombre(nom, 2, 1));
@@ -92,16 +94,15 @@ function unAccord(X: Contexte, p: Projet, k: number, x: number, y: number, l: nu
     valeur: () => tempsDe(a),
     glisser: (d, v0, g) => {
       const v = Math.min(Math.max(Math.round(v0 + d / PAR_TEMPS), DUREE.min), DUREE.max);
-      const adresse = auMorceau('accord.duree', k);
-      if (v !== atelier.valeur(adresse)) atelier.regler(adresse, v, g.numero);
+      accord.allonger(k, v, g.numero);
     },
   });
 }
 /** Où en est l'accord qui joue, de 0 à 1. */
 function partFaite(p: Projet, pas: number): number {
-  const durees = Array.from({ length: nombreDAccords(p) }, (_, k) => 4 * tempsDe(lAccord(p, k)));
+  const durees = Array.from({ length: accord.nombre }, (_, k) => 4 * tempsDe(lAccord(p, k)));
   const total = durees.reduce((s, x) => s + x, 0);
-  let reste = total > 0 ? pas % total : 0;
+  let reste = total > 0 ? Math.max(pas - ouSuite().depuis / DOUBLE, 0) % total : 0;
   for (const d of durees) {
     if (reste < d) return reste / d;
     reste -= d;

@@ -1,9 +1,9 @@
-// À droite de SOUND, de haut en bas : le nom du son, les pages de l'étape (les fûts d'un kit), ses réglages, ce qu'on fait
+// À droite de SOUND, et sous la chaîne dans COMPOSE, de haut en bas : le nom du son, les pages de l'étape (les fûts d'un kit), ses réglages, ce qu'on fait
 // d'un effet. Les réglages, leur dessin et la souris sont ceux de ../panneaux/reglage/.
 import { FUTS, NOMBRES } from '../../../gen/registre';
 import { aUnKit, joueLEntree, mesuresDeLaBoucle, SYNTHE } from '../../../modele';
 import { estAllume } from '../../etabli/pieces/chaine/loi';
-import { faireLeGeste, GESTES, laDecoupe, sePeut } from '../../bras/sound/decoupe.svelte';
+import { faireLeGeste, GESTES, sePeut } from '../../bras/sound/decoupe.svelte';
 import { accorderAuMorceau, COUCHES_DU_FUT, laTonique } from '../../bras/sound/couches';
 import { brancher, lesSorties, ouJoue } from '../../bras/sound/machine';
 import { redireLeSample } from '../../bras/sound/mener';
@@ -43,7 +43,7 @@ import {
 import { bougePar, ceQuIlMene, HAUT, onLie, reglagesALier } from './bouge';
 import { emplacementDe, nomDuBus, type Etape } from './etapes';
 import { montre, son } from './etat.svelte';
-import { fabrique, seFabrique, TYPES } from './faire.svelte';
+import { fabrique, TYPES } from './faire.svelte';
 import { lesGreffons } from './greffons';
 
 /** D'un rang de réglages à l'autre, au plus : trois se serrent un peu ; une rangée de mots. */
@@ -51,7 +51,8 @@ const [RANG, MOTS] = [46, 26];
 const ACTES = MOTS + 2;
 const DEBUT = 12;
 
-export function leCote(b: Boite): readonly Zone[] {
+/** « surPlace » : dans COMPOSE, le nom du son est au-dessus de ses molettes, pas ici. */
+export function leCote(b: Boite, surPlace = false): readonly Zone[] {
   const { etape, lesPages, lier } = son;
   const i = emplacementDe(etape) ?? (etape === 'synthe' ? SYNTHE : null);
   const zones: Zone[] = [];
@@ -60,16 +61,16 @@ export function leCote(b: Boite): readonly Zone[] {
     zones.push({ nom: `sound, ${nom}`, x: b.x, y, l: b.l, h, dessiner });
     y += h;
   };
-  if (son.bus !== null) zone('le bus', H_NOM, leNomDuBus);
-  else if (i === null)
+  if (!surPlace && son.bus !== null) zone('le bus', H_NOM, leNomDuBus);
+  else if (!surPlace && i === null)
     zone('le nom', H_NOM, etape === 'machine' ? leNomDeLaMachine : etape === 'boucle' ? leNomDeLaBoucle : leNom);
   if (etape === 'machine') zone('la sortie', MOTS, laSortie);
   if (etape === 'fut') zone('les fûts', MOTS, lesFuts);
   if (lesPages.length > 0) zone('les pages', MOTS, lesPagesDeLEtape);
   // Sous le fichier d'un bras : ce que le Lab sait en tirer.
-  const faire = etape === 'osc' && son.page === 0 && lier === null && window.atelier.lab !== undefined && seFabrique(montre(), son.tranche); // prettier-ignore
+  const faire = etape === 'osc' && son.page === 0 && lier === null && window.atelier.lab !== undefined && son.seFabrique; // prettier-ignore
   // Sous un fichier coupé (CHOP) : ce qu'on fait de ses coupes, à côté de SLICE et CUT.
-  const coupes = etape === 'osc' && son.page === 0 && lier === null && laDecoupe(montre(), son.tranche) !== null;
+  const coupes = etape === 'osc' && son.page === 0 && lier === null && son.seCoupe;
   // Sa hauteur ne dépend que de l'étape et de son fichier : tourner un réglage ne déplace rien.
   const dessous =
     (sesVoix(etape) || etape === 'machine' ? ACTES : 0) + (faire ? ACTES : 0) + (coupes ? ACTES : 0) + 8 + (etape === 'machine' ? 0 : HAUT); // prettier-ignore
@@ -108,7 +109,7 @@ function leNomDeLaBoucle(X: Contexte, _: number, h: number): void {
   mot(X.E, 128, h / 2 - 5, BOUCLE.mesures(mesuresDeLaBoucle(atelier.projet, son.tranche)), { n: BLANC, a: 'c' });
 }
 /** ECHO, REVERB ou ALL, et le chemin du retour. */
-function leNomDuBus(X: Contexte, l: number, h: number): void {
+export function leNomDuBus(X: Contexte, l: number, h: number): void {
   mot(X.E, DEBUT, h / 2 - 5, nomDuBus(son.tranche), { n: BLANC });
   bouton(X, l - 110, 0, 102, h, T.retourAMix, () => bureau.aller('mix'), { a: 'd', n: MOT });
 }

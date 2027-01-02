@@ -45,6 +45,8 @@ export interface Saisie {
 export class Bureau {
   private readonly garde = new Garde<NomDeLieu>('bureau.lieu', 'compo', estUnLieu);
   private ouverte = $state<string | null>(null);
+  /** Combien de fois on a choisi un bras, le même compris : ce qui montrait l'écho ou ALL à sa place le lui rend. */
+  fois = $state.raw(0);
   saisie = $state.raw<Saisie | null>(null);
 
   // --- Où l'on est ------------------------------------------------------------------------------------------
@@ -120,6 +122,7 @@ export class Bureau {
    * s'en aller (un « défaire ») est encore à l'écran le temps d'une image : il ne se choisit plus. */
   choisir(tranche: number): void {
     if (atelier.placeDe(tranche) === null) return;
+    this.fois = untrack(() => this.fois) + 1;
     if (tranche !== atelier.piste) {
       this.oublier();
       atelier.choisirPiste(tranche);

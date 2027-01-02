@@ -80,6 +80,8 @@ export const REGLAGES_DU_PAS = 50;
 const [R_OFFICE, R_TIRE, TOUS] = [24, 30, 144] as const;
 /** Ce qui reste à la grille quand la carte prend tout ; à un kit, avec ses fûts et son énergie. */
 const [GRILLE, GRILLE_D_UN_KIT] = [110, 174] as const;
+/** Et à tout le son, à la place des notes : sa chaîne, trois rangs de réglages et ce qui les mène (sound/place.ts). */
+const TOUT_LE_SON = 306;
 /** De gauche à droite : la pieuvre, l'air, la console (sa part, ses bornes), l'air. */
 const [POULPE, ENTRE, PART, CONSOLE, CONSOLE_LARGE, AIR] = [44, 4, 0.3743, 240, 300, 10] as const;
 /** Les noms des lignes, devant la grille (compo/grille.ts). */
@@ -107,10 +109,13 @@ export function placeDeCompose(
   const office = lignes * r0;
   const y1 = b.y + 2 * TETE;
   const reste = bas - y1 - office - REGLE - LIGNE;
-  const auMoins = (o.kit ? GRILLE_D_UN_KIT : GRILLE) + REGLAGES_DU_PAS;
+  const auMoins =
+    o.etage === 'son' ? TOUT_LE_SON - REGLE - LIGNE : (o.kit ? GRILLE_D_UN_KIT : GRILLE) + REGLAGES_DU_PAS;
   const serree = lignes * cible;
+  // Tout le son n'a pas de quoi céder : sur une fenêtre large et basse, c'est la carte qui se serre.
+  const cede = o.etage === 'son' ? serree - office : 0;
   const haut = office - r0;
-  const large = Math.min(lignes * Math.max(R_TIRE, r0), office + Math.max(reste - auMoins, 0));
+  const large = Math.min(lignes * Math.max(R_TIRE, r0), office + Math.max(reste - auMoins, cede));
   const bornes = [office - large, haut] as const;
   // Entre la plus serrée et le repli, il n'y a rien à montrer : elle va au plus proche.
   const voulue = office - borne(Number.isFinite(o.partage) ? o.partage : 0, ...bornes);

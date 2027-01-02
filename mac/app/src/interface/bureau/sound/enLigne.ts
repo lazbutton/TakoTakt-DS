@@ -1,27 +1,13 @@
-// Les effets d'un bras dans COMPO, sous ses réglages : une ligne chacun. Son rond l'allume, son nom mène à SOUND, où il se
-// règle ; le trait dose ce qu'on en entend. Dessous, de quoi en ajouter un.
+// Les effets d'un bras, sous ses molettes, dans COMPO et dans COMPOSE : une ligne chacun. Son rond l'allume, son nom mène à son
+// étape, où il se règle ; le trait dose ce qu'on en entend. Dessous, de quoi en ajouter un.
 import { deNorme, reglage, versNorme } from '../../../gen/registre';
 import { estAllume, effetDe, partDe, PLACES } from '../../etabli/pieces/chaine/loi';
 import { atelier } from '../../etat/atelier.svelte';
 import { SOUND as T } from '../../textes/bureau-sound';
-import { bureau } from '../etat.svelte';
+import { SON } from '../../textes/compose-son';
 import type { Contexte, Zone } from '../page';
 import type { Boite } from '../place';
-import {
-  BLANC,
-  bouton,
-  CLAIR,
-  coupe,
-  couleurDuBras,
-  court,
-  FAIBLE,
-  grain,
-  lib,
-  MOT,
-  plus,
-  trait,
-  voyant,
-} from '../traits';
+import { BLANC, bouton, CLAIR, coupe, court, FAIBLE, grain, lib, MOT, plus, trait, voyant } from '../traits';
 import { etapeDe, nomDeLEffet, pris } from './etapes';
 import { montre, son } from './etat.svelte';
 
@@ -38,11 +24,14 @@ export function lesEffets(b: Boite, tout = true): readonly Zone[] {
   return [...zones, { nom: 'les effets', ...b, y, h, air: [2, 0, 4, 0], dessiner: lignes }];
 }
 function tousLesReglages(X: Contexte, l: number, h: number): void {
-  bouton(X, l - 106, 0, 98, h, T.tout, () => bureau.aller('sound'), { a: 'd', n: MOT, nom: 'tous les réglages' });
+  // Tout le son est déjà à la place des notes : le même mot les rend.
+  const la = son.visible;
+  const faire = (): void => void (la ? son.refermer() : son.ouvrir());
+  bouton(X, l - 106, 0, 98, h, la ? SON.retour : T.tout, faire, { a: 'd', n: MOT, nom: 'tous les réglages' });
 }
 function lignes(X: Contexte, l: number, h: number): void {
   const p = montre();
-  const { piste: tranche } = atelier;
+  const { tranche } = son;
   const ceux = pris(p, tranche);
   // La hauteur d'une ligne est celle d'une chaîne pleine : en ajouter un ne déplace pas les autres.
   const r = Math.min(LIGNE, h / (PLACES + 1));
@@ -54,7 +43,7 @@ function lignes(X: Contexte, l: number, h: number): void {
   X.cible(4, m - r / 2, l - 12, r, {
     nom: 'un effet de plus',
     faire: () => {
-      if (bureau.aller('sound')) son.choisir('ajouter');
+      if (son.ouvrir()) son.choisir('ajouter');
     },
   });
 }
@@ -63,14 +52,14 @@ function ligne(X: Contexte, y: number, r: number, tranche: number, i: number): v
   const p = montre();
   const m = y + r / 2;
   const allume = estAllume(p, tranche, i);
-  const teinte = couleurDuBras(bureau.place);
+  const { teinte } = son;
   voyant(E, 14, m, allume, teinte);
   X.cible(3, y, 22, r, { nom: `allumer l’effet ${i}`, faire: () => son.basculer(i) });
   lib(E, 30, m - 4, coupe(court(nomDeLEffet(p, tranche, i), 20), 116, 1.5), { n: allume ? CLAIR : FAIBLE });
   X.cible(26, y, 122, r, {
     nom: `finir l’effet ${i}`,
     faire: () => {
-      if (bureau.aller('sound')) son.aller(etapeDe(i));
+      if (son.ouvrir()) son.aller(etapeDe(i));
     },
   });
   const id = partDe(effetDe(p, tranche, i)?.sorte ?? '');

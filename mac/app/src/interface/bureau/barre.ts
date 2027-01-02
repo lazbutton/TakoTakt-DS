@@ -17,6 +17,7 @@ import { BUREAU as T } from '../textes/bureau-socle';
 import { laBarre } from './barre/etat.svelte';
 import { aGauche, HAUT, rangs, type Mot } from './barre/loi';
 import { lecture as sens } from './compose/lecture.svelte';
+import { ouvert } from './compose/accords/etat.svelte';
 import { bureau, LIEUX } from './etat.svelte';
 import { cote } from './harmonie/cote.svelte';
 import type { Contexte } from './page';
@@ -67,6 +68,8 @@ function petitMot(X: Contexte, ou: Mot, texte: string, choisi: boolean, nom: str
 
 /** Le panneau du morceau, où sa tonalité se change. */
 function ouvrirLaTonalite(): void {
+  // Dans COMPOSE, elle s'ouvre sur place : on ne quitte pas la page pour elle.
+  if (bureau.lieu === 'compose') return ouvert.basculerLaTonalite();
   bureau.aller('compo');
   cote.montrer('morceau', 'morceau.tonique');
 }
