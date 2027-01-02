@@ -34,6 +34,7 @@ import { PAS } from '../../textes/bras-pas';
 import { estCoupee } from '../../modes/zones/pistes/gestes';
 import { bureau } from '../etat.svelte';
 import { estSeule } from '../gestes';
+import { ambre } from '../mouvement';
 import type { Contexte } from '../page';
 import { BRAS_MAX } from '../place';
 import {
@@ -84,9 +85,6 @@ export const colonne = (l: number): number => (l - CASES - APRES) / BRAS_MAX;
 export const VIENT = 28;
 /** Où finit le nombre des mesures, et le trait qui avance sous la scène qui joue. */
 const FIN_DES_NOMS = CASES - 10;
-
-// Bouchon : « ambre » de mouvement.ts (S803) fera marcher ces tirets ; jusque-là ils sont posés.
-const ambre = (X: Contexte, x1: number, x2: number, y: number): void => sous(X.E, x1, x2, y, { attend: true });
 
 /** « DROP IN 2 BARS », en ambre : la scène qui attend la mesure, lancée à la main ou la suivante du morceau. */
 export function ceQuiVient(X: Contexte, l: number): void {
