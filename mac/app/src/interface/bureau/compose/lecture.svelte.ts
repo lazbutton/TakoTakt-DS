@@ -10,8 +10,8 @@
 // (« partie_tenue », ../../etabli/boucle.svelte.ts) : la page ne relance rien, et la section tourne encore dans MIX. SONG le
 // laisse aller. « Lire », d'où qu'il vienne (la barre, l'espace, un contrôleur), part du début de la section qu'on montre.
 //
-// Elle mène depuis COMPOSE, et là où l'on va en sortant de lui, tant qu'on ne passe ni par COMPO, ni par LIVE : eux lisent
-// comme ils ont toujours lu.
+// Elle mène depuis COMPOSE, et dans MIX, tant qu'on ne passe ni par LIVE, ni par l'ancienne page : eux lisent comme ils ont
+// toujours lu.
 import { untrack } from 'svelte';
 
 import { partieQuiTourne } from '../../etabli/boucle.svelte';
@@ -33,6 +33,8 @@ class Lecture {
   private choisi = $state.raw<'loop' | 'song'>('loop');
   /** COMPOSE mène la lecture (plus haut). */
   private mene = $state.raw(false);
+  /** On a déjà vu un lieu. */
+  private venu = false;
   /** Celle qu'on a demandée et qu'on n'entend pas encore : elle attend dès le clic, avant que le moteur l'ait dit. */
   private voulue = $state.raw<number | null>(null);
 
@@ -87,7 +89,7 @@ class Lecture {
       return;
     }
     this.voulue = section;
-    if (attend !== section) atelier.lancerScene(section);
+    if (attend !== section) atelier.lancerLaSection(section);
   }
 
   /** La fenêtre l'appelle dans un effet, une fois : ce qui suit ne dépend pas de ce qu'elle montre. */
@@ -96,10 +98,12 @@ class Lecture {
       partieQuiTourne.suivre(),
       $effect.root(() => {
         $effect(() => {
-          const { lieu } = bureau;
+          const { lieu, classique } = bureau;
           untrack(() => {
-            if (lieu === 'compose') this.mene = true;
-            else if (lieu === 'compo' || lieu === 'live') this.mene = false;
+            if (classique || lieu === 'live') this.mene = false;
+            // L'app rouverte dans MIX y lit déjà comme COMPOSE ; en y venant de LIVE, comme lui.
+            else if (lieu === 'compose' || !this.venu) this.mene = true;
+            this.venu = true;
           });
         });
         $effect(() => (this.mene ? untrack(() => atelier.menerLeMorceau(() => compose.section)) : undefined));
