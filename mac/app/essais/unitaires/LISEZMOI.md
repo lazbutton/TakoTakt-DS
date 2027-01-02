@@ -27,6 +27,8 @@ La fenêtre à deux modes (S100, `mac/PLAN-COMPO.md`), sans écran :
 - `compo-kits.test.ts` (S119) : un deuxième kit, famille par famille, sur trois morceaux ; ce qui reste à la batterie de la tranche 4 ; un morceau à un seul kit qui ne change pas.
 - `compo-scenes.test.ts` : « Garder ici », ce qui s'écrit dans la scène et ce qui ne s'écrit pas.
 - `compo-raccords.test.ts` (S118) : ce que les fiches ont laissé hors de leur dossier, et ces deux modes d'emploi.
+- `compose-suites.test.ts` (S823) : les accords par section, lus et écrits ; le fichier en version 10 ; REC et CAPTURE dans une section à part, devant les messages du moteur ; ce qu'une DS en perd.
+- `compose-suites-moteur.test.ts` (S823) : le vrai moteur joue un morceau à quatre suites comme on le lit, au même octet. Il lui faut les sections de S802 ; `ATELIER_AUTRE_MOTEUR` en désigne un autre que celui du dossier.
 - `compo-morceau.ts`, `compo-raccords-morceau.ts` : le morceau des planches (six pistes), et le même à huit.
 - `duo.ts`, `duo-compo.ts`, `duo-ports.ts` : les gestes des deux contrôleurs, en octets, et leurs ports.
 

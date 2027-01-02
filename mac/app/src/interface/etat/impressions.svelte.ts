@@ -42,9 +42,10 @@ export interface HoteDesImpressions {
 }
 
 /** Pourquoi un bras ne s'est pas imprimé. « plugin » : l'un des siens ne joue pas ici, il n'y a rien à rendre ; « kit »,
- * « ds », « entree », « long » : pourquoiPasImprimer ; « lourd » : elle ne tient pas dans le morceau, qui n'a pas changé ; « vide » : rien
+ * « ds », « entree », « suite », « long » : pourquoiPasImprimer ; « lourd » : elle ne tient pas dans le morceau, qui n'a pas changé ; « vide » : rien
  * n'y sonne ; « autre » : le bras n'est plus là ; « arret » : on l'a arrêtée ; « moteur » : il n'est pas là, ou il a échoué. */
-export type PasImprime = 'plugin' | 'kit' | 'ds' | 'entree' | 'long' | 'lourd' | 'vide' | 'autre' | 'arret' | 'moteur';
+export type PasImprime =
+  'plugin' | 'kit' | 'ds' | 'entree' | 'suite' | 'long' | 'lourd' | 'vide' | 'autre' | 'arret' | 'moteur';
 export type FinDImpression =
   | { readonly ok: true; readonly poids: number }
   | { readonly ok: false; readonly raison: PasImprime; readonly detail: string };

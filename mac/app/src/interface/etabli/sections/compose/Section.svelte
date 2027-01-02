@@ -7,6 +7,7 @@
 -->
 <script lang="ts" module>
   import { atelier } from '../../../etat/atelier.svelte';
+  import { surLaSection } from '../../../etat/suite.svelte';
   import { etabli } from '../../../etat/etabli.svelte';
   import { pageDe, pageDUnAccord, pageDUnPas } from '../../../pupitre/pages';
   import { ETABLI_ACCORDS as A } from '../../../textes/etabli-chords';
@@ -56,7 +57,10 @@
       nom: A.arpege,
       pour: 'inst',
       aller: () => versLeVolet('grenouille'),
-      brique: (p) => pageDe(p, { tranche: atelier.piste, rang: 0, id: 'motif.sens' }),
+      brique: (p) => {
+        const page = pageDe(p, { tranche: atelier.piste, rang: 0, id: 'motif.sens' });
+        return page && surLaSection(page);
+      },
     },
     {
       nom: N.cetteNote,
@@ -64,7 +68,7 @@
       aller: () => versLeVolet('nid'),
       brique: () => {
         const rang = laGrille.place;
-        return rang === null ? null : pageDUnPas(atelier.piste, rang, -1, 'nid');
+        return rang === null ? null : surLaSection(pageDUnPas(atelier.piste, rang, -1, 'nid'));
       },
     },
     { nom: N.notes, pour: 'inst', aller: versLaGrille, libre: (p) => vignette(p, atelier.piste) },

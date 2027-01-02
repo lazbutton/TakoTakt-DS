@@ -20,6 +20,7 @@
 import { tick } from 'svelte';
 
 import {
+  IMPULSIONS,
   attraper,
   auMorceau,
   aUnePiste,
@@ -40,6 +41,7 @@ import { attraperCeQuiVientDePasser, type MesuresAAttraper } from '../../etat/at
 import { live } from '../../etat/live.svelte';
 import { magasin } from '../../etat/magasin.svelte';
 import { serrerLeFut } from '../../etat/serre.svelte';
+import { ouSuite, ouSuiteA } from '../../etat/suite.svelte';
 import { futsSeuls } from '../../etat/vues';
 import { briques } from '../../etabli/briques.svelte';
 import { joueDans } from '../../modes/zones/scenes/gestes';
@@ -159,7 +161,9 @@ class Capture {
     });
   }
   private async poser(b: Boucle, tranche?: number, de?: number): Promise<void> {
-    const longs = await serres(aSaPlace(b));
+    // En jouant, elle se lira dans la section qu'on entend ; à l'arrêt, dans celle où on l'a attrapée.
+    const section = atelier.joue ? ouSuite() : ouSuiteA(b.mesure * 16);
+    const longs = await serres(aSaPlace(b, section.motifs / IMPULSIONS.mesure));
     const p = atelier.projet;
     const ou = tranche === undefined ? {} : { tranche };
     const vers = trancheDeLaBoucle(p, ou);

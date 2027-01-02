@@ -5,7 +5,16 @@
 // est donc joué qu'une fois. D'un accord, la note la plus haute reste : un pas n'en porte qu'une. Un pas joué
 // remplace celui qui y était, sauf ses verrous ; les autres restent.
 import { borner, reglage, type IdReglage } from '../../gen/registre';
-import { estUnKit, PAS_VIDE, valeurParmi, type Operation, type Pas, type Projet } from '../../modele';
+import {
+  estUnKit,
+  PAS_VIDE,
+  valeurParmi,
+  type Operation,
+  type Pas,
+  type Piste,
+  type PlaceDeSuite,
+  type Projet,
+} from '../../modele';
 import { versCela } from '../ecrans/pas/motifs';
 import { NOIRE, Partition } from '../ecrans/pas/partition';
 
@@ -17,6 +26,8 @@ export interface NotePrise {
   velocite: number;
   debut: number;
   fin: number | null;
+  /** Dans la lecture où on l'a jouée, la section qui jouait à cette place ; sans lui, la suite du morceau. */
+  ou?: (pas: number) => PlaceDeSuite;
 }
 
 const PAS = 64;
@@ -64,7 +75,8 @@ interface Posee {
 }
 
 /** Ce que ces notes changent à la piste, en une opération ; null : rien. « ici » : où en est la lecture, pour une
- * note qui tient encore. */
+ * note qui tient encore. Chacune se pose dans la section où
+ * on l'a jouée. */
 export function capturer(
   p: Projet,
   tranche: number,
@@ -74,6 +86,7 @@ export function capturer(
   const piste = p.pistes[tranche];
   if (piste === undefined) return null;
   const q = new Partition(p.morceau, piste, tranche);
+  const la = ({ k, note }: Posee): Partition => laSection(p, piste, q, note, k);
   const placer = (n: NotePrise): Posee => {
     const debut = sansSwing(p, tranche, n.debut * DOUBLE_CROCHE, q.d) / q.d;
     const fin = sansSwing(p, tranche, Math.max(n.fin ?? ici, n.debut) * DOUBLE_CROCHE, q.d) / q.d;
@@ -87,6 +100,7 @@ export function capturer(
     return capturerLesFuts(
       p,
       q,
+      la,
       posees.filter((x) => x.k > dernier - q.longueurDe(x.note.note)),
     );
   const phrase = posees.filter((x) => x.k > dernier - q.longueur);
@@ -99,27 +113,41 @@ export function capturer(
     else if (x.note.note >= (gardees[autre]?.note.note ?? 0)) gardees[autre] = x;
   }
   const apres = [...piste.pas];
-  for (const { k, duree, note } of gardees) {
-    const rang = q.rang(k);
+  for (const x of gardees) {
+    const { k, duree, note } = x;
+    const section = la(x);
+    const rang = section.rang(k);
     apres[rang] = pasJoue(apres[rang] ?? PAS_VIDE, {
       'pas.actif': 1,
       'pas.velocite': velociteDe('pas.velocite', note),
       'pas.duree': borner(reglage('pas.duree'), duree),
-      ...q.pourJouer(k, note.note),
+      ...section.pourJouer(k, note.note),
     });
   }
   const operation = versCela(tranche, piste.pas, apres);
   return operation === null ? null : { operation, pas: gardees.length };
 }
 
-function capturerLesFuts(p: Projet, q: Partition, phrase: readonly Posee[]): ReturnType<typeof capturer> {
+/** Le bras, dans la section où est ce pas quand on a joué cette note. */
+function laSection(p: Projet, piste: Piste, q: Partition, { ou }: NotePrise, k: number): Partition {
+  return ou === undefined ? q : new Partition(p.morceau, piste, q.tranche, ou((k * q.d) / DOUBLE_CROCHE));
+}
+
+function capturerLesFuts(
+  p: Projet,
+  q: Partition,
+  la: (x: Posee) => Partition,
+  phrase: readonly Posee[],
+): ReturnType<typeof capturer> {
   const futs = p.pistes[q.tranche]?.futs ?? [];
   const parPas = new Map<number, Pas>();
-  for (const { k, note } of phrase) {
-    const avant = futs[note.note]?.frappes[q.rangDuFut(k, note.note)];
+  for (const x of phrase) {
+    const { k, note } = x;
+    const rang = la(x).rangDuFut(k, note.note);
+    const avant = futs[note.note]?.frappes[rang];
     if (futs[note.note] === undefined) continue;
     parPas.set(
-      note.note * PAS + q.rangDuFut(k, note.note),
+      note.note * PAS + rang,
       pasJoue(avant ?? PAS_VIDE, { 'frappe.actif': 1, 'frappe.velocite': velociteDe('frappe.velocite', note) }),
     );
   }
