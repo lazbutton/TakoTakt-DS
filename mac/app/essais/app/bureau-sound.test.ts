@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { reglage, type IdReglage } from '../../src/gen/registre';
 import { ICI, ouvrirLeBureau, SUR_LE_MOT, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { chopDuFichier, sonDuFichier } from '../../src/interface/bras/fichiers/loi';
-import { chargerSon, prendreUnFut, versBase64, type Projet } from '../../src/modele';
+import { chargerSon, PAS_PAR_VARIATION, prendreUnFut, versBase64, type Projet } from '../../src/modele';
 import { MENU } from '../../src/interface/textes/compose-aide';
 import { DEUX_SINUS } from './bras-sinus';
 import { BUILD, enTrames, s } from './parcours';
@@ -591,7 +591,9 @@ describe('ce qui fait bouger (S621)', () => {
     await b.cliquer('mener un réglage');
     expect([await etape(b), await cadres(b)]).toEqual(['osc', 0]);
     // Rien ne s'y règle : on y choisit. Échap y renonce, et l'on revient au LFO.
-    expect((await noms(b)).filter((n) => n.startsWith('réglage ') || n === 'le dessin du réglage')).toEqual([]);
+    // Le panneau de droite de COMPOSE garde ses huit molettes (« à droite, ») : il n'est pas de ce qu'on choisit.
+    const regle = (n: string): boolean => n.startsWith('réglage ') && !n.startsWith('réglage à droite, ');
+    expect((await noms(b)).filter((n) => regle(n) || n === 'le dessin du réglage')).toEqual([]);
     await b.frapper('Escape');
     await b.image();
     expect([await etape(b), await b.app.page(`${SON}.page`), await pistes(b)]).toEqual(['lfo', 2, tout]);
@@ -627,11 +629,21 @@ describe('ce qui fait bouger (S621)', () => {
     await b.auMenu('pas à pas', MENU.viderLePas, { ou: [0.02, 0.6] });
     expect(await verrous('filtre1.coupure')).toBe(n - 1);
     await b.cliquer('CLEAR');
-    expect(await pistes(b)).toBe(tout);
+    expect(await verrous('filtre1.coupure')).toBe(0);
+    // COMPOSE a écrit dans la copie qu'il a faite du motif pour la section : elle reste, sans plus rien de peint, égale au
+    // motif d'où elle vient ; le reste du morceau n'a pas bougé.
+    const sansVerrous = await pistes(b);
+    const [avant, apres] = [tout, sansVerrous].map((x) => JSON.parse(x) as { pas: unknown[] }[]);
+    const depart = await b.app.page<number>(`${ICI}.ecriture.vue.depart`);
+    expect(depart).toBeGreaterThan(0);
+    const copie = [depart * PAS_PAR_VARIATION, (depart + 1) * PAS_PAR_VARIATION] as const;
+    expect(apres[BASSE]?.pas.slice(...copie)).toEqual(avant[BASSE]?.pas.slice(0, PAS_PAR_VARIATION));
+    apres[BASSE]?.pas.splice(copie[0], PAS_PAR_VARIATION, ...(avant[BASSE]?.pas.slice(...copie) ?? []));
+    expect(apres).toEqual(avant);
     // Un réglage qui ne va pas aux pas : la force. Un fût d'un kit : ses coups à lui.
     await b.cliquer('réglage filtre1.type@0');
     await b.cliquer('pas à pas', { ou: [0.02, 0.8] });
-    expect(await pistes(b)).not.toBe(tout);
+    expect(await pistes(b)).not.toBe(sansVerrous);
     await dansSound(b, KIT);
     await b.cliquer('fût Hat');
     await b.cliquer('réglage fut_huit.declin@2');
