@@ -14,7 +14,8 @@ Léger : les types (trois secondes, 800 Mo), les essais sans fenêtre. Trois à 
 referme.
 
 Ce n'est pas un verrou : qui s'arrête, ou meurt, rend sa place aussitôt. Personne n'attend plus de « patience » minutes
-(vingt) : passé ce temps, rien n'est lancé et le code rendu est 75. La session fait autre chose, et revient.
+(soixante : à vingt, quand la file est longue, on perdait sa place juste avant son tour) : passé ce temps, rien n'est lancé et
+le code rendu est 75. La session fait autre chose, et revient.
 
 Pourquoi : le 1er janvier 2027, huit sessions qui compilaient ensemble ont fait redémarrer la machine (16 Go).
 """
@@ -134,7 +135,7 @@ def main(mots):
         return 64
     coupe = mots.index("--")
     options, commande = mots[1:coupe], mots[coupe + 1 :]
-    nom, sorte, patience = mots[0], "leger" if "--leger" in options else "lourd", 20
+    nom, sorte, patience = mots[0], "leger" if "--leger" in options else "lourd", 60
     for o in options:
         if o.startswith("--patience="):
             patience = float(o.split("=", 1)[1])
