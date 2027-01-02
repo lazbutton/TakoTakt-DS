@@ -5,8 +5,9 @@
 // Dans COMPOSE, les pads tiennent la phrase de la section qu'on regarde, et y écrivent comme la souris (« ecriture.dans ») : son
 // motif devient le sien au premier pad. Ailleurs, celle qu'on entend. Le pas 1 est le premier de cette phrase (tour.ts).
 import { NOMBRES } from '../../../gen/registre';
-import { PAS_PAR_MOITIE, suiteDeLaScene, variationJouee, vueDUnTrait } from '../../../modele';
+import { PAS_PAR_MOITIE, suiteDeLaScene, variationJouee, VARIATIONS_PAR_PISTE, vueDUnTrait } from '../../../modele';
 import type { Json, Operation, Projet } from '../../../modele';
+import { aDesNotes } from '../../bras/pas/ecrite';
 import { ecrireLaCase } from '../../bras/scenes/ecrire.svelte';
 import { ditDe, lancerUn } from '../../bras/scenes/jeu.svelte';
 import { annulation } from '../../etabli/defaire';
@@ -136,7 +137,12 @@ class EcranDuBureau implements EcranDesRoles {
   etendue(tranche: number): number {
     return Math.min(this.vue(tranche)?.n ?? PAS_PAR_MOITIE, PAS_PAR_MOITIE);
   }
+  /** Vider un bras vide le retire du morceau. Là où les sections mènent, il ne l'est donc que si aucune n'en a de note : la phrase
+   * qu'on montre peut être vide, et une autre section jouer le sien. */
   vide(tranche: number): boolean {
+    const piste = this.projet.pistes[tranche];
+    if (piste !== undefined && (ecriture.section !== null || atelier.meneLeMorceau))
+      return Array.from({ length: VARIATIONS_PAR_PISTE }, (_, v) => v).every((v) => !aDesNotes(piste, v));
     const v = this.vue(tranche);
     return v === null || notes(v).length === 0;
   }

@@ -356,6 +356,24 @@ describe('les pads', () => {
     expect(octets()).toBe(ecrit);
   });
 
+  it('vide ici, plein ailleurs : tenir CLIP STOP ne retire pas le bras ; vide partout, si', async () => {
+    const pres = (): { readonly vide: boolean } => ({ vide: pads.vide(MELODIE) });
+    await ouvrir(morceau(2), 0);
+    pads.vider(MELODIE, nouveauGeste());
+    expect([joues(0), joues(1)]).toEqual([[], ['0:60', '2:64']]);
+    expect(pres().vide).toBe(false);
+    const ecrit = octets();
+    pads.vider(MELODIE, nouveauGeste());
+    expect(octets()).toBe(ecrit);
+    // Dans LIVE non plus.
+    bureau.aller('live');
+    expect(pres().vide).toBe(false);
+    bureau.aller('compose');
+    compose.montrer(1);
+    pads.vider(MELODIE, nouveauGeste());
+    expect(pres().vide).toBe(true);
+  });
+
   it('de COMPOSE à SOUND, ils écrivent encore dans la section ; de COMPO, dans la lettre qui joue', async () => {
     await ouvrir(morceau(3), 1);
     const avant = tout(atelier.projet);
