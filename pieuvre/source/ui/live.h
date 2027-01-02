@@ -221,70 +221,44 @@ static void supprimer_scene(void)
     message(MSG_OK, "Scène supprimée");
 }
 
-// Les accords d'une scène (coeur/projet.h, « Les progressions »). On lui donne une lettre : celle d'une progression déjà écrite,
-// ou la première qui ne l'est pas, tant qu'elle partage la sienne ; elle y trouve alors une copie de ses accords.
-static bool lettre_offerte(int s, int g)
-{
-    if (*projet_nb_accords(P, g))
-        return true;
-    for (int h = 0; h < g; h++)
-        if (!*projet_nb_accords(P, h))
-            return false;
-    return projet_scenes_de(P, projet_progression(P, s)) > 1;
-}
+// Les accords de la scène qu'on entend (coeur/projet.h, « Les progressions »).
 
-// Où elle a commencé, si c'est elle qu'on entend : ses accords neufs partent de là (projet_detacher_a).
-static uint32_t depart_de(int s)
+// ‹ et › : ceux d'avant ou d'après, parmi ceux que le morceau a. Les siens, qu'elle quitte, y restent.
+static void passer_accords(int d)
 {
-    return s == scene_jouee() ? seq_scene_depart() : 0;
-}
-
-static void donner_lettre(int v)
-{
-    const int s = borner(U.scene, 0, P->nb_scenes - 1), ici = projet_progression(P, s), sens = v > ici ? 1 : -1;
-    // Celle qu'on demande ; sinon la plus proche de ce côté-là, plus loin d'abord.
-    int g = v;
-    while (g >= 0 && g < NB_PROGRESSIONS && !lettre_offerte(s, g))
-        g += sens;
-    for (; g < 0 || g >= NB_PROGRESSIONS || !lettre_offerte(s, g); v -= sens)
-        g = v;
-    v = g;
-    if (v == ici)
-        return;
-    projet_donner_progression(P, s, v, depart_de(s));
-    message(MSG_OK, "« %s » joue les accords %c", P->scenes[s].nom, 'A' + v);
-}
-
-static void lettre_suivante(void)
-{
-    const int s = borner(U.scene, 0, P->nb_scenes - 1), ici = projet_progression(P, s);
-    for (int k = 1; k < NB_PROGRESSIONS; k++)
-        if (lettre_offerte(s, (ici + k) % NB_PROGRESSIONS))
-        {
-            donner_lettre((ici + k) % NB_PROGRESSIONS);
-            return;
-        }
-}
-
-// Accords : la scène qu'on entend prend les siens, copiés de ceux qu'elle partageait. Tant qu'elle n'y a rien changé, la même
-// touche les remet ensemble.
-static void prendre_les_siens(void)
-{
-    const int s = scene_jouee(), g = projet_progression(P, s);
-    if (projet_detacher_a(P, s, depart_de(s)))
+    const int s = scene_jouee(), ici = projet_progression(P, s);
+    int g = ici;
+    do
+        g = (g + d + NB_PROGRESSIONS) % NB_PROGRESSIONS;
+    while (!*projet_nb_accords(P, g));
+    if (g == ici)
     {
-        message(MSG_OK, "« %s » a ses accords : %c", P->scenes[s].nom, 'A' + projet_progression(P, s));
-        passer(COPIE, dire("Ses accords"), NULL, 0);
+        message(MSG_ATTENTE, "Toutes les scènes ont les mêmes accords");
         return;
     }
-    for (int h = 0; h < NB_PROGRESSIONS; h++)
-        if (h != g && projet_scenes_de(P, h) && projet_memes_accords(P, g, h))
-        {
-            projet_donner_progression(P, s, h, 0);
-            message(MSG_OK, "« %s » joue les accords %c", P->scenes[s].nom, 'A' + h);
-            return;
-        }
-    message(MSG_ATTENTE, "« %s » est seule à les jouer", P->scenes[s].nom);
+    projet_donner_progression(P, s, g, 0);
+    message(MSG_OK, "« %s » joue les accords %c", P->scenes[s].nom, 'A' + g);
+}
+
+// Les siens : une copie de ceux qu'elle partageait. Elle repart de là où elle a commencé : ce qu'on entend ne saute pas.
+static void prendre_les_siens(void)
+{
+    const int s = scene_jouee();
+    if (!projet_detacher_a(P, s, seq_scene_depart()))
+    {
+        message(MSG_ATTENTE, "« %s » est seule à les jouer", P->scenes[s].nom);
+        return;
+    }
+    message(MSG_OK, "« %s » a ses accords", P->scenes[s].nom);
+    passer(COPIE, dire("Ses accords"), NULL, 0);
+}
+
+// Toucher une scène, page Accords : on montre et on écrit toujours ceux qu'on entend, elle se met donc en place à l'arrêt ; en
+// lecture elle attend son départ, et la retoucher l'annule.
+static void montrer_scene(int k)
+{
+    if (k != scene_jouee())
+        lancer(k);
 }
 
 // Le cycle d'une scène : les longueurs les plus courantes d'une phrase.

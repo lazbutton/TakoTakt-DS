@@ -2135,10 +2135,15 @@ const accord_t *seq_accords(int *nb)
 
 int seq_accord(void)
 {
-    // La scène a pu en changer, ou en perdre, depuis la dernière impulsion entendue.
+    // La scène a pu en changer, ou en perdre, depuis la dernière impulsion entendue : on cherche alors où elle en est.
     int nb;
-    seq_accords(&nb);
-    return Q.vu_progression == seq_progression() ? borner(Q.vu_accord, 0, nb - 1) : 0;
+    const accord_t *a = seq_accords(&nb);
+    const int g = seq_progression();
+    if (Q.vu_progression == g)
+        return borner(Q.vu_accord, 0, nb - 1);
+    uint32_t debut;
+    const uint32_t depuis = projet_progression_depuis(g, seq_scene_depart());
+    return Q.joue && Q.vu_tick >= depuis ? accords_accord_a(a, nb, depuis, Q.vu_tick, &debut) : 0;
 }
 
 const accord_t *seq_accord_entendu(void)

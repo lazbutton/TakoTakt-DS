@@ -1,10 +1,14 @@
 // Essai d'interface : les accords de chaque scène (coeur/projet.h, « Les progressions »). La page Accords montre et écrit ceux de la
-// scène qu'on entend ; son signe (B_SIENS) lui donne les siens ; Live › Scènes dit la lettre de chacune et la change (F_PROGRESSION).
+// scène qu'on entend ; son nom (B_SCENE_ACCORDS) ouvre les scènes : ‹ et ›, OWN CHORDS, une scène à toucher. Live › Scènes dit la lettre
+// de chacune.
 //
 // Un fragment d'interface.c, qui l'inclut juste avant main, comme ceux des lots (interface_sequence.h dit ce qui s'y voit). Ce que joue le
 // séquenceur, temps par temps, est dans essais.c (essai_progressions_regle) ; le miroir, dans duel.c.
 
-static page_miroir_t pages_progressions[2];
+int ui_essai_focus(void);
+int ui_essai_moment(void);
+
+static page_miroir_t pages_progressions[3];
 
 static void sur_accords(void)
 {
@@ -37,20 +41,28 @@ static int lettre(int scene)
 
 static void essai_progressions(void)
 {
-    titre("Accords : d'un toucher, la scène prend les siens ; ce qu'on y écrit ne change plus les autres");
+    titre("Accords : le nom de la scène ouvre les scènes ; OWN CHORDS lui donne les siens, qu'on écrit sans changer les autres");
     demarrer();
     toucher(W_ONGLET, PAGE_ACCORDS);
     const projet_t avant = P;
-    VERIFIER(present(W_BOUTON, B_SIENS) && P.nb_scenes == 6, "le signe n'y est pas (%d scènes)", P.nb_scenes);
+    VERIFIER(present(W_BOUTON, B_SCENE_ACCORDS) && !present(W_BOUTON, B_SIENS) && P.nb_scenes == 6, "fermé, à %d scènes", P.nb_scenes);
     verifier_ecrans();
     capture("accords-scenes");
+    toucher(W_BOUTON, B_SCENE_ACCORDS);
+    VERIFIER(present(W_BOUTON, B_SIENS) && present(W_SCENE, 5) && !present(W_SCENE, 6) && !present(W_CHAMP, F_FOND), "les scènes ne s'ouvrent pas");
+    verifier_ecrans();
+    capture("accords-scenes-ouvertes");
+    toucher(W_BOUTON, B_ACCORDS_PLUS);  // le morceau n'a que A
+    VERIFIER(lettre(0) == 0 && strstr(ui_essai_message(), "mêmes accords"), "› : %c, « %s »", 'A' + lettre(0), ui_essai_message());
+    VERIFIER(!memcmp(&P, &avant, sizeof(P)), "ouvrir les scènes a changé le projet");
     toucher(W_BOUTON, B_SIENS);
     VERIFIER(lettre(0) == 1 && *projet_nb_accords(&P, 1) == 3 && !memcmp(projet_accords(&P, 1), avant.accords, sizeof(avant.accords)),
              "l'intro joue %c, de %d accords", 'A' + lettre(0), *projet_nb_accords(&P, 1));
-    VERIFIER(strstr(ui_essai_message(), "a ses accords : B"), "message : « %s »", ui_essai_message());
+    VERIFIER(!strcmp(ui_essai_message(), "« Intro » a ses accords") && ui_essai_moment() >= 0, "message : « %s »", ui_essai_message());
     verifier_ecrans();
     capture("accords-les-siens");
     toucher(W_ACCORD, 1);
+    VERIFIER(!present(W_BOUTON, B_SIENS) && present(W_CHAMP, F_FOND), "toucher un accord ne ramène pas ses réglages");
     toucher(W_DEGRE, 3);
     toucher(W_ACCORD, 4);               // deux accords de plus
     toucher(W_BOUTON, B_INSERER);
@@ -91,54 +103,91 @@ static void essai_progressions(void)
         verifier_ecrans();
     }
 
-    titre("Accords : seule à les jouer, elle le dit ; sans y avoir rien changé, elle les partage de nouveau");
+    titre("Accords : ‹ et › passent d'une progression à l'autre ; seule à jouer les siens, OWN CHORDS le dit ; une scène touchée montre les siens");
+    toucher(W_BOUTON, B_SCENE_ACCORDS);
     toucher(W_BOUTON, B_SIENS);
     VERIFIER(lettre(0) == 1 && strstr(ui_essai_message(), "est seule"), "B à elle : « %s »", ui_essai_message());
-    sur_scenes();
+    verifier_ecrans();
+    capture("accords-seule");
+    toucher(W_BOUTON, B_ACCORDS_MOINS);
+    VERIFIER(lettre(0) == 0 && seq_progression() == 0 && *projet_nb_accords(&P, 1) == 5, "‹ : %c, B a %d accords", 'A' + lettre(0),
+             *projet_nb_accords(&P, 1));
+    verifier_ecrans();
+    toucher(W_BOUTON, B_ACCORDS_MOINS); // B, que plus personne ne joue, est encore là
+    VERIFIER(lettre(0) == 1 && !strcmp(ui_essai_message(), "« Intro » joue les accords B"), "‹ encore : %c, « %s »", 'A' + lettre(0),
+             ui_essai_message());
     toucher(W_SCENE, 2);
-    sur_accords();
+    VERIFIER(seq_scene_jouee() == 2 && ui_essai_scene() == 2 && seq_progression() == 0 && present(W_BOUTON, B_SIENS) && present(W_ACCORD, 0),
+             "le refrain : la scène %d, %c", seq_scene_jouee() + 1, 'A' + seq_progression());
+    verifier_ecrans();
+    capture("accords-refrain");
     toucher(W_BOUTON, B_SIENS);
     VERIFIER(lettre(2) == 2, "le refrain joue %c", 'A' + lettre(2));
-    toucher(W_BOUTON, B_SIENS);
-    VERIFIER(lettre(2) == 0 && *projet_nb_accords(&P, 2) == 0, "le refrain joue %c, C a %d accords", 'A' + lettre(2),
+    verifier_ecrans();
+    toucher(W_BOUTON, B_ACCORDS_MOINS);
+    toucher(W_BOUTON, B_ACCORDS_MOINS);
+    VERIFIER(lettre(2) == 0 && *projet_nb_accords(&P, 2) == 0, "le refrain joue %c, C, pareille à A, a %d accords", 'A' + lettre(2),
              *projet_nb_accords(&P, 2));
+    toucher(W_SCENE, 3);
+    toucher(W_BOUTON, B_ACCORDS_PLUS);
+    VERIFIER(lettre(3) == 1, "le pont joue %c", 'A' + lettre(3));
     verifier_projet();
 
-    titre("Live › Scènes : la lettre de chaque scène ; la toucher passe à la suivante, la glisser en choisit une");
+    titre("Accords : les scènes et la tonalité ne s'ouvrent pas ensemble ; la croix va partout dans le panneau, un seul cadre");
+    toucher(W_BOUTON, B_TONALITE);
+    VERIFIER(!present(W_BOUTON, B_SIENS) && present(W_CHAMP, F_TONIQUE), "la tonalité ne prend pas la place des scènes");
+    verifier_ecrans();
+    toucher(W_BOUTON, B_SCENE_ACCORDS);
+    VERIFIER(present(W_BOUTON, B_SIENS) && !present(W_CHAMP, F_TONIQUE), "les scènes ne prennent pas la place de la tonalité");
+    {
+        // Du nom de la scène, la croix descend jusqu'aux scènes, puis les suit ; A y fait ce que fait le stylet.
+        static const int VUS[] = { W_ACCORD, W_DEGRE, W_BOUTON, W_SCENE };
+        int vus = 0;
+        for (int i = 0; i < 8; i++)
+        {
+            touche(KEY_DOWN);
+            verifier_ecrans();
+            const int genre = ui_essai_focus() / 1000;
+            for (int k = 0; k < 4; k++)
+                vus |= (genre == VUS[k]) << k;
+            if (genre == W_SCENE)
+                break;
+        }
+        VERIFIER(vus == 15, "la croix, du nom aux scènes : %x", vus);
+        capture("accords-scenes-croix");
+        const int ici = ui_essai_focus() % 1000;
+        touche(ici ? KEY_LEFT : KEY_RIGHT);
+        const int la = ui_essai_focus() % 1000;
+        VERIFIER(ui_essai_focus() / 1000 == W_SCENE && la != ici, "la croix, d'une scène à l'autre : %d, %d", ici, la);
+        touche(KEY_A);
+        VERIFIER(seq_scene_jouee() == la, "A : la scène %d, pas la %d", seq_scene_jouee() + 1, la + 1);
+        touche(KEY_UP);
+        VERIFIER(ui_essai_focus() / 1000 == W_BOUTON, "la croix, au-dessus des scènes");
+        verifier_ecrans();
+    }
+    toucher(W_BOUTON, B_SCENE_ACCORDS);
+    VERIFIER(!present(W_BOUTON, B_SIENS) && present(W_CHAMP, F_FOND), "retoucher le nom ne ferme pas");
+    toucher(W_BOUTON, B_SCENE_ACCORDS);
+    toucher(W_ONGLET, PAGE_PAS);
+    toucher(W_ONGLET, PAGE_ACCORDS);
+    VERIFIER(!present(W_BOUTON, B_SIENS), "changer de page ne ferme pas");
+
+    titre("Live › Scènes : la lettre de chaque scène, dès que l'une a d'autres accords que ceux du morceau");
     sur_scenes();
     verifier_ecrans();
     capture("live-lettres");
-    toucher(W_SCENE, 3);
-    toucher(W_CHAMP, F_PROGRESSION);
-    VERIFIER(lettre(3) == 1 && strstr(ui_essai_message(), "joue les accords B"), "le pont : %c, « %s »", 'A' + lettre(3), ui_essai_message());
-    toucher(W_CHAMP, F_PROGRESSION);    // la première pas écrite : une copie de B
-    VERIFIER(lettre(3) == 2 && projet_memes_accords(&P, 1, 2), "le pont : %c", 'A' + lettre(3));
-    toucher(W_CHAMP, F_PROGRESSION);    // seule à jouer C : rien de plus à offrir, on revient à A ; C, pareille à B, s'efface
-    VERIFIER(lettre(3) == 0 && *projet_nb_accords(&P, 2) == 0, "le pont : %c, C a %d accords", 'A' + lettre(3), *projet_nb_accords(&P, 2));
-    {
-        int x, y;
-        ui_essai_centre(W_CHAMP, F_PROGRESSION, &x, &y);
-        image(0, true, x, y);
-        image(0, true, x + 10, y);
-        image(0, true, x + 40, y);      // au-delà de ce qui s'offre
-        VERIFIER(lettre(3) == 2, "glissé à droite : %c", 'A' + lettre(3));
-        image(0, true, x - 40, y);
-        image(0, false, x - 40, y);
-        VERIFIER(lettre(3) == 0 && *projet_nb_accords(&P, 2) == 0, "glissé à gauche : %c", 'A' + lettre(3));
-    }
-    image(KEY_A, false, 0, 0);          // la croix y est encore
-    image(KEY_A | KEY_UP, false, 0, 0);
-    image(KEY_A, false, 0, 0);
-    image(0, false, 0, 0);
-    VERIFIER(lettre(3) == 1, "A et haut : %c", 'A' + lettre(3));
-    verifier_ecrans();
     verifier_projet();
 
     titre("Live › Scènes : une scène ajoutée garde les accords qui jouent ; une supprimée n'emporte que les siens");
+    toucher(W_SCENE, 3);
     toucher(W_SCENE, 6);
     VERIFIER(P.nb_scenes == 7 && lettre(6) == 1 && seq_scene_jouee() == 6, "la septième : %c, la scène %d", 'A' + lettre(6),
              seq_scene_jouee() + 1);
-    toucher(W_CHAMP, F_PROGRESSION);
+    sur_accords();
+    toucher(W_BOUTON, B_SCENE_ACCORDS);
+    toucher(W_BOUTON, B_SIENS);
+    VERIFIER(lettre(6) == 2, "la septième prend les siens : %c", 'A' + lettre(6));
+    sur_scenes();
     toucher(W_BOUTON, B_RENOMMER_SCENE);
     toucher(W_BOUTON, B_SUPPR_SCENE);
     toucher(W_BOUTON, B_SUPPR_SCENE);
@@ -178,19 +227,53 @@ static void essai_progressions(void)
     toucher(W_DEGRE, 5);
     VERIFIER(memcmp(&P.accords[1], &avant.accords[1], sizeof(accord_t)) != 0, "le couplet écrit ailleurs qu'en A");
     verifier_ecrans();
+
+    titre("Accords, en lecture : une scène touchée attend la mesure, puis montre ses accords ; OWN CHORDS ne fait pas sauter l'accord");
+    toucher(W_BOUTON, B_SCENE_ACCORDS);
+    toucher(W_SCENE, 0);
+    VERIFIER(seq_scene_en_attente() == 0 && seq_progression() == 0 && seq_scene_jouee() == 1, "l'intro n'attend pas");
+    verifier_ecrans();
+    capture("accords-scene-attend");
+    toucher(W_SCENE, 0);
+    VERIFIER(seq_scene_en_attente() == SCENE_AUCUNE, "la retoucher ne l'annule pas");
+    toucher(W_SCENE, 0);
+    for (int i = 0; i < 400 && seq_scene_jouee() != 0; i++)
+        image(0, false, 0, 0);
+    VERIFIER(seq_scene_jouee() == 0 && seq_progression() == 1 && present(W_BOUTON, B_SIENS), "l'intro : la scène %d, %c", seq_scene_jouee() + 1,
+             'A' + seq_progression());
+    verifier_ecrans();
+    {
+        // Le refrain reprend les accords de l'intro, puis les siens, au milieu du deuxième accord.
+        toucher(W_SCENE, 3);
+        for (int i = 0; i < 400 && seq_scene_jouee() != 3; i++)
+            image(0, false, 0, 0);
+        VERIFIER(lettre(3) == 1 && seq_progression() == 1, "le pont : %c", 'A' + seq_progression());
+        for (int i = 0; i < 2000 && seq_accord() != 1; i++)
+            image(0, false, 0, 0);
+        attendre(8);
+        const accord_t joue = *seq_accord_entendu();
+        toucher(W_BOUTON, B_SIENS);
+        VERIFIER(lettre(3) > 1 && seq_accord_entendu()->fond == joue.fond && seq_accord_entendu()->qualite == joue.qualite,
+                 "détaché en jouant : %c, l'accord %d, pas %d", 'A' + lettre(3), seq_accord_entendu()->fond, joue.fond);
+        verifier_ecrans();
+        verifier_projet();
+    }
+    toucher(W_SCENE, 1);
+    for (int i = 0; i < 400 && seq_scene_jouee() != 1; i++)
+        image(0, false, 0, 0);
     touche(KEY_START);
 
     titre("Accords : un morceau d'une seule scène, et un membre d'un ensemble, n'ont que le nombre d'accords");
     seq_ensemble(ENS_MEMBRE);
     attendre(2);
-    VERIFIER(!present(W_BOUTON, B_SIENS), "le signe chez un membre");
+    VERIFIER(!present(W_BOUTON, B_SCENE_ACCORDS), "le nom d'une scène chez un membre");
     verifier_ecrans();
     seq_ensemble(ENS_SEUL);
     attendre(2);
-    VERIFIER(present(W_BOUTON, B_SIENS), "seul, le signe ne revient pas");
+    VERIFIER(present(W_BOUTON, B_SCENE_ACCORDS), "seul, le nom de la scène ne revient pas");
     P.nb_scenes = 1;
     attendre(2);
-    VERIFIER(!present(W_BOUTON, B_SIENS), "le signe sur un morceau d'une scène");
+    VERIFIER(!present(W_BOUTON, B_SCENE_ACCORDS), "le nom de la scène sur un morceau d'une seule");
     verifier_ecrans();
 
     titre("Projets : huit scènes et huit progressions s'enregistrent et se rouvrent ; on repart de la scène où l'on était");
@@ -289,6 +372,7 @@ static void essai_progressions(void)
         VERIFIER(ens_sans_progressions(ensemble()) && !strstr(ui_essai_message(), "accords A"), "en A, il n'y a rien à dire : « %s »",
                  ui_essai_message());
         sur_accords();
+        toucher(W_BOUTON, B_SCENE_ACCORDS);
         toucher(W_BOUTON, B_SIENS);
         attendre(2);
         VERIFIER(strstr(ui_essai_message(), ens_sans_progressions(ensemble())) && strstr(ui_essai_message(), "accords A"),
@@ -299,21 +383,25 @@ static void essai_progressions(void)
         sur_reglages_quitter();
     }
 
-    titre("Le miroir montre les accords de la scène de son chef, et sa lettre");
+    titre("Le miroir montre les accords de la scène de son chef, son nom, les scènes ouvertes, et les lettres dans Live");
     demarrer();
     mener_g();
     toucher(W_ONGLET, PAGE_ACCORDS);
+    toucher(W_BOUTON, B_SCENE_ACCORDS);
     toucher(W_BOUTON, B_SIENS);
     toucher(W_ACCORD, 1);
     toucher(W_DEGRE, 3);
     attendre(200);
     garder_page(&pages_progressions[0], "accords");
+    toucher(W_BOUTON, B_SCENE_ACCORDS);
+    attendre(200);
+    garder_page(&pages_progressions[1], "ouvertes");
     sur_scenes();
-    garder_page(&pages_progressions[1], "scenes");
+    garder_page(&pages_progressions[2], "scenes");
     touche(KEY_R);
     ne_plus_mener_g();
     demarrer();
-    for (int i = 0; i < 2; i++)
+    for (int i = 0; i < 3; i++)
     {
         const page_miroir_t *g = &pages_progressions[i];
         if (!i)
@@ -321,7 +409,7 @@ static void essai_progressions(void)
         else
             faux_chef_miroir(&g->p, g->vue);
         attendre(6);
-        VERIFIER(seq_progression() == 1 && present(i ? W_CHAMP : W_BOUTON, i ? F_PROGRESSION : B_SIENS), "%s : %c", g->nom,
+        VERIFIER(seq_progression() == 1 && present(W_BOUTON, B_SCENE_ACCORDS) == (i < 2) && present(W_BOUTON, B_SIENS) == (i == 1), "%s : %c", g->nom,
                  'A' + seq_progression());
         comparer_bas_s(g);
         verifier_ecrans();

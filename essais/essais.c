@@ -6140,7 +6140,10 @@ static void essai_progressions_reprendre(void)
         seq_scene(4, 1);
         jouer_jusqu_a(MESURE_I * (uint32_t)(1 + cas % 5) + 10 + (uint32_t)(cas * 7), NULL);
         q = P;
+        const accord_t entendu = *seq_accord_entendu();
         VERIFIER(seq_scene_jouee() == 4 && DETACHER_ICI(&P, 4), "cas %d : pas détachée", cas);
+        VERIFIER(seq_accord_entendu()->fond == entendu.fond && seq_accord_entendu()->qualite == entendu.qualite,
+                 "cas %d : l'écran montre l'accord %d, %d de B au lieu de %d", cas, seq_accord() + 1, seq_accord_entendu()->fond, entendu.fond);
         VERIFIER(projet_progression(&P, 4) == 1 && projet_tour(&P, 1) == projet_tour(&P, 0), "cas %d : %c, un tour de %d temps au lieu de %d",
                  cas, 'A' + projet_progression(&P, 4), projet_tour(&P, 1), projet_tour(&P, 0));
         char quoi[48];

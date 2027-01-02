@@ -9,7 +9,7 @@ int duel_regard(char *t, int taille)
     DIT("page %d, mode %d, l'autre %d\n", U.page, U.mode, U.page_autre); DIT("piste %d, pas %d, accord %d, onglet %d\n", U.piste, U.pas, U.accord, U.onglet_pas);
     DIT("progression %c, de %d accords :", 'A' + U.progression, nb_accords()); for (int i = 0; i < nb_accords(); i++) { const accord_t *a = &les_accords()[i]; DIT(" %d.%d.%d.%d", a->fond, a->qualite, a->octave, a->duree); } DIT("\n");
     DIT("groupe %d.%d, fut %d, section %d\n", U.groupe, U.groupe < NB_GROUPES ? U.sous[U.groupe] : 0, U.fut, U.section);
-    DIT("ton %d, suite %d, suivre %d, apprendre %d, fin %d, solo %d, l %d\n", U.ton_ouvert, U.suite, U.suivre, U.apprendre, U.fin_du_set, U.solo, U.l_tenu);
+    DIT("ton %d, scènes %d, suite %d, suivre %d, apprendre %d, fin %d, solo %d, l %d\n", U.ton_ouvert, U.scenes_ouvertes, U.suite, U.suivre, U.apprendre, U.fin_du_set, U.solo, U.l_tenu);
     DIT("clavier %d %d, octave %d, but %d, nom %s\n", U.maj, U.chiffres, U.octave_clavier, U.page == PAGE_CLAVIER ? U.clavier_but : 0, U.nom_edite);
     DIT("scene %d, gestes", U.scene); for (int k = 0; k < NB_GESTES_TOUS; k++) DIT(" %d", U.geste[k]);
     DIT(", doigt %d, cibles %d, filtre %d %d %d, break %d\n", U.geste_doigt, U.cibles, U.xy_tenu, U.xy_x, U.xy_y, U.break_coupes);
