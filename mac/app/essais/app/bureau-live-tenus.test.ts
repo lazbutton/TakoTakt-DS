@@ -31,7 +31,7 @@ async function ouvrir(
   taille: readonly [number, number] = TAILLES.portable,
 ): Promise<BureauOuvert> {
   // prettier-ignore
-  const b = await ouvrirLeBureau(nom, taille, { projet });
+  const b = await ouvrirLeBureau(nom, taille, { lieu: 'compose', projet });
   await b.app.page(`(${ICI}.bureau.aller('live'), window.doses = {}, ${ICI}.magasin.suivreEnvois((m) => { if (m.type === 'live_dose') window.doses[m.geste] = m.dose; }), null)`); // prettier-ignore
   await b.image();
   return b;
@@ -110,8 +110,9 @@ describe('le pavé', () => {
   it('ferme la mélodie sans toucher à la basse, puis la rend', async () => {
     const b = await ouvrir('live-pave', DEUX_SINUS);
     const oreille = { page: b.app.page, attendre: b.attendre } as unknown as Parameters<typeof ecouter>[0];
-    // La boucle, prise dans COMPO : ici, lire jouerait le morceau, dont la première scène tait la mélodie.
-    await b.app.page(`void ${ICI}.bureau.aller('compo')`);
+    // La boucle, prise dans COMPOSE, sur le Refrain : la première section, l'Intro, tait la mélodie.
+    await b.app.page(`(${ICI}.bureau.aller('compose'), ${ICI}.compose.choisir(2))`);
+    await b.image();
     await b.cliquer('lecture');
     await b.app.page(`void ${ICI}.bureau.aller('live')`);
     await b.image();

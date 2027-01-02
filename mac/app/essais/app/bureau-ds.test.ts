@@ -91,7 +91,7 @@ async function ouvrir(nom: string, t: keyof typeof TAILLES, finesse = 1): Promis
     const quand = Date.now() / 1000 - (i + 1) * 86_400;
     utimesSync(chemin, quand, quand);
   }
-  const b = await ouvrirLeBureau(nom, TAILLES[t], { env: { ATELIER_DOSSIER: racine }, finesse });
+  const b = await ouvrirLeBureau(nom, TAILLES[t], { lieu: 'compose', env: { ATELIER_DOSSIER: racine }, finesse }); // prettier-ignore
   await b.cliquer('le morceau');
   await b.attendre('lus', `${ICI}.chansons.liste.length === 4 && ${ICI}.chansons.liste.every((l) => l.lu !== null)`);
   return b;

@@ -1,5 +1,5 @@
 // Ce que le tour a ajouté à la nouvelle fenêtre (S660, src/interface/bureau/RESTE.md), sous une vraie souris : les réglages de plus
-// de SOUND, RAMP, un fût coupé du bouton droit. Chacun s'écrit, s'entend de la page qui le montre, et se défait.
+// du son, RAMP, un fût coupé du bouton droit. Chacun s'écrit, s'entend de la page qui le montre, et se défait.
 import { afterEach, expect, it } from 'vitest';
 
 import { reglage, type IdReglage } from '../../src/gen/registre';
@@ -20,7 +20,7 @@ const cible = async (b: BureauOuvert, id: string): Promise<string> => {
   return nom;
 };
 const aller = async (b: BureauOuvert, tranche: number, etape: string, page = 0): Promise<void> => {
-  await b.app.page(`(${ICI}.bureau.aller('sound'), ${ICI}.bureau.choisir(${tranche}), ${ICI}.son.aller('${etape}', ${page}))`); // prettier-ignore
+  await b.app.page(`(${ICI}.bureau.aller('compose'), ${ICI}.bureau.choisir(${tranche}), ${ICI}.son.ouvrir(), ${ICI}.son.aller('${etape}', ${page}))`); // prettier-ignore
   await b.image();
 };
 
@@ -62,7 +62,7 @@ it('les réglages de plus s’écrivent et se défont ; ce qui ne ferait rien ne
 });
 
 it('RAMP vient avec les répétitions ; le bouton droit coupe un fût, et le rend', async () => {
-  const b = await ouvrirLeBureau('bureau-ramp', TAILLES.petite, { projet: lAtelier() });
+  const b = await ouvrirLeBureau('bureau-ramp', TAILLES.petite, { lieu: 'compose', projet: lAtelier() });
   await b.app.page(`${ICI}.bureau.choisir(${KIT})`);
   await b.image();
   const q = await b.ou('fûts');

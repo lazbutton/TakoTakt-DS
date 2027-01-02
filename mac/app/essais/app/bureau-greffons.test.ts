@@ -1,4 +1,4 @@
-// Les plugins dans SOUND (S622), devant le vrai moteur et sous une vraie souris, avec les plugins d'essai du dépôt, les seuls qui
+// Les plugins dans tout le son de COMPOSE (S622, S825), devant le vrai moteur et sous une vraie souris, avec les plugins d'essai du dépôt, les seuls qui
 // se chargent : les chercher, en poser un, sa fenêtre, le bouton qu'on y tourne qui vient dans les huit, le régler, l'éteindre,
 // le changer, l'ôter ; un synthé à la place de nos voix ; là où il manque, rien ne se perd. Aucun plugin de la machine n'est
 // regardé, aucune fenêtre ne se voit. Les photos : mac/build/bureau-photos/greffons-…
@@ -66,7 +66,7 @@ async function ouvrir(
   for (const d of [garde, icloud]) mkdirSync(d, { recursive: true });
   const env = { ATELIER_PLUGINS: dossiers.join(':'), ATELIER_PLUGINS_GARDE: garde, ATELIER_DOSSIER: icloud };
   const b = await ouvrirLeBureau(nom, taille, { projet, env });
-  await b.app.page(`(${ICI}.bureau.choisir(${MELODIE}), ${ICI}.bureau.aller('sound'))`);
+  await b.app.page(`(${ICI}.bureau.choisir(${MELODIE}), ${ICI}.bureau.aller('compose'), ${ICI}.son.ouvrir())`);
   await b.image();
   return b;
 }
@@ -344,7 +344,7 @@ describe('sur un autre Mac', () => {
 });
 
 describe('des gestes au hasard', () => {
-  it('trois mille dans SOUND, un plugin dans la chaîne, sans erreur', async () => {
+  it('trois mille dans tout le son, un plugin dans la chaîne, sans erreur', async () => {
     const b = await ouvrir('greffons-hasard', depart(poser(BOUTONS)), TOUS);
     await b.cliquer('étape fx0');
     await la(b, BOUTONS.id);

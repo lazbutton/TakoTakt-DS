@@ -159,7 +159,7 @@ const DESSIN = 'le dessin du réglage';
 
 describe('le son d’un instrument', () => {
   it('chaque ligne se tire, un seul « défaire » ; le dessin, ⇧, la molette, le double clic', async () => {
-    const b = await ouvrirLeBureau('regler-son');
+    const b = await ouvrirLeBureau('regler-son', undefined, { lieu: 'compose' });
     await choisir(b, BASSE);
     const tout = await pistes(b);
     expect(await cadres(b)).toBe(0);
@@ -213,7 +213,7 @@ describe('le son d’un instrument', () => {
   });
 
   it('‹ et › prennent le son d’à côté, un « défaire » chacun', async () => {
-    const b = await ouvrirLeBureau('regler-voisin');
+    const b = await ouvrirLeBureau('regler-voisin', undefined, { lieu: 'compose' });
     await choisir(b, MELODIE);
     const tout = await pistes(b);
     const origine = `${A}.projet.pistes[${MELODIE}].son.origine`;
@@ -232,7 +232,7 @@ describe('le son d’un instrument', () => {
 
 describe('un kit', () => {
   it('ses fûts se choisissent, et chacun a ses huit', async () => {
-    const b = await ouvrirLeBureau('regler-kit');
+    const b = await ouvrirLeBureau('regler-kit', undefined, { lieu: 'compose' });
     await choisir(b, KIT);
     const tout = await pistes(b);
     for (const f of [1, 4, 7]) {
@@ -292,7 +292,7 @@ const hasard = (combien: number): string => `(async () => {
 })()`;
 
 it('quatre mille gestes au hasard, sans une erreur, en lecture', { timeout: 300_000 }, async () => {
-  const b = await ouvrirLeBureau('regler-hasard');
+  const b = await ouvrirLeBureau('regler-hasard', undefined, { lieu: 'compose' });
   await b.cliquer('lecture');
   const r = await b.app.page<{ n: number; erreurs: string[]; croix: number; plaintes: string }>(hasard(4000));
   expect(r.erreurs).toEqual([]);
@@ -304,7 +304,7 @@ it('quatre mille gestes au hasard, sans une erreur, en lecture', { timeout: 300_
 describe('à l’œil', () => {
   for (const nom of ['petite', 'portable', 'grande'] as const)
     it(`les photos à ${TAILLES[nom].join(' × ')}, et ce que coûte une image`, async () => {
-      const b = await ouvrirLeBureau(`regler-photos-${nom}`, TAILLES[nom], { finesse: 2 });
+      const b = await ouvrirLeBureau(`regler-photos-${nom}`, TAILLES[nom], { finesse: 2, lieu: 'compose' });
       await choisir(b, BASSE);
       await photo(b, `son-${nom}`);
       await b.cliquer(ligne(0));

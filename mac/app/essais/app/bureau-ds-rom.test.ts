@@ -48,7 +48,7 @@ it.skipIf(ROM === '')('un morceau du Mac se range sur la DS, par son écran', { 
   for (const [nom, p] of Object.entries({ Repris: repris, 'Night Bus': neuf }))
     writeFileSync(join(icloud, 'TakoTakt', `${nom}.atelier`), ecrireProjet({ ...p, nom }));
   const env = { ATELIER_DOSSIER: icloud, ATELIER_WIFI: '5019', ATELIER_PERTES: '20' };
-  const b = await ouvrirLeBureau('ds-rom', TAILLES.portable, { env, finesse: 2, carte: {} });
+  const b = await ouvrirLeBureau('ds-rom', TAILLES.portable, { env, lieu: 'compose', finesse: 2, carte: {} });
   await b.cliquer('le morceau');
   await b.attendre('lus', `${ICI}.chansons.liste.length >= 2 && ${ICI}.chansons.liste.every((l) => l.lu !== null)`);
 

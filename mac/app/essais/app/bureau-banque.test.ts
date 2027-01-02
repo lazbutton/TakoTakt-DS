@@ -31,7 +31,20 @@ const sonsVus = async (b: BureauOuvert): Promise<string[]> => (await noms(b)).fi
 const attendreLEssai = (b: BureauOuvert, sauf: string | null = null): Promise<unknown> =>
   b.attendre('un son s’entend', `${A}.essai !== null && JSON.stringify(${A}.essai.pistes, ${range}) !== ${s(sauf)}`);
 const rendu = (b: BureauOuvert): Promise<unknown> => b.attendre('rien d’essayé', `${A}.essai === null`);
-const fermee = (b: BureauOuvert): Promise<unknown> => b.attendre('refermée', `${ICI}.bureau.feuille === null`);
+// La banque de COMPOSE est une bande, entre la grille et le son : refermée, il ne reste ni elle ni la feuille.
+const ouverte = (b: BureauOuvert): Promise<boolean> =>
+  b.app.page(`${ICI}.compose.banque || ${ICI}.bureau.feuille === 'banque'`);
+const fermee = (b: BureauOuvert): Promise<unknown> =>
+  b.attendre('refermée', `${ICI}.bureau.feuille === null && !${ICI}.compose.banque`);
+/** Elle se rouvre par le nom du son, si elle ne l'est pas. */
+const rouvrir = async (b: BureauOuvert): Promise<void> => {
+  if (!(await ouverte(b))) await b.cliquer('la banque de sons');
+};
+/** Les familles sont derrière leur mot, dans la bande. */
+const famille = async (b: BureauOuvert, nom: string): Promise<void> => {
+  await b.cliquer('les familles');
+  await b.cliquer(`famille ${nom}`);
+};
 async function ouvrir(
   nom: string,
   tranche = BASSE,
@@ -39,7 +52,7 @@ async function ouvrir(
   finesse = 1,
 ): Promise<BureauOuvert> {
   // prettier-ignore
-  const b = await ouvrirLeBureau(nom, taille, { finesse });
+  const b = await ouvrirLeBureau(nom, taille, { finesse, lieu: 'compose' });
   await b.app.page(`${ICI}.bureau.choisir(${tranche})`);
   await b.image();
   await b.cliquer('la banque de sons');
@@ -66,16 +79,17 @@ describe('un instrument', () => {
     expect(vus.size).toBeGreaterThan(20);
     await b.rouler((await sonsVus(b))[2] ?? '', -2000);
     await rienDeTravers(b);
-    for (const [i, partir] of ['BACK', 'Escape', 'ligne 4', 'la banque', 'COMPO', 'défaire'].entries()) {
-      await b.app.page(`${ICI}.bureau.choisir(${BASSE}); void (${ICI}.bureau.feuille === 'banque' || ${ICI}.bureau.ouvrir('banque'))`); // prettier-ignore
+    for (const [i, partir] of ['BACK', 'Escape', 'ligne 4', 'le nom du son', 'MIX', 'défaire'].entries()) {
+      await b.app.page(`(${ICI}.bureau.aller('compose'), ${ICI}.bureau.choisir(${BASSE}))`);
       await b.image();
+      await rouvrir(b);
       // Jamais deux fois de suite le même : Échap et le raccourci ne cliquent pas entre les deux, et ce serait un double clic,
       // qui prend.
       await b.cliquer(sons[3 + (i % 2)] ?? '');
       await attendreLEssai(b);
       expect(await pistes(b), partir).toBe(tout);
       if (partir === 'Escape') await b.frapper('Escape');
-      else if (partir === 'la banque') await b.app.page(`${ICI}.bureau.ouvrir('banque')`);
+      else if (partir === 'le nom du son') await b.cliquer('la banque de sons');
       else await b.cliquer(partir);
       await rendu(b);
       expect(await pistes(b), partir).toBe(tout);
@@ -88,7 +102,7 @@ describe('un instrument', () => {
     const b = await ouvrir('banque-prendre');
     const tout = await pistes(b);
     for (const [i, comment] of (['DONE', 'Enter', 'double'] as const).entries()) {
-      if (i > 0) await b.cliquer('la banque de sons');
+      if (i > 0) await rouvrir(b);
       const nom = (await sonsVus(b))[4 + i] ?? '';
       if (comment === 'double') await b.cliquer(nom, { fois: 2 });
       else {
@@ -105,7 +119,7 @@ describe('un instrument', () => {
       expect(await noms(b), comment).not.toContain('défaire');
     }
     // Refermer sans rien avoir choisi n'écrit rien.
-    await b.cliquer('la banque de sons');
+    await rouvrir(b);
     await b.cliquer('DONE');
     await fermee(b);
     expect(await pistes(b)).toBe(tout);
@@ -120,16 +134,17 @@ describe('un instrument', () => {
     await photo(b, 'chercher');
     await b.frapper('Escape');
     await b.image();
-    expect(await b.app.page(`${ICI}.bureau.feuille`)).toBe('banque');
-    await b.cliquer('famille ALL');
+    expect(await ouverte(b)).toBe(true);
+    await famille(b, 'ALL');
     const haut = await sonsVus(b);
-    await b.rouler(haut[8] ?? '', 200);
+    await b.rouler(haut[8] ?? haut.at(-1) ?? '', 200);
     const bas = await sonsVus(b);
     expect(bas[0]).not.toBe(haut[0]);
     await b.frapper('ArrowDown');
     await attendreLEssai(b);
     const un = await essai(b);
-    await b.frapper('ArrowRight');
+    // Dans la bande, une seule colonne : ← et → restent à la page, qui change de section.
+    await b.frapper('ArrowDown');
     await attendreLEssai(b, un);
     await rienDeTravers(b);
     await photo(b, 'tous');
@@ -169,7 +184,7 @@ describe('un instrument', () => {
     await b.cliquer('défaire');
     expect(await pistes(b)).toBe(tout);
     // Garder sous le nom proposé garde aussi.
-    await b.cliquer('la banque de sons');
+    await rouvrir(b);
     await b.cliquer('KEEP IN YOUR SOUNDS');
     await b.attendre('le champ', `document.activeElement?.tagName === 'INPUT'`);
     await b.frapper('Enter');
@@ -196,7 +211,7 @@ describe('un kit', () => {
     await b.cliquer('BACK');
     await rendu(b);
     expect(await pistes(b)).toBe(tout);
-    await b.cliquer('la banque de sons');
+    await rouvrir(b);
     await b.cliquer(kits[2] ?? '');
     await attendreLEssai(b);
     await b.cliquer(`Snare de ${(kits[5] ?? '').slice(4)}`);
@@ -208,7 +223,7 @@ describe('un kit', () => {
     await b.cliquer('défaire');
     expect(await pistes(b)).toBe(tout);
     // Régler un fût du kit qu'on essaie le prend, du même « défaire ».
-    await b.cliquer('la banque de sons');
+    await rouvrir(b);
     await b.cliquer(kits[3] ?? '');
     await attendreLEssai(b);
     await b.tirer('réglage fut_huit.declin@1', 40, 0);
@@ -238,8 +253,9 @@ describe('le bras change pendant que le son se charge', () => {
     // La batterie reste à sa tranche : c'est un second kit qui devient un instrument.
     if (tranche === KIT) {
       await b.app.page(`${A}.faire({ op: 'changer_sorte', tranche: 3, sorte: 'batterie' })`);
-      await b.app.page(`(${ICI}.bureau.choisir(3), ${ICI}.bureau.feuille === 'banque' || ${ICI}.bureau.ouvrir('banque'), 0)`); // prettier-ignore
+      await b.app.page(`${ICI}.bureau.choisir(3)`);
       await b.image();
+      await rouvrir(b);
     }
     const ici = await b.app.page<number>(`${A}.piste`);
     const motif = tranche === KIT ? /^kit / : /^son (?!d’)/;
@@ -257,8 +273,9 @@ describe('le bras change pendant que le son se charge', () => {
       await b.image();
       await cliquerPuis(b, vus[i + 2] ?? '', `bureau.choisir(${autre})`, ms);
       expect([await essai(b), await b.plaintes()], `${ms} ms, un autre bras`).toEqual([null, []]);
-      await b.app.page(`(${ICI}.bureau.choisir(${ici}), ${ICI}.bureau.feuille === 'banque' || ${ICI}.bureau.ouvrir('banque'), 0)`); // prettier-ignore
+      await b.app.page(`${ICI}.bureau.choisir(${ici})`);
       await b.image();
+      await rouvrir(b);
     }
     // Rien n'est resté coincé : le suivant s'entend.
     await b.cliquer(vus[5] ?? '');
@@ -268,14 +285,14 @@ describe('le bras change pendant que le son se charge', () => {
 });
 
 /** Ouvrir la banque, jusqu'à la liste dessinée : ce que cela prend, en millisecondes. */
-const OUVRIR = `(() => { const { bureau, ecran: e } = ${ICI}, de = performance.now();
-  bureau.ouvrir('banque'); e.image(); return performance.now() - de; })()`;
+const OUVRIR = `(() => { const { compose, ecran: e } = ${ICI}, de = performance.now();
+  compose.banque = true; e.image(); return performance.now() - de; })()`;
 
 describe('à l’œil', () => {
   for (const nom of ['petite', 'portable', 'grande'] as const)
     it(`les photos à ${TAILLES[nom].join(' × ')}, et ce que coûte l’ouvrir`, async () => {
       const lancer = async (): Promise<BureauOuvert> => {
-        const neuf = await ouvrirLeBureau(`banque-photos-${nom}`, TAILLES[nom], { finesse: 2 });
+        const neuf = await ouvrirLeBureau(`banque-photos-${nom}`, TAILLES[nom], { finesse: 2, lieu: 'compose' });
         await neuf.app.page(`${ICI}.bureau.choisir(${BASSE})`);
         await neuf.image();
         return neuf;
@@ -297,26 +314,26 @@ describe('à l’œil', () => {
       await attendreLEssai(b);
       await photo(b, `basses-${nom}`);
       await rienDeTravers(b);
-      await b.cliquer('famille ALL');
+      await famille(b, 'ALL');
       await photo(b, `tous-${nom}`);
       await rienDeTravers(b);
       const cout = await b.app.page<Record<string, number>>(`(() => {
-        const { bureau, ecran: e } = ${ICI}, dit = {};
-        bureau.fermer(); e.image();
+        const { compose, ecran: e } = ${ICI}, dit = {};
+        compose.banque = false; e.image();
         // De quoi fermer et ouvrir : tout ce qui se calcule et se dessine, jusqu'à la liste à l'écran. Au pire de vingt.
         const auPire = () => {
           let pire = 0;
           for (let i = 0; i < 20; i++) {
             pire = Math.max(pire, ${OUVRIR});
             if (!e.cibles.some((q) => q.nom.startsWith('famille '))) throw new Error('pas ouverte');
-            bureau.fermer(); e.image();
+            compose.banque = false; e.image();
           }
           return pire;
         };
         let pire = auPire();
         for (let i = 1; i < 3 && pire >= ${borne}; i++) pire = Math.min(pire, auPire());
         dit['ensuite, au pire'] = +pire.toFixed(2);
-        bureau.ouvrir('banque'); e.image();
+        compose.banque = true; e.image();
         e.souris.toutLacher();
         const mesurer = ${MESURER}(e);
         dit['tout'] = mesurer(() => { e.rangees = ''; });
