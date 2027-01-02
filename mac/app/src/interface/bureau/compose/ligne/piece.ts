@@ -256,10 +256,7 @@ function basculerLeMotif(): void {
   if (ouvert.quoi !== null) ouvrir('ligne, le motif');
 }
 function leMotifSurPlace(X: Contexte, l: number, h: number): void {
-  const { c } = X.E;
-  X.E.rendre();
-  c.fillStyle = '#000';
-  c.fillRect(0, 0, l, h);
+  X.E.vider(0, 0, l, h);
   // Ce qu'il y a dessous ne se touche pas au travers.
   X.cible(0, 0, l, h, { nom: 'le motif', nue: true });
   contour(X, 'ligne, le motif', 0.5, 0.5, l - 1, h - 1, FAIBLE);
