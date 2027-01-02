@@ -7,12 +7,13 @@ export const ETAPES = ['lire', 'ecrire', 'son', 'reglage', 'section', 'exporter'
 export type Etape = (typeof ETAPES)[number];
 
 /** Les noms qu'une étape montre : le premier qui est à l'écran. « … * » : ce qui commence ainsi, dans le panneau de
- * droite. Le dernier de chaque liste est le chemin, quand la page ouverte n'a pas la chose. */
+ * droite. Les derniers de chaque liste sont le chemin, quand la page ouverte n'a pas la chose : les notes
+ * derrière tout le son, COMPOSE depuis MIX ou LIVE, COMPO quand c'est l'ancienne page qu'on montre. */
 export const VISEES: Readonly<Record<Etape, readonly string[]>> = {
   lire: ['lecture'],
-  ecrire: ['grille', 'COMPO'],
-  son: ['son d’après', 'la banque de sons', 'COMPO'],
-  reglage: ['réglage *', 'COMPO'],
+  ecrire: ['grille', 'rendre les notes', 'COMPOSE', 'COMPO'],
+  son: ['son d’après', 'la banque de sons', 'COMPOSE', 'COMPO'],
+  reglage: ['réglage *', 'COMPOSE', 'COMPO'],
   section: ['section 1', 'scène 2', 'LIVE'],
   exporter: ['exporter', 'EXPORT THE SONG', 'MIX'],
 };

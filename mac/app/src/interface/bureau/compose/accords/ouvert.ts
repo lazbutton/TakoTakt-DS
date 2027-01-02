@@ -18,7 +18,7 @@ import { taper } from '../../panneaux/morceau/panneau';
 import type { Groupe } from '../../panneaux/reglage/groupe';
 import { LARGEUR, poserLesLignes, RANG } from '../../panneaux/reglage/ligne';
 import { LARGE } from '../../panneaux/reglage/place';
-import { BLANC, bouton, CLAIR, ETEINT, forme, largeurMot, lib, mots, MOT, trait, voile, type OptionsDeBouton } from '../../traits'; // prettier-ignore
+import { BLANC, bouton, chevron, CLAIR, ETEINT, forme, largeurMot, lib, mots, MOT, trait, voile, type OptionsDeBouton } from '../../traits'; // prettier-ignore
 import { compose } from '../etat.svelte';
 import type { PlaceDeCompose } from '../place';
 import { dit } from './dit.svelte';
@@ -30,6 +30,8 @@ import { vue } from './vue.svelte';
 
 const [BORD, RANGEE] = [8, 26] as const;
 const LARGEUR_DE_L_ACCORD = LARGE + 2 * BORD;
+/** Une des deux flèches qui le rangent. */
+const PAS_DE_COTE = 22;
 
 /** Un fond noir, rien de dessous ne se touche au travers, et son contour se trace. */
 function fond(X: Contexte, nom: string, cle: string, l: number, h: number): void {
@@ -68,9 +70,21 @@ function lAccordOuvert(X: Contexte, l: number, h: number): void {
 function lesActes(X: Contexte, l: number, y: number): void {
   const { nombre, place, vue: q } = accord;
   const coupe = nombre < ACCORDS_MAX && tempsDe(lAccord(q, place)) >= 2;
+  // Le ranger : une place plus tôt, une place plus tard.
+  for (const [i, [s, sens, oui]] of (
+    [
+      [HARMONIE.plusTot, -1, place > 0],
+      [HARMONIE.plusTard, 1, place < nombre - 1],
+    ] as const
+  ).entries()) {
+    // prettier-ignore
+    const x = BORD + i * PAS_DE_COTE;
+    chevron(X.E, x + PAS_DE_COTE / 2, y + RANGEE / 2, sens, oui ? CLAIR : ETEINT, 4);
+    if (oui) X.cible(x, y, PAS_DE_COTE, RANGEE, { nom: s, faire: () => accord.deplacer(place + sens) });
+  }
   mots(
     X,
-    BORD + 4,
+    BORD + 2 * PAS_DE_COTE + 8,
     y,
     RANGEE,
     [
@@ -78,7 +92,7 @@ function lesActes(X: Contexte, l: number, y: number): void {
       [HARMONIE.lier, nombre > 1 ? () => accord.lier() : null],
       [HARMONIE.oter, nombre > 1 ? () => accord.oter() : null, { nom: 'ôter l’accord' }],
     ],
-    { ecart: 16 },
+    { ecart: 13 },
   );
   const { tous } = accord;
   const s = tous ? HARMONIE.dansLeTon : HARMONIE.toutAccord;

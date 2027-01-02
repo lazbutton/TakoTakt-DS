@@ -74,6 +74,9 @@ function cordes(X: Contexte, C: PlaceDeCompose, x0: number): void {
   }
 }
 
+/** Ce que le filet du survol, autour de la ligne, demande d'air au bout d'un mot. */
+const FILET = 1.5;
+
 // --- Les mots -------------------------------------------------------------------------------------------------------
 
 function mots(C: PlaceDeCompose): (X: Contexte, l: number, h: number) => void {
@@ -126,13 +129,13 @@ function ligne(X: Contexte, C: PlaceDeCompose, L: Ligne, i: number, y: number): 
   if (L.sorte !== null) signe(E, L.sorte, P.signe, m - 0.5, entend ? BLANC : FAIBLE, entend ? teinte : null);
   const s = bureau.saisie;
   const ecrit = la && s?.quoi === 'bras';
-  const nom = nomCoupe(court(L.nom, 24), P.large, P.zNom);
+  const nom = nomCoupe(court(L.nom, 24), P.large - FILET, P.zNom);
   if (ecrit) champ(E, P.nom, y + P.yNom, s, P.zNom);
   else (entend ? mot : barre)(E, P.nom, y + P.yNom, nom, { n: dit !== null || la ? BLANC : entend ? CLAIR : FAIBLE, z: P.zNom }); // prettier-ignore
 
   // Sous le nom, ou à côté : ce que fera le lâcher, ce qui l'attend, ou son son.
   const x = P.serree ? P.nom + largeurMot(nom, P.zNom) + 6 : P.nom;
-  const large = P.nom + P.largeSon - x;
+  const large = P.nom + P.large - FILET - x;
   if (!(ecrit && P.serree) && large > 12) {
     const { s: mots, z } = enEntier(dit ?? L.attend ?? court(L.son, 32), large, P.zSon);
     const attend = dit === null && L.attend !== null;

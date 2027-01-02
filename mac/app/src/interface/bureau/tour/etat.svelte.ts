@@ -88,7 +88,7 @@ class Tour {
     this.enRoute = true;
     try {
       quelle.montrer('neuve');
-      const exemple = await lExemple(bureau.lieu === 'compose' ? 'compose' : 'compo');
+      const exemple = await lExemple(bureau.classique ? 'compo' : 'compose');
       atelier.arreter();
       const morceaux = bureau.feuille === 'songs' ? chansons.neuf : null;
       bureau.fermer();

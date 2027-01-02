@@ -2,7 +2,16 @@
 // appellent chaque « click »). L'identifiant d'une entrée qui parle à la fenêtre est sa commande.
 import type { MenuItemConstructorOptions } from 'electron';
 
-import { COMMANDES, LIEUX_DU_MENU, MENUS, type CommandeMenu, type FenetreMontree } from '../interface/textes/menus';
+import {
+  COMMANDES,
+  estClassique,
+  LIEUX_CLASSIQUES_DU_MENU,
+  LIEUX_DU_MENU,
+  MENUS,
+  type CommandeMenu,
+  type FenetreMontree,
+  type LieuxDuMenu,
+} from '../interface/textes/menus';
 
 export interface OptionsMenus {
   nom: string;
@@ -24,14 +33,24 @@ export function gabaritDesMenus(o: OptionsMenus): MenuItemConstructorOptions[] {
     };
   };
   const trait: MenuItemConstructorOptions = { type: 'separator' };
-  const { neuve, lieux } = o.montree ?? { neuve: false, lieux: [] };
-  /** La nouvelle fenêtre : ses quatre lieux, dans l'ordre de sa barre ; éteint, il n'est pas encore fait. */
-  const quatre = (Object.keys(LIEUX_DU_MENU) as (keyof typeof LIEUX_DU_MENU)[]).map((c): MenuItemConstructorOptions => {
-    const { lieu, nom, raccourci } = LIEUX_DU_MENU[c];
-    return { ...entree(c), label: nom, accelerator: raccourci, enabled: lieux.includes(lieu) };
-  });
+  const montree = o.montree ?? { neuve: false, lieux: [] };
+  const { neuve, lieux } = montree;
+  const classique = estClassique(montree);
+  const table: LieuxDuMenu = classique ? LIEUX_CLASSIQUES_DU_MENU : LIEUX_DU_MENU;
+  /** Les lieux de la nouvelle fenêtre, dans l'ordre de sa barre ; éteint, il n'est pas encore fait. */
+  const lesSiens = Object.entries(table).map(([c, { lieu, nom, raccourci }]): MenuItemConstructorOptions => ({
+    ...entree(c as CommandeMenu),
+    label: nom,
+    accelerator: raccourci,
+    enabled: lieux.includes(lieu),
+  }));
   const presentation: MenuItemConstructorOptions[] = [
-    ...(neuve ? quatre : [entree('composer'), entree('jouer'), entree('sculpter'), entree('mixer'), entree('accords')]),
+    ...(neuve
+      ? lesSiens
+      : [entree('composer'), entree('jouer'), entree('sculpter'), entree('mixer'), entree('accords')]),
+    trait,
+    // La page d'avant COMPOSE, d'un clic ; d'un autre, on en revient. Elle est à la nouvelle fenêtre.
+    { ...entree('page-classique'), type: 'checkbox', checked: classique, enabled: neuve },
     trait,
     { ...entree('fenetre-neuve'), type: 'radio', checked: neuve },
     { ...entree('fenetre-classique'), type: 'radio', checked: !neuve },

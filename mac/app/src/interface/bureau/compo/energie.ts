@@ -77,7 +77,7 @@ export function energie(X: Contexte, l: number, h: number): void {
   const t = atelier.piste;
   const g = groupe(t);
   const teinte = couleurDuBras(bureau.place);
-  for (const [i, m] of g.lire(atelier.projet).entries()) if (m !== null) poserUneLigne(X, i * LARGEUR - 4, 0, m, g, { teinte, l: i === 1 ? LARGE_FILL : LARGEUR, ...(h < ENERGIE ? { h } : {}) }); // prettier-ignore
+  for (const [i, m] of g.lire(atelier.projet).entries()) if (m !== null) poserUneLigne(X, i * LARGEUR - 4, 0, m, g, { teinte, l: i === 1 ? LARGE_FILL : LARGEUR, h }); // prettier-ignore
   const sienne = atelier.valeur({ tranche: t, rang: 0, id: 'motif.energie' });
   // La scène ou la main y ajoute la sienne : un point dit où l'énergie est vraiment.
   if (jeu.energie !== sienne) {

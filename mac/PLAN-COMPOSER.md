@@ -51,6 +51,8 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S834 | Les essais d'avant : composer | Sonnet 5.6 · `high` | M | S820, S821, S822, S823, S824, S825, S826, S827, S828 |en route, en retrait dans la file |
 | S835 | Les essais d'avant : le son et le reste | Sonnet 5.6 · `high` | M | S809, S810, S811, S820, S821, S822, S823, S824, S825, S826, S828 |en route, en retrait dans la file |
 | S833 | La passe | Sonnet 5.6 · `high` | M | S830, S831, S832, S834, S835 | |
+| S840 | La DS : des accords pour chaque scène | Opus 5.6 · `xhigh` | L |  | en route |
+| S841 | Le Mac et la DS s'échangent les progressions | Opus 5.6 · `high` | M | S831, S840* | |
 
 Une étoile : il suffit que son contrat soit posé, pas que la fiche soit finie. États : en route, réunie, bloquée ; avec ses commits et son prix.
 
@@ -575,6 +577,35 @@ Les pièces côte à côte, puis tout repasser une fois.
 - **Les photos** de chaque écran, avant et après, pour l'utilisateur ; et la liste de ce qu'il doit écouter et essayer, dix lignes au plus.
 - **Fini quand** : 0 échec, ou chaque échec expliqué ; le paquet prêt à faire, sans le faire.
 
+## Groupe 5 · La DS suit
+
+Demandé le 2 janvier 2027 à 17 h 20 : « Fais suivre le jeu ds pour le accords surtout pour que je puisse avoir plusieurs progressions d'accords selon les scenes ». À part du reste : rien d'ici n'entre dans la branche du plan tant que le lot du Mac n'est pas passé.
+
+### S840 · La DS : des accords pour chaque scène · Opus 5.6 `xhigh` · L
+- **Attend** : rien.
+- **En un mot** : Chaque scène de la DS joue sa progression d'accords, et la page Accords dit laquelle on écrit.
+- **Écrit dans** : `source/`, `pieuvre/`, `essais/`, `ios/`, `ipad/`, `3ds/`, `box/`, `labo/`
+- **Lis d'abord** : `CLAUDE.md` de la racine et `pieuvre/CLAUDE.md` (ils passent avant « Pour chaque session » pour tout ce qui est de la DS) ; `mac/app/src/modele/suites.ts`, son en-tête, pour la règle ; `bras/pages/chords/page.ts` et la sixième case de `bras/feuilles/scene/` (S830), pour ce que dit l'iPhone. Pas besoin de cloner un dossier : tu n'ouvres pas l'app du Mac.
+- **Huit progressions, A à H**, de seize accords au plus. A est celle d'aujourd'hui, à sa place d'aujourd'hui ; les sept autres s'ajoutent à la fin du projet (96 octets chacune, six par accord), avec leur nombre d'accords. `scene_t` a deux octets libres : l'un dit la progression de la scène, 0 pour A.
+- **La règle, celle du Mac, à l'impulsion près** : A se compte depuis le début du morceau, comme toujours, et une scène la prend où elle en est ; les autres commencent avec leur scène, à son premier temps, et tournent tant qu'elle dure. Ce qui lit l'accord d'une impulsion (`accord_a` de `sequenceur.c`, et ce que l'écran en montre) passe par une seule fonction. Une décision prise en avance (62 ms, le chef d'un ensemble, le MIDI) lit l'accord de la scène qui jouera à cette heure-là, pas de celle qui joue encore.
+- **Projet, version 11** : `PROJET_VERSION`, la relecture des versions 1 à 10 (`projet_relire`), la validation (un accord, un nombre, une progression hors bornes), un essai par version. Un morceau d'avant rend les mêmes octets et la même musique. `scene_nouvelle` et la copie d'une scène gardent sa progression.
+- **À l'écran, sans rien réinventer** : la page Accords d'aujourd'hui, et un seul signe de plus, qui dit la scène et sa progression, et si d'autres jouent la même ; d'un toucher, la scène prend les siens (« OWN CHORDS », les mots de l'iPhone), copiés de ceux qu'elle avait. Dans Live › Scènes, chaque scène dit sa lettre et peut en changer. On écrit toujours la progression de la scène qu'on entend ; à l'arrêt, celle d'où l'on repartira. **L'utilisateur veut voir l'image avant** : deux propositions au plus, à la vraie taille, les deux écrans, avant de finir l'interface ; une ligne au pilote, qui les lui montre. En attendant sa réponse, continue sur la première.
+- **Tous ceux qui lisent un projet** : l'annulation, la copie, le rendu en WAV, l'envoi entre consoles, l'ensemble (la trame du chef porte seize accords : ceux qui jouent, à l'heure où ils jouent), le miroir (sa version monte), la box (`box/jni`), le Lab, l'app iPhone et l'iPad mini (elles compilent le même code), la 3DS.
+- **La mémoire, d'abord** : mesure avant de commencer (`make -C pieuvre`, `MESURE=2`, la ligne « Memoire ») ; il faut 2 800 000 octets libres, et il n'en restait que 2 Ko de plus. Le projet grossit de 680 octets et il en existe huit copies. À reprendre en premier : les deux de `relire_projet` (`source/ds/stockage.c:300`, 7 264 octets, qui ne servent que le temps d'ouvrir un morceau), puis celles de `colis.h:68`, `vers_atelier.c:24`, `envoi.h:109`, `ensemble.h:186`. **N'ôte aucun son** : s'il manque encore de la place, dis au pilote combien d'octets ; l'utilisateur a proposé de choisir lui-même, sur une page d'écoute, les sons à enlever (160 octets un son de batterie, une centaine un instrument).
+- **Ton contrat** : le format, la règle et leurs essais, l'interface pas encore faite. Committe-le sous un titre qui commence par « Contrat », et dis-le au pilote : S841 part de là.
+- **La machine** : la ROM et les essais de la DS passent par la file (`python3 outils/a_son_tour.py S840 -- …`), deux fils ; `essais/iphone` et `essais/deux_jeux` comptent le temps réel, une seule fois, à la fin, quand personne n'attend (`--en-retrait`).
+- **Jamais** : la carte R4, une release, un `push`, une installation.
+- **Fini quand** : huit scènes, huit progressions, se jouent, s'enregistrent et se rouvrent ; chaque temps porte l'accord que dit la règle, relevé dans ce que joue le séquenceur ; une scène lancée en avance ne lit jamais l'accord d'avant ; les morceaux d'avant rendent les mêmes notes ; `interface`, `interface_32`, `duel`, `essais`, `carte`, `trois_ds`, `ipad`, `iphone` et `deux_jeux` à 0 échec ; la ROM garde ses 2 800 000 octets libres ; `pieuvre/LISEZMOI.md` dit comment s'en servir, et ton message de fin ce qui va dans `LISEZMOI.md`, `CLAUDE.md` et `PROJETS.md`.
+
+### S841 · Le Mac et la DS s'échangent les progressions · Opus 5.6 `high` · M
+- **Attend** : S831, S840 (son contrat).
+- **En un mot** : Un morceau garde les accords de chaque section quand il passe du Mac à la DS, et au retour.
+- **Écrit dans** : `mac/moteur/src/outils/`, `mac/moteur/essais/outils/`, `mac/app/src/modele/versDs.ts`, `mac/app/src/modele/versDs.test.ts`, `mac/contrats/IMPORT.md`, `mac/contrats/VERS-DS.md`, `mac/contrats/vecteurs/import/`
+- **Vers la DS** : `vers_ds.cpp` et `versDs.ts` écrivent la progression de chacune des huit scènes, renumérotées A à H dans l'ordre où elles viennent. Quand les sections repartent (`morceau.repart`), aucune scène ne prend A, qui se compterait depuis le début du morceau : chacune reçoit une lettre à elle, et ses accords repartent avec elle. La perte `accords` ne se dit plus que s'il manque vraiment des accords ; `repart` reste vraie pour les motifs.
+- **De la DS** : `importer.cpp` rend chaque champ du projet dans l'ordre du C (un essai le réclame) ; `scene.suite`, `accord.*` de rang suite × 16 + place, et les nombres d'accords arrivent dans le morceau.
+- **Une DS d'avant** : ce que voit l'utilisateur quand il lui envoie un morceau qu'elle ne sait pas lire, par la carte comme par le Wi-Fi. Un morceau qui n'a que la suite A doit rester lisible par elle, si c'est possible sans ruse.
+- **Fini quand** : mille morceaux au hasard vont à la DS et en reviennent avec les mêmes accords à chaque temps ; les morceaux d'avant rendent les mêmes octets ; l'aperçu de la DS montre les accords de la scène.
+
 ## Le pilote
 
 La session qui a écrit ce plan, ou une neuve (Opus 5.6 `high`) ouverte sur sa branche, `claude/elated-lederberg-0ae7d9`. Elle n'écrit pas de fiche. Son dossier sert de modèle aux autres.
@@ -646,3 +677,4 @@ Ce que chaque fiche a demandé d'écrire ailleurs, et ce qu'elle laisse. Le pilo
 - **S830** : sur l'iPhone, à l'arrêt, CHORDS écrit la section que « lire » jouerait ; toucher un nom dans SCENES à l'arrêt ne la change pas, il faut la lancer. `LUE_PAR_L_IPHONE` passe à 10 le jour où cette version de l'app est installée sur son iPhone, pas avant. `bras-chords`, `bras-scenes` et `bras-tailles` sont à repasser une fois (S833).
 - **Les accords, REC, CAPTURE et les pads, relus à part** (S822, S828, et le glissé d'un effet de S825) : dix points, répartis. S825 (tirer un effet pendant REC efface toute la prise : le plus grave, réunie), S824 (en SONG, un accord qu'on tire ou un pad tenu finit dans la section suivante : réunie, une seule règle, `laMain.tient` de `compose/main.svelte.ts`, où s'ajoute ce qui se tiendra de plus), S828 (vider un bras vide ici le retire du morceau ; en LIVE, REC et CAPTURE dans un motif qu'on n'entend plus ; un pad tenu sous un accord d'une section qui commence au milieu ; une note tenue quand son bras change de lettre ; ⌘S pendant une prise : réunies, à repasser à fenêtre, `compose-rec` et `compose-manettes`, S833), S823 (CAPTURE après un changement d'ordre des sections ; la dernière note d'un morceau : réunies), S822 (donner les accords d'une section qui commence au milieu : réunie). Pas relus : l'iPhone et l'iPad, l'état d'un plug-in copié avec son effet, le reste de la carte et de la ligne.
 - **Vu en passant par S804, pas corrigé** : sur un kit dont un fût est plus long que le motif, IDEA peut ne changer que des fûts courts, qui ne lisent pas cette mesure : on n'entend rien. La loi est `bras/idee-loi.ts`, partagée avec l'iPhone.
+- **Cas rares, dits par leurs fiches, pas corrigés** : tenir un pad et choisir soi-même une autre section sur la carte avant de lâcher ôte la note dans la mauvaise section (S824) ; le hasard d'un pas et les fills tout faits suivent la mesure du morceau, et peuvent changer quand une section se déplace, sans que la ligne le dise (S820).

@@ -8,6 +8,7 @@ import { atelier } from '../../../etat/atelier.svelte';
 import { VOIR as T } from '../../../textes/compose-voir';
 import { bureau } from '../../etat.svelte';
 import type { Contexte, Geste } from '../../page';
+import { CIBLE } from '../../place';
 import { nomme, remise, type Groupe, type Montre } from '../../panneaux/reglage/groupe';
 import { BLANC, ETEINT, FAIBLE, grain, lib, rond, trait } from '../../traits';
 import { AIGU, BAS, courbeDe, filtresDe, gainDesFiltres, GRAVE, hertzALaPlace, placeDuHertz, sonne, type DeuxFiltres } from '../courbe'; // prettier-ignore
@@ -152,7 +153,9 @@ export function leFiltre(X: Contexte, l: number, h: number, page: 1 | 2 | null =
     const mene = X.joue ? ouElleEst(p, tranche, i === 0 ? 1 : 2) : null;
     if (mene !== null && mene >= GRAVE && mene <= AIGU) grain(E, l * placeDuHertz(mene), sol, BLANC, 1.7, teinte);
   });
-  X.cible(0, haut, l, sol - haut, {
+  // Dans une petite vue, elle déborde sur son titre.
+  const hc = Math.max(sol - haut, CIBLE / X.place.s);
+  X.cible(0, sol - hc, l, hc, {
     nom: 'tirer le filtre',
     nue: true,
     curseur: 'move',

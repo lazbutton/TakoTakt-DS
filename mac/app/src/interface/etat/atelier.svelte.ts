@@ -611,6 +611,13 @@ export class Atelier {
     if (this.magasin.envoyer({ type: 'scene', scene })) this.sceneDite.dire(attend === scene ? null : scene);
   }
 
+  /** Lance cette scène à la prochaine barre, quoi que dise « morceau.depart » : les sections de COMPOSE. Redemandée, elle attend
+   * toujours ; à l'arrêt, comme lancerScene. */
+  lancerLaSection(scene: number): void {
+    if (!this.vaJouer() || this.ecoute !== null) return this.lireLeMorceau(scene);
+    if (this.magasin.envoyer({ type: 'section_lancer', scene })) this.sceneDite.dire(scene);
+  }
+
   /** Lance une variation de cette piste (S510), de 0 à 3 : à la mesure que dit « morceau.depart », tout de suite à
    * l'arrêt ; redemandée pendant qu'elle attend, elle s'annule. null : la piste revient à ce que dit sa scène. Rien ne
    * s'en écrit au morceau : ce qu'elle joue d'elle-même est « motif.depart ». */

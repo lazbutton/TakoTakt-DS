@@ -10,7 +10,10 @@ import { BARRE_T as T } from '../../textes/compose-barre';
 import { lecture } from '../compose/lecture.svelte';
 import { avantLaScene } from '../live/attente.svelte';
 import { regarder } from '../sound/voir/regarder.svelte';
-import { minutes } from './loi';
+import { minutes, pourCent } from './loi';
+
+/** En points de pour cent. */
+const HESITE = 3;
 
 class LaBarre {
   /** La charge détaillée, bras par bras. */
@@ -24,15 +27,27 @@ class LaBarre {
   /** La section qu'on entend ; null : à l'arrêt. */
   readonly joue = $derived(lecture.joue);
   /** Celle qu'on entend ; à l'arrêt, celle d'où l'on partira. */
-  readonly section = $derived.by((): string => {
-    const m = live.moment;
-    return T.section(this.noms[m.scene] ?? '', m.mesure, m.mesures);
-  });
+  readonly section = $derived(this.noms[live.moment.scene] ?? '');
+  /** Et où l'on en est dans elle, à écrire juste après : « · 3/8 ». */
+  readonly mesure = $derived(T.section('', live.moment.mesure, live.moment.mesures));
   /** De 0 à 1 dans elle. */
   readonly avance = $derived(live.moment.avance);
   /** Le rang de celle qui attend la mesure ; null : aucune. */
   readonly attendue = $derived(lecture.attend?.section ?? null);
   readonly attend = $derived(this.attendue === null ? null : T.attend(this.noms[this.attendue] ?? '', avantLaScene()));
+
+  /** La charge du moteur, en pour cent ; null : il ne l'a pas dite. Et les blocs qu'il a ratés. Il en parle deux fois par
+   * seconde, même à l'arrêt. */
+  readonly charge = $derived.by((): number | null => {
+    const part = magasin.charge?.part;
+    const la = part === undefined ? null : pourCent(part);
+    // À l'arrêt, elle hésite entre deux valeurs voisines : elle ne change que pour de bon, et l'écran se repose.
+    if (!atelier.joue && la !== null && this.dite !== null && Math.abs(la - this.dite) <= HESITE) return this.dite;
+    return (this.dite = la);
+  });
+  /** La dernière qu'on a dite. Hors de Svelte : elle n'est lue que par le calcul qui l'écrit. */
+  private dite: number | null = null;
+  readonly rates = $derived(magasin.charge?.decrochages ?? 0);
 
   private readonly duree = $derived(minutes(secondes(atelier.projet)));
   private readonly ecoule = $derived.by((): string => {
