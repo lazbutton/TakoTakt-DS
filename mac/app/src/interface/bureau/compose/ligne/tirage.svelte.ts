@@ -3,13 +3,14 @@
 //
 //   tirage.demander('vary')     ou 'rythme', 'accords', 'effets', 'section' ; redemandé, une autre
 //   tirage.tient                ce qui attend KEEP ; null : rien
+//   tirage.retoucher(n, quoi)   on dessine par-dessus, dans la grille : rien ne s'écrit, et KEEP gardera le tout
 //
 // Cela attend où attend IDEA (enAttente) : l'app n'essaie qu'une chose à la fois. Ce que KEEP écrit est « etapes », dans l'ordre,
 // sous un même numéro : la copie du motif, sa lettre, puis les notes. Jamais un ensemble : le moteur apprendrait la lettre avant
 // ses pas.
 import { untrack } from 'svelte';
 
-import { caseDuBras, oreille, type Operation } from '../../../../modele';
+import { appliquer, caseDuBras, oreille, type Operation, type Projet } from '../../../../modele';
 import { nouveauGeste } from '../../../composants/gestes';
 import { enAttente } from '../../../etabli/sections/compose/attente.svelte';
 import { atelier } from '../../../etat/atelier.svelte';
@@ -17,6 +18,8 @@ import { LIGNE as T } from '../../../textes/compose-ligne';
 import { bureau } from '../../etat.svelte';
 import { idee } from '../../harmonie/idee.svelte';
 import { lancer, tracer } from '../../mouvement';
+import { rendreALaSection } from '../../rec/section';
+import { lesEtapes, type Ecrit } from '../editeur/ecrire';
 import { compose } from '../etat.svelte';
 import { dit } from './dit.svelte';
 
@@ -31,6 +34,8 @@ export interface Tirage {
   readonly avec: readonly number[];
 }
 
+/** Ceux qui récrivent des motifs. */
+const DES_MOTIFS: readonly SorteDeTirage[] = ['vary', 'rythme', 'section'];
 /** Bien des graines se redisent : on en essaie autant avant de redonner la même. */
 const ESSAIS = 24;
 /** Ce que roule le dé, en secondes ; la ligne en change la face. */
@@ -76,12 +81,36 @@ class LeTirage {
   autre(): void {
     if (this.tient !== null) this.demander(this.tient.sorte);
   }
+  /** Le geste en cours : la proposition où il a commencé, et ce qu'il en a fait. */
+  private geste: { readonly numero: number; readonly de: Tirage; readonly vers: Tirage } | null = null;
+  /** C'est toujours elle qui attend. « quoi » reçoit le morceau qu'elle propose, et rend ce qu'on y écrit de plus ; null : rien.
+   * Tout un geste repart de la proposition où il a commencé : revenu à son départ, il la rend telle qu'elle était. */
+  retoucher(numero: number, quoi: (p: Projet) => Ecrit | null): void {
+    const la = this.tient;
+    if (la === null) return;
+    const de = this.geste?.numero === numero && this.geste.vers === la ? this.geste.de : la;
+    const e = quoi(de.etapes.reduce((p, o) => appliquer(p, o).projet, atelier.projet));
+    let vers = de;
+    if (e !== null) {
+      const etapes = [...de.etapes, ...lesEtapes(e)];
+      const avec = [...new Set([...de.avec, ...e.avec])].sort((a, b) => a - b);
+      vers = { ...de, operation: { op: 'ensemble', nom: 'pas', operations: etapes }, etapes, avec };
+    }
+    this.geste = { numero, de, vers };
+    this.x = vers;
+    enAttente.entendre({ tranche: vers.tranche, operation: vers.operation });
+  }
   garder(): void {
     const la = this.tient;
     if (la === null) return;
     this.x = null;
+    // Un bras lancé à la main dans LIVE masquerait ce qu'on lui écrit : il revient à sa section. Un rythme, une variation ne
+    // récrivent que leur bras, le dé d'une section plusieurs ; une suite d'accords et une chaîne d'effets, aucun motif.
+    const [avant, apres] = [atelier.projet.pistes, atelier.essai?.pistes ?? []];
+    const recrits = DES_MOTIFS.includes(la.sorte) ? atelier.places.filter((t) => apres[t] !== avant[t]) : [];
     const numero = nouveauGeste();
     this.enDouceur(la.sorte, la.tranche, () => {
+      for (const t of recrits) rendreALaSection(la.section, t);
       for (const o of la.etapes) atelier.faire(o, numero);
     });
   }

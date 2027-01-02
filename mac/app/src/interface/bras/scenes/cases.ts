@@ -1,6 +1,15 @@
-// Ce qui se règle d'une scène, en cases : sa place, sa longueur, son énergie ; et WHEN, quand part une scène qu'on lance,
-// qui vaut pour tout le morceau. Les dessins du haut : le gué pour les deux premières, la grande roue pour les autres.
-import { auMorceau, valeurDe, type Projet } from '../../../modele';
+// Ce qui se règle d'une scène, en cases : sa place, sa longueur, son énergie, son tempo, ses accords ; et WHEN, quand part une
+// scène qu'on lance, qui vaut pour tout le morceau. Les dessins du haut : le gué pour les deux premières, la grande roue pour les autres.
+import {
+  auMorceau,
+  detacher,
+  scenesDeLaSuite,
+  suiteDeLaScene,
+  suitesEcrites,
+  valeurDe,
+  type Projet,
+} from '../../../modele';
+import { fluteDeLaScene } from '../../etabli/sections/compose/chords/accords';
 import { atelier } from '../../etat/atelier.svelte';
 import { nombreDeScenes } from '../../modes/zones/scenes/matrice/gestes';
 import { pageDeLOrdre, pageDesScenes } from '../../pupitre/pages';
@@ -9,6 +18,7 @@ import type { Actes } from '../doigts';
 import { bras } from '../etat.svelte';
 import { avancer, mener, type Meneur } from '../pas/mener';
 import { montrer, type Montre } from '../sound/montre';
+import { sousLeDoigt } from '../sousledoigt.svelte';
 import { allonger, deplacer, ecrite } from './ecrire.svelte';
 
 export function casesDeLaScene(p: Projet, k: number): readonly Montre[] {
@@ -39,6 +49,7 @@ export function casesDeLaScene(p: Projet, k: number): readonly Montre[] {
     une('scene.energie', T.cases.energie, pageDesScenes(k, 3)),
     tempo(p, k),
     { ...depart, id: 'morceau.depart', dit: T.departs[depart.place] ?? depart.dit },
+    lesAccords(p, k),
   ];
 }
 
@@ -62,12 +73,39 @@ function tempo(p: Projet, k: number): Montre {
   };
 }
 
+/** Les accords que joue la scène : le numéro de leur suite. Deux scènes au même numéro les partagent ; on la mène d'une suite
+ * écrite à l'autre, et une place de plus, au bout, lui donne les siens tant qu'elle les partage. */
+function lesAccords(p: Projet, k: number): Montre {
+  const suite = suiteDeLaScene(p, k);
+  const suites = suitesEcrites(p);
+  const partage = scenesDeLaSuite(p, suite).length > 1;
+  const adresse = auMorceau('scene.suite', k);
+  const choix = suites.length + (partage ? 1 : 0);
+  return {
+    ...montrer(p, adresse, { nom: T.cases.accords, dessin: { page: fluteDeLaScene(p, k) } }),
+    id: 'scene.suite',
+    choix,
+    place: suites.indexOf(suite),
+    centre: 0,
+    dit: String(suite + 1),
+    vain: choix < 2,
+    ecrire(vers) {
+      const la = suites[vers];
+      if (la === undefined) return detacher(p, k);
+      return la === suite ? null : { op: 'regler', adresse, valeur: la };
+    },
+  };
+}
+
 export const meneur: Meneur = {
   lire: (id) => casesDeLaScene(atelier.projet, ecrite.scene).find((m) => m.id === id) ?? null,
-  ecrire(o, _, numero) {
+  ecrire(o, depart, numero) {
     if (o.op === 'deplacer_scene') deplacer(o.de, o.vers, numero);
+    // D'une suite à l'autre, le doigt n'écrit qu'en se levant : passer par une suite neuve n'en laisse pas une de trop.
+    else if (depart.id === 'scene.suite') sousLeDoigt.ecrire(o, numero);
     else atelier.faire(o, numero);
   },
+  revenir: (numero) => sousLeDoigt.ecrire(null, numero),
 };
 const [COURSE, CRAN] = [90 * 2, 14 * 8];
 export const actesDeLaCase = (m: Montre): Actes => ({

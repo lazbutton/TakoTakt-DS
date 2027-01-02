@@ -128,6 +128,13 @@ Pour l'iPhone et l'iPad, l'interface ne passe plus par Electron : son pont est d
 
 ## L'établi (S410, `mac/PLAN-IPHONE.md`)
 
+- `compose-iphone.test.ts` (S830) : un morceau du Mac à quatre suites d'accords, joué, lu et changé section par section sur l'iPhone ; OWN CHORDS ; la feuille d'une scène ; les six tailles ; deux mille gestes au hasard par écran ; l'arc de l'iPad. Ses photos : `mac/build/compose-photos/iphone-…`.
 - `etabli.ts` : **`ouvrirEtabli(nom, taille, options)`** ouvre l'établi par la coque d'essai, devant le vrai moteur, sur la démo reprise de la DS, à l'une des cinq tailles (`TAILLES` : `iphone` 844 × 390, `ipad`, `debout`, `mac`, `grand`), sous un doigt quand la taille le veut (de vrais touchers, `pointer: coarse`). Elle rend la coque et de plus `section`, `piste`, `nom`, `ecrans`, `brique`, `glisser`, `toucher`, `valeur`, `annuler`, `refaire`, `debordements`, `cibles`. C'est l'aide de toutes les fiches de l'établi : `etabli-<nom>.test.ts`.
 - `etabli-socle.test.ts` : à 844 × 390, une piste choisie, CUTOFF tourné sur l'iris d'un doigt, le son du moteur qui change (la crête de l'Arpège), ⌘Z et les deux flèches, plus une image à l'arrêt ; la ligne des noms d'un téléphone ; les cinq tailles, avec les sections d'essai puis sans elles, contre la place que disent les planches `etabli/Sound…` ; View › Pocket layout dans l'app Mac. Ses photos : `mac/build/etabli-photos/`.
 - Le mode d'emploi : `src/interface/etabli/LISEZMOI.md`, « Essayer ».
+
+## COMPOSE : jouer dans une section (S828, `mac/PLAN-COMPOSER.md`)
+
+- `compose-rec.test.ts` : une prise de quatre mesures à la souris dans DROP, qui ne change que DROP ; SONG et CAPTURE, d'une section à l'autre ; un bras lancé à la main, que le moteur rend à sa section quand on y écrit.
+- `compose-manettes.test.ts` : les parcours des deux faux appareils, et mille cinq cents messages au hasard, dans COMPOSE. Sur `ouvrirLeDuo(nom, projet, taille, lieu)` de `bureau-duo.ts`, que prend aussi `bureau-manettes.test.ts`.
+- `compose-sections.ts` : `cinqSections()`, qui jouent toutes la même chose, et `lesAutres(p, section, tranche)`, tout ce que le geste ne devait pas changer.

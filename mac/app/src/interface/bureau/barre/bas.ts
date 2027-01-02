@@ -66,10 +66,12 @@ export function lesBras(X: Contexte, x: number, large: number): void {
   const parts = chargeDesBras();
   const { mot, trait: bas } = rangs(X.place.ligne);
   const pas = large / Math.max(parts.length, 1);
+  // Un bras prend d'ordinaire quelques centièmes : en haut, le plus lourd, ou un dixième du temps quand tous sont légers.
+  const plein = Math.max(...parts, 0.1);
   for (const [i, part] of parts.entries()) {
     const xx = x + pas * (i + 0.5);
     trait(X.E, [[xx, bas + 1], [xx, mot]], ETEINT, { gras: 0.7 }); // prettier-ignore
-    const haut = bas + 1 - (bas + 1 - mot) * Math.min(Math.max(part, 0), 1);
+    const haut = bas + 1 - (bas + 1 - mot) * Math.max(part / plein, 0);
     trait(X.E, [[xx, bas + 1], [xx, haut]], BLANC, { teinte: part > CHARGE_HAUTE ? AMBRE : null, gras: 2 }); // prettier-ignore
   }
 }
