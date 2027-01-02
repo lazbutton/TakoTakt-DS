@@ -9,6 +9,7 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 | `pistes.ts`     | les pistes : leur place, leur sorte, leur nom, leur teinte, la prochaine tranche libre                                  |
 | `sortes.ts`     | changer une piste de type : où elle va, ce que deviennent ses pas, ce qu'elle laisse et retrouve                        |
 | `variations.ts` | les huit variations d'une piste : laquelle joue, quel pas elle lit                                                      |
+| `sections.ts`   | les sections : ce qu'un bras y joue, où y écrire sans changer les autres (`chezElle`), copier, allonger, les secondes   |
 | `boucle.ts`     | une boucle attrapée : ce qu'en dit le moteur, la piste qu'on en fait, si elle tient                                     |
 | `etaler.ts`     | SPREAD : tant de coups sur tant de pas, en pas ordinaires                                                               |
 | `motifs.ts`     | les motifs prêts : sept batteries et trois basses relevées, posées dans une variation ; ne rien y composer              |

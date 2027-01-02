@@ -1,14 +1,24 @@
 // Les sections d'un morceau (S801) : une section est une scène, par son rang. Ce qu'un bras y joue est un motif : une ou
 // plusieurs lettres de suite (variations.ts), une phrase de deux mesures en occupe deux. Ici, les règles, sans écran.
 //
-// Contrat posé : tout se lit ; « chezElle » rend le motif partagé (« avec »), « allongerLeBras » dit qu'il n'y a pas la place,
-// tant que leurs lois ne sont pas écrites.
-import { NOMBRES, type IdReglage } from '../gen/registre';
-import type { Operation } from './operations';
+// Deux sections qui jouent la même lettre partagent leur motif : dupliquer une section ne recopie rien. C'est en écrivant que
+// son motif devient le sien (chezElle). Le partage se juge sur toutes les lettres que lit la boucle, fûts compris : deux
+// phrases peuvent se chevaucher sans commencer au même endroit.
+import { NOMBRES, reglage, type IdReglage } from '../gen/registre';
+import { estUneBoucle } from './boucle';
 import { longueurDuFut, longueurDuMotif } from './futs/longueur';
-import { aUnePiste, reglageDeScene } from './pistes';
-import { auMorceau, BATTERIE, valeurDe, type Piste, type Projet } from './projet';
-import { PAS_PAR_VARIATION, pasEcrit, tourDe, variationDeScene, variationJouee } from './variations';
+import { differences, type Operation } from './operations';
+import { aUnePiste, aUnKit, reglageDeScene } from './pistes';
+import { auMorceau, BATTERIE, rangDeFrappe, valeurDe, valeurParmi, type Pas, type Piste, type Projet } from './projet';
+import {
+  PAS_PAR_VARIATION,
+  pasEcrit,
+  tourDe,
+  variationDeLaPiste,
+  variationDeScene,
+  variationJouee,
+  VARIATIONS_PAR_PISTE,
+} from './variations';
 
 export interface Section {
   readonly rang: number;
@@ -86,22 +96,30 @@ export function caseDuBras(p: Projet, section: number, tranche: number): CaseDuB
   };
 }
 
-/** Ce que lit une boucle : autant de pas, dans ce tour. Un kit en a une par fût. */
+/** Une boucle du bras : ses pas écrits, combien elle en lit, et dans quel tour. Un kit en a une par fût. */
 interface Rangee {
-  readonly fut: number | null;
+  readonly fut: number;
+  readonly ecrits: readonly Pas[];
   readonly pas: number;
   readonly tour: number;
 }
 const lesRangees = (piste: Piste): readonly Rangee[] =>
   piste.futs.length === 0
-    ? [{ fut: null, pas: longueurDuMotif(piste), tour: tourDe(piste) }]
-    : piste.futs.map((_, fut) => ({ fut, pas: longueurDuFut(piste, fut), tour: tourDe(piste, fut) }));
+    ? [{ fut: 0, ecrits: piste.pas, pas: longueurDuMotif(piste), tour: tourDe(piste) }]
+    : piste.futs.map((f, fut) => ({
+        fut,
+        ecrits: f.frappes,
+        pas: longueurDuFut(piste, fut),
+        tour: tourDe(piste, fut),
+      }));
 
+/** La lettre où est ce pas écrit. */
+const laLettre = (pas: number): number => Math.floor(pas / PAS_PAR_VARIATION);
 /** Les lettres que lisent ces boucles depuis celle-ci : tous les fûts d'un kit ensemble. */
 function lettresLues(rangees: readonly Rangee[], depart: number): ReadonlySet<number> {
   const l = new Set<number>();
   for (const { pas, tour } of rangees)
-    for (let k = 0; k < pas; k += PAS_PAR_VARIATION) l.add(pasEcrit(depart, k, tour) / PAS_PAR_VARIATION);
+    for (let k = 0; k < pas; k += PAS_PAR_VARIATION) l.add(laLettre(pasEcrit(depart, k, tour)));
   return l;
 }
 
@@ -127,15 +145,210 @@ export const secondes = (p: Projet, section?: number): number =>
 
 // --- Écrire --------------------------------------------------------------------------------------------------------
 
-/** Où écrire ce bras dans cette section, sans que les autres changent. null : rien à faire, son motif est déjà à elle (ou il
- * n'y a pas de piste là). */
-export function chezElle(p: Projet, section: number, tranche: number): ChezElle | null {
-  const [la, avec] = [caseDuBras(p, section, tranche), quiPartagent(p, section, tranche)];
-  return la === null || avec.length === 0 ? null : { depart: la.depart, copie: null, lettre: null, avec, recouvre: [] };
+const ACTIFS = [reglage('pas.actif'), reglage('frappe.actif')] as const;
+const estVide = (x: Pas | undefined): boolean =>
+  x === undefined || (ACTIFS.every((r) => valeurParmi(x.reglages, r) === 0) && Object.keys(x.verrous).length === 0);
+/** Y a-t-il quelque chose dans cette lettre : une note, ou un réglage qu'un pas tient ? La DS laisse des notes sous les pas
+ * éteints : ce n'est pas écrit. */
+const estEcrite = (rangees: readonly Rangee[], lettre: number): boolean =>
+  rangees.some(({ ecrits }) => !laMesure(ecrits, lettre).every(estVide));
+const laMesure = (ecrits: readonly Pas[], lettre: number): readonly Pas[] =>
+  ecrits.slice(lettre * PAS_PAR_VARIATION, (lettre + 1) * PAS_PAR_VARIATION);
+
+/** Ce que coûte une lettre qu'on prend : rien ; ce qu'on y avait écrit, que personne ne joue ; ce qui attend une section où
+ * le bras se tait ; elle se joue ailleurs, on ne la prend pas. */
+const [LIBRE, ECRITE, MUETTE, PRISE] = [0, 1, 2, 3] as const;
+/** Celui de chaque lettre, pour cette section ; null : pour tout le bras. */
+function lesCouts(p: Projet, tranche: number, rangees: readonly Rangee[], section: number | null): readonly number[] {
+  const couts: number[] = Array.from({ length: VARIATIONS_PAR_PISTE }, (_, l) =>
+    estEcrite(rangees, l) ? ECRITE : LIBRE,
+  );
+  const lue = (depart: number, cout: number): void => {
+    for (const l of lettresLues(rangees, depart)) couts[l] = Math.max(couts[l] ?? 0, cout);
+  };
+  for (const s of rangs(p)) {
+    const c = s === section ? null : caseDuBras(p, s, tranche);
+    if (c !== null) lue(c.depart, c.joue ? PRISE : MUETTE);
+  }
+  return couts;
 }
 
-/** La phrase de ce bras fait tant de pas, dans toutes ses sections, et chacune garde la sienne. null : pas la place. */
-export const allongerLeBras: (p: Projet, tranche: number, pas: number) => Operation | null = () => null;
+/** Les places où tient une phrase, des moins chères aux plus chères. Les phrases de deux mesures vont de deux en deux, celles
+ * de quatre de quatre en quatre : c'est ainsi qu'il en tient le plus. */
+function lesPlaces(rangees: readonly Rangee[], couts: readonly number[]): readonly number[] {
+  const ecart = ecartDesPlaces(rangees);
+  return Array.from({ length: VARIATIONS_PAR_PISTE }, (_, depart) => {
+    const siens = [...lettresLues(rangees, depart)].map((l) => couts[l] ?? PRISE);
+    const pire = Math.max(...siens);
+    return { depart, ordre: [pire, siens.filter((c) => c === pire).length, depart % ecart === 0 ? 0 : 1, depart] };
+  })
+    .filter(({ ordre }) => ordre[0] !== PRISE)
+    .sort((a, b) => a.ordre.map((x, i) => x - (b.ordre[i] ?? 0)).find((d) => d !== 0) ?? 0)
+    .map(({ depart }) => depart);
+}
+/** Une, deux, quatre ou huit lettres : la plus petite où tient la plus longue de ces boucles. */
+const ecartDesPlaces = (rangees: readonly Rangee[]): number =>
+  2 ** Math.ceil(Math.log2(Math.max(...rangees.map((r) => Math.ceil(r.pas / PAS_PAR_VARIATION)))));
+
+/** Ce qui change dans les pas d'un bras, mesure par mesure : une opération par lettre de chaque rangée. */
+class Mesures {
+  private readonly operations: Operation[] = [];
+  constructor(
+    private readonly tranche: number,
+    private readonly kit: boolean,
+  ) {}
+  /** Cette mesure, à cette lettre ; rien ne se dit si elle y est déjà. */
+  poser(r: Rangee, lettre: number, pas: readonly Pas[]): void {
+    if (differences(laMesure(r.ecrits, lettre), pas).length === 0) return;
+    const de = lettre * PAS_PAR_VARIATION;
+    const rang = this.kit ? rangDeFrappe(r.fut, de) : de;
+    this.operations.push({ op: 'poser_pas', tranche: this.tranche, rang, pas });
+  }
+  get toutes(): readonly Operation[] {
+    return this.operations;
+  }
+}
+
+/** Une boucle attrapée de quatre ou huit mesures se lit toujours depuis A (bras/boucle/loi.ts) : elle ne se recopie pas. */
+const seLitDepuisA = (p: Projet, tranche: number, piste: Piste): boolean =>
+  longueurDuMotif(piste) > 2 * PAS_PAR_VARIATION && estUneBoucle(p, tranche);
+
+/** Où écrire ce bras dans cette section, sans que les autres changent. null : rien à faire, son motif est déjà à elle (ou il
+ * n'y a pas de piste là). Un bras qui se tait dans cette section s'y tait encore après : faireJouer le rallume. */
+export function chezElle(p: Projet, section: number, tranche: number): ChezElle | null {
+  const [la, piste] = [caseDuBras(p, section, tranche), p.pistes[tranche]];
+  const [avec, variation] = [quiPartagent(p, section, tranche), variationDeScene(tranche)];
+  if (la === null || piste === undefined || variation === null || avec.length === 0) return null;
+  const rangees = lesRangees(piste);
+  const couts = lesCouts(p, tranche, rangees, section);
+  const depart = seLitDepuisA(p, tranche, piste) ? undefined : lesPlaces(rangees, couts)[0];
+  if (depart === undefined) return { depart: la.depart, copie: null, lettre: null, avec, recouvre: [] };
+
+  const [siennes, neuves] = [lettresLues(rangees, la.depart), lettresLues(rangees, depart)];
+  const mesures = new Mesures(tranche, aUnKit(p, tranche));
+  for (const r of rangees)
+    for (let k = 0; k < r.tour; k += PAS_PAR_VARIATION) {
+      const [de, vers] = [laLettre(pasEcrit(la.depart, k, r.tour)), laLettre(pasEcrit(depart, k, r.tour))];
+      if (siennes.has(de) && neuves.has(vers)) mesures.poser(r, vers, laMesure(r.ecrits, de));
+    }
+  return {
+    depart,
+    copie: mesures.toutes.length === 0 ? null : { op: 'ensemble', nom: 'copie', operations: mesures.toutes },
+    lettre: regler(variation, section, depart + 1),
+    avec: [],
+    recouvre: [...neuves].filter((l) => !siennes.has(l) && estEcrite(rangees, l)).sort((a, b) => a - b),
+  };
+}
+
+/** Les motifs différents d'un bras, par leur première lettre : ceux qu'on entend, puis ceux qui attendent une section où il se
+ * tait, puis le sien, qu'aucune section ne joue. */
+function lesMotifs(p: Projet, tranche: number, piste: Piste): { joues: readonly number[]; muets: readonly number[] } {
+  const cases = rangs(p).flatMap((s) => caseDuBras(p, s, tranche) ?? []);
+  const joues = [...new Set(cases.filter((c) => c.joue).map((c) => c.depart))];
+  const muets = new Set([...cases.map((c) => c.depart), variationDeLaPiste(piste)]);
+  return { joues, muets: [...muets].filter((d) => !joues.includes(d)) };
+}
+
+/** Où va chaque motif du bras, une fois ses boucles à ces longueurs ; null : pas la place. Ceux qu'on n'entend pas vont où il
+ * en reste, sinon ils restent où ils sont. */
+function ranger(
+  rangees: readonly Rangee[],
+  couts: readonly number[],
+  { joues, muets }: ReturnType<typeof lesMotifs>,
+): ReadonlyMap<number, number> | null {
+  const vers = new Map<number, number>();
+  const prises = new Set<number>();
+  const libre = (depart: number): boolean => [...lettresLues(rangees, depart)].every((l) => !prises.has(l));
+  const poser = (motif: number, depart: number): void => {
+    vers.set(motif, depart);
+    for (const l of lettresLues(rangees, depart)) prises.add(l);
+  };
+  const surPlace = (l: readonly number[]): void => {
+    for (const d of l) if (libre(d)) poser(d, d);
+  };
+  surPlace(joues);
+  const ecart = ecartDesPlaces(rangees);
+  if (vers.size < joues.length) {
+    // Rangés, il en tient le plus : chacun à un multiple de sa longueur.
+    vers.clear();
+    prises.clear();
+    surPlace(joues.filter((d) => d % ecart === 0));
+  }
+  // (Ce qu'on entend se range : les lettres de tous ces motifs sont à prendre.)
+  const places = lesPlaces(
+    rangees,
+    couts.map((c) => (c === PRISE ? ECRITE : c)),
+  );
+  for (const d of joues) {
+    if (vers.has(d)) continue;
+    const la = places.find((x) => x % ecart === 0 && libre(x));
+    if (la === undefined) return null;
+    poser(d, la);
+  }
+  surPlace(muets);
+  for (const d of muets) {
+    const la = vers.has(d) ? undefined : places.find(libre);
+    if (la !== undefined) poser(d, la);
+  }
+  return vers;
+}
+
+/**
+ * La phrase de ce bras fait tant de pas, dans toutes ses sections, et chacune garde la sienne : ses motifs s'écartent pour
+ * qu'aucun ne lise la lettre d'un autre. Une mesure gagnée redit la phrase ; déjà écrite, et à personne, elle se joue telle
+ * quelle. Raccourcir n'efface rien.
+ * null : pas la place ; ou une boucle attrapée, dont la longueur est celle de ses tranches (refaireLesTranches).
+ */
+export function allongerLeBras(p: Projet, tranche: number, pas: number): Operation | null {
+  const [piste, variation] = [p.pistes[tranche], variationDeScene(tranche)];
+  if (piste === undefined || variation === null || !Number.isInteger(pas) || pas < 1 || pas > NOMBRES.pas) return null;
+  if (estUneBoucle(p, tranche)) return null;
+  const apres: Piste = { ...piste, motif: { ...piste.motif, 'motif.longueur': pas } };
+  const [avant, rangees] = [lesRangees(piste), lesRangees(apres)];
+  const motifs = lesMotifs(p, tranche, piste);
+  const vers = ranger(rangees, lesCouts(p, tranche, avant, null), motifs);
+  if (vers === null) return null;
+
+  const mesures = new Mesures(tranche, aUnKit(p, tranche));
+  const lues = new Set([...motifs.joues, ...motifs.muets].flatMap((d) => [...lettresLues(avant, d)]));
+  // Une mesure de plus est à lui si aucun motif ne la lisait : ce qu'on y a laissé en raccourcissant s'y retrouve.
+  const aLui = (l: number): boolean => !lues.has(l) && estEcrite(avant, l);
+  for (const [motif, depart] of vers) {
+    for (const [i, r] of rangees.entries()) {
+      const la = avant[i] ?? r;
+      const dites = Math.ceil(la.pas / PAS_PAR_VARIATION);
+      for (let m = 0; m * PAS_PAR_VARIATION < r.pas; m++) {
+        const k = m * PAS_PAR_VARIATION;
+        const gagnee = laLettre(pasEcrit(motif, k, r.tour));
+        const de =
+          m >= dites && aLui(gagnee) ? gagnee : laLettre(pasEcrit(motif, (m % dites) * PAS_PAR_VARIATION, la.tour));
+        mesures.poser(la, laLettre(pasEcrit(depart, k, r.tour)), laMesure(la.ecrits, de));
+      }
+    }
+  }
+  const duBras = (id: IdReglage, valeur: number): Operation => ({
+    op: 'regler',
+    adresse: { tranche, rang: 0, id },
+    valeur,
+  });
+  const sien = variationDeLaPiste(piste);
+  const neuf = vers.get(sien) ?? sien;
+  const lettres = rangs(p).flatMap((s): Operation[] => {
+    const dite = valeurDe(p, auMorceau(variation, s));
+    const depart = vers.get(dite > 0 ? dite - 1 : sien);
+    return depart === undefined || (dite > 0 ? dite - 1 : neuf) === depart ? [] : [regler(variation, s, depart + 1)];
+  });
+  return {
+    op: 'ensemble',
+    nom: 'longueur',
+    operations: [
+      ...mesures.toutes,
+      ...(neuf === sien ? [] : [duBras('motif.depart', neuf)]),
+      ...lettres,
+      duBras('motif.longueur', pas),
+    ],
+  };
+}
 
 /** « VERSE », puis « VERSE 2 » ; un nom déjà pris passe au nombre d'après. */
 function nomDApres(p: Projet, nom: string): string {
