@@ -199,7 +199,8 @@ function lufsDuFichier(chemin: string): number {
 
 it('l’export annonce son poids à 5 % près, et l’intensité à 1 LUFS', async () => {
   const court = regler(regler(laDemoReprise(), 'morceau.nb_scenes', 1), 'scene.cycle', 8);
-  const b = await ouvrirLeBureau('compose-export', TAILLES.portable, { projet: court });
+  // Dans LIVE : COMPOSE garderait la section en boucle.
+  const b = await ouvrirLeBureau('compose-export', TAILLES.portable, { lieu: 'live', projet: court });
   // Le morceau entier, scène après scène, comme LIVE le joue (huit mesures : 15,5 s) : il s'arrête de lui-même.
   await b.app.page(`${A}.lireLeMorceau(0)`);
   await b.attendre('la lecture', `${A}.joueLeMorceau`);
@@ -232,6 +233,9 @@ it('l’export annonce son poids à 5 % près, et l’intensité à 1 LUFS', asy
   await b.image();
   expect((await annonce()).lufs).toBe(null);
   await b.cliquer('CLOSE');
+  // « Lire » joue le morceau dans LIVE, la boucle dans MIX.
+  await b.app.page(`void ${ICI}.bureau.aller('mix')`);
+  await b.image();
   await b.cliquer('lecture');
   await b.attendre('la boucle joue', `${A}.joue && !${A}.joueLeMorceau`);
   await new Promise((ok) => setTimeout(ok, 16_000));

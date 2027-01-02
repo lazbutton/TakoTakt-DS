@@ -214,6 +214,13 @@ describe('les valeurs', () => {
       }
       await b.cliquer('lecture');
       await b.attendre('l’arrêt', `${A}.joue === false`);
+      // Le niveau de la barre montre la réverbe jusqu'au bout : une vingtaine de secondes. Puis plus une image.
+      await dans(b, `${B}.aller('compo')`);
+      const images = (): Promise<number> => b.app.page(`${ICI}.ecran.images`);
+      for (let i = 0, avant = -1; i < 60 && avant !== (await images()); i++) {
+        avant = await images();
+        await new Promise((ok) => setTimeout(ok, 500));
+      }
       for (const faire of [`${B}.aller('compo')`, SON(BASSE, 'filtre'), `${B}.aller('mix')`]) {
         await dans(b, faire);
         await new Promise((ok) => setTimeout(ok, 3500));
@@ -225,7 +232,8 @@ describe('les valeurs', () => {
         const avant = await fois();
         await new Promise((ok) => setTimeout(ok, 1500));
         const apres = await fois();
-        const bougent = Object.keys(apres).filter((z) => !AILLEURS.includes(z) && apres[z]?.[0] !== avant[z]?.[0]);
+        // La barre redit la charge du moteur quand elle change, une fois par seconde environ : une image, pas un mouvement.
+        const bougent = Object.keys(apres).filter((z) => !AILLEURS.includes(z) && (apres[z]?.[0] ?? 0) - (avant[z]?.[0] ?? 0) > 3); // prettier-ignore
         expect(bougent.map((z) => `${z} : ${(apres[z]?.[0] ?? 0) - (avant[z]?.[0] ?? 0)} fois`), faire).toEqual([]); // prettier-ignore
       }
       expect(await b.plaintes()).toEqual([]);

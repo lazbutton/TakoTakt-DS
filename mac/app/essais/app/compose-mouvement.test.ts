@@ -165,9 +165,10 @@ type Releve = Readonly<Record<string, readonly [number, number]>>;
 const releve = (b: BureauOuvert): Promise<Releve> => b.app.page(`${ICI}.ecran.releve`);
 const images = (b: BureauOuvert): Promise<number> => b.app.page(`${ICI}.ecran.images`);
 const attendre = (ms: number): Promise<void> => new Promise((ok) => setTimeout(ok, ms));
-/** Attend que plus rien ne se dessine ; rend combien d'images en tout. */
+/** Attend que plus rien ne se dessine ; rend combien d'images en tout. Après une lecture, la réverbe met une vingtaine de
+ * secondes à se taire, et les niveaux la montrent jusqu'au bout. */
 async function auRepos(b: BureauOuvert): Promise<number> {
-  for (let i = 0, avant = -1; i < 40; i++) {
+  for (let i = 0, avant = -1; i < 120; i++) {
     const ici = await images(b);
     if (ici === avant) return ici;
     avant = ici;
