@@ -2,7 +2,7 @@
 export const SCENES = {
   mesures: (n: number): string => `${n} BAR${n > 1 ? 'S' : ''}`,
   /** Ce qui se règle d'une scène ; WHEN est au morceau entier. */
-  cases: { place: 'Place', mesures: 'Bars', energie: 'Energy', tempo: 'Tempo', depart: 'When' },
+  cases: { place: 'Place', mesures: 'Bars', energie: 'Energy', tempo: 'Tempo', depart: 'When', accords: 'Chords' },
   /** Le son d'un bras dans la scène, et ce qu'on en rend au bras. */
   son: 'SOUND',
   niveau: 'LEVEL',

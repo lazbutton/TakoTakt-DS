@@ -159,6 +159,7 @@ Une section donne ses **places** et dessine ses **écrans** ; le socle fait le r
 Les deux flèches du haut, ⌘Z et ⇧⌘Z passent par `annulation` (`defaire.ts`), jamais par `atelier.annuler()` directement :
 
 - **Pendant que l'app propose quelque chose** (`atelier.essai` : une idée en pointillé, une variation, un son qu'on écoute), défaire **retire ce qui est proposé, et rien d'autre** ; le geste d'avant se défait au coup suivant. `atelier.annuler()`, lui, finit l'essai et défait d'un même coup : deux choses pour un geste, quand la proposition se voit à l'écran. La flèche qui défait est allumée dès qu'il y a une proposition ; celle qui refait ne paraît pas tant qu'elle est là, et ⇧⌘Z attend.
+- **Une proposition qui n'est pas un essai** (ARRANGE, sur le Mac : il se dessine et ne s'entend pas) se dit une fois, `annulation.suivre({ attend, rendre })` : défaire la rend d'abord, elle aussi, et refaire attend.
 - Une pièce qui tient une proposition n'a rien à faire : la sienne s'éteint quand `atelier.essai` redevient `null` (`sections/compose/attente.svelte.ts` le lit ainsi). Un bouton de plus qui défait (UNDO d'ASK TAKO a déjà la même règle) appelle `annulation.defaire()`.
 - La barre d'espace lit et arrête **toujours**, même si un bouton a gardé le focus du dernier toucher (Entrée reste le toucher d'un bouton qu'on tient au clavier).
 

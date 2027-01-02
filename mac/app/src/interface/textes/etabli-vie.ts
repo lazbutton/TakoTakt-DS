@@ -2,6 +2,7 @@
 // pas marché (la pieuvre qui hausse les épaules), le casque sans fil, le moteur parti.
 import type { RaisonFichier } from '../../pont/api';
 import { CADRE } from './cadre';
+import { SUITES } from './compose-suites';
 import { COQUE } from './coque';
 import { RECUS } from './recus';
 import { SIMPLE_DEPART } from './simple-depart';
@@ -66,6 +67,7 @@ const AVEC_UN_NOM: readonly (readonly [string, string])[] = [
   [SIMPLE_PLUGINS.annonces.manquent(['']), 'Plug-in missing'],
   [SIMPLE_PLUGINS.annonces.manquent(['', '']).replace(' and ', ''), 'Plug-ins missing'],
   [SIMPLE_PLUGINS.annonces.tropLourd(''), 'Too many settings'],
+  [SUITES.finDePartie, SUITES.court],
 ];
 export function enCourt(texte: string): string {
   const court = COURTS.get(texte);

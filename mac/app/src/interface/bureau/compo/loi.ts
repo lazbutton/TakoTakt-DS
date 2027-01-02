@@ -25,6 +25,7 @@ import {
   estUnKit,
   longueurDuMotif,
   longueursDesFuts,
+  memePas,
   PAS_PAR_VARIATION,
   PAS_VIDE,
   pasEcrit,
@@ -67,6 +68,8 @@ export interface Vue {
   readonly gamme: Gamme;
   /** Ce qui s'ajoute à la note écrite pour faire celle qu'on entend. */
   readonly plus: number;
+  /** Elle montre une proposition qui attend KEEP (IDEA, SPREAD, VARY, le dé), et non ce qui est écrit. */
+  readonly propose?: boolean;
   /** Ce que dure une tranche d'une boucle, en pas. */
   readonly tenue: number;
   /** Au bout de combien de pas recommence chaque fût d'un kit ; vide ailleurs. */
@@ -357,6 +360,15 @@ export function copierVers(v: Vue, cs: readonly number[], dk: number, dl: number
   const de = new Set(cs.map((c) => ecrit(v, c)));
   return motif.map((e, w) => (de.has(w) && !la.has(w) ? (v.motif[w] ?? e) : e));
 }
+
+/** Ce motif, où chaque pas revenu à ce qu'il était au départ du geste est celui du départ, et non un autre qui le redit. */
+export const revenus = (v: Vue, motif: Motif): Motif =>
+  motif === v.motif
+    ? motif
+    : motif.map((e, w) => {
+        const de = v.motif[w];
+        return de !== undefined && de.fut === e.fut && memePas(de.p, e.p) ? de : e;
+      });
 
 /** La phrase de « v », écrite là où la lit « la » : le même bras, parti d'une autre lettre. Rien d'autre n'y bouge. */
 export function porter(v: Vue, motif: Motif, la: Vue): Motif {

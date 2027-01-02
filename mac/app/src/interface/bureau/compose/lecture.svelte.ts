@@ -22,6 +22,8 @@ import { magasin } from '../../etat/magasin.svelte';
 import { bureau } from '../etat.svelte';
 import { avantLaScene } from '../live/attente.svelte';
 import { compose } from './etat.svelte';
+import { laMain } from './main.svelte';
+import { Suivie } from './suivie';
 
 /** Une mesure : ses pas, ses temps. */
 const [PAS, TEMPS] = [16, 4] as const;
@@ -111,6 +113,9 @@ class Lecture {
           const { joue } = this;
           if (this.mene) untrack(() => this.arriver(joue));
         });
+        $effect(() => {
+          if (this.mene && !this.occupee) untrack(() => this.montrer(this.suivie.refermer(this.joue, compose.section)));
+        });
         // En SONG, le morceau reprend à la mesure où en était la boucle.
         $effect(() => {
           if (!this.mene || this.choisi === 'loop' || !this.enBoucle) return;
@@ -131,7 +136,14 @@ class Lecture {
   private arriver(joue: number | null): void {
     if (joue === null || joue === this.voulue) this.voulue = null;
     // La page suit : le morceau qui passe à la suivante, ou une scène lancée d'ailleurs. Celle qu'on a demandée y est déjà.
-    else if (this.voulue === null) compose.montrer(joue);
+    else if (this.voulue === null) this.montrer(this.suivie.passer(joue, compose.section, this.occupee));
+  }
+  private readonly suivie = new Suivie();
+  private get occupee(): boolean {
+    return laMain.tient;
+  }
+  private montrer(section: number | null): void {
+    if (section !== null) compose.montrer(section);
   }
 }
 export const lecture = new Lecture();

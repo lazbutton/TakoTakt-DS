@@ -73,7 +73,7 @@ import { bureau } from '../etat.svelte';
 import { idee } from '../harmonie/idee.svelte';
 import { greffes } from '../sound/greffons/etat.svelte';
 import { lesAutresTranches } from './boucle';
-import { rendreALaSection, sectionOuEcrire } from './section';
+import { lettreTenue, rendreALaSection, sectionOuEcrire } from './section';
 
 const PAR_MESURE = 16;
 const AUCUNE = 255;
@@ -87,6 +87,10 @@ interface Jouee {
   readonly debut: number;
   readonly note: Omit<NoteAEcrire, 'duree' | 'rang' | 'ou'>;
   readonly kit: boolean;
+  /** La lettre qu'une main faisait jouer là à ce bras, quand on l'a jouée (section.ts). */
+  readonly lettre: (pas: number) => number | null;
+  /** Où elle est écrite : son bras peut jouer autre chose quand on la lâche. */
+  la: La | null;
   duree: number;
   /** Écrite au morceau : sa durée s'y corrige quand on la lâche. */
   ecrite: boolean;
@@ -107,13 +111,23 @@ interface Tourne {
   k: number;
   aEcrit: boolean;
   /** Les verrous qu'on a ôtés devant soi. */
-  otes: readonly { readonly k: number; readonly valeur: number }[];
+  otes: readonly (Situe & { readonly valeur: number })[];
 }
 /** Où s'écrit un pas : dans cette section, ou dans cette variation. */
 type Place = { readonly section: number } | { readonly variation: number };
 const cleDe = (x: Place): string => ('section' in x ? `section ${x.section}` : `variation ${x.variation}`);
+/** Où, et d'où s'y comptent les pas et les accords. */
+interface La {
+  readonly place: Place;
+  readonly ou: PlaceDeSuite;
+}
+/** Un pas du morceau, et où il s'écrit : décidé une fois, il ne change plus. */
+interface Situe {
+  readonly k: number;
+  readonly la: La;
+}
 /** Le rang d'un pas dans le morceau qu'on écrit ; d'un kit, celui de la frappe de ce fût. */
-type Rang = (k: number, fut: number | null) => number;
+type Rang = (x: Situe, fut: number | null) => number;
 
 /** Un bouton qu'on tourne dans la fenêtre d'un plugin : ce qu'il valait en commençant, et la dernière fois qu'il a bougé. */
 interface ChezLui {
@@ -263,21 +277,26 @@ class PriseDuBureau {
     const mesure = Math.floor((k * (part?.d ?? DOUBLE)) / DOUBLE / PAR_MESURE);
     return this.variations[tranche]?.findLast((x) => x.mesure <= mesure)?.v ?? jouee(tranche);
   }
-  private place(tranche: number, k: number): Place {
-    const d = partitionDe(atelier.projet, tranche)?.d ?? DOUBLE;
-    const section = sectionOuEcrire(sceneA((k * d) / DOUBLE), tranche);
-    return section === null ? { variation: this.variationA(tranche, k) } : { section };
+  /** Où s'écrit ce pas, d'après ce qu'on entendait là. */
+  private situer(tranche: number, k: number, lettreDe = lettreTenue(tranche)): Situe {
+    const pas = (k * (partitionDe(atelier.projet, tranche)?.d ?? DOUBLE)) / DOUBLE;
+    const lettre = lettreDe(pas);
+    const section = lettre === null ? sectionOuEcrire(sceneA(pas)) : null;
+    const place = section === null ? { variation: lettre ?? this.variationA(tranche, k) } : { section };
+    return { k, la: { place, ou: ouSuiteA(pas) } };
+  }
+  private situerLaNote({ note: { tranche, k }, lettre, la }: Jouee): Situe {
+    return la === null ? this.situer(tranche, k, lettre) : { k, la };
   }
   /** Là où il est aujourd'hui. */
-  private rang(tranche: number, k: number, fut: number | null): number {
+  private rang(tranche: number, { k, la: { place, ou } }: Situe, fut: number | null): number {
     const p = atelier.projet;
-    const x = this.place(tranche, k);
-    const depart = 'section' in x ? variationJouee(p, tranche, x.section) : x.variation;
-    return rangDe(p, tranche, k, depart, fut, this.sectionA(tranche, k));
+    const depart = 'section' in place ? variationJouee(p, tranche, place.section) : place.variation;
+    return rangDe(p, tranche, k, depart, fut, ou);
   }
   /** Écrit ces pas d'un bras, chacun là où on l'entend. « quoi » reçoit ceux d'une place, et le morceau où la section a déjà
    * son motif à elle. « rallume » : une note posée là où le bras se tait l'y fait jouer ; un réglage, non. */
-  private ecrire<T extends { readonly k: number }>(
+  private ecrire<T extends Situe>(
     tranche: number,
     pas: readonly T[],
     quoi: (p: Projet, siens: readonly T[], rang: Rang) => readonly Operation[],
@@ -285,12 +304,12 @@ class PriseDuBureau {
   ): void {
     const places = new Map<string, [Place, T[]]>(); // eslint-disable-line svelte/prefer-svelte-reactivity
     for (const x of pas) {
-      const la = this.place(tranche, x.k);
-      places.set(cleDe(la), [la, [...(places.get(cleDe(la))?.[1] ?? []), x]]);
+      const { place } = x.la;
+      places.set(cleDe(place), [place, [...(places.get(cleDe(place))?.[1] ?? []), x]]);
     }
     for (const [x, siens] of places.values()) {
       const dans = (p: Projet, depart: number): readonly Operation[] =>
-        quoi(p, siens, (k, fut) => rangDe(p, tranche, k, depart, fut, this.sectionA(tranche, k)));
+        quoi(p, siens, ({ k, la }, fut) => rangDe(p, tranche, k, depart, fut, la.ou));
       if (!('section' in x)) this.faire(dans(atelier.projet, x.variation));
       else this.ecrireChezElle(x.section, tranche, dans, rallume);
     }
@@ -317,10 +336,6 @@ class PriseDuBureau {
     for (const o of [...e.mise, e.notes, ...(rallume ? e.allume : [])]) this.faire([o]);
     avis.ecrit(section, tranche, this.numero, rallume ? e : { ...e, allume: [] });
   }
-  /** La section où est ce pas, sa suite et d'où tout s'y compte : elle a pu changer depuis qu'on y a joué. */
-  private sectionA(tranche: number, k: number): PlaceDeSuite {
-    return ouSuiteA((k * (partitionDe(atelier.projet, tranche)?.d ?? DOUBLE)) / DOUBLE);
-  }
 
   // --- Les notes ----------------------------------------------------------------------------------------------------
 
@@ -343,7 +358,10 @@ class PriseDuBureau {
     const k = lePlusProche(p, tranche, debut);
     const kit = atelier.estUnKit(tranche);
     const decalage = metronome.libre ? ecartAuPas(p, tranche, k, debut, this.tempo, kit ? note : null) : 0;
-    const n: Jouee = { debut, note: { tranche, note, velocite, k, decalage }, kit, duree: 1, ecrite: false };
+    const n: Jouee = {
+      ...{ debut, note: { tranche, note, velocite, k, decalage }, kit, duree: 1, ecrite: false },
+      ...{ lettre: lettreTenue(tranche), la: null },
+    };
     this.tenues.push(n);
     this.attente.push(n);
     this.ecrireCeQuiAttend(false);
@@ -357,13 +375,13 @@ class PriseDuBureau {
       adresse: { tranche, rang, id: 'pas.duree' },
       valeur: n.duree,
     });
-    this.ecrire(tranche, [{ k: n.note.k }], (_, [x], rang) => (x === undefined ? [] : [tenir(rang(x.k, null))]), false);
+    this.ecrire(tranche, [this.situerLaNote(n)], (_, l, rang) => l.map((x) => tenir(rang(x, null))), false);
   }
   private ecrireCeQuiAttend(tout: boolean): void {
     if (this.attente.length === 0) return;
     const p = atelier.projet;
-    const rangDeLaNote = ({ kit, note: { tranche, k, note } }: Jouee): number =>
-      this.rang(tranche, k, kit ? note : null);
+    const rangDeLaNote = (n: Jouee): number =>
+      this.rang(n.note.tranche, this.situerLaNote(n), n.kit ? n.note.note : null);
     const mures = this.attente.filter(
       (n) => tout || this.pas >= sansRetour(p, n.note.tranche, n.note.k, rangDeLaNote(n), this.parMs, n.note.decalage),
     );
@@ -372,20 +390,20 @@ class PriseDuBureau {
     // D'un accord, la plus haute reste : un pas n'en porte qu'une.
     const gardees = new Map<string, Jouee>(); // eslint-disable-line svelte/prefer-svelte-reactivity
     for (const n of mures) {
-      const cle = `${n.note.tranche} ${cleDe(this.place(n.note.tranche, n.note.k))} ${rangDeLaNote(n)}`;
+      const cle = `${n.note.tranche} ${cleDe(this.situerLaNote(n).la.place)} ${rangDeLaNote(n)}`;
       const autre = gardees.get(cle);
       if (autre === undefined || n.note.note >= autre.note.note) gardees.set(cle, n);
     }
     for (const tranche of new Set(mures.map((n) => n.note.tranche))) {
       const siennes = [...gardees.values()].filter((n) => n.note.tranche === tranche && vaut(n));
-      for (const n of siennes) n.ecrite = true;
+      for (const n of siennes) [n.la, n.ecrite] = [this.situerLaNote(n).la, true];
       this.ecrire(
         tranche,
-        siennes.map((n) => ({ k: n.note.k, n })),
+        siennes.map((n) => ({ ...this.situerLaNote(n), n })),
         (q, l, rangDuPas) =>
-          l.flatMap(({ k, n }) => {
-            const rang = rangDuPas(k, n.kit ? n.note.note : null);
-            const o = ecrireLaNote(q, { ...n.note, rang, duree: n.duree, ou: this.sectionA(tranche, k) });
+          l.flatMap(({ k, la, n }) => {
+            const rang = rangDuPas({ k, la }, n.kit ? n.note.note : null);
+            const o = ecrireLaNote(q, { ...n.note, rang, duree: n.duree, ou: la.ou });
             return o === null ? [] : [...lesAutresTranches(q, tranche, rang, n.note.note), o];
           }),
         true,
@@ -494,12 +512,11 @@ class PriseDuBureau {
     const devant = Array.from({ length: Math.min(DEVANT, longueur - 1) }, (_, j) => ici + 1 + j);
     this.ecrire(
       tranche,
-      [...passes, ...devant].map((k) => ({ k })),
+      [...passes, ...devant].map((k) => this.situer(tranche, k)),
       (q, siens, rang) =>
-        siens.flatMap(({ k }): Operation[] => {
-          const pas = rang(k, t.fut);
-          const lui = (x: { readonly k: number }): boolean =>
-            cleDe(this.place(tranche, x.k)) === cleDe(this.place(tranche, k)) && rang(x.k, t.fut) === pas;
+        siens.flatMap(({ k, la }): Operation[] => {
+          const pas = rang({ k, la }, t.fut);
+          const lui = (x: Situe): boolean => cleDe(x.la.place) === cleDe(la.place) && rang(x, t.fut) === pas;
           if (k <= ici) {
             t.otes = t.otes.filter((x) => !lui(x));
             if (!tientUnVerrou(q, tranche, pas, t.cible)) return [];
@@ -508,7 +525,7 @@ class PriseDuBureau {
           }
           const vieux = verrouDe(q, tranche, pas, t.cible);
           if (vieux === null || t.otes.some(lui)) return [];
-          t.otes = [...t.otes, { k, valeur: vieux }];
+          t.otes = [...t.otes, { k, la, valeur: vieux }];
           return [{ op: 'verrouiller', tranche, pas, cible: t.cible, valeur: null }];
         }),
       false,
@@ -520,13 +537,13 @@ class PriseDuBureau {
     const { tranche } = t.adresse;
     if (sorteDe(p, tranche) === null || !tientEncore(t)) return;
     // Un geste trop bref pour qu'un pas soit passé : il est au pas où on l'a fait.
-    const bref = t.aEcrit ? [] : [{ k: t.k, valeur: valeurDe(p, t.adresse) }];
+    const bref = t.aEcrit ? [] : [{ ...this.situer(tranche, t.k), valeur: valeurDe(p, t.adresse) }];
     this.ecrire(
       tranche,
       [...bref, ...t.otes],
       (q, siens, rang) =>
-        siens.flatMap(({ k, valeur }): Operation[] => {
-          const pas = rang(k, t.fut);
+        siens.flatMap(({ valeur, ...x }): Operation[] => {
+          const pas = rang(x, t.fut);
           if (!tientUnVerrou(q, tranche, pas, t.cible)) return [];
           return [{ op: 'verrouiller', tranche, pas, cible: t.cible, valeur }];
         }),

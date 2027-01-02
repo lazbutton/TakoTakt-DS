@@ -1,8 +1,6 @@
 // TakoTakt Atelier : l'app ouverte. Elle tient le projet (l'historique de modele/), son fichier, ce que
 // l'écran montre, et tout ce qu'on peut faire : lire, régler, annuler, ouvrir, enregistrer, importer,
 // exporter. Les écrans lisent ses $state et appellent ses fonctions ; rien d'autre ne touche au projet.
-import { untrack } from 'svelte';
-
 import { ERREURS, type MsgDeroule } from '../../gen/protocole';
 import { reglage, TRANCHES, type IdReglage } from '../../gen/registre';
 import {
@@ -61,6 +59,7 @@ import { COMPO_MACROS } from '../textes/compo-macros';
 import { COQUE } from '../textes/coque';
 import { GARDE } from '../textes/garde';
 import { FUTS_SAMPLE } from '../textes/futs-sample';
+import { SUITES } from '../textes/compose-suites';
 import { SIMPLE_PLUGINS } from '../textes/simple-plugins';
 import { capturer } from './capture';
 import { Claviers } from './claviers.svelte';
@@ -224,8 +223,10 @@ export class Atelier {
   /** Les huit fûts, la piste de la batterie mise à part. */
   readonly futsEntendus = $derived.by(() => futsQuiSEntendent(this.projet, this.jouent?.futs));
 
-  /** Combien de lieux montrés lisent le morceau plutôt que la boucle. */
-  private meneurs = $state(0);
+  /** Combien de lieux montrés lisent le morceau plutôt que la boucle. Un champ ordinaire : un lieu qui s'en va quand le
+   * suivant arrive relirait d'un $state le compte d'avant eux deux, et emporterait le suivant avec lui. */
+  private meneurs = 0;
+  private mene = $state(false);
   /** D'où part « lire », là où un lieu mène le morceau et le dit ; null : d'où il s'est arrêté. */
   private dOu: (() => number) | null = null;
   /** Le projet qu'on a dit abandonner en laissant la place au départ : il ne se redemande pas. */
@@ -250,6 +251,8 @@ export class Atelier {
   private minuterie: ReturnType<typeof setTimeout> | undefined;
 
   constructor(readonly magasin: Magasin) {
+    // Ce qu'on a joué dans une section qu'on a retirée ne s'écrit nulle part : on le dit.
+    this.prises.auPerdre = (n) => this.annoncer(SUITES.partie(n), true);
     this.jeu = new Jeu((m) => magasin.envoyer(m));
     this.claviers = new Claviers(this);
     this.regards = new Regards(magasin);
@@ -407,6 +410,10 @@ export class Atelier {
   /** Tout le morceau revient au point, d'une seule annulation, sans que la lecture s'arrête. */
   revenirAuPoint(): void {
     if (this.retour !== null) this.faire(this.retour);
+  }
+  /** Le numéro de la scène de chaque place : il la suit où qu'elle aille (Historique.scenes). */
+  get numerosDesScenes(): readonly number[] {
+    return this.h.scenes;
   }
   annuler(): void {
     this.finirEssai();
@@ -573,18 +580,17 @@ export class Atelier {
   }
   /** « Lire » lit-il le morceau, scène après scène, plutôt que la boucle ? */
   get meneLeMorceau(): boolean {
-    return this.meneurs > 0;
+    return this.mene;
   }
   /** Un lieu qui joue le morceau (Jouer) le dit en arrivant : « lire » lit alors ses scènes à la suite, et non la
    * boucle. « dOu » : la scène du début de laquelle il part, à chaque fois (COMPOSE). Rend de quoi le retirer :
    * $effect(() => atelier.menerLeMorceau()). */
   menerLeMorceau(dOu: (() => number) | null = null): () => void {
-    // (Dans un effet : le compter n'est pas en dépendre.)
-    untrack(() => this.meneurs++);
+    this.mene = ++this.meneurs > 0;
     if (dOu !== null) this.dOu = dOu;
     let fini = false;
     return () => {
-      if (!fini) untrack(() => this.meneurs--);
+      if (!fini) this.mene = --this.meneurs > 0;
       if (this.dOu === dOu) this.dOu = null;
       fini = true;
     };
@@ -921,9 +927,11 @@ export class Atelier {
     // Ce que ses plugins valent maintenant ; un autre morceau ouvert pendant ce temps ne change pas celui qu'on écrit.
     const relu = this.plugins.relire();
     if (relu !== null) await relu;
-    if (h === this.h) for (const [cle, valeur] of Object.entries(this.place)) h.noterEcran(cle, valeur);
+    // (Pendant une prise, ni cela ni « enregistré » ne la coupe en deux annulations.)
+    if (h === this.h && this.prise === null)
+      for (const [cle, valeur] of Object.entries(this.place)) h.noterEcran(cle, valeur);
     const ecrit = h.projet;
-    const texte = ecrireProjet(ecrit);
+    const texte = ecrireProjet(h === this.h ? { ...ecrit, ecran: { ...ecrit.ecran, ...this.place } } : ecrit);
     const r = await (ailleurs
       ? pont.fichiers.enregistrerSous(titre, texte)
       : this.poserLeTexte(pont, chemin, titre, texte));
@@ -934,7 +942,7 @@ export class Atelier {
     }
     if (h === this.h) {
       // Changé pendant que la boîte était ouverte : ce qui est écrit n'est déjà plus le projet.
-      this.ecritLa(r, h.projet === ecrit, false);
+      this.ecritLa(r, h.projet === ecrit, this.prise !== null);
       if (r.replie === true) this.annoncer(CADRE.annonces.replie(r.nom), true);
       else this.annoncer(r.separe === true ? CADRE.annonces.separe(r.nom) : CADRE.annonces.enregistre(r.nom));
     }

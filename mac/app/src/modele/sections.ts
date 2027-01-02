@@ -3,13 +3,24 @@
 //
 // Deux sections qui jouent la même lettre partagent leur motif : dupliquer une section ne recopie rien. C'est en écrivant que
 // son motif devient le sien (chezElle). Le partage se juge sur toutes les lettres que lit la boucle, fûts compris : deux
-// phrases peuvent se chevaucher sans commencer au même endroit.
+// phrases peuvent se chevaucher sans commencer au même endroit. Une section où le bras se tait compte comme les autres : son
+// motif l'y attend, et faireJouer doit l'y retrouver. Quand la place manque, c'est lui qui cède, et cela se dit (ceQuiSEfface).
 import { NOMBRES, reglage, type IdReglage } from '../gen/registre';
 import { estUneBoucle } from './boucle';
 import { longueurDuFut, longueurDuMotif } from './futs/longueur';
-import { differences, type Operation } from './operations';
+import { appliquer, differences, type Operation } from './operations';
 import { aUnePiste, aUnKit, reglageDeScene } from './pistes';
-import { auMorceau, BATTERIE, rangDeFrappe, valeurDe, valeurParmi, type Pas, type Piste, type Projet } from './projet';
+import {
+  auMorceau,
+  BATTERIE,
+  PAS_VIDE,
+  rangDeFrappe,
+  valeurDe,
+  valeurParmi,
+  type Pas,
+  type Piste,
+  type Projet,
+} from './projet';
 import {
   PAS_PAR_VARIATION,
   pasEcrit,
@@ -42,10 +53,12 @@ export interface ChezElle {
   readonly depart: number;
   /** Son motif, recopié là où personne ne le joue ; null : rien à y recopier. */
   readonly copie: Operation | null;
-  /** La section prend cette lettre ; null : elle la joue déjà. */
+  /** La section prend cette lettre ; null : plus de place, elle écrit dans celle qu'elle partage. */
   readonly lettre: Operation | null;
-  /** Plus de place : ces sections changeront aussi. */
+  /** Plus de place : ces sections, où on l'entend, changeront aussi. */
   readonly avec: readonly number[];
+  /** Les sections où le bras se tait, et dont ce qu'on écrira là remplace le motif. */
+  readonly attendaient: readonly number[];
   /** Les lettres déjà écrites que la copie recouvre : aucune section ne les faisait entendre. */
   readonly recouvre: readonly number[];
 }
@@ -123,15 +136,23 @@ function lettresLues(rangees: readonly Rangee[], depart: number): ReadonlySet<nu
   return l;
 }
 
-/** Les autres sections où ce bras joue le même motif : au moins une des lettres qu'il lit ici. */
+/** Les autres sections où ce bras a le même motif, qu'il y joue ou s'y taise : au moins une des lettres qu'il lit ici. */
 export function quiPartagent(p: Projet, section: number, tranche: number): readonly number[] {
   const [la, piste] = [caseDuBras(p, section, tranche), p.pistes[tranche]];
-  if (la === null || piste === undefined) return [];
-  const rangees = lesRangees(piste);
-  const siennes = lettresLues(rangees, la.depart);
+  return la === null || piste === undefined ? [] : quiLisent(p, section, tranche, lesRangees(piste), la.depart);
+}
+/** Les autres sections dont le motif lit une des lettres de celui-là. */
+function quiLisent(
+  p: Projet,
+  section: number,
+  tranche: number,
+  rangees: readonly Rangee[],
+  depart: number,
+): readonly number[] {
+  const siennes = lettresLues(rangees, depart);
   return rangs(p).filter((s) => {
     const c = s === section ? null : caseDuBras(p, s, tranche);
-    return c?.joue === true && [...lettresLues(rangees, c.depart)].some((l) => siennes.has(l));
+    return c !== null && [...lettresLues(rangees, c.depart)].some((l) => siennes.has(l));
   });
 }
 
@@ -217,12 +238,20 @@ const seLitDepuisA = (p: Projet, tranche: number, piste: Piste): boolean =>
  * n'y a pas de piste là). Un bras qui se tait dans cette section s'y tait encore après : faireJouer le rallume. */
 export function chezElle(p: Projet, section: number, tranche: number): ChezElle | null {
   const [la, piste] = [caseDuBras(p, section, tranche), p.pistes[tranche]];
-  const [avec, variation] = [quiPartagent(p, section, tranche), variationDeScene(tranche)];
-  if (la === null || piste === undefined || variation === null || avec.length === 0) return null;
+  const [partagent, variation] = [quiPartagent(p, section, tranche), variationDeScene(tranche)];
+  if (la === null || piste === undefined || variation === null || partagent.length === 0) return null;
+  const seTaisent = (l: readonly number[]): readonly number[] =>
+    l.filter((s) => caseDuBras(p, s, tranche)?.joue === false);
+  const attendaient = seTaisent(partagent);
+  const avec = partagent.filter((s) => !attendaient.includes(s));
   const rangees = lesRangees(piste);
   const couts = lesCouts(p, tranche, rangees, section);
   const depart = seLitDepuisA(p, tranche, piste) ? undefined : lesPlaces(rangees, couts)[0];
-  if (depart === undefined) return { depart: la.depart, copie: null, lettre: null, avec, recouvre: [] };
+  // Prendre la lettre d'un muet pour en épargner un autre ne sauverait rien.
+  const pourRien = (d: number): boolean =>
+    avec.length === 0 && [...lettresLues(rangees, d)].some((l) => couts[l] === MUETTE);
+  if (depart === undefined || pourRien(depart))
+    return { depart: la.depart, copie: null, lettre: null, avec, attendaient, recouvre: [] };
 
   const [siennes, neuves] = [lettresLues(rangees, la.depart), lettresLues(rangees, depart)];
   const mesures = new Mesures(tranche, aUnKit(p, tranche));
@@ -236,8 +265,62 @@ export function chezElle(p: Projet, section: number, tranche: number): ChezElle 
     copie: mesures.toutes.length === 0 ? null : { op: 'ensemble', nom: 'copie', operations: mesures.toutes },
     lettre: regler(variation, section, depart + 1),
     avec: [],
+    attendaient: seTaisent(quiLisent(p, section, tranche, rangees, depart)),
     recouvre: [...neuves].filter((l) => !siennes.has(l) && estEcrite(rangees, l)).sort((a, b) => a - b),
   };
+}
+
+/** Le même pas, qu'une valeur d'office y soit écrite ou non : 100 dit deux fois. Un verrou, lui, tient même à cette valeur. */
+export function memePas(a: Pas, b: Pas): boolean {
+  if (a === b) return true;
+  const ids = new Set([...Object.keys(a.reglages), ...Object.keys(b.reglages)]) as ReadonlySet<IdReglage>;
+  for (const id of ids) if (valeurParmi(a.reglages, reglage(id)) !== valeurParmi(b.reglages, reglage(id))) return false;
+  return differences({ ...a, reglages: {} }, { ...b, reglages: {} }).length === 0;
+}
+const pareils = (a: Pas = PAS_VIDE, b: Pas = PAS_VIDE): boolean => (estVide(a) && estVide(b)) || memePas(a, b);
+/** Ce que lit chaque boucle depuis cette lettre, pas après pas. */
+const lus = ({ ecrits, pas, tour }: Rangee, depart: number): readonly (Pas | undefined)[] =>
+  Array.from({ length: pas }, (_, k) => ecrits[pasEcrit(depart, k, tour)]);
+
+/** Ce qu'une écriture dans « section » a effacé de ce bras, d'un morceau à l'autre, et qu'on n'entendait pas. */
+export interface Efface {
+  /** Les lettres qui étaient écrites, et qui ne sont plus nulle part. */
+  readonly recouvre: readonly number[];
+  /** Les sections où le bras se tait, et qui n'ont plus le motif qu'elles gardaient. Une phrase plus courte, ou qui se redit,
+   * est toujours la leur. */
+  readonly attendaient: readonly number[];
+}
+export function ceQuiSEfface(p: Projet, q: Projet, tranche: number, section: number): Efface {
+  const [piste, apres] = [p.pistes[tranche], q.pistes[tranche]];
+  if (piste === undefined || apres === undefined || (piste === apres && p.morceau.scenes === q.morceau.scenes))
+    return { recouvre: [], attendaient: [] };
+  const [avant, neuves] = [lesRangees(piste), lesRangees(apres)];
+  const cases = rangs(p).map((s) => ({ s, c: caseDuBras(p, s, tranche), d: caseDuBras(q, s, tranche) }));
+  // Un motif vide n'attendait rien.
+  const garde = (de: number, vers: number): boolean => {
+    const siens = avant.map((r) => lus(r, de));
+    if (siens.every((a) => a.every(estVide))) return true;
+    return siens.every((a, i) => {
+      const b = neuves[i] === undefined ? [] : lus(neuves[i], vers);
+      return a.slice(0, b.length).every((x, k) => pareils(x, b[k]));
+    });
+  };
+  const attendaient = cases.flatMap(({ s, c, d }) =>
+    s === section || c === null || d === null || c.joue || d.joue || garde(c.depart, d.depart) ? [] : [s],
+  );
+  const entendues = new Set(
+    cases.flatMap(({ s, c }) => (c !== null && (c.joue || s === section) ? [...lettresLues(avant, c.depart)] : [])),
+  );
+  const lettres = Array.from({ length: VARIATIONS_PAR_PISTE }, (_, l) => l);
+  const perdue = (r: Rangee, i: number, lettre: number): boolean => {
+    const a = laMesure(r.ecrits, lettre);
+    const reste = (l: number): boolean => {
+      const b = laMesure(neuves[i]?.ecrits ?? [], l);
+      return a.every((x, k) => pareils(x, b[k]));
+    };
+    return !reste(lettre) && !a.every(estVide) && !lettres.some(reste);
+  };
+  return { recouvre: lettres.filter((l) => !entendues.has(l) && avant.some((r, i) => perdue(r, i, l))), attendaient };
 }
 
 /** Les motifs différents d'un bras, par leur première lettre : ceux qu'on entend, puis ceux qui attendent une section où il se
@@ -250,7 +333,7 @@ function lesMotifs(p: Projet, tranche: number, piste: Piste): { joues: readonly 
 }
 
 /** Où va chaque motif du bras, une fois ses boucles à ces longueurs ; null : pas la place. Ceux qu'on n'entend pas vont où il
- * en reste, sinon ils restent où ils sont. */
+ * en reste, sinon ils restent où ils sont, et un autre peut les recouvrir (ceQuiSEfface le dit). */
 function ranger(
   rangees: readonly Rangee[],
   couts: readonly number[],
@@ -299,23 +382,32 @@ function ranger(
  * quelle. Raccourcir n'efface rien.
  * null : pas la place ; ou une boucle attrapée, dont la longueur est celle de ses tranches (refaireLesTranches).
  */
-export function allongerLeBras(p: Projet, tranche: number, pas: number): Operation | null {
+export const allongerLeBras = (p: Projet, tranche: number, pas: number): Operation | null =>
+  Number.isInteger(pas) && pas >= 1 && pas <= NOMBRES.pas ? allonger(p, tranche, 0, 'motif.longueur', pas) : null;
+/** De même, le tour que fait ce fût à lui ; 0 : celui du motif. */
+export const allongerLeFut = (p: Projet, tranche: number, fut: number, pas: number): Operation | null =>
+  Number.isInteger(pas) && pas >= 0 && pas <= NOMBRES.pas && p.pistes[tranche]?.futs[fut] !== undefined
+    ? allonger(p, tranche, fut, 'fut_jeu.longueur', pas)
+    : null;
+
+function allonger(p: Projet, tranche: number, rang: number, id: IdReglage, pas: number): Operation | null {
   const [piste, variation] = [p.pistes[tranche], variationDeScene(tranche)];
-  if (piste === undefined || variation === null || !Number.isInteger(pas) || pas < 1 || pas > NOMBRES.pas) return null;
-  if (estUneBoucle(p, tranche)) return null;
-  const apres: Piste = { ...piste, motif: { ...piste.motif, 'motif.longueur': pas } };
+  if (piste === undefined || variation === null || estUneBoucle(p, tranche)) return null;
+  const mene: Operation = { op: 'regler', adresse: { tranche, rang, id }, valeur: pas };
+  const apres = appliquer(p, mene).projet.pistes[tranche] ?? piste;
   const [avant, rangees] = [lesRangees(piste), lesRangees(apres)];
   const motifs = lesMotifs(p, tranche, piste);
   const vers = ranger(rangees, lesCouts(p, tranche, avant, null), motifs);
   if (vers === null) return null;
 
   const mesures = new Mesures(tranche, aUnKit(p, tranche));
-  const lues = new Set([...motifs.joues, ...motifs.muets].flatMap((d) => [...lettresLues(avant, d)]));
-  // Une mesure de plus est à lui si aucun motif ne la lisait : ce qu'on y a laissé en raccourcissant s'y retrouve.
-  const aLui = (l: number): boolean => !lues.has(l) && estEcrite(avant, l);
+  // Une mesure de plus est à lui si aucun motif ne la lisait : ce qu'on y a laissé en raccourcissant s'y retrouve. Chaque fût a
+  // les siennes.
+  const lues = avant.map((r) => new Set([...motifs.joues, ...motifs.muets].flatMap((d) => [...lettresLues([r], d)])));
   for (const [motif, depart] of vers) {
     for (const [i, r] of rangees.entries()) {
       const la = avant[i] ?? r;
+      const aLui = (l: number): boolean => lues[i]?.has(l) === false && estEcrite([la], l);
       const dites = Math.ceil(la.pas / PAS_PAR_VARIATION);
       for (let m = 0; m * PAS_PAR_VARIATION < r.pas; m++) {
         const k = m * PAS_PAR_VARIATION;
@@ -326,11 +418,6 @@ export function allongerLeBras(p: Projet, tranche: number, pas: number): Operati
       }
     }
   }
-  const duBras = (id: IdReglage, valeur: number): Operation => ({
-    op: 'regler',
-    adresse: { tranche, rang: 0, id },
-    valeur,
-  });
   const sien = variationDeLaPiste(piste);
   const neuf = vers.get(sien) ?? sien;
   const lettres = rangs(p).flatMap((s): Operation[] => {
@@ -343,9 +430,11 @@ export function allongerLeBras(p: Projet, tranche: number, pas: number): Operati
     nom: 'longueur',
     operations: [
       ...mesures.toutes,
-      ...(neuf === sien ? [] : [duBras('motif.depart', neuf)]),
+      ...(neuf === sien
+        ? []
+        : [{ op: 'regler', adresse: { tranche, rang: 0, id: 'motif.depart' }, valeur: neuf } as const]),
       ...lettres,
-      duBras('motif.longueur', pas),
+      mene,
     ],
   };
 }

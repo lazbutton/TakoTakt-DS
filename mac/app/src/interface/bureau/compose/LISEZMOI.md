@@ -49,6 +49,7 @@ export const piece: Piece = {
 - **LOOP est tenu par le moteur** (`partie_tenue`) : la page ne relance rien, et la section tourne encore dans MIX. Passer par COMPO ou par LIVE rend la lecture d'avant.
 - **« Lire » part du début de la section**, d'où qu'il vienne (la barre, l'espace, un contrôleur) : `atelier.menerLeMorceau(() => compose.section)`.
 - **À la barre** : `atelier.lancerScene`, donc ce que dit « morceau.depart » (une mesure, d'office). `section_lancer` (57300, S802) le fera quoi qu'il dise.
+- **La page attend** tant qu'une main est occupée à la section qu'on voit (`laMain.tient`, `main.svelte.ts`) : un champ, un menu, ce que la souris règle ou tire, sa molette, une flèche, un pas tenu d'un pad, un bouton qu'on tourne. Pas ce qui joue tant qu'on le tient. Lâché, elle rejoint (`suivie.ts`) ce qu'on entend, sauf si l'on est allé ailleurs entre-temps.
 - **La page suit** ce qu'on entend : en SONG, et quand une scène est lancée d'ailleurs. Pas tant qu'une section demandée attend encore.
 
 ## Bouger sans tout redessiner

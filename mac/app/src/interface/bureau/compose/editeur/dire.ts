@@ -65,18 +65,25 @@ export function ceQuIlDit(p: Projet, section: number, tranche: number, fait: Fai
     const parts: Part[] = [];
     if (fait.longueur?.refuse === true)
       parts.push(mots(T.pasLaPlace(fait.longueur.pas)), mots(T.motifs(combienDeMotifs(p, tranche))));
-    else if (fait.longueur !== null) parts.push(mots(T.partout(fait.longueur.pas)));
     if (fait.neuf) parts.push(mots(T.neuf));
     if (fait.recouvre.length > 0) parts.push(mots(T.recouvre(fait.recouvre.map((l) => LETTRES[l]).join(' '))));
     if (fait.attendaient.length > 0) parts.push(avecNoms(fait.attendaient, T.attendaient));
+    if (fait.longueur?.refuse === false) parts.push(mots(T.partout(fait.longueur.pas)));
     if (fait.rallume) parts.push(avecNoms([section], T.joue));
     if (fait.avec.length > 0) parts.unshift(aussi(fait.avec));
     if (parts.length > 0)
-      return { parts, fort: fait.avec.length > 0 || fait.longueur?.refuse === true, rallumer: false };
+      return {
+        parts,
+        fort: fait.avec.length + fait.attendaient.length > 0 || fait.longueur?.refuse === true,
+        rallumer: false,
+      };
   }
   const chez = chezElle(p, section, tranche);
   if (chez !== null && chez.avec.length > 0)
     return { parts: [aussi(chez.avec), plein()], fort: true, rallumer: !la.joue };
+  // Ceux qui le gardent pour plus tard le perdraient : aucune ne s'entend encore.
+  if (chez !== null && chez.lettre === null && la.joue)
+    return { parts: [avecNoms(chez.attendaient, T.partage), plein()], fort: true, rallumer: false };
   if (!la.joue) return { parts: [avecNoms([section], T.muet)], fort: false, rallumer: true };
   const memes = quiPartagent(p, section, tranche);
   return memes.length === 0
@@ -95,11 +102,16 @@ export function texteDe(d: Dit, nom: (section: number) => string, tient: (s: str
         return f([l.join(T.et), ...(reste > 0 ? [T.autres(reste)] : [])].join(' '));
       })
       .join(T.separe);
-  for (let n = d.parts.length; n >= 1; n--) {
-    const s = ecrire(d.parts.slice(0, n), Infinity);
+  let parts = d.parts;
+  for (;;) {
+    const s = ecrire(parts, Infinity);
     if (tient(s)) return s;
+    if (parts.length <= 1) break;
+    // Une section qui change, ou qui perd son motif, se lit encore quand le reste ne tient plus.
+    const sansNom = parts.findLastIndex((x) => x.sections.length === 0);
+    parts = parts.toSpliced(sansNom < 0 ? -1 : sansNom, 1);
   }
-  const premiere = d.parts.slice(0, 1);
+  const premiere = parts;
   for (let garde = (premiere[0]?.sections.length ?? 1) - 1; garde > 1; garde--) {
     const s = ecrire(premiere, garde);
     if (tient(s)) return s;
