@@ -6,12 +6,14 @@
 import { untrack } from 'svelte';
 
 import { appliquer, lesSections, oreille, type Projet } from '../../../../modele';
+import { laScene } from '../../../bras/scenes/jeu.svelte';
 import { annulation } from '../../../etabli/defaire';
 import { atelier } from '../../../etat/atelier.svelte';
 import { LIGNE as T } from '../../../textes/compose-ligne';
 import { bureau } from '../../etat.svelte';
 import { idee } from '../../harmonie/idee.svelte';
 import { pincer } from '../../mouvement';
+import { rendreALaSection } from '../../rec/section';
 import { carte } from '../carte/etat.svelte';
 import { compose } from '../etat.svelte';
 import { dit } from './dit.svelte';
@@ -54,6 +56,8 @@ class Arrangement {
     const la = this.x;
     this.rendre();
     if (la === null) return;
+    // Un bras lancé à la main dans LIVE masquerait les sections neuves : ceux de la section qu'on entend y reviennent.
+    for (const t of atelier.places) rendreALaSection(laScene(), t);
     atelier.faire(la.forme.operation);
     // Elle est devenue le DROP : c'est elle qu'on regarde.
     compose.montrer(la.forme.rang);

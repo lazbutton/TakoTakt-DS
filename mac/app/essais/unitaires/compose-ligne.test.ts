@@ -16,11 +16,13 @@ import { bureau } from '../../src/interface/bureau/etat.svelte';
 import type { Actes, Contexte, Zone } from '../../src/interface/bureau/page';
 import { mettreEnPlace } from '../../src/interface/bureau/place';
 import { ToileDuMac } from '../../src/interface/bureau/toile';
+import { laScene } from '../../src/interface/bras/scenes/jeu.svelte';
 import { annulation } from '../../src/interface/etabli/defaire';
 import { atelier } from '../../src/interface/etat/atelier.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { magasin } from '../../src/interface/etat/magasin.svelte';
-import { appliquer, attraper, BATTERIE, caseDuBras, ecrireProjet, estUneBoucle, lesSections, versBase64, type Operation, type Projet } from '../../src/modele'; // prettier-ignore
+import { appliquer, attraper, BATTERIE, caseDuBras, ecrireProjet, estUneBoucle, lesSections, TRANCHES_DE_PISTE, versBase64, type Operation, type Projet } from '../../src/modele'; // prettier-ignore
+import type { MessageDuMoteur } from '../../src/pont/api';
 import { morceauDesSections } from '../app/morceau-des-sections';
 
 // --- La fausse toile -----------------------------------------------------------------------------------------------------
@@ -93,15 +95,18 @@ const [BASSE, ARPEGE] = [1, 2] as const;
 const octets = (): string => ecrireProjet(atelier.projet);
 async function ouvrir(p: Projet = morceauDesSections(4, 5)): Promise<void> {
   expect(await atelier.ouvrirImporte(p)).toBe(true);
+  // L'arrêt qu'ouvrir demande part maintenant, pas au milieu de ce qu'on va jouer.
+  magasin.presser();
   bureau.aller('compose');
 }
 function montrer(section: number, tranche: number): void {
   compose.montrer(section);
   bureau.choisir(tranche);
 }
+let pont: FauxPont;
 let fins: (() => void)[] = [];
 beforeEach(() => {
-  const pont = new FauxPont();
+  pont = new FauxPont();
   pont.reponse = 'abandonner';
   vi.stubGlobal('requestAnimationFrame', () => 1);
   vi.stubGlobal('window', Object.assign(globalThis, { atelier: pont, addEventListener: () => undefined }));
@@ -249,5 +254,85 @@ describe('ce qui règle le bras entier le dit', () => {
     ouvert.basculer('motif');
     expect(ditPar(laLigne.zones(place()), 'la ligne')).not.toContain(PARTOUT);
     expect(ditPar(laLigne.zones(place()), 'la ligne, le motif')).not.toContain(PARTOUT);
+  });
+});
+
+describe('un bras lancé à la main dans LIVE', () => {
+  const AUCUNE = 255;
+  /** Le moteur joue cette section ; ce bras, lancé à la main, y joue la lettre C. */
+  const jouer = async (section: number, ...tenus: readonly number[]): Promise<void> => {
+    const rien = TRANCHES_DE_PISTE.map(() => 0);
+    const messages = [
+      {
+        type: 'jouent',
+        pistes: Array.from({ length: 11 }, (_, t) =>
+          tenus.includes(t) || caseDuBras(atelier.projet, section, t)?.joue === true ? 1 : 0,
+        ),
+        futs: Array.from({ length: 8 }, () => 1),
+      },
+      { type: 'tours', depuis: 0, jusqua: 65_535, tours: [] },
+      { type: 'position', lecture: 1, mesure: 1, temps: 0, pas: 0, pas_morceau: 16, accord: 0, scene: section, scene_suivante: AUCUNE, mesure_scene: 1, tempo: 124 }, // prettier-ignore
+      { type: 'deroule', lecture: 1, fini: 0, scene: section, mesure: 1, mesures: 16, pas_scene: 0, suivante: AUCUNE, demandee: 0, reste: 4 }, // prettier-ignore
+      { type: 'variations', jouent: TRANCHES_DE_PISTE.map((t) => (tenus.includes(t) ? 2 : 0)), attendent: rien.map(() => AUCUNE), mesures: rien }, // prettier-ignore
+    ];
+    pont.dire(messages as unknown as MessageDuMoteur[]);
+    await Promise.resolve();
+    expect([atelier.joue, laScene()]).toEqual([true, section]);
+    depuis = pont.envoyes.length;
+    // (Une lettre qu'on vient d'écrire ne compte pas : le moteur ne l'a pas encore dite.)
+    vi.spyOn(performance, 'now').mockReturnValue((heure += 10_000));
+  };
+  const rendus = async (): Promise<number[]> => {
+    magasin.presser();
+    await Promise.resolve();
+    expect(atelier.joue).toBe(true);
+    const neufs = pont.envoyes.slice(depuis);
+    depuis += neufs.length;
+    return neufs.flatMap((m) => (m.type === 'piste_case' ? [m.tranche] : []));
+  };
+  let heure = 1e6;
+  /** Combien de messages étaient partis avant ce qu'on juge. */
+  let depuis = 0;
+  afterEach(() => vi.restoreAllMocks());
+
+  it('VARY et le dé, gardés : il revient à sa section, à la mesure ; proposer ou rendre ne lui dit rien', async () => {
+    await ouvrir();
+    montrer(VERSE, BASSE);
+    await jouer(VERSE, BASSE, ARPEGE);
+    for (const sorte of ['vary', 'rythme'] as const) {
+      tirage.demander(sorte);
+      tirage.revenir();
+      expect(await rendus()).toEqual([]);
+    }
+    tirage.demander('vary');
+    tirage.garder();
+    // L'arpège, lui, reste à la main.
+    expect(await rendus()).toEqual([BASSE]);
+  });
+
+  it('le dé d’une section rend les bras qu’il récrit, ceux-là seulement ; des effets, aucun', async () => {
+    await ouvrir();
+    montrer(VERSE, BASSE);
+    await jouer(VERSE, BASSE, ARPEGE, BATTERIE);
+    tirage.demander('effets');
+    await vi.waitFor(() => expect(tirage.tient).not.toBeNull());
+    tirage.garder();
+    expect(await rendus()).toEqual([]);
+    atelier.annuler();
+    tirage.demander('section');
+    const [avant, apres] = [atelier.projet, atelier.essai];
+    const recrits = [BASSE, ARPEGE, BATTERIE].filter((t) => avant.pistes[t] !== apres?.pistes[t]);
+    tirage.garder();
+    expect((await rendus()).toSorted()).toEqual(recrits);
+  });
+
+  it('ARRANGE, gardé : tous ceux qu’une main tenait reviennent à ce que disent les sections', async () => {
+    await ouvrir();
+    montrer(VERSE, BASSE);
+    await jouer(VERSE, BASSE, ARPEGE);
+    arrangement.demander();
+    expect(await rendus()).toEqual([]);
+    arrangement.garder();
+    expect((await rendus()).toSorted()).toEqual([BASSE, ARPEGE]);
   });
 });
