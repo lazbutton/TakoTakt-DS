@@ -56,7 +56,15 @@ describe('un instrument', () => {
     const b = await ouvrir('banque-rendre');
     const tout = await pistes(b);
     const sons = await sonsVus(b);
-    expect(sons.length).toBeGreaterThan(20);
+    // Une ligne par son : la famille entière se voit en la faisant défiler.
+    expect(sons.length).toBeGreaterThanOrEqual(10);
+    const vus = new Set(sons);
+    for (let i = 0; i < 20 && vus.size <= 20; i++) {
+      await b.rouler((await sonsVus(b))[2] ?? '', 120);
+      for (const n of await sonsVus(b)) vus.add(n);
+    }
+    expect(vus.size).toBeGreaterThan(20);
+    await b.rouler((await sonsVus(b))[2] ?? '', -2000);
     await rienDeTravers(b);
     for (const [i, partir] of ['BACK', 'Escape', 'ligne 4', 'la banque', 'COMPO', 'défaire'].entries()) {
       await b.app.page(`${ICI}.bureau.choisir(${BASSE}); void (${ICI}.bureau.feuille === 'banque' || ${ICI}.bureau.ouvrir('banque'))`); // prettier-ignore

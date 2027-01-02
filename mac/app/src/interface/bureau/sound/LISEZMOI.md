@@ -21,7 +21,8 @@ Ce qui fait bouger, et comparer (S621) :
 | `liens.ts`                | sans écran : relier une source à un réglage, doser, délier ; ce que mène un LFO ; où un réglage en est |
 | `bouge.ts`                | MOVED BY, la liste d'un LFO, MOVE A SETTING, le point sur une jauge                                    |
 | `peindre.ts`, `ruban.ts`  | STEP BY STEP : ce qu'un pas a à lui, et l'écran                                                        |
-| `courbe.ts`, `spectre.ts` | avant et après les effets                                                                              |
+| `courbe.ts`, `spectre.ts` | un spectre et la réponse des filtres, sans écran ; ce qui va où dans la bande du bas                   |
+| `voir/`                   | l'onde, le filtre qu'on tire, l'enveloppe, les LFO, qui bouge quoi : son `LISEZMOI.md`                 |
 | `comparer.ts`             | HOLD TO COMPARE, ACCEPT                                                                                |
 
 - **Une étape est un nom** : `osc`, `filtre`, `env`, `lfo` ; `kit`, `fut` ; `boucle` ; `synthe` ; `fx3`, l'effet de l'emplacement 3. La chaîne du modèle a des trous, l'écran n'en montre pas : `pris(p, tranche)` donne les emplacements dans l'ordre. Une étape qui n'existe plus retombe sur celle d'avant.

@@ -24,7 +24,6 @@
   import { BUREAU } from '../textes/bureau-socle';
   import { touches as lesTouches } from './bandes/jouer/touches.svelte';
   import { enregistreur } from './banque/enregistrer.svelte';
-  import { ages } from './ages';
   import { clavier } from './clavier';
   import { compose } from './compose/etat.svelte';
   import { lecture } from './compose/lecture.svelte';
@@ -32,6 +31,8 @@
   import { metronome } from '../etat/metronome.svelte';
   import { avantLaScene, avantLeBras } from './live/attente.svelte';
   import { mix } from './mix/etat.svelte';
+  import * as mouvement from './mouvement';
+  import { mouvements } from './mouvement/registre';
   import { placeDuVolume } from './mix/reglages';
   import { sortie } from './feuilles/export/etat.svelte';
   import { commander } from './commandes';
@@ -214,7 +215,8 @@
         poserUneBande,
         poserUnePiece,
         poserUnDessus,
-        ages,
+        mouvement,
+        mouvements,
         compose,
         lecture,
       },
@@ -253,6 +255,8 @@
     return () => (imports.ecran = null);
   });
   $effect(() => reprise.suivre());
+  // COMPOSE mène la lecture, et la mène encore dans MIX.
+  $effect(() => lecture.suivre());
   // REC suit la lecture.
   $effect(() => prise.suivre());
   // Le vrai champ du nom qu'on écrit : caché, il a le clavier ; la toile montre ce qu'il contient.

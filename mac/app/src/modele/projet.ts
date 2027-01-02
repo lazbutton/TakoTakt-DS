@@ -297,6 +297,12 @@ export const BATTERIE = 4;
 /** Les tranches qui peuvent porter une piste, d'après le contrat (adresses.json) : autant de pistes au plus. */
 export const TRANCHES_DE_PISTE: readonly number[] = TRANCHES.filter((t) => t.sorte === 'piste').map((t) => t.n);
 export const POINTS_MAX = 256;
+/** Les accords d'un morceau : seize suites, A à P, de seize accords au plus (S802). Le rang d'un accord est toujours son adresse
+ * entière, suite × 16 + place ; celle d'A est à la tête, là où étaient les seize d'avant. */
+export const RANGS_DES_ACCORDS: number = NOMBRES.suites * NOMBRES.accords;
+/** Le réglage qui dit combien une suite a d'accords. */
+export const nombreDeLaSuite = (suite: number): IdReglage =>
+  (suite === 0 ? 'morceau.nb_accords' : `morceau.nb_accords_${String.fromCharCode(97 + suite)}`) as IdReglage;
 /** La sorte de l'effet qui porte un plugin du Mac. */
 export const PLUGIN = 'plugin';
 /** Le rang du synthé en plugin d'une piste, à la suite de ses huit effets : l'emplacement 8 du protocole. */
@@ -378,7 +384,7 @@ export const PROJET_NU: Projet = Object.freeze({
   origine: null,
   morceau: Object.freeze({
     reglages: VIDE,
-    accords: repeter(NOMBRES.accords, VIDE),
+    accords: repeter(RANGS_DES_ACCORDS, VIDE),
     scenes: repeter(NOMBRES.scenes, NOMME_VIDE),
   }),
   pistes: Object.freeze([]),

@@ -56,10 +56,10 @@ class Ecriture {
   depart(tranche = atelier.piste): number {
     return attendue(tranche) ?? jouee(tranche);
   }
+  /** À part : le moteur redit trente fois par seconde la variation qui joue, et la même ne refait pas la phrase. */
+  private readonly leDepart = $derived(this.depart(atelier.piste));
   /** Ce qu'on montre : ce que l'app propose, sinon le morceau. null : aucun bras. */
-  readonly vue = $derived.by((): Vue | null =>
-    voir(atelier.essai ?? atelier.projet, atelier.piste, this.depart(atelier.piste)),
-  );
+  readonly vue = $derived.by((): Vue | null => voir(atelier.essai ?? atelier.projet, atelier.piste, this.leDepart));
   private readonly cle = $derived(`${atelier.fichier?.chemin ?? ''} ${atelier.piste} ${this.vue?.depart ?? ''} ${this.vue?.sorte ?? ''}`); // prettier-ignore
   /** À part : ranger les zones ne lit qu'elle, et ne refait rien à chaque note. */
   readonly sorte = $derived(this.vue?.sorte ?? null);
