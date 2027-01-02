@@ -8,11 +8,12 @@ import { lAccord, tempsDe } from '../../../bras/chords/loi';
 import { ecriture } from '../../compo/etat.svelte';
 import { bureau } from '../../etat.svelte';
 import { accord, nomDe } from '../../harmonie/accord.svelte';
+import { teinteDesAccords } from '../../harmonie/teinte';
 import { contour, ouvert as ouverture } from '../../mouvement';
 import type { Contexte, Zone } from '../../page';
 import type { Boite } from '../../place';
 import { lAccordChoisi, LIGNES } from '../../panneaux/accord/accord';
-import { dansLeTon, parmiTous, ROSE, SEPT, TOUS } from '../../panneaux/accord/choix';
+import { dansLeTon, parmiTous, SEPT, TOUS } from '../../panneaux/accord/choix';
 import { leMorceau } from '../../panneaux/morceau/morceau';
 import { taper } from '../../panneaux/morceau/panneau';
 import type { Groupe } from '../../panneaux/reglage/groupe';
@@ -59,7 +60,7 @@ function lAccordOuvert(X: Contexte, l: number, h: number): void {
     X.dans(BORD, BORD - 2, accord.tous ? parmiTous : dansLeTon);
     let y = BORD + hautDuChoix();
     const lignes = lAccordChoisi.lire(atelier.projet).slice(0, LIGNES);
-    poserLesLignes(X, BORD, y, lignes, lAccordChoisi, { teinte: ROSE });
+    poserLesLignes(X, BORD, y, lignes, lAccordChoisi, { teinte: teinteDesAccords() });
     y += RANG;
     lesActes(X, l, y);
     y += RANGEE;
@@ -103,7 +104,7 @@ function lesActes(X: Contexte, l: number, y: number): void {
 function pourQui(X: Contexte, l: number, y: number): void {
   const { memes } = vue;
   const { avec } = accord;
-  const o = { teinte: ROSE, z: 1.35 } as const satisfies OptionsDeBouton;
+  const o = { teinte: teinteDesAccords(), z: 1.35 } as const satisfies OptionsDeBouton;
   const tient = (noms: string, place: number): string =>
     largeurMot(T.aussi(noms), o.z) <= place ? noms : T.autres(memes.length);
   const seul = T.seulement(nomDe(compose.section));
@@ -146,7 +147,7 @@ function boiteDeLaTonalite(C: PlaceDeCompose): Boite | null {
 function laTonaliteOuverte(X: Contexte, l: number, h: number): void {
   fond(X, 'la tonalité ouverte', 'tonalité ouverte', l, h);
   voile(X.E, ouverture(X, 'tonalité ouverte'), () => {
-    poserLesLignes(X, BORD, BORD / 2, laTonalite.lire(atelier.projet), laTonalite, { teinte: ROSE });
+    poserLesLignes(X, BORD, BORD / 2, laTonalite.lire(atelier.projet), laTonalite, { teinte: null });
     // Dès l'appui : c'est là qu'on tape. Deux de suite sont deux temps, jamais un double clic.
     bouton(X, l - BORD - TAPER, BORD / 2, TAPER, RANG, HARMONIE.tap, () => undefined, {
       n: BLANC,

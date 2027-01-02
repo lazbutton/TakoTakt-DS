@@ -161,4 +161,5 @@ Les photos de ces essais vont dans `mac/build/compose-photos/`.
 - `compose-manettes.test.ts` (S828) : les parcours des deux faux appareils, et mille cinq cents messages au hasard, dans COMPOSE. Sur `ouvrirLeDuo(nom, projet, taille, lieu)` de `bureau-duo.ts`, que prend aussi `bureau-manettes.test.ts`.
 - `compose-tour.test.ts` (S829) : le tour en six gestes, du premier lancement au menu Help.
 - `compose-iphone.test.ts` (S830) : un morceau du Mac à quatre suites d'accords, joué, lu et changé section par section sur l'iPhone ; OWN CHORDS ; la feuille d'une scène ; les six tailles ; deux mille gestes au hasard par écran ; l'arc de l'iPad.
-- `compose-bascule.test.ts` (S832) : l'écran entier aux six tailles sur un morceau à cinq sections.
+- `compose-bascule.test.ts` (S832) : l'écran entier aux six tailles sur un morceau à cinq sections ; les morceaux d'avant ouverts sans qu'un octet change ; vingt mille gestes au hasard ; ce que coûte une image, et l'écran qui se repose à l'arrêt.
+- `compose-dits.test.ts` (S832) : ce que l'écran dit sans rien couvrir, sur la ligne HARMONY et en haut de LIVE.

@@ -4,6 +4,8 @@ export const MIX_LIVE = {
   vient: (nom: string, n: number): string => `${nom} IN ${n} ${n === 1 ? 'BAR' : 'BARS'}`,
   /** Quand on ne sait pas encore dans combien. */
   ensuite: (nom: string): string => `${nom} NEXT`,
+  /** REC écrit dans un motif lancé à la main : les sections qui le jouent. */
+  change: (noms: string): string => `CHANGES ${noms}`,
   /** Le point rouge : il s'éteint au clic. */
   sature: 'saturation',
 } as const;
