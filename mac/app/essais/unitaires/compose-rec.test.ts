@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reglage, type IdReglage } from '../../src/gen/registre';
 import { touches } from '../../src/interface/bureau/bandes/jouer/touches.svelte';
 import { ecriture } from '../../src/interface/bureau/compo/etat.svelte';
+import { texteDe } from '../../src/interface/bureau/compose/editeur/dire';
+import { parole } from '../../src/interface/bureau/compose/editeur/parole.svelte';
 import { compose } from '../../src/interface/bureau/compose/etat.svelte';
 import { bureau } from '../../src/interface/bureau/etat.svelte';
 import { idee } from '../../src/interface/bureau/harmonie/idee.svelte';
@@ -101,6 +103,11 @@ const verrous = (s: number, tranche: number, cible: string): string[] => {
     const v = piste?.pas[pasEcrit(de, k)]?.verrous[cible];
     return v === undefined ? [] : [`${k}:${v}`];
   });
+};
+/** La ligne sous la grille, entière. */
+const dit = (): string => {
+  const d = parole.ici;
+  return d === null ? '' : texteDe(d, (s) => `S${s + 1}`, () => true); // prettier-ignore
 };
 const octets = (): string => JSON.stringify(atelier.projet);
 
@@ -289,9 +296,25 @@ describe('CAPTURE', () => {
     compose.montrer(2);
     reprendre();
     expect(joues(1)).toEqual(['0:60', '2:64', '5:70', '9:71']);
+    // La page montre ce qui vient de s'écrire.
+    expect([compose.section, dit()]).toEqual([1, 'ITS OWN NOW']);
     expect(changees(avant, tout(atelier.projet))).toEqual([`1/${MELODIE}`]);
     atelier.annuler();
     expect(octets()).toBe(ecrit);
+  });
+  it('plus de place pour un motif à elle : la ligne nomme les sections qui changent avec', async () => {
+    await ouvrir(morceau(4, regler('motif.longueur', 64, MELODIE)), 0);
+    const avant = tout(atelier.projet);
+    pont.dire(dans(1, 4));
+    jouer(120, 70, 1);
+    pont.dire(dans(2, 8));
+    jouer(133, 71, 2);
+    arreter(136, 2);
+    compose.montrer(1);
+    reprendre();
+    expect(changees(avant, tout(atelier.projet))).toEqual([0, 1, 2, 3].map((s) => `${s}/${MELODIE}`));
+    expect(compose.section).toBe(2);
+    expect(dit()).toMatch(/^ALSO CHANGES S1 \+ S4/);
   });
   it('un dernier tour à cheval sur deux sections s’écrit dans les deux, d’un seul « défaire »', async () => {
     await ouvrir(morceau(3), 1);

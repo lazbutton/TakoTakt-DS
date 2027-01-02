@@ -16,7 +16,7 @@ import { magasin } from '../../etat/magasin.svelte';
 import { metronome } from '../../etat/metronome.svelte';
 import { ecriture } from '../compo/etat.svelte';
 import { avis } from '../compose/editeur/avis.svelte';
-import { dansLaSection, lesEtapes } from '../compose/editeur/ecrire';
+import { dansLaSection, lesEtapes, type Ecrit } from '../compose/editeur/ecrire';
 import { compose } from '../compose/etat.svelte';
 import { bureau } from '../etat.svelte';
 import { idee } from '../harmonie/idee.svelte';
@@ -92,6 +92,20 @@ export const aReprendre = (): boolean => atelier.aCapturer && !prise.allume && b
 export function reprendre(): void {
   if (aReprendre()) reprendreLe(atelier.piste);
 }
+interface Ecrite {
+  readonly section: number;
+  readonly e: Ecrit;
+}
+/** La page montre une section où l'on vient d'écrire : celle qu'on regardait, sauf si, faute de place, une autre en a changé avec
+ * elle. La ligne les nomme toutes. */
+function dire(ecrites: readonly Ecrite[], tranche: number, numero: number): void {
+  const pleine = ecrites.find((x) => x.e.avec.length > 0);
+  const la = pleine ?? ecrites.find((x) => x.section === compose.section) ?? ecrites.at(-1);
+  if (la === undefined) return;
+  compose.montrer(la.section);
+  const avec = ecrites.flatMap((x) => x.e.avec).filter((s) => s !== la.section);
+  avis.ecrit(la.section, tranche, numero, { ...la.e, avec: [...new Set(avec)].sort((a, b) => a - b) });
+}
 /** Écrit dans ce bras ce qu'on vient d'y jouer ; rend combien de notes on y a reprises. */
 export function reprendreLe(tranche: number): number {
   // Comme REC : une idée qu'on n'a pas gardée s'en va.
@@ -109,6 +123,7 @@ export function reprendreLe(tranche: number): number {
     const s = sectionOuEcrire(x.n.scene?.((x.k * d) / DOUBLE) ?? compose.section, tranche);
     sections.set(s, [...(sections.get(s) ?? []), x]);
   }
+  const ecrites: Ecrite[] = [];
   let combien = 0;
   const compter = (o: Operation | null): Operation | null => {
     if (o?.op === 'ensemble') combien += o.operations.filter((x) => x.op === 'poser_pas').length;
@@ -126,9 +141,10 @@ export function reprendreLe(tranche: number): number {
     if (e === null) continue;
     rendreALaSection(section, tranche);
     for (const o of lesEtapes(e)) atelier.faire(o, numero);
-    avis.ecrit(section, tranche, numero, e);
+    ecrites.push({ section, e });
   }
   if (combien === 0) return 0;
+  dire(ecrites, tranche, numero);
   if (tranche === atelier.piste && !atelier.estUnKit(tranche)) ecriture.recadrer();
   void annoncer('pieuvre-enregistre', { piste: Math.max((atelier.placeDe(tranche) ?? 0) - 1, 0), mesures: 0 }, 1.2);
   return combien;

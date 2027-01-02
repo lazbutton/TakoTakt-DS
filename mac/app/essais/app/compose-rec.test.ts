@@ -21,7 +21,9 @@ const photo = async (b: BureauOuvert, nom: string): Promise<void> =>
 const A = `${ICI}.atelier`;
 /** Une double croche, en millisecondes : assez lente pour qu'une machine chargée n'en change pas une note. */
 const PAS_MS = 160;
-const projet = (b: BureauOuvert): Promise<Projet> => b.app.page<Projet>(`JSON.parse(JSON.stringify(${A}.projet))`);
+/** Sans la page où l'on est, que le morceau garde à part : elle ne se défait pas. */
+const projet = (b: BureauOuvert): Promise<Projet> =>
+  b.app.page<Projet>(`(() => { const { ecran, ...p } = ${A}.projet; return JSON.parse(JSON.stringify(p)); })()`);
 const montrer = async (b: BureauOuvert, section: number): Promise<void> => {
   await b.app.page(`(${ICI}.compose.choisir(${section}, ${MELODIE}), null)`);
   await b.image();
@@ -95,6 +97,9 @@ it('une prise de quatre mesures dans DROP ne change que DROP ; puis le morceau e
   await b.cliquer('défaire');
   expect(await projet(b)).toEqual(avant);
 
+  // D'une mesure, le bras a de la place pour un motif par section.
+  await b.app.page(`(${A}.regler({ tranche: ${MELODIE}, rang: 0, id: 'motif.longueur' }, 16), null)`);
+  const court = await projet(b);
   // SONG, depuis VERSE : une note dans elle, une dans DROP, que la page a rejointe ; CAPTURE les reprend toutes deux.
   await montrer(b, VERSE);
   await b.app.page(`(${ICI}.lecture.mode = 'song', null)`);
@@ -105,13 +110,13 @@ it('une prise de quatre mesures dans DROP ne change que DROP ; puis le morceau e
   await b.cliquer('lecture');
   await b.cliquer('CAPTURE');
   const deux = await projet(b);
-  const de = (k: number): number => (joues(avant, VERSE).some(([x]) => x === k) ? 0 : 1);
+  const de = (k: number): number => (joues(court, VERSE).some(([x]) => x === k) ? 0 : 1);
   expect([de(10), joues(deux, VERSE).map(([k]) => k), joues(deux, DROP).map(([k]) => k)]).toEqual([1, [1, 10], [1, 5]]);
   // INTRO, BREAK et OUTRO n'ont pas bougé.
-  for (const k of [0, 3, 4]) expect(joues(deux, k)).toEqual(joues(avant, k));
+  for (const k of [0, 3, 4]) expect(joues(deux, k)).toEqual(joues(court, k));
   await photo(b, 'song-1440x900');
   await b.cliquer('défaire');
-  expect(await projet(b)).toEqual(avant);
+  expect(await projet(b)).toEqual(court);
   expect([await b.hors(), await b.plaintes()]).toEqual([[], []]);
 });
 
