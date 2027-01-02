@@ -1,4 +1,4 @@
-// Ce qui manquait à COMPO et à LIVE sur le Mac, devant le vrai moteur, sous une vraie souris et un vrai clavier : taper une
+// Ce qui manquait à COMPOSE (S834) et à LIVE sur le Mac, devant le vrai moteur, sous une vraie souris et un vrai clavier : taper une
 // valeur ; CAPTURE ; l’énergie et le fill tenu de LIVE ; tout rendre. Les photos : mac/build/bureau-photos/finir-…
 import { copyFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -6,7 +6,15 @@ import { join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 
 import type { IdReglage } from '../../src/gen/registre';
-import { ICI, ouvrirLeBureau, SUR_LE_MOT, TAILLES, toutFermer, type BureauOuvert } from './bureau';
+import {
+  ICI,
+  ouvrirLeBureau,
+  SUR_LE_MOT,
+  TAILLES,
+  toutFermer,
+  type BureauOuvert,
+  type OptionsDuBureau,
+} from './bureau';
 
 afterEach(toutFermer);
 
@@ -18,6 +26,15 @@ const photo = async (b: BureauOuvert, nom: string): Promise<void> => {
 };
 const A = `${ICI}.atelier`;
 const [BASSE, MELODIE, KIT] = [1, 3, 4] as const;
+const ouvrir = (
+  nom: string,
+  taille: readonly [number, number] = TAILLES.portable,
+  o: OptionsDuBureau = {},
+): Promise<BureauOuvert> => ouvrirLeBureau(nom, taille, { ...o, lieu: 'compose' });
+/** Les bords des sections, sur la carte, sont fins exprès : ils se tirent le long d'une ligne (S820). */
+const BORDS = /^bord \d+$/;
+/** Le premier des pas que COMPOSE montre : la lettre de la section qu'on regarde, qui a son motif à elle dès qu'on y écrit. */
+const debut = (tranche: number): string => `16 * ${ICI}.ecriture.depart(${tranche})`;
 const choisir = async (b: BureauOuvert, t: number): Promise<void> => {
   await b.app.page(`void ${ICI}.bureau.choisir(${t})`);
   await b.image();
@@ -29,7 +46,7 @@ const ecrire = async (b: BureauOuvert, texte: string): Promise<void> => {
 const annulable = async (b: BureauOuvert): Promise<boolean> => (await b.cibles()).some((q) => q.nom === 'défaire');
 
 it('taper une valeur : un clic sur le nombre ou Entrée ouvre, Entrée écrit, Échap laisse ; un seul « défaire »', async () => {
-  const b = await ouvrirLeBureau('finir-taper', TAILLES.portable, { finesse: 2 });
+  const b = await ouvrir('finir-taper', TAILLES.portable, { finesse: 2 });
   await choisir(b, BASSE);
   const saisie = (): Promise<string | null> => b.app.page(`${ICI}.bureau.saisie?.texte ?? null`);
   const macro = (rang: number) => ({ tranche: BASSE, rang, id: 'macro.valeur' as IdReglage });
@@ -77,7 +94,7 @@ it('taper une valeur : un clic sur le nombre ou Entrée ouvre, Entrée écrit, �
   await b.image();
   const [k] = await b.app.page<number[]>(`${ICI}.ecriture.sel`);
   const pas = (id: string): Promise<number> =>
-    b.app.page(`${A}.projet.pistes[${MELODIE}].pas[${k}].reglages['${id}'] ?? 1`);
+    b.app.page(`${A}.projet.pistes[${MELODIE}].pas[${debut(MELODIE)} + ${k}].reglages['${id}'] ?? 1`);
   await b.cliquer('réglage pas.velocite');
   await b.frapper('Enter');
   await ecrire(b, '71');
@@ -102,7 +119,7 @@ it('taper une valeur : un clic sur le nombre ou Entrée ouvre, Entrée écrit, �
 });
 
 it('CAPTURE : jouée sans REC, la phrase s’écrit d’un clic, là où on l’a jouée ; un seul « défaire »', async () => {
-  const b = await ouvrirLeBureau('finir-reprendre', TAILLES.portable, { finesse: 2 });
+  const b = await ouvrir('finir-reprendre', TAILLES.portable, { finesse: 2 });
   await choisir(b, MELODIE);
   // Une mesure vide : ce qui s'y écrit vient de CAPTURE.
   await b.app.page(`void ${A}.faire({ op: 'vider_motif', tranche: ${MELODIE} })`);
@@ -131,7 +148,7 @@ it('CAPTURE : jouée sans REC, la phrase s’écrit d’un clic, là où on l’
   // Rien n'a bougé autour.
   expect([await ou(), (await b.ou('défaire')).mx]).toEqual(avantLui);
   await photo(b, 'capture');
-  const pas = (): Promise<number[]> => b.app.page(`${A}.projet.pistes[${MELODIE}].pas.flatMap((p, i) => (p.reglages['pas.actif'] ?? 0) === 1 ? [i] : [])`); // prettier-ignore
+  const pas = (): Promise<number[]> => b.app.page(`${A}.projet.pistes[${MELODIE}].pas.slice(${debut(MELODIE)}).slice(0, 16).flatMap((p, i) => (p.reglages['pas.actif'] ?? 0) === 1 ? [i] : [])`); // prettier-ignore
   await b.cliquer('CAPTURE');
   const attendus = [...new Set(jouees.map((d) => Math.round(d) % 16))].toSorted((x, y) => x - y);
   // Le swing du morceau peut rendre une note au pas d'à côté : au plus un pas.
@@ -150,12 +167,12 @@ it('CAPTURE : jouée sans REC, la phrase s’écrit d’un clic, là où on l’
   await b.image();
   expect(await la()).toBe(false);
   expect(await b.hors()).toEqual([]);
-  expect(await b.petites()).toEqual([]);
+  expect(await b.petites(BORDS)).toEqual([]);
   expect(await b.plaintes()).toEqual([]);
 });
 
 it('LIVE : l’énergie de la scène, celle de la main, un fill tenu ; le bouton droit sur un M rend tout', async () => {
-  const b = await ouvrirLeBureau('finir-live', TAILLES.petite, { finesse: 2 });
+  const b = await ouvrir('finir-live', TAILLES.petite, { finesse: 2 });
   await b.app.page(`void ${ICI}.bureau.aller('live')`);
   await b.image();
   const scene = (): Promise<number> => b.valeur({ tranche: 255, rang: 0, id: 'scene.energie' });
@@ -206,7 +223,7 @@ it('LIVE : l’énergie de la scène, celle de la main, un fill tenu ; le bouton
   for (const taille of Object.values(TAILLES)) {
     await b.aLaTaille(taille);
     expect(await b.hors()).toEqual([]);
-    expect(await b.petites()).toEqual([]);
+    expect(await b.petites(BORDS)).toEqual([]);
   }
   // Sans batterie, la rangée n'y est pas.
   await b.app.page(`void ${A}.faire({ op: 'retirer_piste', tranche: ${KIT} })`);
@@ -216,7 +233,7 @@ it('LIVE : l’énergie de la scène, celle de la main, un fill tenu ; le bouton
 });
 
 it('REC sur huit mesures : ce qu’on joue et ce qu’on tourne dans la cinquième s’écrit dans la cinquième', async () => {
-  const b = await ouvrirLeBureau('finir-rec-long');
+  const b = await ouvrir('finir-rec-long');
   await choisir(b, MELODIE);
   await b.app.page(`void ${A}.faire({ op: 'vider_motif', tranche: ${MELODIE} })`);
   await b.app.page(`void ${A}.regler({ tranche: ${MELODIE}, rang: 0, id: 'motif.longueur' }, 128)`);
@@ -231,7 +248,9 @@ it('REC sur huit mesures : ce qu’on joue et ce qu’on tourne dans la cinquiè
     await attendre(600);
   })()`);
   await b.cliquer('REC');
-  const ecrits = await b.app.page<[number, boolean, boolean][]>(`${A}.projet.pistes[${MELODIE}].pas.flatMap((p, i) => {
+  const ecrits = await b.app.page<
+    [number, boolean, boolean][]
+  >(`${A}.projet.pistes[${MELODIE}].pas.slice(${debut(MELODIE)}).flatMap((p, i) => {
     const [note, verrou] = [(p.reglages['pas.actif'] ?? 0) === 1, Object.keys(p.verrous).length > 0];
     return note || verrou ? [[i, note, verrou]] : []; })`);
   expect(ecrits.filter(([, note]) => note)).toHaveLength(1);

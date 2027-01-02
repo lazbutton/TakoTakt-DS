@@ -14,6 +14,9 @@ import { wav } from '../unitaires/futs-sons';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { BUILD, s } from './parcours';
 
+/** Le bord d’une section, sur la carte, se tire : plus étroit que 24 points à dessein. */
+const BORD = /^bord \d+$/;
+
 const PHOTOS = join(BUILD, '..', 'bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
 const photo = async (b: BureauOuvert, nom: string): Promise<void> => {
@@ -82,14 +85,16 @@ const fichiersVus = async (b: BureauOuvert): Promise<string[]> =>
   (await noms(b)).filter((n) => n.startsWith('fichier ')).map((n) => n.slice(8));
 const essaye = (b: BureauOuvert): Promise<unknown> => b.attendre('un fichier s’entend', `${A}.essai !== null`);
 const rendu = (b: BureauOuvert): Promise<unknown> => b.attendre('rien d’essayé', `${A}.essai === null`);
-const fermee = (b: BureauOuvert): Promise<unknown> => b.attendre('refermée', `${ICI}.bureau.feuille === null`);
+// La bande de COMPOSE ou la feuille : refermée, il ne reste ni l'une ni l'autre.
+const fermee = (b: BureauOuvert): Promise<unknown> =>
+  b.attendre('refermée', `${ICI}.bureau.feuille === null && !${ICI}.compose.banque`);
 const rienDeTravers = async (b: BureauOuvert): Promise<void> => {
   expect(await b.hors()).toEqual([]);
-  expect(await b.petites()).toEqual([]);
+  expect(await b.petites(BORD)).toEqual([]);
   expect(await b.plaintes()).toEqual([]);
 };
 async function ouvrir(nom: string, tranche = BASSE, combien = 0, taille: readonly [number, number] = TAILLES.portable) {
-  const b = await ouvrirLeBureau(nom, taille);
+  const b = await ouvrirLeBureau(nom, taille, { lieu: 'compose' });
   const d = fabriquer(b.dossier, combien);
   await b.app.page(`${ICI}.bureau.choisir(${tranche})`);
   await b.image();
@@ -103,7 +108,9 @@ async function choisir(b: BureauOuvert, dossier: string, sorte: 'SAMPLES' | 'LOO
   await b.cliquer('CHOOSE FOLDER');
   await b.ou(`fichier ${premier}`);
 }
+// Dans la bande de COMPOSE, FILES est derrière le mot des familles, et ouvre la feuille.
 const versFiles = async (b: BureauOuvert): Promise<void> => {
+  if ((await noms(b)).includes('les familles')) await b.cliquer('les familles');
   await b.cliquer('famille FILES');
   await b.ou('CHOOSE FOLDER');
 };
@@ -148,8 +155,9 @@ describe('FILES dans la banque', () => {
     await b.cliquer('fichier Bell C4', { fois: 2 });
     await fermee(b);
     await b.attendre('pris au double clic', `${A}.projet.pistes[${BASSE}].son.nom === 'Bell C4'`);
-    // La banque rouvre sur ses fichiers, celui du bras allumé.
+    // La banque rouvre, et FILES montre ses fichiers, celui du bras parmi eux : la bande de COMPOSE, elle, n'a pas FILES.
     await b.cliquer('la banque de sons');
+    await versFiles(b);
     await b.ou('fichier Bell C4');
     await photo(b, 'rouverte');
     // Les lettres cherchent, Entrée prend, la flèche passe au voisin.
@@ -185,13 +193,16 @@ describe('FILES dans la banque', () => {
     expect(sorteDe(p, BASSE)).toBe('melodie');
     expect(p.pistes[BASSE]?.son.sample).toBeDefined();
     await photo(b, 'coupe');
+    // L'Intro, la première section, tait la basse : le break se joue dans le Refrain.
+    await b.app.page(`${ICI}.compose.choisir(2)`);
+    await b.image();
     await b.frapper(' ');
     await b.attendre('il joue', `${A}.joue`);
     await b.sonne(BASSE);
     await b.frapper(' ');
     await b.attendre('à l’arrêt', `!${A}.joue`);
-    // SOUND : le break se recoupe à la souris, chaque geste d'un « défaire ».
-    await b.cliquer('SOUND');
+    // Tout le son, à la place des notes : le break se recoupe à la souris, chaque geste d'un « défaire ».
+    await b.cliquer('tous les réglages');
     await b.cliquer('étape osc');
     await b.ou('geste parts');
     // Seize tranches déjà : SPLIT est éteint, et JOIN tant qu'on est sur la première. La seconde fois, EVEN en fait moitié moins.
@@ -207,6 +218,7 @@ describe('FILES dans la banque', () => {
     expect((JSON.parse(ecrit) as { version: number }).version).toBeLessThanOrEqual(LUE_PAR_L_IPHONE);
     expect(empreinte(d.loops)).toBe(avant);
     // KEYS : les deux notes, TAKE.
+    await b.cliquer('rendre les notes');
     await b.cliquer('la banque de sons');
     await versFiles(b);
     await choisir(b, d.samples, 'SAMPLES', 'Bell A4');
@@ -242,7 +254,7 @@ describe('FILES dans la banque', () => {
   });
 
   it('un fichier lâché du Finder sur un bras : il le prend en SAMPLE, d’un « défaire » ; un kit, à son fût choisi', async () => {
-    const b = await ouvrirLeBureau('fichiers-lache', TAILLES.petite);
+    const b = await ouvrirLeBureau('fichiers-lache', TAILLES.petite, { lieu: 'compose' });
     const tout = await pistes(b);
     const octets = [...note(440)];
     const tenir = async (type: string, ligne: string, nom: string, quoi = octets): Promise<void> => {

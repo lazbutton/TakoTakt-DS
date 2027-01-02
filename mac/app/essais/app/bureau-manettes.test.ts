@@ -1,13 +1,23 @@
-// Les contrôleurs dans la fenêtre du Mac (S632) : l'app entière, le vrai moteur, deux faux appareils (faux-ports.ts). Les
+// Les contrôleurs dans la fenêtre du Mac (S632), ouverte sur COMPOSE (S834) : l'app entière, le vrai moteur, deux faux appareils (faux-ports.ts). Les
 // parcours de l'ancienne fenêtre (compo-parcours-duo.test.ts, compo-duo.test.ts), dans celle-ci : ce qu'on fait des pads, des
 // molettes, des faders est ce que ferait la souris ; seul le panneau de droite suit la main. Aucun vrai port ne s'ouvre.
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { appliquer, valeurDe, type Operation, type Projet } from '../../src/modele';
+import {
+  appliquer,
+  auMorceau,
+  rangDeFrappe,
+  valeurDe,
+  variationDeScene,
+  variationJouee,
+  type Operation,
+  type Projet,
+} from '../../src/modele';
 import { apc, minilab, type Envoi } from '../unitaires/duo';
 import { avecShift, lacher, lampeADroite, lampeDeLaPlace, pad, place, tenant, tenir } from '../unitaires/duo-compo';
 import { ICI, TAILLES, toutFermer } from './bureau';
-import { ouvrirLeDuo as ouvrir } from './bureau-duo';
+import { ouvrirLeDuo, type Duo } from './bureau-duo';
+import { joues as dePhrase } from './compose-sections';
 import { attendreUnFait } from './faux-ports';
 import { laDemoReprise, s } from './parcours';
 
@@ -15,6 +25,13 @@ afterEach(toutFermer);
 
 const [ACCORDS, BASSE, MELODIE, KIT, SIXIEME] = [0, 1, 3, 4, 8] as const;
 const A = `${ICI}.atelier`;
+const ouvrir = (nom: string, projet: Projet, taille: readonly [number, number] = TAILLES.portable): Promise<Duo> =>
+  ouvrirLeDuo(nom, projet, taille, 'compose');
+/** Les bords des sections, sur la carte, sont fins exprès : ils se tirent le long d'une ligne (S820). */
+const BORDS = /^bord \d+$/;
+/** Ce que joue ce bras dans la phrase de la première section, celle que la page montre : ses pas, comptés de 0. Y écrire peut
+ * lui donner une lettre à elle (S828). */
+const ici = (p: Projet, t: number): number[] => dePhrase(p, 0, t).map(([k]) => k);
 const faire = (p: Projet, ...l: Operation[]): Projet => l.reduce((q, o) => appliquer(q, o).projet, p);
 const vide = (...pistes: number[]): Projet => faire(laDemoReprise(), ...pistes.map((tranche): Operation => ({ op: 'vider_motif', tranche }))); // prettier-ignore
 
@@ -26,7 +43,9 @@ const ou = `[${ICI}.bureau.lieu, ${ICI}.bureau.feuille]`;
 
 describe('écrire', () => {
   it('un pad écrit dans la variation qu’on entend ; une touche, une molette dessus ; un geste, un défaire', async () => {
-    const p = faire(vide(MELODIE), { op: 'regler', adresse: { tranche: MELODIE, rang: 0, id: 'motif.depart' }, valeur: 2 }, { op: 'regler', adresse: { tranche: MELODIE, rang: 0, id: 'motif.longueur' }, valeur: 16 }); // prettier-ignore
+    const lettre = variationDeScene(MELODIE);
+    if (lettre === null) throw new Error('pas un bras');
+    const p = faire(vide(MELODIE), { op: 'regler', adresse: auMorceau(lettre, 0), valeur: 3 }, { op: 'regler', adresse: { tranche: MELODIE, rang: 0, id: 'motif.longueur' }, valeur: 16 }); // prettier-ignore
     const d = await ouvrir('ecrire', p);
     await d.jouer(...place(4));
     expect(await d.dit(`${A}.piste`)).toBe(MELODIE);
@@ -71,9 +90,11 @@ describe('écrire', () => {
     const d = await ouvrir('kit', laDemoReprise());
     await d.jouer(...place(5));
     const p = await d.projetLu();
-    const la = v(p, KIT, 64 + 3, 'frappe.actif');
+    const frappe = (q: Projet): number =>
+      v(q, KIT, rangDeFrappe(1, 16 * variationJouee(q, KIT, 0) + 3), 'frappe.actif');
+    const la = frappe(p);
     await d.jouer(...pad(1, 3));
-    expect(v(await d.projetLu(), KIT, 64 + 3, 'frappe.actif')).toBe(1 - la);
+    expect(frappe(await d.projetLu())).toBe(1 - la);
     expect(await d.dit(`${ICI}.futs.choisi`)).toBe(1);
     await d.jouer(minilab.molette(3, 50), minilab.molette(3, 90));
     const croix = await d.dit<string>(`${ICI}.bureau.croix`);
@@ -83,19 +104,27 @@ describe('écrire', () => {
   });
 });
 
+/** « compose », ses notes ; « son », tout le son ouvert dans COMPOSE (S825) ; les autres, par leur mot dans la barre. */
+async function aller(d: Duo, lieu: string): Promise<void> {
+  if (lieu !== 'compose' && lieu !== 'son') return d.cliquer(lieu);
+  const etage = lieu === 'son' ? 'son' : 'notes';
+  await d.app.page(`(${ICI}.bureau.aller('compose'), ${ICI}.compose.etage = '${etage}', null)`);
+  await d.image();
+}
+
 describe('régler', () => {
   it('le panneau de droite suit la molette ; ni le lieu ni le bras ne changent ; aucune machine n’est nommée', async () => {
     const d = await ouvrir('regler', laDemoReprise());
     await d.jouer(...place(2));
-    for (const lieu of ['COMPO', 'SOUND', 'MIX', 'LIVE']) {
-      await d.cliquer(lieu);
+    for (const lieu of ['compose', 'son', 'MIX', 'LIVE']) {
+      await aller(d, lieu);
       const avant = await d.dit(ou);
       const valeur = v(await d.projetLu(), BASSE, 4, 'macro.valeur');
-      await d.jouer(minilab.molette(4, 30), minilab.molette(4, 60), minilab.molette(4, lieu === 'SOUND' ? 20 : 90));
+      await d.jouer(minilab.molette(4, 30), minilab.molette(4, 60), minilab.molette(4, lieu === 'son' ? 20 : 90));
       expect(v(await d.projetLu(), BASSE, 4, 'macro.valeur'), lieu).not.toBe(valeur);
       expect(await d.dit(ou), lieu).toEqual(avant);
       expect(await d.dit(`${A}.piste`)).toBe(BASSE);
-      if (lieu === 'COMPO') {
+      if (lieu === 'compose') {
         expect(await d.dit(`${ICI}.bureau.croix`)).toBe('macro.valeur@4');
         await d.photoDe('molette');
       }
@@ -117,11 +146,11 @@ it('d’un morceau vide au live, aux contrôleurs seuls : écrire, ajouter un br
   await d.jouer(...tenant('STOP ALL'));
   await d.attendre('la lecture', `${A}.joue`);
   await d.jouer(...place(2), ...pad(5, 0), ...pad(5, 3));
-  expect(joues(await d.projetLu(), BASSE)).toEqual([0, 3]);
+  expect(ici(await d.projetLu(), BASSE)).toEqual([0, 3]);
 
   // Une place libre : ADD A TRACK, le type choisi se voit ; la molette passe au suivant, l'appui le prend.
   await d.jouer(...place(6));
-  expect(await d.dit(ou)).toEqual(['compo', 'neuf']);
+  expect(await d.dit(ou)).toEqual(['compose', 'neuf']);
   await d.photoDe('neuf');
   await d.jouer(minilab.pousser(), minilab.pousser(false));
   await d.attendre('le bras', `${A}.places.length === 6`);
@@ -134,7 +163,7 @@ it('d’un morceau vide au live, aux contrôleurs seuls : écrire, ajouter un br
   await attendreUnFait('de quoi garder', () => d.faux.lampes().apc.has(lampeADroite('REC ARM')));
   await d.jouer(...tenant('REC ARM'));
   expect(kit).toBe(false);
-  expect(joues(await d.projetLu(), SIXIEME)).toHaveLength(1);
+  expect(ici(await d.projetLu(), SIXIEME)).toHaveLength(1);
 
   // Live : une case lance ce bras seul, sans rien écrire ; à l'arrêt, elle écrit.
   await d.jouer(minilab.shiftPad(4));
@@ -166,7 +195,7 @@ describe('MIDI', () => {
       await d.attendre('la page', `${ICI}.bureau.feuille === 'reglages' && ${ICI}.reglages.onglet === 'horloge'`);
       await d.image();
       expect(await d.dit(`[document.querySelector('.fenetre.modes'), document.body.innerText.match(/apc|minilab/i)]`)).toEqual([null, null]); // prettier-ignore
-      expect([await d.hors(), await d.petites()]).toEqual([[], []]);
+      expect([await d.hors(), await d.petites(BORDS)]).toEqual([[], []]);
       d.faux.jouer(apc.fader(0, 40), apc.fader(0, 41));
       await d.attendre('la lueur', `${ICI}.midi.luit(${ICI}.midi.entrees[0])`);
       expect(await d.dit(`${ICI}.midi.luit(${ICI}.midi.entrees[1])`)).toBe(false);
@@ -224,9 +253,9 @@ it('trois mille messages au hasard, dans les quatre lieux, et débranchés en pl
     ];
     return (quoi[al(quoi.length)] ?? (() => apc.shift(false)))();
   };
-  const lieux = ['COMPO', 'SOUND', 'MIX', 'LIVE'];
+  const lieux = ['compose', 'son', 'MIX', 'LIVE'];
   for (let tour = 0; tour < 12; tour++) {
-    if ((await d.dit(`${ICI}.bureau.feuille`)) === null) await d.cliquer(lieux[tour % 4] ?? 'COMPO');
+    if ((await d.dit(`${ICI}.bureau.feuille`)) === null) await aller(d, lieux[tour % 4] ?? 'compose');
     await d.jouer(...Array.from({ length: 250 }, un));
     if (tour % 4 === 3) {
       d.faux.brancher();

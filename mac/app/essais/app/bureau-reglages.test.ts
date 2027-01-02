@@ -44,7 +44,7 @@ function greffons(nom: string): Record<string, string> {
 }
 
 it('la sortie, sa fréquence, son bloc : changés en jouant, sans l’arrêter ; gardés, et redits à un moteur relancé', async () => {
-  const b = await ouvrirLeBureau('reglages-son', TAILLES.portable, { env: greffons('son') });
+  const b = await ouvrirLeBureau('reglages-son', TAILLES.portable, { lieu: 'compose', env: greffons('son') });
   await b.cliquer('lecture');
   await b.attendre('la lecture', `${A}.joue`);
   await menu(b, 'reglages');
@@ -78,7 +78,7 @@ it('la sortie, sa fréquence, son bloc : changés en jouant, sans l’arrêter ;
 
 describe('les autres onglets', () => {
   it('PLUG-INS, SCREENS ; le menu mène au bon onglet ; Échap rend la feuille d’où l’on vient', async () => {
-    const b = await ouvrirLeBureau('reglages-onglets', TAILLES.petite, { env: { ...greffons('onglets'), ATELIER_AQUARIUM: '0' } }); // prettier-ignore
+    const b = await ouvrirLeBureau('reglages-onglets', TAILLES.petite, { lieu: 'compose', env: { ...greffons('onglets'), ATELIER_AQUARIUM: '0' } }); // prettier-ignore
     await b.cliquer('le morceau');
     await b.cliquer('SETTINGS');
     await b.cliquer('onglet greffons');
@@ -115,7 +115,7 @@ describe('les autres onglets', () => {
 
   for (const t of ['petite', 'portable', 'grande'] as const)
     it(`les six à ${TAILLES[t].join(' × ')} : rien ne sort, tout se touche`, async () => {
-      const b = await ouvrirLeBureau(`reglages-${t}`, TAILLES[t], { env: greffons(t) });
+      const b = await ouvrirLeBureau(`reglages-${t}`, TAILLES[t], { lieu: 'compose', env: greffons(t) });
       await menu(b, 'reglages');
       for (const o of Object.keys(T.onglets)) {
         await b.cliquer(`onglet ${o}`);
@@ -128,7 +128,7 @@ describe('les autres onglets', () => {
 });
 
 it('trois claviers : ce que chacun joue, un bras à lui, son horloge, une molette apprise puis oubliée', async () => {
-  const b = await ouvrirLeBureau('reglages-claviers', TAILLES.portable, { env: { ATELIER_MOTEUR: FAUX_MOTEUR, FAUX_MIDI: '1' } }); // prettier-ignore
+  const b = await ouvrirLeBureau('reglages-claviers', TAILLES.portable, { lieu: 'compose', env: { ATELIER_MOTEUR: FAUX_MOTEUR, FAUX_MIDI: '1' } }); // prettier-ignore
   await menu(b, 'controleurs');
   await b.attendre('trois entrées', `${ICI}.midi.entrees.length === 3`);
   await b.image();

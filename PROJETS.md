@@ -1,6 +1,6 @@
 # Les projets TakoTakt : la carte
 
-Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code et dans git le 28 décembre 2026 ; les lignes de l'Atelier, le 31.
+Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code et dans git le 28 décembre 2026 ; les lignes de l'Atelier, le 2 janvier 2027.
 
 **Pour reprendre le travail** (où on en est, ce qui reste, comment vérifier et installer) : `REPRENDRE.md`.
 
@@ -16,7 +16,7 @@ Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code e
 | **App iPad mini 1** | Les deux jeux, en pixels, pour iOS 9 | `ipad/` | installée à la main, le 25 décembre 2026 |
 | **Version 3DS** | TakoTakt DS, natif | `3ds/` | `3ds-2064` |
 | **La box** | Un vieil Android : point d'accès, écran de scène, boîte noire | `box/` | installée à la main, le 1er janvier 2027 |
-| **TakoTakt Atelier** | L'app Mac : moteur C++, Compo et Live, plugins | `mac/` | installée à la main, le 1er janvier 2027 |
+| **TakoTakt Atelier** | L'app Mac : moteur C++, COMPOSE, MIX et LIVE, plugins | `mac/` | installée à la main, le 1er janvier 2027 |
 | **L'Atelier sur iPhone et iPad** | Le moteur de l'Atelier en bibliothèque, dans une app ; même protocole, même `.atelier`. L'établi sur l'iPad ; sur l'iPhone, huit bras à la pieuvre debout et le morceau en plein écran couché | `mac/iphone/`, `mac/app/src/pont-coque/`, `mac/app/src/interface/etabli/`, `mac/app/src/interface/bras/`, `mac/moteur/src/embarque/` | le premier plan fini le 28 décembre 2026, le second le 29, réunis dans `main` le 31 ; installée à la main sur l'iPhone 14 Pro de l'utilisateur, le 1er janvier 2027 ; aucune version publiée |
 | **Aquarium** | L'écran de l'Atelier sur un iPad mini 2 | `mac/ipad/`, `mac/app/src/aquarium/` | installée à la main, le 27 décembre 2026 |
 | **Le Pupitre** | Le contrôleur maison : cinq molettes, un écran, une carte ESP32-S3, et un Wi-Fi ouvert pour la DS | `pupitre/` : le logiciel de la carte, la maquette, le plan de montage, 194 dessins. Hors de git : les boîtes à imprimer, la console | logiciel installé sur la carte le 29 décembre 2026 ; rien de monté |
@@ -32,7 +32,7 @@ depuis le 28 décembre 2026, la nouvelle page Son (un son passe de 40 à 68 rég
 
 Ce qui n'est pas encore dans `main` et change quelque chose de commun. Une session qui commence un chantier de ce genre s'y inscrit ; elle retire sa ligne en fusionnant.
 
-- **Composer vite** (l'Atelier, depuis le 2 janvier 2027) : `mac/PLAN-COMPOSER.md`, sur la branche `claude/elated-lederberg-0ae7d9`, 29 fiches (S800 à S835). Ce qui y change de commun : le registre (`scene.suite`, `morceau.repart`, une suite d'accords par section) et le protocole (messages 57300 à 57319) de `mac/contrats/`, 256 pas par bras, et le `.atelier` en version 10, seulement pour un morceau qui s'en sert.
+- **Composer vite** (l'Atelier, depuis le 2 janvier 2027) : `mac/PLAN-COMPOSER.md`, sur la branche `claude/elated-lederberg-0ae7d9`, 29 fiches (S800 à S835). Ce qui y change de commun : le registre (`scene.suite`, `morceau.repart`, une suite d'accords par section) et le protocole (messages 57300 à 57319) de `mac/contrats/`, 256 pas par bras, et le `.atelier` en version 10, seulement pour un morceau qui s'en sert (l'app de l'iPhone installée ne la lit pas). L'app de cette branche s'ouvre sur COMPOSE ; restent les dernières fiches et la passe. Rien de poussé ni d'installé. La DS doit suivre (S840, S841) : des accords par scène, un projet `.sds` en version 11 et un miroir en version suivante.
 
 ## Qui parle à qui
 
@@ -64,7 +64,7 @@ Un format qui change monte de version, relit les anciennes, et suit **dans la m�
 | Son du Lab, `.son` | 3 | `source/coeur/fichier_son.h` | les deux ROM, `ios/`, `ipad/`, `3ds/`, l'Atelier (`mac/app/src/modele/sonLab.ts`) |
 | Miroir | 4 | `source/coeur/ensemble.h` | la DS, `ios/`, `ipad/`, `3ds/`, `box/jni/spectateur.c` |
 | Envoi à l'Atelier, `colis` | 1 | `source/coeur/colis.c` | la DS, `ios/`, `ipad/`, `3ds/`, `mac/app/src/principal/colis.ts` |
-| Morceau de l'Atelier, `.atelier` | 9 | `mac/app/src/modele/lire.ts` | l'Atelier |
+| Morceau de l'Atelier, `.atelier` | 10, pour un morceau qui a des accords à part (Composer vite, pas encore dans `main`) ; sinon 9 ou moins | `mac/app/src/modele/lire.ts` | l'Atelier, et son app de l'iPhone (`LUE_PAR_L_IPHONE`, encore 9) |
 | Réglages et messages du moteur | figés | `mac/contrats/` | le moteur et l'app, fabriqués par `generer.py` |
 
 ## Les noms pris
@@ -107,7 +107,7 @@ Proposées le 27 décembre 2026 ; elles valent une fois acceptées.
 
 ## Où sont les plans
 
-Treize plans, 311 fiches. Un plan fini reste l'histoire de ce qu'il a tranché : on ne le relance pas.
+Quinze plans, plus de 340 fiches. Un plan fini reste l'histoire de ce qu'il a tranché : on ne le relance pas.
 
 | Plan | Fiches | Reste |
 |---|---|---|
@@ -121,6 +121,7 @@ Treize plans, 311 fiches. Un plan fini reste l'histoire de ce qu'il a tranché :
 | `mac/PLAN-MAC.md` : la nouvelle fenêtre du Mac, à la pieuvre | S600 à S661 | fini le 29 décembre 2026 ; ce qui reste à trancher : `mac/app/src/interface/bureau/RESTE.md` |
 | `mac/PLAN-PAS-ET-PRISES.md` : des pas qui vivent, un morceau plus grand, le Lab dans les bras | S720 à S790 | rien ; l'entrée son et les machines externes (S740 à S761) sont dans `PLAN-POSTS.md` |
 | `PLAN-POSTS.md` : ce que disent ses posts, et ce qui manque encore face à la Digitakt II | fiches 1 à 8 et 10, puis les fils A à H | rien ; l'écoute, un vrai micro et de vraies machines, par l'utilisateur |
+| `mac/PLAN-COMPOSER.md` : composer vite, l'écran COMPOSE | S800 à S841 | en cours ; puis l'écoute et les essais à la main, par l'utilisateur |
 | `labo/PLAN.md` : le Lab | L00 à L32 | rien |
 | `PLAN-SAMPLER.md` : le sampler et le grain | E00 à E31 | rien ; iCloud sur l'iPhone (E27) reste à voir sur le téléphone |
 | `labo/PLAN-TYPES.md` : la carte, les neuf types | T00 à T44 | **T31**, la bande dans Live, sur un mot |

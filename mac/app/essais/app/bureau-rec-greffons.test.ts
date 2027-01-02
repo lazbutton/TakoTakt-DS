@@ -1,4 +1,4 @@
-// REC et la fenêtre d'un plugin (la règle voulue par l'utilisateur, après S622), devant le vrai moteur et les plugins d'essai du
+// REC et la fenêtre d'un plugin (la règle voulue par l'utilisateur, après S622), sur COMPOSE (S834), devant le vrai moteur et les plugins d'essai du
 // dépôt : ce qu'on y tourne s'écrit pas après pas, un bouton qui n'était pas dans les huit y vient, un neuvième sans place ne
 // s'écrit pas et se dit, ce que le plugin bouge de lui-même jamais ; un seul « défaire ».
 import { mkdirSync, rmSync } from 'node:fs';
@@ -68,7 +68,7 @@ async function ouvrir(
     ATELIER_PLUGINS_GARDE: garde,
     ATELIER_DOSSIER: icloud,
   };
-  const b = await ouvrirLeBureau(nom, TAILLES.portable, { projet, env });
+  const b = await ouvrirLeBureau(nom, TAILLES.portable, { projet, env, lieu: 'compose' });
   await b.app.page(`(${OUTILS}, ${ICI}.bureau.choisir(${MELODIE}))`);
   await b.attendre('il est là', `${A}.plugins.etat(${MELODIE}, 0, ${s(plugin.id)}) === 'la'`);
   await b.attendre('son état', `${A}.projet.pistes[${MELODIE}].effets[0].plugin.etat !== ''`);
@@ -130,12 +130,12 @@ describe('REC et la fenêtre d’un plugin', () => {
     await b.sansReproche();
   });
 
-  it('un bouton qui n’y était pas y vient, SOUND fermé, s’écrit, et le son revient ; un seul « défaire »', async () => {
+  it('un bouton qui n’y était pas y vient, le son pas ouvert en grand, s’écrit, et le son revient ; un seul « défaire »', async () => {
     // La vraie fenêtre, cachée : sa case se coche seule et met le gain de 0,5 à 0,25.
     const etat = preset(GAIN.id, new Uint8Array(new Float64Array([0.5, 0, 0.015]).buffer));
     const b = await ouvrir('rec-greffon-vient', GAIN, etat);
     const neuf = await morceau(b);
-    expect(await b.app.page(`${ICI}.bureau.lieu`)).toBe('compo');
+    expect(await b.app.page(`${ICI}.bureau.lieu`)).toBe('compose');
     await enregistrer(b);
     await b.app.page(`(async () => { await window.jusqua(20.2); ${A}.plugins.ouvrir(${MELODIE}, 0); })()`);
     await b.attendre('il est venu', `${A}.projet.pistes[${MELODIE}].effets[0].plugin.boutons?.[0]?.bouton === 0`);

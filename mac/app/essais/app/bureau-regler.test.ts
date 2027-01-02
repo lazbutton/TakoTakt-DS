@@ -18,6 +18,12 @@ import { MOTEUR } from './lancer';
 import { BUILD, enTrames, laDemoReprise, s } from './parcours';
 import { MESURER } from './vitesse';
 
+/** Le bord d’une section, sur la carte, se tire : plus étroit que 24 points à dessein. */
+const BORD = /^bord \d+$/;
+/** Dans la plus petite fenêtre, la rangée d'un fût a la hauteur de sa case de grille, et son M et son S la suivent (S805, au
+ * plan) : une vingtaine de points au lieu de vingt-quatre, jamais moins de vingt. */
+const SERRES = /^(couper|seul) fût \d 2\d\.\d × 2\d/;
+
 const PHOTOS = join(BUILD, '..', 'bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
 const photo = async (b: BureauOuvert, nom: string): Promise<void> => {
@@ -159,7 +165,7 @@ const DESSIN = 'le dessin du réglage';
 
 describe('le son d’un instrument', () => {
   it('chaque ligne se tire, un seul « défaire » ; le dessin, ⇧, la molette, le double clic', async () => {
-    const b = await ouvrirLeBureau('regler-son');
+    const b = await ouvrirLeBureau('regler-son', undefined, { lieu: 'compose' });
     await choisir(b, BASSE);
     const tout = await pistes(b);
     expect(await cadres(b)).toBe(0);
@@ -208,12 +214,12 @@ describe('le son d’un instrument', () => {
     await b.cliquer('défaire');
     expect(await pistes(b)).toBe(tout);
     expect(await b.hors()).toEqual([]);
-    expect(await b.petites()).toEqual([]);
+    expect(await b.petites(BORD)).toEqual([]);
     expect(await b.plaintes()).toEqual([]);
   });
 
   it('‹ et › prennent le son d’à côté, un « défaire » chacun', async () => {
-    const b = await ouvrirLeBureau('regler-voisin');
+    const b = await ouvrirLeBureau('regler-voisin', undefined, { lieu: 'compose' });
     await choisir(b, MELODIE);
     const tout = await pistes(b);
     const origine = `${A}.projet.pistes[${MELODIE}].son.origine`;
@@ -232,7 +238,7 @@ describe('le son d’un instrument', () => {
 
 describe('un kit', () => {
   it('ses fûts se choisissent, et chacun a ses huit', async () => {
-    const b = await ouvrirLeBureau('regler-kit');
+    const b = await ouvrirLeBureau('regler-kit', undefined, { lieu: 'compose' });
     await choisir(b, KIT);
     const tout = await pistes(b);
     for (const f of [1, 4, 7]) {
@@ -253,7 +259,7 @@ describe('un kit', () => {
       }
     }
     expect(await b.hors()).toEqual([]);
-    expect(await b.petites()).toEqual([]);
+    expect(await b.petites(BORD)).toEqual([]);
     expect(await b.plaintes()).toEqual([]);
   });
 });
@@ -292,7 +298,7 @@ const hasard = (combien: number): string => `(async () => {
 })()`;
 
 it('quatre mille gestes au hasard, sans une erreur, en lecture', { timeout: 300_000 }, async () => {
-  const b = await ouvrirLeBureau('regler-hasard');
+  const b = await ouvrirLeBureau('regler-hasard', undefined, { lieu: 'compose' });
   await b.cliquer('lecture');
   const r = await b.app.page<{ n: number; erreurs: string[]; croix: number; plaintes: string }>(hasard(4000));
   expect(r.erreurs).toEqual([]);
@@ -304,7 +310,7 @@ it('quatre mille gestes au hasard, sans une erreur, en lecture', { timeout: 300_
 describe('à l’œil', () => {
   for (const nom of ['petite', 'portable', 'grande'] as const)
     it(`les photos à ${TAILLES[nom].join(' × ')}, et ce que coûte une image`, async () => {
-      const b = await ouvrirLeBureau(`regler-photos-${nom}`, TAILLES[nom], { finesse: 2 });
+      const b = await ouvrirLeBureau(`regler-photos-${nom}`, TAILLES[nom], { finesse: 2, lieu: 'compose' });
       await choisir(b, BASSE);
       await photo(b, `son-${nom}`);
       await b.cliquer(ligne(0));
@@ -317,7 +323,8 @@ describe('à l’œil', () => {
       await b.cliquer('réglage fut_huit.declin@1');
       await photo(b, `decay-${nom}`);
       expect(await b.hors()).toEqual([]);
-      expect(await b.petites()).toEqual([]);
+      const petites = await b.petites(BORD);
+      expect(nom === 'petite' ? petites.filter((x) => !SERRES.test(x)) : petites).toEqual([]);
       await b.cliquer('lecture');
       await b.attendre('elle avance', `${ICI}.battement.direct.pas > 2`);
       // Le calcul de la page, à deux pixels par point ; ce que prennent les zones du panneau, à part.

@@ -45,9 +45,9 @@ const laVariation = (tranche: number): IdReglage => {
   return id;
 };
 /** La démo, cinq sections, la quatrième de huit mesures, qui jouent toutes la même chose ; la basse, elle, a pris toutes les lettres :
- * deux mesures, quatre motifs, et OUTRO joue celui d'INTRO. La batterie se tait dans BREAK. */
+ * quatre mesures, quatre motifs, et OUTRO joue celui d'INTRO. La batterie se tait dans BREAK. */
 function cinqSections(): Projet {
-  const note = (n: number): Operation => ({ op: 'poser_pas', tranche: BASSE, rang: 32 * n, pas: [pasDe({ 'pas.actif': 1, 'pas.degre': n })] }); // prettier-ignore
+  const note = (n: number): Operation => ({ op: 'poser_pas', tranche: BASSE, rang: 64 * n, pas: [pasDe({ 'pas.actif': 1, 'pas.degre': n })] }); // prettier-ignore
   return [
     auMorceauDe('morceau.nb_scenes', NOMS.length),
     auMorceauDe('morceau.depart', 0),
@@ -61,11 +61,11 @@ function cinqSections(): Projet {
       ]),
     ),
     ...NOMS.map((nom, rang): Operation => ({ op: 'nommer', cible: { quoi: 'scene', rang }, nom })),
-    // (Sa phrase de quatre mesures ne laisserait à la mélodie la place que de deux motifs.)
+    // (Sa phrase de quatre mesures ne laisserait à la mélodie la place que de quatre motifs.)
     regle(MELODIE, 'motif.longueur', 16),
-    regle(BASSE, 'motif.longueur', 32),
+    regle(BASSE, 'motif.longueur', 64),
     ...[0, 1, 2, 3].map(note),
-    ...[0, 1, 2, 3, 0].map((v, s) => auMorceauDe(laVariation(BASSE), 2 * v + 1, s)),
+    ...[0, 1, 2, 3, 0].map((v, s) => auMorceauDe(laVariation(BASSE), 4 * v + 1, s)),
     auMorceauDe('scene.batterie', 0, 3),
   ].reduce((p, o) => appliquer(p, o).projet, laDemoReprise());
 }
@@ -181,8 +181,8 @@ describe('une section copiée', () => {
     await b.cliquer('1 mesures');
     expect(await mots(b)).toMatch(/^(ALSO CHANGES [A-Z +]+ · )?1 BAR IN EVERY SECTION$/);
     await b.cliquer('défaire');
-    await b.cliquer('4 mesures');
-    expect(await mots(b)).toBe('NO ROOM FOR 4 BARS · 4 PATTERNS TO KEEP');
+    await b.cliquer('8 mesures');
+    expect(await mots(b)).toBe('NO ROOM FOR 8 BARS · 4 PATTERNS TO KEEP');
     expect(await projet(b)).toEqual(avant);
 
     // Une idée : rien n'est écrit avant qu'on la garde, et elle n'est qu'à cette section.

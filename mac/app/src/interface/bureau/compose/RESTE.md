@@ -17,6 +17,7 @@ Relevé le 2 janvier 2027 ligne par ligne, d'après [`../RESTE.md`](../RESTE.md)
 | la suite d'accords : ajouter, allonger, LINK, REMOVE          | la règle ; l'accord ouvert, avec SPLIT en plus                                           |
 | EARLIER, LATER                                                | les deux flèches de l'accord ouvert                                                      |
 | IN KEY, ANY CHORD, INVERT, SPREAD, OCTAVE                     | l'accord ouvert                                                                          |
+| le poteau : où aller après l'accord qu'on pose                | les degrés soulignés de tirets, dans l'accord ouvert ; le son du bras, lui, ne bouge pas |
 | chercher les notes d'un accord qu'on règle                    | la bande du bas, tant qu'il est ouvert                                                   |
 | KEY, SCALE, SWING, TAP                                        | la tonalité, sous la barre ou dans la barre                                              |
 | le dessin de la mesure                                        | à droite, le grand dessin du bras                                                        |

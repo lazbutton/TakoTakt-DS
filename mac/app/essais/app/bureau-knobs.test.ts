@@ -24,7 +24,7 @@ const lues = (b: BureauOuvert): Promise<string> =>
 const aDefaire = (b: BureauOuvert): Promise<boolean> => b.app.page(`${A}.aAnnuler !== null`);
 
 async function ouvrir(nom: string, taille: readonly [number, number] = TAILLES.portable): Promise<BureauOuvert> {
-  const b = await ouvrirLeBureau(nom, taille, { projet: avecLesMacrosDOffice(laDemoReprise()) });
+  const b = await ouvrirLeBureau(nom, taille, { lieu: 'compose', projet: avecLesMacrosDOffice(laDemoReprise()) });
   await b.app.page(`void ${ICI}.bureau.aller('live')`);
   await b.image();
   await b.cliquer('geste KNOBS');

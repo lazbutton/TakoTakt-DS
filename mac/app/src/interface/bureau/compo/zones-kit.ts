@@ -12,7 +12,7 @@ import type { Boite } from '../place';
 
 /** La règle, l'air sous elle, l'air sur l'énergie, l'énergie : au large, puis serré. */
 const AU_LARGE = { regle: REGLE, sous: 1, sur: 2, energie: ENERGIE } as const;
-const SERRE = { regle: 6, sous: 0, sur: 0, energie: 40 } as const;
+const SERRE = { regle: 6, sous: 0, sur: 0, energie: 42 } as const;
 /** La ligne d'un fût que COMPOSE promet : quand les mesures au large ne la laissent pas, elles se serrent. */
 const LIGNE_PROMISE = 16;
 /** Ce qu'il faut de haut à un kit pour que rien ne s'y serre. */
@@ -33,6 +33,7 @@ export function zonesDuKit(b: Boite): readonly Zone[] {
     { nom: 'les témoins', x: b.x + t.temoin, y: yg, l: TEMOIN, h, dessiner: temoins },
     { nom: 'la grille', ...grille, y: yg, h, air: [0, 1, 2, 1], dessiner: grilleDuKit },
     { nom: 'la tête', ...grille, y: yg, h, air: [0, 1, 2, 1], dessus: true, dessiner: teteSeule },
-    { nom: 'l’énergie', x: b.x, y: ye, l: b.l, h: m.energie, air: [6, 1, 4, 2], dessiner: energie },
+    // Rien sous elle que le bord de son cadre : redessinée seule, elle effacerait le haut de la ligne qui la suit.
+    { nom: 'l’énergie', x: b.x, y: ye, l: b.l, h: m.energie, air: [6, 1, 4, 0.5], dessiner: energie },
   ];
 }

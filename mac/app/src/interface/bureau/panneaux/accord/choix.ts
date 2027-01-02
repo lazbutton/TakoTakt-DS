@@ -17,14 +17,13 @@ import { BRAS } from '../../../textes/bras-socle';
 import { CHORDS } from '../../../textes/bras-chords';
 import { accord } from '../../harmonie/accord.svelte';
 import { enCase } from '../../harmonie/nom';
+import { teinteDesAccords } from '../../harmonie/teinte';
 import type { Contexte } from '../../page';
-import { BLANC, bouton, choix, CLAIR, COULEURS, FAIBLE, largeurNombre, lib, nombre, sous, trait } from '../../traits';
+import { BLANC, bouton, choix, CLAIR, FAIBLE, largeurNombre, lib, nombre, sous, trait } from '../../traits';
 import { LARGE } from '../reglage/place';
 
 /** Ce que prennent les sept et leurs couleurs ; et tous les accords. */
 export const [SEPT, TOUS] = [88, 114] as const;
-/** La teinte des accords, ici. */
-export const ROSE = COULEURS[2] ?? null;
 const FONDAMENTALES = reglage('accord.fondamentale').choix;
 const SORTES = reglage('accord.qualite').choix;
 /** Les trente et une, les trois notes d'abord. */
@@ -52,7 +51,7 @@ export function dansLeTon(X: Contexte): void {
     const la = d === ici && x.qualite === qualiteDe(a);
     lib(E, cx, 6, BRAS.degres[d] ?? '', { n: la ? BLANC : FAIBLE, a: 'c', z: 1.3 });
     nomDAccord(X, cx, 28, l, x.nom, la ? BLANC : CLAIR, 1.6);
-    if (la) sous(E, cx - 11, cx + 11, 42, { n: BLANC, teinte: ROSE });
+    if (la) sous(E, cx - 11, cx + 11, 42, { n: BLANC, teinte: teinteDesAccords() });
     else if (bons.includes(d)) trait(E, [[cx - 11, 42], [cx + 11, 42]], CLAIR, { tirets: [2, 2.4], gras: 0.8 }); // prettier-ignore
     X.cible(d * l, 0, l, 50, {
       nom: `degré ${d + 1}`,
@@ -61,7 +60,7 @@ export function dansLeTon(X: Contexte): void {
   }
   const w = LARGE / CHORDS.couleurs.length;
   for (const [c, nom] of CHORDS.couleurs.entries())
-    bouton(X, c * w, 58, w, 30, nom, () => accord.poser(rang, fondamentaleDe(a), enCouleur(p, a, c)), { la: couleurDe(qualiteDe(a)) === c, teinte: ROSE, nom: `couleur ${nom}` }); // prettier-ignore
+    bouton(X, c * w, 58, w, 30, nom, () => accord.poser(rang, fondamentaleDe(a), enCouleur(p, a, c)), { la: couleurDe(qualiteDe(a)) === c, teinte: teinteDesAccords(), nom: `couleur ${nom}` }); // prettier-ignore
 }
 
 export function parmiTous(X: Contexte): void {
@@ -72,7 +71,7 @@ export function parmiTous(X: Contexte): void {
   const w = LARGE / FONDAMENTALES.length;
   for (const [k, nom] of FONDAMENTALES.entries()) {
     const duTon = demiTons.includes((k - tonique + 12) % 12);
-    choix(X.E, (k + 0.5) * w, 6.5, nom, k === fond, { teinte: ROSE, z: 1.35, n: duTon ? CLAIR : FAIBLE });
+    choix(X.E, (k + 0.5) * w, 6.5, nom, k === fond, { teinte: teinteDesAccords(), z: 1.35, n: duTon ? CLAIR : FAIBLE });
     X.cible(k * w, 0, w, 28, {
       nom: `fondamentale ${nom}`,
       faire: () => accord.poser(rang, k, sorte, { tous: true }),
@@ -83,7 +82,7 @@ export function parmiTous(X: Contexte): void {
     const [x, y] = [(i % PAR_RANG) * l, 34 + Math.floor(i / PAR_RANG) * HAUT_DE_RANG];
     const la = q === sorte;
     nomDAccord(X, x + l / 2, y + 8, l, SORTES[q] ?? '', la ? BLANC : CLAIR, 1.2);
-    if (la) sous(X.E, x + 5, x + l - 5, y + 16, { n: BLANC, teinte: ROSE });
+    if (la) sous(X.E, x + 5, x + l - 5, y + 16, { n: BLANC, teinte: teinteDesAccords() });
     X.cible(x, y, l, HAUT_DE_RANG, {
       nom: `sorte ${SORTES[q] ?? ''}`,
       faire: () => accord.poser(rang, fond, q, { tous: true }),
