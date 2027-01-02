@@ -99,6 +99,7 @@ Le temps de calcul d'un fil ne compte pas les moments où il attend, mais il com
 - **`atelier-essais --banc` demande les cœurs rapides** (`QOS_CLASS_USER_INTERACTIVE`, `principal.cpp`).
 - **Le plus court de plusieurs passages, bloc par bloc** (`banc::au_plus_court`) : le moteur refait exactement le même calcul à chaque passage, donc le temps le plus court de chaque bloc est le sien ; ce qui dépasse était la machine. Cinq passages par défaut, `PASSAGES=9` quand la charge de la machine dépasse 15. À trois passages sous une charge de 20, un tour sur cent du projet de charge sortait encore à 47 % de sa durée ; à neuf, 99 sur 100 sont sous 24,9 %.
 - **Avant et après en alternance**, avec le moteur d'avant compilé à côté et les mêmes bancs : c'est la différence qui se lit, pas le nombre.
+- **Un rapport entre deux coûts, dans un essai** : des mesures brèves prises deux à deux, et le rapport du milieu (`banc_cout_compte_le_calcul`). Jamais les deux plus courts, pris chacun de son côté : sur une machine rapide par instants (celle de GitHub), le travail court y tient en entier, le long jamais.
 
 `surech_cout` prend de même le plus court de cinq.
 

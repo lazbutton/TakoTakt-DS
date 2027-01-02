@@ -1,6 +1,7 @@
 // TakoTakt Atelier : le banc mesuré lui-même. Chaque mesure retrouve un signal connu : s'il se trompe,
 // tout ce qu'on mesure avec lui est faux.
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numbers>
 
@@ -160,21 +161,22 @@ ESSAI(banc_empreinte) {
 }
 
 ESSAI(banc_cout_compte_le_calcul) {
-    // Deux fois le travail : deux fois le temps de calcul, à peu près, quelle que soit la charge de la
-    // machine. Le meilleur de plusieurs passages, tour à tour : un fil déplacé vers un cœur plus lent, ou
-    // une machine virtuelle qui cède son temps, allonge un passage, pas tous. Cinq passages au moins ; sur
-    // une machine très chargée (des sessions qui compilent toutes à la fois) ils ne suffisent pas toujours :
-    // on continue alors, jusqu'à quarante, tant que les deux meilleurs temps ne sont pas dans le rapport.
+    // Deux fois le même travail : deux fois le temps de calcul, à peu près, quelle que soit la charge de la machine.
+    // Cent une mesures brèves, prises deux à deux, et le rapport du milieu : un fil déplacé vers un cœur plus lent,
+    // ou une machine virtuelle qui cède son temps, en faussent quelques-uns, jamais la moitié. Les deux meilleurs
+    // temps de tous les passages, eux, ne se comparent pas : là où la machine n'est rapide que par instants, le
+    // court y tient parfois en entier, le long jamais, et quarante passages n'y changeaient rien.
     volatile double x = 0;
-    auto travail = [&x](int tours) {
-        for (int i = 0; i < tours; i++) x = x + std::sin(i * 1e-3);
+    auto travail = [&x] {
+        for (int i = 0; i < 50000; i++) x = x + std::sin(i * 1e-3);
     };
-    travail(1000);
-    double un = 1e9, deux = 1e9;
-    auto juste = [&] { return un > 0 && deux / un > 1.6 && deux / un < 2.5; };
-    for (int passage = 0; passage < 40 && (passage < 5 || !juste()); passage++) {
-        un = std::min(un, calcul_s([&] { travail(4000000); }));
-        deux = std::min(deux, calcul_s([&] { travail(8000000); }));
+    travail();
+    std::array<double, 101> rapports{};
+    for (double& r : rapports) {
+        const double un = calcul_s(travail);
+        const double deux = calcul_s([&] { travail(), travail(); });
+        r = un > 0 ? deux / un : 0;
     }
-    VERIFIER(juste());
+    std::nth_element(rapports.begin(), rapports.begin() + 50, rapports.end());
+    VERIFIER_PROCHE(rapports[50], 2, 0.4);
 }

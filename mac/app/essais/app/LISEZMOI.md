@@ -46,6 +46,8 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 
 **Un niveau se relève au milieu d'une note commencée après le geste** (`auMilieuDUneNote`, dans `compo-sons.test.ts`), jamais à la première valeur qui change : quand un son en remplace un autre sous une note tenue, il passe un instant plus fort que chacun des deux. Vitest, lancé par un agent, ne montre la sortie d'un essai que s'il échoue : `--reporter=default` pour lire les chiffres d'un essai qui passe.
 
+**Deux dessins se comparent par `comparer`** (`essais/captures/comparer.ts`), qui compte les points changés à l'œil, jamais par leurs octets (`toDataURL`) : d'une fois à l'autre, la carte graphique de GitHub lisse un même bord un peu autrement. Et l'on attend le dessin voulu, sans juger le premier qui se pose (`changes`, dans `futs-sample.test.ts`).
+
 - `parcours-jouer.test.ts` : en jouant (muet et écoute seule ensemble, DS et Atelier, une note et un verrou, une scène, annuler, un fil sous une note tenue, une phrase capturée, EXT, le menu).
 - `parcours-ecrans.test.ts` : chaque page, et ce qui s'en entend ; les claquements, cherchés au-dessus d'un sinus dans les spectres du moteur.
 - `sonotheque-moteur.test.ts` : les 265 sons, un par un ; l'écoute dans la boucle ; charger, garder, rouvrir ; les kits.

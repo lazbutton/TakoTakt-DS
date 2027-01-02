@@ -17,6 +17,7 @@ import { EXPORTER } from '../../src/interface/textes/exporter';
 import { FUTS_SAMPLE as T } from '../../src/interface/textes/futs-sample';
 import { reglage } from '../../src/gen/registre';
 import { valeurParmi, type Fut } from '../../src/modele';
+import { comparer } from '../captures/comparer';
 import { aiff, FLAC, M4A, MP3, note, wav } from '../unitaires/futs-sons';
 import { GRAND, ouvrirFuts } from './futs';
 import { BATTERIE, s, toutFermer } from './parcours';
@@ -149,8 +150,20 @@ it('des fichiers du Mac se posent sur les lignes, se taillent et s’entendent',
         if (la !== avant) [avant, depuis] = [la, performance.now()];
         else if (performance.now() - depuis > 250) return la;
       }
-      return 'il bouge encore';
+      throw new Error('le dessin bouge encore');
     })()`);
+  const image = (url: string): Buffer => Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
+  /**
+   * Combien de points s'y voient changés depuis ce dessin-là : aucun si c'est le même, des milliers si c'en est un
+   * autre ; huit secondes pour y venir. Jamais les deux images octet par octet : d'une fois à l'autre, la carte
+   * graphique ne lisse pas toujours un bord de la même façon, et personne ne le voit.
+   */
+  const changes = async (depuis: string, leMeme: boolean): Promise<number> => {
+    for (const debut = Date.now(); ;) {
+      const { differents } = comparer(image(await pose()), image(depuis));
+      if ((leMeme ? differents === 0 : differents > 1000) || Date.now() - debut > 8000) return differents;
+    }
+  };
   await poser(6, ['hey_take_07.wav'], 'dragEnter', 'dragOver', 'drop');
   await f.attendre('le sample nu', `document.querySelector('[data-aide=futs-sample-envers]')?.ariaPressed === 'false'`);
   await f.cliquer('[data-aide="futs-loupe-forme"]');
@@ -162,17 +175,17 @@ it('des fichiers du Mac se posent sur les lignes, se taillent et s’entendent',
   await f.photo('sample-shape');
   await page(`[...${carte}.querySelectorAll('[role=radio]')].at(-1).click(), undefined`);
   expect(valeurParmi((await futs())[6]?.reglages ?? {}, reglage('fut_echantillon.sens'))).toBe(1);
-  expect(await pose()).not.toBe(premier);
+  expect(await changes(premier, false)).toBeGreaterThan(1000);
   await f.annuler();
-  expect(await pose()).toBe(premier);
+  expect(await changes(premier, true)).toBe(0);
   const avant = (await futs())[6]?.reglages;
   await poser(6, ['snare_metal_12.wav'], 'dragEnter', 'dragOver', 'drop');
   await f.attendre('le second', `${nom} === 'snare_metal_12'`);
   expect((await futs())[6]?.reglages).toEqual(avant);
-  expect(await pose()).not.toBe(premier);
+  expect(await changes(premier, false)).toBeGreaterThan(1000);
   await f.annuler();
   await f.attendre('le premier', `${nom} === 'hey_take_07'`);
-  expect(await pose()).toBe(premier);
+  expect(await changes(premier, true)).toBe(0);
   await f.touche('Escape');
   await f.attendre('les lignes', `document.querySelector('[data-forme]') === null`);
 
