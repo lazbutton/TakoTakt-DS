@@ -117,13 +117,15 @@ function enHauteur(v: Vue, h: number, crans: number, y: number): void {
   hautDe(v, apres);
   ecriture.defiler(v, apres, haut - Math.round(part * nb - part * apres));
 }
+/** Combien de crans de côté passent d'un bord à l'autre de ce qu'on voit. */
+const TOURS = 16;
 /** ⌘ : de côté, autour de la souris ; ⌥ : en hauteur ; de côté, elle glisse ; sinon, les lignes défilent. */
 export function molette(v: Vue, l: number, h: number): (crans: number, g: Geste) => void {
   return (crans, g) => {
     const f = zoom.fenetre(v.tranche, v.n);
     if (g.cmd) return zoom.montrer(v.tranche, v.n, grossir(f, v.n, crans, g.x / l));
     if (g.alt) return enHauteur(v, h, crans, g.y);
-    if (Math.abs(g.dx) > Math.abs(g.dy)) return zoom.montrer(v.tranche, v.n, glisser(f, v.n, (g.dx * f.large) / l));
+    if (g.sens === 'x') return zoom.montrer(v.tranche, v.n, glisser(f, v.n, (g.dx * f.large) / TOURS));
     if (v.sorte !== 'note') return;
     const nb = lignesDe(v, h);
     ecriture.defiler(v, nb, hautDe(v, nb) + crans);
