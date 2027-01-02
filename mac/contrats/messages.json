@@ -782,6 +782,32 @@
       {"nom": "etat", "type": "u8", "quoi": "0 : aucune entrée n'est ouverte, ou elle vient de partir : ils se taisent. 1 : elle s'entend. 2 : le micro de l'appareil et son haut-parleur, qui feraient un larsen : ils se taisent tant que ni casque ni carte son n'est branché."},
       {"nom": "retard", "type": "f32", "quoi": "De ce qui entre à ce qui sort, en millisecondes : l'entrée, le calcul du bras, l'attente des bras les plus en retard, la sortie. Le même pour tous. 0 : inconnu, rien n'est ouvert."},
       {"nom": "tard", "type": "f32", "quoi": "Un bras joue une machine (piste.machine) et l'entend : ce dont elle arrive encore après sa place dans le morceau, en millisecondes. 0 : à sa place. Le moteur prend cette avance à l'arrêt : branché en pleine lecture, le bras attend le prochain."}
+    ]},
+    {"code": 57300, "nom": "section_lancer", "vers": "moteur", "quoi": "Lance une section, c'est-à-dire une scène, à la prochaine barre, quoi que dise morceau.depart. Redemandée pendant qu'elle attend, elle attend toujours (« scene », elle, s'annule) ; une autre la remplace. À l'arrêt : tout de suite. Un rang qu'aucune scène n'a : rien.", "champs": [
+      {"nom": "scene", "type": "u8"}
+    ]},
+    {"code": 57301, "nom": "ecoute_mesures", "vers": "moteur", "quoi": "Ce que l'app veut mesurer en plus d'« ecoute » : les niveaux et les enveloppes d'une tranche (niveaux_etages, enveloppes), la charge de chaque bras (charge_bras). Rien ne se calcule tant qu'on ne le demande pas.", "champs": [
+      {"nom": "tranche", "type": "u8", "quoi": "255 : aucune."},
+      {"nom": "charge", "type": "u8", "quoi": "1 : la charge de chaque bras."}
+    ]},
+    {"code": 57302, "nom": "charge_bras", "vers": "app", "quoi": "Ce que prend chaque tranche, tant qu'ecoute_mesures le demande ; à la cadence de « charge ».", "champs": [
+      {"nom": "parts", "type": "f32[]", "quoi": "Une par tranche, dans leur ordre : la part du temps disponible, de 0 à 1, comme charge.part. Leur somme n'est pas celle du tout : les bras se calculent de front, et il y a le reste."}
+    ]},
+    {"code": 57303, "nom": "niveaux_etages", "vers": "app", "quoi": "Le niveau le long de la chaîne de la tranche que dit ecoute_mesures, avant son fader ; à la cadence de « niveaux » tant qu'elle sonne, puis une fois quand elle se tait.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "etapes", "type": "Niveau[]", "quoi": "Après chaque étape de sa voix, dans l'ordre des sondes d'adresses.json. Une étape qu'elle n'a pas : −200."},
+      {"nom": "effets", "type": "Niveau[]", "quoi": "Après chaque emplacement de sa chaîne, dans l'ordre où le son les traverse. Un emplacement vide : ce qui y entre."}
+    ]},
+    {"code": 57304, "nom": "enveloppes", "vers": "app", "quoi": "Où en est chaque enveloppe de la dernière note de la tranche que dit ecoute_mesures : env_ampli, env_filtre, env_mod, dans cet ordre. À la cadence de « modulations » tant qu'elle sonne, puis une fois quand elle se tait.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "segments", "type": "u8[]", "quoi": "0 : au repos. 1 : le délai. 2 : l'attaque. 3 : le palier. 4 : le déclin. 5 : le maintien. 6 : la relâche."},
+      {"nom": "places", "type": "f32[]", "quoi": "Où elle en est dans ce segment, de 0 à 1 ; au maintien, 0."},
+      {"nom": "niveaux", "type": "f32[]", "quoi": "Ce qu'elle vaut, de 0 à 1."}
+    ]},
+    {"code": 57305, "nom": "export_mesure", "vers": "app", "quoi": "Ce qu'on vient d'exporter, mesuré sur ce qui est écrit : un par fichier, avant export_fini.", "champs": [
+      {"nom": "chemin", "type": "chaine", "quoi": "Le fichier."},
+      {"nom": "intensite", "type": "f32", "quoi": "LUFS, du début à la fin (BS.1770) ; −200 : rien ne sonne."},
+      {"nom": "crete", "type": "f32", "quoi": "La vraie crête, en dB ; −200 : rien ne sonne."}
     ]}
   ],
   "erreurs": [

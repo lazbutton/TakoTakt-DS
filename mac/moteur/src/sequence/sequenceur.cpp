@@ -200,11 +200,11 @@ double Sequenceur::tirage(int quoi, int voie, std::int64_t pas) const noexcept [
 int Sequenceur::accord_a(double place_, double& debut) const noexcept [[clang::nonblocking]] {
     std::int64_t total = 0;
     debut = 0;
-    for (int i = 0; i < m_->nb_accords; i++) total += m_->accords[z(i)].duree * IMPULSIONS_NOIRE;
+    for (int i = 0; i < m_->nb_accords[0]; i++) total += m_->accords[z(i)].duree * IMPULSIONS_NOIRE;
     if (total == 0) return 0;
     const auto t = static_cast<std::int64_t>(std::floor(place_ + 1e-6));
     std::int64_t reste = t % total;
-    for (int i = 0; i < m_->nb_accords; i++) {
+    for (int i = 0; i < m_->nb_accords[0]; i++) {
         const std::int64_t d = m_->accords[z(i)].duree * IMPULSIONS_NOIRE;
         if (reste < d) {
             debut = static_cast<double>(t - reste);

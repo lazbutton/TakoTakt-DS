@@ -53,13 +53,41 @@ ESSAI(sequence_chaque_reglage_du_morceau_a_sa_place) {
     VERIFIER(m->est_un_kit(4) && !m->est_un_kit(9) && regler(*m, 9, 0, reg::id::piste_sorte, 1) && m->est_un_kit(9));
 }
 
+// S802 : seize suites de seize accords, chacune son nombre ; celle d'A garde ses adresses.
+ESSAI(sequence_les_suites_d_accords) {
+    constexpr std::uint8_t M = reg::tranche::morceau;
+    const auto m = std::make_unique<seq::Morceau>();
+    for (int suite = 0; suite < seq::SUITES; suite++) {
+        const auto i = static_cast<std::uint16_t>(suite == 0 ? reg::id::morceau_nb_accords : reg::id::morceau_nb_accords_b + suite - 1);
+        VERIFIER(regler(*m, M, 0, i, 1 + suite));
+        for (int k = 0; k < seq::ACCORDS; k++) {
+            const auto rang = static_cast<std::uint16_t>(seq::rang_d_accord(suite, k));
+            VERIFIER(regler(*m, M, rang, reg::id::accord_fondamentale, (suite + k) % 12) && regler(*m, M, rang, reg::id::accord_duree, 1 + (suite * 3 + k) % 16));
+        }
+    }
+    for (std::size_t suite = 0; suite < seq::SUITES; suite++) {
+        VERIFIER(m->nb_accords[suite] == 1 + suite);
+        for (std::size_t k = 0; k < seq::ACCORDS; k++) {
+            const seq::Accord& a = m->accords[suite * 16 + k];
+            VERIFIER(a.fondamentale == (suite + k) % 12 && a.duree == 1 + (suite * 3 + k) % 16);
+        }
+    }
+    VERIFIER(!regler(*m, M, 256, reg::id::accord_fondamentale, 1));
+    VERIFIER(regler(*m, M, 15, reg::id::scene_suite, 15) && m->scenes[15].suite == 15 && m->scenes[14].suite == 0);
+    VERIFIER(!regler(*m, M, 16, reg::id::scene_suite, 1));
+    VERIFIER(regler(*m, M, 0, reg::id::morceau_repart, 1) && m->repart);
+    // La suite d'une scène la suit.
+    VERIFIER(m->deplacer_scene(15, 0) && m->scenes[0].suite == 15 && m->scenes[15].suite == 0);
+}
+
 ESSAI(sequence_un_morceau_neuf_a_les_valeurs_du_registre) {
     const auto m = std::make_unique<seq::Morceau>();
     auto defaut = [](std::uint16_t id) { return reg::trouver(id)->defaut; };
     VERIFIER(m->tempo == defaut(reg::id::morceau_tempo) && m->swing == defaut(reg::id::morceau_swing));
-    VERIFIER(m->nb_accords == defaut(reg::id::morceau_nb_accords) && m->nb_scenes == defaut(reg::id::morceau_nb_scenes));
+    for (const std::uint8_t n : m->nb_accords) VERIFIER(n == defaut(reg::id::morceau_nb_accords));
+    VERIFIER(!m->repart && m->nb_scenes == defaut(reg::id::morceau_nb_scenes));
     for (const seq::Accord& a : m->accords) VERIFIER(a.duree == defaut(reg::id::accord_duree));
-    for (const seq::Scene& s : m->scenes) VERIFIER(s.cycle == defaut(reg::id::scene_cycle) && s.jouent == seq::TOUTES);
+    for (const seq::Scene& s : m->scenes) VERIFIER(s.cycle == defaut(reg::id::scene_cycle) && s.jouent == seq::TOUTES && s.suite == 0);
     for (const std::size_t t : LES_PISTES) {
         const seq::Motif& o = m->motifs[t];
         VERIFIER(o.longueur == defaut(reg::id::motif_longueur) && o.division == defaut(reg::id::motif_division) && o.octaves == 1 && o.suit);

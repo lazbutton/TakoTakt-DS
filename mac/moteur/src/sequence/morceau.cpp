@@ -25,6 +25,14 @@ constexpr int piste_de_variation(std::uint16_t i) noexcept [[clang::nonblocking]
     return i >= id::scene_variation_accords && i <= id::scene_variation_piste8 ? LES_PISTES[static_cast<std::size_t>(i - id::scene_variation_accords)] : -1;
 }
 
+// La suite dont un réglage morceau.nb_accords… dit combien elle a d'accords ; −1 : ce n'en est pas un. Celles d'après A se
+// suivent, loin de la sienne.
+constexpr int suite_du_nombre(std::uint16_t i) noexcept [[clang::nonblocking]] {
+    static_assert(id::morceau_nb_accords_p - id::morceau_nb_accords_b == SUITES - 2);
+    if (i == id::morceau_nb_accords) return 0;
+    return i >= id::morceau_nb_accords_b && i <= id::morceau_nb_accords_p ? i - id::morceau_nb_accords_b + 1 : -1;
+}
+
 constexpr void poser_bit(std::uint16_t& masque, int bit, bool oui) noexcept [[clang::nonblocking]] {
     const auto b = static_cast<std::uint16_t>(1u << bit);
     masque = static_cast<std::uint16_t>(oui ? masque | b : masque & ~b);
@@ -106,14 +114,18 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
         scenes[rang].variations[static_cast<std::size_t>(piste)] = octet(v);
         return true;
     }
+    if (const int suite = suite_du_nombre(i); suite >= 0) {
+        nb_accords[static_cast<std::size_t>(suite)] = octet(v);
+        return true;
+    }
     switch (i) {
         case id::morceau_tempo: tempo = v; return true;
         case id::morceau_swing: swing = v; return true;
-        case id::morceau_nb_accords: nb_accords = octet(v); return true;
         case id::morceau_depart: depart = octet(v); return true;
         case id::morceau_horloge: externe = v != 0; return true;
         case id::morceau_envoi_horloge: envoi_horloge = v != 0; return true;
         case id::morceau_nb_scenes: nb_scenes = octet(v); return true;
+        case id::morceau_repart: repart = v != 0; return true;
         case id::accord_fondamentale: accords[rang].fondamentale = octet(v); return true;
         case id::accord_qualite: accords[rang].qualite = octet(v); return true;
         case id::accord_renversement: accords[rang].renversement = octet(v); return true;
@@ -123,6 +135,7 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
         case id::scene_cycle: scenes[rang].cycle = octet(v); return true;
         case id::scene_energie: scenes[rang].energie = v; return true;
         case id::scene_tempo: scenes[rang].tempo = v; return true;
+        case id::scene_suite: scenes[rang].suite = octet(v); return true;
         case id::fut_jeu_longueur: boucles[tranche][rang] = octet(v); return true;
         case id::fut_jeu_decalage: retards[tranche][rang] = v; return true;
         case id::fut_huit_accord:
