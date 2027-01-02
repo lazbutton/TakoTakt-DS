@@ -58,6 +58,14 @@ export const tempsDeLaSuite = (p: Pick<Projet, 'morceau'>, suite: number): numbe
 export const scenesDeLaSuite = (p: Projet, suite: number): readonly number[] =>
   lesSections(p).flatMap(({ rang }) => (suiteDeLaScene(p, rang) === suite ? [rang] : []));
 
+const estVide = (p: Projet, suite: number): boolean =>
+  p.morceau.accords.slice(rangDAccord(suite, 0), rangDAccord(suite + 1, 0)).every((a) => Object.keys(a).length === 0);
+/** Celle du morceau, celles que joue une scène, et celles où il reste quelque chose d'écrit. */
+export const suitesEcrites = (p: Projet): readonly number[] => {
+  const jouees = new Set(lesSections(p).map(({ rang }) => suiteDeLaScene(p, rang)));
+  return Array.from({ length: NOMBRES.suites }, (_, s) => s).filter((s) => s === 0 || jouees.has(s) || !estVide(p, s));
+};
+
 /** D'où se comptent les accords et les motifs, en impulsions depuis le début du morceau. */
 export interface PlaceDeSuite {
   readonly suite: number;
@@ -139,9 +147,7 @@ export function accordsEntendus(p: Projet, scene: number): readonly AccordSitue[
 function suiteLibre(p: Projet): number | null {
   const jouees = new Set(lesSections(p).map(({ rang }) => suiteDeLaScene(p, rang)));
   const libres = [...Array.from({ length: NOMBRES.suites - 1 }, (_, i) => i + 1), 0].filter((s) => !jouees.has(s));
-  const vide = (s: number): boolean =>
-    p.morceau.accords.slice(rangDAccord(s, 0), rangDAccord(s + 1, 0)).every((a) => Object.keys(a).length === 0);
-  return libres.find((s) => s !== 0 && vide(s)) ?? libres[0] ?? null;
+  return libres.find((s) => s !== 0 && estVide(p, s)) ?? libres[0] ?? null;
 }
 
 /** Au bout de combien d'impulsions tourne chaque motif de ce morceau, ceux des fûts compris. */
