@@ -28,7 +28,9 @@ Dans COMPO, les deux écrivent comme avant, dans la lettre qui joue. **Lire** : 
 
 - **Dans l'ordre, sous un même numéro** : la copie, la lettre, les notes, puis le bras qui se rallume. Jamais un ensemble : le moteur apprendrait la lettre avant ses pas. Un seul « défaire ».
 - **Un geste repart de la phrase où il a commencé**, lue dans la lettre partagée. Au deuxième mouvement, la section a la sienne : `porter` (`compo/loi.ts`) y met la phrase, pas à pas. Il finit dans sa section même si l'on en regarde une autre avant de lâcher (SONG suit le morceau).
-- **Revenu d'où il est parti**, il n'a rien écrit : la copie et la lettre se défont avec lui (`Ecrit.retour`).
+- **Revenu d'où il est parti**, il n'a rien écrit : la copie et la lettre se défont avec lui (`Ecrit.retour`). Une valeur d'office écrite vaut celle qui ne l'est pas (`memePas`).
+- **Une cible garde la phrase où elle s'est dessinée** (`Surface.v`, le « v » d'un réglage), et la relit au moment d'écrire : `ecriture.relire(v)`, jamais `ecriture.vue`. Entre le dessin et le clic, ou le temps de taper une valeur, la page a pu passer à une autre section.
+- **Dessiner sur une proposition** (IDEA, VARY, le dé) ne l'écrit pas : `idee.retoucher`, `tirage.retoucher`. KEEP garde le tout. Une proposition qui s'en va au milieu d'un geste l'arrête (`Vue.propose`).
 - **Ce qu'on tient est à la section**, pas à la lettre : les notes prises, et les lignes qu'on voit.
 - **Plus de place** : on écrit quand même, et la ligne nomme d'avance les sections qui changent (`ALSO CHANGES …`). `quiChangent` compare ce qu'on entend avant et après, section par section : c'est elle qui fait foi, quelle que soit l'opération.
 - **Écrire rallume** : une note posée ou changée dans une section où le bras se tait l'y fait jouer, et de même un fût que la section coupait. Ôter ne rallume rien.

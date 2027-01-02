@@ -2,7 +2,7 @@
 import { atelier } from '../../etat/atelier.svelte';
 import { nouveauGeste } from '../../composants/gestes';
 import { annoncer } from '../../etabli/annonces/annoncer';
-import { idee } from '../harmonie/idee.svelte';
+import { enAttente } from '../../etabli/sections/compose/attente.svelte';
 import { allongerLeBras, appliquer, differences, estUneBoucle, PAS_PAR_VARIATION, type Operation, type Projet } from '../../../modele'; // prettier-ignore
 import { avis } from '../compose/editeur/avis.svelte';
 import { quiChangent } from '../compose/editeur/ecrire';
@@ -56,7 +56,7 @@ export function coller(): void {
 /** Les mêmes, juste après : au temps, à la mesure, selon ce qu'on a pris. La phrase s'allonge s'il n'y a plus de place :
  * une idée, elle, ne tient qu'une mesure. */
 export function doubler(): void {
-  if (idee.tient) return;
+  if (enAttente.la) return;
   const { vue: v, sel } = ecriture;
   const x = v === null ? null : copierDe(v, sel);
   if (v === null || x === null) return;
@@ -110,7 +110,7 @@ function changerLaPhrase(avant: Vue, apres: Vue, motif: Motif): void {
   if (o !== null) atelier.faire(o, nouveauGeste());
 }
 export function mesures(m: number): void {
-  if (idee.tient) return;
+  if (enAttente.la) return;
   const v = ecriture.vue;
   if (v === null || v.lus === m * PAS_PAR_VARIATION) return;
   if (v.section !== null) return void faireTantDePas(v.section, v.tranche, m * PAS_PAR_VARIATION, nouveauGeste());
@@ -123,10 +123,10 @@ export function longueur(pas: number, numero: number): void {
   const vers = enPas(pas);
   const { section } = ecriture;
   if (section !== null) {
-    if (!idee.tient) faireTantDePas(section, atelier.piste, vers, numero);
+    if (!enAttente.la) faireTantDePas(section, atelier.piste, vers, numero);
     return;
   }
-  if (!idee.tient && atelier.valeur(a) !== vers) atelier.regler(a, vers, numero);
+  if (!enAttente.la && atelier.valeur(a) !== vers) atelier.regler(a, vers, numero);
 }
 
 /** Dans COMPOSE, la longueur est au bras : elle change dans toutes ses sections, qui gardent chacune leur phrase. Ses motifs
