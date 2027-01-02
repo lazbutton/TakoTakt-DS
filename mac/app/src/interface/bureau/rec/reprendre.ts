@@ -118,10 +118,15 @@ export function reprendreLe(tranche: number): number {
   const d = partitionDe(atelier.projet, tranche)?.d ?? DOUBLE;
   const numero = nouveauGeste();
   // Le dernier tour peut passer d'une section à l'autre : chacune garde ce qu'on y a joué.
-  const sections = new Map<number | null, Posee[]>();
+  // Dans LIVE, une case lancée à la main a sa lettre, quelle que soit la section.
+  const places = new Map<string, { section: number | null; variation: number; siennes: Posee[] }>();
   for (const x of posees) {
-    const s = sectionOuEcrire(x.n.scene?.((x.k * d) / DOUBLE) ?? compose.section, tranche);
-    sections.set(s, [...(sections.get(s) ?? []), x]);
+    const pas = (x.k * d) / DOUBLE;
+    const lettre = x.n.lettre?.(pas) ?? null;
+    const section = lettre === null ? sectionOuEcrire(x.n.scene?.(pas) ?? compose.section) : null;
+    const variation = lettre ?? jouee(tranche);
+    const cle = section === null ? `variation ${variation}` : `section ${section}`;
+    places.set(cle, { section, variation, siennes: [...(places.get(cle)?.siennes ?? []), x] });
   }
   const ecrites: Ecrite[] = [];
   let combien = 0;
@@ -129,9 +134,9 @@ export function reprendreLe(tranche: number): number {
     if (o?.op === 'ensemble') combien += o.operations.filter((x) => x.op === 'poser_pas').length;
     return o;
   };
-  for (const [section, siennes] of sections) {
+  for (const { section, variation: lettre, siennes } of places.values()) {
     if (section === null) {
-      const o = compter(ecrire(atelier.projet, tranche, siennes, { ...comment, variation: jouee(tranche) }));
+      const o = compter(ecrire(atelier.projet, tranche, siennes, { ...comment, variation: lettre }));
       if (o !== null) atelier.faire(o, numero);
       continue;
     }

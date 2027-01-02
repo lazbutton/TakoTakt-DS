@@ -73,7 +73,7 @@ import { bureau } from '../etat.svelte';
 import { idee } from '../harmonie/idee.svelte';
 import { greffes } from '../sound/greffons/etat.svelte';
 import { lesAutresTranches } from './boucle';
-import { rendreALaSection, sectionOuEcrire } from './section';
+import { lettreTenue, rendreALaSection, sectionOuEcrire } from './section';
 
 const PAR_MESURE = 16;
 const AUCUNE = 255;
@@ -265,8 +265,10 @@ class PriseDuBureau {
   }
   private place(tranche: number, k: number): Place {
     const d = partitionDe(atelier.projet, tranche)?.d ?? DOUBLE;
-    const section = sectionOuEcrire(sceneA((k * d) / DOUBLE), tranche);
-    return section === null ? { variation: this.variationA(tranche, k) } : { section };
+    const pas = (k * d) / DOUBLE;
+    const lettre = lettreTenue(tranche)(pas);
+    const section = lettre === null ? sectionOuEcrire(sceneA(pas)) : null;
+    return section === null ? { variation: lettre ?? this.variationA(tranche, k) } : { section };
   }
   /** Là où il est aujourd'hui. */
   private rang(tranche: number, k: number, fut: number | null): number {

@@ -511,6 +511,30 @@ describe('REC et CAPTURE dans LIVE, une case lancée à la main pendant qu’on 
     expect(joues(1)).toContain('15:70');
     expect(changees(avant, tout(atelier.projet))).toEqual([`1/${MELODIE}`]);
   });
+
+  it('CAPTURE, à l’arrêt : dans le motif de la case, pas dans la section', async () => {
+    await ouvrir(troisEtC(), 1, MELODIE, 'live');
+    menerLHeure();
+    pont.dire([jouent(), ...dans(1, 4), lettres(C)]);
+    const avant = tout(atelier.projet);
+    jouer(69, 70, 1);
+    jouer(73, 71, 1);
+    arreter(76, 1);
+    pont.dire([lettres(0)]);
+    reprendre();
+    expect(ecrits(C)).toEqual([5, 9]);
+    expect(changees(avant, tout(atelier.projet))).toEqual([`3/${MELODIE}`]);
+  });
+
+  it('un bras que la main a fait taire : ce qu’on joue par-dessus va à la section', async () => {
+    await ouvrir(troisEtC(), 1, MELODIE, 'live');
+    menerLHeure();
+    pont.dire([jouent(0), ...dans(1, 4), lettres(0)]);
+    const avant = tout(atelier.projet);
+    jouer(69, 70, 1);
+    reprendre();
+    expect(changees(avant, tout(atelier.projet))).toEqual([`1/${MELODIE}`]);
+  });
 });
 
 it('le clavier du Mac joue les accords de la section qu’on regarde, à l’arrêt', async () => {

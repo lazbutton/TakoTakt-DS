@@ -7,11 +7,15 @@
 //
 // Dans COMPOSE, ce qu'on écrit s'entend : un bras lancé à la main, qui masquerait sa section, lui revient à la mesure.
 import { ditDe, enAttente, enCours, laScene, type Dit } from '../../bras/scenes/jeu.svelte';
-import { jouee } from '../../bras/pas/jouee';
+import { attendue, jouee } from '../../bras/pas/jouee';
+import { TRANCHES_DE_PISTE } from '../../../modele';
 import { atelier } from '../../etat/atelier.svelte';
+import { magasin } from '../../etat/magasin.svelte';
+import { sceneDansCetteLecture } from '../../etat/suite.svelte';
 import { estCoupee, estSeule } from '../../modes/zones/pistes/gestes';
 import { bureau } from '../etat.svelte';
 
+const PAS_PAR_MESURE = 16;
 /** En millisecondes : le moteur dit ce qui change dans une section un instant après qu'on l'a écrite. */
 const LE_TEMPS_DE_LE_DIRE = 500;
 const recent = (quand: number | undefined): boolean => performance.now() - (quand ?? -Infinity) < LE_TEMPS_DE_LE_DIRE;
@@ -35,10 +39,27 @@ function tenuALaMain(tranche: number): boolean {
   return dit !== 'rien' && !atelier.places.some(estSeule);
 }
 /** « scene » : celle qu'on entendait là ; null : dans la lettre qui joue, quelle que soit la section. */
-export function sectionOuEcrire(scene: number, tranche: number): number | null {
-  if (!atelier.meneLeMorceau) return null;
-  return bureau.lieu === 'live' && tenuALaMain(tranche) ? null : scene;
+export const sectionOuEcrire = (scene: number): number | null => (atelier.meneLeMorceau ? scene : null);
+
+/** Dans LIVE, la lettre que la main fait jouer à ce bras, à chaque place de cette lecture (en doubles croches) : celle qu'on
+ * entend maintenant, puis celle qui attend sa mesure ; null : il joue sa section, et s'y écrit. Un bras que la main a fait
+ * taire n'a pas de lettre : ce qu'on joue par-dessus va à la section. À demander au moment où l'on joue ; cela vaut encore
+ * après l'arrêt. */
+export function lettreTenue(tranche: number): (pas: number) => number | null {
+  if (!atelier.joue || !atelier.meneLeMorceau || bureau.lieu !== 'live') return () => null;
+  const scene = laScene();
+  const sceneDe = sceneDansCetteLecture();
+  const ici = atelier.quiJouent[tranche] === true && tenuALaMain(tranche) ? jouee(tranche) : null;
+  const vient = attendue(tranche);
+  const mesure = magasin.variations?.mesures[TRANCHES_DE_PISTE.indexOf(tranche)] ?? 0;
+  const apres = vient === ditDe(scene, tranche) ? null : vient;
+  return (pas) => {
+    // Une scène qui part emporte ce que tenait la main.
+    if (sceneDe(pas) !== scene) return null;
+    return vient !== null && Math.floor(pas / PAS_PAR_MESURE + 1e-6) >= mesure ? apres : ici;
+  };
 }
+atelier.prises.lettreTenue = lettreTenue;
 /** À dire juste avant d'écrire ce bras dans cette section. « rend » : faux, il reste à la main qui l'a lancé. */
 export function rendreALaSection(section: number, tranche: number, rend = true): void {
   if (section !== laScene()) return;

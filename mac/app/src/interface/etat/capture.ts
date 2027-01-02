@@ -30,6 +30,8 @@ export interface NotePrise {
   ou?: (pas: number) => PlaceDeSuite;
   /** De même, son rang. */
   scene?: (pas: number) => number;
+  /** La lettre qu'une main faisait jouer là à ce bras, à la place de celle de sa section ; null : aucune. */
+  lettre?: (pas: number) => number | null;
 }
 
 const PAS = 64;
