@@ -39,17 +39,17 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S821 | Les bras et la pieuvre | Opus 5.6 · `high` | L | S800* | réunie (`c41a2520` à `69a8be9a`) |
 | S822 | La règle d'accords | Opus 5.6 · `high` | L | S800*, S823* | en route |
 | S823 | Le morceau apprend les accords par section | Opus 5.6 · `high` | L | S802* | réunie (`309e0a32` à `f7f94049`, puis `27ec0d2c`) |
-| S824 | Écrire dans une section | Opus 5.6 · `xhigh` | L | S800*, S801* | réunie (`a36db46d` à `4e855dda`) |
+| S824 | Écrire dans une section | Opus 5.6 · `xhigh` | L | S800*, S801* | réunie (`a36db46d` à `4e855dda`, puis `f9faf619`) |
 | S825 | Le son en entier, sur place | Opus 5.6 · `high` | L | S800*, S808 | réunie (`e8f64936` à `ff686498`) |
 | S826 | La bulle, les mots, le clic droit | Opus 5.6 · `high` | L | S800* | réunie (`075df099` à `b59a707e`), ses mots attendent l'utilisateur |
 | S827 | ARRANGE, VARY et le dé | Opus 5.6 · `high` | M | S800*, S801 | réunie (`207d167c` à `65b0562a`) |
 | S828 | REC, les pads et LIVE suivent la section | Opus 5.6 · `high` | M | S824 | en route |
 | S829 | Le tour en six gestes | Sonnet 5.6 · `high` | M | S826 | réunie (`8e3590f6`, `08284e46`) |
 | S830 | L'iPhone et l'iPad suivent | Opus 5.6 · `high` | M | S823 | en route |
-| S831 | Deux fois plus de motifs | Opus 5.6 · `xhigh` | L | S812, S823 | |
-| S832 | La bascule | Opus 5.6 · `xhigh` | L | toutes celles du dessus, sauf S830 et S831 | |
-| S834 | Les essais d'avant : composer | Sonnet 5.6 · `high` | M | S820, S821, S822, S823, S824, S825, S826, S827, S828 | |
-| S835 | Les essais d'avant : le son et le reste | Sonnet 5.6 · `high` | M | S809, S810, S811, S820, S821, S822, S823, S824, S825, S826, S828 | |
+| S831 | Deux fois plus de motifs | Opus 5.6 · `xhigh` | L | S812, S823 | en route |
+| S832 | La bascule | Opus 5.6 · `xhigh` | L | toutes celles du dessus, sauf S830 et S831 | en route, sur ce qui est libre |
+| S834 | Les essais d'avant : composer | Sonnet 5.6 · `high` | M | S820, S821, S822, S823, S824, S825, S826, S827, S828 |en route, en retrait dans la file |
+| S835 | Les essais d'avant : le son et le reste | Sonnet 5.6 · `high` | M | S809, S810, S811, S820, S821, S822, S823, S824, S825, S826, S828 |en route, en retrait dans la file |
 | S833 | La passe | Sonnet 5.6 · `high` | M | S830, S831, S832, S834, S835 | |
 
 Une étoile : il suffit que son contrat soit posé, pas que la fiche soit finie. États : en route, réunie, bloquée ; avec ses commits et son prix.
