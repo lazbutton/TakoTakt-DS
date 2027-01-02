@@ -10,7 +10,15 @@
 // ses pas.
 import { untrack } from 'svelte';
 
-import { appliquer, caseDuBras, oreille, type Operation, type Projet } from '../../../../modele';
+import {
+  appliquer,
+  caseDuBras,
+  ceQuiSEfface,
+  lesPistes,
+  oreille,
+  type Operation,
+  type Projet,
+} from '../../../../modele';
 import { nouveauGeste } from '../../../composants/gestes';
 import { enAttente } from '../../../etabli/sections/compose/attente.svelte';
 import { atelier } from '../../../etat/atelier.svelte';
@@ -18,7 +26,9 @@ import { LIGNE as T } from '../../../textes/compose-ligne';
 import { bureau } from '../../etat.svelte';
 import { idee } from '../../harmonie/idee.svelte';
 import { lancer, tracer } from '../../mouvement';
-import { lesEtapes, type Ecrit } from '../editeur/ecrire';
+import { rendreALaSection } from '../../rec/section';
+import { avis } from '../editeur/avis.svelte';
+import { lesEtapes, quiChangent, type Ecrit } from '../editeur/ecrire';
 import { compose } from '../etat.svelte';
 import { dit } from './dit.svelte';
 
@@ -33,6 +43,8 @@ export interface Tirage {
   readonly avec: readonly number[];
 }
 
+/** Ceux qui récrivent des motifs. */
+const DES_MOTIFS: readonly SorteDeTirage[] = ['vary', 'rythme', 'section'];
 /** Bien des graines se redisent : on en essaie autant avant de redonner la même. */
 const ESSAIS = 24;
 /** Ce que roule le dé, en secondes ; la ligne en change la face. */
@@ -101,9 +113,27 @@ class LeTirage {
     const la = this.tient;
     if (la === null) return;
     this.x = null;
+    // Un bras lancé à la main dans LIVE masquerait ce qu'on lui écrit : il revient à sa section. Un rythme, une variation ne
+    // récrivent que leur bras, le dé d'une section plusieurs ; une suite d'accords et une chaîne d'effets, aucun motif.
+    const [avant, apres] = [atelier.projet.pistes, atelier.essai?.pistes ?? []];
+    const recrits = DES_MOTIFS.includes(la.sorte) ? atelier.places.filter((t) => apres[t] !== avant[t]) : [];
     const numero = nouveauGeste();
     this.enDouceur(la.sorte, la.tranche, () => {
+      const deja = atelier.projet;
+      for (const t of recrits) rendreALaSection(la.section, t);
       for (const o of la.etapes) atelier.faire(o, numero);
+      // Le dé d'une section écrit dans plusieurs bras : tous ceux dont un motif attendait, et les lettres du sien.
+      const bras = lesPistes(deja).map(({ tranche }) => ({
+        tranche,
+        avec: quiChangent(deja, atelier.projet, tranche, la.section),
+        ...ceQuiSEfface(deja, atelier.projet, tranche, la.section),
+      }));
+      const ensemble = (l: readonly number[]): readonly number[] => [...new Set(l)].sort((a, b) => a - b);
+      const efface = {
+        recouvre: bras.find((x) => x.tranche === la.tranche)?.recouvre ?? [],
+        attendaient: ensemble(bras.flatMap((x) => x.attendaient)),
+      };
+      avis.efface(la.section, la.tranche, numero, efface, ensemble(bras.flatMap((x) => x.avec)));
     });
   }
   revenir(): void {

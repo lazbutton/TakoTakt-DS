@@ -17,6 +17,8 @@ Les mots sont dans `../../textes/compose-aide.ts` (les cibles, les menus) et `co
 
 - **Sa phrase** : une ligne dans `EXACTS` (son nom tel quel) ou dans `MOTIFS` (un nom à numéro). Un réglage (`réglage osc1.onde@0`) a déjà la sienne par le registre. Sans elle, pas de bulle, et `essais/unitaires/compose-aide.test.ts` la réclame.
 - **Son menu** : rien à faire pour un clic, un double clic, un bouton droit, une note : il se fait tout seul, sous les mots `clic`, `double` et `droit` de sa ligne. Pour en dire plus, la cible donne `menu: () => [{ mot, touche?, faire }]` (`../souris.ts`) : ce menu-là dit tout, rien ne s'y ajoute. Sa première ligne est ce que faisait son bouton droit.
+- **Un panneau qu'un clic ailleurs referme** laisse passer ceux du menu : `if (menu.ouvert !== null) return` dans son guet (`../compose/accords/etat.svelte.ts`). Sinon une ligne posée à côté de lui le referme avant d'agir.
+- **RESET** fait le double clic du réglage **sur son mot** : sur son nombre, un double clic ouvre le champ.
 - **Une phrase affirme.** Elle se vérifie dans la note du registre ou dans le `LISEZMOI.md` du module au moteur, pas de mémoire : CRUSH d'un fût remonte sa queue, celui des bits écrase le son.
 
 ## À savoir

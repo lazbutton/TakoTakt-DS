@@ -21,8 +21,8 @@ import { live } from '../../etat/live.svelte';
 import { magasin } from '../../etat/magasin.svelte';
 import { bureau } from '../etat.svelte';
 import { avantLaScene } from '../live/attente.svelte';
-import { menu } from '../aide/menu.svelte';
 import { compose } from './etat.svelte';
+import { laMain } from './main.svelte';
 import { Suivie } from './suivie';
 
 /** Une mesure : ses pas, ses temps. */
@@ -139,9 +139,8 @@ class Lecture {
     else if (this.voulue === null) this.montrer(this.suivie.passer(joue, compose.section, this.occupee));
   }
   private readonly suivie = new Suivie();
-  /** Une valeur qu'on tape, un menu ouvert : ils parlent de la section qu'on voit. */
   private get occupee(): boolean {
-    return bureau.saisie !== null || menu.ouvert !== null;
+    return laMain.tient;
   }
   private montrer(section: number | null): void {
     if (section !== null) compose.montrer(section);

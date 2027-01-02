@@ -7,6 +7,8 @@ export const CARTE = {
    * la ligne, après SELECT. */
   change: (noms: readonly string[]): string =>
     noms.length === 1 ? `${noms[0] ?? ''}: ITS LOOP MOVED`.toUpperCase() : `${noms.length} SECTIONS: LOOPS MOVED`,
+  /** La section d'où part ce qu'ARRANGE propose. */
+  de: (nom: string): string => `FROM ${nom}`,
   menu: {
     dupliquer: 'DUPLICATE',
     renommer: 'RENAME',
