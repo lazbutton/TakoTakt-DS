@@ -63,6 +63,13 @@ class Suites {
     this.passees = [...this.passees.slice(0, -1), { mesure, scene: m.scene }];
   };
 
+  /** Un moteur neuf : il n'a encore rien joué. */
+  readonly oublier = (): void => {
+    this.passees = [];
+    this.jusqua = FIN_INCONNUE;
+    this.lit = false;
+  };
+
   a(pas: number): PlaceDeSuite {
     const mesure = Math.floor(pas / PAS_PAR_MESURE + 1e-6);
     const derniere = this.passees.at(-1);
@@ -79,6 +86,7 @@ class Suites {
 }
 const suites = new Suites();
 magasin.entendre(suites.entendre);
+magasin.auChangement(suites.oublier);
 
 export const ouSuite = (): PlaceDeSuite => suites.ici;
 export const ouSuiteA = (pas: number): PlaceDeSuite => suites.a(pas);

@@ -7,6 +7,7 @@ import { longueurAPart } from '../futs/longueur';
 import type { Operation } from '../operations';
 import { lesPistes, reglageDeScene, sorteDe } from '../pistes';
 import { auMorceau, PAS_PAR_MOITIE, PAS_VIDE, valeurDe, valeurParmi, type Projet, type Sorte } from '../projet';
+import { accordsDeLaSuite, rangDAccord, suiteDuRang } from '../suites';
 import * as accords from './accords';
 import type { Accord, Chantee } from './accords';
 import { gammeDuMorceau, INTERVALLES, mod, nomDeLAccord } from './gamme';
@@ -280,9 +281,9 @@ const tendu = (p: Projet, a: Accord): AccordTendu => ({
   tension: accords.tension(gammeDuMorceau(p), a),
 });
 
-/** Les accords du morceau, dans l'ordre, et leur tension : ce que tire l'arc. */
-export function lesAccords(p: Projet): readonly AccordTendu[] {
-  return p.morceau.accords.slice(0, valeurDe(p, auMorceau('morceau.nb_accords'))).map((a) =>
+/** Les accords d'une suite, celle du morceau d'office, dans l'ordre, et leur tension : ce que tire l'arc. */
+export function lesAccords(p: Projet, suite = 0): readonly AccordTendu[] {
+  return accordsDeLaSuite(p, suite).map((a) =>
     tendu(p, {
       fondamentale: valeurParmi(a, reglage(FONDAMENTALE)),
       qualite: valeurParmi(a, reglage(QUALITE)),
@@ -290,10 +291,11 @@ export function lesAccords(p: Projet): readonly AccordTendu[] {
   );
 }
 
-/** Le morceau joue-t-il des accords de quatre notes ? Ceux qu'on lui propose les suivent. */
-const aimeLesRiches = (p: Projet): boolean =>
+/** Cette suite joue-t-elle des accords de quatre notes ? Ceux qu'on lui propose les suivent. */
+const aimeLesRiches = (p: Projet, suite = 0): boolean =>
   valeurDe(p, auMorceau('morceau.septiemes')) !== 0 ||
-  lesAccords(p).filter((a) => (INTERVALLES[a.qualite]?.length ?? 0) > 3).length > lesAccords(p).length / 2;
+  lesAccords(p, suite).filter((a) => (INTERVALLES[a.qualite]?.length ?? 0) > 3).length >
+    lesAccords(p, suite).length / 2;
 
 /** Ceux de sa tonalité, et la vraie dominante. */
 export const accordsDuTon = (p: Projet): readonly AccordTendu[] =>
@@ -324,9 +326,11 @@ function chantePendant(p: Projet, rang: number): readonly Chantee[] {
     .filter((x) => x.hauteur === 'note' && x.notes.length > 0);
   const l = lignes.find((x) => x.role === 'melodie') ?? lignes[0];
   if (l === undefined) return [];
-  const durees = p.morceau.accords.map((a) => valeurParmi(a, reglage(DUREE)) * NOIRE);
-  const debut = durees.slice(0, rang).reduce((s, x) => s + x, 0);
-  const fin = debut + (durees[rang] ?? 0);
+  const suite = suiteDuRang(rang);
+  const k0 = rang - rangDAccord(suite, 0);
+  const durees = accordsDeLaSuite(p, suite).map((a) => valeurParmi(a, reglage(DUREE)) * NOIRE);
+  const debut = durees.slice(0, k0).reduce((s, x) => s + x, 0);
+  const fin = debut + (durees[k0] ?? 0);
   const parRang = new Map(l.notes.map((q) => [q.p, q]));
   const chantees: Chantee[] = [];
   for (let k = Math.ceil(debut / l.parPas); k * l.parPas < fin; k++) {
@@ -336,11 +340,13 @@ function chantePendant(p: Projet, rang: number): readonly Chantee[] {
   return chantees;
 }
 
-/** L'accord qui irait mieux à cette place, sous ce que joue la mélodie. Son mot est son nom : « C#7 » */
+/** L'accord qui irait mieux à cette place (son rang entier), entre ceux de sa suite et sous ce que joue la mélodie. Son mot est
+ * son nom : « C#7 » */
 export function accordQuiIraitMieux(p: Projet, rang: number): PropositionDAccord | null {
-  const suite = lesAccords(p);
-  if (suite[rang] === undefined) return null;
-  const a = accords.mieux(gammeDuMorceau(p), suite, rang, chantePendant(p, rang), { riches: aimeLesRiches(p) });
+  const suite = suiteDuRang(rang);
+  const [siens, k] = [lesAccords(p, suite), rang - rangDAccord(suite, 0)];
+  if (siens[k] === undefined) return null;
+  const a = accords.mieux(gammeDuMorceau(p), siens, k, chantePendant(p, rang), { riches: aimeLesRiches(p, suite) });
   if (a === null) return null;
   const accord = tendu(p, a);
   return { mot: accord.nom, rang, accord, operation: poserLAccord(rang, a) };
