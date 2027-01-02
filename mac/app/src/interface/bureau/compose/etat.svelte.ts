@@ -1,5 +1,6 @@
 // Ce qu'on montre dans COMPOSE. Rien du morceau : il se lit dans `atelier` et s'écrit par lui. Le bras choisi est
-// atelier.piste, comme partout ; la section, elle, est ici.
+// atelier.piste, comme partout ; la section, elle, est ici. Comme lui, elle se retrouve avec le morceau, et la changer ne le
+// dit pas modifié (../../etat/garder.ts).
 //
 //   compose.section            la section qu'on montre et qu'on écrit : le rang d'une scène, de 0
 //   compose.choisir(2, 3)      montre cette section, et ce bras ; en LOOP, la lecture y passe à la barre
@@ -8,8 +9,10 @@
 //   compose.accord             la place de l'accord ouvert dans la suite de la section ; null : aucun
 //   compose.partage            ce que la séparation donne à ce qu'on écrit, en unités (place.ts)
 //   compose.tire               ce qu'on tire d'une pièce à l'autre ; null : rien
+import { NOMBRES } from '../../../gen/registre';
 import { auMorceau } from '../../../modele';
 import { atelier } from '../../etat/atelier.svelte';
+import { Garde, parmi } from '../../etat/garder';
 import { stockage } from '../../ecrans/sonotheque/miens';
 import { bureau } from '../etat.svelte';
 import type { Contexte } from '../page';
@@ -27,7 +30,7 @@ export interface Tire {
 const SEPARATION = 'compose.partage';
 
 class Compose {
-  private montree = $state.raw(0);
+  private readonly garde = new Garde('compose.section', 0, parmi(NOMBRES.scenes));
   etage = $state.raw<'notes' | 'son'>('notes');
   banque = $state.raw(false);
   accord = $state.raw<number | null>(null);
@@ -36,18 +39,19 @@ class Compose {
 
   /** Un « défaire » peut ôter la dernière section : on montre alors celle qui reste. */
   get section(): number {
-    return Math.min(this.montree, atelier.valeur(auMorceau('morceau.nb_scenes')) - 1);
+    return Math.min(this.garde.v, atelier.valeur(auMorceau('morceau.nb_scenes')) - 1);
   }
   /** La montre, et rien d'autre : la lecture ne bouge pas. Pour ce qui suit la lecture ; la souris passe par « choisir ». */
   montrer(section: number): void {
-    if (section === this.montree) return;
-    this.montree = section;
+    if (section === this.garde.v) return;
+    this.garde.v = section;
     this.accord = null;
   }
   choisir(section: number, tranche?: number): void {
     if (tranche !== undefined) bureau.choisir(tranche);
     this.montrer(section);
-    lecture.aller(section);
+    // En SONG, le morceau suit son cours : on regarde une autre section, et la page le rejoint à la prochaine.
+    if (lecture.mode === 'loop') lecture.aller(section);
   }
 
   /** À l'app, pas au morceau : gardée d'une fois sur l'autre. */
