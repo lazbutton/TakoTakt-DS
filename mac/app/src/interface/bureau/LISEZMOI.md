@@ -1,32 +1,39 @@
-# bureau : la nouvelle fenêtre du Mac (S601 et après, `mac/PLAN-MAC.md`)
+# bureau : la fenêtre du Mac (S601, puis COMPOSE à S800 et après)
 
-L'écran de la maquette `outils/maquettes_bureau/` (elle fait foi, avec ses planches `mac/maquettes/bureau/`), sur le vrai morceau et le vrai moteur, à la souris. Une seule toile, d'un bord à l'autre, en vecteurs. C'est elle qui s'ouvre tant qu'on n'a rien choisi ; celle d'avant (`../modes/`) est à View › Classic window (`quelle.svelte.ts`, le choix se garde). Un essai commence sur celle d'avant, sauf avec `ATELIER_FENETRE: 'neuve'`. Passer de l'une à l'autre n'arrête pas le son.
+Sur le vrai morceau et le vrai moteur, à la souris. Une seule toile, d'un bord à l'autre, en vecteurs. **Trois lieux : COMPOSE, MIX, LIVE** (⌘1 à ⌘3). COMPOSE suit `outils/maquette_compose/` et ses planches `mac/maquettes/compose/` ; MIX, LIVE et l'ancienne page, `outils/maquettes_bureau/` et `mac/maquettes/bureau/`. **L'ancienne page**, COMPO et SOUND, est à View › Classic page (⌘1 à ⌘4 : COMPO, SOUND, MIX, LIVE), jusqu'au mot de l'utilisateur. La fenêtre s'ouvre tant qu'on n'a rien choisi ; celle d'avant elle (`../modes/`) est à View › Classic window (`quelle.svelte.ts`, le choix se garde). Un essai commence sur celle d'avant, sauf avec `ATELIER_FENETRE: 'neuve'`. Passer de l'une à l'autre n'arrête pas le son.
 
 Rien du morceau n'est gardé ici : il se lit dans `atelier` et s'écrit par `atelier.regler` et `atelier.faire`, jamais par `magasin.envoyer`. La toile, les traits, les teintes et les gestes d'un bras sont ceux de l'iPhone (`../bras/`) : on les importe, on n'y écrit pas.
 
-**Ce que faisait l'ancienne et qui manque ici** : [`RESTE.md`](RESTE.md), ligne par ligne. Un réglage du registre qu'aucune page ne montre fait échouer `essais/unitaires/bureau-reste.test.ts`, tant que ce tableau ne le dit pas.
+**Ce que faisait l'ancienne fenêtre et qui manque ici** : [`RESTE.md`](RESTE.md), ligne par ligne ; ce que faisaient COMPO et SOUND, et où c'est dans COMPOSE : [`compose/RESTE.md`](compose/RESTE.md). Un réglage du registre qu'aucune page ne montre fait échouer `essais/unitaires/bureau-reste.test.ts`, tant que le premier tableau ne le dit pas.
 
 ## Les fichiers
 
-| Fichier                               | Quoi                                                                                                                                                             |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `page.ts`                             | **le contrat** d'un lieu, d'une feuille, d'un panneau, d'une bande, d'une zone : à lire d'abord                                                                  |
-| `lieux/<nom>/lieu.ts`                 | un lieu, trouvé seul : `compo`, `sound`, `mix`, `live` ; sans fichier, il est éteint                                                                             |
-| `feuilles/<nom>/feuille.ts`           | ce qui s'ouvre à la place d'un lieu (`bureau.ouvrir(nom)`) : `type`, `neuf`, `panne`, `songs` (S650), `ds` (S653), `reglages`, `importer` (S660)                 |
-| `panneaux/<nom>/panneau.ts`           | le réglage, à droite : un lieu le nomme (`droite: () => 'son'`) ; COMPO nomme déjà `son` (S602)                                                                  |
-| `bandes/<nom>/bande.ts`               | ce qu'on joue, en bas : un lieu la nomme (`bas: () => 'clavier'`)                                                                                                |
-| `rec/rec.ts`                          | le rond REC de la barre (`Rec` de `page.ts`) ; sans lui, il est éteint (S614)                                                                                    |
-| `etat.svelte.ts`                      | `bureau` : le lieu, la feuille, la croix (LE cadre de l'écran), un nom qu'on écrit                                                                               |
-| `place.ts`                            | où va chaque chose, en une fonction pure ; `ligneDuBras` pour un trait qui part d'un bras                                                                        |
-| `souris.ts`                           | ce que fait une cible (`Actes`) : cliquer, double-cliquer, bouton droit, tirer, suivre, jouer, la molette, ⇧                                                     |
-| `clavier.ts`                          | les touches de la fenêtre ; un lieu, un panneau, une bande passent avant (`touche`)                                                                              |
-| `taper.ts`                            | taper la valeur du réglage encadré : ce qu’on lit, l’opération, le champ                                                                                         |
-| `traits.ts`                           | dessiner : tout ce que l'iPhone a (`trait`, `mot`, `lib`, `nombre`, `choix`, `sous`, `cadre`…), et `bouton`, `mots`, `champ`, `chevronBas`. N'importer que d'ici |
-| `dessin.ts`                           | `poserUnDessin` : un dessin du Pupitre, n'importe où, à n'importe quelle taille                                                                                  |
-| `toile.ts`, `ecran.svelte.ts`         | la toile en rectangles ; ce qui se redessine, quand, le fondu, le survol                                                                                         |
-| `barre.ts`, `colonne.ts`, `gestes.ts` | la barre du haut, les bras, ce qu'on fait d'un bras                                                                                                              |
-| `commandes.ts`                        | le menu de macOS                                                                                                                                                 |
-| `Fenetre.svelte`, `quelle.svelte.ts`  | le seul composant ; laquelle des deux fenêtres                                                                                                                   |
+| Fichier                              | Quoi                                                                                                                                                             |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page.ts`                            | **le contrat** d'un lieu, d'une feuille, d'un panneau, d'une bande, d'une zone : à lire d'abord                                                                  |
+| `lieux/<nom>/lieu.ts`                | un lieu, trouvé seul : `compose`, `mix`, `live`, et `compo`, `sound` de l'ancienne page ; sans fichier, il est éteint                                            |
+| `feuilles/<nom>/feuille.ts`          | ce qui s'ouvre à la place d'un lieu (`bureau.ouvrir(nom)`) : `type`, `neuf`, `panne`, `banque`, `scene`, `export`, `songs`, `ds`, `reglages`, `importer`         |
+| `panneaux/<nom>/panneau.ts`          | le réglage, à droite : un lieu le nomme (`droite: () => 'son'`) ; COMPO nomme déjà `son` (S602)                                                                  |
+| `bandes/<nom>/bande.ts`              | ce qu'on joue, en bas : un lieu la nomme (`bas: () => 'clavier'`)                                                                                                |
+| `rec/rec.ts`                         | le rond REC de la barre (`Rec` de `page.ts`) ; sans lui, il est éteint (S614)                                                                                    |
+| `etat.svelte.ts`                     | `bureau` : le lieu, la feuille, la croix (LE cadre de l'écran), un nom qu'on écrit ; `classique`, l'ancienne page ; `ecrit`, on est là où l'on écrit             |
+| `place.ts`                           | où va chaque chose, en une fonction pure ; `ligneDuBras` pour un trait qui part d'un bras                                                                        |
+| `souris.ts`                          | ce que fait une cible (`Actes`) : cliquer, double-cliquer, bouton droit, tirer, suivre, jouer, la molette, ⇧                                                     |
+| `clavier.ts`                         | les touches de la fenêtre ; un lieu, un panneau, une bande passent avant (`touche`)                                                                              |
+| `taper.ts`                           | taper la valeur du réglage encadré : ce qu’on lit, l’opération, le champ                                                                                         |
+| `traits.ts`                          | dessiner : tout ce que l'iPhone a (`trait`, `mot`, `lib`, `nombre`, `choix`, `sous`, `cadre`…), et `bouton`, `mots`, `champ`, `chevronBas`. N'importer que d'ici |
+| `dessin.ts`                          | `poserUnDessin` : un dessin du Pupitre, n'importe où, à n'importe quelle taille                                                                                  |
+| `toile.ts`, `ecran.svelte.ts`        | la toile en rectangles ; ce qui se redessine, quand, le fondu, le survol                                                                                         |
+| `barre.ts`, `barre/`                 | la barre du haut (S806) : le morceau, la tonalité, LOOP et SONG, CLICK, la section qui joue, ce qui sort, le temps, la charge                                    |
+| `colonne.ts`, `gestes.ts`            | la colonne des bras (ancienne page) ; ce qu'on fait d'un bras, d'où que ce soit                                                                                  |
+| `compose/`                           | COMPOSE : [son mode d'emploi](compose/LISEZMOI.md), et un par pièce                                                                                              |
+| `banque/`                            | la banque de sons : [son mode d'emploi](banque/LISEZMOI.md)                                                                                                      |
+| `aide/`                              | la bulle et le menu du clic droit : [son mode d'emploi](aide/LISEZMOI.md)                                                                                        |
+| `mouvement.ts`, `mouvement/`         | les cinq mouvements (S803) : [leur mode d'emploi](mouvement/LISEZMOI.md)                                                                                         |
+| `tour/`                              | le tour en six gestes, Help › Take the tour : [son mode d'emploi](tour/LISEZMOI.md)                                                                              |
+| `<nom>/dessus.ts`                    | ce qui passe devant tout, dans tous les lieux : une bulle, un menu, le tour                                                                                      |
+| `commandes.ts`                       | le menu de macOS                                                                                                                                                 |
+| `Fenetre.svelte`, `quelle.svelte.ts` | le seul composant ; laquelle des deux fenêtres                                                                                                                   |
 
 ## Poser un lieu
 
@@ -67,10 +74,12 @@ export const lieu: Lieu = {
 - **Un geste, un « défaire »** : passer `g.numero` (le `numero` de `suivre`) à `atelier.regler` ou `atelier.faire`. Les crans de molette qui se suivent en font un seul.
 - **La molette ne fait rien** sans `molette` : on survole sans dérégler. À ne pas mettre sur ce qui défile.
 - **Le survol** entoure d'un filet gris ce qui se touche ; `nue: true` l'ôte d'une grille ou d'un dessin. Un `bouton` collé à un bord (`a: 'g'` ou `'d'`) prend 7 unités de plus que son mot, pour que le filet ne passe pas dessus : sa zone les lui laisse (`air`).
-- **Le bouton droit** : `droit`. Une cible de l'iPhone qui a un `long` le reçoit là.
+- **Le bouton droit** : il ouvre le menu de la cible, et la bulle dit ce qu'est ce qu'on survole (`aide/LISEZMOI.md`). Sans `menu`, il se fait de `faire`, `double` et `droit` ; `menu: () => [{ mot, touche?, faire }]` le remplace. **Une cible neuve a sa phrase** dans `textes/compose-aide.ts`, sinon `compose-aide.test.ts` échoue. Une cible de l'iPhone qui a un `long` a sa ligne dans ce menu.
 - **Tout se lâche** quoi qu'il arrive (la souris lâchée dehors, l'app passée derrière) : `lacher(true)` est appelé. Ce qu'une zone tient d'elle-même se lâche là.
 - **Un nom qu'on écrit** : `bureau.nommer('scene', avant, (nom) => …)`, et `champ(X.E, x, y, bureau.saisie)` à sa place tant que `bureau.saisie?.quoi === 'scene'`.
 - **Taper une valeur** (`taper.ts`) : Entrée sur le réglage encadré ouvre un champ à la place de sa valeur, son unité à côté, ses bornes dessous. Une ligne de `panneaux/reglage/` l'a d'office ; une autre cible donne `taper` tant que c'est elle qu'on a encadrée. Un choix ne se tape pas, ni un bouton de plugin.
+- **Devant une grille sans la refaire** : une zone `dessus: true` va sur une seconde toile, transparente. **Un mouvement** se lit par `X.age(cle, duree)` : sa zone se refait tant qu'il vit, elle seule (`mouvement/LISEZMOI.md`).
+- **La frise** du morceau, sous la barre : un lieu la demande par `frise` dans ses `besoins` (MIX et LIVE), la barre la dessine dans `P.frise`.
 - **Un seul cadre** (`cadre`) : ce que dit `bureau.croix`, la même que `bras.croix`. **L'ambre** (`AMBRE`, `attend`) est à ce qui attend la mesure, et à rien d'autre.
 - **Le fondu** se fait seul quand le lieu, la feuille ou le panneau change ; `page: () => 'filtre'` le demande à l'intérieur d'un lieu.
 - **Un emprunt à l'iPhone** : sa `Contexte` et ses `Actes` sont acceptés tels quels ; `X.dans(x, y, (Y) => dessinerCela(Y, …))` pose ailleurs une pièce qui compte de 0.
@@ -83,7 +92,7 @@ export const lieu: Lieu = {
 - **Un fichier de son lâché du Finder sur un bras** de la colonne (`depot.svelte.ts`) : il le prend en SAMPLE, et la ligne dit ce que fera le lâcher. Un kit le donne à son fût choisi, une boucle redevient une mélodie. De plusieurs fichiers, un instrument ne prend que le premier.
 - **Le point de retour** (`barre.ts`, le drapeau de `../bras/drapeau.ts`, à gauche de « défaire ») : un clic le pose, puis y ramène tout le morceau, en jouant, d'un seul « défaire » ; le bouton droit le repose. Les mêmes au menu Edit. Il n'est pas écrit dans le fichier.
 - **Sans aucun bras**, il n'y a que `neuf`. Une feuille qui parle d'un bras s'inscrit dans `D_UN_BRAS` (`etat.svelte.ts`) : sinon, le dernier défait, elle se dessinerait encore, sur rien. Un bras parti reste à l'écran le temps d'une image : `bureau.choisir` l'ignore.
-- **Le menu** suit la fenêtre que la page dit montrer (`menu.montrer` du pont) : ⌘1 à ⌘4 sont COMPO, SOUND, MIX, LIVE dans la nouvelle ; un lieu pas fait y est éteint.
+- **Le menu** suit ce que la page dit montrer (`menu.montrer` du pont) : ⌘1 à ⌘3 sont COMPOSE, MIX, LIVE ; dans l'ancienne page, ⌘1 à ⌘4 sont COMPO, SOUND, MIX, LIVE. Un lieu pas fait y est éteint.
 - **La taille de l'interface** (⌘+) grossit la page, comme dans l'autre fenêtre : `place.ts` n'en sait rien.
 - **Ce que coûte une image**, à deux pixels par point (calcul de la page, relevé dans `mac/build/bureau-image-*.txt`) : 0,9 ms en lecture et 1,4 ms pour tout redessiner à 2560 × 1440, à peu près autant aux trois autres tailles. Tout redessiner et attendre que les pixels soient peints : 11 à 13 ms à 2560 × 1440 ; cela n'arrive qu'en changeant de lieu ou de taille.
 - **Passer d'une fenêtre à l'autre** n'envoie aucun message au moteur (`mac/build/bureau-passage.txt`).
@@ -93,9 +102,18 @@ export const lieu: Lieu = {
 - **La variation qui joue** se lit par `jouee`, `attendue` (`../bras/pas/jouee.ts`) et `enPhrase` (`../ecrans/pas/phrase.ts`), jamais depuis le premier pas.
 - **Une case de réglage** de l'iPhone, `dessinerUneCase` (`../bras/sound/case.ts`), prend en dernier nos gestes : le double clic et la molette y passent (`compo/reglages.ts`).
 
-## COMPO (S610)
+## COMPOSE (S800 à S832)
 
-`lieux/compo/lieu.ts` range les zones ; tout le reste est dans `compo/` :
+L'app s'ouvre dessus. Tout le morceau en haut (la carte : les bras par les sections), dessous la section qu'on écrit avec ses accords, le son du bras à droite, ce qu'on joue en bas. **[`compose/LISEZMOI.md`](compose/LISEZMOI.md)** dit comment une pièce se pose ; chaque pièce a le sien (`accords`, `banque`, `carte`, `console`, `editeur`, `ligne`, `son`).
+
+- **On écrit dans la section qu'on regarde**, pas dans la lettre qui joue : la grille, REC, les pads. Les notes y sont celles de COMPO (`compo/`), mais l'écriture passe par `ecriture.ecrire` ou `ecriture.dans`, jamais par `atelier.faire` (`compose/editeur/LISEZMOI.md`). Les accords passent par `accord.faire`, jamais par `atelier.regler('accord…')` (`compose/accords/LISEZMOI.md`).
+- **Les sections sont les scènes du morceau** (`modele/sections.ts`), **les accords de chacune**, ses suites (`modele/suites.ts`). Les lettres A à H ne se montrent plus dans COMPOSE.
+- **La banque** s'ouvre par le nom du son : `banque.ouvrir()`. **Tout le son à la place des notes** s'ouvre par `son.ouvrir()`, et se demande par `son.visible` (ALL SETTINGS ; Échap rend les notes).
+- **La page suit la lecture** sauf pendant qu'une main est occupée : ce qui se tiendra de plus s'ajoute à `laMain.tient` (`compose/main.svelte.ts`).
+
+## COMPO (S610), l'ancienne page
+
+Ses zones servent aussi à COMPOSE (`compose/editeur/`, `compose/ligne/`) : les changer change les deux. `lieux/compo/lieu.ts` range les zones ; tout le reste est dans `compo/` :
 
 | Fichier                                | Quoi                                                                                                                                                              |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -104,8 +122,13 @@ export const lieu: Lieu = {
 | `souris.ts`, `touches.ts`, `actes.ts`  | la souris, le clavier, ce qu'on fait des notes prises et de la phrase                                                                                             |
 | `grille.ts`, `bande.ts`                | une mélodie et une basse, ligne par ligne ; les accords, l'arpège et une boucle, dont la hauteur est la force                                                     |
 | `ligne.ts`, `reglages.ts`, `dessin.ts` | quatre des huit lettres et les mesures (1, 2, 4, 8) ; les réglages du pas ; le grand dessin                                                                       |
+| `zones-grille.ts`, `zones-kit.ts`      | les zones d'une grille, d'un kit, dans la boîte qu'un lieu leur donne : COMPO et COMPOSE                                                                          |
+| `forces.ts`                            | la bande VEL sous la grille : les forces se peignent d'un trait                                                                                                   |
+| `zoom.svelte.ts`                       | grossir : ⌘ molette de côté, ⌥ molette en hauteur                                                                                                                 |
+| `reperes/`                             | les accords sous la phrase, un autre bras en filigrane, où tombe chaque note, la tête de lecture sur la toile du dessus                                           |
+| `futs/`                                | la grille d'un kit (S805) : les noms des fûts, les temps, la force des frappes                                                                                    |
 
-- **On écrit dans ce qu'on entend** : la phrase part de la variation qui joue, ou de celle qui attend la mesure. Il n'y a pas de lettre « regardée » à part.
+- **Dans COMPO, on écrit dans ce qu'on entend** : la phrase part de la variation qui joue, ou de celle qui attend la mesure. Il n'y a pas de lettre « regardée » à part.
 - **Quatre sortes** (`Sorte`) : `note`, `degre`, `accord`, `tranche` (une boucle : un kit dont chaque pas joue une seule de ses huit tranches). Une cinquième, `kit`, est plus bas.
 - **Un geste repart du motif où il a commencé**, jamais de ce qu'il vient d'écrire : une note poussée par-dessus une autre la rend intacte si l'on revient.
 - **Une mesure vide qu'on gagne redit la phrase** ; une mesure écrite se joue telle quelle ; raccourcir n'efface rien.
@@ -155,6 +178,7 @@ Un kit dont chaque pas joue une seule de ses huit tranches (`Sorte` : `tranche`)
 `rec/prise.svelte.ts` tient la prise, sur les lois de l'iPhone (`../bras/rec/lois.ts`) ; `rec/rec.ts` la montre à la barre : un rond rouge vide à l'arrêt (il attend la lecture), plein quand il écrit.
 
 - **Une prise, un seul « défaire »** (`atelier.ouvrirUnePrise`) : tout ce qui se fait de l'allumage à l'extinction en est. La lecture arrêtée la ferme et la garde. Passer à une autre app ne la ferme pas : on y joue peut-être d'un clavier branché.
+- **Dans COMPOSE, REC écrit dans la section qu'on entendait au pas joué** (`rec/section.ts`) : en LOOP celle qu'on regarde, en SONG chacune à son tour. CAPTURE de même, et les pads écrivent dans la section montrée. Un bras lancé à la main dans LIVE revient à sa section quand on y écrit.
 - **Les notes viennent toutes du moteur** (`note_jouee`) : la bande du bas, le clavier du Mac et un clavier branché s'écrivent pareil. L'écart entre l'appui et l'heure retenue est relevé dans `mac/build/bureau-rec.txt`.
 - **AT STEP ou FREE, CLICK, COUNT IN** (S723) sont en bas à gauche de SETTINGS › CLOCK AND KEYS (`feuilles/reglages/horloge.ts`) : les mêmes réglages que sur l'iPhone (`../etat/metronome.svelte.ts`), la même loi (`../bras/rec/LISEZMOI.md`).
 - **Ce qu'on tourne** s'écrit en verrous, pas après pas ; le geste fini, le son revient. Une souris dit quand elle lâche ; la molette et un bouton branché, non : 350 ms sans bouger le disent.
@@ -183,7 +207,8 @@ Un kit dont chaque pas joue une seule de ses huit tranches (`Sorte` : `tranche`)
 - **RENAME, COPY, UP, DOWN, REMOVE** visent la scène qu'on entend ; à l'arrêt, celle d'où l'on partira : la dernière qu'on a cliquée.
 - **Le chiffre en ambre** : les mesures avant que cela parte, celle qu'on entend comprise. Le moteur le dit, sauf pour une scène lancée pendant qu'une boucle de COMPO tourne : `attente.svelte.ts` refait alors sa loi (`prochain_depart`) ; changée là-bas, elle s'y reporte.
 - **8 BARS** est le quatrième choix de `morceau.depart`, au Mac et à l'iPhone. SCENE END ne se montre que quand un morceau l'a déjà. Dans un morceau, une scène lancée part au plus tard à la fin de celle qui joue.
-- **Lire** y lit le morceau, scène après scène ; une boucle qui tournait en venant de COMPO continue.
+- **La scène qui vient** est dite en grand, avec ses mesures ; celle qui joue dit sa mesure (« 3/16 ») à la place de sa longueur.
+- **Lire** y lit le morceau, scène après scène ; une boucle qui tournait en venant de COMPO ou de COMPOSE continue.
 
 À droite, ce qu'on joue (S631) : `live/jouer.ts` le dessine, `live/tenus.svelte.ts` le tient. Rien n'en va au morceau.
 
@@ -202,7 +227,7 @@ Essais : `essais/unitaires/bureau-live.test.ts`, `essais/app/bureau-live.test.ts
 - **Changé sur un autre appareil** : relu sans arrêter la musique s'il n'a rien de neuf ici (l'histoire des annulations repart de là) ; sinon les deux restent, et l'on continue dans le sien. La colonne le dit d'un dessin.
 - Le dossier, les conflits, la version d'avant : `../../principal/LISEZMOI.md`, « Les morceaux et leur dossier ».
 - Un morceau de la liste se lit sans s'ouvrir, un à la fois ; celui qui est encore dans iCloud ne se lit pas : ce serait le faire descendre.
-- Les trois colonnes d'appareils de la planche `chansons` et l'envoi à la DS viennent avec S653.
+- **Une fiche par morceau** (S811) : tempo, tonalité, durée, ses bras à leur teinte, la forme de ses sections. Taper cherche (un nom, une tonalité, un tempo) ; Échap efface ; on trie par RECENT, NAME, TEMPO ou LENGTH.
 
 ### DS, PHONE, MAC (S653)
 
@@ -264,13 +289,14 @@ Essais : `essais/unitaires/bureau-reglages.test.ts`, `essais/app/bureau-reglages
 - **PUMP suit le kick** de la batterie, sinon le premier kit. Une basse que le kit pousse déjà (« Ducks bass ») montre cette pompe-là.
 - **M et S** sont aussi sur les retours, et M sur ALL : un morceau de la fenêtre d'avant peut les avoir coupés.
 - **Les effets en ligne** (`effets/enLigne.ts`) vont à toute tranche, un retour et ce qui sort compris. MIX tait les siens, qui ont déjà leur réglage au-dessus.
-- **EXPORT** (`feuilles/export/`) demande la même chose que la feuille d'avant (`../feuilles/exporter/plan.ts`), au même endroit, au même format gardé.
+- **EXPORT** (`feuilles/export/`) demande la même chose que la feuille d'avant (`../feuilles/exporter/plan.ts`), au même endroit, au même format gardé. Avant de partir, il annonce le poids, le temps et l'intensité ; ce qui s'estime dit « ABOUT » (`feuilles/export/loi.ts`) ; après, l'intensité est mesurée sur le fichier.
+- **Des repères en dB** le long des faders, et **un point rouge** sur ALL quand ce qui sort a saturé ; un clic l'éteint.
 - **La vitesse** (`mac/build/bureau-mix-vitesse.txt`), à 2560 × 1440 : tout redessiner 1,6 ms, une image en lecture 0,8 ms. Ce que GLUE, PUSH, PUMP et LOW CUT font au son : `mac/build/bureau-mix.txt`.
 
 **Arriver, partir** : un lieu peut avoir `arriver()`, appelé quand il se montre ; ce qu'il rend est appelé quand on le quitte. MIX y demande les spectres (`atelier.regards.ajouter`) : le moteur ne les calcule que pendant qu'on les regarde.
 
 ## Dans un essai
 
-**Le tour** (S660, `essais/app/bureau-tour.test.ts`) passe par chaque lieu, chaque page, chaque effet, chaque feuille, aux six tailles, avec le pire morceau qu'on puisse avoir : aucun mot coupé, posé sur un autre ou collé à lui, aucun cadre de survol sur un mot, aucune cible sous 24 points, une image sous 4 ms (relevé : `mac/build/bureau-tour.txt`). Un écran neuf s'ajoute à ses `etats`. `PHOTOS=1440` photographie cette largeur-là. Le détecteur, `essais/app/bureau-mots.ts`, lit les mots que la toile vient d'écrire.
+**Le tour** (S660, `essais/app/bureau-tour.test.ts`) passe par chaque lieu, chaque page, chaque effet, chaque feuille, aux six tailles, dans la fenêtre puis dans l'ancienne page, avec le pire morceau qu'on puisse avoir : aucun mot coupé, posé sur un autre ou collé à lui, aucun cadre de survol sur un mot, aucune cible sous 24 points, une image sous 4 ms (relevé : `mac/build/bureau-tour.txt`). Un écran neuf s'ajoute à ses `etats`. `PHOTOS=1440` photographie cette largeur-là. Le détecteur, `essais/app/bureau-mots.ts`, lit les mots que la toile vient d'écrire.
 
-`essais/unitaires/bureau-<nom>.test.ts` pour les lois ; `essais/app/bureau-<nom>.test.ts` devant le vrai moteur, après `node outils/construire.mjs` : `ouvrirLeBureau(nom, TAILLES.portable)` d'`essais/app/bureau.ts`, avec une vraie souris. Dans la page, `window.bureauOuvert` a tout (`atelier`, `bureau`, `ecran`, `poserUnLieu`…) ; `ecran.releve` dit combien de fois chaque zone s'est dessinée, et ce que cela a coûté. `b.plaintes()` relève les erreurs dans la page même : le journal de l'app ne les entend pas. `BUREAU_GRAINE=<n>` change le hasard ; `hasard(graine, combien, 'grille')` (`bureau-hasard.ts`) tire des gestes, un sur deux dans la zone qu'on nomme ; `morceauxDeLaDs` (`bureau-morceaux.ts`) donne trente morceaux de la DS.
+`essais/unitaires/bureau-<nom>.test.ts` pour les lois ; `essais/app/bureau-<nom>.test.ts` devant le vrai moteur, après `node outils/construire.mjs` : `ouvrirLeBureau(nom, TAILLES.portable)` d'`essais/app/bureau.ts`, avec une vraie souris ; `{ lieu: 'compose' }` (sans rien dire, il s'ouvre sur COMPOSE ; qui veut COMPO commence par `bureau.aller('compo')`). Sur un réglage, un clic au milieu tombe sur son nombre : pour le choisir, `SUR_LE_MOT`. Dans la page, `window.bureauOuvert` a tout (`atelier`, `bureau`, `ecran`, `poserUnLieu`…) ; `ecran.releve` dit combien de fois chaque zone s'est dessinée, et ce que cela a coûté. `b.plaintes()` relève les erreurs dans la page même : le journal de l'app ne les entend pas. `BUREAU_GRAINE=<n>` change le hasard ; `hasard(graine, combien, 'grille')` (`bureau-hasard.ts`) tire des gestes, un sur deux dans la zone qu'on nomme ; `morceauxDeLaDs` (`bureau-morceaux.ts`) donne trente morceaux de la DS.
