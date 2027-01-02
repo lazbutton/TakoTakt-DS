@@ -184,7 +184,7 @@ describe('les crêtes et le point rouge', () => {
 
 describe('la scène qui joue et celle qui vient', () => {
   const desNoms = (): string[] => lus(() => noms(X, 92, 264));
-  const ceQui = (): string[] => lus(() => ceQuiVient(X, 480));
+  const ceQui = (): string[] => lus(() => ceQuiVient(X, 480, 22));
 
   it('le nom reste entier à côté de tous les comptes, et les deux cibles s’arrêtent avant le nombre', () => {
     const NOMS = ['BREAKDOWN', 'MAMMOTH 8', 'INTRO'];

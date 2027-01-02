@@ -16,6 +16,7 @@ import { magasin } from '../../etat/magasin.svelte';
 import { metronome } from '../../etat/metronome.svelte';
 import { ecriture } from '../compo/etat.svelte';
 import { avis } from '../compose/editeur/avis.svelte';
+import { change } from '../live/change.svelte';
 import { dansLaSection, lesEtapes, type Ecrit } from '../compose/editeur/ecrire';
 import { compose } from '../compose/etat.svelte';
 import { bureau } from '../etat.svelte';
@@ -94,8 +95,9 @@ export function reprendre(): void {
 }
 interface Ecrite {
   readonly section: number;
-  readonly e: Ecrit;
+  readonly e: Pick<Ecrit, 'mise' | 'allume' | 'avec' | 'recouvre' | 'attendaient'>;
 }
+const RIEN = { mise: [], allume: [], avec: [], recouvre: [], attendaient: [] } as const;
 /** La page montre une section où l'on vient d'écrire : celle qu'on regardait, sauf si, faute de place, une autre en a changé avec
  * elle. La ligne les nomme toutes. */
 function dire(ecrites: readonly Ecrite[], tranche: number, numero: number): void {
@@ -137,7 +139,12 @@ export function reprendreLe(tranche: number): number {
   for (const { section, variation: lettre, siennes } of places.values()) {
     if (section === null) {
       const o = compter(ecrire(atelier.projet, tranche, siennes, { ...comment, variation: lettre }));
-      if (o !== null) atelier.faire(o, numero);
+      if (o === null) continue;
+      const avant = atelier.projet;
+      atelier.faire(o, numero);
+      // Le motif d'une case de LIVE est à des sections : elles changent toutes, et se nomment.
+      const [premiere, ...autres] = atelier.meneLeMorceau ? change.ecrit(numero, tranche, avant) : [];
+      if (premiere !== undefined) ecrites.push({ section: premiere, e: { ...RIEN, avec: autres } });
       continue;
     }
     const e = dansLaSection(atelier.projet, section, tranche, (p, variation) =>
