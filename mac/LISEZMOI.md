@@ -32,7 +32,7 @@ La grille de pads d'un kit a disparu, en Expert aussi. Un morceau d'avant s'ouvr
 
 **L'iPhone debout** (`PLAN-IPHONE-DEBOUT.md`, fini le 29 décembre 2026) : tenu debout, il s'ouvre sur huit bras, un par piste (`app/src/interface/bras/`) ; couché, il montre le morceau en plein écran (LIVE › VIEW choisit la vue). L'iPhone ne montre jamais l'établi. Le nom du morceau, en haut, ouvre sa feuille : ouvrir, nommer, copier, partager, reprendre un morceau de la DS, le dossier que voit aussi le Mac. Tourner le téléphone n'arrête pas la musique. TRACKS règle, coupe, ajoute, copie et ôte les pistes ; SOUND règle un son par son dessin (on glisse le doigt dessus) ; en bas, le clavier, les accords ou les pads, à plusieurs doigts. STEPS écrit les pas d'un bras, quatre mesures de A à D, et se peint au doigt pour une mélodie et un kit ; tenir un pas et tourner le dessin règle le son de ce pas seul. IDEA propose une phrase qu'on garde (KEEP) ou qu'on rend (BACK). CHORDS montre la suite d'accords : les sept degrés, cinq couleurs, BEATS, INVERT, KEY et SCALE. REC écrit ce qu'on joue et ce qu'on tourne ; un seul « défaire » retire la prise. LOOP attrape les deux dernières mesures et en fait une piste, en huit tranches qu'on déplace, mélange, retourne. LIVE se joue au doigt : SCENES lance une scène, ou un seul bras, à la mesure, et KEEP l'écrit ; TOUCH (FILTER, ECHO, CRUSH, SPACE) prend les bras qu'on vise ; BREAK, ROLL, STUTTER et WASH se tiennent sous toutes les pages ; MIX a huit tranches, et MASTER y règle le général et les deux retours, avec leurs effets.
 
-**Quatre variations par piste** (28 décembre 2026) : les 64 pas d'une piste en font quatre, A à D ; une scène dit laquelle joue chaque piste, et on en lance une seule en jouant. **Une piste change de type** et garde ses pas ; le son qu'elle avait dans un type s'y retrouve. Les deux se font sur l'iPhone debout ; la grille du Mac et de l'établi montre toujours les pas depuis A.
+**Quatre variations par piste** (28 décembre 2026) : les 64 pas d'une piste en font quatre, A à D ; une scène dit laquelle joue chaque piste, et on en lance une seule en jouant. **Une piste change de type** et garde ses pas ; le son qu'elle avait dans un type s'y retrouve. Les deux se font sur l'iPhone debout. Sur le Mac, COMPOSE écrit chaque section dans son propre motif (plus bas) ; l'établi, lui, montre toujours les pas depuis A.
 
 **La mini-fenêtre** (26 décembre 2026) : la pieuvre en haut à gauche, View › Mini screen ou ⌘6 ouvrent une petite fenêtre toujours devant, où passent les 190 dessins du Pupitre en haute définition. On touche un réglage, son dessin paraît avec sa vraie valeur ; on ne touche à rien, une vue danse avec le morceau, et chaque scène a son carton. Un clic change de vue, deux la mettent en grand. Comment c'est fait : `app/src/interface/pupitre/LISEZMOI.md`.
 
@@ -61,6 +61,20 @@ La grille de pads d'un kit a disparu, en Expert aussi. Un morceau d'avant s'ouvr
 - **Sur le Mac** : taper une valeur (Entrée), reprendre ce qu'on a joué sans REC (CAPTURE), la chaîne d'effets de l'écho, de la réverbe et de ALL, un fichier lâché du Finder sur un bras.
 
 Essayé devant le moteur et par de fausses entrées ; **rien n'a été écouté, aucun vrai micro ouvert, aucune machine branchée**.
+
+## Composer
+
+Depuis le 2 janvier 2027, l'app s'ouvre sur **COMPOSE**. La fenêtre a trois lieux : COMPOSE, MIX, LIVE (⌘1, ⌘2, ⌘3). L'ancienne page, avec COMPO et SOUND, reste à View › Classic page.
+
+- **En haut, la carte du morceau** : les pistes en lignes, les sections en colonnes. Un clic sur une section la montre dessous, et c'est elle qu'on écrit. LOOP la fait tourner, SONG joue le morceau.
+- **Chaque section peut avoir ses accords et son motif** : écrire dans l'une la met à part. Quand cela en change d'autres (on l'a demandé, ou la place manque), l'écran les nomme.
+- **À droite, le son de la piste** : son nom ouvre la banque. ALL SETTINGS montre tout le son à la place des notes ; Échap ou NOTES les rend.
+- **Des propositions** : IDEA, VARY, DICE et ARRANGE. Rien n'est écrit avant KEEP ; BACK rend ce qu'il y avait.
+- **En LIVE**, la scène qui va partir s'annonce. **Au MIX**, des repères en décibels et un point rouge quand la sortie sature (un clic l'éteint).
+- **Les morceaux** : une carte chacun ; on tape pour chercher, on trie. **L'export** annonce le poids, le temps qu'il prendra et l'intensité avant d'écrire (ABOUT quand c'est une estimation).
+- **Une visite** se montre une fois, même à qui avait déjà l'app ; elle revient par Help › Take the tour.
+
+Un morceau où une section a ses accords à elle ne s'ouvre pas sur l'iPhone tant que son app n'est pas réinstallée. Vers la DS, une seule suite d'accords passe (la plus jouée), et l'écran le dit. **Rien n'a été écouté, aucun contrôleur branché.** Le détail de la fenêtre : `app/src/interface/bureau/LISEZMOI.md`.
 
 Un double-clic sur un `.atelier` l'ouvre dans l'app, et mène un `.sds` à la reprise. À la reprise, la feuille montre les deux écrans de la DS du projet regardé, tels que la console les rend.
 
