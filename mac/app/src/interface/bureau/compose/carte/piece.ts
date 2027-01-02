@@ -186,7 +186,6 @@ function auBout(C: PlaceDeCompose, X: Contexte, x: number, y: number): void {
       [T.garder, () => propose.garder(), BLANC],
       [T.rendre, () => propose.rendre(), CLAIR],
     ] as const) {
-      // prettier-ignore
       const l = largeurMot(s, 1.5) + 8;
       bouton(X, u - 4, y, l, C.cible, s, faire, { n });
       u += l;
@@ -392,7 +391,6 @@ function laCase(C: PlaceDeCompose, b: Boite, X: Contexte): void {
       [x + 2.7, grille.x - b.x],
       [x + l - 2.7, grille.x + grille.l - b.x],
     ] as const) {
-      // prettier-ignore
       p.moveTo(u, y + hc);
       p.lineTo(u, haut);
       p.bezierCurveTo(u, haut + d, v, bas - d, v, bas);

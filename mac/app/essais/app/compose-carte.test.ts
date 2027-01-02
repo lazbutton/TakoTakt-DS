@@ -157,6 +157,19 @@ it('dupliquer, ranger, nommer, copier, allonger, couper, retirer : à la souris,
   expect([await section(b), await b.app.page(`${A}.piste`)]).toEqual([1, 3]);
   expect(await morceau(b)).toBe(avant);
 
+  // Le cadre glisse d'une case à l'autre : lancé pendant le dessin, il va jusqu'au bout, puis plus rien ne tourne.
+  await b.app.page('new Promise((ok) => setTimeout(ok, 2200))');
+  const fois = (): Promise<number> => b.app.page(`${ICI}.ecran.releve['carte, la case'][0]`);
+  const f0 = await fois();
+  await b.cliquer('case 1.3');
+  await b.app.page('new Promise((ok) => setTimeout(ok, 2200))');
+  const f1 = await fois();
+  expect(f1 - f0).toBeGreaterThan(8);
+  const images = await b.app.page<number>(`${ICI}.ecran.images`);
+  await b.app.page('new Promise((ok) => setTimeout(ok, 400))');
+  expect(await b.app.page(`${ICI}.ecran.images`)).toBe(images);
+  await b.cliquer('section 1');
+
   await enUneFois(b, 'le +', () => b.cliquer('une section de plus'));
   expect(await noms(b)).toEqual(['INTRO', 'VERSE', 'VERSE 2', 'BREAK', 'DROP']);
   await b.app.page(`(${A}.annuler(), ${C}.choisir(0), null)`);
