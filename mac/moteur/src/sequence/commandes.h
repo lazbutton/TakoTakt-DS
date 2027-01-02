@@ -26,6 +26,7 @@ struct Commande {
         lire,           // rang : la mesure
         arreter,
         scene,          // rang : la scène
+        section,        // de même, à la prochaine barre (Sequenceur::lancer_section)
         basculer,       // rang : la cible, au premier temps de la mesure
         seule,          // rang : la cible ; valeur : 1 ou 0
         charger,        // morceau

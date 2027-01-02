@@ -85,7 +85,7 @@ Les cent vingt-huit pas d'une piste, ou de chaque fût d'un kit, font huit varia
 
 ### Une piste imprimée (S642)
 
-`piste.imprime` à 1 : les pas d'une variation qui a sa boucle (`Morceau::joue_sa_boucle`) ne font plus de notes, leurs verrous restent ; une variation sans boucle joue les siennes. À la place, à chaque double croche et dès le départ de la lecture, `Sorte::Imprime` dit où en est le morceau, en impulsions depuis son début, et la variation que joue la piste (255 : elle se tait, par sa scène, une coupure ou Break). `impression/lecteur.*` en fait le son.
+`piste.imprime` à 1 : les pas d'une variation qui a sa boucle (`Morceau::joue_sa_boucle`) ne font plus de notes, leurs verrous restent ; une variation sans boucle joue les siennes. À la place, à chaque double croche et dès le départ de la lecture, `Sorte::Imprime` dit où en est le morceau, en impulsions depuis son début (ou celui de sa section, si elles repartent), et la variation que joue la piste (255 : elle se tait, par sa scène, une coupure ou Break). `impression/lecteur.*` en fait le son.
 
 ### Une case de scène, pour une seule piste
 
@@ -101,6 +101,20 @@ Les cent vingt-huit pas d'une piste, ou de chaque fût d'un kit, font huit varia
 
 Dans le même fichier : quarante morceaux au hasard, dans la boucle et dans le déroulé, avec des scènes qui partent ou non, 473 cases (132 font entrer une piste, 104 la font taire), contre les mêmes morceaux où des scènes écrites à la main disent la même chose : 41 440 événements, les mêmes, notes tenues, énergie, coupures et demandes remplacées comprises.
 
+## Les sections (S802)
+
+Une section est une scène du morceau. Deux choses de plus, neutres par défaut : un morceau qui ne s'en sert pas joue les mêmes événements qu'avant.
+
+- **Chaque scène lit sa suite d'accords** (`scene.suite`, A à P ; `accord.*`, de rang suite × 16 + place ; `morceau.nb_accords`, puis `_b` à `_p`). La suite A est celle du morceau : elle se compte depuis son début, et une scène la prend où elle en est. Les autres sont à leurs scènes : elles commencent avec elles, et recommencent quand elles repartent (une partie tenue, une scène relancée). Dans la boucle, une suite tourne tant que sa scène dure : rien ne la coupe au bout du cycle.
+- **`morceau.repart`** : chaque section repart de son premier pas, motifs et accords, la suite A comprise. Sans lui, un motif de trois mesures sous des sections de deux se lit 1 2, 3 1, 2 3 ; avec, 1 2, 1 2, 1 2. Les tours d'un pas à condition se comptaient déjà du départ de la scène : ils tombent alors sur ceux de la boucle. Le hasard d'un pas, lui, vient toujours de sa place dans le morceau.
+- **Un pas est de la section où il est écrit** (`section_a`) : avancé, il lit déjà la suite et le motif de celle qui part ; retenu après la barre, encore ceux d'avant (`avant_scene_`, que `deplacer_scene` suit, même hors du morceau).
+- **L'accord se lit quand le pas se décide** : un accord, un nombre d'accords, la suite d'une scène changés en jouant valent au pas qui vient. `Place::accord` est un rang entier ; `Place::depuis` (le message `tours`), la mesure d'où se compte sa suite.
+- **Partir d'ailleurs** : `lire_deroule` au milieu d'une section joue ce qu'elle joue quand on l'atteint. `lire`, dans la boucle, fait commencer la scène à la mesure d'où l'on part, comme `reprendre` quand une autre machine mène : ses accords aussi, et ses motifs si les sections repartent.
+- **`lancer_section`** (le message `section_lancer`) : à la prochaine barre, quoi que dise `morceau.depart`. Redemandée pendant qu'elle attend, elle attend toujours, là où `lancer_scene` l'annulerait ; si elle attendait plus loin, elle vient à la prochaine barre.
+- **Une piste imprimée** lit sa boucle à la place de sa section quand les sections repartent. La boucle a les accords de la suite A : c'est à l'app de ne pas imprimer un bras qui en suit d'autres.
+
+`essais/sequence/sections.cpp` : soixante morceaux au hasard, dans le déroulé et lancés un à un dans la boucle, contre les mêmes déroulés à la main en une seule suite et des motifs d'un trait, événement par événement (`--banc sections` dit combien) ; puis l'accord qui change à l'échantillon de la barre, un pas retenu, un pas en avance, une scène qui change de place entre les deux. Par les messages et à l'export : `essais/lien/sections.cpp`, et `deroule_l_export_des_sections_est_la_lecture` (les mêmes octets).
+
 ## Le déroulé
 
 `lire` joue la boucle : une scène tourne sur son cycle jusqu'à ce qu'on en lance une autre. `lire_deroule(scene, mesure)` joue le morceau (S62) : les scènes dans l'ordre, chacune le temps de `scene.cycle`, puis il s'arrête. Rien de ce qui suit n'arrive sans lui.
@@ -109,7 +123,7 @@ Dans le même fichier : quarante morceaux au hasard, dans la boucle et dans le d
 
 **Une scène qui change de place** (`deplacer_scene`, S82) emmène ses réglages, et la lecture avec elle : celle qui joue garde sa mesure, celle qui la suit est ce que dit le nouvel ordre. Retirée pendant qu'elle joue, elle laisse son rang à la suivante, qui y finit le cycle ; retirée pendant qu'elle attend, plus rien n'attend. Des réglages `scene.*` redits un à un feraient jouer, à ce rang, une autre scène.
 
-- **La place est celle du morceau** : la troisième scène commence à la somme des deux premiers cycles. En partir joue donc ce qu'elle joue quand on l'atteint : le même accord, le même endroit des motifs, le même hasard. Une scène **ne fait pas repartir la boucle** : après une scène de six mesures, la suivante prend une boucle de quatre en son milieu, comme sur la DS.
+- **La place est celle du morceau** : la troisième scène commence à la somme des deux premiers cycles. En partir joue donc ce qu'elle joue quand on l'atteint : le même accord, le même endroit des motifs, le même hasard. Une scène **ne fait pas repartir la boucle** : après une scène de six mesures, la suivante prend une boucle de quatre en son milieu, comme sur la DS. Sauf si le morceau le demande (`morceau.repart`, « Les sections »).
 - **La fin** tombe à l'échantillon où commencerait la mesure d'après. Chaque note finit, chaque verrou est rendu, puis `Arret`. Un pas de cette mesure-là, tiré en arrière, ne part pas ; une note égrenée qui viendrait après la fin non plus.
 - **Une scène lancée à la main** part selon `morceau.depart`, au plus tard à la fin de celle qui joue, et l'ordre reprend après elle. Pendant la dernière, elle prolonge le morceau. La même, relancée, repart de son début. Redemandée, elle s'annule.
 - **Ce qui est coupé le reste** (`tranche.muet`, `fut_jeu.muet`) d'une scène à l'autre : ce qui joue est ce que dit la scène, moins les coupures. Dans la boucle, une scène qui part les remplace, comme sur la DS ; ici elle part sans qu'on l'ait demandé, et la piste coupée reviendrait seule. Une case de la scène en cours, une durée, un nombre de scènes changés en jouant valent tout de suite.

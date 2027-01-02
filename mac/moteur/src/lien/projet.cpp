@@ -237,10 +237,13 @@ std::vector<std::uint8_t> ProjetDit::en_trames(std::optional<std::uint32_t> joue
             if ((*variations)[i] != 0) reglages[{LES_PISTES[i], 0, reg::id::motif_depart}] = (*variations)[i];
     }
     if (scene) {
-        const auto sien = reglages.find({reg::tranche::morceau, *scene, reg::id::scene_tempo});
-        const double tempo = sien != reglages.end() ? sien->second : 0;
-        std::erase_if(reglages, [](const auto& r) { return std::get<2>(r.first) == reg::id::scene_tempo; });
-        if (tempo > 0) reglages[{reg::tranche::morceau, 0, reg::id::scene_tempo}] = tempo;
+        // La boucle part de la première scène : elle y prend le tempo et la suite d'accords de celle qu'on entend.
+        for (const std::uint16_t id : {reg::id::scene_tempo, reg::id::scene_suite}) {
+            const auto sien = reglages.find({reg::tranche::morceau, *scene, id});
+            const double v = sien != reglages.end() ? sien->second : 0;
+            std::erase_if(reglages, [id](const auto& r) { return std::get<2>(r.first) == id; });
+            if (v > 0) reglages[{reg::tranche::morceau, 0, id}] = v;
+        }
     }
     msg::Reglages lot;
     auto vider = [&] {

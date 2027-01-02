@@ -280,6 +280,14 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         else fil_.faire([n = s->scene](ds::ConsoleDS& c) { c.scene(n); });
         // À l'arrêt elle part tout de suite ; sans sortie ouverte, rien d'autre ne le dirait.
         if (!est_ouverte_) dire_place();
+    } else if (const auto* se = std::get_if<msg::SectionLancer>(&m)) {
+        // Pendant l'écoute d'un .sds, c'est la console qui mène : ses scènes partent comme elle l'entend.
+        if (!atelier_mene_) {
+            serveur_.envoyer(msg::Ignore{1, 0, 0, code});
+            return;
+        }
+        au_sequenceur(sequence::Commande::Quoi::section, se->scene);
+        if (!est_ouverte_) dire_place();
     } else if (const auto* va = std::get_if<msg::PisteVariation>(&m)) {
         // Pendant l'écoute d'un .sds, c'est la console qui mène : elle n'en a pas.
         if (!atelier_mene_ || !est_piste(va->tranche) || (va->variation >= sequence::VARIATIONS && va->variation != 255)) {
@@ -698,7 +706,7 @@ void Moteur::au_sequenceur(sequence::Commande::Quoi quoi, int rang) {
     conducteur_.envoyer({.quoi = quoi, .rang = static_cast<std::uint16_t>(rang)});
     if (est_ouverte_) return;
     conducteur_.a_l_arret();
-    if (quoi == sequence::Commande::Quoi::scene) fil_.faire([jouent = conducteur_.jouent()](ds::ConsoleDS& c) { c.coupures(jouent); });
+    if (quoi == sequence::Commande::Quoi::scene || quoi == sequence::Commande::Quoi::section) fil_.faire([jouent = conducteur_.jouent()](ds::ConsoleDS& c) { c.coupures(jouent); });
 }
 
 void Moteur::ordonner(std::function<void(ds::ConsoleDS&)> ordre) {

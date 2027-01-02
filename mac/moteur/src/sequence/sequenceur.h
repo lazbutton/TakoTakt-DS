@@ -63,7 +63,7 @@ struct Place {
     bool lecture = false;
     double pas = 0;             // en doubles croches depuis le début du morceau ; à l'arrêt, là où elle s'est arrêtée
     double decompte = 0;        // en impulsions, avant le départ : la lecture est demandée, et attend sur son premier pas
-    int accord = 0;
+    int accord = 0;             // son rang entier : suite × 16 + sa place (rang_d_accord)
     int scene = 0;
     int scene_suivante = -1;    // −1 : aucune n'attend
     int mesure_scene = 0;       // la mesure dans le cycle de la scène
@@ -149,6 +149,10 @@ public:
     // alors les coupures. Celle qui attend, redemandée, s'annule ; une autre la remplace. À l'arrêt :
     // tout de suite.
     void lancer_scene(int scene) noexcept [[clang::nonblocking]];
+
+    // Une section, c'est-à-dire une scène, à la prochaine barre, quoi que dise morceau.depart (S802). Redemandée pendant qu'elle
+    // attend, elle attend toujours ; une autre la remplace. Le reste est à lancer_scene.
+    void lancer_section(int scene) noexcept [[clang::nonblocking]];
 
     // La variation d'une seule piste, lancée à la main (S510) : de 0 à 7, ou DE_LA_SCENE pour la rendre à ce que dit sa
     // scène. Elle part comme une scène, selon morceau.depart, au premier temps d'une mesure ; dans le déroulé, au plus tard
@@ -308,6 +312,13 @@ private:
 
     double swinguer(const Motif& m, double place_) const noexcept [[clang::nonblocking]];
     double tirage(int quoi, int voie, std::int64_t pas) const noexcept [[clang::nonblocking]];
+    // La section qui joue à cette place (S802) : sa scène, et la mesure où elle a commencé. Un pas est de la section où il est
+    // écrit : décidé un peu avant la barre, il est déjà à celle qui part avec elle ; retenu après, encore à celle d'avant.
+    struct Section {
+        int scene = 0;
+        std::int64_t debut = 0;
+    };
+    Section section_a(double place_) const noexcept [[clang::nonblocking]];
     int accord_a(double place_, double& debut) const noexcept [[clang::nonblocking]];
     // Ce qu'une demande change à ce que joue une piste : sa lettre, si elle joue, ou les deux.
     enum class Presence : std::uint8_t { inchangee, joue, se_tait, de_la_scene };
@@ -338,8 +349,9 @@ private:
     void cesser(bool fini) noexcept [[clang::nonblocking]];
     std::uint16_t jouent_a(double place_) const noexcept [[clang::nonblocking]];
     bool voie_joue(int voie, double place_) const noexcept [[clang::nonblocking]];
-    // Le pas k d'une voie : sa place dans sa boucle, puis le pas écrit qui s'y lit, selon la variation qu'elle joue là.
-    int rang_du_pas(int voie, std::int64_t k) const noexcept [[clang::nonblocking]] { return static_cast<int>(k % m_->longueur_de(voie)); }
+    // Le pas k d'une voie : sa place dans sa boucle, comptée depuis le début du morceau, ou de sa section si elles repartent ;
+    // puis le pas écrit qui s'y lit, selon la variation qu'elle joue là.
+    int rang_du_pas(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
     int pas_lu(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
     int variation_qui_joue(int tranche) const noexcept [[clang::nonblocking]];
     int variation_a(int tranche, double place_) const noexcept [[clang::nonblocking]];
@@ -438,7 +450,8 @@ private:
     // sonne encore finit dans la scène qui l'a joué ; ce qu'on demande ensuite prend celle qui est choisie.
     int entendue_ = 0;
     std::int64_t scene_debut_ = 0;      // en mesures
-    std::int64_t avant_scene_debut_ = 0;        // celle d'avant : un pas retenu après le premier temps est encore à elle
+    int avant_scene_ = 0;                       // celle d'avant : un pas retenu après le premier temps est encore à elle
+    std::int64_t avant_scene_debut_ = 0;
     int scene_attend_ = -1;
     int tenue_ = 0;                     // 1 : celle qui joue repart quand elle finit ; 2 : la dernière seulement
     std::int64_t scene_mesure_ = 0;     // la mesure où elle partira
