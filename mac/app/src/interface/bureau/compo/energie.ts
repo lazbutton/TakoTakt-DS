@@ -7,7 +7,7 @@ import { atelier } from '../../etat/atelier.svelte';
 import { live } from '../../etat/live.svelte';
 import { KIT as T } from '../../textes/bureau-batterie';
 import { bureau } from '../etat.svelte';
-import { idee } from '../harmonie/idee.svelte';
+import { enAttente } from '../../etabli/sections/compose/attente.svelte';
 import type { Contexte } from '../page';
 import type { Groupe } from '../panneaux/reglage/groupe';
 import { HAUTEUR, JAUGE, LARGEUR, poserUneLigne } from '../panneaux/reglage/ligne';
@@ -105,7 +105,7 @@ export function energie(X: Contexte, l: number, h: number): void {
     LARGE_MOT,
     h,
     T.ecrire,
-    idee.tient || (sienne === 0 && jeu.energie === 0) ? null : () => jeu.ecrire(),
+    enAttente.la || (sienne === 0 && jeu.energie === 0) ? null : () => jeu.ecrire(),
     {
       nom: 'écrire l’énergie',
       a: 'g',

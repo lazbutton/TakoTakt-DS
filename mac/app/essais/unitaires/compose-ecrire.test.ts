@@ -2,8 +2,14 @@
 // idée, les mesures, sur le vrai état de l'app. Le témoin ne se sert ni des lois des sections, ni de ce que l'éditeur calcule :
 // il lit dans le morceau les pas qu'on entend, section par section, comme le moteur les lit. Devant le moteur :
 // essais/app/compose-ecrire.test.ts.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+// Le dé et IDEA prennent leur première graine à l'horloge, en se chargeant : la même à chaque fois, et un échec se rejoue.
+const horloge = vi.hoisted(() => {
+  const vraie = Date.now;
+  Date.now = () => 4_242;
+  return vraie;
+});
 import { NOMBRES, reglage, type IdReglage } from '../../src/gen/registre';
 import { melanger } from '../../src/interface/bureau/boucle/tranches';
 import { coller, copier, couper, doubler, effacer, longueur, mesures, pousser, toutPrendre, vider } from '../../src/interface/bureau/compo/actes'; // prettier-ignore
@@ -19,12 +25,14 @@ import { dansLaSection, lesEtapes } from '../../src/interface/bureau/compose/edi
 import { parole } from '../../src/interface/bureau/compose/editeur/parole.svelte';
 import { piece as editeur } from '../../src/interface/bureau/compose/editeur/piece';
 import { compose } from '../../src/interface/bureau/compose/etat.svelte';
+import { tirage } from '../../src/interface/bureau/compose/ligne/tirage.svelte';
 import { bureau } from '../../src/interface/bureau/etat.svelte';
 import { idee } from '../../src/interface/bureau/harmonie/idee.svelte';
 import type { Contexte } from '../../src/interface/bureau/page';
 import type { Geste } from '../../src/interface/bureau/souris';
 import { nouveauGeste } from '../../src/interface/composants/gestes';
 import { atelier } from '../../src/interface/etat/atelier.svelte';
+import { enAttente } from '../../src/interface/etabli/sections/compose/attente.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { live } from '../../src/interface/etat/live.svelte';
 import { magasin } from '../../src/interface/etat/magasin.svelte';
@@ -203,6 +211,8 @@ const nomDe = (s: number): string => atelier.projet.morceau.scenes[s]?.nom ?? ''
 const enTexte = (d: Dit | null): string => (d === null ? '' : texteDe(d, nomDe, () => true));
 const dit = (): string => enTexte(parole.ici);
 const lu = (): string => notes(vue()).map((x) => `${x.k}:${x.hauteur}`).join(' '); // prettier-ignore
+
+beforeAll(() => void (Date.now = horloge));
 
 let pont: FauxPont;
 let fins: (() => void)[] = [];
@@ -538,6 +548,79 @@ describe('une idée', () => {
   });
 });
 
+describe('VARY et le dé, tant qu’ils attendent KEEP', () => {
+  const memes = (a: Projet, b: Projet): boolean => differences(a, b).length === 0;
+  /** Une case vide, et de quoi la cliquer. */
+  const caseVide = (): number => {
+    const pris = new Set(ecriture.notes.map((x) => x.k));
+    return Array.from({ length: vue().n }, (_, k) => k).find((k) => k > 2 && !pris.has(k)) ?? 0;
+  };
+  it.each(['vary', 'rythme', 'accords', 'section'] as const)(
+    '%s : dessiner par-dessus n’écrit rien ; KEEP garde tout d’un « défaire », BACK rend tout',
+    async (sorte) => {
+      await ouvrir(morceau(3), 1);
+      const avant = atelier.projet;
+      const aAnnuler = atelier.aAnnuler;
+      tirage.demander(sorte);
+      const propose = atelier.essai;
+      if (propose === null) throw new Error('rien de proposé');
+      // Un clic qui s'étire, puis une force, puis une flèche : quatre écritures, et toujours rien au morceau.
+      const k = caseVide();
+      tirer(ici(k + 0.1, 3.5), [ici(k + 1.2, 3.5), ici(k + 2.2, 3.5), ici(k + 1.2, 3.5)]);
+      pousser(0, 1, nouveauGeste());
+      expect([tirage.tient?.sorte, memes(atelier.projet, avant), atelier.aAnnuler]).toEqual([sorte, true, aAnnuler]);
+      const montre = atelier.essai;
+      if (montre === null) throw new Error('elle n’attend plus');
+      expect(notes(vue()).some((x) => x.k === k)).toBe(true);
+      // Tout le reste de la proposition est encore là : les autres bras, les accords.
+      for (const t of avant.places)
+        if (t !== MELODIE) expect(entendu(montre, 1, t), `bras ${t}`).toBe(entendu(propose, 1, t));
+      expect(montre.morceau.accords).toEqual(propose.morceau.accords);
+      const [lue, sonne] = [lu(), tout(montre)];
+      tirage.garder();
+      expect([lu(), changees(sonne, tout(atelier.projet))]).toEqual([lue, []]);
+      atelier.annuler();
+      expect([memes(atelier.projet, avant), atelier.aAnnuler]).toEqual([true, aAnnuler]);
+
+      tirage.demander(sorte);
+      cliquer(caseVide(), 3);
+      tirage.revenir();
+      expect([tirage.tient, atelier.essai, memes(atelier.projet, avant)]).toEqual([null, null, true]);
+    },
+  );
+  it.each(['VARY', 'IDEA'])(
+    '%s, et la page passe à une autre section avant qu’on lâche : rien ne s’écrit',
+    async (quoi) => {
+      await ouvrir(morceau(3), 1);
+      const [avant, aAnnuler] = [atelier.projet, atelier.aAnnuler];
+      if (quoi === 'VARY') tirage.demander('vary');
+      else idee.demander(0);
+      expect(enAttente.la).toBe(true);
+      const k = caseVide();
+      tirer(ici(k + 0.1, 3.5), [ici(k + 1.2, 3.5), ici(k + 2.2, 3.5), ici(k + 3.2, 3.5)], {}, (i) => {
+        if (i !== 1) return;
+        compose.montrer(2);
+        // (Ce que font les effets de tirage et d'idee dès qu'on regarde ailleurs.)
+        tirage.revenir();
+        idee.revenir();
+      });
+      expect([memes(atelier.projet, avant), atelier.aAnnuler, atelier.essai]).toEqual([true, aAnnuler, null]);
+    },
+  );
+  it('un geste revenu à son départ rend la proposition telle qu’elle était', async () => {
+    await ouvrir(morceau(3), 1);
+    tirage.demander('vary');
+    const propose = atelier.essai;
+    const x = notes(vue())[0];
+    if (propose === null || x === undefined) throw new Error('rien de proposé');
+    ecriture.prendre([x.c]);
+    const n = nouveauGeste();
+    pousser(1, 0, n);
+    pousser(-1, 0, n);
+    expect(differences(propose, atelier.essai ?? atelier.projet)).toEqual([]);
+  });
+});
+
 it('« dans » : ce qu’écrivent REC, les pads ou une boucle va aussi dans la section qu’on montre', async () => {
   await ouvrir(morceau(2), 1);
   const avant = tout(atelier.projet);
@@ -636,7 +719,7 @@ it('SHUFFLE : les tranches de cette section seule, d’où que parte sa phrase',
 });
 
 const BOUCLE = { mesures: 2, mesure: 0, tempo: 120, frequence: 48_000, canaux: 1, gain: 0, tranches: Array.from({ length: 8 }, () => versBase64(new Uint8Array(96_000))) } as const; // prettier-ignore
-const GESTES = ['cliquer', 'cliquer', 'tirer', 'tirer', 'tirer', 'copier en tirant', 'encadrer', 'oter', 'effacer', 'pousser', 'couper', 'coller', 'doubler', 'vider', 'mesures', 'longueur', 'idee', 'melanger', 'energie'] as const; // prettier-ignore
+const GESTES = ['cliquer', 'cliquer', 'tirer', 'tirer', 'tirer', 'copier en tirant', 'encadrer', 'oter', 'effacer', 'pousser', 'couper', 'coller', 'doubler', 'vider', 'mesures', 'longueur', 'idee', 'tirage', 'melanger', 'energie'] as const; // prettier-ignore
 
 /** Un geste au hasard, dans la section et le bras qu'on montre. */
 function unGeste(h: Hasard, quoi: (typeof GESTES)[number]): void {
@@ -694,6 +777,17 @@ function unGeste(h: Hasard, quoi: (typeof GESTES)[number]): void {
       if (h.chance(0.3)) idee.tourner(1);
       if (h.chance(0.4)) tirer(depart(), [point()]);
       return h.chance(0.7) ? idee.garder() : idee.revenir();
+    case 'tirage':
+      tirage.demander(h.un(['vary', 'rythme']));
+      if (h.chance(0.3)) tirage.autre();
+      // (Rien à varier : la ligne le dit, et ce qu'on dessinerait serait un geste comme un autre.)
+      if (tirage.tient === null) return;
+      for (let i = h.entier(3); i > 0; i--) {
+        tirer(depart(), [point(), point()], {}, ailleurs);
+        // (Ce que fait l'effet de tirage dès qu'on regarde ailleurs, avant le geste d'après.)
+        if (tirage.perdu) return tirage.revenir();
+      }
+      return h.chance(0.7) ? tirage.garder() : tirage.revenir();
     case 'melanger':
       return v.sorte === 'tranche' ? melanger() : undefined;
     case 'energie':

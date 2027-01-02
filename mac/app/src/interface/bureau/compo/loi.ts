@@ -67,6 +67,8 @@ export interface Vue {
   readonly gamme: Gamme;
   /** Ce qui s'ajoute à la note écrite pour faire celle qu'on entend. */
   readonly plus: number;
+  /** Elle montre une proposition qui attend KEEP (IDEA, SPREAD, VARY, le dé), et non ce qui est écrit. */
+  readonly propose?: boolean;
   /** Ce que dure une tranche d'une boucle, en pas. */
   readonly tenue: number;
   /** Au bout de combien de pas recommence chaque fût d'un kit ; vide ailleurs. */
