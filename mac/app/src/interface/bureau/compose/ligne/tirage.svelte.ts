@@ -10,7 +10,15 @@
 // ses pas.
 import { untrack } from 'svelte';
 
-import { appliquer, caseDuBras, oreille, type Operation, type Projet } from '../../../../modele';
+import {
+  appliquer,
+  caseDuBras,
+  ceQuiSEfface,
+  lesPistes,
+  oreille,
+  type Operation,
+  type Projet,
+} from '../../../../modele';
 import { nouveauGeste } from '../../../composants/gestes';
 import { enAttente } from '../../../etabli/sections/compose/attente.svelte';
 import { atelier } from '../../../etat/atelier.svelte';
@@ -19,7 +27,8 @@ import { bureau } from '../../etat.svelte';
 import { idee } from '../../harmonie/idee.svelte';
 import { lancer, tracer } from '../../mouvement';
 import { rendreALaSection } from '../../rec/section';
-import { lesEtapes, type Ecrit } from '../editeur/ecrire';
+import { avis } from '../editeur/avis.svelte';
+import { lesEtapes, quiChangent, type Ecrit } from '../editeur/ecrire';
 import { compose } from '../etat.svelte';
 import { dit } from './dit.svelte';
 
@@ -110,8 +119,21 @@ class LeTirage {
     const recrits = DES_MOTIFS.includes(la.sorte) ? atelier.places.filter((t) => apres[t] !== avant[t]) : [];
     const numero = nouveauGeste();
     this.enDouceur(la.sorte, la.tranche, () => {
+      const deja = atelier.projet;
       for (const t of recrits) rendreALaSection(la.section, t);
       for (const o of la.etapes) atelier.faire(o, numero);
+      // Le dé d'une section écrit dans plusieurs bras : tous ceux dont un motif attendait, et les lettres du sien.
+      const bras = lesPistes(deja).map(({ tranche }) => ({
+        tranche,
+        avec: quiChangent(deja, atelier.projet, tranche, la.section),
+        ...ceQuiSEfface(deja, atelier.projet, tranche, la.section),
+      }));
+      const ensemble = (l: readonly number[]): readonly number[] => [...new Set(l)].sort((a, b) => a - b);
+      const efface = {
+        recouvre: bras.find((x) => x.tranche === la.tranche)?.recouvre ?? [],
+        attendaient: ensemble(bras.flatMap((x) => x.attendaient)),
+      };
+      avis.efface(la.section, la.tranche, numero, efface, ensemble(bras.flatMap((x) => x.avec)));
     });
   }
   revenir(): void {

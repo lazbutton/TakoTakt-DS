@@ -18,6 +18,7 @@ import { avant } from '../../etabli/sections/sound/garde.svelte';
 import { deplacer, effetDe, neuf, PLACES } from '../../etabli/pieces/chaine/loi';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
+import { avecLeTour } from '../compose/editeur/tour';
 import { compose } from '../compose/etat.svelte';
 import { bureau } from '../etat.svelte';
 import { lesHuitDuFut, lesHuitDuSon } from '../panneaux/son/huit';
@@ -201,7 +202,8 @@ class Son {
   readonly groupe: Groupe = $derived.by(() => {
     const ici = { tranche: this.tranche, etape: this.etape, page: this.page, fut: futs.choisi };
     const g = groupeDe(ici, montre());
-    return { ...g, remettre: (p: Projet, m: Montre) => commeAvant(g, p, m) };
+    const la = { ...g, remettre: (p: Projet, m: Montre) => commeAvant(g, p, m) };
+    return this.etape === 'fut' && this.page === 0 ? avecLeTour(la) : la;
   });
 
   /** Combien de rangs de réglages. */
