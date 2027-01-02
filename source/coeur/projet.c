@@ -1002,6 +1002,19 @@ int projet_relire(const void *octets, size_t taille, projet_t *p)
     return 0;
 }
 
+size_t projet_a_ecrire(void *octets)
+{
+    uint8_t *o = octets, ecrites = 0;
+    for (int g = 0; g < NB_PROGRESSIONS - 1; g++)
+        ecrites |= o[offsetof(projet_t, nb_progressions) + g];
+    if (ecrites || !projet_d_aujourd_hui(o))
+        return sizeof(projet_t);
+    o[4] = 10;
+    o[6] = TAILLE_V10 & 255;
+    o[7] = TAILLE_V10 >> 8;
+    return TAILLE_V10;
+}
+
 int projet_nom_de(const void *octets, size_t taille, char *nom)
 {
     const uint8_t *o = octets;

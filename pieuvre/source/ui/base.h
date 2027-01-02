@@ -356,7 +356,7 @@ static void appliquer_projet(void)
     seq_appliquer();
     samples_oublier();  // ui_tache relit ceux de ce projet
     U.scene = 0;        // le set repart de sa première scène
-    seq_projet_change();
+    seq_partir_de(0);
     suivre_progression();
 }
 

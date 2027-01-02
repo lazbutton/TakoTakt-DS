@@ -2366,7 +2366,7 @@ static void essai_au_mac(void)
         }
     }
     VERIFIER(vu && strstr(ui_essai_message(), "dans l'Atelier"), "reçu : « %s »", ui_essai_message());
-    VERIFIER(faux_atelier_octets() == sizeof(projet_t) + sizeof(gros) && !strcmp(faux_atelier_projet(), "Pour le Mac"),
+    VERIFIER(faux_atelier_octets() == TAILLE_V10 + sizeof(gros) && !strcmp(faux_atelier_projet(), "Pour le Mac"),
              "%u octets de « %s »", faux_atelier_octets(), faux_atelier_projet());
     verifier_ecrans();
     capture("projet-dans-atelier");
@@ -2380,9 +2380,12 @@ static void essai_au_mac(void)
     VERIFIER(strstr(envoyer_au_mac(1200), "ne répond plus"), "muet : « %s »", ui_essai_message());
     faux_atelier(FAUX_ATELIER_LA);
     strcpy(P.samples[2], "parti");
-    VERIFIER(strstr(envoyer_au_mac(1200), "dans l'Atelier") && faux_atelier_octets() == sizeof(projet_t),
+    VERIFIER(strstr(envoyer_au_mac(1200), "dans l'Atelier") && faux_atelier_octets() == TAILLE_V10,
              "sans son sample : « %s », %u octets", ui_essai_message(), faux_atelier_octets());
     P.samples[2][0] = 0;
+    projet_detacher(&P, 1);
+    VERIFIER(strstr(envoyer_au_mac(1200), "dans l'Atelier") && faux_atelier_octets() == sizeof(projet_t),
+             "à deux progressions : « %s », %u octets", ui_essai_message(), faux_atelier_octets());
 
     titre("Projet › Mac : l'ensemble sans box prend la radio, l'envoi s'arrête et n'en repart pas");
     faux_atelier(FAUX_ATELIER_ABSENT);

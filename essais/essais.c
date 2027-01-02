@@ -2205,6 +2205,28 @@ static void essai_progressions_projet(void)
         VERIFIER(!projet_relire(faux, sizeof(faux), &q) && !memcmp(&q, &p, sizeof(q)), "un fichier refusé a changé le projet");
     }
 
+    titre("progressions : un fichier de la version 10 (celui de référence) revient à l'octet près ; une seule progression de plus, non");
+    {
+        static uint8_t o[TAILLE_V10 + 1];
+        FILE *f = fopen("references/projet_v10.sds", "rb");
+        VERIFIER(f, "references/projet_v10.sds : introuvable");
+        size_t lu = f ? fread(o, 1, sizeof(o), f) : 0;
+        if (f)
+            fclose(f);
+        VERIFIER(lu == TAILLE_V10 && o[4] == 10 && projet_relire(o, lu, &q), "la référence : %zu octets, version %d", lu, o[4]);
+        VERIFIER(!strcmp(q.nom, "Référence v10") && q.version == PROJET_VERSION && q.nb_accords == 6 && q.accords[3].fond == 3
+                 && !strcmp(q.samples2[2], "nuit_blanche") && q.scenes[3].cycle == 12, "la référence : « %s »", q.nom);
+        r = q;
+        VERIFIER(projet_a_ecrire(&r) == TAILLE_V10 && !memcmp(&r, o, TAILLE_V10), "réécrite, elle n'est plus la même");
+        VERIFIER(projet_relire(&r, TAILLE_V10, &p) && !memcmp(&p, &q, sizeof(p)), "elle ne se relit plus");
+        r = q;
+        VERIFIER(projet_detacher(&r, 1), "le couplet n'a pas ses accords");
+        p = r;
+        VERIFIER(projet_a_ecrire(&p) == sizeof(projet_t) && !memcmp(&p, &r, sizeof(p)), "à deux progressions, elle s'écrit sans la seconde");
+        r.version++;
+        VERIFIER(projet_a_ecrire(&r) == sizeof(projet_t) && r.version == PROJET_VERSION + 1, "une version inconnue a changé");
+    }
+
     titre("progressions : des octets au hasard, relus, sont dans leurs bornes, et chaque scène joue une progression écrite");
     projet_defaut(&p);
     for (int k = 0; k < 2000; k++)
@@ -7844,6 +7866,7 @@ static void essai_envoi(void)
     strcpy(p.nom, "Démo envoyée");
     p.tempo = 131;
     p.pistes[2].pas[40].on = 1;
+    projet_detacher(&p, 2);         // deux progressions : le projet entier
     envoi_init(&chef);
     envoi_init(&m1);
     envoi_init(&m2);
@@ -7942,7 +7965,8 @@ static void essai_envoi(void)
         envoi_arreter(&chef);
     }
 
-    titre("envoi d'un projet : celui de la version 11 tient dans 19 morceaux ; une DS d'avant ne lit pas ces paquets");
+    titre("envoi d'un projet : 19 morceaux à deux progressions, 16 tout en A, qu'une DS d'avant lit ; une DS plus vieille ne lit pas ces "
+          "paquets");
     {
         static uint8_t buf[ENVOI_TAILLE_PAQUET], acc[ENVOI_TAILLE_ACCUSE];
         int aid = 0;
@@ -7958,14 +7982,17 @@ static void essai_envoi(void)
         VERIFIER(envoi_sorte(buf, n) == PAQUET_AUTRE && envoi_recevoir(&m3, buf, n, t, "Chef", acc) == 0 && !m3.r_actif,
                  "un morceau de la version 1 est pris");
         envoi_arreter(&chef);
+        projet_defaut(&q);
+        envoi_projet(&chef, &q, 1 << 2, t);
+        VERIFIER(chef.nb == 16 && chef.taille == TAILLE_V10 && chef.octets[4] == 10, "tout en A : %d morceaux, version %d", chef.nb,
+                 chef.octets[4]);
+        envoi_arreter(&chef);
 
         // Un chef d'avant les progressions : son projet de la version 10, en 16 morceaux. Le membre le prend ; l'accusé dit
         // les 16 là où ce chef les lit, et le reste est nul.
-        static uint8_t v10[TAILLE_V10];
-        memcpy(v10, &p, TAILLE_V10);
-        v10[4] = 10;
-        v10[6] = TAILLE_V10 & 255;
-        v10[7] = TAILLE_V10 >> 8;
+        static uint8_t v10[sizeof(projet_t)];
+        memcpy(v10, &q, sizeof(q));
+        projet_a_ecrire(v10);
         const uint32_t crc = envoi_crc(v10, TAILLE_V10);
         envoi_init(&m3);
         int na = 0;
@@ -7980,8 +8007,6 @@ static void essai_envoi(void)
         }
         VERIFIER(na == ENVOI_TAILLE_ACCUSE && m3.pret && acc[10] == 255 && acc[11] == 255 && acc[12] == ENVOI_RECU && !acc[13]
                  && !acc[14] && !acc[15], "l'envoi d'un chef d'avant : prêt %d, état %d", m3.pret, acc[12]);
-        q = p;
-        projet_valider(&q);
         VERIFIER(!memcmp(&m3.recu, &q, sizeof(q)), "l'envoi d'un chef d'avant n'est pas son projet");
     }
 

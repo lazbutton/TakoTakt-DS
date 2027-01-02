@@ -6,8 +6,8 @@
 
 // 2 : des morceaux de 228 octets (le projet de la version 9). Une DS d'avant
 // ne lit pas ces paquets, ni la nouvelle les siens : entre elles, l'envoi
-// n'aboutit pas (« perdu », au bout de ENVOI_ABANDON_MS). La version 11 du projet tient dans plus de 16 morceaux : une DS
-// d'avant elle refuse sa taille, et l'envoi se perd de même ; dans l'autre sens, rien ne change.
+// n'aboutit pas (« perdu », au bout de ENVOI_ABANDON_MS). Un projet à plusieurs progressions (version 11) prend plus de 16
+// morceaux : une DS d'avant elles refuse sa taille, et l'envoi se perd de même ; un projet tout en A, elle le lit.
 #define VERSION_ENVOI 2
 #define TOPS_MS(ms) ((int64_t)(ms) * (int64_t)HORLOGE_BUS / 1000)
 
@@ -125,10 +125,9 @@ void envoi_init(envoi_t *v)
 void envoi_projet(envoi_t *v, const projet_t *p, uint16_t membres, uint64_t t)
 {
     v->numero++;
-    v->taille = (uint16_t)sizeof(projet_t);
-    v->nb = (uint8_t)((v->taille + ENVOI_MORCEAU - 1) / ENVOI_MORCEAU);
-    memset(v->octets, 0, sizeof(v->octets));
     memcpy(v->octets, p, sizeof(projet_t));
+    v->taille = (uint16_t)projet_a_ecrire(v->octets);
+    v->nb = (uint8_t)((v->taille + ENVOI_MORCEAU - 1) / ENVOI_MORCEAU);
     v->crc = envoi_crc(v->octets, v->taille);
     memcpy(v->nom, p->nom, NOM_MAX);
     v->nom[NOM_MAX - 1] = 0;

@@ -2502,9 +2502,9 @@ void seq_init(projet_t *projet)
     seq_appliquer();
 }
 
-void seq_projet_change(void)
+void seq_partir_de(int scene)
 {
-    Q.scene = Q.vu_scene = 0;
+    Q.scene = Q.vu_scene = borner(scene, 0, NB_SCENES - 1);
     Q.scene_debut = Q.vu_scene_debut = 0;
     Q.vu_accord = 0;
     Q.attente = Q.vu_attente = SCENE_AUCUNE;

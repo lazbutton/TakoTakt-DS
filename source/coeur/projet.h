@@ -217,6 +217,10 @@ int projet_valider(projet_t *p);
 // reste la sienne ; un projet d'avant le set en a une scène, ce qu'il jouait.
 // Rend 0 s'il est illisible, sans toucher à « p » ; sinon le projet est validé.
 int projet_relire(const void *octets, size_t taille, projet_t *p);
+// Ce qui s'écrit d'un projet d'aujourd'hui, sur la carte ou vers une autre console. Tout en A, il n'a rien que la version 10
+// ne sache dire : il s'écrit dans cette version, et une console d'avant le lit. « octets » : sa copie, changée sur place. Rend
+// combien en comptent (c'est aussi sa « taille ») ; projet_relire les relit.
+size_t projet_a_ecrire(void *octets);
 // Le nom d'un fichier de projet d'après ses premiers octets (au moins
 // PROJET_ENTETE) ; rend 0 si ce n'est pas un projet.
 #define PROJET_ENTETE (8 + NOM_MAX)

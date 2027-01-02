@@ -13,8 +13,9 @@
 #include "projet.h"
 
 void seq_init(projet_t *projet);
-// Un autre morceau a pris la place du projet, à l'arrêt : on repartira de sa première scène (les coupures restent les siennes).
-void seq_projet_change(void);
+// À l'arrêt : on repartira du début du morceau, de cette scène, sans toucher aux coupures (seq_scene, elle, met les siennes).
+// Un autre projet à la place de celui-ci : la première.
+void seq_partir_de(int scene);
 void seq_appliquer(void);           // après un changement de tempo, d'écho, de patch…
 
 // Transport
