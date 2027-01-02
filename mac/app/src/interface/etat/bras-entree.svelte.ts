@@ -8,7 +8,7 @@
 // Un morceau qu'on ouvre ne fait jamais demander le micro : si le système l'a déjà permis, l'entrée s'ouvre ; sinon le bras
 // attend qu'on l'allume.
 import type { MsgEntreeDesBras } from '../../gen/protocole';
-import { brasDeLEntree, brancherLEntree, debrancherLEntree } from '../../modele';
+import { aUnePiste, brasDeLEntree, brancherLEntree, debrancherLEntree } from '../../modele';
 import { atelier } from './atelier.svelte';
 import { entree } from './entree.svelte';
 import { magasin } from './magasin.svelte';
@@ -60,6 +60,8 @@ class BrasDeLEntree {
   }
 
   async brancher(tranche: number): Promise<void> {
+    // Il vient de s'en aller, l'écran le montrait encore.
+    if (!aUnePiste(atelier.projet, tranche)) return;
     atelier.faire(brancherLEntree(atelier.projet, tranche));
     await this.allumer();
   }

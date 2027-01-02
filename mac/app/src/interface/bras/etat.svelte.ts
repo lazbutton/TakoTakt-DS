@@ -22,6 +22,9 @@ export const ONGLETS = {
 } as const satisfies Record<Mode, readonly string[]>;
 export type Onglet = (typeof ONGLETS)[Mode][number];
 
+/** Les feuilles qui parlent d'un bras : sans aucun bras, elles n'ont plus rien à dire. */
+const D_UN_BRAS: readonly string[] = ['type', 'plus', 'sons', 'effets', 'scene', 'scene-son'];
+
 const estUnMode = (v: Json): v is Mode => (MODES as readonly Json[]).includes(v);
 const de =
   (m: Mode) =>
@@ -69,8 +72,9 @@ export class Bras {
   }
 
   get feuille(): string | null {
-    // Sans aucune piste, il n'y a qu'une chose à faire : en demander une.
-    if (this.ouverte === null && atelier.places.length === 0) return 'neuf';
+    // Sans aucune piste, il n'y a qu'une chose à faire : en demander une. « Défaire » peut ôter la dernière sous une feuille
+    // qui parlait d'elle.
+    if (atelier.places.length === 0 && (this.ouverte === null || D_UN_BRAS.includes(this.ouverte))) return 'neuf';
     return this.ouverte;
   }
   /** Ouvre cette feuille ; redemandée, elle se referme. */
@@ -95,8 +99,10 @@ export class Bras {
   get place(): number {
     return atelier.placeDe(atelier.piste) ?? 0;
   }
-  /** Choisit ce bras. La feuille d'une piste de plus se referme ; celle du type reste, et montre le sien. */
+  /** Choisit ce bras. La feuille d'une piste de plus se referme ; celle du type reste, et montre le sien. Un bras qui vient
+   * de s'en aller (un « défaire », un autre doigt) est encore à l'écran le temps d'une image : il ne se choisit plus. */
   choisir(tranche: number): void {
+    if (atelier.placeDe(tranche) === null) return;
     if (tranche !== atelier.piste) {
       this.choisi = null;
       sousLeDoigt.pendant(() => atelier.choisirPiste(tranche));

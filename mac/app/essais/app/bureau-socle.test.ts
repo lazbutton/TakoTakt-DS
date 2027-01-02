@@ -1,7 +1,7 @@
 // La nouvelle fenêtre du Mac (S601) devant le vrai moteur, sous une vraie souris : la barre, la colonne des bras, un nom
 // qu'on écrit, le passage d'une fenêtre à l'autre pendant la lecture, trente morceaux de la DS, vingt mille gestes au
 // hasard, et ce que coûte une image. Les photos aux quatre tailles : mac/build/bureau-photos/.
-import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
@@ -157,6 +157,44 @@ describe('la barre et les bras', () => {
     await b.attendre('une mélodie', `${A}.projet.places.length === 8 && ${ICI}.bureau.place === 2 && ${A}.aAnnuler?.op === 'changer_sorte'`); // prettier-ignore
     await b.frapper('Escape');
     expect(await b.app.page(`${ICI}.bureau.feuille`)).toBe(null);
+    expect(await b.plaintes()).toEqual([]);
+    await b.sansReproche();
+  });
+});
+
+describe('un bras qui s’en va sous la souris', () => {
+  it('défait, l’écran le montre encore une image : il ne se choisit plus ; le dernier laisse la place à un autre', async () => {
+    const b = await ouvrirLeBureau('bureau-parti');
+    await b.cliquer('ajouter un bras');
+    await b.cliquer('type melodie');
+    await b.attendre('6 bras', `${A}.places.length === 6 && ${ICI}.bureau.feuille === null`);
+    await b.image();
+    await b.app.page(`(() => {
+      const ligne = ${ICI}.ecran.cibles.findLast((q) => q.nom === 'ligne 6');
+      ${A}.annuler(); ligne.faire();
+    })()`);
+    await b.image();
+    expect(await b.app.page(`[${A}.places.length, ${ICI}.bureau.place]`)).toEqual([5, 5]);
+    // Un seul bras, ôté sous chaque feuille du dossier ; moins celles qui cherchent une carte, une DS, un fichier à écrire.
+    await b.app.page(`void ${A}.places.slice(1).forEach((tranche) => ${A}.faire({ op: 'retirer_piste', tranche }))`);
+    const feuilles = readdirSync(join(import.meta.dirname, '../../src/interface/bureau/feuilles')).filter(
+      (nom) => !['ds', 'export', 'importer'].includes(nom),
+    );
+    const vues = await b.app.page<Record<string, (string | null)[]>>(`(async () => {
+      const { atelier, bureau } = ${ICI}, vues = {}, tranche = atelier.places[0];
+      const image = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+      for (const nom of ${s(feuilles)}) {
+        const l = (vues[nom] = []);
+        bureau.fermer(); bureau.ouvrir(nom); await image(); l.push(bureau.feuille);
+        atelier.faire({ op: 'retirer_piste', tranche }); await image(); l.push(bureau.feuille);
+        atelier.annuler(); await image(); l.push(bureau.feuille);
+      }
+      return vues;
+    })()`);
+    // Ce qu'il a laissé ouvert en partant ne se rouvre pas, sur lui ni sur un autre.
+    const dUnBras = ['banque', 'neuf', 'scene', 'type'];
+    for (const nom of feuilles)
+      expect([nom, ...(vues[nom] ?? [])]).toEqual([nom, nom, ...(dUnBras.includes(nom) ? ['neuf', null] : [nom, nom])]);
     expect(await b.plaintes()).toEqual([]);
     await b.sansReproche();
   });

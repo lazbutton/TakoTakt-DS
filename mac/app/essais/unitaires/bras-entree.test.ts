@@ -15,6 +15,8 @@ import type { MomentDeVie } from '../../src/pont/api';
 import { laDemoReprise } from '../app/parcours';
 
 const BASSE = 1;
+/** La tranche d'un bras de plus, que la démo n'a pas. */
+const PARTI = 9;
 let pont: FauxPont;
 let fins: (() => void)[] = [];
 /** Sans navigateur, aucun effet ne tourne : on le joue à sa place, le temps que l'app et le moteur se répondent. */
@@ -58,6 +60,15 @@ describe('l’entrée suit le morceau', () => {
     await calme();
     expect(brasDeLEntree(atelier.projet)).toEqual([]);
     expect(entree.ouverte).toBeNull();
+  });
+  it('un bras qui n’y est plus ne se branche pas : un « défaire » l’a ôté, l’écran le montrait encore', async () => {
+    await atelier.ouvrirImporte(laDemoReprise());
+    const avant = atelier.projet;
+    expect(atelier.placeDe(PARTI)).toBeNull();
+    await brasEntree.brancher(PARTI);
+    await calme();
+    expect(atelier.projet).toBe(avant);
+    expect([envoyes('entree_ouvrir'), brasEntree.etat]).toEqual([0, 'fermee']);
   });
   it('un morceau qu’on ouvre ne fait jamais demander le micro', async () => {
     const demander = vi.fn(() => Promise.resolve('accordee' as const));

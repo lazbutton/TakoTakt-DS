@@ -18,7 +18,7 @@ export const hasard = (graine: number, combien: number, dans: string | null = nu
   let g = ${graine} * 7919 + 13, t = 0;
   // Mulberry32 : l'ancien tirage, trop grand pour un nombre de JavaScript, se répétait au bout de dix mille.
   const al = () => { g = (g + 0x6d2b79f5) | 0; let t = Math.imul(g ^ (g >>> 15), 1 | g); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const erreurs = [], dehors = new Set(), vues = new Set();
+  const erreurs = [], dehors = new Set(), vues = new Set(), gestes = [];
   const dire = console.error;
   console.error = (...x) => { erreurs.push(x.map((y) => y?.stack ?? String(y)).join(' ').slice(0, 400)); };
   addEventListener('error', (e) => erreurs.push(String(e.message)));
@@ -51,6 +51,7 @@ export const hasard = (graine: number, combien: number, dans: string | null = nu
     if (${JSON.stringify(dans)} !== null && al() < 0.5) q = C.find((x) => x.nom === ${JSON.stringify(dans)}) ?? q;
     // Sans cela, il ne resterait bientôt qu'un bras.
     if (q.nom === 'REMOVE' && al() < 0.25) q = C[0];
+    gestes.push(n + ' ' + q.nom);
     const [x, y] = [q.x + al() * q.l, q.y + al() * q.h], touches = { maj: al() < 0.2, alt: false, cmd: false };
     ecran.survoler({ x, y });
     const quoi = al();
@@ -70,6 +71,7 @@ export const hasard = (graine: number, combien: number, dans: string | null = nu
       }
     }
     if (ecran.souris.tient !== null) erreurs.push('elle tient encore');
+    if (atelier.places.length > 0 && !atelier.places.includes(atelier.piste)) erreurs.push('le bras choisi n’existe plus');
     // Ce qu'on fait entendre à l'arrêt dure 260 ms, l'aperçu d'un son qu'on change 700 ; passé cela, plus rien ne sonne.
     if (n % 500 === 499) { await new Promise((ok) => setTimeout(ok, 1000)); if (atelier.jeu.notes.length + atelier.jeu.futs.length !== 0) erreurs.push('une note est restée'); }
     if (bureau.saisie !== null && al() < 0.6) { bureau.ecrire('N ' + n, 1, 2); ecran.image(); if (al() < 0.5) bureau.poserLaSaisie(); else bureau.saisie = null; }
@@ -81,5 +83,6 @@ export const hasard = (graine: number, combien: number, dans: string | null = nu
   if (atelier.jeu.notes.length + atelier.jeu.futs.length !== 0) erreurs.push('une note est restée');
   ecran.mesure = { l, h };
   console.error = dire;
+  if (erreurs.length > 0) erreurs.push('les derniers gestes : ' + gestes.slice(-12).join(', '));
   return { n, vues: [...vues], dehors: [...dehors], erreurs, moteur: magasin.moteur.etat, bras: atelier.places.length, fondus: ecran.fondus };
 })()`;

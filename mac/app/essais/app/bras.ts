@@ -188,10 +188,12 @@ export const hasard = (
   h: number,
   onglet = '',
   enRec = false,
+  /** Les cibles où va plus d'un geste sur deux ; null : partout pareil. */
+  surtout: RegExp | null = null,
 ): string => `(async () => {
   const { ecran, atelier, bras, magasin, rec } = ${ETAT};
   const al = (${TIRAGE})(${graine} * 7919 + 13);
-  const dehors = new Set(), vues = new Set(), erreurs = [];
+  const dehors = new Set(), vues = new Set(), erreurs = [], gestes = [];
   const dire = console.error;
   console.error = (...x) => { erreurs.push(x.map((y) => y?.stack ?? String(y)).join(' ').slice(0, 1600)); };
   addEventListener('error', (e) => erreurs.push(String(e.message)));
@@ -217,8 +219,10 @@ export const hasard = (
     const doigts = 1 + Math.floor(al() * al() * 3);
     for (let i = 0; i < doigts; i++) {
       let q = C[Math.floor(al() * C.length)];
+      ${surtout === null ? '' : `if (al() < 0.6) { const S = C.filter((x) => ${surtout}.test(x.nom)); q = S[Math.floor(al() * S.length)] ?? q; }`}
       // Sans cela, il ne resterait bientôt qu'un bras.
       if (q.nom === 'REMOVE' && al() < 0.7) q = C[0];
+      gestes.push(n + ' ' + q.nom);
       ecran.doigts.poser(i, q.x + al() * q.l, q.y + al() * q.h);
     }
     // Tenir, sans attendre l'heure : quatre mille fois un tiers de seconde feraient plus d'une minute.
@@ -228,6 +232,7 @@ export const hasard = (
     if (al() < 0.1) ecran.doigts.toutLever();
     else for (let i = 0; i < doigts; i++) ecran.doigts.lever(i, al() < 0.1);
     if (ecran.doigts.nombre !== 0) erreurs.push('un doigt est resté');
+    if (atelier.places.length > 0 && !atelier.places.includes(atelier.piste)) erreurs.push('le bras choisi n’existe plus');
     // Un pas qu'on pose, un son qu'on parcourt s'entendent un moment après le geste : on attend qu'ils finissent.
     if (n % 1000 === 999) {
       for (let k = 0; k < 40 && atelier.jeu.notes.length > 0; k++) await new Promise((ok) => setTimeout(ok, 100));
@@ -237,6 +242,8 @@ export const hasard = (
     if (n % 20 === 0) await new Promise((ok) => setTimeout(ok, 0));
   }
   console.error = dire;
+  // Ce qui a cassé tient souvent à deux gestes qui se suivent : sans eux, un échec vu une fois ne se refait pas.
+  if (erreurs.length > 0) erreurs.push('les derniers gestes : ' + gestes.slice(-12).join(', '));
   return { n, vues: [...vues].length, dehors: [...dehors], erreurs, moteur: magasin.moteur.etat, bras: atelier.places.length };
 })()`;
 export interface Bilan {

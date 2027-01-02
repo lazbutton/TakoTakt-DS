@@ -1,7 +1,7 @@
 // L'iPhone debout (S501) devant le vrai moteur, sous de vrais doigts : TRACKS sur un vrai morceau, un morceau repris de
 // la DS, la feuille du type, trois doigts sur ce qu'on joue et ce qui les interrompt, le téléphone qu'on tourne, quatre
 // mille gestes au hasard, et ce que coûte une image. Les photos aux trois tailles : mac/build/bras-photos/.
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
@@ -133,6 +133,68 @@ describe('TRACKS', () => {
     await b.toucher('lecture');
     await b.attendre('il se lit', `${ETAT}.battement.direct.pas > 2 && Math.max(...${ETAT}.battement.direct.niveaux) > 0.05`); // prettier-ignore
     await photo(b, 'repris-de-la-ds');
+    expect(plaintes(b)).toEqual([]);
+  });
+});
+
+describe('un bras qui s’en va sous les doigts', () => {
+  it('défait, l’écran le montre encore une image : il ne se choisit plus, et rien ne s’y branche', async () => {
+    const b = await ouvrirLesBras('bras-parti');
+    await b.toucher('ajouter un bras');
+    await b.toucher('type melodie');
+    await b.attendre('6 bras', `${A}.places.length === 6`);
+    await b.toucher('type du bras 6');
+    // Tous dans la même image : l'écran n'a pas le temps de se refaire, et montre encore le bras qu'on vient de défaire.
+    await b.page(`(() => {
+      const { cibles } = ${ETAT}.ecran;
+      for (const nom of ['défaire', 'type entree', 'bras 6', 'MORE']) cibles.findLast((q) => q.nom === nom).faire();
+    })()`);
+    await b.image();
+    expect(await b.page(`[${A}.places.length, ${A}.placeDe(${A}.piste), ${ETAT}.bras.feuille]`)).toEqual([
+      5,
+      5,
+      'plus',
+    ]);
+    // MORE montre celui qui a pris la suite.
+    expect((await b.cibles()).map((q) => q.nom)).toContain('réglage tranche.pano');
+    expect(plaintes(b)).toEqual([]);
+  });
+
+  it('le dernier, défait sous chaque feuille : celles qui parlent d’un bras laissent la place à un autre', async () => {
+    const b = await ouvrirLesBras('bras-dernier');
+    await b.page(`void ${A}.places.slice(1).forEach((tranche) => ${A}.faire({ op: 'retirer_piste', tranche }))`);
+    // Toutes celles du dossier : une de plus y passera aussi.
+    const feuilles = readdirSync(join(import.meta.dirname, '../../src/interface/bras/feuilles'));
+    const vues = await b.page<Record<string, (string | null)[]>>(`(async () => {
+      const { atelier, bras } = ${ETAT}, vues = {}, tranche = atelier.places[0];
+      const image = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+      for (const nom of ${s(feuilles)}) {
+        const l = (vues[nom] = []);
+        bras.fermer(); bras.ouvrir(nom); await image(); l.push(bras.feuille);
+        atelier.faire({ op: 'retirer_piste', tranche }); await image(); l.push(bras.feuille);
+        atelier.annuler(); await image(); l.push(bras.feuille);
+      }
+      return vues;
+    })()`);
+    const dUnBras = ['effets', 'plus', 'scene', 'scene-son', 'sons', 'type'];
+    for (const nom of feuilles)
+      expect([nom, ...(vues[nom] ?? [])]).toEqual([nom, nom, dUnBras.includes(nom) ? 'neuf' : nom, nom]);
+    // Un autre à sa place : ce qui était ouvert ne se rouvre pas sur lui.
+    await b.page(`void (${ETAT}.bras.fermer(), ${ETAT}.bras.ouvrir('plus'), ${A}.faire({ op: 'retirer_piste', tranche: ${A}.places[0] }))`); // prettier-ignore
+    await b.toucher('type basse');
+    await b.attendre('un bras', `${A}.places.length === 1`);
+    expect(await b.page(`${ETAT}.bras.feuille`)).toBe(null);
+    expect(plaintes(b)).toEqual([]);
+  });
+
+  it('4 000 gestes, dont plus d’un sur deux ajoute, ôte, défait ou choisit un bras', async () => {
+    const { pro } = IPHONES;
+    const b = await ouvrirLesBras('bras-hasard-partis', pro, { finesse: 1 });
+    // Sans la règle d'au-dessus, cette graine s'arrêtait à chaque fois avant le cinq centième.
+    const surtout = /^(bras \d|un bras de plus|défaire|refaire|REMOVE|MORE|COPY|BACK|type .*)$/;
+    const r = await b.page<Bilan>(hasard(Number(process.env['BRAS_GRAINE'] ?? 24), 4000, pro.h - pro.bas, 'steps', true, surtout)); // prettier-ignore
+    expect(r.erreurs).toEqual([]);
+    expect([r.n, r.moteur]).toEqual([4000, 'pret']);
     expect(plaintes(b)).toEqual([]);
   });
 });

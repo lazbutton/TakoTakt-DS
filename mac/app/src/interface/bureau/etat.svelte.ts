@@ -21,6 +21,9 @@ export const LIEUX = ['compo', 'sound', 'mix', 'live'] as const;
 export type NomDeLieu = (typeof LIEUX)[number];
 const estUnLieu = (v: Json): v is NomDeLieu => (LIEUX as readonly Json[]).includes(v);
 
+/** Les feuilles qui parlent d'un bras : sans aucun bras, elles n'ont plus rien à dire. */
+const D_UN_BRAS: readonly string[] = ['type', 'banque', 'scene'];
+
 /** Un nom qu'on écrit. Le clavier va dans un vrai champ, caché (Fenetre.svelte) : la toile ne fait que le montrer. */
 export interface Saisie {
   /** Ce qu'on nomme : qui dessine le champ se reconnaît. */
@@ -70,7 +73,8 @@ export class Bureau {
   get feuille(): string | null {
     // Le moteur parti pour de bon se dit par-dessus tout. Sans aucun bras, il n'y a qu'une chose à faire : en demander un.
     if (magasin.moteur.etat === 'absent') return 'panne';
-    if (this.ouverte === null && atelier.places.length === 0) return 'neuf';
+    // (« Défaire » peut ôter le dernier sous une feuille qui parlait de lui.)
+    if (atelier.places.length === 0 && (this.ouverte === null || D_UN_BRAS.includes(this.ouverte))) return 'neuf';
     return this.ouverte;
   }
   /** Ouvre cette feuille ; redemandée, elle se referme. */
@@ -104,8 +108,10 @@ export class Bureau {
   get place(): number {
     return atelier.placeDe(atelier.piste) ?? 0;
   }
-  /** Choisit ce bras. La feuille d'un bras de plus se referme ; celle du type reste, et montre le sien. */
+  /** Choisit ce bras. La feuille d'un bras de plus se referme ; celle du type reste, et montre le sien. Un bras qui vient de
+   * s'en aller (un « défaire ») est encore à l'écran le temps d'une image : il ne se choisit plus. */
   choisir(tranche: number): void {
+    if (atelier.placeDe(tranche) === null) return;
     if (tranche !== atelier.piste) {
       this.oublier();
       atelier.choisirPiste(tranche);
@@ -139,13 +145,15 @@ export class Bureau {
 
 export const bureau = new Bureau();
 
-// Un bras de plus est venu de lui-même (une boucle qu'on attendait) : la feuille qui le demandait se referme.
+// Un bras de plus est venu de lui-même (une boucle qu'on attendait) : la feuille qui le demandait se referme. Il n'en reste
+// aucun : ce que le dernier a laissé ouvert ne se rouvrira pas sur le suivant.
 $effect.root(() => {
   let avant = -1;
   $effect(() => {
     const t = atelier.piste;
+    const aucun = atelier.places.length === 0;
     untrack(() => {
-      if (avant >= 0 && t !== avant && bureau.feuille === 'neuf' && atelier.places.length > 0) bureau.fermer();
+      if (bureau.feuille === 'neuf' && (aucun || (avant >= 0 && t !== avant))) bureau.fermer();
       avant = t;
     });
   });
