@@ -214,7 +214,7 @@ export function lignesDe(q: Cible, g: Geste): readonly LigneDeMenu[] {
     ...(deplus !== null && !/^(tranche|volume) /.test(q.nom)
       ? deplus
       : [
-          ...(faire === undefined || tenir !== undefined || (droit !== undefined && d?.clic === undefined)
+          ...(faire === undefined || tenir !== undefined || (d?.clic === undefined && (droit ?? double) !== undefined)
             ? []
             : [ligne(d?.clic ?? M.faire, () => faire(neuf()), laTouche(d))]),
           ...(double === undefined ? [] : [ligne(d?.double ?? M.remettre, () => double(neuf()), M.touches.deux)]),

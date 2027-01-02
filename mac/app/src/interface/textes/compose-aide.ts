@@ -10,7 +10,8 @@ import type { CommandeMenu } from './menus';
 export interface Dit {
   /** La phrase de la bulle. */
   readonly dit: string;
-  /** Ce que font son clic, son double clic et son bouton droit, en mots de menu. Sans mot, un clic s'appelle « DO IT ». */
+  /** Ce que font son clic, son double clic et son bouton droit, en mots de menu. Sans mot, un clic s'appelle « DO IT » ; il se tait
+   * quand elle a mieux à dire (un double clic, un bouton droit) : il ne fait alors que la choisir. */
   readonly clic?: string;
   readonly double?: string;
   readonly droit?: string;
@@ -213,6 +214,8 @@ export const EXACTS: Readonly<Record<string, Dit>> = {
   CATCH: { dit: 'Turns the bars you just heard into a loop.', clic: 'CATCH A LOOP' },
   'combien de mesures': { dit: 'How many of the last bars CATCH takes.', clic: 'NEXT LENGTH' },
   'd’où l’attraper': { dit: 'What CATCH takes: everything, or one track.', clic: 'NEXT SOURCE' },
+  HITS: { dit: 'How many hits SPREAD shares out as evenly as it can.' },
+  OVER: { dit: 'Over how many steps SPREAD shares them out.' },
   TAP: { dit: 'Click in time with a song to find its tempo.', clic: 'TAP' },
 
   // --- Les accords ---------------------------------------------------------------------------------------------------
@@ -226,15 +229,15 @@ export const EXACTS: Readonly<Record<string, Dit>> = {
     dit: 'Chords that would follow well. Click one to put it in the next place.',
     clic: 'WRITE THE NEXT CHORD',
   },
-  TRIAD: { dit: 'Three notes: the plain chord.', clic: 'USE IT' },
-  '7TH': { dit: 'With a sixth or a seventh on top: softer, jazzier.', clic: 'USE IT' },
-  '9TH': { dit: 'With a ninth or more on top: richer, more open.', clic: 'USE IT' },
-  SUS: { dit: 'Neither major nor minor: a chord that waits.', clic: 'USE IT' },
-  POWER: { dit: 'Two notes, neither major nor minor.', clic: 'USE IT' },
+  'couleur TRIAD': { dit: 'Three notes: the plain chord.', clic: 'USE IT' },
+  'couleur 7TH': { dit: 'With a sixth or a seventh on top: softer, jazzier.', clic: 'USE IT' },
+  'couleur 9TH': { dit: 'With a ninth or more on top: richer, more open.', clic: 'USE IT' },
+  'couleur SUS': { dit: 'Neither major nor minor: a chord that waits.', clic: 'USE IT' },
+  'couleur POWER': { dit: 'Two notes, neither major nor minor.', clic: 'USE IT' },
 
   // --- Le son --------------------------------------------------------------------------------------------------------
   'le dessin du réglage': { dit: 'The drawing of the setting you chose. Drag on it to change it.' },
-  'dessin des pas': { dit: 'The steps of this pattern.' },
+  'dessin des pas': { dit: 'The steps of this pattern. Click one to choose it.', clic: 'CHOOSE THIS STEP' },
   'son d’avant': { dit: 'Takes the sound before this one, in the same family.', clic: 'PREVIOUS SOUND' },
   'son d’après': { dit: 'Takes the sound after this one, in the same family.', clic: 'NEXT SOUND' },
   'la banque de sons': { dit: 'The sound of this track. Click to choose another.', clic: 'OPEN THE SOUNDS' },
