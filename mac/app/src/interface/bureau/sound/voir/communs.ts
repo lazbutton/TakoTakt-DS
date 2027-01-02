@@ -1,12 +1,15 @@
 // Ce que les vues partagent : leur titre, l'étape dont elles parlent, et la place de l'enveloppe, qui viendra du moteur.
 import type { Contexte } from '../../page';
-import { BLANC, CLAIR, coupe, lib } from '../../traits';
+import { BLANC, CLAIR, coupe, largeurMot, lib } from '../../traits';
 import type { Etape } from '../etapes';
 import type { OuEnEstElle } from './loi';
 
 /** La hauteur du titre, son air compris. */
 export const TITRE = 13;
 const Z = 1.35;
+/** Ces deux mots tiennent-ils sur la ligne du titre ? */
+export const tientAuTitre = (l: number, nom: string, lu: string): boolean =>
+  largeurMot(nom, Z) + largeurMot(lu, Z) + 8 <= l;
 /** Le nom de la vue, à gauche ; ce qu'on y lit, à droite. */
 export function titre({ E }: Contexte, l: number, nom: string, lu = '', n: number = BLANC): void {
   const w = lib(E, 0, 1, coupe(nom, l, Z), { n: CLAIR, z: Z });

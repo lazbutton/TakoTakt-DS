@@ -12,7 +12,7 @@ export const VOIR = {
   temps: { delai: 'WAIT', attaque: 'ATTACK', palier: 'HOLD', declin: 'DECAY', maintien: 'SUSTAIN', relache: 'RELEASE' },
   lfo: 'LFO',
   /** Ce que mène un LFO sans fil. */
-  rien: 'MOVES NOTHING',
+  rien: 'NOTHING',
   deplus: (n: number): string => `${n} MORE`,
   quiBouge: 'WHAT MOVES WHAT',
   rienNeBouge: 'NOTHING MOVES YET',

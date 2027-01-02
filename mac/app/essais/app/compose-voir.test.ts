@@ -121,6 +121,20 @@ describe('les gestes, à 1440 × 900', () => {
 
     await b.cliquer('SOUND');
     await b.cliquer('étape osc');
+    // La liste est plus longue que sa place : la suite se montre, puis le début revient.
+    const lignes = async (): Promise<string[]> =>
+      (await b.cibles()).map((q) => q.nom).filter((n) => /^qui (?!,)/.test(n));
+    const debut = await lignes();
+    const toutes = [...debut];
+    for (let i = 0; i < 6; i++) {
+      await b.cliquer('qui, la suite');
+      const la = await lignes();
+      if (s(la) === s(debut)) break;
+      toutes.push(...la);
+    }
+    expect(await lignes()).toEqual(debut);
+    expect(toutes).toEqual(expect.arrayContaining(['qui lfo2 coupure', 'qui filtre1.env', 'qui ampli.velocite']));
+    expect(new Set(toutes).size).toBe(toutes.length);
     await b.cliquer('qui lfo2 coupure');
     expect(await b.app.page(`[${SON}.etape, ${SON}.page, ${ICI}.bureau.croix]`)).toEqual(['filtre', 0, 'filtre1.coupure@0']); // prettier-ignore
     await b.cliquer('étape lfo');
@@ -146,23 +160,28 @@ describe('à l’œil', () => {
         await photo(b, `${t}-${e}`);
         expect([await b.hors(), await b.petites()], e).toEqual([[], []]);
       }
-      const cout = await b.app.page<Record<string, number>>(`(() => {
-        const e = ${ICI}.ecran, dit = {};
-        const mesurer = ${MESURER}(e);
-        for (const etape of ['osc', 'filtre', 'env', 'lfo']) {
-          ${SON}.aller(etape);
-          mesurer(() => {});
-          const [n0, c0] = e.releve['le spectre'];
-          dit['image, ' + etape] = mesurer(() => {});
-          const [n1, c1] = e.releve['le spectre'];
-          dit['les vues, ' + etape] = +((c1 - c0) / (n1 - n0)).toFixed(2);
-        }
-        return dit;
-      })()`);
+      // Hors des relevés du moteur, une zone ne se refait que salie : sans cela on mesurerait des images où les vues dorment.
+      const mesurer = (zones: readonly string[], avant = ''): Promise<{ image: number; vues: number }> =>
+        b.app.page(`(() => {
+          const e = ${ICI}.ecran, zones = ${s(zones)};
+          ${avant};
+          const mesure = ${MESURER}(e), salir = () => zones.forEach((z) => (e.posees.get(z).sale = true));
+          mesure(salir);
+          const lu = () => zones.map((z) => [...e.releve[z]]);
+          const a = lu(), image = mesure(salir), c = lu();
+          return { image, vues: +zones.reduce((t, _, i) => t + (c[i][1] - a[i][1]) / (c[i][0] - a[i][0]), 0).toFixed(2) };
+        })()`);
+      const cout: Record<string, { image: number; vues: number }> = {};
+      for (const e of ['osc', 'filtre', 'env', 'lfo']) cout[e] = await mesurer(['le spectre'], `${SON}.aller(${s(e)})`);
       await b.app.page(`${ICI}.bureau.aller('compose')`);
       await b.attendre('le moteur dit l’onde', `${A}.regards.onde(${BASSE}, 4) !== null`);
       await photo(b, `${t}-compose`);
-      writeFileSync(join(BUILD, '..', `compose-voir-image-${t}.txt`), `${s(cout)} ms, à ${TAILLES[t].join(' × ')}, deux pixels par point\n`); // prettier-ignore
+      cout['compose'] = await mesurer(['mesures, onde', 'mesures, filtre', 'mesures, sortie']);
+      // Les cinq ensemble : les trois étapes l'une après l'autre, l'onde et la liste comptées trois fois.
+      const ensemble = ['filtre', 'env', 'lfo'].reduce((t, e) => t + (cout[e]?.vues ?? NaN), 0);
+      writeFileSync(join(BUILD, '..', `compose-voir-image-${t}.txt`), `${s(cout)} ms, les cinq vues ${ensemble.toFixed(2)} ms au plus, à ${TAILLES[t].join(' × ')}, deux pixels par point\n`); // prettier-ignore
+      // La visée est 1,5 ms ; l'essai laisse de la marge à une machine chargée, le relevé dit le vrai chiffre.
+      expect(ensemble).toBeLessThan(6);
       expect(await b.plaintes()).toEqual([]);
     });
 });

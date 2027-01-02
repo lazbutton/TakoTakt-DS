@@ -258,13 +258,17 @@ describe('qui bouge quoi', () => {
     quiBouge(p, tranche).map((b) => `${b.source} ${b.cible} ${b.combien ?? ''}`.trim());
 
   it('dit les fils, et aussi l’enveloppe et la force, qui n’en sont pas', () => {
-    expect(dit(P)).toEqual(['lfo2 Filter 1 Cutoff 25', 'velocite Volume']);
+    expect(dit(P)).toEqual(['lfo2 Cutoff 25', 'velocite Volume']);
     expect(dit(avec(P, { 'filtre1.env': 9, 'filtre1.velocite': 40, 'ampli.velocite': 50 }))).toEqual([
-      'lfo2 Filter 1 Cutoff 25',
+      'lfo2 Cutoff 25',
       'env_filtre Cutoff 9',
       'velocite Cutoff 40',
       'velocite Volume 50',
     ]);
+  });
+  it('deux filtres allumés se nomment par leur numéro', () => {
+    const deux = avec(P, { 'filtre2.actif': 1, 'filtre2.env': -12 });
+    expect(dit(deux)).toEqual(['lfo2 Cutoff 1 25', 'env_filtre Cutoff 2 -12', 'velocite Volume']);
   });
   it('une voyelle garde son nom ; un filtre éteint ne se dit pas ; un kit n’a pas de filtre', () => {
     expect(dit(avec(P, { 'filtre1.env': 9, 'filtre1.type': TYPE.formant }))).toContain('env_filtre Vowel 9');

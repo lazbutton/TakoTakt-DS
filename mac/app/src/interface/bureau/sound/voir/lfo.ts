@@ -23,7 +23,7 @@ const signe = (q: number): string => (q > 0 ? `+${q}` : String(q));
 export function viseur(l: readonly Mene[]): string {
   const [un, ...autres] = l;
   if (un === undefined) return T.rien;
-  return `${un.nom.toUpperCase()} ${signe(un.quantite)}${autres.length > 0 ? `  ${T.deplus(autres.length)}` : ''}`;
+  return `${un.nom.toUpperCase()} ${signe(un.quantite)}${autres.length > 0 ? ` ${T.deplus(autres.length)}` : ''}`;
 }
 
 export function lesLfo(X: Contexte, l: number, h: number, aller: Aller = allerVoir): void {
@@ -32,7 +32,7 @@ export function lesLfo(X: Contexte, l: number, h: number, aller: Aller = allerVo
   titre(X, l, T.lfo);
   const p = montre();
   const r = (h - TITRE) / LFOS.length;
-  const w = Math.min(l * 0.5, 130);
+  const w = Math.min(l * 0.38, 130);
   LFOS.forEach((_, i) => {
     X.dans(0, TITRE + i * r, (Y) => un(Y, p, tranche, i, l, r, w));
     X.cible(0, TITRE + i * r, l, r, {

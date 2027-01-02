@@ -7,7 +7,7 @@ import { FAIBLE, MOT, trait } from '../../traits';
 import { aUnKit } from '../../../../modele';
 import { nomDeLEtape, type Etape } from '../etapes';
 import { montre, son } from '../etat.svelte';
-import { etageDe, TITRE, titre } from './communs';
+import { etageDe, tientAuTitre, TITRE, titre } from './communs';
 import { regarder } from './regarder.svelte';
 
 /** Sous ce niveau, l'onde n'est plus mise à la hauteur de sa boîte : elle s'éteint avec le son. */
@@ -19,7 +19,9 @@ export function lOnde(X: Contexte, l: number, h: number, apres: Etape | null = n
   regarder({ sondes: tranche });
   const p = montre();
   const fin = apres === null || (apres !== 'bus' && aUnKit(p, tranche));
-  titre(X, l, T.onde, fin ? '' : T.apres(nomDeLEtape(p, tranche, apres).toUpperCase()), MOT);
+  const nom = fin ? '' : nomDeLEtape(p, tranche, apres).toUpperCase();
+  // Trop étroit pour « AFTER FILTER » : l'étape seule.
+  titre(X, l, T.onde, nom !== '' && tientAuTitre(l, T.onde, T.apres(nom)) ? T.apres(nom) : nom, MOT);
   const m = (TITRE + h) / 2;
   const points = atelier.regards.onde(tranche, apres === null ? 4 : etageDe(apres));
   const crete = points === null ? 0 : points.reduce((c, v) => Math.max(c, Math.abs(v)), 0);

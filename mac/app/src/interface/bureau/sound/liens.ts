@@ -182,6 +182,8 @@ export interface Bouge {
   readonly cle: string;
   readonly source: string;
   readonly cible: string;
+  /** Le même, sans dire de quel module, quand la place manque. */
+  readonly court: string;
   /** De combien, signé, comme son réglage l'écrit ; null : tout entier, rien à en dire. */
   readonly combien: number | null;
   /** Ce qu'il faut montrer quand on y va. */
@@ -196,39 +198,47 @@ const A_LA_COUPURE = [
  * note, qui sont des réglages et non des fils. Les huit molettes n'y sont pas : c'est la main qui les mène. */
 export function quiBouge(p: Projet, tranche: number): readonly Bouge[] {
   const a = (id: IdReglage): Adresse => ({ tranche, rang: 0, id });
+  const etapes = etapesDe(p, tranche);
+  const allumes = etapes.includes('filtre')
+    ? ([1, 2] as const).filter((n) => valeurDe(p, a(`filtre${n}.actif`)) >= 0.5)
+    : [];
+  // Un seul filtre allumé : « Cutoff » suffit à le nommer.
+  const duFiltre = (n: number, nom: string): string => (allumes.length > 1 ? `${nom} ${n}` : nom);
   const fils = liensDe(p, tranche).map((l): Bouge => {
     const { cible } = l.fils[0].fil;
     const { id, rang } = lireCible(cible);
+    const r = reglageNomme(id);
+    const court = l.fils.length > 1 || r === undefined ? l.but.nom : nomDuReglage(r);
+    const n = Number(/^filtre(\d)\./.exec(id)?.[1] ?? 0);
+    const seul = allumes.some((x) => x === n);
     return {
       cle: `${l.source} ${l.but.cle}`,
       source: l.source,
-      cible: l.fils.length > 1 ? l.but.nom : nomDuBut(p, tranche, cible),
+      cible: l.fils.length > 1 ? l.but.nom : seul ? duFiltre(n, court) : nomDuBut(p, tranche, cible),
+      court,
       combien: ecrite(quantiteDe(l.fils[0].fil)),
       adresse: { tranche, rang, id: id as IdReglage },
     };
   });
-  const etapes = etapesDe(p, tranche);
   const reglages: Bouge[] = [];
-  if (etapes.includes('filtre')) {
-    const allumes = ([1, 2] as const).filter((n) => valeurDe(p, a(`filtre${n}.actif`)) >= 0.5);
-    for (const n of allumes)
-      for (const [nom, source] of A_LA_COUPURE) {
-        const adresse = a(`filtre${n}.${nom}`);
-        const combien = ecrite(valeurDe(p, adresse));
-        if (combien === 0) continue;
-        // Une voyelle tient lieu de coupure : ce qui l'ouvre garde son nom à elle.
-        const ouvre = nomDuReglage(reglage(`filtre${n}.${ouvertureDe(valeurDe(p, a(`filtre${n}.type`)))}`));
-        const cible = allumes.length > 1 ? `Filter ${n} ${ouvre}` : ouvre;
-        reglages.push({ cle: adresse.id, source, cible, combien, adresse });
-      }
-  }
+  for (const n of allumes)
+    for (const [nom, source] of A_LA_COUPURE) {
+      const adresse = a(`filtre${n}.${nom}`);
+      const combien = ecrite(valeurDe(p, adresse));
+      if (combien === 0) continue;
+      // Une voyelle tient lieu de coupure : ce qui l'ouvre garde son nom à elle.
+      const court = nomDuReglage(reglage(`filtre${n}.${ouvertureDe(valeurDe(p, a(`filtre${n}.type`)))}`));
+      reglages.push({ cle: adresse.id, source, cible: duFiltre(n, court), court, combien, adresse });
+    }
   const force = a('ampli.velocite');
   const volume = ecrite(valeurDe(p, force));
+  const duVolume = nomDuReglage(reglage('ampli.volume'));
   if (etapes.includes('osc') && volume !== 0)
     reglages.push({
       cle: force.id,
       source: 'velocite',
-      cible: nomDuReglage(reglage('ampli.volume')),
+      cible: duVolume,
+      court: duVolume,
       combien: volume === 100 ? null : volume,
       adresse: force,
     });

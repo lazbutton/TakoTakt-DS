@@ -4,13 +4,13 @@ import { aUnKit } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { etapesDe } from '../../sound/etapes';
 import { leFiltre, laSortie, leSpectreSeul, lOnde } from '../../sound/voir';
-import type { Zone } from '../../page';
+import type { Boite, Zone } from '../../page';
 import type { Piece } from '../piece';
 
 /** Le retrait des réglages du panneau au-dessus, l'air entre deux vues, et la barre du bas. */
 const [MARGE, ECART, SORTIE] = [12, 10, 26] as const;
-/** La part de l'onde. */
-const ONDE = 0.36;
+/** La part de l'onde ; sous cette hauteur, elle se met à côté du filtre, et non au-dessus. */
+const [ONDE, DEBOUT] = [0.36, 130] as const;
 
 const filtre: Zone['dessiner'] = (X, l, h) => {
   const t = atelier.piste;
@@ -21,21 +21,22 @@ const filtre: Zone['dessiner'] = (X, l, h) => {
 export const piece: Piece = {
   zones({ mesures: b }) {
     const [x, l] = [b.x + MARGE, b.l - 2 * MARGE];
-    const reste = b.h - SORTIE - 2 * ECART;
-    const onde = Math.round(reste * ONDE);
-    const zone = (nom: string, y: number, h: number, dessiner: Zone['dessiner']): Zone => ({
+    const zone = (nom: string, c: Boite, dessiner: Zone['dessiner']): Zone => ({
       nom: `mesures, ${nom}`,
-      x,
-      y,
-      l,
-      h,
+      ...c,
       air: [3, 0, 3, 0],
       dessiner,
     });
+    const reste = b.h - SORTIE - ECART;
+    const debout = reste >= DEBOUT;
+    const part = Math.round((debout ? reste : l) * ONDE);
+    const [onde, sien]: readonly [Boite, Boite] = debout
+      ? [{ x, y: b.y, l, h: part }, { x, y: b.y + part + ECART, l, h: reste - part - ECART }] // prettier-ignore
+      : [{ x, y: b.y, l: part, h: reste }, { x: x + part + ECART, y: b.y, l: l - part - ECART, h: reste }]; // prettier-ignore
     return [
-      zone('onde', b.y, onde, (X, large, h) => lOnde(X, large, h)),
-      zone('filtre', b.y + onde + ECART, reste - onde, filtre),
-      zone('sortie', b.y + b.h - SORTIE, SORTIE, laSortie),
+      zone('onde', onde, (X, large, h) => lOnde(X, large, h)),
+      zone('filtre', sien, filtre),
+      zone('sortie', { x, y: b.y + b.h - SORTIE, l, h: SORTIE }, laSortie),
     ];
   },
 };

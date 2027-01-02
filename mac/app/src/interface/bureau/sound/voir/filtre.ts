@@ -90,12 +90,17 @@ function tirer(g: Geste, l: number, h: number): void {
   const [dx, dy] = chemins(g.dx, g.dy, g.sens);
   // La poignée suit la souris : la course d'une coupure est en octaves, comme l'axe.
   const large = depart[0].adresse.id.endsWith('coupure') ? Math.log(AIGU / GRAVE) / Math.log(20000 / 20) : 1;
-  for (const [m, place] of [
-    [depart[0], depart[0].place + (dx / l) * large],
-    [depart[1], depart[1].place - dy / h],
-  ] as const) {
-    // prettier-ignore
-    const o = nomme(cases, atelier.projet, m.id)?.ecrire(borne(place), m) ?? null;
+  const axes = [
+    { m: depart[0], d: (dx / l) * large },
+    { m: depart[1], d: -dy / h },
+  ] as const;
+  const bouge = axes.some(({ d }) => d !== 0);
+  for (const { m, d } of axes) {
+    const ici = nomme(cases, atelier.projet, m.id);
+    // Revenu d'où il vient, un réglage rend tout ce que le geste a écrit pour lui, le filtre éteint compris : l'autre axe, s'il
+    // bouge encore, en a besoin allumé.
+    if (d === 0 && bouge && ici?.place === m.place) continue;
+    const o = ici?.ecrire(borne(m.place + d), d === 0 && bouge ? undefined : m) ?? null;
     if (o !== null) atelier.faire(o, g.numero);
   }
 }
