@@ -15,7 +15,7 @@ const tenues = new Map<string, Tenue>();
 
 /** Rend de quoi lâcher. */
 export function tenir(r: Regard): () => void {
-  const cle = `${r.sondes ?? ''} ${r.effets ?? ''}`;
+  const cle = JSON.stringify(r);
   let t = tenues.get(cle);
   if (t === undefined) {
     const neuve: Tenue = { combien: 0, rendre: null, fin: null };
