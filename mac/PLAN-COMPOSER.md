@@ -23,7 +23,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | Fiche | Quoi | Modèle · effort | Taille | Attend | État |
 |---|---|---|---|---|---|
 | S800 | Le socle de COMPOSE | Opus 5.6 · `xhigh` | L |  | |
-| S801 | Les lois des sections | Opus 5.6 · `high` | M |  | |
+| S801 | Les lois des sections | Opus 5.6 · `high` | M |  | contrat posé |
 | S802 | Le moteur apprend les sections | Opus 5.6 · `xhigh` | L |  | |
 | S803 | Les cinq mouvements | Opus 5.6 · `high` | M |  | |
 | S804 | La grille des notes | Opus 5.6 · `high` | L |  | |
@@ -140,15 +140,16 @@ caseDuBras(p: Projet, section: number, tranche: number): { joue: boolean; depart
 /** Les sections où ce bras joue le même motif. */
 quiPartagent(p: Projet, section: number, tranche: number): readonly number[]
 /** Où écrire : la copie à l'écriture. copie d'abord, puis lettre ; null : rien à faire, le motif est déjà à elle.
- *  avec : plus de place, ces sections changeront aussi. */
-chezElle(p: Projet, section: number, tranche: number): { depart: number; copie: Operation | null; lettre: Operation | null; avec: readonly number[] } | null
+ *  avec : plus de place, ces sections changeront aussi ; recouvre : les lettres écrites, lues par personne, que la copie recouvre. */
+chezElle(p: Projet, section: number, tranche: number): { depart: number; copie: Operation | null; lettre: Operation | null; avec: readonly number[]; recouvre: readonly number[] } | null
 allongerLeBras(p: Projet, tranche: number, pas: number): Operation | null        // null : pas la place
 dupliquerLaSection(p: Projet, section: number): Operation | null                 // null : seize sections déjà
 secondes(p: Projet, section?: number): number                                    // le tempo de chaque section compris ; sans section, tout le morceau
 faireTaire(p: Projet, section: number, tranche: number): Operation | null
+faireJouer(p: Projet, section: number, tranche: number): Operation | null
 copierLaCase(p: Projet, tranche: number, de: number, vers: number): Operation | null
 // oreille/forme.ts
-varierDans(p: Projet, section: number, tranche: number, graine: number): PropositionDeNotes | null
+varierDans(p: Projet, section: number, tranche: number, graine: number): PropositionDansLaSection | null // de plus : etapes (copie, lettre, notes, dans l'ordre) et avec
 arranger(p: Projet, section: number): PropositionDeForme | null
 ```
 
