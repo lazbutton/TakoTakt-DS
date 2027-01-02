@@ -1,62 +1,23 @@
 // Les contrôleurs dans la fenêtre du Mac (S632) : l'app entière, le vrai moteur, deux faux appareils (faux-ports.ts). Les
 // parcours de l'ancienne fenêtre (compo-parcours-duo.test.ts, compo-duo.test.ts), dans celle-ci : ce qu'on fait des pads, des
 // molettes, des faders est ce que ferait la souris ; seul le panneau de droite suit la main. Aucun vrai port ne s'ouvre.
-import { copyFileSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { appliquer, valeurDe, type Operation, type Projet } from '../../src/modele';
-import { apc, minilab, type Envoi, type Qui } from '../unitaires/duo';
+import { apc, minilab, type Envoi } from '../unitaires/duo';
 import { avecShift, lacher, lampeADroite, lampeDeLaPlace, pad, place, tenant, tenir } from '../unitaires/duo-compo';
-import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
-import { attendreUnFait, fauxPorts, type FauxPorts } from './faux-ports';
-import { BUILD, laDemoReprise, s } from './parcours';
+import { ICI, TAILLES, toutFermer } from './bureau';
+import { ouvrirLeDuo as ouvrir } from './bureau-duo';
+import { attendreUnFait } from './faux-ports';
+import { laDemoReprise, s } from './parcours';
 
 afterEach(toutFermer);
-const PHOTOS = join(BUILD, '..', 'bureau-photos');
-mkdirSync(PHOTOS, { recursive: true });
 
 const [ACCORDS, BASSE, MELODIE, KIT, SIXIEME] = [0, 1, 3, 4, 8] as const;
 const A = `${ICI}.atelier`;
 const faire = (p: Projet, ...l: Operation[]): Projet => l.reduce((q, o) => appliquer(q, o).projet, p);
 const vide = (...pistes: number[]): Projet => faire(laDemoReprise(), ...pistes.map((tranche): Operation => ({ op: 'vider_motif', tranche }))); // prettier-ignore
 
-interface Duo extends BureauOuvert {
-  readonly faux: FauxPorts;
-  jouer(...l: readonly Envoi[]): Promise<void>;
-  projetLu(): Promise<Projet>;
-  dit<T>(quoi: string): Promise<T>;
-  photoDe(nom: string): Promise<void>;
-}
-async function ouvrir(nom: string, projet: Projet, taille: readonly [number, number] = TAILLES.portable): Promise<Duo> {
-  const faux = fauxPorts(`bureau-${nom}`);
-  const b = await ouvrirLeBureau(`manettes-${nom}`, taille, { projet, env: faux.env });
-  const brancher = async (...qui: readonly Qui[]): Promise<void> => {
-    faux.brancher(...qui);
-    await attendreUnFait('les lumières', () => faux.lampes().apc.size > 0 && faux.lampes().minilab.size > 0);
-  };
-  await attendreUnFait('les ports ouverts', () => faux.dits().some((x) => x.quoi === 'ouvert'));
-  await brancher('apc', 'minilab');
-  return {
-    ...b,
-    faux,
-    // Un repère à la fin de la file : quand il est joué, tout ce qui précède est arrivé à la page.
-    async jouer(...l) {
-      const avant = faux.dits().filter((x) => x.quoi === 'joue').length;
-      faux.jouer(...l);
-      await attendreUnFait('joués', () => faux.dits().filter((x) => x.quoi === 'joue').length >= avant + l.length);
-      await new Promise((ok) => setTimeout(ok, 120));
-      await b.image();
-    },
-    projetLu: () => b.app.page(`${A}.projet`),
-    dit: (quoi) => b.app.page(quoi),
-    async photoDe(photo) {
-      await b.image();
-      copyFileSync(await b.photo(`manettes-${photo}`), join(PHOTOS, `manettes-${photo}.png`));
-    },
-  };
-}
 const v = (p: Projet, tranche: number, rang: number, id: Parameters<typeof valeurDe>[1]['id']): number =>
   valeurDe(p, { tranche, rang, id });
 const joues = (p: Projet, t: number): number[] =>

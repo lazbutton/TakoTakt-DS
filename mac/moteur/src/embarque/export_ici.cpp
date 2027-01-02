@@ -63,6 +63,7 @@ void ExportIci::rendre(const std::vector<std::uint8_t>& projet, const lien::Dema
         bon_ = false;
         pourquoi_ = std::string("The export stopped: ") + e.what();
     }
+    mesures_ = std::move(faits.fichiers_mesures);
     fini_ = true;
     reveiller();
 }
@@ -76,7 +77,8 @@ lien::Export::Etat ExportIci::lire() {
     fil_.reset();
     etat.fini = true;
     etat.bon = bon_;
-    if (!bon_) etat.texte = pourquoi_;
+    if (bon_) etat.mesures = std::move(mesures_);
+    else etat.texte = pourquoi_;
     finir();
     return etat;
 }
