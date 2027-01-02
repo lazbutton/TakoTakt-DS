@@ -176,7 +176,7 @@ function poser(
 /** Le gris de la course. */
 const COURSE = 4;
 /** Entre un nombre et son unité ; entre deux mots sous la jauge ; d'eux au bord de la case. */
-const [ECART, AIR, BORD] = [3, 5, 5] as const;
+const [ECART, AIR, BORD, AU_MOINS] = [3, 5, 6.5, 5] as const;
 const PETIT = 1;
 /** Le gris des bornes : si petites, celui d'un mot éteint ne se lirait plus. */
 const BOUTS = 6;
@@ -195,8 +195,9 @@ function nombreEtUnite(E: Toile, cx: number, y: number, s: string, unite: string
 
 /** Le plus bas et le plus haut aux deux bouts ; entre eux, ce qu'il vaut en musique, de la façon la plus claire qui tienne. */
 function sousLaJauge(E: Toile, x: number, y: number, l: number, { bornes, musique }: Valeur): void {
-  const [g, d] = [x + BORD, x + l - BORD];
   const [bas, haut] = bornes.map((s) => largeurMot(s, PETIT)) as [number, number];
+  const bord = bas + haut + AIR <= l - 2 * BORD ? BORD : AU_MOINS;
+  const [g, d] = [x + bord, x + l - bord];
   const bouts = bas + haut + AIR <= d - g;
   if (bouts) {
     lib(E, g, y, bornes[0], { n: BOUTS, z: PETIT });
