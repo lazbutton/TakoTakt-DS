@@ -64,7 +64,7 @@ class LeTirage {
     const { operation, etapes, avec } = x;
     const neuf: Tirage = { sorte, section, tranche, graine, operation, etapes, avec };
     if (sorte !== 'vary') lancer('dé', ROULE);
-    this.enDouceur(sorte, () => {
+    this.enDouceur(sorte, tranche, () => {
       // (Le temps d'une sourdine, on a pu aller ailleurs.)
       if (atelier.projet !== p || compose.section !== section || atelier.piste !== tranche) return;
       idee.revenir();
@@ -81,19 +81,19 @@ class LeTirage {
     if (la === null) return;
     this.x = null;
     const numero = nouveauGeste();
-    this.enDouceur(la.sorte, () => {
+    this.enDouceur(la.sorte, la.tranche, () => {
       for (const o of la.etapes) atelier.faire(o, numero);
     });
   }
   revenir(): void {
     const la = this.tient;
     this.x = null;
-    if (la !== null) this.enDouceur(la.sorte, () => enAttente.revenir());
+    if (la !== null) this.enDouceur(la.sorte, la.tranche, () => enAttente.revenir());
   }
 
   /** D'autres effets sous une note tenue lâchent une bouffée d'aigus : le bras se tait le temps de les changer. */
-  private enDouceur(sorte: SorteDeTirage, faire: () => void): void {
-    if (sorte === 'effets' && atelier.joue) void atelier.enSourdine(atelier.piste, faire);
+  private enDouceur(sorte: SorteDeTirage, tranche: number, faire: () => void): void {
+    if (sorte === 'effets' && atelier.joue) void atelier.enSourdine(tranche, faire);
     else faire();
   }
   /** Il attend encore, et l'on regarde ailleurs. */

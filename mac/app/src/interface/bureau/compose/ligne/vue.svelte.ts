@@ -3,6 +3,7 @@
 import { lesSections } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { ecriture } from '../../compo/etat.svelte';
+import { aGarder } from '../../compo/ligne';
 import { compose } from '../etat.svelte';
 
 class LaVue {
@@ -17,6 +18,8 @@ class LaVue {
   /** La longueur de la phrase, en pas ; 0 : il n'y a pas de bras. */
   readonly lus = $derived(ecriture.vue?.lus ?? 0);
   readonly plein = $derived(ecriture.notes.length > 0);
+  /** La note prise, si elle a son son à elle ; null, presque toujours. */
+  readonly garde = $derived(aGarder());
 }
 export const vue = new LaVue();
 

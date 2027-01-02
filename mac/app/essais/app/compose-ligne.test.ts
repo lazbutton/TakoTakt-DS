@@ -54,7 +54,7 @@ const BOUCLE = {
   gain: 0,
   tranches: Array.from({ length: 8 }, () => versBase64(new Uint8Array(4800))),
 } as const;
-const [MELODIE, KIT] = [4, 5] as const;
+const [BASSE, KIT] = [2, 5] as const;
 const ouvrir = (nom: string, p = morceauDesSections(4, 5), taille: readonly [number, number] = TAILLES.portable) =>
   ouvrirLeBureau(nom, taille, { lieu: 'compose', projet: p });
 
@@ -75,7 +75,7 @@ it('elle se lit aux trois tailles, sous la banque aussi : un bras, un kit, une b
   ] as const) {
     await b.aLaTaille(taille);
     for (const [place, nom] of [
-      [MELODIE, 'bras'],
+      [BASSE, 'bras'],
       [KIT, 'kit'],
       [6, 'boucle'],
     ] as const) {
@@ -112,7 +112,7 @@ it('elle se lit aux trois tailles, sous la banque aussi : un bras, un kit, une b
 
 it('VARY et chaque dé : rien n’est écrit avant KEEP ; une autre, rendue, gardée, défaite en une fois', async () => {
   const b = await ouvrir('compose-ligne-tirages');
-  await b.cliquer('case 4.1');
+  await b.cliquer('case 2.1');
   expect(await section(b)).toBe(1);
   const avant = await morceau(b);
   const p0 = await projet(b);
@@ -162,7 +162,7 @@ it('VARY et chaque dé : rien n’est écrit avant KEEP ; une autre, rendue, gar
 
   // Aller ailleurs rend ce qui attendait : une autre section, un autre bras, un autre lieu.
   for (const ailleurs of ['section 2', 'case 1.1'] as const) {
-    await b.cliquer('case 4.1');
+    await b.cliquer('case 2.1');
     if (!(await aLa(b, 'VARY'))) await b.cliquer('CLOSE');
     await b.cliquer('VARY');
     await b.attendre('elle attend', `${A}.essai !== null`);

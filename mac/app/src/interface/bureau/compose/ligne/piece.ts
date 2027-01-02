@@ -13,7 +13,7 @@ import { LIGNE as T } from '../../../textes/compose-ligne';
 import { MELANGER, motMelanger } from '../../boucle/attraper.svelte';
 import { coller, longueur, mesures, seColle, vider } from '../../compo/actes';
 import { ecriture } from '../../compo/etat.svelte';
-import { aGarder, desNotes } from '../../compo/ligne';
+import { desNotes } from '../../compo/ligne';
 import { enMesures, MESURES } from '../../compo/loi';
 import { bureau } from '../../etat.svelte';
 import { IDEE, idee, ligneDIdee, motIdee } from '../../harmonie/idee';
@@ -61,11 +61,11 @@ function laLigne(C: PlaceDeCompose, X: Contexte, l: number, h: number): void {
   if (vue.bras === null) return;
   const serre = l < SERREE;
   const u = serre ? 0 : (C.grille?.x ?? 0) - (C.ligne?.x ?? 0);
-  const garde = aGarder();
-  if (arrangement.tient !== null) return X.dans(u, 0, () => lArrangement(X, h));
-  if (tirage.tient !== null) return X.dans(u, 0, () => leTirage(X, l - u, h, tirage.tient));
-  if (idee.tient) return X.dans(u, 0, () => ligneDIdee(X, l - u, h));
-  if (ecriture.actions || garde !== null) return X.dans(u, 0, () => desNotes(X, h, garde));
+  const { garde } = vue;
+  if (arrangement.tient !== null) return lArrangement(X, u, h);
+  if (tirage.tient !== null) return leTirage(X, u, l, h, tirage.tient);
+  if (idee.tient) return X.dans(u, 0, (Y) => ligneDIdee(Y, l - u, h));
+  if (ecriture.actions || garde !== null) return X.dans(u, 0, (Y) => desNotes(Y, h, garde));
   let x = u + leTitre(X, u, h, serre) + (serre ? 12 : 20);
   if (ouvert.quoi === 'de') return lesDes(X, x, l, h);
   x = lesPropositions(X, x, h);
@@ -171,9 +171,9 @@ const ROTE = 6;
 /** Le dé, autour de (x, y) ; lancé, il change de face jusqu'à la sienne. */
 function leDe(X: Contexte, x: number, y: number, gris: number, face: number): void {
   const age = X.age('dé', ROULE);
-  const vue = age === null ? face : 1 + ((face + ROTE - Math.ceil((age / ROULE) * ROTE)) % POINTS.length);
+  const montree = age === null ? face : 1 + ((face + ROTE - Math.ceil((age / ROULE) * ROTE)) % POINTS.length);
   trait(X.E, pave(x - 5.5, y - 5.5, 11, 11, 2.5), gris, { gras: 0.8 });
-  for (const [a, b] of POINTS[vue - 1] ?? []) grain(X.E, x + a * 2.8, y + b * 2.8, gris, 0.9);
+  for (const [a, b] of POINTS[montree - 1] ?? []) grain(X.E, x + a * 2.8, y + b * 2.8, gris, 0.9);
 }
 
 /** Ses quatre mots, à la place du reste de la ligne : chacun jette. */
@@ -205,11 +205,11 @@ function jeter(sorte: oreille.SorteDeDe): void {
 // --- Ce qui attend -----------------------------------------------------------------------------------------------------
 
 /** VARY ou le dé, et ce qu'on en fait. */
-function leTirage(X: Contexte, l: number, h: number, la: Tirage | null): void {
+function leTirage(X: Contexte, x0: number, l: number, h: number, la: Tirage | null): void {
   if (la === null) return;
   const de = la.sorte !== 'vary';
-  if (de) leDe(X, DE / 2, h / 2, BLANC, oreille.faceDuDe(la.graine));
-  const x = de ? DE + 6 : 0;
+  if (de) leDe(X, x0 + DE / 2, h / 2, BLANC, oreille.faceDuDe(la.graine));
+  const x = x0 + (de ? DE + 6 : 0);
   const w = lib(X.E, x, h / 2 - 3.5, la.sorte === 'vary' ? T.varier : T.des[la.sorte], { n: CLAIR });
   const garder: OptionsDeBouton = { n: BLANC };
   const fin = mots(
@@ -232,13 +232,13 @@ function leTirage(X: Contexte, l: number, h: number, la: Tirage | null): void {
 }
 
 /** ARRANGE se garde et se rend sur la carte ; ici, ce qu'elle ne dit pas : le roulement. */
-function lArrangement(X: Contexte, h: number): void {
+function lArrangement(X: Contexte, x: number, h: number): void {
   const forme = arrangement.tient;
   if (forme === null) return;
   const { roulement } = forme;
   const s = roulement === 'kit' ? T.sansKit : roulement === 'place' ? T.sansPlace : T.roule;
-  const w = lib(X.E, 0, h / 2 - 3.5, s, { n: CLAIR });
-  lib(X.E, w + 24, h / 2 - 3, T.arranger, { n: MOT, z: 1.25 });
+  const w = lib(X.E, x, h / 2 - 3.5, s, { n: CLAIR });
+  lib(X.E, x + w + 24, h / 2 - 3, T.arranger, { n: MOT, z: 1.25 });
 }
 
 // --- PATTERN, sur place ------------------------------------------------------------------------------------------------
