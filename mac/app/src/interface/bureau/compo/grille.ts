@@ -199,7 +199,7 @@ export function grille(X: Contexte, l: number, h: number): void {
   if (toutes.length === 0) invite(X, l, h);
   cadreDeChoix(X, w, r, f.de);
 
-  const s: Surface = { lignes: nb, haut, bout: Math.min(BOUT / w, 0.5) };
+  const s: Surface = { v, lignes: nb, haut, bout: Math.min(BOUT / w, 0.5) };
   const ou = (x: number, y: number): Ici => ({ k: f.de + x / w, l: Math.min(Math.max(y / r, 0), nb - 1e-6), force: 0 });
   X.cible(0, 0, l, h, {
     nom: 'grille',

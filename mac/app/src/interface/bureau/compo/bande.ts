@@ -83,7 +83,7 @@ export function bande(X: Contexte, l: number, h: number): void {
   if (toutes.length === 0) invite(X, l, sol);
   cadreDeChoix(X, w, sol, f.de);
 
-  const s: Surface = { lignes: 1, haut: 0, bout: Math.min(7 / w, 0.5) };
+  const s: Surface = { v, lignes: 1, haut: 0, bout: Math.min(7 / w, 0.5) };
   const ou = (x: number, y: number): Ici => ({
     k: f.de + x / w,
     l: Math.min(Math.max(y / sol, 0), 1),
