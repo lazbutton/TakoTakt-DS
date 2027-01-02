@@ -24,7 +24,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 |---|---|---|---|---|---|
 | S800 | Le socle de COMPOSE | Opus 5.6 · `xhigh` | L |  | réunie (`2097e2c0` à `f541a955`) |
 | S801 | Les lois des sections | Opus 5.6 · `high` | M |  | réunie (`1f4d796c`, `e431f778`, `8e270f08`) |
-| S802 | Le moteur apprend les sections | Opus 5.6 · `xhigh` | L |  | contrat réuni |
+| S802 | Le moteur apprend les sections | Opus 5.6 · `xhigh` | L |  | réunie (`80839216`, `6d90aadd`, `34d8a3bc`) |
 | S803 | Les cinq mouvements | Opus 5.6 · `high` | M |  | réunie (`1a6f1d09` à `5736225f`, puis le fil du son, `66e58dd1`, `0b0d4a59`) |
 | S804 | La grille des notes | Opus 5.6 · `high` | L |  | réunie (`d1c9b331` à `b38e13ca`) |
 | S805 | La batterie | Sonnet 5.6 · `high` | M |  | réunie (`4f2b55dd`) |
@@ -34,7 +34,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S809 | La banque | Opus 5.6 · `high` | L |  | réunie (`7bbc28ab` à `dbced532`) |
 | S810 | MIX et LIVE | Sonnet 5.6 · `high` | M |  | réunie (`ea3e20df` à `cef21e17`) |
 | S811 | Les morceaux et l'export | Sonnet 5.6 · `high` | M |  | réunie (`191212a6` à `3b79a65c`) |
-| S812 | Ce que le moteur doit encore dire | Opus 5.6 · `high` | M | S802 | |
+| S812 | Ce que le moteur doit encore dire | Opus 5.6 · `high` | M | S802 | en route |
 | S820 | La carte du morceau | Opus 5.6 · `high` | L | S800*, S801* | réunie (`0b9f7ad1` à `9b74089a`) |
 | S821 | Les bras et la pieuvre | Opus 5.6 · `high` | L | S800* | réunie (`c41a2520` à `69a8be9a`) |
 | S822 | La règle d'accords | Opus 5.6 · `high` | L | S800*, S823* | en route |
@@ -630,3 +630,4 @@ Ce que chaque fiche a demandé d'écrire ailleurs, et ce qu'elle laisse. Le pilo
 - **S806** : dans LIVE, la section qui attend se lit trois fois (la barre, la frise, le grand titre) ; à trancher à l'œil (S832). La charge de chaque bras attend S812 (`barre/bouchons.ts`). Jamais vus à l'écran : la charge au-dessus de 70 %, le nombre de coupures. Le tour de tous les écrans (`bureau-tour`) est à repasser après S808 et S810, qui corrigent des cadres de survol.
 - **S811** : `mac/LISEZMOI.md` et `bureau/RESTE.md`, la recherche en tapant dans SONGS (Échap efface), le tri, et ce que l'export annonce. Cent morceaux à 2560 × 1440 : 4,2 ms au pire, au-dessus des 4 demandées, à revoir (S832). Le temps d'un export est une estimation, jusqu'à 35 % à côté sur une machine chargée ; son poids ne compte pas la traîne d'un plug-in.
 - **Le fil du son (S803)** : une note qui n'a qu'une chance de jouer ne court pas, le moteur ne dit pas lesquelles ont joué ; ni le swing ni le décalage d'un pas n'y sont, comme dans la grille. À revoir avec la vraie grille de S824. Vu en passant : après l'arrêt, le panneau du son se redessine encore plusieurs secondes.
+- **S802** : relue à part ; quatre défauts trouvés et corrigés, chacun avec son essai. Écarté, parce que cela changerait un morceau d'avant : la boucle exportée d'une scène autre que la première perd l'énergie de cette scène (lu, pas essayé) ; à dire à l'utilisateur. RealtimeSanitizer à repasser sur `34d8a3bc` (S812).
