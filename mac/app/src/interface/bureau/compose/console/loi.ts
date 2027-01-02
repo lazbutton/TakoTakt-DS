@@ -33,7 +33,7 @@ const [VALEUR, COURSE, COURSE_LARGE] = [27, 46, 64] as const;
 /** La taille de ses deux mots et ce qui les sépare : à l'aise, et quand les lignes sont basses. */
 const [AISE, BASSE] = [
   { zNom: 1.6, zSon: 1.2, entre: 2.4 },
-  { zNom: 1.45, zSon: 1.05, entre: 1.5 },
+  { zNom: 1.45, zSon: 1.05, entre: 1.2 },
 ] as const;
 const AISEE = 21;
 /** Sous cette hauteur, le son va à côté du nom. */

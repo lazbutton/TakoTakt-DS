@@ -320,6 +320,7 @@ describe('bouger sans tout redessiner', () => {
     const b = await ouvrirLeBureau('compose-dessus', TAILLES.portable, { lieu: 'compose' });
     await b.app.page(`(${VIVANTES}, null)`);
     await b.image();
+    await b.app.page('new Promise((ok) => setTimeout(ok, 1500))');
     // Une bulle, et une autre qui la recouvre à moitié : la première se refait, la seconde reste devant.
     await b.app.page(`(() => {
       const E = ${ICI}, pave = (X, l, h, n) => { const T = X.E.vue({ z: 1 }); T.carre(l / 2 - 0.5, h / 2 - 0.5, l, n, h); T.finir(); };

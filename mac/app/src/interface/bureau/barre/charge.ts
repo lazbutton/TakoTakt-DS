@@ -4,7 +4,7 @@ import { atelier } from '../../etat/atelier.svelte';
 import { BARRE_T as T } from '../../textes/compose-barre';
 import type { Contexte } from '../page';
 import { BARRE } from '../place';
-import { AMBRE, BLANC, CLAIR, ETEINT, FAIBLE, lib, MOT, trait } from '../traits';
+import { AMBRE, BLANC, CLAIR, ETEINT, FAIBLE, largeurMot, lib, MOT, trait } from '../traits';
 import { laBarre } from './etat.svelte';
 import { CHARGE_HAUTE, colonneDroite, HAUT, rangs } from './loi';
 
@@ -22,7 +22,9 @@ export function laColonne(X: Contexte): void {
   if (charge === null) return;
   const chaud = charge > 100 * CHARGE_HAUTE;
   const { mot, trait: y } = rangs(m);
-  lib(E, x + l / 2, mot + 0.6, T.charge(charge), { n: chaud ? BLANC : MOT, a: 'c', z: 1.2 });
+  // Au-delà de cent, son mot se serre : le filet du survol passe autour.
+  const s = T.charge(charge);
+  lib(E, x + l / 2, mot + 0.6, s, { n: chaud ? BLANC : MOT, a: 'c', z: largeurMot(s, 1.2) <= l - 5 ? 1.2 : 1 });
   const [de, long] = [x + 4, l - 8];
   trait(E, [[de, y], [de + long, y]], ETEINT, { gras: 0.7 }); // prettier-ignore
   const a = de + long * Math.min(charge / 100, 1);

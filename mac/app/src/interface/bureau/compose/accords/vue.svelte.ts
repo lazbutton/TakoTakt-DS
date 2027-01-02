@@ -70,11 +70,11 @@ class Vue {
   readonly ligne = $derived(JSON.parse(this.ligneEcrite) as readonly LigneVue[]);
   /** La place de l'accord qu'on entend dans la suite de sa section, d'après le moteur ; −1 : aucun. */
   readonly entendu = $derived(lecture.joue === null ? -1 : (magasin.position?.accord ?? -1) % NOMBRES.accords);
-  /** Celles qui jouent les mêmes accords que la section qu'on montre. */
   /** La tonalité, telle qu'elle s'écrit. */
   readonly tonalite = $derived(
     `${TONIQUES[atelier.valeur(auMorceau('morceau.tonique'))] ?? ''} ${CHORDS.gammes[atelier.valeur(auMorceau('morceau.mode'))] ?? ''}`,
   );
+  /** Celles qui jouent les mêmes accords que la section qu'on montre. */
   private readonly memesEcrites = $derived(quiJouentLesMemes(atelier.projet, compose.section).join(' '));
   readonly memes = $derived(this.memesEcrites === '' ? [] : this.memesEcrites.split(' ').map(Number));
 }
