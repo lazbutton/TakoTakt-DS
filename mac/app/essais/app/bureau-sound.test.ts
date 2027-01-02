@@ -15,6 +15,9 @@ import { DEUX_SINUS } from './bras-sinus';
 import { BUILD, enTrames, s } from './parcours';
 import { MESURER } from './vitesse';
 
+/** Le bord d’une section, sur la carte, se tire : plus étroit que 24 points à dessein. */
+const BORD = /^bord \d+$/;
+
 const PHOTOS = join(BUILD, '..', 'bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
 const photo = async (b: BureauOuvert, nom: string): Promise<void> => {
@@ -73,7 +76,7 @@ describe('la chaîne', () => {
         const lignes = (await noms(b)).filter((n) => n.startsWith('réglage '));
         expect(lignes.length, `${e} ${k}`).toBeGreaterThan(4);
         expect(lignes).toContain(`réglage ${await croix(b)}`);
-        expect([await b.hors(), await b.petites()], `${e} ${k}`).toEqual([[], []]);
+        expect([await b.hors(), await b.petites(BORD)], `${e} ${k}`).toEqual([[], []]);
       }
     // Regarder n'a rien écrit. Les flèches passent d'une étape à l'autre.
     expect(await pistes(b)).toBe(tout);
@@ -156,11 +159,11 @@ describe('la chaîne', () => {
       await b.cliquer(`prendre ${sorte}`);
     }
     expect(await noms(b)).not.toContain('un effet de plus');
-    expect([await b.hors(), await b.petites()]).toEqual([[], []]);
+    expect([await b.hors(), await b.petites(BORD)]).toEqual([[], []]);
     await photo(b, 'petite-huit');
     await auxNotes(b);
     expect(await noms(b)).not.toContain('un effet de plus');
-    expect([await b.hors(), await b.petites()]).toEqual([[], []]);
+    expect([await b.hors(), await b.petites(BORD)]).toEqual([[], []]);
     await photo(b, 'petite-huit-compo');
     expect(await b.plaintes()).toEqual([]);
   });
@@ -196,7 +199,7 @@ describe('un kit', () => {
     expect(await pistes(b)).not.toBe(tout);
     await b.cliquer('défaire');
     expect(await pistes(b)).toBe(tout);
-    expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+    expect([await b.hors(), await b.petites(BORD), await b.plaintes()]).toEqual([[], [], []]);
   });
 });
 
@@ -225,7 +228,7 @@ describe('le jeu d’un fût, et RUMBLE', () => {
     await b.tirer('réglage fut.groupe@2', groupe === 0 ? 60 : -60, 0);
     expect(await de(2, 'fut.groupe')).not.toBe(groupe);
     await photo(b, 'late-choke');
-    expect([await b.hors(), await b.petites()]).toEqual([[], []]);
+    expect([await b.hors(), await b.petites(BORD)]).toEqual([[], []]);
 
     await b.cliquer('étape kit');
     await photo(b, 'rumble-muet');
@@ -239,7 +242,7 @@ describe('le jeu d’un fût, et RUMBLE', () => {
     // Deux clics le rendent à son départ.
     await b.cliquer('réglage grondement.creux@0', { ...SUR_LE_MOT, fois: 2 });
     expect(await de(0, 'grondement.creux')).toBe(100);
-    expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+    expect([await b.hors(), await b.petites(BORD), await b.plaintes()]).toEqual([[], [], []]);
     // Tout défaire rend le kit tel qu'on l'a trouvé.
     for (let i = 0; i < 60 && (await pistes(b)) !== tout; i++) await b.app.page(`${A}.annuler()`);
     expect(await pistes(b)).toBe(tout);
@@ -272,7 +275,7 @@ describe('le jeu d’un fût, et RUMBLE', () => {
     await b.tirer('réglage echo.ecart@0', 40, 0);
     expect(await b.valeur({ tranche: BASSE, rang: 0, id: 'echo.ecart' })).toBeGreaterThan(0);
     await photo(b, 'echo-deux-cotes');
-    expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+    expect([await b.hors(), await b.petites(BORD), await b.plaintes()]).toEqual([[], [], []]);
   });
 });
 
@@ -304,7 +307,7 @@ describe('les couches d’un fût, et TUNE TO KEY', () => {
       expect(Math.sign((await de(id)) - avant), id).toBe(id === 'fut_corps.chute' || d > 0 ? Math.sign(d) : -1);
       etats.push(await pistes(b));
       await photo(b, `couches-${nom}`);
-      expect([await b.hors(), await b.petites()], nom).toEqual([[], []]);
+      expect([await b.hors(), await b.petites(BORD)], nom).toEqual([[], []]);
     }
     expect(await de('fut.couches')).toBe(1);
     // Un double clic rend ce que le son avait.
@@ -330,7 +333,7 @@ describe('les couches d’un fût, et TUNE TO KEY', () => {
     await b.cliquer('accorder au morceau');
     expect(await b.valeur({ tranche: KIT, rang: 0, id: 'fut_corps.accord' })).toBeCloseTo(43.654, 2);
     await photo(b, 'accorder');
-    expect([await b.hors(), await b.petites()]).toEqual([[], []]);
+    expect([await b.hors(), await b.petites(BORD)]).toEqual([[], []]);
     await b.cliquer('défaire');
     expect(await pistes(b)).toBe(tout);
     await b.cliquer('fût Hat');
@@ -370,7 +373,7 @@ describe('un fût qui joue un fichier (S724)', () => {
     expect(await v('fin')).toBeLessThan(100);
     await b.cliquer('défaire');
     expect(await pistes(b)).toBe(tout);
-    expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+    expect([await b.hors(), await b.petites(BORD), await b.plaintes()]).toEqual([[], [], []]);
   });
 });
 
@@ -397,7 +400,7 @@ describe('un fichier lu par grains (S751)', () => {
     await b.tirer('réglage nuage.place@0', 30, 0);
     expect(await dit('nuage.place')).toBeGreaterThan(5);
     await photo(b, 'grains');
-    expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+    expect([await b.hors(), await b.petites(BORD), await b.plaintes()]).toEqual([[], [], []]);
     await b.cliquer('défaire');
     expect(await pistes(b)).toBe(enGrains);
     await b.cliquer('défaire');
@@ -430,7 +433,7 @@ describe('ce que le Lab tire d’un fichier (S752)', () => {
       expect([await b.app.page(`${piste}.son.origine`), await effets(b)]).toEqual([`lab/${type}`, avant]);
       await b.image();
       if (type === 'pluck') await photo(b, 'fait-pluck');
-      expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+      expect([await b.hors(), await b.petites(BORD), await b.plaintes()]).toEqual([[], [], []]);
       await b.cliquer('défaire');
       expect(await pistes(b)).toBe(tout);
     }
@@ -463,7 +466,7 @@ describe('un son découpé sur l’iPhone (S725)', () => {
     expect(await pistes(b)).not.toBe(tout);
     await b.cliquer('défaire');
     expect(await pistes(b)).toBe(tout);
-    expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+    expect([await b.hors(), await b.petites(BORD), await b.plaintes()]).toEqual([[], [], []]);
   });
 });
 
@@ -605,7 +608,7 @@ describe('ce qui fait bouger (S621)', () => {
     expect(await b.app.page(q)).toBe(null);
     for (let i = 0; i < 3; i++) await b.cliquer('défaire');
     expect(await pistes(b)).toBe(tout);
-    expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+    expect([await b.hors(), await b.petites(BORD), await b.plaintes()]).toEqual([[], [], []]);
   });
 
   it('pas à pas : on peint d’un trait, un seul « défaire » ; le bouton droit rend une note, CLEAR les rend toutes', async () => {
@@ -792,7 +795,7 @@ describe('à l’œil', () => {
           await b.cliquer(`étape ${e}`);
           await photo(b, `${t}-${e}`);
         }
-      expect([await b.hors(), await b.petites()]).toEqual([[], []]);
+      expect([await b.hors(), await b.petites(BORD)]).toEqual([[], []]);
       await b.cliquer('lecture');
       await b.attendre('elle avance', `${ICI}.battement.direct.pas > 6`);
       await photo(b, `${t}-joue`);

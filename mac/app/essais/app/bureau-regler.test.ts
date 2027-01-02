@@ -18,6 +18,9 @@ import { MOTEUR } from './lancer';
 import { BUILD, enTrames, laDemoReprise, s } from './parcours';
 import { MESURER } from './vitesse';
 
+/** Le bord d’une section, sur la carte, se tire : plus étroit que 24 points à dessein. */
+const BORD = /^bord \d+$/;
+
 const PHOTOS = join(BUILD, '..', 'bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
 const photo = async (b: BureauOuvert, nom: string): Promise<void> => {
@@ -208,7 +211,7 @@ describe('le son d’un instrument', () => {
     await b.cliquer('défaire');
     expect(await pistes(b)).toBe(tout);
     expect(await b.hors()).toEqual([]);
-    expect(await b.petites()).toEqual([]);
+    expect(await b.petites(BORD)).toEqual([]);
     expect(await b.plaintes()).toEqual([]);
   });
 
@@ -253,7 +256,7 @@ describe('un kit', () => {
       }
     }
     expect(await b.hors()).toEqual([]);
-    expect(await b.petites()).toEqual([]);
+    expect(await b.petites(BORD)).toEqual([]);
     expect(await b.plaintes()).toEqual([]);
   });
 });
@@ -317,7 +320,7 @@ describe('à l’œil', () => {
       await b.cliquer('réglage fut_huit.declin@1');
       await photo(b, `decay-${nom}`);
       expect(await b.hors()).toEqual([]);
-      expect(await b.petites()).toEqual([]);
+      expect(await b.petites(BORD)).toEqual([]);
       await b.cliquer('lecture');
       await b.attendre('elle avance', `${ICI}.battement.direct.pas > 2`);
       // Le calcul de la page, à deux pixels par point ; ce que prennent les zones du panneau, à part.

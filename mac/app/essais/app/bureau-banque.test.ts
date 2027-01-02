@@ -10,6 +10,9 @@ import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './b
 import { BUILD, s } from './parcours';
 import { ETALONS, lenteur, MESURER } from './vitesse';
 
+/** Le bord d’une section, sur la carte, se tire : plus étroit que 24 points à dessein. */
+const BORD = /^bord \d+$/;
+
 const PHOTOS = join(BUILD, '..', 'bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
 const photo = async (b: BureauOuvert, nom: string): Promise<void> => {
@@ -60,7 +63,7 @@ async function ouvrir(
 }
 const rienDeTravers = async (b: BureauOuvert): Promise<void> => {
   expect(await b.hors()).toEqual([]);
-  expect(await b.petites()).toEqual([]);
+  expect(await b.petites(BORD)).toEqual([]);
   expect(await b.plaintes()).toEqual([]);
 };
 
@@ -69,8 +72,9 @@ describe('un instrument', () => {
     const b = await ouvrir('banque-rendre');
     const tout = await pistes(b);
     const sons = await sonsVus(b);
-    // Une ligne par son : la famille entière se voit en la faisant défiler.
-    expect(sons.length).toBeGreaterThanOrEqual(10);
+    // Une ligne par son : la famille entière se voit en la faisant défiler. La banque de COMPOSE est une bande, plus
+    // courte que la feuille d'avant : sept lignes à cette taille.
+    expect(sons.length).toBeGreaterThanOrEqual(7);
     const vus = new Set(sons);
     for (let i = 0; i < 20 && vus.size <= 20; i++) {
       await b.rouler((await sonsVus(b))[2] ?? '', 120);

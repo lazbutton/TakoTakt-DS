@@ -14,6 +14,9 @@ import { wav } from '../unitaires/futs-sons';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { BUILD, s } from './parcours';
 
+/** Le bord d’une section, sur la carte, se tire : plus étroit que 24 points à dessein. */
+const BORD = /^bord \d+$/;
+
 const PHOTOS = join(BUILD, '..', 'bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
 const photo = async (b: BureauOuvert, nom: string): Promise<void> => {
@@ -87,7 +90,7 @@ const fermee = (b: BureauOuvert): Promise<unknown> =>
   b.attendre('refermée', `${ICI}.bureau.feuille === null && !${ICI}.compose.banque`);
 const rienDeTravers = async (b: BureauOuvert): Promise<void> => {
   expect(await b.hors()).toEqual([]);
-  expect(await b.petites()).toEqual([]);
+  expect(await b.petites(BORD)).toEqual([]);
   expect(await b.plaintes()).toEqual([]);
 };
 async function ouvrir(nom: string, tranche = BASSE, combien = 0, taille: readonly [number, number] = TAILLES.portable) {

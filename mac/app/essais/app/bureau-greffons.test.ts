@@ -15,6 +15,9 @@ import { MOTEUR } from './lancer';
 import { MELODIE, s } from './parcours';
 import { MESURER } from './vitesse';
 
+/** Le bord d’une section, sur la carte, se tire : plus étroit que 24 points à dessein. */
+const BORD = /^bord \d+$/;
+
 afterEach(toutFermer);
 
 const PLUGINS = join(dirname(MOTEUR), 'plugins');
@@ -73,7 +76,7 @@ async function ouvrir(
 const TOUS = ['essai', 'synthes', 'boutons'].map((d) => join(PLUGINS, d));
 const sain = async (b: BureauOuvert): Promise<void> => {
   expect(await b.hors()).toEqual([]);
-  expect(await b.petites()).toEqual([]);
+  expect(await b.petites(BORD)).toEqual([]);
   expect(await b.plaintes()).toEqual([]);
 };
 /** Ce que tient chaque place, par numéro de bouton ; null : rien. */
