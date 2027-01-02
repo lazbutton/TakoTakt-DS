@@ -10,6 +10,7 @@ import {
   lesSections,
   valeurDe,
   type Operation,
+  type Projet,
 } from '../../../../modele';
 import { nouveauGeste } from '../../../composants/gestes';
 import { atelier } from '../../../etat/atelier.svelte';
@@ -18,13 +19,19 @@ import { bureau } from '../../etat.svelte';
 import { pincer } from '../../mouvement';
 import type { Geste, LigneDeMenu, Point } from '../../souris';
 import { compose, type Tire } from '../etat.svelte';
+import { dit } from '../ligne/dit.svelte';
 import { carte } from './etat.svelte';
+import type { Juste } from './entendu';
 import {
+  allongerLaSection,
+  couperJuste,
   couperLa,
   couperLaSection,
+  deplacerLaSection,
   dupliquerVers,
   entreLesquelles,
   rangApres,
+  retirerLaSection,
   suivreLeRang,
   type Colonne,
 } from './loi';
@@ -41,38 +48,53 @@ export function choisir(section: number, tranche?: number): void {
   if (section !== avant || atelier.piste !== bras) pincer(`rang ${bureau.place}`);
 }
 
+/** Ce qui ne joue plus comme avant se dit au bout de la ligne ; d'ordinaire, rien. */
+function direCeQuiChange({ changent }: Juste): void {
+  const noms = lesSections(atelier.projet).flatMap((s) => (changent.includes(s.rang) ? [s.nom] : []));
+  dit.dire(noms.length === 0 ? null : T.change(noms));
+}
+function poser(j: Juste, geste?: number): void {
+  atelier.faire(j.operation, geste);
+  direCeQuiChange(j);
+}
+
 /** Sa copie vient juste après elle, ou à cette place ; on la montre : c'est elle qu'on va retoucher. */
 export function dupliquer(k = compose.section, rang = k + 1): void {
-  const o = dupliquerVers(atelier.projet, k, rang);
-  if (o === null) return;
-  atelier.faire(o);
+  const j = dupliquerVers(atelier.projet, k, rang);
+  if (j === null) return;
+  poser(j);
   compose.choisir(rang);
   pincer(`section ${rang}`, 1.4);
 }
 export function ranger(de: number, vers: number): void {
   if (de === vers) return;
   const montree = suivreLeRang(compose.section, de, vers);
-  atelier.faire({ op: 'deplacer_scene', de, vers });
+  poser(deplacerLaSection(atelier.projet, de, vers));
   compose.montrer(montree);
   pincer(`section ${vers}`);
 }
 export function retirer(k: number): void {
   if (combien() < 2) return;
   const montree = compose.section;
-  atelier.faire({ op: 'retirer_scene', rang: k });
+  poser(retirerLaSection(atelier.projet, k));
   if (k < montree) compose.montrer(montree - 1);
 }
 function couper(k: number, garde: number): void {
-  const o = couperLaSection(atelier.projet, k, garde);
-  if (o === null) return;
+  const j = couperLaSection(atelier.projet, k, garde);
+  if (j === null) return;
   const montree = compose.section;
-  atelier.faire(o);
+  poser(j);
   if (k < montree) compose.montrer(montree + 1);
   pincer(`section ${k + 1}`, 1.4);
 }
+/** Le bord qu'on tire, et le morceau d'avant : c'est à lui que se compare chaque mesure de plus ou de moins. */
+let enRoute: { readonly geste: number; readonly depuis: Projet } | null = null;
 export function allonger(k: number, n: number, geste?: number): void {
   if (n === mesures(k) || n < 1 || n > 64) return;
-  atelier.regler(auMorceau('scene.cycle', k), n, geste);
+  const p = atelier.projet;
+  if (geste === undefined) enRoute = null;
+  else if (enRoute?.geste !== geste) enRoute = { geste, depuis: p };
+  poser(allongerLaSection(p, k, n, enRoute?.depuis), geste);
   pincer(`section ${k}`, 0.7);
 }
 export const quoi = (k: number): string => `section ${k}`;
@@ -98,11 +120,12 @@ export function copier(tranche: number, de: number, vers: number): void {
 /** « g » : où l'on a cliqué ; sans lui, on coupe au milieu. */
 function deLaSection(k: number, c: Colonne, g?: Geste): LigneDeMenu[] {
   const n = mesures(k);
-  const garde = couperLa(n, g === undefined ? 0.5 : (g.x - c.x) / c.w, c.w / n);
+  const la = couperLa(n, g === undefined ? 0.5 : (g.x - c.x) / c.w, c.w / n);
+  const garde = la === null || !enReste() ? null : couperJuste(atelier.projet, k, la);
   const l: LigneDeMenu[] = [];
   if (enReste()) l.push({ mot: T.menu.dupliquer, touche: 'CMD D', faire: () => dupliquer(k) });
   l.push({ mot: T.menu.renommer, faire: () => nommer(k) });
-  if (enReste() && garde !== null) l.push({ mot: T.menu.couper(garde + 1), faire: () => couper(k, garde) });
+  if (garde !== null) l.push({ mot: T.menu.couper(garde + 1), faire: () => couper(k, garde) });
   if (n % 2 === 0) l.push({ mot: T.menu.moitie, faire: () => allonger(k, n / 2) });
   if (n <= 32) l.push({ mot: T.menu.double, faire: () => allonger(k, n * 2) });
   const { arranger } = carte;

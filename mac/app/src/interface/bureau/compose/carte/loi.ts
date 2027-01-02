@@ -7,7 +7,6 @@ import {
   auMorceau,
   caseDuBras,
   dupliquerLaSection,
-  faireRepartir,
   lesSections,
   longueurDuFut,
   longueurDuMotif,
@@ -21,6 +20,7 @@ import {
 } from '../../../../modele';
 import { Partition } from '../../../ecrans/pas/partition';
 import { colonnes } from '../place';
+import { justement, type DOu, type Juste } from './entendu';
 
 const borne = (x: number, a: number, b: number): number => Math.min(Math.max(x, a), b);
 
@@ -166,26 +166,44 @@ export const rangApres = (de: number, entre: number): number => (entre > de ? en
 export const suivreLeRang = (s: number, de: number, vers: number): number =>
   s === de ? vers : de < s && s <= vers ? s - 1 : vers <= s && s < de ? s + 1 : s;
 
-/** Une section de plus : chacune repart désormais de son premier pas, quand rien de ce qu'on entendait n'en change
- * (morceau.repart, ../../../../modele/suites.ts). Un seul ensemble, un seul « défaire ». */
-function uneDePlus(p: Projet, nom: string, operations: readonly Operation[]): Operation {
-  const repart = faireRepartir(p);
-  return { op: 'ensemble', nom, operations: [...(repart === null ? [] : [repart]), ...operations] };
-}
+/** Les sections d'un morceau, chacune à sa place : d'où elles viennent, avant le geste. */
+const chacune = (p: Projet): readonly DOu[] => lesSections(p).map(({ rang }) => ({ section: rang, de: 0 }));
+const durer = (section: number, mesures: number): Operation => ({
+  op: 'regler',
+  adresse: auMorceau('scene.cycle', section),
+  valeur: mesures,
+});
+
 /** La section en deux, la première de tant de mesures : elles jouent les mêmes motifs. null : pas la place. */
-export function couperLaSection(p: Projet, section: number, garde: number): Operation | null {
+export function couperLaSection(p: Projet, section: number, garde: number): Juste | null {
   const n = valeurDe(p, auMorceau('scene.cycle', section));
   const copie = dupliquerLaSection(p, section);
   if (copie === null || garde < 1 || garde >= n) return null;
-  const longueur = (s: number, valeur: number): Operation => ({
-    op: 'regler',
-    adresse: auMorceau('scene.cycle', s),
-    valeur,
-  });
-  return uneDePlus(p, 'couper', [copie, longueur(section, garde), longueur(section + 1, n - garde)]);
+  const operations = [copie, durer(section, garde), durer(section + 1, n - garde)];
+  return justement(p, 'couper', operations, chacune(p).toSpliced(section + 1, 0, { section, de: garde }), { neuve: true }); // prettier-ignore
+}
+/** Où la couper, au plus près de là, pour qu'elle joue toujours pareil : quand les sections repartent, à la reprise de ses
+ * boucles. Nulle part : là où l'on a demandé, et ce qui suit la coupe changera. */
+export function couperJuste(p: Projet, section: number, garde: number): number {
+  const n = valeurDe(p, auMorceau('scene.cycle', section));
+  for (let loin = 0; loin < n; loin++)
+    for (const g of loin === 0 ? [garde] : [garde - loin, garde + loin])
+      if (couperLaSection(p, section, g)?.changent.length === 0) return g;
+  return garde;
 }
 /** Sa copie, à cette place. */
-export function dupliquerVers(p: Projet, section: number, rang: number): Operation | null {
+export function dupliquerVers(p: Projet, section: number, rang: number): Juste | null {
   const o = dupliquerLaSection(p, section);
-  return o?.op === 'inserer_scene' ? uneDePlus(p, 'dupliquer', [{ ...o, rang }]) : null;
+  if (o?.op !== 'inserer_scene') return null;
+  return justement(p, 'dupliquer', [{ ...o, rang }], chacune(p).toSpliced(rang, 0, { section, de: 0 }), { neuve: true }); // prettier-ignore
 }
+export function deplacerLaSection(p: Projet, de: number, vers: number): Juste {
+  const sections = chacune(p);
+  const dOu = sections.toSpliced(de, 1).toSpliced(vers, 0, ...sections.slice(de, de + 1));
+  return justement(p, 'ranger', [{ op: 'deplacer_scene', de, vers }], dOu);
+}
+export const retirerLaSection = (p: Projet, rang: number): Juste =>
+  justement(p, 'retirer', [{ op: 'retirer_scene', rang }], chacune(p).toSpliced(rang, 1));
+/** Elle dure tant de mesures. « depuis » : le morceau d'avant le geste, quand il dure. */
+export const allongerLaSection = (p: Projet, section: number, mesures: number, depuis = p): Juste =>
+  justement(p, 'duree', [durer(section, mesures)], chacune(p), { depuis });

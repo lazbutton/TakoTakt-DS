@@ -274,6 +274,20 @@ it('dupliquer, ranger, nommer, copier, allonger, couper, retirer : à la souris,
   expect(await mesures(b)).toEqual([8, 4, 12, 8, 16]);
   await b.app.page(`(${A}.annuler(), null)`);
   await b.image();
+  // À sa deuxième mesure, INTRO n'est plus au début de ses boucles ; rien n'y peut quand les sections repartent sous une phrase
+  // aussi longue qu'elles : la ligne le dit, entier.
+  await b.app.page(`(${A}.regler({ tranche: 255, rang: 0, id: 'morceau.repart' }, 1), ${A}.regler({ tranche: 255, rang: 0, id: 'accord.duree' }, 5), null)`); // prettier-ignore
+  await b.image();
+  await enUneFois(b, 'couper ailleurs', () => menu(b, 'section 0', /CUT HERE/));
+  await menu(b, 'section 0', /CUT HERE/);
+  await b.image();
+  await b.app.page(DETECTEUR);
+  const dits = JSON.stringify(await b.app.page('window.releverLesMots().tout'));
+  expect(dits).toContain('INTRO 2 NOW STARTS ELSEWHERE IN ITS LOOP');
+  await photo(b, 'ailleurs');
+  for (let i = 0; i < 4; i++) await b.app.page(`(${A}.annuler(), null)`);
+  await b.image();
+  expect(await morceau(b)).toBe(avant);
   await enUneFois(b, 'retirer', () => menu(b, 'section 1', /REMOVE/));
   expect(await noms(b)).toEqual(['INTRO', 'BREAK', 'DROP']);
   await b.app.page(`(${A}.annuler(), null)`);

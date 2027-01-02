@@ -2,14 +2,15 @@
 
 Tous les bras par toutes les sections : qui joue où, et la tête de lecture dessus. La maquette fait foi (`outils/maquette_compose/vivant.js`, `carte` ; les planches 01, 04, 08 et 09).
 
-| Fichier            | Quoi                                                                                                         |
-| ------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `piece.ts`         | ses cinq zones, et leurs cibles                                                                              |
-| `loi.ts`           | sans écran : les colonnes, ce que montre une case, où l'on coupe, où tombe ce qu'on range                    |
-| `gestes.svelte.ts` | ce qu'on y fait, un « défaire » chacun ; le clic droit ; ce qu'on tient                                      |
-| `vue.svelte.ts`    | ce qu'elle montre du morceau, tenu par son texte : un fader ne la refait pas                                 |
-| `etat.svelte.ts`   | **le contrat** avec les autres pièces : la proposition d'ARRANGE, ce qu'on vise, ce qu'il y a sous la souris |
-| `tire.svelte.ts`   | un son, un effet, une suite tirés d'une autre pièce : la case dessous, et le lâcher                          |
+| Fichier            | Quoi                                                                                                            |
+| ------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `piece.ts`         | ses cinq zones, et leurs cibles                                                                                 |
+| `loi.ts`           | sans écran : les colonnes, ce que montre une case, où l'on coupe, où tombe ce qu'on range                       |
+| `entendu.ts`       | ce qu'on entend d'une section après un geste : où en sont ses motifs et ses accords ; quelles sections changent |
+| `gestes.svelte.ts` | ce qu'on y fait, un « défaire » chacun ; le clic droit ; ce qu'on tient                                         |
+| `vue.svelte.ts`    | ce qu'elle montre du morceau, tenu par son texte : un fader ne la refait pas                                    |
+| `etat.svelte.ts`   | **le contrat** avec les autres pièces : la proposition d'ARRANGE, ce qu'on vise, ce qu'il y a sous la souris    |
+| `tire.svelte.ts`   | un son, un effet, une suite tirés d'une autre pièce : la case dessous, et le lâcher                             |
 
 ## Ce que les autres y prennent
 
@@ -21,7 +22,9 @@ Tous les bras par toutes les sections : qui joue où, et la tête de lecture des
 ## À savoir
 
 - **Ranger, copier, retirer une section passe par `atelier.faire` sans numéro de geste.** Avec un, le « défaire » remettrait le morceau sans dire au moteur où est passée la section qui joue.
-- **Créer une section** (copier, couper) met `morceau.repart` à 1 quand aucune section n'y change de ce qu'on entend (`faireRepartir`) : chacune repart alors de son premier pas. Dans le même « défaire ».
+- **Après un geste, ce qui reste s'entend comme avant** (`justement`, `entendu.ts`) : copier, couper, ranger, retirer, allonger. Dans un morceau d'avant, il passe `morceau.repart` à 1 dans le même « défaire » si c'est ainsi que rien ne bouge : créer une section dès que c'est possible, les autres gestes seulement s'il le faut.
+- **Couper** tombe où l'on a cliqué si cela s'entend pareil ; sinon à la reprise la plus proche des boucles qu'on y entend (`couperJuste`), et le menu dit cette mesure-là.
+- **Quand ce n'est pas possible**, le geste se fait et la ligne le dit : « CHORUS NOW STARTS ELSEWHERE IN ITS LOOP ». Un bras qui se tait, un fût coupé ou vide n'y comptent pas. Restent hors de ce compte : le hasard d'un pas, et lequel des fills tout faits vient, qui suivent la mesure du morceau.
 - **Une case** dit la phrase du bras en seize coups, quelle que soit sa longueur ; huit quand la colonne est trop étroite. La tête, elle, traverse la section entière.
 - **Le trait continue** quand la section d'à gauche joue la même lettre.
 - **Trop étroite**, une section n'a que trois lettres de son nom, ni son nombre de mesures ni son triangle ; son bord se tire alors entre les cases, et le clic droit la double ou la coupe en deux.
