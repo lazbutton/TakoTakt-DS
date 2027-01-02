@@ -4,7 +4,7 @@
 
 `samples.sds`, `samples.json` : un morceau qui nomme des sons du Lab, et ce qu'en dit l'import ; `essai.son`, le son qu'il nomme (une onde fabriquée par `moteur/essais/ds/son_d_essai.h`). Il en nomme un autre, « absent », qui n'est nulle part : c'est exprès. Les refaire : `SAMPLES=<ce dossier> atelier-essais import_le_vecteur_des_samples`.
 
-`progressions.sds`, `progressions.json` : un morceau de la version 11, quatre scènes qui jouent les progressions A, H, B et B ; C est écrite, et personne ne la joue. Les refaire : `PROGRESSIONS=<ce dossier> atelier-essais import_le_vecteur_des_progressions`.
+`progressions.sds`, `progressions.json` : un morceau de la version 11, quatre scènes qui jouent les progressions A, H, B et B, et la DS était à la deuxième ; C est écrite, et personne ne la joue. Les refaire : `PROGRESSIONS=<ce dossier> atelier-essais import_le_vecteur_des_progressions`.
 
 Si la démo ou l'import change, les refaire d'ici :
 

@@ -48,7 +48,7 @@
 {"fond": 7, "qualite": 19, "renv": 0, "voicing": 0, "octave": 2, "duree": 5},
 {"fond": 0, "qualite": 20, "renv": 1, "voicing": 1, "octave": 3, "duree": 1},
 {"fond": 5, "qualite": 21, "renv": 2, "voicing": 2, "octave": 4, "duree": 2},
-{"fond": 10, "qualite": 22, "renv": 3, "voicing": 3, "octave": 2, "duree": 3}]], "nb_progressions": [2, 3, 0, 0, 0, 0, 16],
+{"fond": 10, "qualite": 22, "renv": 3, "voicing": 3, "octave": 2, "duree": 3}]], "nb_progressions": [2, 3, 0, 0, 0, 0, 16], "scene": 1,
 "prereglages": ["Pad chaud", "Basse ronde", "Pluck", "Lead carré"],
 "proches": [{"nom": "Pad chaud", "ecart": 0.00}, {"nom": "Basse ronde", "ecart": 0.00}, {"nom": "Pluck", "ecart": 0.00}, {"nom": "Lead carré", "ecart": 0.00}],
 "atelier": {

@@ -13,7 +13,7 @@ C'est un vidage fidèle de `projet_t` (`source/coeur/projet.h`), sans rien inter
 - **La batterie** : `pas` est un tableau par fût (`NB_FUTS`), `son` aussi, `echo` et `modele` un nombre par fût.
 - **Les sons du Lab** (version 8) : `samples` nomme celui de chaque piste, `samples2` le second de son nuage, `samples_futs` celui de chaque fût ; `""` : aucun. Un nom est celui d'un fichier `.son`, sans son extension : ni le moteur ni ce vidage ne le lisent, c'est l'app qui le cherche sur la carte. `places` (la place de chaque pas dans un nuage) est coupé comme les `pas`.
 
-- **Les accords de chaque scène** (version 11) : `accords` est la progression A ; `progressions`, les sept autres, B à H, dans l'ordre, vide pour celle qui n'est pas écrite ; `progression` d'une scène, celle qu'elle joue, de 0 (A) à 7 (H). L'app en fait les huit premières suites du morceau, aux mêmes lettres (`accord.*` de rang suite × 16 + place, `morceau.nb_accords_b` à `_h`, `scene.suite`). Un import d'avant n'a pas ces champs : tout joue A.
+- **Les accords de chaque scène** (version 11) : `accords` est la progression A ; `progressions`, les sept autres, B à H, dans l'ordre, vide pour celle qui n'est pas écrite ; `progression` d'une scène, celle qu'elle joue, de 0 (A) à 7 (H). L'app en fait les huit premières suites du morceau, aux mêmes lettres (`accord.*` de rang suite × 16 + place, `morceau.nb_accords_b` à `_h`, `scene.suite`). `scene` : celle où était la DS, d'où repart sa lecture ; l'app en fait la section qu'on montre, d'où repart LOOP (`ecran`, « compose.section »). Un import d'avant n'a pas ces champs : tout joue A, depuis la première scène.
 
 S'y ajoutent, en tête :
 
@@ -51,7 +51,7 @@ Un champ de plus dans `projet_t` (une version de plus du `.sds`) s'ajoute ici de
   "scenes": [ { "nom": "Intro", "cycle": 4, "jouent": 255, "progression": 0 } ],
   "samples": ["ma_prise", "", "", ""], "grains": [ [32 octets], … ], "places": [ [0, 0, …], … ],
   "samples2": ["", "", "", ""], "envers": [0, 0, 0, 0], "samples_futs": ["", "", ""], "etouffe": [0, 0, 0], "echo_grain": [0, 0, 0, 0],
-  "progressions": [ [ { "fond": 9, … } ], [], [], [], [], [], [] ], "nb_progressions": [1, 0, 0, 0, 0, 0, 0],
+  "progressions": [ [ { "fond": 9, … } ], [], [], [], [], [], [] ], "nb_progressions": [1, 0, 0, 0, 0, 0, 0], "scene": 0,
   "prereglages": ["Flûte", null, null, null],
   "proches": [ {"nom": "Flûte", "ecart": 0}, {"nom": "Reese", "ecart": 12.87}, {"nom": "Chœur", "ecart": 4.04}, {"nom": "Caisse", "ecart": 3.01} ],
   "atelier": { "pistes": [ … ], "retours": [ … ] },

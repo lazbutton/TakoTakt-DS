@@ -15,7 +15,7 @@ import { Prise } from '../../src/principal/prise';
 import { VersDs } from '../../src/principal/vers-ds';
 import { Wifi } from '../../src/principal/wifi';
 import { BUILD, dossierDEssai } from './dossier';
-import { dsQuiAttend, fausseDs, telQueLEcritLaDs, VECTEURS } from './fausse-ds';
+import { dsQuiAttend, fausseDs, VECTEURS } from './fausse-ds';
 
 const MOTEUR = join(BUILD, 'moteur', 'atelier-moteur');
 const DOSSIER = dossierDEssai('vers-ds-wifi');
@@ -100,8 +100,7 @@ describe('de l’Atelier à la carte d’une DS, par le Wi-Fi', () => {
     expect(la).toMatchObject({ sorte: 'console', nom: 'Laz' });
     expect(await m.v.envoyer(pret, la?.id ?? '')).toEqual({ ok: true, fichier });
     expect(await ds.fin).toBe(`rangé ${fichier}`);
-    // (Ce que la DS range est à sa version d'aujourd'hui.)
-    expect(readFileSync(join(carte, 'takotakt', 'projets', `${fichier}.sds`)).equals(telQueLEcritLaDs(SDS))).toBe(true); // prettier-ignore
+    expect(readFileSync(join(carte, 'takotakt', 'projets', `${fichier}.sds`)).equals(SDS)).toBe(true);
     expect(sons(carte)).toEqual(['essai.son']);
     const parts = m.etats.flatMap((e) => (e.envoi === null ? [] : [e.envoi.part]));
     expect(parts).toEqual([...parts].sort((a, b) => a - b));

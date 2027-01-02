@@ -11,7 +11,7 @@ import { lirePaquet } from '../../src/principal/colis';
 import { estPrivee, Wifi, type OptionsWifi } from '../../src/principal/wifi';
 import { DEMO_SDS } from './demo';
 import { dossierDEssai } from './dossier';
-import { fausseDs, telQueLEcritLaDs, VECTEURS } from './fausse-ds';
+import { fausseDs, VECTEURS } from './fausse-ds';
 
 const SAMPLES = new Uint8Array(readFileSync(join(VECTEURS, 'samples.sds')));
 const DOSSIER = dossierDEssai('wifi');
@@ -75,7 +75,7 @@ describe('un morceau envoyé par la DS', () => {
     const [projet] = (await m.wifi.lister()).fichiers;
     expect(fini).toEqual({ n: 1, morceau: 'Samples', console: 'Fausse DS', comment: 'recu', chemin: projet?.chemin });
     expect(arrive).toBeNull();
-    expect(new Uint8Array(readFileSync(projet?.chemin ?? ''))).toEqual(telQueLEcritLaDs(SAMPLES));
+    expect(new Uint8Array(readFileSync(projet?.chemin ?? ''))).toEqual(SAMPLES);
     const sons = join(m.ou, 'samples', 'sons');
     expect(readdirSync(sons)).toEqual(['essai.son']);
     expect(readFileSync(join(sons, 'essai.son'))).toEqual(readFileSync(join(VECTEURS, 'essai.son')));

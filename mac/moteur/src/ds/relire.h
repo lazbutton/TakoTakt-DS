@@ -16,7 +16,7 @@ namespace atelier::ds {
 // différents. Faux : illisible.
 bool relire_projet(std::span<const std::uint8_t> sds, projet_t& p);
 
-// Les octets d'un .sds. Un projet où tout joue la progression A s'écrit en version 10, qui n'en avait qu'une : une DS, un iPhone
+// Les octets d'un .sds, tels que la DS les écrit (projet_a_ecrire). Un projet où tout joue la progression A s'écrit en version 10, qui n'en avait qu'une : une DS, un iPhone
 // ou un iPad d'avant la 11 le lisent encore, et il n'y manque rien. Sinon, à la version d'aujourd'hui.
 std::vector<std::uint8_t> octets_du_projet(const projet_t& p);
 

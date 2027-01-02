@@ -1,12 +1,14 @@
 // L'import d'un projet de la DS, d'après IMPORT.md.
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
 import { DEMO_7, DEMO_SDS_7 } from '../../essais/unitaires/demo';
 import { coder } from '../gen/protocole';
 import { ecrire, reglage, type IdReglage } from '../gen/registre';
-import { importALaMain, importe, lireVecteur, SDS, vecteurs } from './essais/exemples';
+import { importALaMain, importe, lireVecteur, SDS, VECTEURS, vecteurs } from './essais/exemples';
 import { FauxMoteur } from './essais/faux_moteur';
 import {
   aLaConsole,
@@ -198,4 +200,18 @@ describe('chaque vidage de vecteurs/', () => {
     expect(lireProjet(ecrireProjet(p))).toEqual(p);
     new FauxMoteur('fil remis à zéro').recevoir(compiler(p));
   });
+});
+
+it('les progressions de la DS sont les premières suites, à leurs lettres (S841)', () => {
+  const sds = new Uint8Array(readFileSync(join(VECTEURS, 'import', 'progressions.sds')));
+  const p = importerProjet(lireVecteur('import/progressions.json'), sds);
+  const v = (id: IdReglage, rang = 0): number => valeurDe(p, { tranche: 255, rang, id });
+  expect([0, 1, 2, 3].map((k) => v('scene.suite', k))).toEqual([0, 7, 1, 1]);
+  expect([v('morceau.nb_accords'), v('morceau.nb_accords_b'), v('morceau.nb_accords_c'), v('morceau.nb_accords_h')]).toEqual([2, 2, 3, 16]); // prettier-ignore
+  // Le second accord de B : (5 + 1) % 12, une octave au-dessus du premier.
+  expect([v('accord.fondamentale', 17), v('accord.octave', 16), v('accord.octave', 17)]).toEqual([6, -1, 0]);
+  // D n'est pas écrite : elle ne l'est pas ici non plus.
+  expect(p.morceau.accords.slice(48, 64).every((a) => Object.keys(a).length === 0)).toBe(true);
+  expect(p.ecran).toEqual({ 'compose.section': 1 });
+  expect(compiler(lireProjet(ecrireProjet(p)))).toEqual(compiler(p));
 });

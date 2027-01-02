@@ -326,6 +326,7 @@ std::string importer_json(std::span<const std::uint8_t> sds, const std::string& 
     for (int g = 1; g < NB_PROGRESSIONS; g++) accords(j, projet_accords(&p, g), *projet_nb_accords(&p, g));
     j.fermer(']');
     j.champ_liste("nb_progressions", p.nb_progressions, NB_PROGRESSIONS - 1);
+    j.champ("scene", p.scene);
     j.a_la_ligne();
     j.nom("prereglages");
     j.ouvrir('[');

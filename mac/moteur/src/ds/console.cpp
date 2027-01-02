@@ -425,8 +425,8 @@ VoixPrises ConsoleDS::voix() const {
 
 int ConsoleDS::tour() const {
     const projet_t& p = e_->p;
-    // La progression de la première scène, celle où la boucle commence.
-    const long accords = projet_tour(&p, projet_progression(&p, 0)) * (NB_PAS / 4);
+    // La progression de la scène où l'on est : c'est d'elle que part la lecture.
+    const long accords = projet_tour(&p, projet_progression(&p, p.scene)) * (NB_PAS / 4);
     long tous = std::lcm(std::max(accords, 1L), static_cast<long>(NB_PAS)), plus_long = accords;
     auto compter = [&](int longueur) {
         plus_long = std::max(plus_long, static_cast<long>(longueur));

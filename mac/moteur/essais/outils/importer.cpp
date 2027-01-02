@@ -74,7 +74,7 @@ projet_t relu_de(projet_t p, int version) {
     return p;
 }
 
-// La version 11 : quatre scènes, qui jouent A, H, B et B ; C est écrite et personne ne la joue, les autres ne le sont pas.
+// La version 11 : quatre scènes, qui jouent A, H, B et B, et l'on est à la deuxième ; C est écrite et personne ne la joue, les autres ne le sont pas.
 projet_t avec_progressions() {
     projet_t p;
     projet_vide(&p);
@@ -86,6 +86,7 @@ projet_t avec_progressions() {
         t.pas[0].duree = 8;
     }
     p.nb_scenes = 4;
+    p.scene = 1;
     const int jouee[] = {0, 7, 1, 1}, mesures[] = {4, 3, 2, 8};
     for (int i = 0; i < p.nb_scenes; i++) {
         scene_nouvelle(&p.scenes[i], i + 1, JOUENT_TOUT);
@@ -328,6 +329,7 @@ ESSAI(import_le_vecteur_des_progressions) {
     VERIFIER(json == std::string(lu.begin(), lu.end()));
     Json j = Json::lire(json);
     VERIFIER(j["progressions"].taille() == 7 && j["progressions"][6].taille() == 16 && j["progressions"][2].taille() == 0);
+    VERIFIER(j["scene"].n == 1);
     VERIFIER(j["scenes"][1]["progression"].n == 7 && j["scenes"][0]["progression"].n == 0);
 }
 

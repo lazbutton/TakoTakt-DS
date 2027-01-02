@@ -54,16 +54,3 @@ export function dsQuiAttend(
     tuer: () => void p.kill('SIGKILL'),
   };
 }
-
-/** Ce morceau, tel qu'une DS l'écrit et l'envoie : toujours à sa version d'aujourd'hui, la 11. De la 10, il n'y manquait que les
- * progressions B à H, des zéros (source/coeur/projet.h). */
-export function telQueLEcritLaDs(sds: Uint8Array): Uint8Array {
-  const [V10, V11] = [3632, 4312];
-  if (sds.length !== V10) return sds;
-  const o = new Uint8Array(V11);
-  o.set(sds);
-  const v = new DataView(o.buffer);
-  v.setUint16(4, 11, true);
-  v.setUint16(6, V11, true);
-  return o;
-}

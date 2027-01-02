@@ -41,11 +41,13 @@ La DS a huit progressions, A à H, une par scène au plus ; l'Atelier, seize sui
 - **Huit suites à part pour sept lettres** : celle de la première scène va en A, puisqu'elle commence avec le morceau. Relancée à la main plus tard, cette scène seule prend ses accords où en est le morceau.
 - Une suite écrite que personne ne joue n'y va que si le morceau demande déjà la version 11.
 
+**La scène où l'on est** (`projet_t.scene`, celle d'où part la lecture de la DS) reste celle de la base : la section qu'on regarde ici n'y change rien. Si l'Atelier l'a ôtée, c'est la première. La version 10 ne la porte pas.
+
 Aucun accord ne se perd donc. La perte `repart` ne dit plus que les motifs, que la DS compte d'un trait depuis le début du morceau.
 
 ### Une DS d'avant
 
-- **Un morceau où tout joue A s'écrit en version 10** (`octets_du_projet`, `moteur/src/ds/relire.h`) : 3 632 octets, que toutes les DS et toutes les apps d'avant lisent. Rien n'y manque. Les autres sont en version 11, 4 312 octets, qu'un jeu d'avant refuse.
+- **Un morceau où tout joue A s'écrit en version 10** (`octets_du_projet`, `moteur/src/ds/relire.h`, par `projet_a_ecrire` du jeu, qui fait de même sur sa carte) : 3 632 octets, que toutes les DS et toutes les apps d'avant lisent. Rien n'y manque. Les autres sont en version 11, 4 312 octets, qu'un jeu d'avant refuse.
 - **`VersDs.version`** dit laquelle, avant d'écrire.
 - **Par le Wi-Fi**, la DS dit ce qu'elle lit en attendant (`R_PROJET`, `source/coeur/colis.c` ; `DestinationDs.lit`) : trop vieille, l'écran le dit, et SEND n'y est pas. `Consoles.envoyer` le vérifie encore sur les octets.
 - **Par la carte**, rien ne dit quel jeu la lira : l'écran prévient, et laisse envoyer.

@@ -113,6 +113,16 @@ describe('les accords de chaque scène (S841)', () => {
     }
     return version;
   }
+  it('la scène où était la DS devient la section qu’on montre ; ôtée ici, la DS repart de la première', () => {
+    const SCENE = 4311;
+    const p = ouvrir(readFileSync(join(IMPORT, 'progressions.sds')));
+    expect(p.ecran['compose.section']).toBe(1);
+    // Regarder une autre section n'écrit rien à la DS.
+    const ailleurs = ecrire({ ...p, ecran: { ...p.ecran, 'compose.section': 3 } });
+    expect([ailleurs.reponse.pareil, ailleurs.sds[SCENE]]).toEqual([1, 1]);
+    const une = (nombre: number): Projet => appliquer(p, { op: 'regler', adresse: { tranche: 255, rang: 0, id: 'morceau.nb_scenes' }, valeur: nombre }).projet; // prettier-ignore
+    expect([2, 1].map((x) => ecrire(une(x))).map((e) => [e.reponse.corrige, e.sds[SCENE]])).toEqual([[0, 1], [0, 0]]); // prettier-ignore
+  });
   it(
     'mille morceaux au hasard vont à la DS et en reviennent, le même accord à chaque temps',
     { timeout: 300_000 },

@@ -359,6 +359,8 @@ export function importerProjet(
   const ecrites = progressions.slice(0, NOMBRES.suites - 1);
   const derniere = ecrites.findLastIndex((l) => l.length > 0);
   const accords = [v.liste('accords', nbAccords, accord).slice(0, NOMBRES.accords), ...ecrites.slice(0, derniere + 1)];
+  // La scène où était la DS, d'où repart sa lecture : ici, la section qu'on montre, d'où repart LOOP.
+  const enCours = v.brut('scene') === undefined ? 0 : v.entier('scene');
   const noms = v.liste('prereglages', PISTES_DS, (n) => (typeof n === 'string' ? n : null));
   const proches = v.brut('proches') === undefined ? [] : v.liste('proches', PISTES_DS, (p) => p);
   const pistes = v.liste('pistes', PISTES_DS, (p) => p).slice(0, PISTES_DS);
@@ -401,6 +403,7 @@ export function importerProjet(
       volume: v.entier('volume'),
       solo: v.entier('solo'),
     },
+    ...(enCours === 0 ? {} : { ecran: { 'compose.section': enCours } }),
     morceau: {
       reglages: valeurs({
         'morceau.tempo': tempo,
