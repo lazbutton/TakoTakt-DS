@@ -36,7 +36,7 @@ export function laSuivante(X: Contexte, x: number, large: number): void {
 }
 
 export function lesDecrochages(X: Contexte, droite: number): void {
-  const n = magasin.charge?.decrochages ?? 0;
+  const n = laBarre.rates;
   if (n > 0) lib(X.E, droite, rangs(X.place.ligne).mot + 0.6, T.decrochages(n), { n: BLANC, a: 'd', z: Z });
 }
 

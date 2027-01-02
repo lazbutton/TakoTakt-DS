@@ -26,6 +26,8 @@ const NOM = 25;
 /** De haut en bas : les lettres, le trait. Une petite fenêtre y a 22 points. */
 const [LETTRES, TRAIT] = [3.4, 13.5] as const;
 const TIRETS = [2, 2.7] as const;
+/** L'air après un degré, pour une taille de 1 : deux voisins ne se lisent pas comme un seul. */
+const AIR = 3.8;
 /** Un temps, au plus large ; la taille d'un degré quand il a sa place, et serré. */
 const [TEMPS, GRAND, PETIT] = [12, 1.25, 1] as const;
 const TONIQUES = reglage('morceau.tonique').choix;
@@ -83,9 +85,9 @@ function uneSection(
 
   const parTemps = Math.min((c.w - 4) / l.temps, TEMPS);
   const lieu = (t: number): number => c.x + 1 + t * parTemps;
-  // Leurs noms, chacun là où il tombe ; trop serrés pour cela, l'un après l'autre : tous se lisent toujours.
+  // Leurs noms, chacun là où il tombe ; trop serrés pour cela, l'un après l'autre, tant qu'il y en a la place.
   const place = (i: number): number => (l.accords[i + 1] === undefined ? c.x + c.l : lieu(l.accords[i + 1]?.de ?? 0));
-  const aSaPlace = l.accords.every((a, i) => largeurMot(a.dit, GRAND) + 1.5 <= place(i) - lieu(a.de));
+  const aSaPlace = l.accords.every((a, i) => largeurMot(a.dit, GRAND) + AIR * GRAND <= place(i) - lieu(a.de));
   const z = aSaPlace ? GRAND : PETIT;
   const ici = !propose && !vise && lecture.joue === k ? vue.entendu : -1;
   let suivant = c.x;
@@ -95,8 +97,10 @@ function uneSection(
     const vif = a.k === ici;
     trait(E, [[xa, TRAIT - 2], [xa, TRAIT + 2]], vif || blanche ? BLANC : pareille ? MOT : FAIBLE, { gras: 0.6 }); // prettier-ignore
     const u = aSaPlace ? xa : suivant;
-    suivant += largeurMot(a.dit, z) + 2.5;
-    if (!aSaPlace && suivant > c.x + c.l + 2) continue;
+    const apres = u + largeurMot(a.dit, z) + AIR * z;
+    // Sans sa place, il se tait : son trait reste, et la règle le nomme.
+    if (apres > c.x + c.l + 1) continue;
+    suivant = apres;
     lib(E, u, LETTRES + 2.5 * (GRAND - z), a.dit, { z, n: vif || blanche ? BLANC : pareille || propose ? CLAIR : MOT });
   }
   if (propose) return;

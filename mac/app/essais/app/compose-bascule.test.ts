@@ -5,7 +5,7 @@ import { basename, join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { ecrireProjet } from '../../src/modele';
+import { appliquer, auMorceau, ecrireProjet, type Projet } from '../../src/modele';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { hasard, type Bilan } from './bureau-hasard';
 import { morceauxDeLaDs } from './bureau-morceaux';
@@ -54,6 +54,38 @@ describe('l’écran entier', () => {
     await b.cliquer('lecture');
     await b.attendre('la lecture', `${A}.joue`);
     await etat('joue', '', deux);
+    expect(await b.plaintes()).toEqual([]);
+  });
+});
+
+describe('la lecture', () => {
+  it('une section part à la barre, même quand LIVE attend huit mesures ; MIX rouvert lit comme COMPOSE', async () => {
+    const projet = morceauDesSections(4);
+    const avec = (ecran: Projet['ecran']): Projet => ({
+      ...appliquer(projet, { op: 'regler', adresse: auMorceau('morceau.depart'), valeur: 3 }).projet,
+      ecran,
+    });
+    // L'app s'ouvre dans MIX, où le morceau avait été gardé : LOOP y agit déjà.
+    const b = await ouvrirLeBureau('compose-bascule-lecture', TAILLES.portable, {
+      projet: avec({ 'bureau.lieu': 'mix', 'compose.section': 1 }),
+    });
+    expect(await b.app.page(`[${ICI}.bureau.lieu, ${ICI}.lecture.menee]`)).toEqual(['mix', true]);
+    await b.app.page(`(window.vues = [], ${ICI}.magasin.entendre((m) => {
+      if (m.type === 'position' && m.lecture === 1) window.vues.push([m.scene, m.pas_morceau]);
+    }), null)`);
+    await b.cliquer('lecture');
+    await b.attendre('la deuxième section', 'window.vues.length > 0 && window.vues.at(-1)[1] % 16 > 4');
+    expect(await b.app.page('window.vues[0][0]')).toBe(1);
+    await b.cliquer('COMPOSE');
+    await b.attendre('le milieu d’une mesure', 'window.vues.at(-1)[1] % 16 > 4 && window.vues.at(-1)[1] % 16 < 9');
+    const ici = await b.app.page<number>('window.vues.at(-1)[1]');
+    await b.cliquer('section 3');
+    await b.attendre('la quatrième', `${ICI}.lecture.joue === 3`);
+    const depart = await b.app.page<number>('window.vues.find(([s]) => s === 3)[1]');
+    // À la barre qui suit, ou celle d'après si le clic est tombé tout au bout.
+    expect(Math.floor(depart / 16) - Math.floor(ici / 16)).toBeLessThanOrEqual(2);
+    expect(depart % 16).toBeLessThan(1);
+    expect(await b.app.page(`${A}.modifie`)).toBe(false);
     expect(await b.plaintes()).toEqual([]);
   });
 });

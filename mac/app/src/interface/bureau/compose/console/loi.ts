@@ -2,12 +2,10 @@
 // `bras` de vivant.js). Essayée à toutes les tailles : essais/unitaires/compose-bras.test.ts.
 
 export interface PlaceDeLaLigne {
-  /** Le milieu de son signe ; où commence son nom, et ce qu'il a de large. */
+  /** Le milieu de son signe ; où commence son nom, et ce qu'ils ont de large, lui et son son dessous. */
   readonly signe: number;
   readonly nom: number;
   readonly large: number;
-  /** Ce qu'a de large son son, sous le nom : jusque contre la lettre M, pour s'écrire en entier. */
-  readonly largeSon: number;
   /** La taille de ces deux mots : un peu moins quand les huit lignes sont là. */
   readonly zNom: number;
   readonly zSon: number;
@@ -40,9 +38,6 @@ const [AISE, BASSE] = [
 const AISEE = 21;
 /** Sous cette hauteur, le son va à côté du nom. */
 const SERREE = 17;
-/** La demi-largeur de la lettre M, et l'air avant elle. */
-const LETTRE = 5;
-
 /** Une lettre et son air, au moins : sur un grand écran, 24 points en font moins. */
 const CASE = 14;
 
@@ -65,7 +60,6 @@ export function placeDeLaLigne(l: number, h: number, points24: number): PlaceDeL
     signe: SIGNE,
     nom: NOM,
     large: couper - cible / 2 - 2 - NOM,
-    largeSon: couper - LETTRE - NOM,
     zNom,
     zSon,
     couper,

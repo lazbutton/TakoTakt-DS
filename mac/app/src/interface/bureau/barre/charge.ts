@@ -1,13 +1,12 @@
 // La colonne entre le tempo et la lecture : où l'on en est en haut, la charge du moteur dessous, ambre au-dessus de 70 %.
 // Un clic la détaille bras par bras, quand on la sait.
 import { atelier } from '../../etat/atelier.svelte';
-import { magasin } from '../../etat/magasin.svelte';
 import { BARRE_T as T } from '../../textes/compose-barre';
 import type { Contexte } from '../page';
 import { BARRE } from '../place';
 import { AMBRE, BLANC, CLAIR, ETEINT, FAIBLE, lib, MOT, trait } from '../traits';
 import { laBarre } from './etat.svelte';
-import { CHARGE_HAUTE, colonneDroite, HAUT, pourCent, rangs } from './loi';
+import { CHARGE_HAUTE, colonneDroite, HAUT, rangs } from './loi';
 
 export function laColonne(X: Contexte): void {
   const { E } = X;
@@ -19,14 +18,14 @@ export function laColonne(X: Contexte): void {
   });
 
   const { x, l } = colonneDroite(L);
-  const part = magasin.charge?.part;
-  if (part === undefined) return;
-  const chaud = part > CHARGE_HAUTE;
+  const { charge } = laBarre;
+  if (charge === null) return;
+  const chaud = charge > 100 * CHARGE_HAUTE;
   const { mot, trait: y } = rangs(m);
-  lib(E, x + l / 2, mot + 0.6, T.charge(pourCent(part)), { n: chaud ? BLANC : MOT, a: 'c', z: 1.2 });
+  lib(E, x + l / 2, mot + 0.6, T.charge(charge), { n: chaud ? BLANC : MOT, a: 'c', z: 1.2 });
   const [de, long] = [x + 4, l - 8];
   trait(E, [[de, y], [de + long, y]], ETEINT, { gras: 0.7 }); // prettier-ignore
-  const a = de + long * Math.min(Math.max(part, 0), 1);
+  const a = de + long * Math.min(charge / 100, 1);
   if (a > de) trait(E, [[de, y], [a, y]], chaud ? BLANC : CLAIR, { teinte: chaud ? AMBRE : null, gras: 1.4 }); // prettier-ignore
   if (!laBarre.chargeSue) return;
   X.cible(x + 1, HAUT, l - 2, BARRE - HAUT - 1, { nom: 'charge', faire: () => (laBarre.detail = !laBarre.detail) });

@@ -189,8 +189,8 @@ function uneEtape(X: Contexte, L: PlaceDeLaChaine, k: number, w: number, h: numb
   const y = sol + (L.lignes === 1 ? 10 : 6);
   // Blanc quand on y est, sans trait dessous : ses valeurs y sont.
   const mene = la ? BLANC : eteint ? FAIBLE : MOT;
-  (eteint ? barre : mot)(E, cx, y, coupe(court(nom, 20), w - 4, 1.35), { n: mene, a: 'c', z: 1.35 });
-  lesValeurs(X, cx, y + (L.lignes === 1 ? 11 : 9), w - 5, mots, la ? CLAIR : allumee ? MOT : FAIBLE, L.lignes);
+  (eteint ? barre : mot)(E, cx, y, coupe(court(nom, 20), w - 6, 1.35), { n: mene, a: 'c', z: 1.35 });
+  lesValeurs(X, cx, y + (L.lignes === 1 ? 11 : 9), w - 7, mots, la ? CLAIR : allumee ? MOT : FAIBLE, L.lignes);
   const ici = { nom: `étape ${e}`, faire: () => son.aller(e) };
   if (i === null) return X.cible(0, 0, w, h, ici);
   X.cible(0, 0, w, h, {

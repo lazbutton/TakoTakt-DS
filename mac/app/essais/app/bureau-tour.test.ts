@@ -60,11 +60,14 @@ interface Etat {
   readonly sauf?: RegExp;
 }
 const choisir = (place: number): string => `${B}.choisir(${A}.places[${place}])`;
-/** Les cases d'une grille échappent aux 24 points (« Les règles de l'écran »). */
-const GRILLE = /^(grille|fûts|force|ruban|touche |case )/;
+/** Les cases d'une grille échappent aux 24 points (« Les règles de l'écran »), et avec elles ce qui est large comme une durée : le
+ * bord d'une section, qui se tire, un accord dans sa règle. */
+const GRILLE = /^(grille|fûts|force|ruban|touche |case |bord |accord \d)/;
+/** Huit fûts tiennent tout juste dans la plus petite fenêtre : leurs M et S y font une ligne de haut, vingt points (S805). */
+const UN_FUT = /^(couper|seul) fût \d \d+\.\d × 2\d/;
 /** COMPOSE, sur ce bras, les notes ou tout le son à l'écran ; ce qui s'y ouvrait se referme. */
 const compose = (i: number, et = ''): string =>
-  `${B}.aller('compose'); ${ICI}.compose.banque = false; ${ICI}.compose.accord = null; ${ICI}.son.refermer(); ${choisir(i)}; ${et}`;
+  `for (let i = 0; i < 4; i++) ${ICI}.clavier.enfoncer(new KeyboardEvent('keydown', { key: 'Escape' })); ${B}.aller('compose'); ${ICI}.compose.banque = false; ${ICI}.compose.accord = null; ${ICI}.son.refermer(); ${choisir(i)}; ${et}`;
 const leSon = (i: number, et: string): string => compose(i, `${ICI}.son.ouvrir(); ${et}`);
 const cliquer = (nom: string): string =>
   `${ICI}.ecran.image(); ${ICI}.ecran.cibles.find((q) => q.nom === ${s(nom)}).faire()`;
@@ -167,7 +170,7 @@ describe('le tour, aux six tailles', () => {
           // Le détecteur lui-même : un écran sans un mot ne prouverait rien.
           expect(r.combien, ou).toBeGreaterThan(5);
           for (const x of [...r.mots, ...r.cadres]) dits.push(`${ou} : ${x}`);
-          for (const x of r.cibles.filter((q) => !GRILLE.test(q))) dits.push(`${ou} : ${x}`);
+          for (const x of r.cibles.filter((q) => !GRILLE.test(q) && !UN_FUT.test(q))) dits.push(`${ou} : ${x}`);
           etalons.push(r.etalon);
           if (r.tout > pireTout[1]) pireTout = [ou, r.tout];
           // Un à-coup de la machine fait une mesure trop longue (au même écran, sur GitHub, de 4,5 à 7,4 ms) ; une image vraiment

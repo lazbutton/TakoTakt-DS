@@ -23,7 +23,7 @@ import { bureau } from '../etat.svelte';
 import type { Contexte, Zone } from '../page';
 import type { Boite } from '../place';
 import { ouVa } from '../panneaux/reglage/groupe';
-import { LARGEUR, poserLesLignes } from '../panneaux/reglage/ligne';
+import { HAUTEUR, LARGEUR, poserLesLignes } from '../panneaux/reglage/ligne';
 import { LARGE, MARGE } from '../panneaux/reglage/place';
 import { H_NOM, leNom } from '../panneaux/son/panneau';
 import {
@@ -50,6 +50,7 @@ import { lesGreffons } from './greffons';
 const [RANG, MOTS] = [46, 26];
 const ACTES = MOTS + 2;
 const DEBUT = 12;
+const AIR = 4;
 
 /** « surPlace » : dans COMPOSE, le nom du son est au-dessus de ses molettes, pas ici. */
 export function leCote(b: Boite, surPlace = false): readonly Zone[] {
@@ -73,9 +74,13 @@ export function leCote(b: Boite, surPlace = false): readonly Zone[] {
   const coupes = etape === 'osc' && son.page === 0 && lier === null && son.seCoupe;
   // Sa hauteur ne dépend que de l'étape et de son fichier : tourner un réglage ne déplace rien.
   const dessous =
-    (sesVoix(etape) || etape === 'machine' ? ACTES : 0) + (faire ? ACTES : 0) + (coupes ? ACTES : 0) + 8 + (etape === 'machine' ? 0 : HAUT); // prettier-ignore
-  const rang = Math.min(RANG, Math.floor((b.y + b.h - y - dessous) / son.rangs));
-  zone('les réglages', son.rangs * rang + 4, (X) => lesReglages(X, rang));
+    (sesVoix(etape) || etape === 'machine' ? ACTES : 0) + (faire ? ACTES : 0) + (coupes ? ACTES : 0) + (etape === 'machine' ? 0 : HAUT); // prettier-ignore
+  const reste = b.y + b.h - y - dessous;
+  // L'air d'après eux, et celui d'avant le dernier : ils cèdent avant qu'un réglage n'ait plus sa hauteur.
+  const serre = Math.min(HAUTEUR, Math.floor(reste / son.rangs));
+  const rang = Math.min(RANG, Math.max(Math.floor((reste - 2 * AIR) / son.rangs), serre));
+  const air = Math.min(AIR, Math.max((reste - son.rangs * rang) / 2, 0));
+  zone('les réglages', son.rangs * rang + air, (X) => lesReglages(X, rang));
   if (coupes) zone('les coupes', ACTES, lesCoupes);
   if (faire) zone('fabriquer', ACTES, lesFabriques);
   if (i !== null && lier === null) zone('l’effet', ACTES, (X, _, h) => lesActes(X, h, i));
@@ -83,7 +88,7 @@ export function leCote(b: Boite, surPlace = false): readonly Zone[] {
   else if (etape === 'machine' && lier === null) zone('jouer ici', ACTES, jouerIci);
   else if (etape === 'entree' && lier === null) zone('ce qu’il entend', ACTES + 52, lEntree);
   else if (sesVoix(etape) && lier === null) zone('un synthé', ACTES, unSynthe);
-  y += 4;
+  y += air;
   if (lier !== null) zone('relier', HAUT, (X, l) => onLie(X, l, lier));
   else if (etape === 'lfo') zone('ce qu’il mène', b.y + b.h - y, ceQuIlMene);
   // Rien d'ici ne mène une molette jusqu'à la machine, ni un LFO ni une enveloppe ; un retour et ALL n'en ont pas.

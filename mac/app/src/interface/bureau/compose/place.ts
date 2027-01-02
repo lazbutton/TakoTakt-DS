@@ -80,7 +80,7 @@ export const REGLAGES_DU_PAS = 50;
 /** Un bras : au plus haut d'office, au plus haut quand on tire ; ce que prennent les bras d'office, tous ensemble. */
 const [R_OFFICE, R_TIRE, TOUS] = [24, 30, 144] as const;
 /** Ce qui reste à la grille quand la carte prend tout ; à un kit, avec ses fûts et son énergie. */
-const [GRILLE, GRILLE_D_UN_KIT] = [110, 174] as const;
+const [GRILLE, GRILLE_D_UN_KIT] = [110, 176] as const;
 /** Et à tout le son, à la place des notes : sa chaîne, trois rangs de réglages et ce qui les mène (sound/place.ts). */
 const TOUT_LE_SON = 306;
 /** De gauche à droite : la pieuvre, l'air, la console (sa part, ses bornes), l'air. */

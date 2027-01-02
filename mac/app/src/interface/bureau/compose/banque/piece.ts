@@ -25,7 +25,7 @@ function laBande(tout: Boite): readonly Zone[] {
   const y = b.y + 8 + TETE;
   const tete = [
     laZoneDeTete(b),
-    { nom: 'banque, la famille', x: b.x, y, l: b.l, h: RANGEE, air: [8, 0, 4, 0], dessiner: laRangee } as const,
+    { nom: 'banque, la famille', x: b.x, y, l: b.l, h: RANGEE, air: [8, 0, 7, 0], dessiner: laRangee } as const,
   ];
   const suite = y + RANGEE + 2;
   if (banque.choisitLaFamille) return [...tete, lesFamilles(b, suite + 4, A_COTE).zone];

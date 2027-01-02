@@ -49,9 +49,9 @@ export const piece: Piece = {
     const gauche = e.x + NOMS;
     const debut = e.l - NOMS >= AU_LARGE ? gauche : e.x;
     const pas = { x: debut, y: e.y + e.h - REGLAGES, l: e.x + e.l - debut, h: REGLAGES };
-    // Un kit passe de peu sous ce qu'il lui faut : elle lui rend alors l'air qui l'entoure, et rien ne se serre.
+    // Un kit passe sous ce qu'il lui faut : elle lui rend alors l'air qui l'entoure.
     const reste = e.h - REGLAGES;
-    const h = sorte === 'kit' && reste - LIGNE < KIT_AU_LARGE && reste - COURTE >= KIT_AU_LARGE - 1e-6 ? COURTE : LIGNE;
+    const h = sorte === 'kit' && reste - LIGNE < KIT_AU_LARGE ? COURTE : LIGNE;
     const dit = { x: gauche, y: pas.y - h, l: e.x + e.l - gauche, h };
     const ecrit = { x: e.x, y: e.y, l: e.l, h: dit.y - e.y };
     return [

@@ -10,7 +10,7 @@ import { BARRE_T as T } from '../../textes/compose-barre';
 import { lecture } from '../compose/lecture.svelte';
 import { avantLaScene } from '../live/attente.svelte';
 import { regarder } from '../sound/voir/regarder.svelte';
-import { minutes } from './loi';
+import { minutes, pourCent } from './loi';
 
 class LaBarre {
   /** La charge détaillée, bras par bras. */
@@ -33,6 +33,14 @@ class LaBarre {
   /** Le rang de celle qui attend la mesure ; null : aucune. */
   readonly attendue = $derived(lecture.attend?.section ?? null);
   readonly attend = $derived(this.attendue === null ? null : T.attend(this.noms[this.attendue] ?? '', avantLaScene()));
+
+  /** La charge du moteur, en pour cent ; null : il ne l'a pas dite. Et les blocs qu'il a ratés. Il en parle deux fois par
+   * seconde, même à l'arrêt. */
+  readonly charge = $derived.by((): number | null => {
+    const part = magasin.charge?.part;
+    return part === undefined ? null : pourCent(part);
+  });
+  readonly rates = $derived(magasin.charge?.decrochages ?? 0);
 
   private readonly duree = $derived(minutes(secondes(atelier.projet)));
   private readonly ecoule = $derived.by((): string => {

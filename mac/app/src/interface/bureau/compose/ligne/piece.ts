@@ -54,14 +54,15 @@ import { ouvert, vue } from './vue.svelte';
 const [CHIFFRE, CORBEILLE, DE] = [20, 24, 24] as const;
 /** Ce qu'il faut tirer sur les mesures pour un pas de plus, en unités. */
 const PAR_PAS = 4;
-/** Sous cette largeur (la banque est ouverte), la ligne se serre : le bras sans sa section, pas de BARS. */
-const SERREE = 540;
+/** Ce que prend tout ce qui suit le titre ; PASTE en plus. Sans cette place (la banque est ouverte), la ligne se serre : le bras
+ * sans sa section, pas de BARS. */
+const [APRES_LE_TITRE, COLLER] = [412, 50] as const;
 
 // --- La ligne ----------------------------------------------------------------------------------------------------------
 
 function laLigne(X: Contexte, l: number, h: number): void {
   if (vue.bras === null) return;
-  const serre = l < SERREE;
+  const serre = l < NOMS + largeurMot(titreDe(false), 1.5) + APRES_LE_TITRE + (seColle() ? COLLER : 0);
   const u = serre ? 0 : NOMS;
   const { garde } = vue;
   if (arrangement.tient !== null) return lArrangement(X, u, l, h);
@@ -99,11 +100,13 @@ function lesMots(X: Contexte, x: number, h: number, serre: boolean): number {
   );
 }
 
+function titreDe(serre: boolean): string {
+  const bras = coupe((vue.bras ?? '').toUpperCase(), serre ? 44 : 84, 1.5);
+  return serre ? bras : `${bras} · ${coupe(vue.section.toUpperCase(), 84, 1.5)}`;
+}
 /** Le bras et la section, à la teinte du bras ; rend ce qu'il prend. */
 function leTitre(X: Contexte, x: number, h: number, serre: boolean): number {
-  const bras = coupe((vue.bras ?? '').toUpperCase(), serre ? 44 : 84, 1.5);
-  const titre = serre ? bras : `${bras} · ${coupe(vue.section.toUpperCase(), 84, 1.5)}`;
-  return lib(X.E, x, h / 2 - 3.5, titre, { n: BLANC, teinte: couleurDuBras(vue.place) });
+  return lib(X.E, x, h / 2 - 3.5, titreDe(serre), { n: BLANC, teinte: couleurDuBras(vue.place) });
 }
 
 /** IDEA, VARY et le dé, leur pointillé dessous : ils proposent, ils n'écrivent pas. Une boucle ne s'invente pas : SHUFFLE, et
