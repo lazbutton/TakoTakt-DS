@@ -4,7 +4,8 @@
 // Une cible fait une ou plusieurs de ces choses :
 //   faire      un clic : le bouton se lève sans avoir tiré
 //   double     un second clic au même endroit, à la place du « faire » du second ; d'un réglage, il le remet
-//   droit      le bouton droit (ou ⌃ clic) ; sans rien, « long » : ce que fait un doigt qui reste, sur l'iPhone
+//   droit      le bouton droit (ou ⌃ clic) ; sans rien, « long » : ce que fait un doigt qui reste, sur l'iPhone. Dans la
+//              fenêtre, il ouvre le menu (aide/menus.ts), dont c'est la première ligne ; M et S gardent le leur, direct
 //   prendre    dès l'appui, avant tout le reste : choisir ce qu'on va tirer
 //   glisser    tirer, passé trois points : un réglage. « d » : le chemin depuis, en unités, vers la droite ou vers le
 //              haut ; « v0 » : ce que valait « valeur » à l'appui. ⇧ : dix fois plus fin, même en route
@@ -15,7 +16,7 @@
 //   molette    la molette : « true », elle règle comme « glisser » ; une fonction, elle reçoit des crans, et sur chaque axe ce
 //              qu'elle a tourné depuis la fois d'avant (g.dx, g.dy, en crans aussi ; g.sens, le plus grand des deux). Sans
 //              rien, elle ne fait rien : une page qu'on fait défiler ne dérègle pas ce qu'elle survole
-//   menu       ce que dit le clic droit : des mots, et ce que chacun fait
+//   menu       ce que dit le clic droit : des mots, et ce que chacun fait. Sans lui, le menu se fait de tout ce qui précède
 //   lacher     appelée quand elle s'en va, quoi qu'elle ait fait ; « annule » : on la lui a prise
 //
 // Un même geste porte un même numéro du début à la fin (g.numero) : le donner à atelier.regler ou à atelier.faire, et tout
@@ -147,6 +148,12 @@ export interface Autour {
   echelle(): number;
   /** Quelque chose a pu changer sans que rien ne le dise. */
   bouge?(): void;
+  /** On agit sur « q » (null : sur rien) : un appui, un cran de molette. Avant tout le reste. */
+  agir?(q: Cible | null): void;
+  /** Le bouton droit sur « q », en « ou » : rend vrai si un menu s'en charge ; sinon elle fait le sien elle-même. */
+  menu?(q: Cible, g: Geste, ou: Point): boolean;
+  /** Tout se lâche : rien ne reste ouvert. */
+  ranger?(): void;
   /** Fait ce que demande une cible ; à l'écran de dire ce qui se pardonne. Rend null quand c'est le cas. */
   faire?<T>(geste: () => T): T | null;
 }
@@ -176,6 +183,7 @@ export class Souris {
     }
     this.roule = null;
     const q = this.autour.trouver(x, y);
+    this.autour.agir?.(q);
     if (q === null) {
       this.clic = null;
       return false;
@@ -183,7 +191,8 @@ export class Souris {
     if (droit) {
       this.clic = null;
       const g = this.geste(q, x, y, touches);
-      this.faire(() => (q.droit === undefined ? q.long?.() : q.droit(g)));
+      if (this.faire(() => this.autour.menu?.(q, g, { x, y })) !== true)
+        this.faire(() => (q.droit === undefined ? q.long?.() : q.droit(g)));
       this.autour.bouge?.();
       return true;
     }
@@ -270,6 +279,7 @@ export class Souris {
     this.lacher(true);
     this.roule = null;
     this.clic = null;
+    this.autour.ranger?.();
   }
 
   /** La molette : ce qu'elle a tourné, en points (WheelEvent). Rend vrai si quelqu'un l'a prise. */
@@ -277,6 +287,7 @@ export class Souris {
     if (this.tenue !== null) return false;
     const q = this.autour.trouver(x, y);
     if (q?.molette === undefined) return false;
+    this.autour.agir?.(q);
     // Avec ⇧, macOS couche la molette : elle reste debout pour nous.
     const chemin = touches.maj && dy === 0 ? -dx : dx - dy;
     const r = this.roule;

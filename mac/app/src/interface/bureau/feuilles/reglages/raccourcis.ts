@@ -1,5 +1,7 @@
-// SHORTCUTS : ceux du menu de macOS, de la même table que lui (textes/menus.ts), et ceux de la fenêtre.
+// SHORTCUTS : ceux du menu de macOS, de la même table que lui (textes/menus.ts), et ceux de la fenêtre, ses deux
+// gestes de la souris qu'on ne devine pas compris (../../aide/).
 import { REGLAGES_DU_BUREAU } from '../../../textes/bureau-reglages';
+import { GESTES } from '../../../textes/compose-aide';
 import { COMMANDES, LIEUX_DU_MENU, type CommandeMenu } from '../../../textes/menus';
 import type { Contexte } from '../../page';
 import { BLANC, CLAIR, court, lib, MOT } from '../../traits';
@@ -36,5 +38,5 @@ export function raccourcis({ E }: Contexte, l: number): void {
     }
   };
   colonne(0, T.menu, duMenu());
-  colonne(l / 2, T.fenetre, T.liste);
+  colonne(l / 2, T.fenetre, [...T.liste, ...GESTES]);
 }

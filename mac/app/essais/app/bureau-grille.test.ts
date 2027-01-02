@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { attraper, type Projet } from '../../src/modele';
+import { MENU } from '../../src/interface/textes/compose-aide';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { hasard, type Bilan } from './bureau-hasard';
 import { laDemoReprise, projetFait, regle, s } from './parcours';
@@ -82,7 +83,7 @@ describe('une mélodie, à la souris seule', () => {
     // Recliquer l'ôte ; le bouton droit aussi.
     await b.cliquer('grille', { ou: dans(2, 5, 16, nb) });
     await geste(() => b.cliquer('grille', { ou: dans(2, 5, 16, nb) }), (_, x) => expect(x).toMatch(/^8:\d+×5$/)); // prettier-ignore
-    await geste(() => b.cliquer('grille', { ou: dans(8, 2, 16, nb), droit: true }), (_, x) => expect(x).toBe('')); // prettier-ignore
+    await geste(() => b.auMenu('grille', MENU.oterIci, { ou: dans(8, 2, 16, nb) }), (_, x) => expect(x).toBe('')); // prettier-ignore
     expect(await b.plaintes()).toEqual([]);
     await b.sansReproche();
   });
