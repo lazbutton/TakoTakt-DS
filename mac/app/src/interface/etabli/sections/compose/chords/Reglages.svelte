@@ -5,12 +5,12 @@
   import type { Adresse } from '../../../../../modele';
   import { atelier } from '../../../../etat/atelier.svelte';
   import { surLaSection } from '../../../../etat/suite.svelte';
-  import { pageDe, pageDUnAccord } from '../../../../pupitre/pages';
+  import { pageDe } from '../../../../pupitre/pages';
   import { ETABLI_ACCORDS as T } from '../../../../textes/etabli-chords';
   import Brique from '../../../Brique.svelte';
   import Mot from '../../../Mot.svelte';
   import type { Pose } from '../../../places';
-  import { molettesDeLaFlute, rangChoisi } from './accords';
+  import { fluteChoisie, molettesDeLaFlute } from './accords';
   import { molette as longueur } from './longueur';
 
   const { quoi, pose }: { quoi: 'flute' | 'escargot' | 'grenouille'; pose: Pose } = $props();
@@ -25,7 +25,7 @@
 {#if quoi === 'flute'}
   <Brique
     id="flute"
-    page={pageDUnAccord(rangChoisi(), -1)}
+    page={fluteChoisie(-1)}
     molettes={DE_LA_FLUTE}
     largeur={pose.largeur}
     ou={pose.ou}
