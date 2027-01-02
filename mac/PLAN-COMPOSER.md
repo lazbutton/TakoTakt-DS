@@ -41,7 +41,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S823 | Le morceau apprend les accords par section | Opus 5.6 · `high` | L | S802* | réunie (`309e0a32` à `f7f94049`, puis `27ec0d2c`) |
 | S824 | Écrire dans une section | Opus 5.6 · `xhigh` | L | S800*, S801* | réunie (`a36db46d` à `4e855dda`, puis `f9faf619` et `5da165ea` à `655ca5bd`) |
 | S825 | Le son en entier, sur place | Opus 5.6 · `high` | L | S800*, S808 | réunie (`e8f64936` à `ff686498`) |
-| S826 | La bulle, les mots, le clic droit | Opus 5.6 · `high` | L | S800* | réunie (`075df099` à `b59a707e`), ses mots attendent l'utilisateur |
+| S826 | La bulle, les mots, le clic droit | Opus 5.6 · `high` | L | S800* | réunie (`075df099` à `b59a707e`, puis `9f2ed477`), ses mots attendent l'utilisateur |
 | S827 | ARRANGE, VARY et le dé | Opus 5.6 · `high` | M | S800*, S801 | réunie (`207d167c` à `65b0562a`, puis `4c49ddf0` à `777510a4`) |
 | S828 | REC, les pads et LIVE suivent la section | Opus 5.6 · `high` | M | S824 | réunie (`8d6c113d` à `627fb780`) |
 | S829 | Le tour en six gestes | Sonnet 5.6 · `high` | M | S826 | réunie (`8e3590f6`, `08284e46`) |
