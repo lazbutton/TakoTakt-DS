@@ -32,7 +32,7 @@ import { entendreUneNote } from './entendre';
 import { ecriture } from './etat.svelte';
 import { ecrit, estLaTonique, futJoue, hauteurDeLaLigne, ligneDe, pasDe, type Note, type Vue } from './loi';
 import { filets, lumiereDeLaForce, plein } from './reperes/encre';
-import { notesDesDegres } from './reperes/lois';
+import { lignesDeLAccord, notesDesDegres } from './reperes/lois';
 import { moment } from './reperes/moment.svelte';
 import { hautDe, lignesDe, paveDe, type Pave } from './reperes/paves';
 import { commencer, lacher, oterSous, suivre, type Ici, type Surface } from './souris';
@@ -73,13 +73,14 @@ export function hauteurs(X: Contexte, l: number, h: number): void {
   const prises = new Set(ecriture.sel);
   const la = new Set(ecriture.notes.filter((x) => prises.has(x.c)).map((x) => x.hauteur)); // prettier-ignore
   // Un petit trait devant chaque note de l'accord qui passe, à la teinte du bras des accords.
-  const accord = v.sorte === 'note' ? moment.accords[moment.ici] : undefined;
+  const accord = moment.accords[moment.ici]?.classes ?? new Set<number>();
+  for (const y of lignesDeLAccord(v, haut, nb, accord))
+    trait(X.E, [[l - 5, (y + 0.5) * r - 2.2], [l - 5, (y + 0.5) * r + 2.2]], BLANC, { teinte: teinteDesAccords(), gras: 1.1 }); // prettier-ignore
   for (let i = 0; i < nb; i++) {
     const n = hauteurDeLaLigne(v, haut, i);
     const tonique = estLaTonique(v, haut, i);
-    const dedans = accord?.classes.has(n % 12) === true;
+    const dedans = v.sorte === 'note' && accord.has(n % 12);
     const m = (i + 0.5) * r;
-    if (dedans) trait(X.E, [[l - 5, m - 2.2], [l - 5, m + 2.2]], BLANC, { teinte: teinteDesAccords(), gras: 1.1 }); // prettier-ignore
     if (r < LISIBLE && !tonique) continue;
     const nom = v.sorte === 'degre' ? (T.degres[n] ?? '') : nomDeNote(n);
     lib(X.E, 0, m - 3.2, nom, {
@@ -163,17 +164,16 @@ export function grille(X: Contexte, l: number, h: number): void {
   for (let i = 0; i < nb; i++) {
     const m = (i + 0.5) * r;
     if (estLaTonique(v, haut, i)) trait(E, [[0, m], [l, m]], 1.6, { gras: 0.5 }); // prettier-ignore
-    const n = hauteurDeLaLigne(v, haut, i);
-    if (v.sorte === 'note')
-      for (const a of moment.accords)
-        if (a.classes.has(n % 12)) accords.push([(a.k - f.de) * w + 2, (a.fin - f.de) * w - 3, m]);
     for (let k = Math.ceil(premier / saute) * saute; k < fin; k += saute)
       fond[k >= v.lus ? 'muet' : k % 4 === 0 ? 'temps' : 'pas'].push([(k + 0.5 - f.de) * w, m]);
   }
   semis(E, fond.muet, 1.4);
   semis(E, fond.pas, 2.6);
   semis(E, fond.temps, 4);
-  // Sous chaque accord, les lignes de ses notes.
+  // Sous chaque accord, les lignes de ses notes ; celle que la gamme n'a pas passe entre deux.
+  for (const a of moment.accords)
+    for (const y of lignesDeLAccord(v, haut, nb, a.classes))
+      accords.push([(a.k - f.de) * w + 2, (a.fin - f.de) * w - 3, (y + 0.5) * r]);
   filets(E, accords, ACCORD, 0.8);
 
   const prises = new Set(ecriture.sel);
@@ -276,9 +276,11 @@ function uneNote({ E }: Contexte, q: Pave, { teinte, prise, neuve, apres, nom }:
   if (x.verrou) grain(E, a + Math.min(r, 4), m, ecrit, 1.1);
   if (x.roulement > 1 || h < ASSEZ_HAUTE || long < 14) return;
   const dit = nom(x);
-  const de = a + (x.verrou ? AUTOUR + 1 : AUTOUR / 2 + 0.5);
-  if (de + largeurMot(dit, LETTRES) + AUTOUR / 2 <= a + long)
-    lib(E, de, m - 2.5 * LETTRES, dit, { n: ecrit, z: LETTRES });
+  const large = largeurMot(dit, LETTRES);
+  // Serré, il se met au milieu ; un verrou garde son point devant lui.
+  const devant = x.verrou ? AUTOUR : Math.min(AUTOUR / 2 + 0.5, (long - large) / 2);
+  if (devant >= 1.5 && devant + large + 1.5 <= long)
+    lib(E, a + devant, m - 2.5 * LETTRES, dit, { n: ecrit, z: LETTRES });
 }
 /** Au-delà des lignes qu'on voit : une flèche au bord, dans sa colonne. */
 const auBord = ({ E }: Contexte, x: number, y: number, s: 1 | -1, teinte: Teinte | null): void =>

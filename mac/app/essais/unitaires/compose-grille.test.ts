@@ -3,12 +3,24 @@
 import { describe, expect, it } from 'vitest';
 
 import { forceA, peindre, touchees } from '../../src/interface/bureau/compo/forces';
-import { enUne, notes, oter, poser, versCela, voir, type Motif, type Vue } from '../../src/interface/bureau/compo/loi';
+import {
+  cadrer,
+  enUne,
+  ligneDe,
+  notes,
+  oter,
+  poser,
+  versCela,
+  voir,
+  type Motif,
+  type Vue,
+} from '../../src/interface/bureau/compo/loi';
 import {
   accordsSous,
   ceQueVaut,
   dOffice,
   filigrane,
+  lignesDeLAccord,
   notesDesDegres,
 } from '../../src/interface/bureau/compo/reperes/lois';
 import { placeDeLaGrille, type Dessous } from '../../src/interface/bureau/compo/reperes/place';
@@ -52,6 +64,20 @@ describe('les accords sous la phrase', () => {
           }
         }
       }
+  });
+  it('ses lignes sont celles de ses notes ; hors de la gamme, entre deux', () => {
+    const p = demo(regle(MELODIE, 'motif.longueur', 128));
+    const v = vue(p, MELODIE);
+    const [haut, nb] = [cadrer(v.gamme, [60], null, 16), 16];
+    let entre = 0;
+    for (const a of accordsSous(p, v, 0)) {
+      const ys = lignesDeLAccord(v, haut, nb, a.classes);
+      const attendues = Array.from({ length: 128 }, (_, n) => n).filter((n) => a.classes.has(n % 12)).map((n) => ligneDe(v, haut, n)).filter((y) => y >= -0.5 && y <= nb - 0.5); // prettier-ignore
+      expect([...ys].sort()).toEqual(attendues.sort());
+      entre += ys.filter((y) => !Number.isInteger(y)).length;
+    }
+    // Bm7 et D, en si majeur : leur ré n'est pas de la gamme.
+    expect(entre).toBeGreaterThan(0);
   });
   it('une basse par degrés dit la note qu’on entend', () => {
     const p = demo();
@@ -195,7 +221,7 @@ describe('où va chaque chose', () => {
         }
         expect(P.notes.h).toBeGreaterThanOrEqual(h < 120 ? 65 : 74);
         if (voulu === 'forces') expect(P.dessous).not.toBeNull();
-        if (voulu === 'filigrane') expect(P.dessous === null).toBe(h < 146);
+        if (voulu === 'filigrane') expect(P.dessous === null).toBe(h < 136);
       }
   });
 });

@@ -27,7 +27,9 @@ export function coteDuFiligrane(X: Contexte, l: number, h: number): void {
   const { autre } = reperes;
   const entend = autre !== null && sEntend(autre);
   const nom = autre === null ? T.aucun : nomDe(autre);
-  lib(X.E, 0, h / 2 - 3, coupe(nom, l - 4, 1.25), { z: 1.25, n: entend ? MOT + 2 : FAIBLE, teinte: entend ? teinteDe(autre) : null }); // prettier-ignore
+  // Un peu plus petit plutôt que coupé.
+  const z = Math.min(1.25, Math.max((l - 3) / largeurMot(nom, 1), 1));
+  lib(X.E, 0, h / 2 - 2.4 * z, coupe(nom, l - 3, z), { z, n: entend ? MOT + 2 : FAIBLE, teinte: entend ? teinteDe(autre) : null }); // prettier-ignore
   X.cible(-4, 0, l + 2, h, { nom: 'choisir le filigrane', faire: () => (reperes.choisit = !reperes.choisit) });
 }
 

@@ -138,6 +138,7 @@ describe('ce que coûte une image', () => {
     await b.cliquer('ligne 4');
     await b.cliquer('choisir le filigrane');
     await b.cliquer('derrière 5');
+    expect(await noms(b)).toContain('filigrane');
     await b.cliquer('lecture');
     await b.attendre('la lecture avance', `${ICI}.battement.direct.pas > 2`);
     const l = await b.app.page<{

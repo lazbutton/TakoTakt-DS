@@ -8,7 +8,7 @@ export const NOMS = 40;
 /** La ligne d'état ; le filigrane ; la bande des forces. */
 const [ETAT, DERRIERE, FORCES] = [20, 22, 40] as const;
 /** Ce qui reste toujours aux notes : neuf lignes qu'on lit encore ; les forces, elles, en prennent sur lui. */
-const [NOTES, NOTES_AU_MOINS] = [104, 74] as const;
+const [NOTES, NOTES_AU_MOINS] = [94, 74] as const;
 
 export type Dessous = 'forces' | 'filigrane' | null;
 export interface PlaceDeLaGrille {

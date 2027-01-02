@@ -19,7 +19,7 @@ import { enPhrase } from '../../../ecrans/pas/phrase';
 import { nomDeLAccord, notesDe } from '../../../etat/accords';
 import { GRILLE } from '../../../textes/bureau-grille';
 import { REPERES as T } from '../../../textes/compose-grille';
-import { DEGRES, type Note, type Vue } from '../loi';
+import { DEGRES, hauteurDeLaLigne, ligneDe, type Note, type Vue } from '../loi';
 
 /** Une double croche, en impulsions. */
 const DOUBLE = 6;
@@ -55,6 +55,17 @@ export function accordsSous(p: Projet, v: Vue, tour: number): readonly AccordSou
     else l.push({ k, fin: k + 1, a });
   }
   return l.map(({ k, fin, a }) => ({ k, fin, nom: nomDeLAccord(a), classes: new Set(notesDe(a).map((n) => n % 12)) }));
+}
+/** Où tombent ses notes dans une grille de « nb » lignes, comptées du haut : au milieu d'une ligne, ou entre deux quand la
+ * gamme ne l'a pas. */
+export function lignesDeLAccord(v: Vue, haut: number, nb: number, classes: ReadonlySet<number>): readonly number[] {
+  if (v.sorte !== 'note') return [];
+  const l: number[] = [];
+  for (let n = hauteurDeLaLigne(v, haut, nb); n <= hauteurDeLaLigne(v, haut, -1); n++) {
+    const y = ligneDe(v, haut, n);
+    if (classes.has(n % 12) && y >= -0.5 && y <= nb - 0.5) l.push(y);
+  }
+  return l;
 }
 /** La note qu'on entend au pas k d'une basse qui suit l'accord. */
 export function notesDesDegres(p: Projet, v: Vue, tour: number): (k: number) => number | null {

@@ -1,7 +1,5 @@
 // La ligne d'état, au-dessus des notes : ce que vaut la sélection ; sans rien de pris, le nom des accords, chacun où il tombe.
 // Au bout, VEL déplie les forces, et la petite carte quand on a grossi.
-import { sorteDe } from '../../../../modele';
-import { atelier } from '../../../etat/atelier.svelte';
 import { REPERES as T } from '../../../textes/compose-grille';
 import { bureau } from '../../etat.svelte';
 import type { Contexte } from '../../page';
@@ -57,8 +55,8 @@ export function ligneDEtat(X: Contexte, l: number, h: number): void {
     ecriture.notes.filter((x) => prises.has(x.c)),
   );
   if (dit !== '') return void lib(E, 0, h / 2 - 3.2, coupe(dit, bout), { n: BLANC });
-  // Les accords se nomment dans leurs propres pavés. COMPOSE a sa règle, à la même place, tant qu'on n'a pas grossi.
-  if (sorteDe(atelier.projet, v.tranche) === 'accords' || (bureau.lieu !== 'compo' && !grossi)) return;
+  // COMPOSE a sa règle, à la même place, tant qu'on n'a pas grossi.
+  if (bureau.lieu !== 'compo' && !grossi) return;
   const f = zoom.fenetre(v.tranche, v.n);
   const w = l / f.large;
   const { accords, ici } = moment;
