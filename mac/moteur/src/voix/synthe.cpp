@@ -175,7 +175,8 @@ void Voix::relacher() noexcept [[clang::nonblocking]] {
     if (!sources_[reg::source::env_ampli] && !tenue_) eteindre_ = true;       // sans enveloppe : elle s'éteint en 2 ms
 }
 
-void Voix::rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fils, double* gauche, double* droite, EtagesVoix* etages) noexcept [[clang::nonblocking]] {
+void Voix::rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fils, double* gauche, double* droite, EtagesVoix* etages,
+                  mixage::SommeDesVoix* somme) noexcept [[clang::nonblocking]] {
     if (!sonne_) {
         // Prise mais pas encore attaquée, ou relâchée avant : rien à calculer.
         if (etat_ == Etat::relachee) finie_ = true;
@@ -245,24 +246,24 @@ void Voix::rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fil
     }
     // Un unisson de voix entières : chacune sort seule des oscillateurs, les filtres rendent leur somme.
     const VoixEntieres* entieres = osc_ ? osc_->voix_entieres() : nullptr;
-    if (entieres != nullptr && (etages != nullptr || !filtre_)) {
-        // Pour l'écran, ou sans filtre : leur somme, telle qu'elle sortirait sans être filtrée.
-        if (filtre_) {
-            std::fill_n(etage_.data(), 2 * lot.nh, 0.0);
-            sommer_voix(lot, *entieres, etage_.data(), etage_.data() + lot.nh);
-            noter_etage(lot, etage_.data(), etage_.data() + lot.nh, etages->melange);
-        } else {
-            sommer_voix(lot, *entieres, g, d);
-            if (etages != nullptr) noter_etage(lot, g, d, etages->melange);
-        }
-    } else if (etages != nullptr) {
-        noter_etage(lot, g, d, etages->melange);
+    const double *melange_g = g, *melange_d = d;
+    if (entieres != nullptr && !filtre_) {
+        sommer_voix(lot, *entieres, g, d);
+    } else if (entieres != nullptr && (etages != nullptr || somme != nullptr)) {
+        // Pour l'écran : leur somme, telle qu'elle sortirait sans être filtrée.
+        std::fill_n(etage_.data(), 2 * lot.nh, 0.0);
+        sommer_voix(lot, *entieres, etage_.data(), etage_.data() + lot.nh);
+        melange_g = etage_.data();
+        melange_d = etage_.data() + lot.nh;
     }
+    if (etages != nullptr) noter_etage(lot, melange_g, melange_d, etages->melange);
+    if (somme != nullptr) somme->melange(melange_g, melange_d, lot.nh);
     if (filtre_) {
         if (entieres != nullptr) filtre_->rendre_voix(lv, *entieres, g, d);
         else filtre_->rendre(lv, g, d);
     }
     if (etages != nullptr) noter_etage(lot, g, d, etages->filtres);
+    if (somme != nullptr) somme->filtres(g, d, lot.nh);
 
     // L'ampli : l'enveloppe, le volume, la vélocité, le pano. D'une trame à l'autre en ligne droite, pour
     // que rien ne fasse de marche à la fréquence haute.
@@ -534,12 +535,15 @@ void Synthe::rendre(const Lot& lot, const SortieInstrument& sortie) noexcept [[c
     std::fill_n(g_.data(), lot.nh, 0.0);
     std::fill_n(d_.data(), lot.nh, 0.0);
     bool son = false;
+    mixage::SommeDesVoix* const somme = niveaux_ != nullptr ? &somme_ : nullptr;
+    if (somme != nullptr) somme->vider(lot.nh);
     for (int i = 0; i < VOIX; i++) {
         Voix& v = reserve_.voix(i);
         if (v.piste() != piste_ || v.etat() == Voix::Etat::libre) continue;
-        v.rendre(lot, plan_, fils_, g_.data(), d_.data(), i == derniere_ ? etages_ : nullptr);
+        v.rendre(lot, plan_, fils_, g_.data(), d_.data(), i == derniere_ ? etages_ : nullptr, somme);
         son = true;
     }
+    if (somme != nullptr) somme->mesurer(*niveaux_, lot.nh);
     // Après la dernière voix, le filtre de retour finit toute sa queue. Arrêté à son retard, il n'en avait rendu que
     // la moitié : la fin attendait dans le filtre, et sortait avec la note suivante, même muette.
     if (son) queue_ = descente_->queue() + LOT_MAX;

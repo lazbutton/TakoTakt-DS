@@ -6,7 +6,6 @@ import { BARRE_T as T } from '../../textes/compose-barre';
 import type { Contexte } from '../page';
 import { BARRE } from '../place';
 import { AMBRE, BLANC, CLAIR, ETEINT, FAIBLE, lib, MOT, trait } from '../traits';
-import { chargeDesBras } from './bouchons';
 import { laBarre } from './etat.svelte';
 import { CHARGE_HAUTE, colonneDroite, HAUT, pourCent, rangs } from './loi';
 
@@ -29,6 +28,6 @@ export function laColonne(X: Contexte): void {
   trait(E, [[de, y], [de + long, y]], ETEINT, { gras: 0.7 }); // prettier-ignore
   const a = de + long * Math.min(Math.max(part, 0), 1);
   if (a > de) trait(E, [[de, y], [a, y]], chaud ? BLANC : CLAIR, { teinte: chaud ? AMBRE : null, gras: 1.4 }); // prettier-ignore
-  if (chargeDesBras() === null) return;
+  if (!laBarre.chargeSue) return;
   X.cible(x + 1, HAUT, l - 2, BARRE - HAUT - 1, { nom: 'charge', faire: () => (laBarre.detail = !laBarre.detail) });
 }

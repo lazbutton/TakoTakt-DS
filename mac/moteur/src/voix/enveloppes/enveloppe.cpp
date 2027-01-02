@@ -83,6 +83,19 @@ public:
 
     bool finie() const noexcept [[clang::nonblocking]] override { return etape_ == Etape::finie; }
 
+    OuEnveloppe ou_en_est_elle() const noexcept [[clang::nonblocking]] override {
+        switch (etape_) {
+            case Etape::delai: return {1, part_attendue(), valeur_};
+            case Etape::attaque: return {2, std::min(u_, 1.0), valeur_};
+            case Etape::palier: return {3, part_attendue(), valeur_};
+            case Etape::declin: return {4, std::min(u_, 1.0), valeur_};
+            case Etape::maintien: return {5, 0, valeur_};
+            case Etape::relache: return {6, std::min(u_, 1.0), valeur_};
+            case Etape::finie: break;
+        }
+        return {};
+    }
+
 private:
     enum class Etape : std::uint8_t { delai, attaque, palier, declin, maintien, relache, finie };
 
@@ -103,6 +116,7 @@ private:
                 case Etape::palier: {
                     const bool delai = etape_ == Etape::delai;
                     const double duree = lot.r[delai ? p_delai_ : p_palier_][i] * par_ms_;
+                    duree_ = duree;
                     temps_ += dt;
                     if (temps_ < duree) return;
                     dt = std::min(dt, temps_ - duree);
@@ -157,6 +171,9 @@ private:
         }
     }
 
+    // Dans un délai, un palier.
+    double part_attendue() const noexcept [[clang::nonblocking]] { return duree_ > 0 ? std::min(temps_ / duree_, 1.0) : 0; }
+
     double raideur_descente(const Lot& lot, int i) const noexcept [[clang::nonblocking]] {
         return modulation::RAIDEUR * (1 - 0.01 * lot.r[p_courbe_][i]);
     }
@@ -199,7 +216,7 @@ private:
     bool neuve_ = true;             // le maintien prend son réglage d'un coup
     bool rejointe_ = false;         // l'attaque qui vient part de la valeur en cours
     double valeur_ = 0, depart_ = 0, maintien_ = 0;
-    double temps_ = 0;              // trames passées dans un délai, un palier
+    double temps_ = 0, duree_ = 0;  // trames passées dans un délai, un palier ; et ce qu'il dure
     // Le segment en cours.
     double u_ = 0, w_ = 0;
     double ms_ = 0, raideur_ = 0, trames_ = 1, du_ = 1;

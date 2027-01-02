@@ -16,6 +16,7 @@ import {
 } from '../../../modele';
 import { NOMBRES } from '../../../gen/registre';
 import { aDesNotes } from '../../bras/pas/ecrite';
+import { motifsJoues } from '../live/loi';
 
 /** La DS n'a que les soixante-quatre premiers pas, A à D. */
 const VARIATIONS = Array.from({ length: PAS_PAR_MOITIE / PAS_PAR_VARIATION }, (_, v) => v);
@@ -27,12 +28,16 @@ export interface Candidat {
 }
 const va = (p: Projet, place: number, { tranche, imprime }: Candidat, variation: number): boolean =>
   placesPour(p, tranche, { variation, imprime }).includes(place);
-/** Les variations de ce bras qui peuvent jouer là : celles qui ont des notes. Aucune n'en a : celle qu'il joue. */
+/** Les variations de ce bras qui peuvent jouer là : les motifs qu'une section fait entendre, et pas leurs secondes moitiés.
+ * Aucune n'en joue : celles qui ont des notes ; aucune n'en a : celle qu'il joue. */
 export function variationsPour(p: Projet, place: number, c: Candidat): readonly number[] {
   const piste = p.pistes[c.tranche];
   if (piste === undefined) return [];
   const la = VARIATIONS.filter((v) => va(p, place, c, v));
   const ecrites = la.filter((v) => aDesNotes(piste, v));
+  const joues = motifsJoues(p, c.tranche);
+  const entendues = ecrites.filter((v) => joues.includes(v));
+  if (entendues.length > 0) return entendues;
   return ecrites.length > 0 ? ecrites : la.filter((v) => v === variationJouee(p, c.tranche, null));
 }
 /** Qui peut aller à cette place, dans l'ordre des bras ; un bras imprimé y est deux fois, avec et sans son impression. */

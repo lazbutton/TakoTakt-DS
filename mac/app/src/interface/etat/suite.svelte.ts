@@ -7,6 +7,7 @@
 //                      pu changer entre-temps. Après la barre qui vient, celle qui suit
 //
 //   ouDansCetteLecture()  la même question, à garder avec une note : CAPTURE se touche après l'arrêt, ou la lecture relancée
+//   sceneA(pas), sceneDansCetteLecture()  les mêmes, pour la scène : c'est dans elle que la note s'écrit
 //   sousLaSuite(p, d)  ce morceau et cette place, tels que les lit un dessin du Pupitre, qui ne sait que la suite A ;
 //                      surLaSection(page) fait de même d'une de ses pages
 //
@@ -46,14 +47,18 @@ class UneLecture {
     this.passees = [...avant.slice(1 - RETENUES), la];
     [this.jusqua, this.suivante] = [jusqua, suivante];
   }
-  readonly a = (pas: number): PlaceDeSuite => {
+  private la(pas: number): Passee | null {
     const mesure = Math.floor(pas / PAS_PAR_MESURE + 1e-6);
     const { derniere } = this;
-    if (derniere === undefined) return suites.ici;
-    if (mesure >= this.jusqua) return placeDeSuite(atelier.projet, this.suivante, this.jusqua);
-    const la = this.passees.findLast((x) => x.mesure <= mesure) ?? derniere;
-    return placeDeSuite(atelier.projet, la.scene, la.mesure);
+    if (derniere === undefined) return null;
+    if (mesure >= this.jusqua) return { scene: this.suivante, mesure: this.jusqua };
+    return this.passees.findLast((x) => x.mesure <= mesure) ?? derniere;
+  }
+  readonly a = (pas: number): PlaceDeSuite => {
+    const la = this.la(pas);
+    return la === null ? suites.ici : placeDeSuite(atelier.projet, la.scene, la.mesure);
   };
+  readonly scene = (pas: number): number => this.la(pas)?.scene ?? suites.scene;
 }
 
 class Suites {
@@ -63,7 +68,7 @@ class Suites {
   // Un nombre chacun : ce qui les lit ne se refait qu'au changement de section, pas à chaque position.
   private readonly enLecture = $derived.by(() => atelier.joue && atelier.ecoute === null);
   // À l'arrêt : celle que jouerait « lire », la boucle ou le morceau, selon le lieu où l'on est.
-  private readonly scene = $derived.by((): number =>
+  readonly scene = $derived.by((): number =>
     this.enLecture || !atelier.meneLeMorceau ? (magasin.position?.scene ?? 0) : atelier.reprise.scene,
   );
   private readonly mesure = $derived.by((): number => (this.enLecture ? (magasin.tours?.depuis ?? 0) : 0));
@@ -103,6 +108,8 @@ export const ouSuite = (): PlaceDeSuite => suites.ici;
 export const ouSuiteA = (pas: number): PlaceDeSuite => suites.lecture.a(pas);
 /** La même question, gardée avec ce qu'on joue maintenant : elle vaut encore une fois la lecture arrêtée, ou une autre partie. */
 export const ouDansCetteLecture = (): ((pas: number) => PlaceDeSuite) => suites.lecture.a;
+export const sceneA = (pas: number): number => suites.lecture.scene(pas);
+export const sceneDansCetteLecture = (): ((pas: number) => number) => suites.lecture.scene;
 /** Ce morceau, pour qui compte tout d'un trait et ne lit que la suite A : elle y est celle qu'on entend. À regarder, jamais à
  * écrire. Un morceau sans section à part se rend tel quel. */
 export const sousSesAccords = (p: Projet): Projet => vueDUnTrait(p, suites.ici);

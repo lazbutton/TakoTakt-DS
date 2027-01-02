@@ -20,6 +20,7 @@
 #include <memory>
 #include <vector>
 
+#include "mixage/etages.h"
 #include "noyau/grille.h"
 #include "noyau/modules.h"
 #include "noyau/outils.h"
@@ -62,8 +63,10 @@ public:
     void viser(int note) noexcept [[clang::nonblocking]] { note_cible_ = note; }
     void relacher() noexcept [[clang::nonblocking]];
     // Calcule un lot et l'ajoute à « gauche » et « droite » (lot.nh échantillons, à la fréquence haute).
-    // « etages » : où noter le son de chaque étage, pour l'écran (nul : nulle part).
-    void rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fils, double* gauche, double* droite, EtagesVoix* etages = nullptr) noexcept [[clang::nonblocking]];
+    // « etages » : où noter le son de chaque étage, pour l'écran (nul : nulle part). « somme » : où l'ajouter à celui des autres
+    // voix, pour leurs niveaux (nul : nulle part).
+    void rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fils, double* gauche, double* droite, EtagesVoix* etages = nullptr,
+                mixage::SommeDesVoix* somme = nullptr) noexcept [[clang::nonblocking]];
     // Ce qu'elle garde n'est plus du son : la note tenue repart de son attaque, une note relâchée finit là.
     void repartir() noexcept [[clang::nonblocking]];
     const SourceModulation* source(std::uint8_t k) const noexcept [[clang::nonblocking]] { return sources_[k].get(); }
@@ -157,6 +160,7 @@ public:
     void repartir() noexcept [[clang::nonblocking]] override;
     void taire() noexcept [[clang::nonblocking]] override;
     void sonder(EtagesVoix* etages) noexcept [[clang::nonblocking]] override { etages_ = etages; }
+    void mesurer(mixage::NiveauxDesVoix* niveaux) noexcept [[clang::nonblocking]] override { niveaux_ = niveaux; }
     const SourceModulation* source(std::uint8_t numero) const noexcept [[clang::nonblocking]] override {
         return sources() != nullptr ? reserve_.voix(derniere_).source(numero) : nullptr;
     }
@@ -187,6 +191,8 @@ private:
     const PlanGrille* plan_ = nullptr;
     const ReglagesFil* fils_ = nullptr;
     EtagesVoix* etages_ = nullptr;
+    mixage::NiveauxDesVoix* niveaux_ = nullptr;
+    mixage::SommeDesVoix somme_;
     Ordre ordres_[ORDRES_MAX];
     int nb_ordres_ = 0;
     // Mono et Legato : la voix de la piste, et les notes encore tenues, de la plus ancienne à la dernière.

@@ -109,6 +109,10 @@ struct Releve {
     // La tranche que l'écran regarde (−1 : aucune), et ce qu'il montre de ses modulations.
     int regardee = -1;
     Tranche::Modulations modulations;
+    // Celle dont il veut les niveaux et les enveloppes (−1 : aucune ; Atelier::mesurer).
+    int mesuree = -1;
+    mixage::NiveauxDesEtages etages;
+    Tranche::Enveloppes enveloppes;
     int retard_effets = 0;                          // de l'étage du mélange à la sortie de ses effets, en trames
 };
 
@@ -257,6 +261,14 @@ public:
     }
     // Et la tranche dont il veut le son avant et après ses effets (−1 : aucune) ; puis de combien ils le retardent.
     void ecouter_les_effets(int tranche) noexcept { effets_voulus_.store(tranche, std::memory_order_relaxed); }
+    // Et celle dont il veut le niveau à chaque étage, et où en sont les enveloppes de sa dernière note (−1 : aucune) ; puis s'il
+    // veut le temps que prend chacune (S812).
+    void mesurer(int tranche, bool charge) noexcept {
+        mesuree_voulue_.store(tranche, std::memory_order_relaxed);
+        charge_voulue_.store(charge, std::memory_order_relaxed);
+    }
+    // Ce que cette tranche a pris de calcul tant qu'on le voulait, en tops de l'horloge de Mach : il ne fait que croître.
+    std::uint64_t tops_de(int tranche) const noexcept { return tops_[static_cast<std::size_t>(tranche)].load(std::memory_order_relaxed); }
     int retard_des_effets() const noexcept { return retard_effets_.load(std::memory_order_relaxed); }
     const mixage::PriseEffets& prise_effets() const noexcept { return prise_effets_; }
     const mixage::PriseSondes& prise_sondes() const noexcept { return prise_sondes_; }
@@ -360,6 +372,8 @@ private:
     void oublier_les_differes() noexcept [[clang::nonblocking]];
     void tour(const double* entree_g, const double* entree_d, double* sortie_g, double* sortie_d) noexcept [[clang::nonblocking]];
     static void rendre_piste(void* moi, int k) noexcept [[clang::nonblocking]];
+    // Une tranche, et le temps qu'elle prend si on le veut.
+    void rendre_une(int t, bool entendue, bool directe) noexcept [[clang::nonblocking]];
     void donner_le_geste(std::uint8_t geste) noexcept;
     void passer_par_les_gestes(live::Live& vises, double* const* vers) noexcept [[clang::nonblocking]];
     void noter() noexcept [[clang::nonblocking]];
@@ -447,6 +461,11 @@ private:
     std::atomic<int> sondes_voulues_{-1};
     std::atomic<bool> spectres_voulus_{false};
     std::atomic<int> effets_voulus_{-1}, retard_effets_{0};
+    std::atomic<int> mesuree_voulue_{-1};
+    std::atomic<bool> charge_voulue_{false};
+    std::array<std::atomic<std::uint64_t>, TRANCHES> tops_{};
+    int mesuree_ = -1;                      // au fil du son : celle dont « etages_ » s'accumule
+    mixage::NiveauxDesEtages etages_;
     mixage::PriseSondes prise_sondes_;
     mixage::PriseEffets prise_effets_;
     std::array<mixage::PriseSpectre, TRANCHES> prises_spectre_;

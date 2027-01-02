@@ -46,8 +46,9 @@ export interface Mot {
   readonly l: number;
 }
 export interface Gauche {
-  readonly boucle: Mot;
-  readonly morceau: Mot;
+  /** null, comme « morceau » : LOOP et SONG n'agissent pas ici, ils ne se montrent pas. */
+  readonly boucle: Mot | null;
+  readonly morceau: Mot | null;
   readonly clic: Mot;
   /** null : la tonalité a cédé sa place au nom. */
   readonly ton: Mot | null;
@@ -55,13 +56,15 @@ export interface Gauche {
   readonly nom: number;
 }
 /** Ce qui se clique entre le nom et les lieux, rangé à partir de ceux-ci (« lx », leur bord gauche). La tonalité ne se
- * montre que si le nom tient en entier à côté d'elle. « nom » : sa largeur entière ; « rate » : ce qu'il faut après lui. */
+ * montre que si le nom tient en entier à côté d'elle. « nom » : sa largeur entière ; « rate » : ce qu'il faut après lui ;
+ * « sens » : LOOP et SONG se montrent. Sans eux CLICK prend la place de LOOP, et rien d'autre ne bouge. */
 export function aGauche(
   lx: number,
   debut: number,
   large: { readonly boucle: number; readonly morceau: number; readonly clic: number; readonly ton: number },
   nom: number,
   rate = 0,
+  sens = true,
 ): Gauche {
   const clic = { x: lx - 14 - large.clic, l: large.clic };
   const morceau = { x: clic.x - 14 - large.morceau, l: large.morceau };
@@ -70,7 +73,10 @@ export function aGauche(
   // La cible du nom finit 24 après lui (le chevron) ; la suivante commence 4 avant son mot.
   const place = (x: number): number => Math.max(x - debut - 28 - rate, 0);
   const tient = nom <= place(ton.x);
-  return { boucle, morceau, clic, ton: tient ? ton : null, nom: place(tient ? ton.x : boucle.x) };
+  const reste = { ton: tient ? ton : null, nom: place(tient ? ton.x : boucle.x) };
+  return sens
+    ? { boucle, morceau, clic, ...reste }
+    : { boucle: null, morceau: null, clic: { x: boucle.x, l: clic.l }, ...reste };
 }
 
 /** « 3:12 » ; les secondes sont entières, vers le bas. */
