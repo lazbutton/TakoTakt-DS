@@ -336,7 +336,7 @@ function uneCase(
   const dans = vient ? avantLeBras(t) : null;
   if (dans !== null) lib(E, cx + 11, m - 7, String(dans), { n: BLANC, teinte: AMBRE, z: 1.2 });
   const ecrire = (): void => {
-    if (piste !== undefined) ecrireLaCase(k, t, suivante(piste, dit));
+    if (piste !== undefined) ecrireLaCase(k, t, suivante(atelier.projet, k, t, dit));
   };
   X.cible(cx - w / 2, y, w, r, {
     nom: `case ${k + 1}.${i + 1}`,
