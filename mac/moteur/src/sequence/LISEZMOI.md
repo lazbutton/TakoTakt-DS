@@ -65,7 +65,7 @@ Les deux cent cinquante-six pas d'une piste, ou de chaque fût d'un kit, font se
 - **Un pas est de la mesure où il est écrit** (`variation_a`) : avancé, il lit déjà la variation qui part ; retenu après le premier temps, encore celle d'avant (`avant_`).
 - **Energy** compte les frappes que lit la variation : le rang de chacune se recompte quand elle change, et celui de la mesure à venir est prêt avant elle, dans tout kit. Une frappe se repère par sa place dans la boucle.
 
-`essais/sequence/variations.cpp` : quarante morceaux au hasard, 544 changements par la piste, une scène, une main ou les deux, contre le même morceau où l'on a recopié les variations l'une derrière l'autre à la main : 62 251 événements, les mêmes, à l'échantillon (hasard, swing, décalages, glissés, égrenage, verrous et longueurs de fûts compris).
+`essais/sequence/variations.cpp` : quarante morceaux au hasard, 681 changements par la piste, une scène, une main ou les deux, contre le même morceau où l'on a recopié les variations l'une derrière l'autre à la main : 62 811 événements, les mêmes, à l'échantillon (hasard, swing, décalages, glissés, égrenage, verrous et longueurs de fûts compris).
 
 ## Les conditions d'un pas (S721)
 
