@@ -368,6 +368,8 @@ export class Ecran {
     // Une cible a pu venir sous la souris, ou s'en aller.
     this.eclairer();
     this.lesPrises();
+    // Un mouvement né dans cette image veut la suivante : le battement, lui, a demandé qui vit avant de dessiner.
+    if ([...this.posees.values()].some((p) => p.vit)) battement.reveiller();
     this.images++;
     this.cout += performance.now() - de;
   }
