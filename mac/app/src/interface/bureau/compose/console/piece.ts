@@ -9,6 +9,7 @@
 // Trois zones : les mots ne se refont que s'ils changent, les faders que si l'un bouge, et les niveaux, à chaque image,
 // passent par-dessus. Couper et écouter seule ne s'annoncent pas ici : on voit son bras se ranger.
 import { reglerLeVolume } from '../../../bras/gestes';
+import { aUnKit } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { futs } from '../../../etat/futs.svelte';
 import { couper, deplacer, isoler } from '../../../modes/zones/pistes/gestes';
@@ -51,8 +52,6 @@ import { niveauDe } from './niveau';
 import { surUnBras } from './tire.svelte';
 import { vue, VOLUME, volumeDe, ZERO, type Fader, type Ligne } from './vue.svelte';
 
-/** Un peu d'air entre la console et la carte : son trait y va, le reste est au cadre de la case choisie. */
-const VERS_LA_CARTE = 4;
 const [Z_LETTRE, Z_VALEUR, Z_UNITE] = [1.5, 1.35, 0.95] as const;
 
 /** Les bras qu'on voit, et la ligne de chacun : tous, ou le choisi seul quand la carte est repliée. */
@@ -65,12 +64,13 @@ function lesLignes<L extends { readonly t: number }>(
 }
 const estLa = (t: number): boolean => t === atelier.piste && bureau.feuille !== 'neuf';
 
-/** Le trait sous chaque bras : sa corde, de la main de la pieuvre à la carte. « x0 » : où commence la zone. */
+/** Le trait sous chaque bras : une seule corde, de la main de la pieuvre au bout de la carte, qui dessine la suite sous le
+ * même nom (../carte/). « x0 » : où commence la zone. */
 function cordes(X: Contexte, C: PlaceDeCompose, x0: number): void {
   for (const { L, i, y } of lesLignes(C, vue.lignes)) {
     const la = estLa(L.t);
     const teinte = la ? couleurDuBras(i + 1) : null;
-    corde(X, `rang ${i + 1}`, -x0, C.console.l + VERS_LA_CARTE - x0, y + C.r - 1, la ? MOT : ETEINT, { teinte });
+    corde(X, `rang ${L.t}`, -x0, C.console.l - x0, y + C.r - 1, la ? CLAIR : FOND, { teinte, gras: la ? 0.6 : 0.4 });
   }
 }
 
@@ -109,7 +109,9 @@ function lacher(L: Ligne): string | null {
   }
   const { tire } = compose;
   if (tire === null || surUnBras.vise !== L.t) return null;
-  return tire.sorte === 'effet' ? T.lacher.effet : T.lacher.son;
+  if (tire.sorte === 'effet') return T.lacher.effet;
+  // Un kit ne prend pas le son d'un instrument (../banque/) : sa ligne ne promet rien.
+  return aUnKit(p, L.t) ? null : T.lacher.son;
 }
 
 function ligne(X: Contexte, C: PlaceDeCompose, L: Ligne, i: number, y: number): void {
@@ -266,7 +268,7 @@ export const piece: Piece = {
     const x0 = P.seule + P.case / 2;
     return [
       { nom: 'la console', x, y, l: x0, h, air: [3, 0, 0, 0], dessiner: mots(C) },
-      { nom: 'les faders', x: x + x0, y, l: l - x0 + VERS_LA_CARTE, h, dessiner: volumes(C, x0) },
+      { nom: 'les faders', x: x + x0, y, l: l - x0, h, dessiner: volumes(C, x0) },
       { nom: 'les niveaux', x: x + P.de, y, l: P.a - P.de, h, air: [1, 0, 1, 0], dessus: true, dessiner: niveaux(C) },
     ];
   },

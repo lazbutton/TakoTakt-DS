@@ -35,7 +35,7 @@ let jouait = false;
 /** La lecture part : une onde descend les traits des bras. */
 function partir(joue: boolean): void {
   if (joue && !jouait)
-    for (let i = 0; i < atelier.places.length; i++) setTimeout(() => pincer(`rang ${i + 1}`, 0.9), i * ONDE);
+    for (const [i, t] of atelier.places.entries()) setTimeout(() => pincer(`rang ${t}`, 0.9), i * ONDE);
   jouait = joue;
 }
 /** Depuis quand la grosse caisse a frappé, en secondes, en lecture. */

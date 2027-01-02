@@ -26,7 +26,7 @@ Une ligne par bras, tout à sa place et toujours là, et à sa gauche la pieuvre
 ## À savoir
 
 - **Trois zones** : les mots, les faders, les niveaux. En lecture, seuls les niveaux se refont, par-dessus. Un relevé passe par `vue` : lire `atelier.projet` en dessinant referait la ligne à chaque cran d'un fader.
-- **La corde du bas** de chaque bras s'appelle `rang 1` à `rang 8` ; une onde les descend quand la lecture part. Celle du volume : `volume 1` à `volume 8`.
+- **La corde du bas** de chaque bras s'appelle `rang <tranche>`, et la carte la continue sous ce nom ; une onde les descend quand la lecture part. Celle du volume : `volume 1` à `volume 8`.
 - **Lâcher** : au lever de la souris, la pièce qui est dessous met `compose.tire` à null, puis appelle `lacher`. S'il y est encore après, personne ne l'a pris : la pièce d'où il vient le range.
 - **Elle n'a pas d'horloge.** La lecture la fait vivre ; à l'arrêt, `veille` lance un mouvement de 2,6 s à chaque geste, et un réveil d'une demi-minute l'endort. « Réduire les animations » ne lance rien.
 - **Une annonce** (`annoncer`, `briques.passer`) passe une ou deux secondes au-dessus d'elle, sans prendre la souris. Couper et écouter seule ne s'annoncent pas ici : on voit le bras se ranger.
