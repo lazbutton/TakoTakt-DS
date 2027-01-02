@@ -825,7 +825,7 @@ describe('le fichier', () => {
         const h = new Historique(depart);
         h.faire(o);
         expect(versionDe(h.projet), nom).toBe(10);
-        expect(lisibleSurIPhone(h.projet), nom).toBe(false);
+        expect([lisibleSurIPhone(h.projet, 9), lisibleSurIPhone(h.projet)], nom).toEqual([false, true]);
         expect(lireProjet(ecrireProjet(h.projet)), nom).toEqual(h.projet);
         h.annuler();
         expect(ecrireProjet(h.projet), nom).toBe(avant);

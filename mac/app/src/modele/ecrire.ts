@@ -348,9 +348,9 @@ function versionDe(p: Projet): number {
   return p.places.some((t) => t !== BATTERIE && aUnKit(p, t)) ? VERSION_DES_KITS : VERSION_SANS_KIT_DE_PLUS;
 }
 
-/** La dernière version que sait lire l'app de l'iPhone installée (9 depuis le 31 décembre 2026) : elle refuse les suivantes, sans
+/** La dernière version que sait lire l'app de l'iPhone installée (10 depuis le 2 janvier 2027) : elle refuse les suivantes, sans
  * rien en perdre. Un format de plus ici, et l'app du Mac prévient d'elle-même jusqu'à ce que ce nombre suive. */
-export const LUE_PAR_L_IPHONE = 9;
+export const LUE_PAR_L_IPHONE = 10;
 /** Ce morceau s'ouvre-t-il sur l'iPhone ? */
 export const lisibleSurIPhone = (p: Projet, jusqua = LUE_PAR_L_IPHONE): boolean => versionDe(p) <= jusqua;
 
