@@ -315,6 +315,7 @@ export const DANS_COMPOSE: readonly (readonly [nom: RegExp, d: Dit])[] = [
   [/^aussi dans les autres$/, { dit: 'What you change here also changes the sections that share these chords.', clic: 'ALSO THERE' }], // prettier-ignore
   [/^ôter l’accord$/, { dit: 'Removes this chord: the one before it lasts longer.', clic: 'REMOVE' }],
   [/^couper l’accord$/, { dit: 'Cuts this chord in two: the second one follows it well.', clic: 'SPLIT' }],
+  [/^la tonalité, sous la barre$/, { dit: 'The key and the scale of the song, its swing, and a place to tap its tempo.', clic: 'CHANGE THE KEY' }], // prettier-ignore
 ];
 
 /** Par un motif, quand le nom porte un numéro ou un nom ; le premier qui convient l'emporte. */

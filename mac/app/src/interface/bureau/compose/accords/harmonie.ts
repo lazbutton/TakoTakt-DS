@@ -42,7 +42,7 @@ export function laLigne(C: PlaceDeCompose, X: Contexte, h: number): void {
   const w = largeurMot(ton, GRAND);
   const x = aDroite(C) - w;
   lib(X.E, x, LETTRES, ton, { n: ouvert.tonalite ? BLANC : CLAIR, z: GRAND });
-  X.cible(x - 5, y, w + 10, H, { nom: 'la tonalité', faire: () => ouvert.basculerLaTonalite() });
+  X.cible(x - 5, y, w + 10, H, { nom: 'la tonalité, sous la barre', faire: () => ouvert.basculerLaTonalite() });
   // Ce que vient de faire un geste se lit à la place du mot.
   const s = dit.mot;
   lib(X.E, NOM, LETTRES, coupe(s ?? T.harmonie, x - NOM - 8, GRAND), { n: s === null ? MOT : BLANC, z: GRAND });

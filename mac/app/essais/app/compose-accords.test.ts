@@ -193,8 +193,9 @@ describe('la règle et la ligne HARMONY, à la souris', () => {
     await b.image();
     const tout = await morceau(b);
     // Ouvrir, lire, changer de façon : rien ne s'écrit.
-    await b.cliquer('accord 2');
-    expect(await b.app.page(`${C}.accord`)).toBe(1);
+    // (Le deuxième n'est pas dans la gamme : il s'ouvrirait parmi tous les accords.)
+    await b.cliquer('accord 1');
+    expect(await b.app.page(`${C}.accord`)).toBe(0);
     await b.cliquer('ANY CHORD');
     await b.cliquer('IN KEY');
     await b.cliquer('aussi dans les autres');
@@ -218,10 +219,10 @@ describe('la règle et la ligne HARMONY, à la souris', () => {
       ['REMOVE', () => b.cliquer('ôter l’accord')],
       ['Suppr', () => b.frapper('Backspace')],
     ] as const) {
-      await ouvert(2)();
+      await ouvert(1)();
       await chezVerse(b, nom, geste);
     }
-    await ouvert(2)();
+    await ouvert(1)();
     await b.cliquer('ANY CHORD');
     await chezVerse(b, 'une sorte', () => b.cliquer('sorte mMaj7'));
     // Un clic ailleurs le referme ; Échap aussi.
@@ -255,7 +256,7 @@ describe('la règle et la ligne HARMONY, à la souris', () => {
     const b = await ouvrir('compose-accords-harmonie');
     await b.app.page(`(${DETECTEUR}, ${C}.choisir(1, 1), null)`);
     await b.image();
-    await b.cliquer('accord 2');
+    await b.cliquer('accord 1');
     await b.cliquer('degré 6');
     await b.frapper('Escape');
     expect(await suites(b)).toEqual([0, 1, 0, 0]);
@@ -279,7 +280,7 @@ describe('la règle et la ligne HARMONY, à la souris', () => {
     await b.cliquer('harmonie 2');
     expect(await b.app.page(`${C}.section`)).toBe(2);
 
-    await b.cliquer('la tonalité');
+    await b.cliquer('la tonalité, sous la barre');
     await attendre(b, 700);
     expect(await relever(b, 'la tonalité')).toEqual([]);
     await photo(b, 'tonalite');
@@ -301,7 +302,7 @@ it('à l’œil, aux trois tailles ; et ce que coûte une image, en lecture, à 
   const b = await ouvrir('compose-accords-tailles', TAILLES.petite);
   await b.app.page(`(${DETECTEUR}, ${C}.choisir(1, 1), null)`);
   await b.image();
-  await b.cliquer('accord 2');
+  await b.cliquer('accord 1');
   await b.cliquer('degré 6');
   const ecarts: string[] = [];
   for (const taille of [TAILLES.petite, TAILLES.portable, TAILLES.grande]) {
@@ -311,7 +312,7 @@ it('à l’œil, aux trois tailles ; et ce que coûte une image, en lecture, à 
     ecarts.push(...(await relever(b, `la règle, ${taille[0]}`)));
     await photo(b, `regle-${taille[0]}`);
     for (const tous of [false, true]) {
-      if ((await b.app.page(`${C}.accord`)) === null) await b.cliquer('accord 3');
+      if ((await b.app.page(`${C}.accord`)) === null) await b.cliquer('accord 1');
       await b.cliquer(tous ? 'ANY CHORD' : 'aussi dans les autres').catch(() => undefined);
       await attendre(b, 800);
       ecarts.push(...(await relever(b, `${tous ? 'tous' : 'ouvert'}, ${taille[0]}`)));
