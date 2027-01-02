@@ -253,6 +253,8 @@
     return () => (imports.ecran = null);
   });
   $effect(() => reprise.suivre());
+  // COMPOSE mène la lecture, et la mène encore dans MIX.
+  $effect(() => lecture.suivre());
   // REC suit la lecture.
   $effect(() => prise.suivre());
   // Le vrai champ du nom qu'on écrit : caché, il a le clavier ; la toile montre ce qu'il contient.
