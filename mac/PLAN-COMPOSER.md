@@ -25,7 +25,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S800 | Le socle de COMPOSE | Opus 5.6 · `xhigh` | L |  | |
 | S801 | Les lois des sections | Opus 5.6 · `high` | M |  | contrat posé |
 | S802 | Le moteur apprend les sections | Opus 5.6 · `xhigh` | L |  | |
-| S803 | Les cinq mouvements | Opus 5.6 · `high` | M |  | |
+| S803 | Les cinq mouvements | Opus 5.6 · `high` | M |  | contrat posé |
 | S804 | La grille des notes | Opus 5.6 · `high` | L |  | |
 | S805 | La batterie | Sonnet 5.6 · `high` | M |  | |
 | S806 | La barre du haut | Sonnet 5.6 · `high` | M |  | |
@@ -197,13 +197,15 @@ Les pièces : `poulpe`, `console`, `carte`, `accords`, `ligne`, `editeur`, `son`
 
 ```ts
 calme(): boolean                                                                 // « réduire les animations » de macOS, relu à chaque lancer
-lancer(cle: string, duree: number, force?: number): void
+lancer(cle: string, duree: number, force?: number): void;  pincer(cle: string, force?: number): void // pincer : une corde, 1,8 s
 corde(X: Contexte, cle: string, x1: number, x2: number, y: number, gris: number, o?: OptionsDeTrait & { age?: number }): void
 courant(X: Contexte, fil: readonly Point[], notes: readonly { age: number; de: number; force: number }[], teinte: Teinte | null): void
 ambre(X: Contexte, x1: number, x2: number, y: number): void
 trace(X: Contexte, cle: string, rang?: number): number                           // de 0 à 1 : ce qui se dessine
-bras(X: Contexte, cou: Point, main: Point, o: { niveau: number; long: number; rang: number; la: boolean; teinte: Teinte }): void
+bras(X: Contexte, cou: Point, main: Point, o: { niveau: number; long: number; rang: number; combien?: number; la: boolean; teinte: Teinte }): void
 ```
+
+Un seul registre de ce qui bouge, `mouvement/registre.ts` : `lancer` y écrit, `Contexte.age` (S800) le lit, et `mouvements.entendre` dit à la fenêtre quelle zone salir.
 
 ## Groupe 1 · Tout de suite, douze ensemble
 
