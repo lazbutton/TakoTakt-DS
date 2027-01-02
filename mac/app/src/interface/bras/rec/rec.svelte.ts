@@ -26,12 +26,14 @@ import {
   valeurDe,
   type Adresse,
   type Operation,
+  type PlaceDeSuite,
 } from '../../../modele';
 import type { MessageDuMoteur } from '../../../pont/api';
 import { metronome } from '../../etat/metronome.svelte';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
 import { magasin } from '../../etat/magasin.svelte';
+import { ouSuiteA } from '../../etat/suite.svelte';
 import { annoncer } from '../../etabli/annonces/annoncer';
 import { ecran } from '../ecran.svelte';
 import { bras } from '../etat.svelte';
@@ -216,6 +218,10 @@ class Rec {
     const mesure = Math.floor((k * (part?.d ?? DOUBLE)) / DOUBLE / PAS_PAR_MESURE);
     return this.variations[tranche]?.findLast((x) => x.mesure <= mesure)?.v ?? jouee(tranche);
   }
+  /** La section où est ce pas, sa suite et d'où tout s'y compte : elle a pu changer depuis qu'on y a joué. */
+  private sectionA(tranche: number, k: number): PlaceDeSuite {
+    return ouSuiteA((k * (partitionDe(atelier.projet, tranche)?.d ?? DOUBLE)) / DOUBLE);
+  }
 
   // --- Les notes -----------------------------------------------------------------------------------------
 
@@ -254,7 +260,7 @@ class Rec {
     const debut = Math.max(m.pas_morceau - this.leRetard(tranche, note) * this.parMs, 0);
     const k = lePlusProche(p, tranche, debut);
     const kit = atelier.estUnKit(tranche);
-    const rang = rangDe(p, tranche, k, this.variationA(tranche, k), kit ? note : null);
+    const rang = rangDe(p, tranche, k, this.variationA(tranche, k), kit ? note : null, this.sectionA(tranche, k));
     const decalage = metronome.libre ? ecartAuPas(p, tranche, k, debut, this.tempo, kit ? note : null) : 0;
     const n: NotePrise = { debut, note: { tranche, note, velocite, k, rang, decalage }, kit, duree: 1, ecrite: false };
     this.tenues.push(n);
@@ -290,7 +296,7 @@ class Rec {
     const operations = [...gardees.values()].flatMap((n) => {
       if (!this.vaut(n)) return [];
       n.ecrite = true;
-      return [ecrireLaNote(p, { ...n.note, duree: n.duree }) ?? []].flat();
+      return [ecrireLaNote(p, { ...n.note, duree: n.duree, ou: this.sectionA(n.note.tranche, n.note.k) }) ?? []].flat();
     });
     this.faire(operations);
   }
@@ -337,7 +343,7 @@ class Rec {
   }
   private rang(t: Tourne, k: number): number {
     const { tranche } = t.adresse;
-    return rangDe(atelier.projet, tranche, k, this.variationA(tranche, k), t.fut);
+    return rangDe(atelier.projet, tranche, k, this.variationA(tranche, k), t.fut, this.sectionA(tranche, k));
   }
   private tourner(t: Tourne): void {
     const p = atelier.projet;

@@ -31,6 +31,7 @@ import {
   valeurDe,
   type Adresse,
   type Operation,
+  type PlaceDeSuite,
 } from '../../../modele';
 import type { MessageDuMoteur } from '../../../pont/api';
 import {
@@ -53,6 +54,7 @@ import { metronome } from '../../etat/metronome.svelte';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
 import { magasin } from '../../etat/magasin.svelte';
+import { ouSuiteA } from '../../etat/suite.svelte';
 import { GREFFONS } from '../../textes/bureau-greffons';
 import { ecriture } from '../compo/etat.svelte';
 import { ecran } from '../ecran.svelte';
@@ -241,6 +243,10 @@ class PriseDuBureau {
     const mesure = Math.floor((k * (part?.d ?? DOUBLE)) / DOUBLE / PAR_MESURE);
     return this.variations[tranche]?.findLast((x) => x.mesure <= mesure)?.v ?? jouee(tranche);
   }
+  /** La section où est ce pas, sa suite et d'où tout s'y compte : elle a pu changer depuis qu'on y a joué. */
+  private sectionA(tranche: number, k: number): PlaceDeSuite {
+    return ouSuiteA((k * (partitionDe(atelier.projet, tranche)?.d ?? DOUBLE)) / DOUBLE);
+  }
 
   // --- Les notes ----------------------------------------------------------------------------------------------------
 
@@ -262,7 +268,7 @@ class PriseDuBureau {
     const debut = Math.max(m.pas_morceau, 0);
     const k = lePlusProche(p, tranche, debut);
     const kit = atelier.estUnKit(tranche);
-    const rang = rangDe(p, tranche, k, this.variationA(tranche, k), kit ? note : null);
+    const rang = rangDe(p, tranche, k, this.variationA(tranche, k), kit ? note : null, this.sectionA(tranche, k));
     const decalage = metronome.libre ? ecartAuPas(p, tranche, k, debut, this.tempo, kit ? note : null) : 0;
     const n: Jouee = { debut, note: { tranche, note, velocite, k, rang, decalage }, kit, duree: 1, ecrite: false };
     this.tenues.push(n);
@@ -294,7 +300,7 @@ class PriseDuBureau {
       [...gardees.values()].flatMap((n) => {
         if (!vaut(n)) return [];
         n.ecrite = true;
-        const o = ecrireLaNote(p, { ...n.note, duree: n.duree });
+        const o = ecrireLaNote(p, { ...n.note, duree: n.duree, ou: this.sectionA(n.note.tranche, n.note.k) });
         return o === null ? [] : [...lesAutresTranches(atelier.projet, n.note.tranche, n.note.rang, n.note.note), o];
       }),
     );
@@ -386,7 +392,7 @@ class PriseDuBureau {
   }
   private rang(t: Tourne, k: number): number {
     const { tranche } = t.adresse;
-    return rangDe(atelier.projet, tranche, k, this.variationA(tranche, k), t.fut);
+    return rangDe(atelier.projet, tranche, k, this.variationA(tranche, k), t.fut, this.sectionA(tranche, k));
   }
   private tourner(t: Tourne): void {
     const p = atelier.projet;

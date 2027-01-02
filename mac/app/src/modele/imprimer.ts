@@ -32,11 +32,11 @@ import {
   type Projet,
   PAS_PAR_MOITIE,
 } from './projet';
+import { accordsDeLaSuite, IMPULSIONS, impulsionsDUnPas, suiteDeLaScene, tempsDeLaSuite } from './suites';
 import { tourDe, variationJouee } from './variations';
 
-/** 24 par noire, et ce que dure un pas de chaque division (Sequenceur::DIVISIONS). */
-const NOIRE = 24;
-const DIVISIONS = [24, 12, 8, 6, 3] as const;
+const NOIRE = IMPULSIONS.noire;
+
 /** Ce que le moteur imprime au plus d'un trait (impression/boucle.h). */
 const SECONDES_MAX = 120;
 /** Au-delà, un bras dont des pas à condition allongent la boucle ne s'imprime pas (S721). */
@@ -53,14 +53,26 @@ export const pluginsDuBras = (piste: Piste): readonly string[] =>
     e?.plugin === undefined || valeurParmi(e.reglages, reglage('emplacement.actif')) === 0 ? [] : [e.plugin.id],
   );
 
-/** Les variations qu'il joue : celles des scènes où il joue ; si aucune ne le fait jouer, la sienne. */
-export function variationsDuBras(p: Projet, tranche: number): readonly number[] {
+/** Les scènes où il joue. */
+function scenesDuBras(p: Projet, tranche: number): readonly number[] {
   const joue = reglageDeScene(tranche);
-  const scenes = Array.from({ length: valeurDe(p, auMorceau('morceau.nb_scenes')) }, (_, k) => k).filter(
+  return Array.from({ length: valeurDe(p, auMorceau('morceau.nb_scenes')) }, (_, k) => k).filter(
     (k) => joue === null || valeurDe(p, auMorceau(joue, k)) !== 0,
   );
+}
+/** Les variations qu'il joue : celles des scènes où il joue ; si aucune ne le fait jouer, la sienne. */
+export function variationsDuBras(p: Projet, tranche: number): readonly number[] {
+  const scenes = scenesDuBras(p, tranche);
   const la = scenes.length === 0 ? [null] : scenes;
   return [...new Set(la.map((k) => variationJouee(p, tranche, k)))].sort((a, b) => a - b);
+}
+
+/** Suit-il, quelque part, d'autres accords que ceux de la suite A ? Une boucle imprimée n'a que les siens : elle jouerait les
+ * mauvais là où la section a sa suite. */
+export function suitUneAutreSuite(p: Projet, tranche: number): boolean {
+  const piste = p.pistes[tranche];
+  if (piste === undefined || aUnKit(p, tranche) || valeurParmi(piste.motif, reglage('motif.suit')) === 0) return false;
+  return scenesDuBras(p, tranche).some((k) => suiteDeLaScene(p, k) !== 0);
 }
 
 /** Ce que ses effets et ses fils écoutent d'autres pistes : la Pompe, le suiveur. */
@@ -75,7 +87,7 @@ function ecoutees(piste: Piste): readonly number[] {
 /** Ce que dure la boucle du motif d'une piste, en impulsions ; d'un kit, celle où tous ses fûts se retrouvent. Des pas qui
  * ne jouent qu'un tour sur tant l'allongent d'autant (S721). */
 function tourDuMotif(piste: Piste, kit: boolean, variations: readonly number[], conditions: boolean): number {
-  const pas = DIVISIONS[valeurParmi(piste.motif, reglage('motif.division'))] ?? NOIRE / 4;
+  const pas = impulsionsDUnPas(piste);
   const longueur = valeurParmi(piste.motif, reglage('motif.longueur'));
   const tours = (l: readonly Pas[], quoi: Conditionne, n: number, fut?: number): number =>
     variations
@@ -94,9 +106,7 @@ function tourDuMotif(piste: Piste, kit: boolean, variations: readonly number[], 
 export function impulsionsDuBras(p: Projet, tranche: number, conditions = true): number {
   const piste = p.pistes[tranche];
   if (piste === undefined) return 0;
-  const accords = Array.from({ length: valeurDe(p, auMorceau('morceau.nb_accords')) }, (_, k) =>
-    valeurDe(p, auMorceau('accord.duree', k)),
-  ).reduce((n, x) => n + x, 0);
+  const accords = tempsDeLaSuite(p, 0);
   const autres = ecoutees(piste).flatMap((t) => {
     const x = p.pistes[t];
     return x === undefined || t === tranche ? [] : [tourDuMotif(x, aUnKit(p, t), variationsDuBras(p, t), conditions)];
@@ -123,12 +133,16 @@ export const placePourImprimer = (p: Projet, tranche: number): number =>
   poidsDUneImpression(p.pistes[tranche]?.imprime ?? { cle: '', ecrit: '', boucles: [] });
 
 /** Pourquoi ce bras ne s'imprime pas ; null : il s'imprime. « kit » : un kit suit ses scènes ; « ds » : la console le joue
- * déjà ; « entree » : son son vient du dehors, que le rendu n'entend pas ; « long » : plus de deux minutes, ou plus
+ * déjà ; « suite » : une de ses sections a ses accords à elle, et il les suit ; « entree » : son son vient du dehors, que le rendu n'entend pas ; « long » : plus de deux minutes, ou plus
  * de seize mesures quand ce sont des pas à condition qui l'allongent ; « lourd » : même légère, elle ne tiendrait pas dans le morceau. */
-export function pourquoiPasImprimer(p: Projet, tranche: number): 'kit' | 'ds' | 'entree' | 'long' | 'lourd' | null {
+export function pourquoiPasImprimer(
+  p: Projet,
+  tranche: number,
+): 'kit' | 'ds' | 'entree' | 'suite' | 'long' | 'lourd' | null {
   if (p.pistes[tranche] === undefined || aUnKit(p, tranche)) return 'kit';
   if (joueLEntree(p, tranche)) return 'entree';
   if (valeurDe(p, { tranche, rang: 0, id: 'piste.cote' }) === 0) return 'ds';
+  if (suitUneAutreSuite(p, tranche)) return 'suite';
   if (secondesDuBras(p, tranche) > SECONDES_MAX) return 'long';
   const n = impulsionsDuBras(p, tranche);
   if (n > MESURES_MAX * 4 * NOIRE && n > impulsionsDuBras(p, tranche, false)) return 'long';
@@ -233,7 +247,7 @@ function calculer(p: Projet, tranche: number, x: Piste): string {
   const dit: Json = [
     vaut('morceau.tempo'),
     vaut('morceau.swing'),
-    Array.from({ length: vaut('morceau.nb_accords') }, (_, k) => ACCORD.map((id) => vaut(id, k))),
+    lesAccordsLus(p),
     variationsDuBras(p, tranche),
     ecrireSon({ nom: '', origine: '', fils, macros: macros.map((m) => ({ ...m, nom: '' })), reglages: siens, dessins, ...(sample && { sample }) }), // prettier-ignore
     etages(piste).map(effet),
@@ -269,7 +283,7 @@ export function ecritDuBras(p: Projet, tranche: number): string {
   const cle = hacher(
     JSON.stringify([
       vaut('morceau.swing'),
-      suit ? Array.from({ length: vaut('morceau.nb_accords') }, (_, k) => ACCORD.map((id) => vaut(id, k))) : null,
+      suit ? lesAccordsLus(p) : null,
       reglages(x.motif),
       lesPasLus(trier(x.pas, tranche, false)),
     ]),
@@ -278,8 +292,13 @@ export function ecritDuBras(p: Projet, tranche: number): string {
   return cle;
 }
 const ACCORD = ['accord.fondamentale', 'accord.qualite', 'accord.renversement', 'accord.voicing', 'accord.octave', 'accord.duree'] as const; // prettier-ignore
-/** Ses notes ne sont plus celles de son impression. (Une impression qui ne les dit pas passe pour à jour.) */
+/** Ceux qu'une boucle imprimée porte : la suite A. */
+const lesAccordsLus = (p: Projet): number[][] =>
+  accordsDeLaSuite(p, 0).map((a) => ACCORD.map((id) => valeurParmi(a, reglage(id))));
+/** Ses notes ne sont plus celles de son impression, ou pas partout : une section où il la joue a ses accords à elle. (Une
+ * impression qui ne dit pas les siennes passe pour à jour.) */
 const autresNotes = (p: Projet, tranche: number): boolean => {
+  if (suitUneAutreSuite(p, tranche)) return true;
   const ecrit = p.pistes[tranche]?.imprime?.ecrit ?? '';
   return ecrit !== '' && ecrit !== ecritDuBras(p, tranche);
 };
@@ -298,7 +317,7 @@ export function etatDImpression(p: Projet, tranche: number): EtatDImpression | n
   const i = p.pistes[tranche]?.imprime;
   if (i === undefined) return null;
   return {
-    perime: i.cle !== empreinteDuBras(p, tranche),
+    perime: i.cle !== empreinteDuBras(p, tranche) || suitUneAutreSuite(p, tranche),
     autresNotes: autresNotes(p, tranche),
     manque: variationsDuBras(p, tranche).filter((v) => !i.boucles.some((b) => b.variation === v)),
     poids: poidsDUneImpression(i),
@@ -341,6 +360,8 @@ export function joueSonImpression(p: Projet, tranche: number, machine: Machine):
   if (piste?.imprime === undefined || valeurParmi(piste.reglages, reglage('piste.cote')) === 0) return false;
   // Branché à l'entrée, c'est la machine qu'on entend.
   if (joueLEntree(p, tranche)) return false;
+  // Même demandée : elle n'a pas les accords de toutes ses sections.
+  if (suitUneAutreSuite(p, tranche)) return false;
   if (machine.imprimes?.includes(tranche) === true) return true;
   return pluginsDuBras(piste).some(machine.manque) && !autresNotes(p, tranche);
 }

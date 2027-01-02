@@ -9,6 +9,7 @@ import { NOIRE, Partition } from '../../../ecrans/pas/partition';
 import { premiereTouche } from '../../../etabli/bande/clavier';
 import { rangChoisi } from '../../../etabli/sections/compose/chords/accords';
 import { atelier } from '../../../etat/atelier.svelte';
+import { ouSuite } from '../../../etat/suite.svelte';
 import { bureau } from '../../etat.svelte';
 import { cote } from '../../harmonie/cote.svelte';
 
@@ -82,7 +83,7 @@ export const touches = new Touches();
 function notesDuMotif(tranche: number): number[] {
   const piste = atelier.projet.pistes[tranche];
   if (piste === undefined) return [];
-  return new Partition(atelier.projet.morceau, piste, tranche)
+  return new Partition(atelier.projet.morceau, piste, tranche, { suite: ouSuite().suite })
     .joues(0, NOMBRES.pas * NOIRE)
     .flatMap((x) => [...x.notes]);
 }

@@ -54,6 +54,7 @@ export const GREFFONS = {
       kit: 'NO PRINT FOR A KIT',
       ds: 'NO PRINT ON THE DS SIDE',
       entree: 'NO PRINT OF THE INPUT',
+      suite: 'SECTIONS HAVE OWN CHORDS',
       long: 'TOO LONG TO PRINT',
       lourd: 'NO ROOM LEFT',
       vide: 'NOTHING TO HEAR',

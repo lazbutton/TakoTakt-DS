@@ -251,7 +251,7 @@ describe('un fichier refusé', { timeout: 120_000 }, () => {
     ['un .sds abîmé', fichier({ origine: { ds: 'x.sds', sds: '???' } }), 'contenu', 'origine.sds'],
     [
       'un gouffre',
-      fichier({ ecran: { x: 0 } }).replace('0', '['.repeat(5000) + ']'.repeat(5000)),
+      fichier({ ecran: { x: 0 } }).replace('"x":0', `"x":${'['.repeat(5000)}${']'.repeat(5000)}`),
       'contenu',
       'too many levels',
     ],

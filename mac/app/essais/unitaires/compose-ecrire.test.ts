@@ -36,6 +36,7 @@ import {
   aUnKit,
   BATTERIE,
   caseDuBras,
+  detacher,
   differences,
   dupliquerLaSection,
   ecrireProjet,
@@ -47,8 +48,10 @@ import {
   pasDe,
   pasEcrit,
   projetNeuf,
+  rangDAccord,
   rangDeFrappe,
   reglageDeScene,
+  suiteDeLaScene,
   tourDe,
   valeurDe,
   variationDeScene,
@@ -339,6 +342,25 @@ it('le moteur reçoit la copie, puis la lettre, puis la note', async () => {
   const [copie, lettre, neuve] = pont.envoyes;
   expect([pas(copie), pas(neuve)]).toEqual([[0, 2], [5]]);
   expect(lettre).toMatchObject({ type: 'reglage', rang: 1, id: code('scene.variation_melodie' as IdReglage) });
+});
+
+it('ce qu’on pose s’entend sous les accords de la section qu’on montre', async () => {
+  const p = morceau(2);
+  const suite = faire(p, detacher(p, 1));
+  const rang = rangDAccord(suiteDeLaScene(suite, 1), 0);
+  const fond = valeurDe(suite, auMorceau('accord.fondamentale', rang));
+  const notesDe = async (section: number): Promise<number[]> => {
+    await ouvrir(faire(suite, duMorceau('accord.fondamentale', rang, (fond + 5) % 12)), section, ACCORDS);
+    magasin.presser();
+    pont.lots.length = 0;
+    cliquer(6, 0);
+    magasin.presser();
+    return pont.envoyes.flatMap((m) => (m.type === 'note' && m.velocite > 0 ? [m.note] : [])).toSorted((a, b) => a - b); // prettier-ignore
+  };
+  const [ici, la] = [await notesDe(0), await notesDe(1)];
+  expect(ici.length).toBeGreaterThan(2);
+  const hauteurs = (l: readonly number[]): number[] => [...new Set(l.map((n) => n % 12))].toSorted((a, b) => a - b);
+  expect(hauteurs(la)).toEqual(hauteurs(ici.map((n) => n + 5)));
 });
 
 describe('un bras qui se tait', () => {

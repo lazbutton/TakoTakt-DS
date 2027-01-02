@@ -7,6 +7,8 @@
 // atelier.prises (etat/prises.svelte.ts) ne garde que ce qu'on joue pendant la lecture ; ici, à l'arrêt aussi.
 import type { MsgNoteJouee } from '../../../gen/protocole';
 import { atelier } from '../../etat/atelier.svelte';
+import type { NotePrise } from '../../etat/capture';
+import { ouDansCetteLecture } from '../../etat/suite.svelte';
 
 /** Une note jouée. « debut », « fin » : en millisecondes (performance.now()) ; fin nulle : on la tient encore. */
 export interface NoteDeLaBande {
@@ -17,6 +19,8 @@ export interface NoteDeLaBande {
   readonly fin: number | null;
   /** Où le moteur l'a jouée, en doubles croches depuis le début du morceau ; null : à l'arrêt, ou pas encore dit. */
   readonly pas: number | null;
+  /** Et dans quelle section, à cette lecture-là. */
+  readonly ou?: NotePrise['ou'];
 }
 
 /** Un silence plus long commence une autre phrase (la maquette propose après 1,1 s). */
@@ -42,7 +46,10 @@ export class PriseDeLaBande {
   /** Le moteur dit où il a joué une note ; celles d'un clavier MIDI ne sont pas à la bande. */
   readonly entendre = (m: MsgNoteJouee): void => {
     if (m.midi !== 0 || m.velocite === 0 || m.lecture === 0) return;
-    this.changer((x) => x.pas === null && x.tranche === m.tranche && x.note === m.note, { pas: m.pas_morceau });
+    this.changer((x) => x.pas === null && x.tranche === m.tranche && x.note === m.note, {
+      pas: m.pas_morceau,
+      ou: ouDansCetteLecture(),
+    });
   };
 
   vider(): void {

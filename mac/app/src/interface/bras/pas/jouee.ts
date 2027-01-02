@@ -6,6 +6,7 @@ import { pasLu } from '../../ecrans/pas/phrase';
 import { atelier } from '../../etat/atelier.svelte';
 import { live } from '../../etat/live.svelte';
 import { magasin } from '../../etat/magasin.svelte';
+import { ouSuite } from '../../etat/suite.svelte';
 
 /** Une double croche, en impulsions de la partition. */
 const DOUBLE = 6;
@@ -26,5 +27,6 @@ export function attendue(tranche: number): number | null {
 /** Le pas écrit (0 à 63, avec sa fraction) que lit cette piste à cet instant du morceau, en doubles croches. */
 export function luA(p: Projet, tranche: number, piste: Piste, pas: number): number {
   const part = new Partition(p.morceau, piste, tranche);
-  return pasLu(jouee(tranche), part.longueur, (pas * DOUBLE) / part.d);
+  // Une section qui repart lit son motif depuis son premier pas.
+  return pasLu(jouee(tranche), part.longueur, Math.max(pas * DOUBLE - ouSuite().motifs, 0) / part.d);
 }
