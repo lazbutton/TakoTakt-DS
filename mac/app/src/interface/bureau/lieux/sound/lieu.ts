@@ -12,15 +12,22 @@ import { leChoix, toucheDuChoix } from '../../sound/choix';
 import { leCote } from '../../sound/cote';
 import { montre, son } from '../../sound/etat.svelte';
 import { lesGreffons } from '../../sound/greffons';
-import { debutDuFil, JOUER, placeDeSound, type PlaceDeSound } from '../../sound/place';
+import { AVANT, debutDuFil, JOUER, placeDeSound, type PlaceDeSound } from '../../sound/place';
 import { bureau } from '../../etat.svelte';
 import type { Lieu, Zone } from '../../page';
-import type { Boite, Place } from '../../place';
+import { ligneDuBras, type Boite, type Place } from '../../place';
 import { poserLeDessin } from '../../panneaux/reglage/dessin';
 import { CLAIR, trait } from '../../traits';
 
-const ouTout = (b: Boite, P: Place): PlaceDeSound =>
-  placeDeSound(b, P, Math.max(bureau.place - 1, 0), son.bus !== null);
+/** Jusqu'au bord droit de la fenêtre, où le fil redescend ; sans la colonne des bras, il a besoin de sa place à gauche. */
+function ouTout({ y, h, x: debut }: Boite, P: Place): PlaceDeSound {
+  const x = Math.max(debut, AVANT);
+  const bras = P.bras === null ? null : ligneDuBras(P.bras, Math.max(bureau.place - 1, 0));
+  return placeDeSound(
+    { x, y, l: P.L - x, h },
+    { bus: son.bus !== null, depart: bras === null ? undefined : bras.y + bras.h - 4 },
+  );
+}
 
 export const lieu: Lieu = {
   // L'écho, la réverbe, ALL : aucun bras n'y est choisi, et rien ne s'y joue au clavier.
@@ -31,7 +38,7 @@ export const lieu: Lieu = {
   zones(b, P) {
     if (atelier.places.length === 0) return [];
     const L = ouTout(b, P);
-    const chaine = [laChaine(L), ...filHorsDElle(L)];
+    const chaine = [...laChaine(L), ...filHorsDElle(L)];
     if (son.choix !== null) return [...chaine, ...leChoix(L.dessous)];
     const dessin: Zone = {
       nom: 'le grand dessin',
