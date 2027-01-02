@@ -48,9 +48,9 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S830 | L'iPhone et l'iPad suivent | Opus 5.6 · `high` | M | S823 | réunie (`f01daedf` à `7340cf39`) |
 | S831 | Deux fois plus de motifs | Opus 5.6 · `xhigh` | L | S812, S823 | en route |
 | S832 | La bascule | Opus 5.6 · `xhigh` | L | toutes celles du dessus, sauf S830 et S831 | réunie (`d1da9ffd` à `e8b16815`) |
-| S834 | Les essais d'avant : composer | Sonnet 5.6 · `high` | M | S820, S821, S822, S823, S824, S825, S826, S827, S828 |en route, en retrait dans la file |
-| S835 | Les essais d'avant : le son et le reste | Sonnet 5.6 · `high` | M | S809, S810, S811, S820, S821, S822, S823, S824, S825, S826, S828 |en route, en retrait dans la file |
-| S833 | La passe | Sonnet 5.6 · `high` | M | S830, S831, S832, S834, S835 |en route, les documents d'abord |
+| S834 | Les essais d'avant : composer | Sonnet 5.6 · `high` | M | S820, S821, S822, S823, S824, S825, S826, S827, S828 | en route |
+| S835 | Les essais d'avant : le son et le reste | Sonnet 5.6 · `high` | M | S809, S810, S811, S820, S821, S822, S823, S824, S825, S826, S828 | en route |
+| S833 | La passe | Sonnet 5.6 · `high` | M | S830, S831, S832, S834, S835 | documents réunis (`403dd970` à `10202f1a`) ; la passe attend S831, S834 et S835 |
 | S840 | La DS : des accords pour chaque scène | Opus 5.6 · `xhigh` | L |  | contrat posé (`184d0fce`), la page approuvée se construit |
 | S841 | Le Mac et la DS s'échangent les progressions | Opus 5.6 · `high` | M | S831, S840* | en route |
 
