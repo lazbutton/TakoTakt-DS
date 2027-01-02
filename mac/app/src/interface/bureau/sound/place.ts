@@ -127,7 +127,8 @@ export function placeSurPlace(b: Boite, bus = false): PlaceSurPlace {
   fil.push([chaine.x + chaine.l, sol]);
   const seul = large < VUES;
   const r = bus ? 0 : Math.min(RUBAN_HAUT, (h - COMPARER) * 0.4);
-  const hv = h - (bus ? 0 : COMPARER + r + ECART);
+  const yv = y + AVANT_LUI;
+  const hv = h - AVANT_LUI - (bus ? 0 : COMPARER + r + ECART);
   const le = large - LISTE - ECART;
   const ho = bus ? hv : Math.min(Math.max(hv * 0.4, 42), 70);
   const xl = b.x + le + ECART;
@@ -142,10 +143,10 @@ export function placeSurPlace(b: Boite, bus = false): PlaceSurPlace {
     vues: seul
       ? null
       : {
-          etape: { x: b.x, y, l: le, h: hv },
-          onde: { x: xl, y, l: LISTE, h: ho },
-          liens: bus ? null : { x: xl, y: y + ho + 8, l: LISTE, h: hv - ho - 8 },
-          ruban: bus ? null : { x: b.x, y: y + hv + ECART, l: large, h: r },
+          etape: { x: b.x, y: yv, l: le, h: hv },
+          onde: { x: xl, y: yv, l: LISTE, h: ho },
+          liens: bus ? null : { x: xl, y: yv + ho + 8, l: LISTE, h: hv - ho - 8 },
+          ruban: bus ? null : { x: b.x, y: yv + hv + ECART, l: large, h: r },
           comparer: bus ? null : { x: b.x - 12, y: b.y + b.h - COMPARER, l: large, h: COMPARER },
         },
   };

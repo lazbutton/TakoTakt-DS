@@ -3,7 +3,7 @@
 import { FUTS, NOMBRES } from '../../../gen/registre';
 import { aUnKit, joueLEntree, mesuresDeLaBoucle, SYNTHE } from '../../../modele';
 import { estAllume } from '../../etabli/pieces/chaine/loi';
-import { faireLeGeste, GESTES, laDecoupe, sePeut } from '../../bras/sound/decoupe.svelte';
+import { faireLeGeste, GESTES, sePeut } from '../../bras/sound/decoupe.svelte';
 import { accorderAuMorceau, COUCHES_DU_FUT, laTonique } from '../../bras/sound/couches';
 import { brancher, lesSorties, ouJoue } from '../../bras/sound/machine';
 import { redireLeSample } from '../../bras/sound/mener';
@@ -43,7 +43,7 @@ import {
 import { bougePar, ceQuIlMene, HAUT, onLie, pointsQuiBougent, reglagesALier } from './bouge';
 import { emplacementDe, nomDuBus, type Etape } from './etapes';
 import { montre, son } from './etat.svelte';
-import { fabrique, seFabrique, TYPES } from './faire.svelte';
+import { fabrique, TYPES } from './faire.svelte';
 import { lesGreffons } from './greffons';
 
 /** D'un rang de réglages à l'autre, au plus : trois se serrent un peu ; une rangée de mots. */
@@ -68,9 +68,9 @@ export function leCote(b: Boite, surPlace = false): readonly Zone[] {
   if (etape === 'fut') zone('les fûts', MOTS, lesFuts);
   if (lesPages.length > 0) zone('les pages', MOTS, lesPagesDeLEtape);
   // Sous le fichier d'un bras : ce que le Lab sait en tirer.
-  const faire = etape === 'osc' && son.page === 0 && lier === null && window.atelier.lab !== undefined && seFabrique(montre(), son.tranche); // prettier-ignore
+  const faire = etape === 'osc' && son.page === 0 && lier === null && window.atelier.lab !== undefined && son.seFabrique; // prettier-ignore
   // Sous un fichier coupé (CHOP) : ce qu'on fait de ses coupes, à côté de SLICE et CUT.
-  const coupes = etape === 'osc' && son.page === 0 && lier === null && laDecoupe(montre(), son.tranche) !== null;
+  const coupes = etape === 'osc' && son.page === 0 && lier === null && son.seCoupe;
   // Sa hauteur ne dépend que de l'étape et de son fichier : tourner un réglage ne déplace rien.
   const dessous =
     (sesVoix(etape) || etape === 'machine' ? ACTES : 0) + (faire ? ACTES : 0) + (coupes ? ACTES : 0) + 8 + (etape === 'machine' ? 0 : HAUT); // prettier-ignore

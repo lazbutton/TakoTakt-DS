@@ -2,13 +2,15 @@
 // Cliquer y va ; un effet se tire de côté pour se ranger, se double-clique pour s'éteindre. + en choisit un de plus. Chacune dit
 // son état sans qu'on l'ouvre : allumée ou non, ses deux valeurs, et entre elle et la suivante, le niveau de ce qui en sort.
 //
-// Deux zones : ce qui ne change qu'avec le morceau (les vignettes figées, les mots, ce qui se touche) ; et par-dessus, ce qui
+// Une zone par étape : sa vignette figée, ses mots, ce qui se touche ; elle ne se refait qu'avec elle. Et par-dessus toutes, ce qui
 // bouge à chaque image : le fil, les niveaux, et la vignette de l'étape qu'on regarde.
+import { untrack } from 'svelte';
+
 import type { Projet } from '../../../modele';
 import { dessinDeLaPlace } from '../../bras/sound/chaine';
 import { dessinDe, type Dessin } from '../../bras/sound/montre';
 import { ECRANS, type Ecran } from '../../pupitre/ecrans/tous.js';
-import { PLACES } from '../../etabli/pieces/chaine/loi';
+import { atelier } from '../../etat/atelier.svelte';
 import { poserUnDessin } from '../dessin';
 import type { Contexte, Zone } from '../page';
 import { dessinDuGroupe } from '../panneaux/reglage/groupe';
@@ -16,8 +18,8 @@ import { direLEtape, type Dite } from '../compose/son/dire';
 import { hauteurDuNiveau, niveauApres, regarderLesNiveaux, sature } from '../compose/son/niveau';
 import type { Geste } from '../souris';
 import {
+  barre,
   BLANC,
-  choix,
   CLAIR,
   coupe,
   court,
@@ -27,6 +29,7 @@ import {
   largeurMot,
   lib,
   MOT,
+  mot,
   plus,
   rond,
   trait,
@@ -42,31 +45,20 @@ const LARGE = 104;
 /** Ce que le fil ondule au plus fort, en unités, et à partir de quel niveau il ne bouge plus davantage. */
 const [ONDE, FORT] = [5, 0.3];
 
-/** Les dessins d'un morceau ne changent pas : une étape ne le cherche qu'une fois. */
-const VUS = new WeakMap<Projet, Map<string, Dessin | null>>();
+/** Ce qu'on a cherché pour une étape, gardé tant que ce qu'elle porte ne change pas (son.porte). */
+const VUS = new WeakMap<object, Map<string, unknown>>();
+function garde<T>(porte: object, cle: string, chercher: () => T): T {
+  let ceux = VUS.get(porte);
+  if (ceux === undefined) VUS.set(porte, (ceux = new Map()));
+  if (!ceux.has(cle)) ceux.set(cle, chercher());
+  return ceux.get(cle) as T;
+}
 /** Ce que montre une étape de loin : son premier dessin, sans rien d'allumé. */
-function vignette(p: Projet, tranche: number, etape: Etape): Dessin | null {
-  let ceux = VUS.get(p);
-  if (ceux === undefined) VUS.set(p, (ceux = new Map()));
-  const cle = `${tranche} ${etape}`;
-  let d = ceux.get(cle);
-  if (d === undefined) {
-    d = deLoin(p, tranche, etape);
-    ceux.set(cle, d);
-  }
-  return d;
-}
-
-const DITES = new WeakMap<Projet, Map<string, Dite>>();
-/** Ce qu'elle dit d'elle, cherché une fois par morceau. */
-function dite(p: Projet, tranche: number, etape: Etape): Dite {
-  let ceux = DITES.get(p);
-  if (ceux === undefined) DITES.set(p, (ceux = new Map()));
-  const cle = `${tranche} ${etape} ${etape === 'fut' ? futs.choisi : ''}`;
-  let d = ceux.get(cle);
-  if (d === undefined) ceux.set(cle, (d = direLEtape(p, tranche, etape, futs.choisi)));
-  return d;
-}
+const vignette = (porte: object, tranche: number, e: Etape): Dessin | null =>
+  garde(porte, `vue ${tranche} ${e}`, () => deLoin(montre(), tranche, e));
+/** Ce qu'elle dit d'elle. */
+const dite = (porte: object, tranche: number, e: Etape): Dite =>
+  garde(porte, `dite ${tranche} ${e} ${e === 'fut' ? futs.choisi : ''}`, () => direLEtape(montre(), tranche, e, futs.choisi)); // prettier-ignore
 
 function deLoin(p: Projet, tranche: number, etape: Etape): Dessin | null {
   const i = emplacementDe(etape);
@@ -131,68 +123,88 @@ function laPlaceDe(L: PlaceDeLaChaine): { readonly w: number; readonly z: number
  * la chaîne. Rend vrai tant qu'il le tient : rien ne s'y range alors. */
 export interface Sortie {
   mener(emplacement: number, p: Geste, h: number): boolean;
-  lacher(annule: boolean): void;
+  lacher(): void;
 }
 
-export const laChaine = (L: PlaceDeLaChaine, sortie?: Sortie): readonly Zone[] => [
-  { nom: 'la chaîne', ...L.chaine, dessiner: (X, _, h) => lesEtapes(X, L, h, sortie) },
-  { nom: 'la chaîne, ce qui bouge', ...L.chaine, dessus: true, dessiner: (X) => ceQuiBouge(X, L) },
-];
+/** Une zone par étape : tourner un réglage de l'une ne refait pas les autres. Puis le +, et ce qui bouge. */
+export function laChaine(L: PlaceDeLaChaine, sortie?: Sortie): readonly Zone[] {
+  const { chaine: b } = L;
+  const { w } = laPlaceDe(L);
+  const n = son.etapes.length;
+  return [
+    ...son.etapes.map((_, k): Zone => ({ nom: `la chaîne, ${k + 1}`, x: b.x + k * w, y: b.y, l: w, h: b.h, dessiner: (X, l, h) => uneEtape(X, L, k, l, h, sortie) })), // prettier-ignore
+    { nom: 'la chaîne, un de plus', x: b.x + n * w, y: b.y, l: Math.max(Math.min(w, b.l - n * w), 1), h: b.h, dessiner: (X, l, h) => unDePlus(X, L, l, h) }, // prettier-ignore
+    { nom: 'la chaîne, ce qui bouge', ...b, dessus: true, dessiner: (X) => ceQuiBouge(X, L) },
+  ];
+}
 
 const estLa = (e: Etape): boolean => e === son.etape && son.choix !== 'ajouter';
-function poserLaVignette(X: Contexte, e: Etape, cx: number, sol: number, z: number, fige: boolean): void {
-  const d = vignette(montre(), son.tranche, e);
+function poserLaVignette(
+  X: Contexte,
+  porte: object,
+  e: Etape,
+  cx: number,
+  sol: number,
+  z: number,
+  fige: boolean,
+): void {
+  // prettier-ignore
+  const d = vignette(porte, son.tranche, e);
   if (d === null) return;
   const page = { ...d.page, molette: -1, ...(d.dessin === undefined ? {} : { sien: d.dessin }) };
   poserUnDessin(X, page, cx - 64 * z, sol - 7 - 64 * z, z, { bord: 0, muet: true, fige });
 }
 
-function lesEtapes(X: Contexte, L: PlaceDeLaChaine, h: number, sortie: Sortie | undefined): void {
+function uneEtape(X: Contexte, L: PlaceDeLaChaine, k: number, w: number, h: number, sortie: Sortie | undefined): void {
+  // prettier-ignore
   const { E } = X;
-  const p = montre();
-  const { tranche, etapes, teinte } = son;
-  const effets = pris(p, tranche);
-  const { w, z, sol } = laPlaceDe(L);
-  const debut = etapes.length - effets.length;
-  for (const [k, e] of etapes.entries()) {
-    const [x, cx] = [k * w, (k + 0.5) * w];
-    const la = estLa(e);
-    const i = emplacementDe(e);
-    const { allumee, mots } = dite(p, tranche, e);
-    const eteint = i !== null && !allumee;
-    if (!la) voile(E, allumee ? 0.6 : 0.25, () => poserLaVignette(X, e, cx, sol, z, true));
-    // Allumée, un grain ; éteinte, un rond vide.
-    if (allumee) grain(E, cx, sol, la ? BLANC : MOT, la ? 2.2 : 1.6, teinte);
-    else rond(E, cx, sol, 1.9, la ? CLAIR : MOT, { gras: 0.6 });
-    const y = sol + (L.lignes === 1 ? 10 : 6);
-    choix(E, cx, y, coupe(court(nomDeLEtape(p, tranche, e), 20), w - 4, 1.35), la, {
-      z: 1.35,
-      teinte,
-      n: eteint ? FAIBLE : MOT,
-      barree: eteint,
-    });
-    lesValeurs(X, cx, y + (L.lignes === 1 ? 11 : 9), w - 5, mots, la ? CLAIR : allumee ? MOT : FAIBLE, L.lignes);
-    const ici = { nom: `étape ${e}`, faire: () => son.aller(e) };
-    if (i === null) X.cible(x, 0, w, h, ici);
-    else
-      X.cible(x, 0, w, h, {
-        ...ici,
-        curseur: 'pointer',
-        double: () => son.basculer(i),
-        // Il prend la place qu'il survole, et les autres se poussent.
-        glisser: (_, __, g) => {
-          if (sortie?.mener(i, g, h) === true) return;
-          if (son.etape !== e && emplacementDe(son.etape) === null) son.aller(e);
-          son.ranger(Math.min(Math.max(Math.floor(g.x / w) - debut, 0), effets.length - 1), g.numero);
-        },
-        prendre: () => son.aller(e),
-        ...(sortie === undefined ? {} : { lacher: (annule) => sortie.lacher(annule) }),
-      });
-  }
-  if (effets.length >= PLACES) return;
-  const cx = (etapes.length + 0.5) * w;
-  plus(E, cx, sol, son.choix === 'ajouter' ? BLANC : CLAIR, 6);
-  X.cible(cx - Math.min(26, w / 2), 0, Math.min(52, w), h, {
+  const e = son.etapes[k];
+  const porte = son.portes[k]?.la ?? null;
+  if (e === undefined || porte === null) return;
+  const { tranche, teinte } = son;
+  const { z, sol } = laPlaceDe(L);
+  const cx = w / 2;
+  const la = estLa(e);
+  const i = emplacementDe(e);
+  // Tout ce qu'elle montre vient de ce qu'elle porte, lu juste au-dessus : le reste du morceau peut changer.
+  const [{ allumee, mots }, nom] = untrack(() => [dite(porte, tranche, e), nomDeLEtape(montre(), tranche, e)] as const);
+  if (e === 'fut') void futs.choisi;
+  const eteint = i !== null && !allumee;
+  if (!la)
+    voile(E, allumee ? (L.lignes === 1 ? 0.6 : 0.8) : 0.25, () =>
+      untrack(() => poserLaVignette(X, porte, e, cx, sol, z, true)),
+    );
+  // Allumée, un grain ; éteinte, un rond vide.
+  if (allumee) grain(E, cx, sol, la ? BLANC : MOT, la ? 2.2 : 1.6, teinte);
+  else rond(E, cx, sol, 1.9, la ? CLAIR : MOT, { gras: 0.6 });
+  const y = sol + (L.lignes === 1 ? 10 : 6);
+  // Blanc quand on y est, sans trait dessous : ses valeurs y sont.
+  const mene = la ? BLANC : eteint ? FAIBLE : MOT;
+  (eteint ? barre : mot)(E, cx, y, coupe(court(nom, 20), w - 4, 1.35), { n: mene, a: 'c', z: 1.35 });
+  lesValeurs(X, cx, y + (L.lignes === 1 ? 11 : 9), w - 5, mots, la ? CLAIR : allumee ? MOT : FAIBLE, L.lignes);
+  const ici = { nom: `étape ${e}`, faire: () => son.aller(e) };
+  if (i === null) return X.cible(0, 0, w, h, ici);
+  X.cible(0, 0, w, h, {
+    ...ici,
+    curseur: 'pointer',
+    double: () => son.basculer(i),
+    // Il prend la place qu'il survole, et les autres se poussent. La souris est dans sa zone à lui : la chaîne commence k
+    // étapes plus tôt.
+    glisser: (_, __, g) => {
+      const x = g.x + k * w;
+      if (sortie?.mener(i, { ...g, x }, h) === true) return;
+      if (son.etape !== e && emplacementDe(son.etape) === null) son.aller(e);
+      const effets = pris(atelier.projet, son.tranche).length;
+      son.ranger(Math.min(Math.max(Math.floor(x / w) - (son.etapes.length - effets), 0), effets - 1), g.numero);
+    },
+    prendre: () => son.aller(e),
+    ...(sortie === undefined ? {} : { lacher: () => sortie.lacher() }),
+  });
+}
+function unDePlus(X: Contexte, L: PlaceDeLaChaine, w: number, h: number): void {
+  if (son.pleine) return;
+  plus(X.E, w / 2, L.sol - L.chaine.y, son.choix === 'ajouter' ? BLANC : CLAIR, 6);
+  X.cible(w / 2 - Math.min(26, w / 2), 0, Math.min(52, w), h, {
     nom: 'un effet de plus',
     faire: () => son.choisir('ajouter'),
   });
@@ -223,11 +235,11 @@ function ceQuiBouge(X: Contexte, L: PlaceDeLaChaine): void {
   const { tranche, etapes, teinte } = son;
   const { w, z, sol } = laPlaceDe(L);
   const cx = (etapes.length + 0.5) * w;
-  const plein = pris(p, tranche).length >= PLACES;
-  leFil(X, L, L.chaine.x, L.chaine.y, plein ? undefined : [L.chaine.x + cx - 10, L.chaine.x + cx + 10]);
+  leFil(X, L, L.chaine.x, L.chaine.y, son.pleine ? undefined : [L.chaine.x + cx - 10, L.chaine.x + cx + 10]);
   regarderLesNiveaux(tranche);
   for (const [k, e] of etapes.entries()) {
-    if (estLa(e)) poserLaVignette(X, e, (k + 0.5) * w, sol, z, false);
+    const porte = son.portes[k]?.la ?? null;
+    if (estLa(e) && porte !== null) poserLaVignette(X, porte, e, (k + 0.5) * w, sol, z, false);
     const crete = niveauApres(p, tranche, etapes, k);
     if (crete === null) continue;
     const x = (k + 1) * w;

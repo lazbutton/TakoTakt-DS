@@ -11,11 +11,11 @@
 //   son.accueillir(e)  l'effet qu'on vient de choisir va à sa place
 import { untrack } from 'svelte';
 
-import { joueTelQuel, type Effet, type Operation, type Projet } from '../../../modele';
+import { appliquer, joueTelQuel, type Effet, type Operation, type Projet } from '../../../modele';
 import { passerEnCouches } from '../../ecrans/batterie/fut';
 import { preparerLaCouche } from '../../bras/sound/couches';
 import { avant } from '../../etabli/sections/sound/garde.svelte';
-import { deplacer, neuf } from '../../etabli/pieces/chaine/loi';
+import { deplacer, effetDe, neuf, PLACES } from '../../etabli/pieces/chaine/loi';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
 import { compose } from '../compose/etat.svelte';
@@ -24,6 +24,8 @@ import { lesHuitDuFut, lesHuitDuSon } from '../panneaux/son/huit';
 import { couleurDuBras, type Teinte } from '../traits';
 import { nomme, rangsDe, remise, type Groupe, type Montre } from '../panneaux/reglage/groupe';
 import type { Source } from './liens';
+import { laDecoupe } from '../../bras/sound/decoupe.svelte';
+import { seFabrique } from './faire.svelte';
 import { basculer, inserer, oter, remplacer } from './effets';
 import {
   emplacementDe,
@@ -41,6 +43,27 @@ export type Choix = 'ajouter' | 'remplacer' | 'synthe';
 
 /** Ce qu'on montre : le son qu'on essaie, sinon le morceau. */
 export const montre = (): Projet => atelier.essai ?? atelier.projet;
+
+/** Les étapes d'une voix, celle de sa machine, et huit effets. */
+const ETAPES_MAX = 5 + PLACES;
+/** La part du morceau d'où une étape tire tout ce qu'on en voit : la même tant qu'on ne touche pas à cette étape. */
+class Porte {
+  readonly la: object | null = $derived.by(() => {
+    const [p, { tranche }, e] = [montre(), this.son, this.son.etapes[this.k]];
+    if (e === undefined) return null;
+    const i = emplacementDe(e);
+    if (i !== null) return effetDe(p, tranche, i);
+    const piste = p.pistes[tranche];
+    // Une entrée, une machine, un kit, une boucle sont à tout le bras ; l'écho, la réverbe et ALL, au morceau.
+    if (piste === undefined) return p;
+    return DE_LA_VOIX.includes(e) ? piste.son : piste;
+  });
+  constructor(
+    private readonly son: { readonly tranche: number; readonly etapes: readonly Etape[] },
+    private readonly k: number,
+  ) {}
+}
+const DE_LA_VOIX: readonly Etape[] = ['osc', 'filtre', 'env', 'lfo'];
 
 class Son {
   /** Tout le son est à l'écran : dans SOUND, ou à la place des notes. */
@@ -121,7 +144,15 @@ class Son {
   /** La valeur qu'on peint pas après pas, comme elle se lit ; null : on ne peint pas. */
   peint = $state<string | null>(null);
 
-  readonly etapes: readonly Etape[] = $derived(etapesDe(montre(), this.tranche));
+  // Par leurs noms : les mêmes étapes, relues d'un morceau dont autre chose a changé, ne refont rien.
+  private readonly ecrites: string = $derived(etapesDe(montre(), this.tranche).join(' '));
+  readonly etapes: readonly Etape[] = $derived(
+    this.ecrites === '' ? [] : (this.ecrites.split(' ') as readonly string[] as readonly Etape[]),
+  );
+  /** Ce que porte chaque étape, l'une après l'autre (chaine.ts). */
+  readonly portes: readonly Porte[] = Array.from({ length: ETAPES_MAX }, (_, k) => new Porte(this, k));
+  /** Huit effets : plus de place pour un autre. */
+  readonly pleine: boolean = $derived(pris(montre(), this.tranche).length >= PLACES);
   readonly etape: Etape = $derived.by(() => {
     const [l, { etape: e, tranche }] = [this.etapes, this.voulue];
     const i = emplacementDe(e);
@@ -132,7 +163,14 @@ class Son {
     const avantLui = i === null ? undefined : l.findLast((x) => (emplacementDe(x) ?? i) < i);
     return avantLui ?? premiereEtape(l);
   });
-  readonly lesPages: readonly string[] = $derived(pagesDe(montre(), this.tranche, this.etape, futs.choisi));
+  // Comme les étapes : les mêmes pages, relues, ne rangent pas l'écran de nouveau.
+  private readonly pagesEcrites: string = $derived(
+    JSON.stringify(pagesDe(montre(), this.tranche, this.etape, futs.choisi)),
+  );
+  readonly lesPages: readonly string[] = $derived(JSON.parse(this.pagesEcrites) as readonly string[]);
+  /** Le fichier du bras se fabrique (MAKE), se coupe (CHOP) : deux rangées de plus sous OSC 1. */
+  readonly seFabrique: boolean = $derived(seFabrique(montre(), this.tranche));
+  readonly seCoupe: boolean = $derived(laDecoupe(montre(), this.tranche) !== null);
   get page(): number {
     return Math.min(this.pages[this.etape] ?? 0, Math.max(this.lesPages.length - 1, 0));
   }
@@ -219,8 +257,29 @@ class Son {
     const vers = pris(p, tranche)[rang];
     if (de === null || vers === undefined || vers === de) return;
     atelier.faire(deplacer(tranche, de, vers), numero);
+    this.range = { numero, de: this.range?.numero === numero ? this.range.de : de };
     this.voulue = { etape: etapeDe(vers), tranche };
     if (bureau.croix !== null) bureau.croix = bureau.croix.replace(/@\d+$/, `@${vers}`);
+  }
+
+  /** Le geste qui range, et d'où l'effet est parti. */
+  private range: { readonly numero: number; readonly de: number } | null = null;
+  /** Le même geste l'emmène ailleurs : il ne rangeait donc rien. */
+  derangerSous(numero: number): void {
+    const x = this.range;
+    if (x?.numero !== numero) return;
+    this.range = null;
+    const [p, tranche, ici] = [atelier.projet, this.tranche, emplacementDe(this.etape)];
+    if (ici !== null && ici !== x.de) {
+      const rendu = appliquer(p, deplacer(tranche, ici, x.de)).projet;
+      atelier.annuler();
+      // Autre chose s'est fait pendant ce temps, qu'un « défaire » n'a pas à reprendre : on remet, sans annuler.
+      if (JSON.stringify(atelier.projet.pistes[tranche]?.effets) !== JSON.stringify(rendu.pistes[tranche]?.effets)) {
+        atelier.refaire();
+        atelier.faire(deplacer(tranche, ici, x.de), numero);
+      }
+    }
+    this.voulue = { etape: etapeDe(x.de), tranche };
   }
 
   // --- Tant que la fenêtre est là (Fenetre.svelte) --------------------------------------------------------

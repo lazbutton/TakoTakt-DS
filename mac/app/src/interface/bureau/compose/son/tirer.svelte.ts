@@ -10,7 +10,7 @@ import { inserer } from '../../sound/effets';
 import { nomDeLEffet } from '../../sound/etapes';
 import { son } from '../../sound/etat.svelte';
 import type { Geste, Point } from '../../souris';
-import { BLANC, court, mot } from '../../traits';
+import { BLANC, CLAIR, court, forme, largeurMot, mot } from '../../traits';
 import { compose, type Tire } from '../etat.svelte';
 
 /** Ce qu'il faut sortir de la chaîne pour la quitter, en unités. */
@@ -46,11 +46,18 @@ class EffetTire implements Sortie {
     if (!parti || son.bus !== null) return false;
     this.ou = { x: this.chaine.x + g.x, y: this.chaine.y + g.y };
     if (this.tire === null) {
+      son.derangerSous(g.numero);
       const de = son.tranche;
       const nom = court(nomDeLEffet(atelier.projet, de, emplacement).toUpperCase(), 24);
       this.tire = {
         sorte: 'effet',
-        dessiner: (X, x, y) => void mot(X.E, x + 10, y - 5, nom, { n: BLANC, z: 1.6 }),
+        dessiner: (X, x, y) => {
+          // Sous la souris, sur du noir : le nom du bras qu'on vise reste à lire au-dessus.
+          const l = largeurMot(nom, 1.5) + 12;
+          X.E.vider(x + 6, y + 8, l, 15);
+          forme(X.E, x + 6, y + 8, l, 15, CLAIR);
+          mot(X.E, x + 12, y + 11.8, nom, { n: BLANC, z: 1.5 });
+        },
         lacher: ({ tranche }) => {
           if (tranche !== null) copierLEffet(de, emplacement, tranche);
         },

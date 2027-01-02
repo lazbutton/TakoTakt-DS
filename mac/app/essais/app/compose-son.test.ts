@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import type { Operation } from '../../src/modele';
+import { caseDuBras, lesSections, type Operation } from '../../src/modele';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { BUILD, laDemoReprise, projetFait } from './parcours';
 import { MESURER } from './vitesse';
@@ -30,8 +30,11 @@ const MORCEAU = projetFait(laDemoReprise(), [
   { op: 'poser_fil', tranche: BASSE, rang: 28, fil: { source: 'lfo2', cible: 'filtre1.coupure', reglages: { 'fil.quantite': 25, 'fil.sens': 1 } } }, // prettier-ignore
 ]);
 
-/** « tenue » : la souris tient quelque chose, elle ne bouge pas. */
-async function photo(b: BureauOuvert, nom: string, tenue = false): Promise<void> {
+/** « tenue » : la souris tient quelque chose, elle ne bouge pas. */ async function photo(
+  b: BureauOuvert,
+  nom: string,
+  tenue = false,
+): Promise<void> {
   if (!tenue) await b.souris('mouseMoved', 4, 4, { button: 'none' });
   await new Promise((ok) => setTimeout(ok, 220));
   await b.image();
@@ -40,22 +43,28 @@ async function photo(b: BureauOuvert, nom: string, tenue = false): Promise<void>
 interface Mesure {
   readonly lecture: number;
   readonly reglage: number;
-  readonly plus: readonly (readonly [string, number])[];
+  /** Combien de fois chaque zone s'est refaite par image, et ce qu'elle y a coûté en tout, la plus chère d'abord. */
+  readonly enLecture: readonly (readonly [nom: string, fois: number, ms: number])[];
+  readonly enReglant: readonly (readonly [nom: string, fois: number, ms: number])[];
 }
-/** Ce que coûte une image : en lecture, tout ce qui bouge refait ; puis en tournant le réglage choisi, à chaque image. Et les
- * trois zones les plus chères. */
+/** Ce que coûte une image : en lecture, tout ce qui bouge refait ; puis en tournant le réglage choisi, à chaque image. */
 const MESURER_ICI = `(() => {
   const { ecran: e, atelier, son, bureau } = ${ICI}, mesure = ${MESURER}(e);
   const bougent = [...e.posees].filter(([, z]) => z.suit !== 'rien').map(([nom]) => nom);
   const salir = () => bougent.forEach((nom) => { const z = e.posees.get(nom); if (z) z.sale = true; });
-  const m = son.groupe.lire(atelier.projet).find((x) => x?.id === bureau.croix), v = atelier.valeur(m.adresse);
-  mesure(salir);
-  const a = e.releve, lecture = mesure(salir), c = e.releve;
-  const plus = Object.keys(c).map((n) => [n, +((c[n][1] - (a[n]?.[1] ?? 0)) / Math.max(c[n][0] - (a[n]?.[0] ?? 0), 1)).toFixed(2)]).sort((x, y) => y[1] - x[1]).slice(0, 3);
+  const m = son.groupe.lire(atelier.projet).find((x) => x?.id === bureau.croix);
+  const avec = (avant) => {
+    mesure(avant);
+    const [a, n] = [e.releve, e.images], ms = mesure(avant), c = e.releve, fois = e.images - n;
+    const zones = Object.keys(c).map((z) => [z, +((c[z][0] - (a[z]?.[0] ?? 0)) / fois).toFixed(2), +((c[z][1] - (a[z]?.[1] ?? 0)) / fois).toFixed(3)]);
+    return [ms, zones.filter((z) => z[1] > 0).sort((x, y) => y[2] - x[2])];
+  };
+  const [lecture, enLecture] = avec(salir);
   const numero = 987654;
-  const reglage = mesure((i) => { salir(); const o = m.ecrire(m.choix === null ? (i % 40) / 40 : i % m.choix); if (o) atelier.faire(o, numero); });
+  let k = 0;
+  const [reglage, enReglant] = avec(() => { salir(); k++; const o = m.ecrire(m.choix === null ? (k % 40) / 40 : k % m.choix); if (o) atelier.faire(o, numero); });
   atelier.annuler();
-  return { lecture, reglage, plus, revenu: atelier.valeur(m.adresse) === v };
+  return { lecture, reglage, enLecture, enReglant };
 })()`;
 const dit = <T>(b: BureauOuvert, x: string): Promise<T> => b.app.page<T>(x);
 const morceau = (b: BureauOuvert): Promise<string> => dit(b, `JSON.stringify(${A}.projet)`);
@@ -73,6 +82,17 @@ const choisir = async (b: BureauOuvert, tranche: number): Promise<void> => {
   await dit(b, `${ICI}.bureau.choisir(${tranche})`);
   await b.image();
 };
+
+/** La première section où la basse joue : LOOP n'en quitte pas. */
+const SECTION = lesSections(MORCEAU).findIndex((x) => caseDuBras(MORCEAU, x.rang, BASSE)?.joue === true);
+/** La basse choisie, tout son son ouvert, et on l'entend. */
+async function enJouant(b: BureauOuvert): Promise<void> {
+  await dit(b, `${ICI}.compose.choisir(${SECTION}, ${BASSE})`);
+  await b.image();
+  await b.cliquer('tous les réglages');
+  await b.cliquer('lecture');
+  await b.attendre('l’onde de la basse', `(${A}.regards.onde(${BASSE}, 4) ?? []).some((v) => Math.abs(v) > 0.02)`);
+}
 
 describe('on entre, on sort', () => {
   it('par ALL SETTINGS, le nom d’un effet, + ; Échap, NOTES ou le même mot rendent les notes, sans rien changer', async () => {
@@ -244,10 +264,7 @@ describe('un effet', () => {
 describe('à l’écran', () => {
   it('ses photos, aux trois tailles ; les niveaux montent quand il joue', async () => {
     const b = await ouvrir('photos');
-    await choisir(b, BASSE);
-    await b.cliquer('tous les réglages');
-    await b.cliquer('lecture');
-    await b.attendre('l’onde de la basse', `(${A}.regards.onde(${BASSE}, 4) ?? []).some((v) => Math.abs(v) > 0.02)`);
+    await enJouant(b);
     for (const [nom, taille] of Object.entries({
       petite: TAILLES.petite,
       portable: TAILLES.portable,
@@ -282,20 +299,20 @@ describe('à l’écran', () => {
 
   it('une image sous 4 ms, en lecture et en réglant, à 2560 × 1440', async () => {
     const b = await ouvrir('vitesse', TAILLES.grande);
-    await choisir(b, BASSE);
-    await b.cliquer('tous les réglages');
-    await b.cliquer('lecture');
-    await b.attendre('la lecture', `${A}.joue`);
+    await enJouant(b);
     const lignes: string[] = [];
+    const cout: Record<string, number> = {};
     for (const e of ['osc', 'filtre', 'env', 'lfo', 'fx1', 'fx4']) {
       await b.cliquer(`étape ${e}`);
       const m = await dit<Mesure>(b, MESURER_ICI);
-      lignes.push(
-        `${e} : ${m.lecture} ms en lecture, ${m.reglage} en réglant ; ${m.plus.map(([n, ms]) => `${n} ${ms.toFixed(2)}`).join(', ')}`,
-      );
-      writeFileSync(join(BUILD, '..', 'compose-son-image.txt'), `${lignes.join('\n')}\n`);
-      expect(Math.max(m.lecture, m.reglage), lignes.at(-1)).toBeLessThan(4);
+      cout[e] = Math.max(m.lecture, m.reglage);
+      const ecrire = (z: Mesure['enLecture']): string => z.slice(0, 8).map(([nom, fois, ms]) => `${nom} ×${fois} ${ms}`).join(', '); // prettier-ignore
+      lignes.push(`${e} : ${m.lecture} ms en lecture, ${m.reglage} en réglant`, `  lecture : ${ecrire(m.enLecture)}`, `  réglant : ${ecrire(m.enReglant)}`); // prettier-ignore
+      // Tourner un effet ne refait pas la vignette des autres.
+      if (e === 'fx1') expect(m.enReglant.filter(([nom]) => /^la chaîne, \d/.test(nom)).map(([nom]) => nom)).toEqual(['la chaîne, 6']); // prettier-ignore
     }
+    writeFileSync(join(BUILD, '..', 'compose-son-image.txt'), `${lignes.join('\n')}\n`);
+    for (const [e, ms] of Object.entries(cout)) expect(ms, `${e}\n${lignes.join('\n')}`).toBeLessThan(4);
     expect(await b.plaintes()).toEqual([]);
   });
 });
