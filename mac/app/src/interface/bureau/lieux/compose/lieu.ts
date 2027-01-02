@@ -54,8 +54,9 @@ export const lieu: Lieu = {
       return true;
     }
     // Le cadre d'abord, et le nom qu'on écrit : la fenêtre s'en charge.
-    if (e.key !== 'Escape' || e.metaKey || bureau.saisie !== null || bureau.feuille !== null || bureau.croix !== null)
-      return false;
+    if (e.key !== 'Escape' || e.metaKey || bureau.saisie !== null || bureau.feuille !== null) return false;
+    // (Tout le son ouvert, il y a toujours un cadre.)
+    if (bureau.croix !== null && compose.etage === 'notes') return false;
     return compose.refermer();
   },
   arriver: () => () => {
