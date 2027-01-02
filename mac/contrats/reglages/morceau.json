@@ -1,6 +1,6 @@
 {
-  "fiche": "S04, S07, S510, S730",
-  "quoi": "Le morceau : tempo, tonalité, progression d’accords, scènes.",
+  "fiche": "S04, S07, S510, S730, S802",
+  "quoi": "Le morceau : tempo, tonalité, suites d’accords, scènes.",
   "modules": [
     {
       "module": "morceau",
@@ -17,7 +17,23 @@
         {"n": 6, "id": "horloge", "nom": "Clock", "genre": "choix", "choix": ["INT", "EXT"], "defaut": 0, "ds": "horloge"},
         {"n": 7, "id": "envoi_horloge", "nom": "Send", "genre": "bascule", "defaut": 0, "nom_long": "Send clock", "ds": "envoi_horloge"},
         {"n": 8, "id": "depart", "nom": "Launch", "genre": "choix", "choix": ["Bar", "4 bars", "Cycle end", "8 bars"], "defaut": 0, "nom_long": "Scene launch", "ds": "depart"},
-        {"n": 9, "id": "nb_scenes", "nom": "Scenes", "genre": "entier", "min": 1, "max": 16, "defaut": 1, "ds": "nb_scenes"}
+        {"n": 9, "id": "nb_scenes", "nom": "Scenes", "genre": "entier", "min": 1, "max": 16, "defaut": 1, "ds": "nb_scenes"},
+        {"n": 10, "id": "nb_accords_b", "nom": "Chords B", "genre": "entier", "min": 1, "max": 16, "defaut": 4},
+        {"n": 11, "id": "nb_accords_c", "nom": "Chords C", "genre": "entier", "min": 1, "max": 16, "defaut": 4},
+        {"n": 12, "id": "nb_accords_d", "nom": "Chords D", "genre": "entier", "min": 1, "max": 16, "defaut": 4},
+        {"n": 13, "id": "nb_accords_e", "nom": "Chords E", "genre": "entier", "min": 1, "max": 16, "defaut": 4},
+        {"n": 14, "id": "nb_accords_f", "nom": "Chords F", "genre": "entier", "min": 1, "max": 16, "defaut": 4},
+        {"n": 15, "id": "nb_accords_g", "nom": "Chords G", "genre": "entier", "min": 1, "max": 16, "defaut": 4},
+        {"n": 16, "id": "nb_accords_h", "nom": "Chords H", "genre": "entier", "min": 1, "max": 16, "defaut": 4},
+        {"n": 17, "id": "nb_accords_i", "nom": "Chords I", "genre": "entier", "min": 1, "max": 16, "defaut": 4},
+        {"n": 18, "id": "nb_accords_j", "nom": "Chords J", "genre": "entier", "min": 1, "max": 16, "defaut": 4},
+        {"n": 19, "id": "nb_accords_k", "nom": "Chords K", "genre": "entier", "min": 1, "max": 16, "defaut": 4},
+        {"n": 20, "id": "nb_accords_l", "nom": "Chords L", "genre": "entier", "min": 1, "max": 16, "defaut": 4},
+        {"n": 21, "id": "nb_accords_m", "nom": "Chords M", "genre": "entier", "min": 1, "max": 16, "defaut": 4},
+        {"n": 22, "id": "nb_accords_n", "nom": "Chords N", "genre": "entier", "min": 1, "max": 16, "defaut": 4},
+        {"n": 23, "id": "nb_accords_o", "nom": "Chords O", "genre": "entier", "min": 1, "max": 16, "defaut": 4},
+        {"n": 24, "id": "nb_accords_p", "nom": "Chords P", "genre": "entier", "min": 1, "max": 16, "defaut": 4},
+        {"n": 25, "id": "repart", "nom": "Restart", "genre": "bascule", "defaut": 0, "nom_long": "Sections restart", "note": "On: every section plays its patterns and its chords from their first step. Off: they are counted from the start of the song."}
       ]
     },
     {
@@ -66,7 +82,8 @@
         {"n": 23, "id": "variation_piste6", "nom": "Track 6", "genre": "choix", "choix": ["Track", "A", "B", "C", "D", "E", "F", "G", "H"], "defaut": 0, "nom_long": "Track 6 variation"},
         {"n": 24, "id": "variation_piste7", "nom": "Track 7", "genre": "choix", "choix": ["Track", "A", "B", "C", "D", "E", "F", "G", "H"], "defaut": 0, "nom_long": "Track 7 variation"},
         {"n": 25, "id": "variation_piste8", "nom": "Track 8", "genre": "choix", "choix": ["Track", "A", "B", "C", "D", "E", "F", "G", "H"], "defaut": 0, "nom_long": "Track 8 variation"},
-        {"n": 26, "id": "tempo", "nom": "Tempo", "genre": "continu", "unite": "BPM", "min": 0, "max": 240, "defaut": 0, "decimales": 1, "texte_min": "Song", "se_lisse": false, "nom_long": "Scene tempo", "note": "The tempo from the first beat of this scene on. Song: the one of the song (morceau.tempo). Anything else below 40 plays at 40. A clock received wins over it."}
+        {"n": 26, "id": "tempo", "nom": "Tempo", "genre": "continu", "unite": "BPM", "min": 0, "max": 240, "defaut": 0, "decimales": 1, "texte_min": "Song", "se_lisse": false, "nom_long": "Scene tempo", "note": "The tempo from the first beat of this scene on. Song: the one of the song (morceau.tempo). Anything else below 40 plays at 40. A clock received wins over it."},
+        {"n": 27, "id": "suite", "nom": "Set", "genre": "choix", "choix": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P"], "defaut": 0, "nom_long": "Chord set", "note": "The chords this scene plays. A: the ones of the song. Any other set starts with the scene."}
       ]
     }
   ]
