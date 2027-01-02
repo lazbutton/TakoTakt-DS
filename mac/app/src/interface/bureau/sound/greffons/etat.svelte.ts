@@ -9,6 +9,8 @@ import type { PasImprime } from '../../../etat/impressions.svelte';
 import { magasin } from '../../../etat/magasin.svelte';
 import { briques } from '../../../etabli/briques.svelte';
 import { GREFFONS } from '../../../textes/bureau-greffons';
+import { dit as ligneHarmony } from '../../compose/accords/dit.svelte';
+import { bureau } from '../../etat.svelte';
 import { emplacementDe } from '../etapes';
 import { montre, son } from '../etat.svelte';
 import { lesGreffons } from '../greffons';
@@ -85,7 +87,13 @@ class SurIPhone {
     const avant = this.lisible;
     this.lisible = lisibleSurIPhone(p);
     if (neuf) this.dit = false;
-    else if (avant && !this.lisible && !this.dit) this.dire(ESSAIS);
+    else if (avant && !this.lisible && !this.dit) {
+      if (bureau.lieu !== 'compose') return this.dire(ESSAIS);
+      // Dans COMPOSE, la pieuvre est à côté des bras : ce qui passe sur elle couvrirait leurs noms. Un mot sur la ligne HARMONY,
+      // qui est toujours là, après celui qui dit ce qui vient de changer.
+      this.dit = true;
+      ligneHarmony.ensuite(GREFFONS.pasSurIPhone.toUpperCase(), () => !this.lisible);
+    }
   }
   /** Après ce qui passe déjà (« PRINTED »), et quand la pieuvre est là. */
   private dire(encore: number): void {

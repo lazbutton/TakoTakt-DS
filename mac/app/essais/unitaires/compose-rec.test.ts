@@ -12,10 +12,12 @@ import { moment } from '../../src/interface/bureau/compo/reperes/moment.svelte';
 import { compose } from '../../src/interface/bureau/compose/etat.svelte';
 import { bureau } from '../../src/interface/bureau/etat.svelte';
 import { idee } from '../../src/interface/bureau/harmonie/idee.svelte';
+import { change } from '../../src/interface/bureau/live/change.svelte';
 import { ecranDuBureau as pads } from '../../src/interface/bureau/manettes/ecran.svelte';
 import { prise } from '../../src/interface/bureau/rec/prise.svelte';
 import { reprendre } from '../../src/interface/bureau/rec/reprendre';
 import { nouveauGeste } from '../../src/interface/composants/gestes';
+import { annulation } from '../../src/interface/etabli/defaire';
 import { atelier } from '../../src/interface/etat/atelier.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { live } from '../../src/interface/etat/live.svelte';
@@ -518,6 +520,22 @@ describe('REC et CAPTURE dans LIVE, une case lancée à la main pendant qu’on 
     expect(changees(avant, tout(atelier.projet))).toEqual([`3/${MELODIE}`]);
   });
 
+  it('REC : un motif que trois sections partagent, et les trois sont nommées', async () => {
+    await ouvrir(troisEtC(), 3, MELODIE, 'live');
+    menerLHeure();
+    pont.dire([jouent(), ...dans(3, 12), lettres(0)]);
+    const avant = tout(atelier.projet);
+    prise.basculer();
+    pont.dire([position(16 * 12 + 0.1, 3)]);
+    jouer(16 * 12 + 5, 70, 3);
+    prise.fermer();
+    expect(changees(avant, tout(atelier.projet))).toEqual([0, 1, 2].map((s) => `${s}/${MELODIE}`));
+    // Le haut de LIVE les nomme ; un « défaire », et il n'y a plus rien à dire.
+    expect(change.sections).toEqual([0, 1, 2]);
+    annulation.defaire();
+    expect([change.sections, changees(avant, tout(atelier.projet))]).toEqual([[], []]);
+  });
+
   it('REC : une note jouée avant que la case parte reste à la section, même écrite après', async () => {
     await ouvrir(troisEtC(), 1, MELODIE, 'live');
     menerLHeure();
@@ -573,6 +591,8 @@ describe('REC et CAPTURE dans LIVE, une case lancée à la main pendant qu’on 
     reprendre();
     expect(ecrits(C)).toEqual([5, 9]);
     expect(changees(avant, tout(atelier.projet))).toEqual([`3/${MELODIE}`]);
+    // Nommée dans LIVE ; et la page la montre, pour qui revient dans COMPOSE.
+    expect([change.sections, compose.section]).toEqual([[3], 3]);
   });
 
   it('CAPTURE : la section a changé de place depuis ; la case garde son motif', async () => {
