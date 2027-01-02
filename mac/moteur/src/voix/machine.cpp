@@ -139,7 +139,9 @@ void Machine::rendre(const Lot& lot, const SortieInstrument& sortie) noexcept [[
 
     surech_->monter(g, d, n, haut_[0].data(), haut_[1].data());
     for (auto& s : somme_) std::fill_n(s.data(), lot.nh, 0.0);
-    voix_.rendre(lot, plan_, fils_, somme_[0].data(), somme_[1].data(), etages_);
+    if (niveaux_ != nullptr) des_voix_.vider(lot.nh);
+    voix_.rendre(lot, plan_, fils_, somme_[0].data(), somme_[1].data(), etages_, niveaux_ != nullptr ? &des_voix_ : nullptr);
+    if (niveaux_ != nullptr) des_voix_.mesurer(*niveaux_, lot.nh);
     surech_->descendre(somme_[0].data(), somme_[1].data(), n, sortie.gauche, sortie.droite);
 
     double crete = 0;

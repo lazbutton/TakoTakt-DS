@@ -52,10 +52,13 @@ export function tourner(p: Projet, tranche: number, variation: number): Projet {
   const piste = p.pistes[tranche];
   return piste === undefined || variation === 0 ? p : avecLaPiste(p, tranche, tournerLaPiste(piste, variation));
 }
-/** Le rang d'un pas des pads (fût × 64 + pas, sur les soixante-quatre que montrent les pads) dans la piste. */
-export function rangEcrit(variation: number, rang: number, kit: boolean): number {
-  if (!kit) return pasEcrit(variation, rang);
-  return rangDeFrappe(Math.floor(rang / PAS_PAR_MOITIE), pasEcrit(variation, rang % PAS_PAR_MOITIE));
+/** Le rang d'un pas des pads (fût × 64 + pas, sur les soixante-quatre que montrent les pads) dans la piste ; passé quatre mesures,
+ * sa phrase tourne dans les huit lettres. */
+export function rangEcrit(variation: number, rang: number, kit: boolean, piste?: Piste): number {
+  const fut = Math.floor(rang / PAS_PAR_MOITIE);
+  const ecrit = (k: number, f?: number): number =>
+    pasEcrit(variation, k, piste === undefined ? PAS_PAR_MOITIE : tourDe(piste, f));
+  return kit ? rangDeFrappe(fut, ecrit(rang % PAS_PAR_MOITIE, fut)) : ecrit(rang);
 }
 
 /** Ce que « o », faite sur le morceau tourné, change aux pas du morceau « ecrit » ; null : rien. */

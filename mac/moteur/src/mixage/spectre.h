@@ -35,7 +35,7 @@ private:
 // le dernier possible, pour que l'image ne court pas. Rend sa première trame (−1 : pas de quoi) ; « longueur » reçoit
 // sa durée. « hz » : 0 si l'on n'en sait rien.
 double place_de_l_onde(const std::vector<float>& son, double frequence, double hz, double& longueur);
-// L'onde entre deux instants, en « points » points de −1 à 1.
+// L'onde entre deux instants, en « points » points : 1, la pleine échelle. Un son poussé la dépasse, et cela se voit.
 std::vector<float> onde(const std::vector<float>& son, double debut, double longueur, int points);
 
 }  // namespace atelier::mixage

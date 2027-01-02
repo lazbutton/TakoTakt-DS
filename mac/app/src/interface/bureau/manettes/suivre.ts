@@ -14,7 +14,7 @@ import { son } from '../sound/etat.svelte';
 function groupe(): Groupe | null {
   if (bureau.feuille !== null) return null;
   if (son.visible) return son.choix === null && son.lier === null ? son.groupe : null;
-  if (bureau.lieu !== 'compo' || ecriture.sorte === 'tranche') return null;
+  if (!bureau.ecrit || ecriture.sorte === 'tranche') return null;
   return atelier.kit ? lesHuitDuFut(atelier.piste, futs.choisi) : lesHuitDuSon(atelier.piste);
 }
 

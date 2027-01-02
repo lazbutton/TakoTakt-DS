@@ -3,16 +3,20 @@
 import { lesSections, secondes } from '../../../modele';
 import { atelier } from '../../etat/atelier.svelte';
 import { live } from '../../etat/live.svelte';
+import { magasin } from '../../etat/magasin.svelte';
 import { tonalite } from '../../etat/vues';
 import { nomsDesScenes } from '../../pupitre/morceau';
 import { BARRE_T as T } from '../../textes/compose-barre';
 import { lecture } from '../compose/lecture.svelte';
 import { avantLaScene } from '../live/attente.svelte';
+import { regarder } from '../sound/voir/regarder.svelte';
 import { minutes } from './loi';
 
 class LaBarre {
   /** La charge détaillée, bras par bras. */
   detail = $state.raw(false);
+  /** Le moteur a dit sa charge : on peut la détailler. */
+  readonly chargeSue = $derived(magasin.charge !== null);
 
   readonly ton = $derived(tonalite(atelier.projet).toUpperCase());
   private readonly noms = $derived(nomsDesScenes(atelier.projet));
@@ -41,3 +45,11 @@ class LaBarre {
   readonly temps = $derived(T.temps(this.ecoule, this.duree));
 }
 export const laBarre = new LaBarre();
+
+/** La charge de chaque bras, de 0 à 1, dans l'ordre des places. À appeler en dessinant : elle se demande au moteur, qui la dit
+ * deux fois par seconde ; d'ici là, rien. Un bras joué par la console de la DS n'en a pas à lui. */
+export function chargeDesBras(): readonly number[] {
+  regarder({ charge: true });
+  const parts = atelier.regards.chargeDesTranches;
+  return atelier.places.map((tranche) => parts?.[tranche] ?? 0);
+}

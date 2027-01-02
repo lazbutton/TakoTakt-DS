@@ -298,7 +298,7 @@ bool Chaine::a_deplacer(int& de, int& vers) noexcept [[clang::nonblocking]] {
     return false;
 }
 
-void Chaine::traiter(const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]] {
+void Chaine::traiter(const Lot& lot, double* gauche, double* droite, mixage::NiveauxDesEffets* niveaux) noexcept [[clang::nonblocking]] {
     // Autour d'un déplacement, le son s'efface à l'entrée de chaque effet, et pas seulement au bout : ce qu'un effet garde
     // (l'avance d'un limiteur, le retard d'un écho) sortirait plus tard avec le saut d'un endroit de la chaîne à l'autre.
     // Muette, elle le reste jusqu'à l'échange, qui se fait à la fin du tour : revenue plus tôt, il tomberait sur du son.
@@ -317,13 +317,16 @@ void Chaine::traiter(const Lot& lot, double* gauche, double* droite) noexcept [[
             droite[i] *= gains[i];
         }
     };
+    if (niveaux != nullptr) niveaux->entree.lire(gauche, droite, lot.n);
     for (int e = 0; e < EMPLACEMENTS; e++) {
         if (ordre_[e]->vide()) {
             ordre_[e]->sauter();
+            if (niveaux != nullptr) niveaux->effets[e] = e > 0 ? niveaux->effets[e - 1] : niveaux->entree;
             continue;
         }
         if (passe) effacer();
         ordre_[e]->traiter(lot, premier_ + e * ports::PAR_EMPLACEMENT, gauche, droite);
+        if (niveaux != nullptr) niveaux->effets[e].lire(gauche, droite, lot.n);
     }
     if (passe) effacer();
 }

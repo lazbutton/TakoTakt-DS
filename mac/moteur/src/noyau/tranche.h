@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "effets/chaine.h"
+#include "mixage/etages.h"
 #include "mixage/fader.h"
 #include "mixage/fondu.h"
 #include "mixage/ligne_retard.h"
@@ -149,6 +150,15 @@ public:
     void regarder(mixage::PriseSondes* prise) noexcept [[clang::nonblocking]] { prise_ = prise; }
     // Et ce qui entre dans ses effets, à côté de ce qui en sort (nulle : plus personne).
     void regarder_les_effets(mixage::PriseEffets* prise) noexcept [[clang::nonblocking]] { prise_effets_ = prise; }
+    // Et le niveau à chaque étage de son chemin, qui s'ajoute là (mixage/etages.h ; nul : plus personne).
+    void mesurer(mixage::NiveauxDesEtages* niveaux) noexcept [[clang::nonblocking]] { niveaux_ = niveaux; }
+    // Où en est chaque enveloppe de sa dernière note, à la fin du dernier tour : volume, filtre, modulation (S812). Celle de la
+    // modulation ne tourne que si un fil s'en sert : sans lui, elle est au repos, comme un LFO.
+    struct Enveloppes {
+        static constexpr int NOMBRE = 3;
+        OuEnveloppe toutes[NOMBRE];
+    };
+    Enveloppes enveloppes() const noexcept [[clang::nonblocking]];
     // Ce que tiennent les places d'un emplacement qui porte un plugin, ou du synthé (RANG_DU_SYNTHE) (noyau/boutons.h), et les réglages qui en changent.
     void tenir(int emplacement, const BoutonsTenus& b) noexcept [[clang::nonblocking]];
     // Ce qu'en montre l'écran Modulation, à la fin du dernier tour : chaque LFO (sa phase, de 0 à 1, négative
@@ -284,6 +294,9 @@ private:
     double sondes_[mixage::NB_ETAGES][TOUR] = {};
     mixage::PriseEffets* prise_effets_ = nullptr;
     double avant_effets_[2][TOUR] = {};
+    mixage::NiveauxDesEtages* niveaux_ = nullptr;
+    mixage::NiveauxDesVoix niveaux_des_voix_;       // ceux du lot en cours
+    mixage::NiveauxDesEffets niveaux_des_effets_;
 
     double sortie_[2][TOUR] = {};
     double echo_[2][TOUR] = {};

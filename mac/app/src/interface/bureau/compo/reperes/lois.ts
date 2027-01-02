@@ -5,14 +5,16 @@ import { FUTS, NOMBRES, reglage, type IdReglage } from '../../../../gen/registre
 import {
   estUneBoucle,
   estUnKit,
+  IMPULSIONS,
   lesPistes,
+  lesSections,
   sorteDe,
   tenueDe,
   valeurParmi,
+  type PlaceDeSuite,
   type Projet,
   type Reglages,
 } from '../../../../modele';
-import { accordAu } from '../../../bras/accords';
 import { nomDeNote } from '../../../composants/touches';
 import { estActif, NOIRE, Partition, valeurDuPas } from '../../../ecrans/pas/partition';
 import { enPhrase } from '../../../ecrans/pas/phrase';
@@ -20,9 +22,6 @@ import { nomDeLAccord, notesDe } from '../../../etat/accords';
 import { GRILLE } from '../../../textes/bureau-grille';
 import { REPERES as T } from '../../../textes/compose-grille';
 import { DEGRES, hauteurDeLaLigne, ligneDe, type Note, type Vue } from '../loi';
-
-/** Une double croche, en impulsions. */
-const DOUBLE = 6;
 
 // --- Les accords ------------------------------------------------------------------------------------------------------
 
@@ -34,11 +33,12 @@ export interface AccordSous {
   /** Ses notes, de 0 (C) à 11 (B). */
   readonly classes: ReadonlySet<number>;
 }
-/** Ceux qui passent sous ce qu'on lit de la phrase, chacun à sa place. « accordAu » seul sait lequel joue. */
+/** Ceux qui passent sous ce qu'on lit de la phrase, chacun à sa place. « p » : sous les accords de la section (moment.svelte.ts). */
 export function accordsSous(p: Projet, v: Vue, tour: number): readonly AccordSous[] {
   const piste = p.pistes[v.tranche];
   if (piste === undefined) return [];
-  const { d } = new Partition(p.morceau, piste, v.tranche);
+  const part = new Partition(p.morceau, piste, v.tranche);
+  const { d } = part;
   const l: { k: number; fin: number; a: Reglages }[] = [];
   let noire = -1;
   for (let k = 0; k < v.lus; k++) {
@@ -50,11 +50,20 @@ export function accordsSous(p: Projet, v: Vue, tour: number): readonly AccordSou
       continue;
     }
     noire = Math.floor(t / NOIRE);
-    const a = accordAu(p, v.tranche, t / DOUBLE);
+    const a = p.morceau.accords[part.accordA(t).rang] ?? {};
     if (dernier?.a === a) dernier.fin = k + 1;
     else l.push({ k, fin: k + 1, a });
   }
   return l.map(({ k, fin, a }) => ({ k, fin, nom: nomDeLAccord(a), classes: new Set(notesDe(a).map((n) => n % 12)) }));
+}
+/** À l'arrêt, le tour de la phrase qu'on entendrait en premier dans cette section, en pas depuis que les motifs se comptent. « ou » :
+ * là où ils commencent ; « d » : un pas, en impulsions. */
+export function premierTour(p: Projet, section: number, ou: PlaceDeSuite, d: number, lus: number): number {
+  const s = lesSections(p)[section];
+  if (s === undefined) return 0;
+  const [de, fin] = [s.debut, s.debut + s.mesures].map((m) => (m * IMPULSIONS.mesure - ou.motifs) / (d * lus));
+  const tour = Math.ceil((de ?? 0) - 1e-9);
+  return lus * (tour < (fin ?? 0) ? tour : Math.floor(de ?? 0));
 }
 /** Où tombent ses notes dans une grille de « nb » lignes, comptées du haut : au milieu d'une ligne, ou entre deux quand la
  * gamme ne l'a pas. */

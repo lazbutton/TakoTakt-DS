@@ -177,6 +177,8 @@ class Fichier {
 public:
     bool ouvrir(const std::string& chemin, const Rendu& quoi, std::uint64_t debut, std::uint64_t au_moins, std::string& pourquoi) {
         chemin_ = chemin;
+        entier_ = quoi.format != FormatWav::flottant32;
+        mesure_.preparer(quoi.frequence);
         a_sauter_ = debut;
         au_moins_ = au_moins;
         return wav_.ouvrir(chemin, quoi.frequence, quoi.format, pourquoi, quoi.format != FormatWav::flottant32);
@@ -202,7 +204,11 @@ public:
             if (pourquoi.empty()) pourquoi = chemin_ + " : " + std::strerror(errno);
             return false;
         }
+        // Ce que la vraie crête attend encore pour dire les dernières trames.
+        const std::vector<double> rien(effets::dynamique::CreteEntre::DEMI, 0.0);
+        chercher_la_crete(rien.data(), rien.data(), rien.size());
         faits.fichiers.push_back(chemin_);
+        faits.fichiers_mesures.push_back({chemin_, intensite_.morceau(), vraie_crete_});
         faits.secondes = std::max(faits.secondes, static_cast<double>(wav_.trames()) / frequence);
         faits.crete = std::max(faits.crete, wav_.crete());
         faits.ecretees += wav_.ecretees();
@@ -214,11 +220,40 @@ public:
 private:
     bool vider(std::size_t n) {
         const bool bon = wav_.ecrire(attente_g_.data(), attente_d_.data(), n);
+        mesurer(n);
         attente_g_.erase(attente_g_.begin(), attente_g_.begin() + static_cast<std::ptrdiff_t>(n));
         attente_d_.erase(attente_d_.begin(), attente_d_.begin() + static_cast<std::ptrdiff_t>(n));
         return bon;
     }
+    // Les n premières trames qui attendaient, telles qu'elles viennent de s'écrire : en 16 et 24 bits, écrêtées.
+    void mesurer(std::size_t n) {
+        constexpr std::size_t A_LA_FOIS = 512;     // moins d'un dixième de seconde (MesureK::lire)
+        double g[A_LA_FOIS], d[A_LA_FOIS];
+        for (std::size_t fait = 0; fait < n;) {
+            const std::size_t k = std::min(A_LA_FOIS, n - fait);
+            for (std::size_t i = 0; i < k; i++) {
+                g[i] = entier_ ? std::clamp(attente_g_[fait + i], -1.0, 1.0) : attente_g_[fait + i];
+                d[i] = entier_ ? std::clamp(attente_d_[fait + i], -1.0, 1.0) : attente_d_[fait + i];
+            }
+            mixage::DixiemeK dixieme;
+            if (mesure_.lire(g, d, static_cast<int>(k), dixieme)) intensite_.ajouter(dixieme);
+            chercher_la_crete(g, d, k);
+            fait += k;
+        }
+    }
+    void chercher_la_crete(const double* g, const double* d, std::size_t n) {
+        for (std::size_t i = 0; i < n; i++) {
+            double cg = 0, cd = 0;
+            entre_.lire(g[i], d[i], true, cg, cd);
+            vraie_crete_ = std::max({vraie_crete_, cg, cd});
+        }
+    }
     EcritureWav wav_;
+    bool entier_ = true;
+    mixage::MesureK mesure_;
+    mixage::Intensite intensite_;
+    effets::dynamique::CreteEntre entre_;
+    double vraie_crete_ = 0;
     std::string chemin_;
     std::uint64_t a_sauter_ = 0, au_moins_ = 0;
     std::vector<double> attente_g_, attente_d_;     // du silence, qui n'est peut-être pas la fin
@@ -421,13 +456,6 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
         }
     }
 
-    // L'intensité et la vraie crête de ce qui s'écrit.
-    mixage::MesureK mesure;
-    mixage::Intensite intensite;
-    effets::dynamique::CreteEntre entre;
-    mesure.preparer(f);
-    auto a_sauter = static_cast<std::size_t>(a.total());
-
     const auto queue_max = static_cast<std::uint64_t>(QUEUE_MAX_S * f), fondu = static_cast<std::uint64_t>(FONDU_S * f);
     std::vector<double> g(TOUR), d(TOUR);
     // Le fondu de la fin, quand une queue durerait trop.
@@ -455,15 +483,6 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
             }
             attenuer(entendue, g.data(), d.data());
             bon = fichiers[0]->ecrire(g.data(), d.data(), TOUR);
-            const std::size_t saut = std::min<std::size_t>(a_sauter, TOUR);
-            a_sauter -= saut;
-            mixage::DixiemeK dixieme;
-            if (mesure.lire(g.data() + saut, d.data() + saut, static_cast<int>(TOUR - saut), dixieme)) intensite.ajouter(dixieme);
-            for (std::size_t i = 0; i < TOUR; i++) {
-                double cg = 0, cd = 0;
-                entre.lire(g[i], d[i], true, cg, cd);
-                faits.vraie_crete = std::max({faits.vraie_crete, cg, cd});
-            }
         } else {
             for (std::size_t k = 0; k < SONS.size() && bon; k++) {
                 const int t = SONS[k];
@@ -496,7 +515,10 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
         rmdir(vers.c_str());        // il ne part que s'il est vide
         return rate("aucune piste ne joue");
     }
-    faits.intensite = intensite.morceau();
+    if (!quoi.pistes) {
+        faits.intensite = faits.fichiers_mesures[0].intensite;
+        faits.vraie_crete = faits.fichiers_mesures[0].vraie_crete;
+    }
     return true;
 }
 

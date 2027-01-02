@@ -53,6 +53,8 @@ async function ouvrirSous(b: BureauOuvert, p: Projet, nom: string): Promise<void
   await b.image();
 }
 
+const DE_LA_BARRE = /barre|LOOP|SONG|CLICK|la tonalité|le morceau|lecture|tempo|défaire|refaire|charge|\b(COMPO|SOUND|MIX|LIVE|REC)\b/; // prettier-ignore
+
 const releve = async (b: BureauOuvert): Promise<Releve> => {
   await b.app.page(DETECTEUR);
   return b.app.page('window.releverLesMots()');
@@ -84,11 +86,19 @@ describe('la barre du haut', () => {
     const dits: string[] = [];
     for (const taille of TAILLES) {
       await b.aLaTaille(taille);
-      for (const lieu of ['mix', 'live'] as const) {
-        expect(await allerVoirLaFrise(b, lieu), `frise ${lieu}`).toBe(true);
+      // Cet ordre : COMPOSE mène la lecture, MIX et SOUND après lui (LOOP et SONG y sont), puis ni COMPO ni LIVE.
+      for (const lieu of ['compose', 'mix', 'sound', 'compo', 'live'] as const) {
+        const frise = lieu === 'mix' || lieu === 'live';
+        if (frise) expect(await allerVoirLaFrise(b, lieu), `frise ${lieu}`).toBe(true);
+        else await b.app.page(`${B}.aller('${lieu}')`);
         await b.image();
+        const noms = (await b.cibles()).map((c) => c.nom);
+        expect(noms.includes('LOOP'), `LOOP dans ${lieu}`).toBe(lieu !== 'compo' && lieu !== 'live');
         const r = await releve(b);
-        dits.push(...[...r.mots, ...r.cibles, ...r.cadres].map((m) => `${taille.join('×')} ${lieu} : ${m}`));
+        const tout = [...r.mots, ...r.cibles, ...r.cadres];
+        // Ailleurs que dans MIX et LIVE, la page est à d'autres fiches : ici, ce qui touche la barre seulement.
+        const vus = frise ? tout : tout.filter((m) => DE_LA_BARRE.test(m));
+        dits.push(...vus.map((m) => `${taille.join('×')} ${lieu} : ${m}`));
         if (taille[0] === 1180 || taille[0] === 1440 || taille[0] === 2560) await photo(b, `${lieu}-${taille[0]}`);
       }
     }
@@ -153,8 +163,37 @@ describe('la barre du haut', () => {
     expect(await b.plaintes()).toEqual([]);
   });
 
+  it('ne montre LOOP et SONG que là où ils agissent', async () => {
+    const b = await ouvrirLeBureau('compose-barre-sens', [1440, 900], { projet: leMorceau('Acid') });
+    const ou = async (lieu: 'compo' | 'compose' | 'mix' | 'live'): Promise<Map<string, number>> => {
+      await b.app.page(`${B}.aller('${lieu}')`);
+      await b.image();
+      return new Map((await b.cibles()).filter((c) => c.y < 30).map((c) => [c.nom, c.x]));
+    };
+    const compo = await ou('compo');
+    expect([compo.has('LOOP'), compo.has('SONG'), compo.has('CLICK')]).toEqual([false, false, true]);
+    const compose = await ou('compose');
+    expect([compose.has('LOOP'), compose.has('SONG')]).toEqual([true, true]);
+    // CLICK a pris la place de LOOP ; la tonalité, le nom et les lieux n'ont pas bougé.
+    expect(compo.get('CLICK')).toBeCloseTo(compose.get('LOOP') ?? 0, 3);
+    for (const nom of ['la tonalité', 'COMPO', 'LIVE', 'lecture']) expect(compo.get(nom), nom).toBe(compose.get(nom));
+    // Dans MIX, en venant de COMPOSE, ils agissent : SONG laisse le morceau passer à la section suivante.
+    const mix = await ou('mix');
+    expect([mix.has('LOOP'), mix.has('SONG')]).toEqual([true, true]);
+    await b.cliquer('SONG');
+    await b.app.page(`${A}.basculerLecture()`);
+    await b.attendre('la deuxième section', `${A}.deroule?.scene === 1`);
+    await b.app.page(`${A}.basculerLecture()`);
+    await b.attendre('elle s’arrête', `!${A}.joue`);
+    const live = await ou('live');
+    expect([live.has('LOOP'), live.has('SONG'), live.has('CLICK')]).toEqual([false, false, true]);
+    expect(await b.plaintes()).toEqual([]);
+  });
+
   it('LOOP, SONG, CLICK et la tonalité font ce qu’ils disent ; la frise mène à sa section', async () => {
     const b = await ouvrirLeBureau('compose-barre-gestes', [1440, 900], { projet: leMorceau('Acid') });
+    // LOOP et SONG se montrent là où COMPOSE mène la lecture : on y passe d'abord.
+    await b.app.page(`${B}.aller('compose')`);
     await b.app.page(`${B}.aller('mix')`);
     await b.image();
     await b.cliquer('SONG');

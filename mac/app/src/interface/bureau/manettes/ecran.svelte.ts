@@ -2,22 +2,22 @@
 // fait la souris. Les rôles eux-mêmes : modele/manettes/compo/ ; le contrat : etat/manettes/ecran.ts. L'écran n'en montre
 // rien, sauf le panneau de droite, qui suit ce qu'on tourne (suivre.ts).
 //
-// Les pads tiennent la phrase qu'on entend : le pas 1 est le premier de la variation qui joue (tour.ts).
+// Dans COMPOSE, les pads tiennent la phrase de la section qu'on regarde, et y écrivent comme la souris (« ecriture.dans ») : son
+// motif devient le sien au premier pad. Ailleurs, celle qu'on entend. Le pas 1 est le premier de cette phrase (tour.ts).
 import { NOMBRES } from '../../../gen/registre';
-import { PAS_PAR_MOITIE } from '../../../modele';
-import type { Json, Operation } from '../../../modele';
+import { PAS_PAR_MOITIE, suiteDeLaScene, variationJouee, vueDUnTrait } from '../../../modele';
+import type { Json, Operation, Projet } from '../../../modele';
 import { ecrireLaCase } from '../../bras/scenes/ecrire.svelte';
 import { ditDe, lancerUn } from '../../bras/scenes/jeu.svelte';
-import { nouveauGeste } from '../../composants/gestes';
 import { annulation } from '../../etabli/defaire';
 import { atelier } from '../../etat/atelier.svelte';
 import { sousLesSiens } from '../../etat/suite.svelte';
-import { capturer } from '../../etat/capture';
 import { Garde } from '../../etat/garder';
 import type { EcranDesRoles } from '../../etat/manettes/ecran';
 import { GrilleDeCompo, OCTAVE, PAGE, tenir } from '../../modes/zones/grille/grille';
 import { CLAVIERS } from '../../textes/claviers';
 import { MANETTES_DU_BUREAU as T } from '../../textes/bureau-manettes';
+import { longueur as allonger } from '../compo/actes';
 import { ecriture } from '../compo/etat.svelte';
 import {
   caseDe,
@@ -36,6 +36,7 @@ import { bureau } from '../etat.svelte';
 import { idee } from '../harmonie/idee.svelte';
 import { suivante } from '../live/loi';
 import { prise } from '../rec/prise.svelte';
+import { reprendreLe } from '../rec/reprendre';
 import { neuf } from './neuf.svelte';
 import { suivre } from './suivre';
 import { rangEcrit, rendre, tourner } from './tour';
@@ -51,8 +52,14 @@ class EcranDuBureau implements EcranDesRoles {
   get mode(): 'compo' | 'live' {
     return bureau.lieu === 'live' ? 'live' : 'compo';
   }
+  /** De LIVE, on revient là où l'on écrivait. */
+  private ecrivait: 'compo' | 'compose' = 'compo';
   aller(mode: 'compo' | 'live'): void {
-    if (mode !== this.mode) bureau.aller(mode);
+    if (mode !== this.mode) bureau.aller(mode === 'compo' ? this.ecrivait : mode);
+  }
+  suivreLeLieu(): void {
+    const { lieu } = bureau;
+    if (lieu === 'compo' || lieu === 'compose') this.ecrivait = lieu;
   }
   /** Ce que l'app propose se voit dans la grille : sur les pads aussi. */
   get projet() {
@@ -76,38 +83,55 @@ class EcranDuBureau implements EcranDesRoles {
       this.bases.set(tranche, (g = new Garde<number | null>(`pads.bas.${tranche}`, null, unEchelon)));
     return g;
   }
+  /** La lettre d'où part ce qu'on montre : une idée peut mettre la section à part, et elle a alors déjà la sienne. */
+  private montree(tranche: number): number {
+    const { section } = ecriture;
+    return section === null ? ecriture.depart(tranche) : variationJouee(this.projet, tranche, section);
+  }
   private vue(tranche: number): Vue | null {
-    return voir(this.projet, tranche, ecriture.depart(tranche));
+    return voir(this.projet, tranche, this.montree(tranche), ecriture.section);
   }
   grille(tranche: number): GrilleDeCompo {
-    // Une touche y trouve son degré : celui de l'accord de la section qu'on entend.
-    const p = tourner(sousLesSiens(this.projet), tranche, ecriture.depart(tranche));
+    // Une touche y trouve son degré : celui de l'accord de la section qu'on regarde ; ailleurs, de celle qu'on entend.
+    const p = tourner(this.sousSesAccords(), tranche, this.montree(tranche));
     return new GrilleDeCompo(p, tranche, { bas: this.base(tranche).v });
   }
+  private sousSesAccords(): Projet {
+    const { projet } = this;
+    const { section } = ecriture;
+    if (section === null) return sousLesSiens(projet);
+    return vueDUnTrait(projet, { suite: suiteDeLaScene(projet, section), depuis: 0, motifs: 0 });
+  }
   get cadrage(): readonly unknown[] {
-    return [ecriture.depart(), this.base(atelier.piste).v];
+    const { section } = ecriture;
+    const suite = section === null ? null : suiteDeLaScene(this.projet, section);
+    return [this.montree(atelier.piste), section, suite, this.base(atelier.piste).v];
   }
   readonly premiere = 0;
 
+  /** Ce que l'app propose pour ce bras : ce qu'on en fait s'y ajoute. null : on part de ce qui est écrit. */
+  private propose(tranche: number): Projet | null {
+    return tranche === atelier.piste && idee.tient ? atelier.essai : null;
+  }
   ecrire(g: GrilleDeCompo, o: Operation | null, geste: number): void {
     const { tranche } = g;
     if (o === null) return;
     if (g.genre === 'melodie') this.base(tranche).v = g.bas;
-    const depart = ecriture.depart(tranche);
-    this.faire(tranche, rendre(atelier.projet, tourner(this.projet, tranche, depart), tranche, depart, o), geste);
+    const essai = this.propose(tranche);
+    ecriture.dans(tranche, (p, depart) => rendre(p, tourner(essai ?? p, tranche, depart), tranche, depart, o), geste);
     // Les pads peuvent écrire plus haut ou plus bas que ce qu'on voit : la grille va le chercher.
     if (tranche === atelier.piste && g.genre === 'melodie') ecriture.recadrer();
   }
-  private faire(tranche: number, o: Operation | null, geste: number): void {
-    if (o !== null && !idee.retoucher(tranche, o)) atelier.faire(o, geste);
-  }
   verrouiller(tranche: number, rang: number, faire: (rang: number) => Operation, geste: number): void {
-    const depart = ecriture.depart(tranche);
-    const o = faire(rangEcrit(depart, rang, atelier.estUnKit(tranche)));
-    // Sur ce que l'app propose, le verrou s'ajoute à la proposition.
-    if (tranche === atelier.piste && idee.tient)
-      this.faire(tranche, rendre(atelier.projet, this.projet, tranche, 0, o), geste); // prettier-ignore
-    else atelier.faire(o, geste);
+    const essai = this.propose(tranche);
+    ecriture.dans(
+      tranche,
+      (p, depart) => {
+        const o = faire(rangEcrit(depart, rang, atelier.estUnKit(tranche), p.pistes[tranche]));
+        return essai === null ? o : rendre(p, essai, tranche, 0, o);
+      },
+      geste,
+    );
   }
   etendue(tranche: number): number {
     return Math.min(this.vue(tranche)?.n ?? PAS_PAR_MOITIE, PAS_PAR_MOITIE);
@@ -116,17 +140,28 @@ class EcranDuBureau implements EcranDesRoles {
     const v = this.vue(tranche);
     return v === null || notes(v).length === 0;
   }
-  /** La phrase qu'on entend ; les autres lettres restent. */
+  /** La phrase qu'on montre ; les autres lettres, et les autres sections, restent. */
   vider(tranche: number, geste: number): void {
-    const v = this.vue(tranche);
-    const ici = voir(atelier.projet, tranche, ecriture.depart(tranche));
-    if (v !== null && ici !== null) this.faire(tranche, enUne('pas', versCela(v, ici.motif, oter(v, toutesLesCases(v)))), geste); // prettier-ignore
+    const essai = this.propose(tranche);
+    ecriture.dans(
+      tranche,
+      (p, depart) => {
+        const [ici, v] = [voir(p, tranche, depart), voir(essai ?? p, tranche, depart)];
+        return ici === null || v === null ? null : enUne('pas', versCela(v, ici.motif, oter(v, toutesLesCases(v))));
+      },
+      geste,
+    );
   }
   /** Deux fois plus de mesures : une vide redit la phrase, une écrite se joue. */
   doubler(tranche: number, geste: number): void {
     const v = voir(atelier.projet, tranche, ecriture.depart(tranche));
     if (v === null || idee.tient || 2 * v.lus > NOMBRES.pas) return;
     const mesures = Math.max(2, Math.ceil(v.lus / 16) * 2);
+    // Dans COMPOSE, la longueur est au bras : chaque section garde sa phrase (compo/actes.ts).
+    if (ecriture.section !== null) {
+      if (tranche === atelier.piste) allonger(Math.min(mesures, 8) * 16, geste);
+      return;
+    }
     const { v: apres, motif } = faireMesures(v, Math.min(mesures, 8));
     const longueur = { op: 'regler', adresse: { tranche, rang: 0, id: 'motif.longueur' }, valeur: apres.lus } as const;
     const o = enUne('mesures', [longueur, ...versCela(v, v.motif, motif)]);
@@ -153,7 +188,8 @@ class EcranDuBureau implements EcranDesRoles {
     readonly sel: readonly number[];
   } | null>(null);
   private get ou(): string {
-    return `${atelier.piste} ${ecriture.depart()}`;
+    const { section } = ecriture;
+    return `${atelier.piste} ${section === null ? ecriture.depart() : `section ${section}`}`;
   }
   get choisis(): readonly number[] {
     const { sel } = ecriture;
@@ -175,15 +211,10 @@ class EcranDuBureau implements EcranDesRoles {
     this.desPads = rangs.length === 0 ? null : { de: this.ou, rangs, sel: ecriture.sel };
   }
 
+  /** Comme CAPTURE à la souris. */
   garder(tranche: number): void {
-    const depart = ecriture.depart(tranche);
-    const tourne = tourner(this.projet, tranche, depart);
-    const ici = atelier.magasin.position?.pas_morceau ?? 0;
-    const x = capturer(tourne, tranche, atelier.prises.retirer(tranche), ici);
-    if (x === null) return;
-    this.faire(tranche, rendre(atelier.projet, tourne, tranche, depart, x.operation), nouveauGeste());
-    if (tranche === atelier.piste) ecriture.recadrer();
-    atelier.annoncer(CLAVIERS.capture(x.pas, atelier.nomDe(tranche)));
+    const pas = reprendreLe(tranche);
+    if (pas > 0) atelier.annoncer(CLAVIERS.capture(pas, atelier.nomDe(tranche)));
   }
   /** REC écrit déjà ce qu'on joue. */
   get ecritSeul(): boolean {
@@ -209,10 +240,9 @@ class EcranDuBureau implements EcranDesRoles {
 
   /** Le même geste qu'un clic sur cette case de LIVE : en jouant, il la lance ; à l'arrêt, il écrit la lettre d'après. */
   mettre(scene: number, tranche: number): void {
-    const piste = atelier.projet.pistes[tranche];
-    if (piste === undefined) return;
+    if (atelier.projet.pistes[tranche] === undefined) return;
     if (atelier.joue) lancerUn(scene, tranche);
-    else ecrireLaCase(scene, tranche, suivante(piste, ditDe(scene, tranche)));
+    else ecrireLaCase(scene, tranche, suivante(atelier.projet, scene, tranche, ditDe(scene, tranche)));
   }
   get aAnnuler(): boolean {
     return annulation.aDefaire;
@@ -229,3 +259,7 @@ class EcranDuBureau implements EcranDesRoles {
   readonly annonces = { arrive: () => T.annonces.arrive, parti: () => T.annonces.parti, programme: T.annonces.programme }; // prettier-ignore
 }
 export const ecranDuBureau = new EcranDuBureau();
+
+$effect.root(() => {
+  $effect(() => ecranDuBureau.suivreLeLieu());
+});

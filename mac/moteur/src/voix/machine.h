@@ -46,6 +46,7 @@ public:
         fils_ = reglages;
     }
     void sonder(EtagesVoix* etages) noexcept [[clang::nonblocking]] override { etages_ = etages; }
+    void mesurer(mixage::NiveauxDesVoix* niveaux) noexcept [[clang::nonblocking]] override { niveaux_ = niveaux; }
     const SourceModulation* source(std::uint8_t numero) const noexcept [[clang::nonblocking]] override { return sources() != nullptr ? voix_.source(numero) : nullptr; }
     void repartir() noexcept [[clang::nonblocking]] override;
     void taire() noexcept [[clang::nonblocking]] override;
@@ -91,6 +92,8 @@ private:
     const PlanGrille* plan_ = nullptr;
     const ReglagesFil* fils_ = nullptr;
     EtagesVoix* etages_ = nullptr;
+    mixage::NiveauxDesVoix* niveaux_ = nullptr;
+    mixage::SommeDesVoix des_voix_;
     std::vector<double> haut_[2], somme_[2];    // HAUT_MAX
     Ordre ordres_[ORDRES_MAX];
     int nb_ordres_ = 0;
