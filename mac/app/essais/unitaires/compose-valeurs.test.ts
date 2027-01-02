@@ -71,7 +71,7 @@ describe('l’unité', () => {
       for (let i = 0; i <= 40; i++) {
         const [s, u] = enDeux(r, deNorme(r, i / 40));
         // Plus petit que la moitié de la taille d'un nombre seul, il ne se lirait plus.
-        if (u !== '' && (62 - 8 - 3 - largeurMot(u, largeurMot(u, 1.25) <= 15.5 ? 1.25 : 1)) / largeurNombre(s) < 0.5) faux.push(`${r.id} : ${s} ${u}`); // prettier-ignore
+        if (u !== '' && (62 - 8 - 3 - largeurMot(u, [1.5, 1.25].find((z) => largeurMot(u, z) <= 15.5) ?? 1)) / largeurNombre(s) < 0.5) faux.push(`${r.id} : ${s} ${u}`); // prettier-ignore
       }
     }
     expect([...new Set(faux)]).toEqual([]);

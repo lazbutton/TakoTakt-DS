@@ -21,7 +21,6 @@ import {
   MOT,
   mot,
   nombre,
-  nombreDansSaCase,
   trait,
   type Teinte,
 } from '../../traits';
@@ -36,10 +35,12 @@ import { valeurMontree, type EnMusique, type Valeur } from './valeur';
 /** Une ligne : quatre font la largeur du panneau, une marge de chaque côté comprise. */
 export const LARGEUR = 62;
 /** Ce que prennent le mot, la valeur, la jauge et ce qu'il y a dessous. */
-export const HAUTEUR = 44;
+export const HAUTEUR = 40;
 /** Dans cette hauteur : sa valeur, sa jauge, ses bornes. */
-const [VALEUR, BORNES] = [10.5, 37] as const;
-export const JAUGE = 33;
+const [MOT_EN_HAUT, VALEUR, BORNES] = [1.6, 10.6, 33.2] as const;
+export const JAUGE = 29.5;
+/** La taille d'un nombre, au plus : il laisse au mot et à la jauge l'air qu'ils demandent. */
+const ZOOM = 1.75;
 /** D'un rang à l'autre. */
 export const RANG = 48;
 /** Au-delà, la jauge d'un choix est celle d'un nombre. */
@@ -55,7 +56,17 @@ export interface OptionsDeLigne {
 export function poserUneLigne(X: Contexte, x: number, y: number, m: Montre, g: Groupe, o: OptionsDeLigne): void {
   const { l = LARGEUR, h = RANG } = o;
   const haut = y + (h - HAUTEUR) / 2;
-  poser(X, x, haut, l, m, m.vain ? null : o.teinte, valeurMontree(g, m), saCourse(X, m));
+  poser(
+    X,
+    x,
+    haut,
+    l,
+    m,
+    m.vain ? null : o.teinte,
+    valeurMontree(g, m),
+    saCourse(X, m),
+    Math.min((h - HAUTEUR) / 2, 2.5),
+  );
   // Ce qui ne ferait rien ne se touche pas.
   if (m.vain) return;
   const { id } = m;
@@ -106,7 +117,7 @@ export function poserLesLignes(
 export type Ligne = Pick<Montre, 'id' | 'nom' | 'choix' | 'place' | 'centre' | 'dit' | 'vain'>;
 /** Son mot, sa valeur, sa jauge, son cadre s'il est choisi ; sans rien qui se touche. « y » : son haut, il en prend HAUTEUR. */
 export function dessinerUneLigne(X: Contexte, x: number, y: number, l: number, m: Ligne, teinte: Teinte | null): void {
-  poser(X, x, y, l, m, teinte, null, null);
+  poser(X, x, y, l, m, teinte, null, null, 2.5);
 }
 function poser(
   { E }: Contexte,
@@ -117,21 +128,23 @@ function poser(
   teinte: Teinte | null,
   plus: Valeur | null,
   course: Course | null,
+  air: number,
 ): void {
   const cx = x + l / 2;
   const la = bureau.croix === m.id;
   const encre = m.vain ? FAIBLE : BLANC;
-  if (la) cadre(E, x + 1, y - 1, l - 2, HAUTEUR + 1);
+  // LE cadre prend l'air qui le sépare du rang d'après, sans le toucher.
+  if (la) cadre(E, x + 1, y - air, l - 2, HAUTEUR + 2 * air);
   const large = l - 8;
   const zn = largeurMot(m.nom, 1.5) <= large ? 1.5 : 1.25;
-  lib(E, cx, y + 1.5, coupe(m.nom, large, zn), { n: la ? BLANC : m.vain ? ETEINT : MOT, a: 'c', z: zn });
+  lib(E, cx, y + MOT_EN_HAUT, coupe(m.nom, large, zn), { n: la ? BLANC : m.vain ? ETEINT : MOT, a: 'c', z: zn });
   if (onTape(m.id)) return poserLeChamp(E, x, y, l);
   const dit = plus?.nombre ?? m.dit;
-  if ((plus?.unite ?? '') !== '') nombreEtUnite(E, cx, y + VALEUR, dit, plus?.unite ?? '', l, encre);
-  else if (largeurNombre(dit) <= large) nombreDansSaCase(E, cx, y + VALEUR, dit, l, encre);
+  const unite = plus?.unite ?? '';
+  if (unite !== '' || largeurNombre(dit) <= large) nombreEtUnite(E, cx, y + VALEUR, dit, unite, l, encre);
   else {
     const z = [2, 1.5].find((k) => largeurMot(dit, k) <= large) ?? 1.25;
-    mot(E, cx, y + VALEUR + 4.5, coupe(dit, large, z), { n: encre, a: 'c', z });
+    mot(E, cx, y + VALEUR + 4.5 * ZOOM - 2.5 * z, coupe(dit, large, z), { n: encre, a: 'c', z });
   }
   const [a, b, yj] = [x + 9, x + l - 9, y + JAUGE];
   const jauge = (de: number, vers: number, n: number, gras: number, sienne: Teinte | null): void =>
@@ -156,7 +169,7 @@ function poser(
   if (plus === null) return;
   // Un cran là où il se repose.
   const repos = surLaJauge(plus.repos);
-  trait(E, [[repos, yj + 1.5], [repos, yj + 3]], CLAIR, { gras: 0.7 }); // prettier-ignore
+  trait(E, [[repos, yj + 1.2], [repos, yj + 2.7]], CLAIR, { gras: 0.7 }); // prettier-ignore
   sousLaJauge(E, x, y + BORNES, l, plus);
 }
 
@@ -165,17 +178,19 @@ const COURSE = 4;
 /** Entre un nombre et son unité ; entre deux mots sous la jauge ; d'eux au bord de la case. */
 const [ECART, AIR, BORD] = [3, 5, 5] as const;
 const PETIT = 1;
+/** Le gris des bornes : si petites, celui d'un mot éteint ne se lirait plus. */
+const BOUTS = 6;
 
 /** Un nombre, et son unité plus petite sur la même ligne de pied : les deux ensemble au milieu de la case. */
 function nombreEtUnite(E: Toile, cx: number, y: number, s: string, unite: string, l: number, n: number): void {
-  const zu = largeurMot(unite, 1.25) <= l / 4 ? 1.25 : PETIT;
-  const lu = largeurMot(unite, zu) + ECART;
-  const z = Math.min(2, (2 * (l - 8 - lu)) / largeurNombre(s));
+  const zu = [1.5, 1.25].find((k) => largeurMot(unite, k) <= l / 4) ?? PETIT;
+  const lu = unite === '' ? 0 : largeurMot(unite, zu) + ECART;
+  const z = Math.min(ZOOM, (2 * (l - (unite === '' ? 12 : 8) - lu)) / largeurNombre(s));
   const ln = largeurNombre(s, 2, z);
   const g = cx - (ln + lu) / 2;
-  const pied = y + 9 + 4.5 * z;
+  const pied = y + 4.5 * (ZOOM + z);
   nombre(E, g, pied - 9 * z, s, { n, z });
-  lib(E, g + ln + ECART, pied - 5 * zu, unite, { n: n === BLANC ? MOT : n, z: zu });
+  if (unite !== '') lib(E, g + ln + ECART, pied - 5 * zu, unite, { n: n === BLANC ? MOT : n, z: zu });
 }
 
 /** Le plus bas et le plus haut aux deux bouts ; entre eux, ce qu'il vaut en musique, de la façon la plus claire qui tienne. */
@@ -184,8 +199,8 @@ function sousLaJauge(E: Toile, x: number, y: number, l: number, { bornes, musiqu
   const [bas, haut] = bornes.map((s) => largeurMot(s, PETIT)) as [number, number];
   const bouts = bas + haut + AIR <= d - g;
   if (bouts) {
-    lib(E, g, y, bornes[0], { n: FAIBLE, z: PETIT });
-    lib(E, d, y, bornes[1], { n: FAIBLE, a: 'd', z: PETIT });
+    lib(E, g, y, bornes[0], { n: BOUTS, z: PETIT });
+    lib(E, d, y, bornes[1], { n: BOUTS, a: 'd', z: PETIT });
   }
   if (musique === null) return;
   const [de, a] = bouts ? [g + bas + AIR, d - haut - AIR] : [g, d];

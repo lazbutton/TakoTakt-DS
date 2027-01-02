@@ -168,6 +168,7 @@ describe('les valeurs', () => {
       // Dans COMPO aussi, le moteur dit où en est le LFO, et l'iris de CUTOFF le suit.
       await dans(b, `${B}.aller('compo'); ${B}.croix = 'macro.valeur@0'`);
       await b.attendre('les LFO, dans COMPO', `${A}.regards.modulations(${BASSE})?.phases[0] != null`);
+      await new Promise((ok) => setTimeout(ok, 300));
       await photo(b, 'iris-2560');
       const cout = (): Promise<[number, number]> => b.app.page(`[${ICI}.ecran.images, ${ICI}.ecran.cout]`);
       for (const [nom, faire] of [
@@ -192,9 +193,13 @@ describe('les valeurs', () => {
       for (const faire of [`${B}.aller('compo')`, SON(BASSE, 'filtre'), `${B}.aller('mix')`]) {
         await dans(b, faire);
         await new Promise((ok) => setTimeout(ok, 3500));
-        const [avant] = await cout();
+        // La pieuvre de la colonne (« elle ») annonce parfois d'elle-même : un morceau enregistré. Rien d'autre ne bouge.
+        const fois = (): Promise<Record<string, [number, number]>> => b.app.page(`${ICI}.ecran.releve`);
+        const avant = await fois();
         await new Promise((ok) => setTimeout(ok, 1500));
-        expect((await cout())[0] - avant).toBe(0);
+        const apres = await fois();
+        const bougent = Object.keys(apres).filter((z) => z !== 'elle' && apres[z]?.[0] !== avant[z]?.[0]);
+        expect(bougent.map((z) => `${z} : ${(apres[z]?.[0] ?? 0) - (avant[z]?.[0] ?? 0)} fois`), faire).toEqual([]); // prettier-ignore
       }
       expect(await b.plaintes()).toEqual([]);
     },
