@@ -243,14 +243,14 @@ it('en SONG, une valeur qu’on tape reste à sa section quand la barre passe ; 
   const k = await b.app.page<number>(`${ICI}.ecriture.sel[0]`);
   await b.cliquer('lecture');
   await b.attendre('VERSE joue', `${L}.joue === 1`);
-  // Le premier clic encadre VEL, le second ouvre son champ.
-  await b.cliquer('réglage pas.velocite');
+  // Un clic sur le nombre de VEL ouvre son champ.
   await b.cliquer('réglage pas.velocite');
   await b.attendre('un champ', `${ICI}.bureau.saisie !== null`);
   await b.attendre('DROP joue', `${L}.joue === 2`);
   await b.image();
   expect(await b.app.page(`${C}.section`)).toBe(1);
-  await b.app.page(`(${ICI}.bureau.ecrire('37', 2, 2), null)`);
+  await b.app.demander({ faire: 'commande', nom: 'Input.insertText', parametres: { text: '37' } });
+  await b.image();
   await b.frapper('Enter');
   await b.attendre('la page suit', `${C}.section === ${L}.joue`);
   const apres = await projet(b);
