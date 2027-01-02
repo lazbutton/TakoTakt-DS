@@ -2,7 +2,6 @@
 // et se referment au clic d'après, ailleurs (« guetter »). L'accord ouvert est à la page (compose.accord).
 import { untrack } from 'svelte';
 
-import { prendreLaSuite, suiteDeLaScene } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { ACCORDS as T } from '../../../textes/compose-accords';
 import { ecran } from '../../ecran.svelte';
@@ -13,7 +12,9 @@ import type { Boite } from '../../place';
 import type { Point } from '../../souris';
 import { compose, type Tire } from '../etat.svelte';
 import type { PlaceDeCompose } from '../place';
+import { menu } from '../../aide/menu.svelte';
 import { dit } from './dit.svelte';
+import { donnerLesAccords } from './loi';
 
 /** Ce qu'un panneau encadre de lui : fermé, il n'y a plus de cadre. */
 const SIENS = /^(?:accord|morceau)\./;
@@ -49,7 +50,8 @@ class Ouvert {
   }
   private readonly guetter = (e: PointerEvent): void => {
     const quoi = this.tonalite ? 'tonalite' : compose.accord !== null ? 'accord' : null;
-    if (quoi === null || bureau.lieu !== 'compose') return;
+    // Une ligne du menu du clic droit parle de ce qui est ouvert, même posée à côté.
+    if (quoi === null || bureau.lieu !== 'compose' || menu.ouvert !== null) return;
     const [x, y] = ecran.enUnites(e.clientX, e.clientY);
     if (!this.garde[quoi].some((b) => dans(b, x, y))) this.fermer();
   };
@@ -96,10 +98,8 @@ export const suiteTiree = new SuiteTiree();
 
 export function donner(de: number, vers: number): void {
   if (de === vers) return;
-  const p = atelier.projet;
-  if (suiteDeLaScene(p, de) === suiteDeLaScene(p, vers)) return dit.dire(T.deja(nomDe(de), nomDe(vers)));
-  const o = prendreLaSuite(p, de, vers);
-  if (o === null) return;
+  const o = donnerLesAccords(atelier.projet, de, vers);
+  if (o === null) return dit.dire(T.deja(nomDe(de), nomDe(vers)));
   const mot = T.prend(nomDe(vers), nomDe(de));
   atelier.faire(o);
   pincer(`harmonie ${vers}`, 1.6);

@@ -13,6 +13,7 @@
 // Le geste repart à chaque mouvement du motif où il a commencé (loi.ts).
 import type { Geste } from '../souris';
 import { futs } from '../../etat/futs.svelte';
+import { deposer } from './actes';
 import { entendre } from './entendre';
 import { ecriture } from './etat.svelte';
 import {
@@ -43,8 +44,10 @@ export interface Ici {
   readonly l: number;
   readonly force: number;
 }
-/** La surface : ce qu'elle a de lignes (1 : une bande), sa première ; le bout droit d'une note, en pas. */
+/** La surface : la phrase qu'on y a dessinée ; ce qu'elle a de lignes (1 : une bande), sa première ; le bout droit d'une note, en
+ * pas. */
 export interface Surface {
+  readonly v: Vue;
   readonly lignes: number;
   readonly haut: number;
   readonly bout: number;
@@ -82,15 +85,16 @@ const trouver = (v: Vue, s: Surface, ou: Ici): Note | null =>
   sous(v, auPasLu(v, ou), s.haut, surLaBande(v) ? null : ou.l);
 
 export function commencer(s: Surface, ou: Ici, numero: number, g: Geste): void {
-  const v = ecriture.vue;
+  const v = ecriture.relire(s.v);
   prise = null;
+  deposer();
   if (v === null) return;
   const kit = v.sorte === 'kit';
   const f = kit ? Math.floor(ou.l) : 0;
   const k = Math.min(Math.max(Math.floor(auPasLu(v, ou)), 0), v.n - 1);
   const c = caseDe(f, k);
   const note = trouver(v, s, ou);
-  const avant = ecriture.sel;
+  const avant = ecriture.prisesDans(v);
   const copie = g.alt && v.section !== null;
   const commun = { v, s, numero, de: ou, note, copie, bouge: false, dl: 0 };
   if (g.maj || ecriture.choisit) {
@@ -229,7 +233,7 @@ function choisirUne({ v, note, cs, de }: Prise): void {
 
 /** Le bouton droit ôte celle qui est dessous. */
 export function oterSous(s: Surface, ou: Ici, numero: number): void {
-  const v = ecriture.vue;
+  const v = ecriture.relire(s.v);
   const note = v === null ? null : trouver(v, s, ou);
   if (v !== null && note !== null) ecriture.ecrire(v, oter(v, [note.c]), numero);
 }

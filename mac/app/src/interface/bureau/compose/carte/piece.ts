@@ -94,6 +94,13 @@ function poserLeNom(C: PlaceDeCompose, c: Colonne, nom: string, mesures: number,
   return { dit: coupe(nom, seul + 0.01, petit), z: petit, bord: 0 };
 }
 
+/** D'où part ce qu'on propose, devant les noms : « FROM VERSE ». Au-dessus de la console il n'y a rien d'autre, et le nom y tient
+ * en entier. */
+function laSource(X: Contexte, l: number): void {
+  const nom = carte.propose?.de?.nom;
+  if (nom !== undefined) mot(X.E, l, LETTRES, coupe(T.de(court(nom, 24)), l, 1.5), { z: 1.5, a: 'd', n: CLAIR });
+}
+
 // --- Les noms ---------------------------------------------------------------------------------------------------------
 
 function lesNoms(C: PlaceDeCompose, X: Contexte, h: number): void {
@@ -111,7 +118,8 @@ function lesNoms(C: PlaceDeCompose, X: Contexte, h: number): void {
     const ne = propose ? trace(X, 'proposition', k, SECTIONS) : 1;
     const dx = !propose && joue === k && c.w >= 34 ? TRIANGLE : 0;
     const n = poserLeNom(C, c, court(s.nom, 24), s.mesures, dx);
-    unNom(X, c, n, { la, temps, dx, mesures: n.bord > 0 ? s.mesures : null, ne });
+    const source = carte.propose?.de?.rang === k;
+    unNom(X, c, n, { la: la || source, temps, dx, mesures: n.bord > 0 ? s.mesures : null, ne });
     const { bord } = n;
     if (propose)
       trait(X.E, [[c.x, TRAIT], [c.x + c.w * ne, TRAIT]], CLAIR, { gras: 0.5, tirets: TIRETS }); // prettier-ignore
@@ -212,7 +220,7 @@ function auBout(C: PlaceDeCompose, X: Contexte, x: number, y: number, H: number)
   if (arranger === null || u + l > C.noms.l + 1) return;
   mot(X.E, u, LETTRES + 1, T.arranger, { z: 1.25, n: CLAIR });
   trait(X.E, [[u, TRAIT - 1], [u + l, TRAIT - 1]], CLAIR, { gras: 0.5, tirets: [1, 2] }); // prettier-ignore
-  X.cible(u - 3, y, l + 6, H, { nom: T.arranger, faire: arranger });
+  X.cible(u - 3, y, l + 6, H, { nom: T.arranger, faire: () => arranger() });
 }
 
 // --- Les cases --------------------------------------------------------------------------------------------------------
@@ -470,7 +478,11 @@ export const piece: Piece = {
   zones(C): readonly Zone[] {
     surLaCarte.suivre(C);
     const [tout, grille] = [toute(C), autourDeLaGrille(C)];
+    const devant = { ...C.noms, x: C.console.x, l: C.noms.x - C.console.x - 12 };
     return [
+      ...(carte.propose?.de === undefined
+        ? []
+        : [{ nom: 'carte, d’où', ...devant, dessiner: (X: Contexte, l: number) => laSource(X, l) }]),
       { nom: 'carte, les noms', ...C.noms, air: [DEBORD, 0, 0, 0], dessiner: (X, _l, h) => lesNoms(C, X, h) },
       { nom: 'carte, les cases', ...C.carte, air: [GAUCHE, 0, 0, 0], dessiner: (X) => lesCases(C, X) },
       { nom: 'carte, la case', ...grille, dessus: true, dessiner: (X) => laCase(C, grille, X) },

@@ -142,22 +142,26 @@ function siennes(q: Cible): readonly LigneDeMenu[] | null {
 
 /** Son dessin règle celui qu'on a choisi. */
 const leDessine = (): Cible | undefined => (bureau.croix === null ? undefined : laMeme(`réglage ${bureau.croix}`));
+/** Sur son mot, en haut de sa ligne, où que soit la souris : sur son nombre, un clic et un double clic ouvrent le champ. */
+const surSonMot = (q: Cible, g: Geste): Geste => ({
+  ...g,
+  ...(q.vers?.(q.x + q.l / 2, q.y + 0.5) ?? {}),
+  numero: nouveauGeste(),
+});
 /** Un nombre qui ne se tape pas : un bouton de plug-in, ce que la banque change du son. */
 const SANS_CHAMP = /^emplacement\.p\d|^plugin\.bouton|^(VARY|BLEND)$/;
 function dUnReglage(q: Cible, g: Geste): readonly LigneDeMenu[] {
   const { nom, double } = q;
   const id = nom.slice('réglage '.length);
   const choisir = (): Cible | undefined => {
-    if (bureau.croix !== id) laMeme(nom)?.faire?.(gesteNeuf(q));
+    if (bureau.croix !== id) laMeme(nom)?.faire?.(surSonMot(q, gesteNeuf(q)));
     // Choisi, il sait se taper : sa ligne se redessine d'abord.
     ecran.montrer();
     return laMeme(nom);
   };
   const choix = double === undefined && q.faire !== undefined;
   return [
-    ...(double === undefined
-      ? []
-      : [ligne(M.remettre, () => double({ ...g, numero: nouveauGeste() }), M.touches.deux)]),
+    ...(double === undefined ? [] : [ligne(M.remettre, () => double(surSonMot(q, g)), M.touches.deux)]),
     ...(double === undefined || SANS_CHAMP.test(id) ? [] : [ligne(M.taper, () => choisir()?.taper?.(), M.entree)]),
     ...(choix ? [ligne(M.suivant, () => choisir()?.faire?.(gesteNeuf(q)))] : []),
   ];

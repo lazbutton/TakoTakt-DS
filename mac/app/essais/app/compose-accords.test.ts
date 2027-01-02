@@ -362,3 +362,47 @@ it('à l’œil, aux trois tailles ; et ce que coûte une image, en lecture, à 
   for (const k of ['HARMONY', 'la règle d’accords']) expect(r.fois[k], k).toBeLessThan(25);
   expect(await b.plaintes()).toEqual([]);
 });
+
+it('seize sections, dont trois d’une mesure : aucun degré n’en touche un autre, et une ligne tirée va où l’on vise', async () => {
+  let p = morceauDesSections(16, 5);
+  for (const rang of [2, 7, 11]) p = faire(p, auMorceauDe('scene.cycle', 1, rang));
+  // Huit accords d'un temps ou deux, dont des degrés larges : la ligne n'a pas la place de tous.
+  p = faire(p, auMorceauDe('morceau.nb_accords', 8));
+  for (let k = 0; k < 8; k++)
+    p = [auMorceauDe('accord.duree', 1 + (k % 2), k), auMorceauDe('accord.fondamentale', (11 + 2 * k) % 12, k)].reduce(faire, p); // prettier-ignore
+  const b = await ouvrirLeBureau('compose-accords-seize', TAILLES.petite, { lieu: 'compose', projet: p });
+  await b.app.page(`(${DEUX}, ${C}.choisir(2, 1), null)`);
+  const ecarts: string[] = [];
+  const SIX = [TAILLES.petite, [1280, 800], TAILLES.portable, [1728, 1117], TAILLES.moyenne, TAILLES.grande] as const;
+  for (const taille of SIX) {
+    await b.aLaTaille(taille);
+    await attendre(b, 600);
+    const r = await b.app.page<Releve>('window.releverLesMots()');
+    ecarts.push(...[...r.mots, ...r.cibles, ...r.cadres].filter((x) => /HARMONY|harmonie/.test(x)).map((x) => `${taille[0]} : ${x}`)); // prettier-ignore
+    await photo(b, `seize-${taille[0]}`);
+    // D'une section étroite à une autre, et au loin.
+    for (const [de, vers] of [
+      [2, 7],
+      [7, 11],
+      [0, 15],
+      [11, 2],
+    ] as const) {
+      await b.cliquer(`harmonie ${de}`);
+      const avant = await morceau(b);
+      await b.cliquer('accord 1');
+      await b.tirer('réglage accord.renversement', 30, 0);
+      await b.app.page(`(${C}.accord = null, null)`);
+      await b.image();
+      const [d, v] = [await b.ou(`harmonie ${de}`), await b.ou(`harmonie ${vers}`)];
+      await b.tirer(`harmonie ${de}`, v.mx - d.mx, 3);
+      const lues = await b.app.page<number[]>(`Array.from({ length: 16 }, (_, s) => ${A}.projet.morceau.scenes[s].reglages['scene.suite'] ?? 0)`); // prettier-ignore
+      const sienne = lues[de] ?? 0;
+      expect([taille[0], de, lues.flatMap((x, k) => (x === sienne ? [k] : []))]).toEqual([taille[0], de, [de, vers].sort((x, y) => x - y)]); // prettier-ignore
+      await b.app.page(`(${A}.annuler(), ${A}.annuler(), null)`);
+      expect(await morceau(b), `${taille[0]}, ${de} vers ${vers}`).toBe(avant);
+      await b.image();
+    }
+  }
+  expect(ecarts).toEqual([]);
+  expect(await b.plaintes()).toEqual([]);
+});

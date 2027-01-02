@@ -2,7 +2,8 @@
 import type { MessageVersMoteur } from '../gen/protocole';
 import { compiler, compilerEcart, compilerOperation } from './compiler';
 import { RIEN_NE_MANQUE, type Machine } from './imprimer';
-import { appliquer, differences, type Operation } from './operations';
+import { NOMBRES } from '../gen/registre';
+import { appliquer, deplacer, differences, type Operation } from './operations';
 import { pluginDe, type Json, type Projet } from './projet';
 
 interface Entree {
@@ -10,6 +11,8 @@ interface Entree {
   readonly etat: number;
   readonly refaire: Operation;
   readonly defaire: Operation;
+  /** Qui était à chaque place des scènes, avant et après (Historique.scenes). */
+  readonly scenes: readonly [avant: readonly number[], apres: readonly number[]];
   /** Ce qui a été demandé, pour le dire à l'écran : pour un geste, sa première opération. */
   readonly quoi: Operation;
 }
@@ -17,12 +20,32 @@ interface Entree {
 interface Geste {
   readonly nom: string;
   avant: Projet;
+  readonly scenes: readonly number[];
   readonly quoi: Operation;
   /** Son entrée est en haut de la pile ; pas quand il est revenu à son départ. */
   pose: boolean;
 }
 
 export type Messages = readonly MessageVersMoteur[];
+
+/** Ceux qu'ont les scènes d'un morceau ouvert ; une scène neuve prend le suivant, jamais un qui a servi. */
+const LES_PREMIERS: readonly number[] = Array.from({ length: NOMBRES.scenes }, (_, k) => k);
+let suivant = NOMBRES.scenes;
+/** Qui est à chaque place, après cette opération : déplacée, une scène garde son numéro ; retirée, elle le perd. */
+function apresElle(o: Operation, scenes: readonly number[]): readonly number[] {
+  switch (o.op) {
+    case 'deplacer_scene':
+      return deplacer(scenes, o.de, o.vers);
+    case 'inserer_scene':
+      return scenes.slice(0, -1).toSpliced(o.rang, 0, suivant++);
+    case 'retirer_scene':
+      return [...scenes.toSpliced(o.rang, 1), suivant++];
+    case 'ensemble':
+      return o.operations.reduce((l, x) => apresElle(x, l), scenes);
+    default:
+      return scenes;
+  }
+}
 
 export class Historique {
   private passe: Entree[] = [];
@@ -32,6 +55,9 @@ export class Historique {
   /** L'état d'avant la plus ancienne entrée. */
   private base = 0;
   private enregistre: number;
+  /** Le numéro de la scène de chaque place. Il la suit quand elle se déplace, et revient avec elle quand on défait : qui a
+   * gardé le sien la retrouve, où qu'elle soit. Il ne s'écrit pas. */
+  private qui: readonly number[] = LES_PREMIERS;
 
   /** enregistre : faux pour un projet neuf ou importé, qui n'a pas encore de fichier. */
   constructor(
@@ -44,6 +70,9 @@ export class Historique {
 
   get projet(): Projet {
     return this.courant;
+  }
+  get scenes(): readonly number[] {
+    return this.qui;
   }
 
   /** Les messages du projet entier : à l'ouverture, ou quand le moteur est relancé. */
@@ -66,24 +95,25 @@ export class Historique {
     const { projet, inverse, messages } = compilerOperation(this.courant, o, this.machine);
     if (geste === undefined || this.geste?.nom !== geste) this.geste = null;
     if (projet === this.courant) return [];
-    const avant = this.courant;
+    const [avant, scenes] = [this.courant, this.qui];
     this.courant = projet;
+    this.qui = apresElle(o, scenes);
     this.avenir = [];
     if (geste === undefined) {
       // Rétabli, ce qu'on a tourné chez un plugin doit lui revenir ; le garder, lui, ne dit rien au moteur.
       const duPlugin = o.op === 'garder_etat' || o.op === 'garder_bouton';
       const refaire: Operation = duPlugin ? { op: 'remettre', noeuds: differences(projet, avant) } : o;
-      this.empiler({ etat: ++this.dernierEtat, refaire, defaire: inverse, quoi: o });
+      this.empiler({ etat: ++this.dernierEtat, refaire, defaire: inverse, scenes: [scenes, this.qui], quoi: o });
       return messages;
     }
-    const g = (this.geste ??= { nom: geste, avant, quoi: o, pose: false });
+    const g = (this.geste ??= { nom: geste, avant, scenes, quoi: o, pose: false });
     if (g.pose) this.passe.pop();
     const retour = differences(g.avant, projet);
     g.pose = retour.length > 0;
     if (g.pose) {
       const defaire: Operation = { op: 'remettre', noeuds: retour };
       const refaire: Operation = { op: 'remettre', noeuds: differences(projet, g.avant) };
-      this.empiler({ etat: ++this.dernierEtat, refaire, defaire, quoi: g.quoi });
+      this.empiler({ etat: ++this.dernierEtat, refaire, defaire, scenes: [g.scenes, this.qui], quoi: g.quoi });
     }
     return messages;
   }
@@ -98,6 +128,7 @@ export class Historique {
     const e = this.passe.pop();
     if (e === undefined) return [];
     this.avenir.push(e);
+    this.qui = e.scenes[0];
     return this.passer(e.defaire);
   }
 
@@ -106,6 +137,7 @@ export class Historique {
     const e = this.avenir.pop();
     if (e === undefined) return [];
     this.passe.push(e);
+    this.qui = e.scenes[1];
     return this.passer(e.refaire);
   }
 

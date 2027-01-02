@@ -4,6 +4,7 @@
 //   regle(p, section, phrase)             les accords de la section, chacun où il tombe sur la grille
 //   degres(p, section)                    les mêmes depuis le début de la section, pour la ligne HARMONY
 //   ecrireDans(p, section, avec, k, quoi) ce que fait ce geste : la section mise à part d'abord, si d'autres jouent les mêmes
+//   donnerLesAccords(p, de, vers)         une section joue ce qu'on entend dans une autre
 //   ecrireLaSuite(p, suite, k, quoi)      le même, dans une suite nommée : elle change partout où elle se joue
 //
 // UN GESTE NE SAIT QU'UNE SUITE. « quoi » reçoit le morceau où celle qu'il change est à la place de la suite A (enA), et y compte
@@ -19,15 +20,20 @@ import {
   appliquer,
   auMorceau,
   detacher,
+  faireRepartir,
   IMPULSIONS,
   lesSections,
   nombreDeLaSuite,
   placeDeSuite,
+  prendreLaSuite,
   rangDAccord,
   scenesDeLaSuite,
   suiteDeLaScene,
+  suiteLibre,
   valeurParmi,
+  VIDE,
   vueDUnTrait,
+  type AccordSitue,
   type Operation,
   type PlaceDeSuite,
   type Projet,
@@ -48,6 +54,7 @@ export const regler = (id: IdReglage, k: number, valeur: number): Operation => (
   adresse: auMorceau(id, k),
   valeur,
 });
+const duree = (a: Reglages): number => valeurParmi(a, DUREE);
 const tourner = (x: number, n: number): number => (n <= 0 ? 0 : ((x % n) + n) % n);
 
 // --- Une suite, à la place d'A ------------------------------------------------------------------------------------------
@@ -116,6 +123,46 @@ export function placeApres(p: Projet, section: number, k: number): number {
 /** Les autres sections qui jouent les mêmes accords. */
 export const quiJouentLesMemes = (p: Projet, section: number): readonly number[] =>
   scenesDeLaSuite(p, suiteDeLaScene(p, section)).filter((s) => s !== section);
+
+// --- Donner ses accords à une autre section ------------------------------------------------------------------------------
+
+/** Deux sections entendent-elles la même suite, depuis leur premier temps ? Un accord coupé en deux s'entend comme entier. */
+function pareilles(a: readonly AccordSitue[], b: readonly AccordSitue[]): boolean {
+  const parTemps = (l: readonly AccordSitue[]): string =>
+    JSON.stringify(
+      l.flatMap(({ accord }) => {
+        const dit = Object.entries({ ...accord, [DUREE.id]: 0 }).sort(([x], [y]) => (x < y ? -1 : 1));
+        return Array.from({ length: duree(accord) }, () => dit);
+      }),
+    );
+  return parTemps(a) === parTemps(b);
+}
+/** La section « vers » joue ce qu'on entend dans « de ». Elles partagent alors leur suite, sauf si « vers » la prendrait ailleurs : dans un
+ * morceau d'avant, la suite A se compte du début du morceau, et chacune y est où elle en est. « vers » en reçoit alors une copie,
+ * comptée de son début. null : elle joue déjà cela. */
+export function donnerLesAccords(p: Projet, de: number, vers: number): Operation | null {
+  const siens = accordsEntendus(p, de);
+  const entend = (q: Projet): boolean => pareilles(accordsEntendus(q, vers), siens);
+  const partage = prendreLaSuite(p, de, vers);
+  const q = partage === null ? p : appliquer(p, partage).projet;
+  if (entend(q)) return partage;
+  // Que chacune reparte de son premier pas y suffit parfois, si rien d'autre n'en change.
+  const departs = faireRepartir(q, vers);
+  if (departs !== null && entend(appliquer(q, departs).projet))
+    return { op: 'ensemble', nom: 'suite', operations: [...(partage === null ? [] : [partage]), departs] };
+  const libre = entend(p) ? null : suiteLibre(q);
+  if (libre === null) return null;
+  const noeuds = Array.from({ length: ACCORDS_MAX }, (_, k) => ({
+    chemin: ['morceau', 'accords', rangDAccord(libre, k)],
+    valeur: siens[k]?.accord ?? VIDE,
+  }));
+  const operations: readonly Operation[] = [
+    { op: 'remettre', noeuds },
+    { op: 'regler', adresse: auMorceau(nombreDeLaSuite(libre)), valeur: siens.length },
+    { op: 'regler', adresse: auMorceau('scene.suite', vers), valeur: libre },
+  ];
+  return { op: 'ensemble', nom: 'suite', operations };
+}
 
 // --- Les gestes, dans la vue -----------------------------------------------------------------------------------------------
 
@@ -200,7 +247,6 @@ export interface AccordVu {
   /** C'est bien là qu'il commence : ce qu'on montre ne l'a pas pris en son milieu. */
   readonly tete: boolean;
 }
-const duree = (a: Reglages): number => valeurParmi(a, DUREE);
 const total = (l: readonly Reglages[]): number => l.reduce((n, a) => n + duree(a), 0);
 /** Les accords qu'on entend depuis ce temps de la suite, pendant tant de temps. */
 function depuisLa(accords: readonly Reglages[], temps: number, dure: number): readonly AccordVu[] {
