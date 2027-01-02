@@ -22,11 +22,13 @@ export function proposer(
   if (x !== null) return x.operation;
   const piste = p.pistes[tranche];
   if (piste === undefined) return null;
-  const rangees = aUnKit(p, tranche) ? piste.futs.length : 1;
-  const vider = Array.from({ length: rangees }, (_, f): Operation => ({
+  const kit = aUnKit(p, tranche);
+  const de = variation * PAS_PAR_VARIATION;
+  const vider = Array.from({ length: kit ? piste.futs.length : 1 }, (_, f): Operation => ({
     op: 'poser_pas',
     tranche,
-    rang: rangDeFrappe(f, variation * PAS_PAR_VARIATION),
+    // (Passé le soixante-quatrième, un kit seul range ses frappes autrement.)
+    rang: kit ? rangDeFrappe(f, de) : de,
     pas: Array.from({ length: PAS_PAR_VARIATION }, () => PAS_VIDE),
   }));
   const ensemble = (operations: readonly Operation[]): Operation => ({ op: 'ensemble', nom: 'pas', operations });
