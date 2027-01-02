@@ -36,8 +36,8 @@ import { nommerLeBras } from '../colonne';
 import { leDit } from './ici';
 import { lIdDe } from './loi';
 
-/** Ceux-là gardent leur bouton droit tel quel, sans menu : le M d'un bras l'écoute seul, celui de MIX les rend tous. */
-const DIRECT = /^couper (?!fût )/;
+/** M et S gardent leur bouton droit tel quel, quand ils en ont un, sans menu : le M d'un bras l'écoute seul, celui de MIX les rend tous. */
+const DIRECT = /^(couper|seul) (?!fût )/;
 export const estDirect = (q: Cible): boolean => q.droit !== undefined && q.menu === undefined && DIRECT.test(q.nom);
 
 const ligne = (mot: string, faire: () => void, touche?: string): LigneDeMenu => ({

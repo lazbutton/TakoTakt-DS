@@ -21,7 +21,7 @@ Les mots sont dans `../../textes/compose-aide.ts` (les cibles, les menus) et `co
 
 ## À savoir
 
-- **Le bouton droit d'avant** est toujours la première ligne : deux clics au lieu d'un. Deux gardent le leur, direct : le M d'un bras l'écoute seul, celui de MIX rend tous les bras (`DIRECT`).
+- **Le bouton droit d'avant** est toujours la première ligne : deux clics au lieu d'un. M et S gardent le leur, direct, quand ils en ont un : le M d'un bras l'écoute seul, celui de MIX rend tous les bras (`DIRECT`).
 - **La bulle ne se touche pas** : ce qu'elle couvre se clique. Elle se tient hors de ce qu'elle explique : dessous, dessus, à droite, à gauche. Elle s'en va au premier geste et ne revient pas tant que la souris n'est pas sortie de là ; ce qui vient sous une souris immobile ne dit rien.
 - **Le menu prend toute la fenêtre** (`menu, le fond`) : le clic qui le referme ne fait rien d'autre. Il ne couvre jamais la barre, dont les vides déplacent la fenêtre. Une touche de l'app le referme et fait ce qu'elle fait.
 - **Ce qui ne se clique pas** (une force qu'on dessine, un fader nu) a UNDO et REDO.

@@ -91,7 +91,7 @@ const RELEVER = `async () => {
         if (bulle.x < q.x + q.l && q.x < bulle.x + bulle.l && bulle.y < q.y + q.h && q.y < bulle.y + bulle.h) travers.push('sa bulle la couvre');
       }
       let lignes = ['direct'];
-      if (!/^couper (?!fût )/.test(nom)) {
+      if (q.droit === undefined || !/^(couper|seul) (?!fût )/.test(nom)) {
         ecran.souris.appuyer(ou.x, ou.y, performance.now(), undefined, true);
         ecran.montrer();
         ecran.image();
