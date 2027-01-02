@@ -19,11 +19,11 @@ import { atelier } from '../etat/atelier.svelte';
 import { battement, type Dessinable } from '../etabli/battement.svelte';
 import { briques } from '../etabli/briques.svelte';
 import { finesse } from '../etabli/toile';
-import { ages, maintenant } from './ages';
 import { zonesDeLaBarre } from './barre/zones';
 import { ICI } from './dessin';
 import { colonne } from './colonne';
 import { bureau } from './etat.svelte';
+import { heure, mouvements } from './mouvement/registre';
 import type { Actes, Contexte, Lieu, Panneau, Zone } from './page';
 import { mettreEnPlace, type Boite, type Place } from './place';
 import { curseurDe, sousLePoint, Souris, type Cible, type Point } from './souris';
@@ -276,7 +276,7 @@ export class Ecran {
         });
       }),
       battement.inscrire(this.dessinable),
-      ages.suivre(this.partir),
+      mouvements.entendre(this.partir),
       // La pieuvre de la colonne montre ce que l'app annonce, là où il y a une colonne.
       briques.poser({ id: ICI, ou: 'etabli', tenue: () => this.souris.tient === 'elle' || !this.posees.has('elle') }),
     ];
@@ -329,7 +329,7 @@ export class Ecran {
     const { l, h } = untrack(() => this.mesure);
     if (T === null || l <= 0 || h <= 0) return;
     const de = performance.now();
-    this.instant = maintenant();
+    this.instant = heure();
     const d = finesse();
     const place = untrack(() => this.place);
     const page = untrack(() => this.page);
@@ -484,9 +484,8 @@ export class Ecran {
       },
       age: (cle, duree) => {
         p.ages.add(cle);
-        const a = ages.de(cle, this.instant);
-        if (a === null || a >= duree) return null;
-        p.vit = true;
+        const a = mouvements.age(cle, duree, this.instant);
+        if (a !== null) p.vit = true;
         return a;
       },
     };
