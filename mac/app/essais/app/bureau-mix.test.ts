@@ -94,7 +94,9 @@ describe('un morceau mélangé avant', () => {
     await sain(b);
     expect(await morceau(b)).toBe(avant);
     expect(await b.app.page(`${A}.aAnnuler === null && !${A}.modifie`)).toBe(true);
-    expect([...new Set(await b.app.page<string[]>('window.partis'))].filter((x) => x !== 'ecoute')).toEqual([]);
+    // Ce qu'on demande seulement à regarder ne règle rien : COMPOSE lâche ses effets en partant.
+    const regards = ['ecoute', 'ecoute_effets'];
+    expect([...new Set(await b.app.page<string[]>('window.partis'))].filter((x) => !regards.includes(x))).toEqual([]);
     // Octet pour octet : le fichier, et le son que le moteur en rend.
     expect(readFileSync(fichier).equals(surLeDisque)).toBe(true);
     const ici = JSON.parse(await b.app.page<string>(`JSON.stringify(${A}.projet)`)) as Projet;
@@ -190,7 +192,8 @@ describe('les tranches', () => {
     await b.attendre('ce qui sort', `(${A}.regards.spectre(${TOUT}) ?? []).some((x) => x > -60)`);
     await b.attendre('l’intensité', `${ICI}.magasin.niveaux.intensite_morceau > -60`);
     await photo(b, 'joue');
-    await b.cliquer('COMPO');
+    // Les notes de COMPOSE : ce qui sort n'est plus regardé.
+    await b.app.page(`(${ICI}.bureau.aller('compose'), ${ICI}.son.refermer())`);
     await b.attendre('plus de spectre', `${A}.regards.spectre(${TOUT}) === null`);
     expect((await b.app.page<number[]>(demandes)).at(-1)).toBe(0);
     expect(await b.plaintes()).toEqual([]);
@@ -247,10 +250,11 @@ describe('les effets de l’écho, de la réverbe et de ALL', () => {
       await b.cliquer('défaire');
       expect(await morceau(b)).toBe(tout);
     }
-    // Ailleurs puis de retour par la barre : SOUND est au bras.
-    await b.cliquer('COMPO');
-    await b.cliquer('SOUND');
-    expect((await ou()) as unknown[]).toEqual(['sound', await b.app.page(`${A}.piste`), expect.any(String)]);
+    // Ailleurs puis de retour : le son est au bras.
+    await aMix(b);
+    await b.app.page(`(${ICI}.bureau.aller('compose'), ${ICI}.son.ouvrir())`);
+    await b.image();
+    expect((await ou()) as unknown[]).toEqual(['compose', await b.app.page(`${A}.piste`), expect.any(String)]);
     expect((await ou()) as unknown[]).not.toContain('bus');
     expect(await b.plaintes()).toEqual([]);
   });

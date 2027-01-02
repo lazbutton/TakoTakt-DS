@@ -29,7 +29,7 @@ const sain = async (b: BureauOuvert): Promise<void> => {
 describe('de la carte', () => {
   for (const t of ['petite', 'portable', 'grande'] as const)
     it(`à ${TAILLES[t].join(' × ')} : on le regarde, on l’écoute, on le prend`, async () => {
-      const b = await ouvrirLeBureau(`import-${t}`, TAILLES[t]);
+      const b = await ouvrirLeBureau(`import-${t}`, TAILLES[t], { lieu: 'compose' });
       await b.app.demander({ faire: 'menu', id: 'importer' });
       await b.attendre('lu', `${FEUILLE} === 'importer' && ${I}.lecture.etat === 'lu'`);
       await b.attendre('ses deux écrans', `${ICI}.reprise.image !== null`);
@@ -64,7 +64,7 @@ describe('de la carte', () => {
 });
 
 it('par le Wi-Fi : rien n’écoute avant qu’on y vienne ; il se montre à l’arrêt, il ne couvre rien quand on joue', async () => {
-  const b = await ouvrirLeBureau('import-wifi', TAILLES.portable);
+  const b = await ouvrirLeBureau('import-wifi', TAILLES.portable, { lieu: 'compose' });
   await b.cliquer('le morceau');
   await b.cliquer('FROM THE DS');
   await b.attendre('la feuille', `${FEUILLE} === 'importer'`);

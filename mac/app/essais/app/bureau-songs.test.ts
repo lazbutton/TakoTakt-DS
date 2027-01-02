@@ -51,7 +51,7 @@ const ecrit = (b: BureauOuvert): Promise<unknown> => b.attendre('écrit', `!${A}
 describe('les morceaux de la nouvelle fenêtre', () => {
   it('neuf, il va dans le dossier au premier geste ; la feuille l’ouvre, le nomme, le copie, le jette, y revient', async () => {
     const ic = icloud('songs', { 'Night Bus': auTempo(132), Kelp: auTempo(140), Cassé: '{"rien":1}' });
-    const b = await ouvrirLeBureau('bureau-songs', TAILLES.portable, { env: { ATELIER_DOSSIER: ic.racine } });
+    const b = await ouvrirLeBureau('bureau-songs', TAILLES.portable, { lieu: 'compose', env: { ATELIER_DOSSIER: ic.racine } }); // prettier-ignore
     // L'essai a ouvert son morceau d'un fichier à lui : il y reste, et s'y enregistre.
     const ailleurs = await b.app.page<string>(`${A}.fichier.chemin`);
     await b.tirer('tempo', 40, 0);
@@ -135,6 +135,7 @@ describe('les morceaux de la nouvelle fenêtre', () => {
   it('un autre appareil le change pendant qu’il joue ; puis les deux à la fois', async () => {
     const ic = icloud('songs-deux', { Kelp: auTempo(140) });
     const b = await ouvrirLeBureau('bureau-songs-deux', TAILLES.portable, {
+      lieu: 'compose',
       env: { ATELIER_DOSSIER: ic.racine, ATELIER_APPAREIL: 'Studio' },
     });
     await b.cliquer('le morceau');
@@ -158,7 +159,7 @@ describe('les morceaux de la nouvelle fenêtre', () => {
     const donnees = join(BUILD, `songs-donnees-${process.pid}`);
     rmSync(donnees, { recursive: true, force: true });
     const env = { ATELIER_DOSSIER: ic.racine, ATELIER_DONNEES: donnees };
-    const b = await ouvrirLeBureau('bureau-songs-a', TAILLES.portable, { env });
+    const b = await ouvrirLeBureau('bureau-songs-a', TAILLES.portable, { env, lieu: 'compose' });
     await b.cliquer('le morceau');
     await b.cliquer('morceau Kelp', { fois: 2 });
     await b.attendre('ouvert', `${A}.titre === 'Kelp'`);
@@ -179,6 +180,7 @@ describe('les morceaux de la nouvelle fenêtre', () => {
     const c = lancerApp('bureau-songs-b', { ...env, ATELIER_RESTE: '1', ATELIER_FENETRE: 'neuve' });
     try {
       await c.quand(`${ICI}?.atelier.titre === 'Kelp'`);
+      await c.page(`void ${ICI}.bureau.aller('compose')`);
       expect(await c.page(`${A}.valeur(${s(TEMPO)})`)).toBe(92);
       expect([ic.tempo('Kelp'), readdirSync(enRoute), ic.la()]).toEqual([92, [], ['Kelp.atelier']]);
     } finally {
