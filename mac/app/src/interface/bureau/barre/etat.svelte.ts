@@ -1,0 +1,43 @@
+// Ce que la barre dit de ce qui joue, en mots tout faits : le moteur parle trente fois par seconde, une zone ne se refait
+// que quand ce qu'elle écrit change.
+import { lesSections, secondes } from '../../../modele';
+import { atelier } from '../../etat/atelier.svelte';
+import { live } from '../../etat/live.svelte';
+import { tonalite } from '../../etat/vues';
+import { nomsDesScenes } from '../../pupitre/morceau';
+import { BARRE_T as T } from '../../textes/compose-barre';
+import { lecture } from '../compose/lecture.svelte';
+import { avantLaScene } from '../live/attente.svelte';
+import { minutes } from './loi';
+
+class LaBarre {
+  /** La charge détaillée, bras par bras. */
+  detail = $state.raw(false);
+
+  readonly ton = $derived(tonalite(atelier.projet).toUpperCase());
+  private readonly noms = $derived(nomsDesScenes(atelier.projet));
+  readonly sections = $derived(lesSections(atelier.projet));
+  /** La section qu'on entend ; null : à l'arrêt. */
+  readonly joue = $derived(lecture.joue);
+  /** Celle qu'on entend ; à l'arrêt, celle d'où l'on partira. */
+  readonly section = $derived.by((): string => {
+    const m = live.moment;
+    return T.section(this.noms[m.scene] ?? '', m.mesure, m.mesures);
+  });
+  /** De 0 à 1 dans elle. */
+  readonly avance = $derived(live.moment.avance);
+  /** Le rang de celle qui attend la mesure ; null : aucune. */
+  readonly attendue = $derived(lecture.attend?.section ?? null);
+  readonly attend = $derived(this.attendue === null ? null : T.attend(this.noms[this.attendue] ?? '', avantLaScene()));
+
+  private readonly duree = $derived(minutes(secondes(atelier.projet)));
+  private readonly ecoule = $derived.by((): string => {
+    const p = atelier.projet;
+    const m = live.moment;
+    let s = m.avance * secondes(p, m.scene);
+    for (let i = 0; i < m.scene; i++) s += secondes(p, i);
+    return minutes(s);
+  });
+  readonly temps = $derived(T.temps(this.ecoule, this.duree));
+}
+export const laBarre = new LaBarre();
