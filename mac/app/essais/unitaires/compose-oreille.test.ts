@@ -95,7 +95,8 @@ function morceau(h: Hasard): Projet {
       duBras(tranche, 'motif.division', h.un([0, 1, 2, 3, 3, 3, 4])),
       duBras(tranche, 'motif.transposition', h.chance(0.3) ? h.entier(25) - 12 : 0),
     );
-    const plein = h.un([0, 0.1, 0.3, 0.6]);
+    // Un kit dont tous les fûts sont pleins n'a pas un pas libre pour le roulement.
+    const plein = kit && h.chance(0.1) ? 1 : h.un([0, 0.1, 0.3, 0.6]);
     const un = (): Pas =>
       !h.chance(plein)
         ? pasDe({})
@@ -279,9 +280,19 @@ describe('ARRANGE', () => {
     expect(coups.map((c) => lu(c.pas, 'frappe.roulement'))).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2]);
   });
 
-  it('un kit qui prend tous ses pas n’a pas la place, et c’est dit', () => {
+  it('un kit de huit mesures a la place d’un autre motif ; un kit sans un pas libre, non, et c’est dit', () => {
     const p = faire(projetNeuf(''), duBras(BATTERIE, 'motif.longueur', 128));
-    expect(oreille.arranger(p, 0)?.roulement).toBe('place');
+    const long = oreille.arranger(p, 0);
+    expect(long?.roulement).toMatchObject({ section: BUILD, tranche: BATTERIE });
+    const q = faire(p, long?.operation);
+    expect([BUILD, DROP].map((k) => variationJouee(q, BATTERIE, k))).toEqual([8, 0]);
+    const coup = pasDe({ 'frappe.actif': 1 });
+    const plein = faire(
+      projetNeuf(''),
+      ...[0, 1, 2, 3].map((t) => faireTaire(projetNeuf(''), 0, t)),
+      ...Array.from({ length: NOMBRES.futs }, (_, f): Operation => ({ op: 'poser_pas', tranche: BATTERIE, rang: rangDeFrappe(f, 0), pas: Array.from({ length: 16 }, () => coup) })), // prettier-ignore
+    );
+    expect(oreille.arranger(plein, 0)?.roulement).toBe('place');
     expect(oreille.arranger(faire(projetNeuf(''), faireTaire(projetNeuf(''), 0, BATTERIE)), 0)?.roulement).toBe('kit');
   });
 });

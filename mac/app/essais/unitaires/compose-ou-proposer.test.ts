@@ -15,7 +15,7 @@ import { atelier } from '../../src/interface/etat/atelier.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { futs } from '../../src/interface/etat/futs.svelte';
 import { magasin } from '../../src/interface/etat/magasin.svelte';
-import { appliquer, BATTERIE, dupliquerLaSection, pasDe, projetNeuf, rangDeFrappe, type Operation, type Pas, type Projet } from '../../src/modele'; // prettier-ignore
+import { appliquer, BATTERIE, dupliquerLaSection, memePas, pasDe, projetNeuf, rangDeFrappe, type Operation, type Pas, type Projet } from '../../src/modele'; // prettier-ignore
 
 const MELODIE = 3;
 const faire = (p: Projet, ...l: readonly (Operation | null)[]): Projet =>
@@ -47,7 +47,8 @@ function change(faire: () => void): { mesures: number[]; futs: number[] } {
   const avant = vue();
   faire();
   const apres = vue();
-  const la = toutesLesCases(avant).filter((c) => auPas(avant, c).p !== auPas(apres, c).p);
+  // Par ce qu'ils disent : dans une section, le motif peut d'abord se recopier.
+  const la = toutesLesCases(avant).filter((c) => !memePas(auPas(avant, c).p, auPas(apres, c).p));
   return {
     mesures: [...new Set(la.map((c) => Math.floor(pasDeLaCase(c) / 16) + 1))].sort((a, b) => a - b),
     futs: [...new Set(la.map(futDe))],

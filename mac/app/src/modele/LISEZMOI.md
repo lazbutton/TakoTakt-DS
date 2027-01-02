@@ -8,7 +8,7 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 | `projet.ts`     | les types, le projet nu, où se range chaque réglage, lire une valeur                                                    |
 | `pistes.ts`     | les pistes : leur place, leur sorte, leur nom, leur teinte, la prochaine tranche libre                                  |
 | `sortes.ts`     | changer une piste de type : où elle va, ce que deviennent ses pas, ce qu'elle laisse et retrouve                        |
-| `variations.ts` | les huit variations d'une piste : laquelle joue, quel pas elle lit                                                      |
+| `variations.ts` | les seize variations d'une piste : laquelle joue, quel pas elle lit                                                     |
 | `sections.ts`   | les sections : ce qu'un bras y joue, où y écrire sans changer les autres (`chezElle`), copier, allonger, les secondes   |
 | `boucle.ts`     | une boucle attrapée : ce qu'en dit le moteur, la piste qu'on en fait, si elle tient                                     |
 | `etaler.ts`     | SPREAD : tant de coups sur tant de pas, en pas ordinaires                                                               |
@@ -59,14 +59,15 @@ aUnKit(p, t); // la batterie, ou un kit de plus ; estUnKit(t, piste) sans le pro
 
 ## Les variations (`variations.ts`)
 
-Les cent vingt-huit pas d'une piste en font huit, A à H, de seize pas (S510, S730 ; `contrats/PROJET.md`, « Les variations »). Deux réglages comme les autres : `motif.depart` pour la piste, `variationDeScene(tranche)` (`scene.variation_basse`…) pour une scène, où 0 veut dire « celle de la piste ».
+Les deux cent cinquante-six pas d'une piste en font seize, A à P, de seize pas (S510, S730, S831 ; `contrats/PROJET.md`, « Les variations »). Deux réglages comme les autres : `motif.depart` pour la piste, `variationDeScene(tranche)` (`scene.variation_basse`…) pour une scène, où 0 veut dire « celle de la piste ».
 
 ```ts
-variationJouee(p, t, scene); // 0 à 7 ; scene null : celle de la piste
-const tour = tourDe(piste, fut); // 64 : la boucle tourne dans sa moitié ; 128 : dans tous les pas
-pasEcrit(variation, k, tour); // le pas écrit (0 à 127) que lit la boucle à son pas k
+variationJouee(p, t, scene); // 0 à 15 ; scene null : celle de la piste
+const tour = tourDe(piste, fut); // 64 : la boucle tourne dans ses quatre lettres ; 128 : dans ses huit. tourPour(longueur), sans la piste
+pasEcrit(variation, k, tour); // le pas écrit (0 à 255) que lit la boucle à son pas k
 enTour(pas, variation, tour); // une rangée, dans l'ordre où la boucle la lit
 rangDeFrappe(fut, pas); // l'adresse d'une frappe ; futDuRang, pasDuRang : l'inverse. Jamais fut * NOMBRES.pas + pas
+PAS_PAR_TOUR; // 128 : ce que dure une boucle au plus. Jamais NOMBRES.pas, qui compte tout ce qu'un bras garde
 ```
 
 - **Ce qui dessine ou écrit un motif lit la variation qui joue** : `jeuDuKit` et `ecrireLEnergie` prennent `variation` (par défaut, celle de la piste) ; `oreille` écrit dans celle de la piste, et rend des pas écrits.

@@ -44,13 +44,13 @@ struct Deroule {
 
 // La variation que joue une piste, et celle qui l'attend (le message « variations »).
 struct VariationDite {
-    std::int8_t joue = 0;       // de 0 à 7
+    std::int8_t joue = 0;       // de 0 à 15
     std::int8_t attend = -1;    // −1 : aucune
     std::int64_t mesure = 0;    // la mesure du morceau où elle partira
     bool operator==(const VariationDite&) const = default;
 };
 
-// La case qui attend une piste (le message « cases ») : une lettre, de 0 à 7 ; Sequenceur::SILENCE ; DE_LA_SCENE.
+// La case qui attend une piste (le message « cases ») : une lettre, de 0 à 15 ; Sequenceur::SILENCE ; DE_LA_SCENE.
 struct CaseDite {
     static constexpr std::int8_t AUCUNE = -2;
     std::int8_t attend = AUCUNE;
@@ -158,7 +158,7 @@ public:
     // reste est à lancer_scene.
     void lancer_section(int scene) noexcept [[clang::nonblocking]];
 
-    // La variation d'une seule piste, lancée à la main (S510) : de 0 à 7, ou DE_LA_SCENE pour la rendre à ce que dit sa
+    // La variation d'une seule piste, lancée à la main (S510) : de 0 à 15, ou DE_LA_SCENE pour la rendre à ce que dit sa
     // scène. Elle part comme une scène, selon morceau.depart, au premier temps d'une mesure ; dans le déroulé, au plus tard
     // à la fin de la scène qui joue. Celle qui attend, redemandée, s'annule ; une autre la remplace. Elle vaut jusqu'à la
     // prochaine scène qui part ; une scène demandée après elle l'annule, une variation demandée après une scène part avec
@@ -167,7 +167,7 @@ public:
     static constexpr int DE_LA_SCENE = -1;
     void lancer_variation(int tranche, int variation) noexcept [[clang::nonblocking]];
 
-    // Une case de scène pour une seule piste, sans qu'aucune scène parte : une lettre, de 0 à 7, et la piste joue, même si sa
+    // Une case de scène pour une seule piste, sans qu'aucune scène parte : une lettre, de 0 à 15, et la piste joue, même si sa
     // scène la tait ; SILENCE, et elle se tait ; DE_LA_SCENE, et elle revient à ce que dit sa scène, sa lettre et si elle joue.
     // Les règles d'une variation, et la même attente : une piste n'a qu'une demande, la dernière. Partie, elle est pour cette
     // piste ce qu'est une scène qui part, et prend la place de ce que dit la sienne, jusqu'à la prochaine : dans la boucle,
@@ -264,7 +264,7 @@ private:
         std::int64_t pas = 0;           // le pas, compté depuis le début du morceau
         std::uint32_t ordre = 0;
         std::uint8_t voie = 0, note = 0;
-        std::uint8_t ecrit = 0;         // le pas écrit que lit ce pas-là, de 0 à 127
+        std::uint8_t ecrit = 0;         // le pas écrit que lit ce pas-là, de 0 à 255
         bool verrous = false;           // l'application des verrous du pas
         bool rend = false;              // ou seulement la fin de ceux d'avant : la scène fait taire ce pas
         std::uint16_t fill = AUCUN_VERROU;      // celui d'un fill (futs::du_fill), à la place de ceux du pas
@@ -286,7 +286,8 @@ private:
         Instant fin;
         double valeur = 0;
         std::uint16_t rang = 0, id = 0;
-        std::uint8_t voie = 0, pas = 0;
+        std::uint16_t pas = 0;          // écrit, ou celui d'un fill
+        std::uint8_t voie = 0;
         bool finit = false;             // à « fin » ; sinon, au prochain pas de sa voie qui joue
     };
 

@@ -43,7 +43,7 @@ struct Evenement {
     double impulsion = 0;
     // NoteJouee : la place de son pas dans le motif, à partir de 1 ; 0 : jouée à la main. La console DS y lit d'où partent
     // ses grains (projet_t.places).
-    uint8_t pas = 0;
+    uint16_t pas = 0;
     // Frappe : la énième d'un pas qui en a plusieurs (0 : la première), leur nombre, et le temps écoulé depuis le début du pas,
     // en échantillons. « impulsion » est alors celle du pas. La DS les compte en trames entières, depuis lui.
     uint8_t coup = 0, coups = 1;

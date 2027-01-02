@@ -351,6 +351,10 @@ ESSAI(impression_une_variation_sans_boucle_joue_ses_notes) {
     msg::PisteImprimee b = faites[0];
     b.variation = 1;
     VERIFIER(pire(piste(projet(avec(avec(bras, {en_b, b}), imprime)), T, 4), nue) < -200);
+    // Et celle de P, la dernière (S831), de même.
+    msg::PisteImprimee der = faites[0];
+    der.variation = 15;
+    VERIFIER(pire(piste(projet(avec(avec(bras, {msg::Reglage{T, 0, motif_depart, 15}, der}), imprime)), T, 4), nue) < -200);
     msg::PisteImprimee rien;
     rien.tranche = T;
     rien.variation = 1;

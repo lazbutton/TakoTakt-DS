@@ -9,7 +9,7 @@ namespace {
 
 namespace id = reg::id;
 
-static_assert(DIVISIONS.size() == 5 && FUTS * PAS == 1024);
+static_assert(DIVISIONS.size() == 5 && FUTS * PAS == 2048);
 
 // La cible d'un réglage scene.* ; −1 : ce n'en est pas un. Ils se suivent dans l'ordre des cibles.
 constexpr int cible_de_scene(std::uint16_t i) noexcept [[clang::nonblocking]] {

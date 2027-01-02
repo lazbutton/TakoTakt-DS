@@ -50,7 +50,7 @@ function boucleDe(tranche: number, pas: number, fut?: number): Boucle | null {
   };
 }
 
-/** Ce pas écrit (0 à 127), au passage en cours ; null : à l'arrêt, ou sa boucle ne le lit pas. */
+/** Ce pas écrit (0 à 255), au passage en cours ; null : à l'arrêt, ou sa boucle ne le lit pas. */
 function passageDe(tranche: number, ecrit: number, pas: number, fut?: number): Passage | null {
   const b = boucleDe(tranche, pas, fut);
   if (b === null) return null;
