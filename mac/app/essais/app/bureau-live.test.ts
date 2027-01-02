@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { appliquer, auMorceau, pasDe, projetNeuf, type Operation, type Projet } from '../../src/modele';
+import { MENU } from '../../src/interface/textes/compose-aide';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { hasard, type Bilan } from './bureau-hasard';
 import { s } from './parcours';
@@ -167,7 +168,7 @@ describe('écrire', () => {
     expect(await dit(0)).toEqual([1, 2]);
     await b.cliquer(`case 1.${place}`);
     expect((await dit(0))[0]).toBe(0);
-    await b.cliquer(`case 1.${place}`, { droit: true });
+    await b.auMenu(`case 1.${place}`, MENU.caseSuivante);
     expect(await dit(0)).toEqual([1, 1]);
     await b.cliquer('durée 2');
     expect(await b.valeur(auMorceau('scene.cycle', 1))).toBe(32);

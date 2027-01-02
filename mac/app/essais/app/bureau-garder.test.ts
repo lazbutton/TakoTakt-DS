@@ -10,6 +10,7 @@ import type { IdReglage } from '../../src/gen/registre';
 import { DEGRES } from '../../src/interface/bureau/compo/loi';
 import { operationCharger } from '../../src/interface/ecrans/sonotheque/charger';
 import { appliquer, lireFichierSon, type Projet } from '../../src/modele';
+import { MENU } from '../../src/interface/textes/compose-aide';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { MOTEUR } from './lancer';
 import { BUILD, enTrames, laDemoReprise, projetFait, regle, s } from './parcours';
@@ -135,7 +136,7 @@ describe('à la souris, devant le vrai moteur', () => {
     await b.cliquer('défaire');
     expect(await morceau(b)).toBe(change);
     // Reposé ici : un clic n'a plus rien à ramener.
-    await b.cliquer('return point', { droit: true });
+    await b.auMenu('return point', MENU.point);
     await b.cliquer('return point');
     expect(await morceau(b)).toBe(change);
     // Les mêmes, au menu Edit.

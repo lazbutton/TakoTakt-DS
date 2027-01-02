@@ -6,6 +6,7 @@
 //   … ouvrirLeBureau('carte', TAILLES.portable, { lieu: 'compose' });      ouverte sur ce lieu
 //   await b.cliquer('ligne 2');                   une cible, par son nom (celui que lui donne sa zone)
 //   await b.cliquer('ligne 2', { fois: 2 });      deux clics de suite ; { droit: true } : le bouton droit
+//   await b.auMenu('fûts', 'MUTE OR UNMUTE THIS DRUM', { ou });   le bouton droit, puis cette ligne de son menu (bureau/aide/)
 //   await b.tirer('ligne 1', 60, 0);              tirée de soixante points vers la droite ; { maj: true } : fin
 //   await b.rouler('tempo', -100);                la molette, vers le haut
 //   await b.frapper('Tab');                       une vraie touche (parcours.ts)
@@ -60,6 +61,8 @@ export interface BureauOuvert extends Parcours {
   ou(nom: string): Promise<CibleVue & { mx: number; my: number }>;
   souris(type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', x: number, y: number, o?: object): Promise<void>;
   cliquer(nom: string, o?: OptionsDeSouris & { readonly droit?: boolean; readonly fois?: number }): Promise<void>;
+  /** Le bouton droit, puis cette ligne du menu : ce que le bouton droit faisait seul avant lui. */
+  auMenu(nom: string, mot: string, o?: OptionsDeSouris): Promise<void>;
   tirer(nom: string, dx: number, dy: number, o?: OptionsDeSouris): Promise<void>;
   rouler(nom: string, dy: number, o?: OptionsDeSouris): Promise<void>;
   valeur(adresse: Adresse): Promise<number>;
@@ -135,6 +138,10 @@ export async function ouvrirLeBureau(
         await souris('mouseReleased', x, y, plus);
       }
       await image();
+    },
+    async auMenu(quoi, mot, o = {}) {
+      await b.cliquer(quoi, { ...o, droit: true });
+      await b.cliquer(`menu : ${mot}`);
     },
     async tirer(quoi, dx, dy, o = {}) {
       const [x, y] = await point(quoi, o);
