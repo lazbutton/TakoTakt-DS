@@ -9,6 +9,7 @@ import { quiChangent } from '../compose/editeur/ecrire';
 import { entendre } from './entendre';
 import { ecriture } from './etat.svelte';
 import {
+  auPas,
   coller as collerDans,
   copier as copierDe,
   ecartDeDoublage,
@@ -16,6 +17,7 @@ import {
   enUne,
   faireMesures,
   idsDe,
+  lire,
   oter,
   pousseeDe,
   pousser as pousserDans,
@@ -28,6 +30,7 @@ import {
 } from './loi';
 
 export function toutPrendre(): void {
+  deposer();
   const l = ecriture.notes.map((x) => x.c);
   ecriture.prendre(l, true);
 }
@@ -80,21 +83,58 @@ function doublerDansLaSection(section: number, v: Vue, x: Presse, ou: number): v
   ecriture.ecrire(ici, motif, numero);
   ecriture.prendre(cs, true);
 }
-/** Les notes prises avancent de « dk » pas et montent de « dl » lignes. Sur une bande, monter les rend plus fortes. */
-export function pousser(dk: number, dl: number, numero: number): void {
+/** Ce que les flèches ont poussé : la phrase où l'on a commencé, tout le chemin depuis, et ce qu'a laissé le dernier appui. */
+interface Pousse {
+  readonly v: Vue;
+  readonly cs: readonly number[];
+  readonly dk: number;
+  readonly dl: number;
+  readonly apres: Laisse;
+}
+type Laisse = readonly (Projet | number | null | undefined)[];
+const laisse = (): Laisse => {
   const { vue: v, sel } = ecriture;
-  if (v === null || sel.length === 0) return;
-  if (dl !== 0 && (v.sorte === 'accord' || v.sorte === 'tranche')) {
-    ecriture.ecrire(v, regler(v, sel, idsDe(v.sorte).velocite, 4 * dl), numero);
-    return;
+  return [atelier.projet, atelier.essai, v?.tranche, v?.section, v?.depart, ...sel];
+};
+let pousse: Pousse | null = null;
+/** La suite du même mouvement : rien n'a changé depuis le dernier appui, ni le morceau, ni les notes prises, ni la phrase. */
+function enCours(): Pousse | null {
+  const ici = laisse();
+  return pousse?.apres.length === ici.length && pousse.apres.every((x, i) => x === ici[i]) ? pousse : null;
+}
+/** Un clic dans la grille, ou tout prendre : ce qu'on a poussé est posé là, et ce que cela couvre ne reviendra plus. */
+export function deposer(): void {
+  pousse = null;
+}
+/** Les notes prises avancent de « dk » pas et montent de « dl » lignes. Sur une bande, monter les rend plus fortes. Comme à la
+ * souris, chaque appui repart de la phrase d'où l'on est parti : ce qu'elles traversent revient, et des forces arrivées au bout
+ * gardent leur écart. */
+export function pousser(dk: number, dl: number, numero: number): void {
+  const { vue, sel } = ecriture;
+  if (vue === null || sel.length === 0) return;
+  const de = enCours() ?? { v: vue, cs: sel, dk: 0, dl: 0 };
+  const { v, cs } = de;
+  const la = { dk: de.dk + dk, dl: de.dl + dl };
+  const bande = v.sorte === 'accord' || v.sorte === 'tranche';
+  const lignes = bande ? 0 : la.dl;
+  const portees = pousserDans(v, cs, la.dk, lignes);
+  if (portees === null) return;
+  const ou = cs.map((c) => pousseeDe(v, c, la.dk, lignes));
+  const force = idsDe(v.sorte).velocite;
+  const aCetteForce = (x: number): Motif => regler({ ...v, motif: portees }, ou, force, 4 * x);
+  const motif = bande ? aCetteForce(la.dl) : portees;
+  const montee = bande && dk === 0;
+  if (montee) {
+    // Toutes au bout : l'appui ne change rien, et ne compte pas.
+    const avant = aCetteForce(de.dl);
+    const dit = (m: Motif, c: number): number => lire(auPas({ ...v, motif: m }, c).p, force);
+    if (ou.every((c) => dit(avant, c) === dit(motif, c))) return;
   }
-  const motif = pousserDans(v, sel, dk, dl);
-  if (motif === null) return;
   ecriture.ecrire(v, motif, numero);
-  const la = sel.map((c) => pousseeDe(v, c, dk, dl));
-  ecriture.prendre(la, true);
-  const [premiere] = la;
-  if (premiere !== undefined) entendre({ ...v, motif }, premiere);
+  if (!montee) ecriture.prendre(ou, true);
+  pousse = { v, cs, ...la, apres: laisse() };
+  const [premiere] = ou;
+  if (premiere !== undefined && !montee) entendre({ ...v, motif }, premiere);
 }
 
 // --- La phrase ---------------------------------------------------------------------------------------------------
