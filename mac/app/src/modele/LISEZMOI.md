@@ -79,7 +79,7 @@ rangDeFrappe(fut, pas); // l'adresse d'une frappe ; futDuRang, pasDuRang : l'inv
 Seize suites, A à P ; chaque section dit la sienne (`scene.suite`). **Le rang d'un accord est toujours l'adresse entière**, suite × 16 + place (`rangDAccord`, `suiteDuRang`) : `inserer_accord`, `retirer_accord` et `deplacer_accord` en déduisent la suite, et ne bougent qu'elle.
 
 - **Lire** : `suiteDeLaScene`, `accordsDeLaSuite`, `nombreDAccords`, `scenesDeLaSuite`. `placeDeSuite(p, scene, mesure)` dit quelle suite joue là et d'où tout s'y compte ; `Partition` la prend. Ce qu'on entend : `ouSuite()` (`etat/suite.svelte.ts`). Lire `p.morceau.accords[k]` depuis zéro, c'est lire la suite A.
-- **Écrire** : `detacher(p, scene)` lui donne ses accords sans rien changer de ce qu'on entend, même quand elle prenait ceux du morceau en leur milieu ; `accordsEntendus` dit d'où vient chacun. `prendreLaSuite(p, de, vers)` les partage.
+- **Écrire** : `detacher(p, scene)` lui donne ses accords, et chaque temps garde le sien, même quand elle prenait ceux du morceau en leur milieu. Seul l'arpège peut changer : si la section commençait au milieu d'un accord, il est coupé en deux, et l'arpège repart à chaque accord ; `accordsEntendus` dit d'où vient chacun. `prendreLaSuite(p, de, vers)` les partage.
 - **`faireRepartir(p)`** met `morceau.repart` à 1, seulement si aucune section déjà écrite n'en change ; `detacher` s'en sert. Un morceau d'une seule section peut toujours.
 - **`vueDUnTrait`** : le morceau pour un lecteur qui ne sait que la suite A (les dessins du Pupitre). Elle se regarde, elle ne s'écrit pas.
 

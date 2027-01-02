@@ -177,8 +177,9 @@ const parTemps = (p: Projet, suite: number): readonly string[] =>
     Array<string>(vaut(a, 'accord.duree')).fill(D_UN_ACCORD.map((c) => vaut(a, `accord.${c}`)).join(' ')),
   );
 /** Ce que ses scènes ont de trop pour une DS, qui n'a qu'une suite et compte tout d'un trait depuis le début du morceau. On
- * compare ce qui s'entend, temps par temps : une section détachée où rien n'a changé n'y perd rien. */
-function pertesDesSections(p: Projet): ReadonlySet<'accords' | 'repart'> {
+ * compare ce qui s'entend, temps par temps : une section détachée où rien n'a changé n'y perd rien. « envoyes » : les bras qui y
+ * vont ; ce que fait un autre n'y manque à personne. */
+function pertesDesSections(p: Projet, envoyes: ReadonlySet<number>): ReadonlySet<'accords' | 'repart'> {
   const pertes = new Set<'accords' | 'repart'>();
   const sections = lesSections(p);
   const laSienne = suitePourLaDs(p);
@@ -204,7 +205,8 @@ function pertesDesSections(p: Projet): ReadonlySet<'accords' | 'repart'> {
         motifs % (n * impulsionsDUnPas(piste)) !== 0 && lues(pas, variation, n, dans).some((x) => actif(x, kit)),
     );
   };
-  if (lesPistes(p).some((x) => jouentLa(p, x.tranche).some((k) => reprend(x, k)))) pertes.add('repart');
+  const vont = lesPistes(p).filter((x) => envoyes.has(x.tranche));
+  if (vont.some((x) => jouentLa(p, x.tranche).some((k) => reprend(x, k)))) pertes.add('repart');
   return pertes;
 }
 /** Ce que dure la sienne, en impulsions. */
@@ -745,7 +747,7 @@ export function versDs(p: Projet, choix: ChoixDs = choixDOffice(p)): VersDs {
     };
   });
   const samples = [...noms].map(([tranche, nom]) => [nom, p.pistes[tranche]?.son.sample?.octets]);
-  const desSections = pertesDesSections(p);
+  const desSections = pertesDesSections(p, new Set(Array.from({ length: PLACES_DS }, (_, k) => a(k)?.tranche ?? -1)));
   const tempo = vu('morceau.tempo');
   const echo = echoDs(p);
   const demande: Json = {

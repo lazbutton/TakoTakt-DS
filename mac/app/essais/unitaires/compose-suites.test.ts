@@ -5,8 +5,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { reglage } from '../../src/gen/registre';
 import { accordAu } from '../../src/interface/bras/accords';
 import { lienDe } from '../../src/interface/bras/chords/lier';
-import { changerDeGamme, quiIraient, transposer } from '../../src/interface/bras/chords/loi';
+import { changerDeGamme, largeurs, quiIraient, transposer } from '../../src/interface/bras/chords/loi';
 import { luA } from '../../src/interface/bras/pas/jouee';
+import { capture } from '../../src/interface/bras/boucle/capture.svelte';
+import { page as pageDesAccords } from '../../src/interface/bras/pages/chords/page';
 import { rec } from '../../src/interface/bras/rec/rec.svelte';
 import { prise } from '../../src/interface/bureau/rec/prise.svelte';
 import { ecranDuBureau } from '../../src/interface/bureau/manettes/ecran.svelte';
@@ -28,8 +30,10 @@ import {
   accordsEntendus,
   appliquer,
   auMorceau,
+  choixDOffice,
   compiler,
   compilerEcart,
+  deBase64,
   detacher,
   ecrireProjet,
   etatDImpression,
@@ -166,6 +170,31 @@ describe('détacher', () => {
     expect(coupe.map((x) => [x.rang, x.accord['accord.duree'] ?? 4])).toEqual([[1, 4], [2, 8], [0, 8], [1, 4]]); // prettier-ignore
   });
 
+  it('coupé au milieu d’un accord, l’arpège y repart : lui seul change, et seulement là', () => {
+    const ecrire = (p: Projet): Projet =>
+      faire(p, ...[0, 1, 2].map((t): Operation => ({ op: 'poser_pas', tranche: t, rang: 0, pas: Array.from({ length: 16 }, () => pasDe({ 'pas.actif': 1 })) }))); // prettier-ignore
+    /** Ce que joue ce bras dans la deuxième section, pas par pas. */
+    const notes = (p: Projet, tranche: number): string[] => {
+      const { debut, mesures } = enDur(lesSections(p)[1]);
+      const part = new Partition(p.morceau, enDur(p.pistes[tranche]), tranche, placeDeSuite(p, 1, debut));
+      return Array.from({ length: 16 * mesures }, (_, k) => part.notes(16 * debut + k).notes.join(' '));
+    };
+    for (const [premiere, coupe] of [
+      [5, true],
+      [4, false],
+      [6, false],
+    ] as const) {
+      // prettier-ignore
+      // Deux accords de huit temps : à la sixième mesure, le premier est à sa moitié.
+      const p = ecrire(morceau([8, 8], [premiere, 4]));
+      const q = faire(p, detacher(p, 1));
+      expect(nombreDAccords(q, 1)).toBe(coupe ? 3 : 2);
+      for (const t of [0, 1]) expect(notes(q, t)).toEqual(notes(p, t));
+      if (coupe) expect(notes(q, 2)).not.toEqual(notes(p, 2));
+      else expect(notes(q, 2)).toEqual(notes(p, 2));
+    }
+  });
+
   it('est déjà seule : rien ; toutes se détachent, et chacune se défait d’un coup', () => {
     const p = morceau(
       [4, 4, 8],
@@ -240,6 +269,7 @@ describe('où l’on en est', () => {
   let pont = new FauxPont();
   /** Ce morceau ouvert, devant un faux moteur. */
   async function ouvrir(p: Projet): Promise<void> {
+    for (const f of fins.splice(0)) f();
     vi.useFakeTimers();
     vi.stubGlobal('requestAnimationFrame', () => 0);
     pont = new FauxPont();
@@ -422,7 +452,7 @@ describe('où l’on en est', () => {
     expect(ouSuite().suite).toBe(0);
   });
 
-  it('les pads, la grille de l’iPad et la flûte lisent l’accord de la section', async () => {
+  it('les pads et le souffle de la flûte lisent l’accord de la section', async () => {
     const p = deuxSections();
     await ouvrir(p);
     pont.dire([position(0, 0), tours(5, 9), position(80.1, 1)]);
@@ -433,6 +463,66 @@ describe('où l’on en est', () => {
     const flute = surLaSection(pageDUnAccord(0, -1));
     const d = (pas: number): Direct => ({ pas }) as unknown as Direct;
     expect([80, 84, 96, 100].map((pas) => flute.pas?.(atelier.projet, d(pas)))).toEqual([0, 4, 16, 20]);
+  });
+
+  it('la grille de l’iPad : ses notes, et où passe la lecture', async () => {
+    const p = faire(deuxSections(), { op: 'poser_pas', tranche: 1, rang: 0, pas: [0, 1, 2].map((d) => pasDe({ 'pas.actif': 1, 'pas.degre': d })) }); // prettier-ignore
+    await ouvrir(p);
+    bureau.choisir(1);
+    const lues = (): number[] => [0, 1, 2].map((k) => enDur(laGrille.grille.partition.notes(k).notes[0]));
+    pont.dire([position(0, 0), tours(0, 5), position(66, 0)]);
+    expect([lues(), laGrille.pasLu]).toEqual([surLaccord(p, 0).slice(0, 3), 66 % 48]);
+    pont.dire([tours(5, 9), position(97, 1)]);
+    expect([lues(), laGrille.pasLu]).toEqual([surLaccord(p, 16).slice(0, 3), 17]);
+  });
+
+  it('CHORDS sur l’iPhone : la flûte joue l’accord de la section, et le point avance dans le sien', async () => {
+    const d = (pas: number): Direct => ({ pas }) as unknown as Direct;
+    await ouvrir(deuxSections());
+    pont.dire([position(0, 0), tours(5, 9), position(97, 1)]);
+    const { etat, pas } = enDur(pageDesAccords.dessin());
+    // À la deuxième mesure de B, son deuxième accord, un fa ; la suite montrée est la sienne, de deux accords.
+    expect(etat(atelier.projet, d(97))).toMatchObject({ v: [2, 5, 0, 0], suite: [[9, 0, 0], [5, 0, 0]] }); // prettier-ignore
+    expect(etat(atelier.projet, d(81)).v.slice(0, 2)).toEqual([1, 9]);
+    expect(pas?.(atelier.projet, d(97))).toBe(17);
+
+    // Dans A qui repart à la quatrième mesure : un quart de son premier accord, pas ce qu'en dirait le compte du morceau.
+    await ouvrir(morceau([4, 4, 8], [3, 4], 1));
+    pont.dire([position(0, 0), tours(3, 7), position(52, 1)]);
+    const points: number[][] = [];
+    const toile: unknown = new Proxy({}, { get: (_, c) => (c === 's' ? 1 : c === 'textes' ? [] : c === 'pt' ? (...l: number[]) => void points.push(l) : () => toile) }); // prettier-ignore
+    const X = { E: toile, cible: () => undefined, joue: true, pas: 52, pasEntier: 52, niveau: () => 0 };
+    pageDesAccords.dessiner(X as unknown as Parameters<typeof pageDesAccords.dessiner>[0], 0, 200);
+    const large = enDur(largeurs([4, 4, 8], 248 - 30, 44)[0]);
+    expect(points).toHaveLength(1);
+    expect((enDur(points[0]?.[0]) - 4.5) / (large - 6)).toBeCloseTo(0.25, 6);
+  });
+
+  it('CATCH dans une section partie après un nombre impair de mesures : la boucle y retombe à sa place', async () => {
+    await ouvrir(deuxSections());
+    for (const [attrapee, attendu] of [
+      [5, '01234567'],
+      [6, '45670123'],
+    ] as const) {
+      // prettier-ignore
+      pont.dire([position(0, 0), tours(5, 9), position(112.1, 1)]);
+      const avant = atelier.places;
+      capture.demander();
+      // (L'heure de l'essai n'est pas celle du magasin, qui est à tous : le lot ne l'attend pas.)
+      magasin.presser();
+      const jeton = enDur(pont.envoyes.findLast((m) => m.type === 'attraper')).jeton;
+      const son = { suite: 0, manque: 0, mesures: 2, tempo: 120, frequence: 8000, canaux: 1, gain: 0 };
+      pont.dire([
+        { type: 'attrapee', jeton, ...son, trames: Array.from({ length: 8 }, () => 800) },
+        { type: 'attrapee_mesure', jeton, mesure: attrapee },
+        ...Array.from({ length: 8 }, (_, tranche): MessageDuMoteur => ({ type: 'attrapee_son', jeton, tranche, octets: new Uint8Array(1600).fill(tranche) })), // prettier-ignore
+      ]);
+      for (let i = 0; i < 50 && atelier.places.length === avant.length; i++) await Promise.resolve();
+      const neuve = enDur(atelier.places.find((t) => !avant.includes(t)));
+      const dits = enDur(atelier.projet.pistes[neuve]).futs.map((f) => deBase64(enDur(f.echantillon).octets)[0]);
+      expect(dits.join('')).toBe(attendu);
+      atelier.annuler();
+    }
   });
 
   it('une phrase jouée sur l’iPad dans A, proposée une fois B partie, garde ses degrés', async () => {
@@ -690,6 +780,9 @@ describe('vers la DS', () => {
     // Un bras qui n'a rien d'écrit, ou que la section fait taire, n'y perd rien.
     const vide = faire(morceau([4, 4, 8], [4, 4], 1), { op: 'regler', adresse: { tranche: 1, rang: 0, id: 'motif.longueur' }, valeur: 24 }); // prettier-ignore
     const joue = faire(vide, { op: 'poser_pas', tranche: 1, rang: 0, pas: [pasDe({ 'pas.actif': 1 })] });
+    // Ni un bras qui n'y va pas.
+    const sans = choixDOffice(joue).map((b) => (b?.tranche === 1 ? null : b));
+    expect(versDs(joue, sans).morceau).toEqual([]);
     expect([vide, joue, faire(joue, regler('scene.basse', 0, 1))].map((x) => versDs(x).morceau)).toEqual([[], ['repart'], []]); // prettier-ignore
   });
   it('une section qui recommence au milieu d’un motif : la DS, elle, continue', () => {
