@@ -51,7 +51,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S834 | Les essais d'avant : composer | Sonnet 5.6 · `high` | M | S820, S821, S822, S823, S824, S825, S826, S827, S828 | en route |
 | S835 | Les essais d'avant : le son et le reste | Sonnet 5.6 · `high` | M | S809, S810, S811, S820, S821, S822, S823, S824, S825, S826, S828 | en route |
 | S833 | La passe | Sonnet 5.6 · `high` | M | S830, S831, S832, S834, S835 | documents réunis (`403dd970` à `10202f1a`) ; la passe attend S831, S834 et S835 |
-| S840 | La DS : des accords pour chaque scène | Opus 5.6 · `xhigh` | L |  | contrat posé (`184d0fce`), la page approuvée se construit |
+| S840 | La DS : des accords pour chaque scène | Opus 5.6 · `xhigh` | L |  | format définitif (`184d0fce`, puis `938f65d3`), la page approuvée se construit |
 | S841 | Le Mac et la DS s'échangent les progressions | Opus 5.6 · `high` | M | S831, S840* | finie (`ddaf2a02` à `bd1abe48`), à réunir avec S840 |
 
 Une étoile : il suffit que son contrat soit posé, pas que la fiche soit finie. États : en route, réunie, bloquée ; avec ses commits et son prix.
