@@ -1,4 +1,4 @@
-// Où l'on est dans SOUND : l'étape de la chaîne, sa page, ce qu'on est en train de choisir. Rien du morceau : il se lit dans
+// Où l'on est dans le son d'un bras, dans SOUND ou à la place des notes de COMPOSE : l'étape de la chaîne, sa page, ce qu'on est en train de choisir. Rien du morceau : il se lit dans
 // « atelier ». Une étape se demande par son nom, et retombe sur ses pieds quand elle n'existe plus (un autre bras, un effet
 // défait).
 //
@@ -7,6 +7,7 @@
 //   son.groupe         ses réglages (panneaux/reglage/), tels que la page les montre
 //   son.choix          'ajouter', 'remplacer', 'synthe' : on choisit un effet, un synthé ; null : rien
 //   son.tranche        le bras choisi, ou l'écho, la réverbe, ALL que MIX a ouvert ici        son.ouvrirLeBus(5)
+//   son.visible        tout le son est à l'écran                      son.ouvrir()   où l'on est, sinon dans COMPOSE
 //   son.accueillir(e)  l'effet qu'on vient de choisir va à sa place
 import { untrack } from 'svelte';
 
@@ -17,7 +18,9 @@ import { avant } from '../../etabli/sections/sound/garde.svelte';
 import { deplacer, neuf } from '../../etabli/pieces/chaine/loi';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
+import { compose } from '../compose/etat.svelte';
 import { bureau } from '../etat.svelte';
+import { lesHuitDuFut, lesHuitDuSon } from '../panneaux/son/huit';
 import { couleurDuBras, type Teinte } from '../traits';
 import { nomme, rangsDe, remise, type Groupe, type Montre } from '../panneaux/reglage/groupe';
 import type { Source } from './liens';
@@ -40,29 +43,56 @@ export type Choix = 'ajouter' | 'remplacer' | 'synthe';
 export const montre = (): Projet => atelier.essai ?? atelier.projet;
 
 class Son {
-  /** L'écho, la réverbe ou ALL, tant qu'on est ici sans avoir choisi un autre bras. */
-  private ouvertDeMix = $state.raw<{ readonly tranche: number; readonly piste: number } | null>(null);
-  readonly bus: number | null = $derived(
-    bureau.lieu === 'sound' && this.ouvertDeMix?.piste === atelier.piste ? this.ouvertDeMix.tranche : null,
+  /** Tout le son est à l'écran : dans SOUND, ou à la place des notes. */
+  readonly visible: boolean = $derived(
+    bureau.lieu === 'sound' || (bureau.lieu === 'compose' && compose.etage === 'son'),
   );
+  /** L'ouvre là où l'on écrit : SOUND depuis l'ancienne page, COMPOSE d'où que ce soit d'autre. Rend faux s'il ne se peut. */
+  ouvrir(): boolean {
+    if (bureau.lieu === 'compo' || bureau.lieu === 'sound') return bureau.aller('sound');
+    if (!bureau.aller('compose')) return false;
+    compose.accord = null;
+    compose.etage = 'son';
+    return true;
+  }
+  /** Rend leur place aux notes. */
+  refermer(): void {
+    this.fermer();
+    compose.etage = 'notes';
+  }
+
+  /** L'écho, la réverbe ou ALL, tant qu'on est ici sans avoir choisi de bras. « notes » : ce qu'il y avait à sa place. */
+  private ouvertDeMix = $state.raw<{
+    readonly tranche: number;
+    readonly piste: number;
+    readonly fois: number;
+    readonly notes: boolean;
+  } | null>(null);
+  private readonly lAutre = $derived(
+    this.ouvertDeMix?.piste === atelier.piste && this.ouvertDeMix.fois === bureau.fois ? this.ouvertDeMix : null,
+  );
+  readonly bus: number | null = $derived(this.visible ? (this.lAutre?.tranche ?? null) : null);
   /** Celle dont on voit la chaîne, et sa couleur : un bus n'en a pas. */
   readonly tranche: number = $derived(this.bus ?? atelier.piste);
   readonly teinte: Teinte | null = $derived(this.bus === null ? couleurDuBras(bureau.place) : null);
   ouvrirLeBus(tranche: number): void {
-    if (!bureau.aller('sound')) return;
+    const notes = compose.etage === 'notes';
+    if (!this.ouvrir()) return;
     this.fermer();
-    this.ouvertDeMix = { tranche, piste: atelier.piste };
+    this.ouvertDeMix = { tranche, piste: atelier.piste, fois: bureau.fois, notes };
   }
-  /** Ailleurs, SOUND redevient celui du bras. */
+  /** Parti ailleurs, c'est de nouveau le son du bras, ou ses notes si c'est elles qu'on avait quittées. */
   quitterLeBus(): void {
-    if (bureau.lieu !== 'sound') this.ouvertDeMix = null;
+    if (this.visible || this.ouvertDeMix === null) return;
+    if (this.lAutre?.notes === true) compose.etage = 'notes';
+    this.ouvertDeMix = null;
   }
 
   private voulue = $state.raw<{ readonly etape: Etape; readonly tranche: number }>({ etape: 'fut', tranche: -1 });
   private pages = $state.raw<Readonly<Record<string, number>>>({});
   /** Où on l'a ouvert : ailleurs (un autre bras, un autre lieu, une feuille), il est refermé. */
   private ouvert = $state.raw<{ readonly quoi: Choix; readonly ou: string } | null>(null);
-  private readonly ou = $derived(`${this.tranche} ${bureau.lieu} ${bureau.feuille ?? ''}`);
+  private readonly ou = $derived(`${this.tranche} ${bureau.lieu} ${compose.etage} ${bureau.feuille ?? ''}`);
   get choix(): Choix | null {
     return this.ouvert?.ou === this.ou ? this.ouvert.quoi : null;
   }
@@ -120,7 +150,11 @@ class Son {
     this.fermer();
     this.voulue = { etape: e, tranche: this.tranche };
     if (page !== undefined) this.pages = { ...this.pages, [e]: page };
-    if (!la) bureau.croix = null;
+    if (!la || !this.aCeReglage) bureau.croix = null;
+  }
+  /** Le réglage choisi est l'un de ceux qu'on montre ici. */
+  private get aCeReglage(): boolean {
+    return nomme(this.groupe, montre(), bureau.croix) !== null;
   }
   voisine(sens: 1 | -1): void {
     const e = this.etapes[this.etapes.indexOf(this.etape) + sens];
@@ -192,7 +226,7 @@ class Son {
   // --- Tant que la fenêtre est là (Fenetre.svelte) --------------------------------------------------------
 
   private get ici(): boolean {
-    return bureau.lieu === 'sound' && bureau.feuille === null;
+    return this.visible && bureau.feuille === null;
   }
   /** Ce que valent ses LFO, ce qui entre dans ses effets et ce qui en sort : le moteur ne le dit que si on le regarde. */
   regarder(): (() => void) | undefined {
@@ -200,13 +234,25 @@ class Son {
     const { tranche, bus } = this;
     return untrack(() => atelier.regards.ajouter({ effets: tranche, ...(bus === null ? { sondes: tranche } : {}) }));
   }
-  /** SOUND a toujours un réglage choisi : celui qu'on tourne le plus, en arrivant. */
+  /** Les huit molettes du bras, que COMPOSE montre à droite de tout le son. */
+  get lesHuit(): Groupe {
+    return atelier.kit ? lesHuitDuFut(atelier.piste, futs.choisi) : lesHuitDuSon(atelier.piste);
+  }
+  /** Il y a toujours un réglage choisi : celui qu'on tourne le plus, en arrivant. Une des huit du bras en est un aussi. */
   garderUnReglage(): void {
     if (!this.ici || this.choix !== null || this.lier !== null || avant.compare) return;
     const cases = this.groupe.lire(montre());
     if (cases.some((m) => m?.id === bureau.croix)) return;
+    if (bureau.lieu === 'compose' && this.bus === null && nomme(this.lesHuit, montre(), bureau.croix) !== null) return;
     const id = phareDe(this.etape, cases)?.id ?? null;
     untrack(() => (bureau.croix = id));
+  }
+  /** Les notes reviennent : le cadre ne reste pas sur un réglage qu'on ne voit plus. */
+  rendreLeCadre(): void {
+    if (bureau.lieu !== 'compose' || this.visible) return;
+    untrack(() => {
+      if (this.aCeReglage && nomme(this.lesHuit, montre(), bureau.croix) === null) bureau.croix = null;
+    });
   }
 }
 export const son = new Son();
@@ -222,4 +268,5 @@ function commeAvant(g: Groupe, p: Projet, m: Montre): Operation | null {
 
 $effect.root(() => {
   $effect(() => son.quitterLeBus());
+  $effect(() => son.rendreLeCadre());
 });

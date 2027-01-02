@@ -4,6 +4,7 @@
 import { auMorceau } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { compose } from '../../compose/etat.svelte';
+import { avecToutLeSon } from '../../compose/son/panneau';
 import { PIECES } from '../../compose/piece';
 import { placeDeCompose, type PlaceDeCompose } from '../../compose/place';
 import { ecriture } from '../../compo/etat.svelte';
@@ -28,7 +29,10 @@ const laPlace = (b: Boite, P: Place): PlaceDeCompose =>
     P.droite ?? undefined,
   );
 /** Le son du bras, à droite, quoi qu'on ouvre ; une boucle n'en a pas à choisir : elle a son panneau. */
-const leSon = (): Panneau | null => panneauNomme(ecriture.sorte === 'tranche' ? 'boucle' : 'son');
+const leSon = (): Panneau | null => {
+  const p = panneauNomme(ecriture.sorte === 'tranche' ? 'boucle' : 'son');
+  return p !== null && compose.etage === 'son' ? avecToutLeSon(p) : p;
+};
 
 export const lieu: Lieu = {
   besoins: () => ({ bras: false, droite: true, bas: JOUER, debout: true }),
