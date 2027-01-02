@@ -280,6 +280,14 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         else fil_.faire([n = s->scene](ds::ConsoleDS& c) { c.scene(n); });
         // À l'arrêt elle part tout de suite ; sans sortie ouverte, rien d'autre ne le dirait.
         if (!est_ouverte_) dire_place();
+    } else if (const auto* se = std::get_if<msg::SectionLancer>(&m)) {
+        // Pendant l'écoute d'un .sds, c'est la console qui mène : ses scènes partent comme elle l'entend.
+        if (!atelier_mene_) {
+            serveur_.envoyer(msg::Ignore{1, 0, 0, code});
+            return;
+        }
+        au_sequenceur(sequence::Commande::Quoi::section, se->scene);
+        if (!est_ouverte_) dire_place();
     } else if (const auto* va = std::get_if<msg::PisteVariation>(&m)) {
         // Pendant l'écoute d'un .sds, c'est la console qui mène : elle n'en a pas.
         if (!atelier_mene_ || !est_piste(va->tranche) || (va->variation >= sequence::VARIATIONS && va->variation != 255)) {
@@ -698,7 +706,7 @@ void Moteur::au_sequenceur(sequence::Commande::Quoi quoi, int rang) {
     conducteur_.envoyer({.quoi = quoi, .rang = static_cast<std::uint16_t>(rang)});
     if (est_ouverte_) return;
     conducteur_.a_l_arret();
-    if (quoi == sequence::Commande::Quoi::scene) fil_.faire([jouent = conducteur_.jouent()](ds::ConsoleDS& c) { c.coupures(jouent); });
+    if (quoi == sequence::Commande::Quoi::scene || quoi == sequence::Commande::Quoi::section) fil_.faire([jouent = conducteur_.jouent()](ds::ConsoleDS& c) { c.coupures(jouent); });
 }
 
 void Moteur::ordonner(std::function<void(ds::ConsoleDS&)> ordre) {
@@ -1532,6 +1540,13 @@ void Moteur::lancer_export(const msg::Exporter& e, bool deroule) {
         ProjetDit::Variations variations{};
         for (std::size_t i = 0; i < variations.size(); i++) variations[i] = octet(p.variations[i].joue);
         projet = dit_.en_trames(jouent, variations, octet(p.scene));
+        // Ses accords se comptent d'où elle a commencé, et ses motifs peut-être pas : la boucle part donc de là. Dans le déroulé, où
+        // une section finit, elle les reprend à chaque tour ; lue seule, elle les laisse tourner. Un morceau d'avant se compte tout
+        // entier de son début, et sa boucle avec.
+        if (dit_.se_compte_d_elle_meme(octet(p.scene))) {
+            d.depuis = static_cast<int>(std::clamp<std::int64_t>(p.depuis, 0, 65535));
+            d.tenue = p.deroule.lecture;
+        }
     }
     if (atelier_mene_) plugins_.ajouter_a(projet, vers_l_app());
     if (e.quoi > 1 || e.format > 2) pourquoi = "une sorte d'export inconnue";

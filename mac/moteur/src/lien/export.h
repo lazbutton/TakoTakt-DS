@@ -13,6 +13,8 @@
 
 #include <sys/types.h>
 
+#include "outils/rendre.h"
+
 namespace atelier::ds {
 class ConsoleDS;
 }
@@ -26,8 +28,23 @@ struct Demande {
     std::uint32_t frequence = 48000;
     int mesures = 0;                // 0 : un tour du morceau
     bool deroule = false;           // le morceau entier, scène après scène, plutôt que ces mesures
+    int depuis = 0;                 // d'où se compte la boucle, et si elle tourne sur son cycle (outils::Rendu)
+    bool tenue = false;
     ds::ConsoleDS* console = nullptr;       // celle du moteur, prêtée à un export du même programme
 };
+
+// La même, pour qui rend.
+inline outils::Rendu rendu_de(const Demande& d) {
+    outils::Rendu quoi;
+    quoi.frequence = d.frequence;
+    quoi.format = d.bits == 16 ? outils::FormatWav::entier16 : (d.bits == 24 ? outils::FormatWav::entier24 : outils::FormatWav::flottant32);
+    quoi.mesures = d.deroule ? 0 : d.mesures;
+    quoi.deroule = d.deroule;
+    quoi.depuis = d.deroule ? 0 : d.depuis;
+    quoi.tenue = d.tenue && !d.deroule;
+    quoi.pistes = d.pistes;
+    return quoi;
+}
 
 // Une impression (PRINT, S642) : un bras rendu en boucles (impression/imprimer.h).
 struct AImprimer {

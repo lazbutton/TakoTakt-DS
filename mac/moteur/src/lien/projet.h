@@ -44,8 +44,12 @@ public:
     // (Sequenceur::jouent) ; les coupures du projet deviennent celles-là.
     // « variations » : de même, celle que joue chaque piste, dans l'ordre de LES_PISTES ; aucune scène n'en dit plus d'autre.
     using Variations = std::array<std::uint8_t, PISTES>;
-    // « scene » : de même, celle qu'on entend. La lecture part de la première : son tempo et ce qu'elle retient deviennent ceux-là.
+    // « scene » : de même, celle qu'on entend. La lecture part de la première : son tempo, sa suite d'accords et ce qu'elle retient
+    // deviennent ceux-là ; son cycle et son énergie aussi, d'une section qui se compte d'elle-même.
     std::vector<std::uint8_t> en_trames(std::optional<std::uint32_t> jouent = {}, const std::optional<Variations>& variations = {}, std::optional<std::uint8_t> scene = {}) const;
+    // Cette scène se compte de la mesure où elle a commencé, et non du début du morceau : elle a sa suite d'accords, ou les
+    // sections repartent (S802).
+    bool se_compte_d_elle_meme(std::uint8_t scene) const;
     const SonsDits& sons() const { return sons_; }
     // Les places de cet emplacement (plugin.bouton1 à plugin.bouton8) que mène un fil, que verrouille un pas ou que retient une
     // scène : un bit chacune.

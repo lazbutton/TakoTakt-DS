@@ -10,6 +10,7 @@ import { reglage, type IdReglage } from '../../src/gen/registre';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { chopDuFichier, sonDuFichier } from '../../src/interface/bras/fichiers/loi';
 import { chargerSon, prendreUnFut, versBase64, type Projet } from '../../src/modele';
+import { MENU } from '../../src/interface/textes/compose-aide';
 import { DEUX_SINUS } from './bras-sinus';
 import { BUILD, enTrames, s } from './parcours';
 import { MESURER } from './vitesse';
@@ -610,7 +611,7 @@ describe('ce qui fait bouger (S621)', () => {
     await b.cliquer('défaire');
     expect(await pistes(b)).toBe(tout);
     await b.cliquer('refaire');
-    await b.cliquer('pas à pas', { ou: [0.02, 0.6], droit: true });
+    await b.auMenu('pas à pas', MENU.viderLePas, { ou: [0.02, 0.6] });
     expect(await verrous('filtre1.coupure')).toBe(n - 1);
     await b.cliquer('CLEAR');
     expect(await pistes(b)).toBe(tout);

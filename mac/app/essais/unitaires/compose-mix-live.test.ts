@@ -168,8 +168,19 @@ describe('la scène qui joue et celle qui vient', () => {
   const desNoms = (): string[] => lus(() => noms(X, 92, 264));
   const ceQui = (): string[] => lus(() => ceQuiVient(X, 480));
 
-  it('un nom qui remplit sa place reste entier, quel que soit le compte à côté', () => {
-    for (let mesure = 1; mesure <= 16; mesure++) expect(leNom('BREAKDOWN', `${mesure}/16`).dit).toBe('BREAKDOWN');
+  it('le nom reste entier à côté de tous les comptes, et les deux cibles s’arrêtent avant le nombre', () => {
+    const NOMS = ['BREAKDOWN', 'MAMMOTH 8', 'INTRO'];
+    const NOMBRES = ['8', '64', '1/4', ...Array.from({ length: 64 }, (_, i) => [`${i + 1}/16`, `${i + 1}/64`]).flat()];
+    for (const nom of NOMS)
+      for (const nombre of NOMBRES) {
+        const { dit, long, duree } = leNom(nom, nombre);
+        const debut = 82 - largeurMot(nombre, 1.35);
+        expect(dit, `${nom}, ${nombre}`).toBe(nom);
+        // La cible de la scène finit où commence celle de la durée, une unité en dedans : après le nom, avant le nombre.
+        expect(long).toBeLessThan(duree - 2.2);
+        expect(duree).toBeLessThan(debut - 2.2);
+        expect(debut - long).toBeGreaterThan(7.3);
+      }
   });
 
   it('« 3/16 » à la place de ses mesures : le compte est celui du moteur', () => {

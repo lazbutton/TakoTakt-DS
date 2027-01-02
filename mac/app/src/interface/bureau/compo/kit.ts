@@ -37,7 +37,8 @@ interface Coup {
   readonly genre: FrappeJouee['genre'];
   readonly redit: boolean;
 }
-function lesCoups(v: Vue): readonly Coup[] {
+/** Ce que joue le kit dans ce qu'on montre ; le fil du son le lit aussi (../compose/fil/). */
+export function lesCoups(v: Vue): readonly Coup[] {
   const ecrits = new Map(notes(v).map((x) => [x.c, x]));
   const l: Coup[] = [];
   for (let f = 0; f < NOMBRES.futs; f++)

@@ -127,7 +127,7 @@ export function ligne(X: Contexte, l: number, h: number): void {
 }
 
 /** La seule note prise, si elle porte des réglages à elle (son petit rond) : son bras et son rang. Null : aucune. */
-function aGarder(): { readonly tranche: number; readonly rang: number } | null {
+export function aGarder(): { readonly tranche: number; readonly rang: number } | null {
   const { vue: v, sel } = ecriture;
   const [c] = sel;
   if (v === null || c === undefined || sel.length > 1) return null;
@@ -136,7 +136,7 @@ function aGarder(): { readonly tranche: number; readonly rang: number } | null {
 }
 
 /** Combien on en a pris, et ce qu'on peut en faire. */
-function desNotes(X: Contexte, h: number, garde: ReturnType<typeof aGarder>): void {
+export function desNotes(X: Contexte, h: number, garde: ReturnType<typeof aGarder>): void {
   const n = ecriture.sel.length;
   const dit =
     ecriture.sorte === 'kit'
