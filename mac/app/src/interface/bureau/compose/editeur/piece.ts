@@ -17,7 +17,7 @@ import { texteDe } from './dire';
 import { parole } from './parole.svelte';
 
 /** La ligne qui dit, entre la grille et les réglages du pas ; la même au plus court ; ses petites capitales. */
-const [LIGNE, COURTE, PETIT] = [14, 8, 1.25] as const;
+const [LIGNE, COURTE, PETIT] = [14, 9, 1.25] as const;
 /** Ce qu'il faut aux réglages du pas pour que huit s'y mettent sans se serrer. */
 const AU_LARGE = 496;
 
