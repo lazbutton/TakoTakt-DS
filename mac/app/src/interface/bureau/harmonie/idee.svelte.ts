@@ -5,15 +5,14 @@
 //
 // Dans COMPOSE, elle est pour la section qu'on montre, et elle seule : la mettre à part fait partie de ce qu'on entend, et de
 // ce que KEEP écrit (../compose/editeur/ecrire.ts).
-import { NOMBRES } from '../../../gen/registre';
 import { untrack } from 'svelte';
 
 import {
   motifsPour,
-  PAS_PAR_MOITIE,
   PAS_PAR_VARIATION,
   pasEcrit,
   poserLeMotif,
+  tourDe,
   variationJouee,
   type Operation,
 } from '../../../modele';
@@ -67,10 +66,10 @@ class Idee {
   get place(): number | null {
     return this.tient && this.notre !== null ? this.notre.rang : null;
   }
-  /** En demande une, ou une autre. « pas » : où l'on écrit dans la phrase ; ANOTHER reste sur sa mesure. Sans rien à
-   * tirer au sort, le premier motif. */
-  demander(pas = 0): void {
-    const ou = this.ou(pas);
+  /** En demande une, ou une autre. « pas » : où l'on écrit dans la phrase, et sur un kit le fût où on l'a touché ;
+   * ANOTHER reste sur sa mesure. Sans rien à tirer au sort, le premier motif. */
+  demander(pas = 0, fut?: number): void {
+    const ou = this.ou(pas, fut);
     if (!this.auSort(ou) && motifsPour(atelier.projet, ou.tranche).length > 0) this.unMotif(ou, 0);
   }
   /** La flèche : la place d'à côté. */
@@ -82,13 +81,13 @@ class Idee {
     else if (!this.auSort(ou)) this.unMotif(ou, autourDe(rang, sens, motifs));
   }
   /** La mesure de la proposition qu'on tient, sinon celle où l'on écrit. */
-  private ou(pas: number): Ou {
+  private ou(pas: number, fut?: number): Ou {
     const tranche = atelier.piste;
     const la = this.tient ? this.notre : null;
     const depart = departDe(tranche);
-    const variation =
-      la?.variation ??
-      Math.floor(pasEcrit(depart, pas, pas < PAS_PAR_MOITIE ? PAS_PAR_MOITIE : NOMBRES.pas) / PAS_PAR_VARIATION);
+    const piste = atelier.projet.pistes[tranche];
+    const tour = piste === undefined ? undefined : tourDe(piste, fut);
+    const variation = la?.variation ?? Math.floor(pasEcrit(depart, pas, tour) / PAS_PAR_VARIATION);
     return { tranche, depart, variation };
   }
   /** Faux : rien à proposer. */
