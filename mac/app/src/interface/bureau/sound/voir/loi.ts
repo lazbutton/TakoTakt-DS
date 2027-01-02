@@ -18,6 +18,8 @@ export interface Segment {
 /** Deux millisecondes se voient à côté de dix secondes : un temps vingt fois plus long prend deux à trois fois plus de place. */
 const place = (ms: number): number => 1.8 + Math.log2(1 + ms / 20);
 const TENU = 3;
+/** La part de la largeur qu'a au moins chaque temps : de quoi l'écrire dessous. */
+const AU_MOINS = 0.11;
 
 /** Ses temps, de gauche à droite ; ceux qui ne feraient rien n'y sont pas. */
 export function segmentsDe(e: Enveloppe): readonly Segment[] {
@@ -32,10 +34,11 @@ export function segmentsDe(e: Enveloppe): readonly Segment[] {
     ['relache', e.relache, place(e.relache)],
   ];
   const total = l.reduce((s, x) => s + x[2], 0);
+  const reste = 1 - AU_MOINS * l.filter((x) => x[2] > 0).length;
   let de = 0;
   return l.flatMap(([nom, vaut, large]) => {
     if (large === 0) return [];
-    const s = { nom, vaut, de, a: de + large / total };
+    const s = { nom, vaut, de, a: de + AU_MOINS + (reste * large) / total };
     de = s.a;
     return [s];
   });
