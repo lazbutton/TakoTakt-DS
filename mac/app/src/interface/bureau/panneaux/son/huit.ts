@@ -8,7 +8,7 @@ import { passerEnCouches } from '../../../ecrans/batterie/fut';
 import { appliquer, joueTelQuel, valeurDe, type Projet, type Son } from '../../../../modele';
 import { filsDeMacro, poserLesMacros, sansMacro } from '../../../../modele/macros';
 import { banque } from '../../banque/etat.svelte';
-import type { Groupe } from '../reglage/groupe';
+import type { Case, Groupe } from '../reglage/groupe';
 
 /** Où cette macro ne change rien au son : 0, 50 ou 100, d'après le décalage de ses fils (modele/macros.ts). */
 export function reposDeLaMacro(son: Son, rang: number): number {
@@ -36,13 +36,14 @@ export const lesHuitDuSon = (tranche: number): Groupe => ({
   avant: (p: Projet) => poserLesMacros(p, tranche),
 });
 
-const [BRUIT, LARGEUR] = [3, 6] as const;
+const [ACCORD, BRUIT, LARGEUR] = [0, 3, 6] as const;
 /** Celles d'un fût : des écarts autour de son son. Elles se reposent là où il est, tel qu'on l'a pris. */
 export const lesHuitDuFut = (tranche: number, fut: number): Groupe => ({
   lire(p) {
     const r = p.pistes[tranche]?.futs[fut]?.reglages;
     if (r === undefined) return [];
-    const cases = casesDuFut(p, tranche, fut);
+    // TUNE compte en demi-tons ; les autres, d'un bout à l'autre de ce qu'on entend : sans unité.
+    const cases = casesDuFut(p, tranche, fut).map((m, k): Case => m && { ...m, unite: k === ACCORD ? 'st' : '' });
     if (!joueTelQuel(r)) return cases;
     // Un son de la DS passe en couches au premier geste. S'il n'y a alors pas de bruit à élargir, WIDTH ne ferait rien :
     // elle se montre éteinte tout de suite, et NOISE l'allume.

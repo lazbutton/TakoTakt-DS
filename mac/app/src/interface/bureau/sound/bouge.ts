@@ -4,10 +4,10 @@ import { atelier } from '../../etat/atelier.svelte';
 import { SOUND as T } from '../../textes/bureau-sound';
 import { bureau } from '../etat.svelte';
 import type { Contexte } from '../page';
-import { dessinerUneLigne, LARGEUR } from '../panneaux/reglage/ligne';
+import { dessinerUneLigne, HAUTEUR, JAUGE, LARGEUR } from '../panneaux/reglage/ligne';
 import { nomme, ouVa, type Case } from '../panneaux/reglage/groupe';
 import { MARGE } from '../panneaux/reglage/place';
-import { BLANC, bouton, choix, CLAIR, coupe, FAIBLE, grain, largeurMot, lib, MOT, plus, trait } from '../traits';
+import { BLANC, bouton, choix, CLAIR, coupe, FAIBLE, largeurMot, lib, MOT, plus, trait } from '../traits';
 import { montre, son } from './etat.svelte';
 import {
   cibleDe,
@@ -18,7 +18,6 @@ import {
   enQuantite,
   filVers,
   menes,
-  placeMenee,
   quantiteDe,
   relier,
   sourcesDe,
@@ -134,14 +133,14 @@ export function reglagesALier(X: Contexte, cases: readonly Case[], rang: number,
     if (m === null) continue;
     const ou = ouVa(i, son.groupe.cinq);
     const w = LARGEUR * ou.part;
-    const [x, y] = [MARGE + ou.colonne * w, ou.rang * rang + 4];
+    const [x, y] = [MARGE + ou.colonne * w, ou.rang * rang + (rang - HAUTEUR) / 2];
     const cible = m.vain ? null : cibleDe(p, m.adresse);
     const deja = cible !== null && filVers(p, tranche, source, cible) !== null;
     const oui = cible !== null && !deja && relier(p, tranche, source, cible) !== null;
     dessinerUneLigne(X, x, y, w, { ...m, vain: !oui }, null);
     if (!oui) continue;
-    trait(X.E, [[x + 9, y + 36], [x + w - 9, y + 36]], BLANC, { gras: 1, tirets: [3, 2.4] }); // prettier-ignore
-    X.cible(x, y - 4, w, rang, {
+    trait(X.E, [[x + 9, y + JAUGE], [x + w - 9, y + JAUGE]], BLANC, { gras: 1, tirets: [3, 2.4] }); // prettier-ignore
+    X.cible(x, ou.rang * rang, w, rang, {
       nom: `lier ${m.id}`,
       faire: () => {
         const o = relier(atelier.projet, son.tranche, source, cible);
@@ -149,28 +148,5 @@ export function reglagesALier(X: Contexte, cases: readonly Case[], rang: number,
         son.finirDeLier();
       },
     });
-  }
-}
-
-/** Un point sur la jauge de ce qui bouge tout seul : où il en est. Ce que valent l'enveloppe et la force d'une note, le
- * moteur ne le dit pas : elles n'en ont pas. */
-export function pointsQuiBougent(X: Contexte, cases: readonly Case[], rang: number): void {
-  if (!X.joue) return;
-  const p = montre();
-  const dites = atelier.regards.modulations(son.tranche);
-  if (dites === null) return;
-  const vaut = (source: string): number | null => {
-    const k = /^lfo([1-4])$/.exec(source)?.[1];
-    if (k !== undefined) return dites.valeurs[Number(k) - 1] ?? null;
-    return source === 'suiveur' ? dites.suiveur : null;
-  };
-  for (const [i, m] of cases.entries()) {
-    if (m === null || m.vain || m.choix !== null) continue;
-    const place = placeMenee(p, m.adresse, vaut);
-    if (place === null) continue;
-    const ou = ouVa(i, son.groupe.cinq);
-    const w = LARGEUR * ou.part;
-    const [x, y] = [MARGE + ou.colonne * w + 9, ou.rang * rang + (rang - 39) / 2 + 36];
-    grain(X.E, x + (w - 18) * place, y, BLANC, 1.7, son.teinte);
   }
 }
