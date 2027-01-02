@@ -34,6 +34,7 @@ Dans COMPO, les deux écrivent comme avant, dans la lettre qui joue. **Lire** : 
 - **Écrire rallume** : une note posée ou changée dans une section où le bras se tait l'y fait jouer, et de même un fût que la section coupait. Ôter ne rallume rien.
 - **La longueur est au bras**, pas à la section : `allongerLeBras` range ses motifs pour qu'aucun n'en lise un autre. Sans la place, rien ne bouge. Tirer la longueur repart du morceau d'avant le geste : aller loin et revenir ne laisse rien de rangé autrement.
 - **Une idée** (`harmonie/idee.svelte.ts`) se compte dans la lettre écrite ; `porterDans` en fait ce qu'elle est pour cette section seule.
+- **D'où se comptent les pas pendant la lecture** : `departDesMotifs(pas)` (`compo/reperes/depart.ts`), pour la tête, le tour de la phrase et le fil du son. Le début du morceau, ou celui de la section quand elles repartent (`morceau.repart`).
 - **⌥ en tirant** copie les notes au lieu de les pousser, dans COMPOSE seulement.
 
 Essais : `essais/unitaires/compose-ecrire.test.ts` (les gestes vrais sur le vrai état, cinq mille au hasard, un témoin qui lit les pas qu'on entend) ; `essais/app/compose-ecrire.test.ts` (devant le moteur, et ce que coûte une image).

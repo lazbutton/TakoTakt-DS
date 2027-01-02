@@ -9,6 +9,9 @@ import { melanger } from '../../src/interface/bureau/boucle/tranches';
 import { coller, copier, couper, doubler, effacer, longueur, mesures, pousser, toutPrendre, vider } from '../../src/interface/bureau/compo/actes'; // prettier-ignore
 import { ecriture } from '../../src/interface/bureau/compo/etat.svelte';
 import { jeu } from '../../src/interface/bureau/compo/jeu.svelte';
+import { departDesMotifs } from '../../src/interface/bureau/compo/reperes/depart';
+import { moment } from '../../src/interface/bureau/compo/reperes/moment.svelte';
+import { teteFine } from '../../src/interface/bureau/compo/reperes/tete';
 import { copierVers, notes, type Vue } from '../../src/interface/bureau/compo/loi';
 import { commencer, lacher, oterSous, suivre, type Ici, type Surface } from '../../src/interface/bureau/compo/souris';
 import { texteDe, type Dit } from '../../src/interface/bureau/compose/editeur/dire';
@@ -18,6 +21,7 @@ import { piece as editeur } from '../../src/interface/bureau/compose/editeur/pie
 import { compose } from '../../src/interface/bureau/compose/etat.svelte';
 import { bureau } from '../../src/interface/bureau/etat.svelte';
 import { idee } from '../../src/interface/bureau/harmonie/idee.svelte';
+import type { Contexte } from '../../src/interface/bureau/page';
 import type { Geste } from '../../src/interface/bureau/souris';
 import { nouveauGeste } from '../../src/interface/composants/gestes';
 import { atelier } from '../../src/interface/etat/atelier.svelte';
@@ -538,6 +542,43 @@ it('la ligne serre ses mots, et garde toujours ce qui change', () => {
   expect(en(45)).toBe('ALSO CHANGES INTRO + VERSE + BREAK + DROP');
   expect(en(40)).toBe('ALSO CHANGES INTRO + VERSE AND 2 MORE');
   expect(en(3)).toBe('ALSO CHANGES INTRO AND 3 MORE');
+});
+
+describe('la tête de lecture, dans une section de deux mesures après une de trois', () => {
+  const dire = (scene: number, depuis: number, jusqua: number, pas: number): void =>
+    pont.dire([
+      { type: 'tours', depuis, jusqua, fills: [], decompte: 0 },
+      { type: 'position', lecture: 1, mesure: Math.floor(pas / 16), temps: 0, pas: 0, pas_morceau: pas, accord: 0, scene, scene_suivante: 255, mesure_scene: Math.floor(pas / 16) - depuis, tempo: 120 }, // prettier-ignore
+    ]);
+  const tete = (pas: number): number | null => teteFine({ joue: true, pas } as Contexte);
+  const deuxSections = (repart: number): Projet =>
+    morceau(
+      2,
+      duBras(MELODIE, 'motif.longueur', 32),
+      duMorceau('scene.cycle', 0, 3),
+      duMorceau('morceau.repart', 0, repart),
+    );
+  const jouer = async (repart: number): Promise<void> => {
+    await ouvrir(faire(deuxSections(repart), duMorceau('scene.cycle', 1, 2)), 1);
+    dire(0, 0, 3, 0);
+    dire(1, 3, 5, 53);
+  };
+
+  it('sans repartir, elle compte depuis le début du morceau, comme avant', async () => {
+    await jouer(0);
+    expect([ecriture.sEntend, tete(53.25), moment.tour, departDesMotifs(53)]).toEqual([true, 21.25, 32, 0]);
+  });
+  it('quand les sections repartent, elle est au pas qu’on entend, et le tour de la phrase avec elle', async () => {
+    await jouer(1);
+    expect([ecriture.sEntend, tete(53.25), moment.tour, departDesMotifs(53)]).toEqual([true, 5.25, 48, 288]);
+    // Le deuxième pas d'un accord se cherche toujours à sa place dans le morceau.
+    expect((53 - moment.tour) % 32).toBe(5);
+    // Un peu après la barre, avant que le moteur ait dit la section d'après : elle y est déjà, à son premier pas.
+    expect(tete(80.25)).toBe(0.25);
+    // Le même pas entendu de nouveau : LOOP fait repartir la section, et le moteur redit d'où.
+    dire(1, 5, 7, 82);
+    expect([tete(82.5), moment.tour]).toEqual([2.5, 80]);
+  });
 });
 
 describe('dans COMPO, rien ne change', () => {

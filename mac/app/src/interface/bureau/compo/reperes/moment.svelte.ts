@@ -8,6 +8,7 @@ import { magasin } from '../../../etat/magasin.svelte';
 import { ecriture } from '../etat.svelte';
 import { ecrit, futJoue, pasDe } from '../loi';
 import { reperes } from './choix.svelte';
+import { departDesMotifs } from './depart';
 import { accordsSous, filigrane, type AccordSous, type Filigrane } from './lois';
 
 const DOUBLE = 6;
@@ -26,8 +27,12 @@ class Moment {
   private readonly pas = $derived(atelier.joue && magasin.position !== null ? Math.floor(magasin.position.pas_morceau) : -1); // prettier-ignore
   /** Le pas de la phrase, compté depuis le début du morceau ; −1 : à l'arrêt, ou ce bras joue une autre lettre. */
   private readonly rang = $derived(this.pas < 0 || !ecriture.sEntend ? -1 : Math.floor((this.pas * DOUBLE) / this.d));
+  /** Le premier pas des motifs, compté de même. */
+  private readonly debut = $derived(this.pas < 0 ? 0 : departDesMotifs(this.pas) / this.d);
   /** Combien de pas avaient passé quand la phrase a recommencé. */
-  readonly tour = $derived(this.rang < 0 ? 0 : Math.floor(this.rang / this.lus) * this.lus);
+  readonly tour = $derived(
+    this.rang < 0 ? 0 : this.debut + Math.floor(Math.max(this.rang - this.debut, 0) / this.lus) * this.lus,
+  );
 
   readonly accords = $derived.by((): readonly AccordSous[] => {
     const v = ecriture.vue;
