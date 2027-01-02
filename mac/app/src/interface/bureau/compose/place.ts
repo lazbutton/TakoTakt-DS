@@ -14,6 +14,7 @@
 //
 // Ce qui cède quand la place manque : le bras en filigrane (à la grille de le voir à sa hauteur), le nom du son sous celui du
 // bras (à la console, d'après r), puis la séparation. À fond, la carte se replie : les noms, et le seul bras choisi.
+import { tetes } from '../compo/futs/loi';
 import { AVANT, CIBLE, PANNEAU, type Boite } from '../place';
 
 export interface PlaceDeCompose {
@@ -79,13 +80,14 @@ export const REGLAGES_DU_PAS = 50;
 /** Un bras : au plus haut d'office, au plus haut quand on tire ; ce que prennent les bras d'office, tous ensemble. */
 const [R_OFFICE, R_TIRE, TOUS] = [24, 30, 144] as const;
 /** Ce qui reste à la grille quand la carte prend tout ; à un kit, avec ses fûts et son énergie. */
-const [GRILLE, GRILLE_D_UN_KIT] = [110, 174] as const;
+const [GRILLE, GRILLE_D_UN_KIT] = [110, 176] as const;
 /** Et à tout le son, à la place des notes : sa chaîne, trois rangs de réglages et ce qui les mène (sound/place.ts). */
 const TOUT_LE_SON = 306;
 /** De gauche à droite : la pieuvre, l'air, la console (sa part, ses bornes), l'air. */
 const [POULPE, ENTRE, PART, CONSOLE, CONSOLE_LARGE, AIR] = [44, 4, 0.3743, 240, 300, 10] as const;
-/** Les noms des lignes, devant la grille (compo/grille.ts). */
-const NOMS = 40;
+/** Les noms des lignes, devant la grille (compo/grille.ts). Tout ce qui s'écrit autour d'elle commence là aussi, quel que soit
+ * le bras : la ligne, ce qu'on dit sous elle, les réglages du pas. */
+export const NOMS = 40;
 /** La banque, et l'air avant elle. */
 const BANQUE = 256;
 /** Le panneau : le dessin, le nom, les huit molettes, ALL SETTINGS ; puis neuf lignes d'effets, et l'air sous lui. */
@@ -136,6 +138,8 @@ export function placeDeCompose(
   const yl = ya + REGLE;
   const ye = yl + LIGNE;
   const editeur = { x: b.x, y: ye, l: le, h: bas - ye };
+  // Devant les pas d'un kit, il y a son fût, son son, M et S (compo/zones-kit.ts).
+  const devant = o.kit ? tetes(le).l : NOMS;
 
   const effets = EFFETS * Math.max(LIGNE_D_EFFET, cible);
   const hp = LE_SON + effets;
@@ -156,7 +160,7 @@ export function placeDeCompose(
     accords: notes ? { x: b.x, y: ya, l: le, h: REGLE } : null,
     ligne: notes ? { x: b.x, y: yl, l: le, h: LIGNE } : null,
     editeur: notes ? editeur : null,
-    grille: notes ? { x: b.x + NOMS, y: ye, l: le - NOMS, h: editeur.h - REGLAGES_DU_PAS } : null,
+    grille: notes ? { x: b.x + devant, y: ye, l: le - devant, h: editeur.h - REGLAGES_DU_PAS } : null,
     son: notes ? null : { x: b.x, y: ya, l: le, h: bas - ya },
     banque: o.banque ? { x: b.x + b.l - BANQUE, y: ya, l: BANQUE, h: bas - ya } : null,
     fil: { x: b.x + b.l, y: ya, l: droite.x - b.x - b.l, h: droite.y + droite.h - ya },

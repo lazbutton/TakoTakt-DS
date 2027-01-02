@@ -2,7 +2,8 @@
 // gestes de la souris qu'on ne devine pas compris (../../aide/).
 import { REGLAGES_DU_BUREAU } from '../../../textes/bureau-reglages';
 import { GESTES } from '../../../textes/compose-aide';
-import { COMMANDES, LIEUX_DU_MENU, type CommandeMenu } from '../../../textes/menus';
+import { COMMANDES, LIEUX_CLASSIQUES_DU_MENU, LIEUX_DU_MENU, type CommandeMenu } from '../../../textes/menus';
+import { bureau } from '../../etat.svelte';
 import type { Contexte } from '../../page';
 import { BLANC, CLAIR, court, lib, MOT } from '../../traits';
 
@@ -21,10 +22,12 @@ export function enMots(raccourci: string): string {
 export function duMenu(): readonly (readonly [touches: string, quoi: string])[] {
   const dire = ({ nom, raccourci }: { nom: string; raccourci: string | null }): (readonly [string, string])[] =>
     raccourci === null ? [] : [[enMots(raccourci), court(nom.replace('…', ''), 40)]];
-  const lieux = Object.keys(LIEUX_DU_MENU);
+  const la = bureau.classique ? LIEUX_CLASSIQUES_DU_MENU : LIEUX_DU_MENU;
+  // « Shape » n'est qu'à la page d'avant : COMPOSE ouvre le son sur place.
+  const lieux: readonly string[] = Object.keys(LIEUX_CLASSIQUES_DU_MENU);
   return (Object.keys(COMMANDES) as CommandeMenu[]).flatMap((c) => {
-    // Les quatre lieux ensemble, dans l'ordre de la barre.
-    if (c === lieux[0]) return Object.values(LIEUX_DU_MENU).flatMap(dire);
+    // Les lieux ensemble, dans l'ordre de la barre.
+    if (c === lieux[0]) return Object.values(la).flatMap(dire);
     return AILLEURS.includes(c) || lieux.includes(c) ? [] : dire(COMMANDES[c]);
   });
 }

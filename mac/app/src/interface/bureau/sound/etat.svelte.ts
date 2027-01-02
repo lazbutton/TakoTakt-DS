@@ -76,9 +76,9 @@ class Son {
   readonly visible: boolean = $derived(
     bureau.lieu === 'sound' || (bureau.lieu === 'compose' && compose.etage === 'son'),
   );
-  /** L'ouvre là où l'on écrit : SOUND depuis l'ancienne page, COMPOSE d'où que ce soit d'autre. Rend faux s'il ne se peut. */
+  /** L'ouvre à la place des notes ; dans l'ancienne page, il a son lieu. Rend faux s'il ne se peut. */
   ouvrir(): boolean {
-    if (bureau.lieu === 'compo' || bureau.lieu === 'sound') return bureau.aller('sound');
+    if (bureau.classique) return bureau.aller('sound');
     if (!bureau.aller('compose')) return false;
     compose.accord = null;
     compose.etage = 'son';

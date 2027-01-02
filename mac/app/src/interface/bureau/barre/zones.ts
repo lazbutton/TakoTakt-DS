@@ -2,6 +2,7 @@
 // pour ce qu'elle écrit : le premier rang au pas, ce qui avance à part. Sous la barre, la frise a sa place dans `P.frise`
 // quand le lieu la demande (`frise` de ses besoins). Elles dessinent dans les unités de la fenêtre.
 import { barre, laLecture } from '../barre';
+import { bureau } from '../etat.svelte';
 import type { Contexte, Place, Zone } from '../page';
 import { BARRE } from '../place';
 import { ceQuiSort, lesBras, lesDecrochages, laSection, laSuivante, leTemps, leTrait } from './bas';
@@ -29,7 +30,10 @@ export function zonesDeLaBarre(P: Place): readonly Zone[] {
   const second = [
     zone('barre-section', debut, bas, LARGE_DU_TRAIT + 4, trait - 1.5 - bas, laSection),
     zone('barre-trait', debut, trait - 1.5, LARGE_DU_TRAIT + 4, 3, leTrait),
-    zone('barre-suivante', apres, bas, fin - apres, BARRE - bas, (X) => laSuivante(X, apres, fin - apres)),
+    // Dans LIVE, la scène qui attend est écrite en grand juste dessous, et sur la frise.
+    ...(bureau.lieu === 'live' && bureau.feuille === null
+      ? []
+      : [zone('barre-suivante', apres, bas, fin - apres, BARRE - bas, (X) => laSuivante(X, apres, fin - apres))]),
     zone('barre-trous', trous.x, bas, trous.l, BARRE - bas, (X) => lesDecrochages(X, trous.x + trous.l)),
   ];
   const droite =

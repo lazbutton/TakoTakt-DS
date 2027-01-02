@@ -142,7 +142,7 @@ export const EXACTS: Readonly<Record<string, Dit>> = {
   },
   'back to my song': { dit: 'Ends the tour. Your song comes back as you left it.', clic: 'GO BACK' },
   // --- La barre ------------------------------------------------------------------------------------------------------
-  COMPOSE: { dit: 'Where you write the song, section by section.', clic: 'GO THERE' },
+  COMPOSE: { dit: 'Where you write the song, section by section.', clic: 'GO THERE', commande: 'composer' },
   COMPO: { dit: 'Where you write what each track plays.', clic: 'GO THERE', commande: 'composer' },
   SOUND: { dit: 'Where you shape the sound of a track.', clic: 'GO THERE', commande: 'sculpter' },
   MIX: { dit: 'Where you balance the tracks.', clic: 'GO THERE', commande: 'mixer' },

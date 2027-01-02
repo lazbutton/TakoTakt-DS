@@ -1,8 +1,9 @@
 // Les accords, le motif et le morceau du Mac, sans écran (S612) : ce que chaque réglage écrit et relit, ce que remettre fait
 // de la tonalité, le tempo qu'on tape.
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import type { Montre } from '../../src/interface/bras/sound/montre';
+import { bureau } from '../../src/interface/bureau/etat.svelte';
 import { enCase, enLettres } from '../../src/interface/bureau/harmonie/nom';
 import { proposer } from '../../src/interface/bureau/harmonie/proposer';
 import { lAccordChoisi } from '../../src/interface/bureau/panneaux/accord/accord';
@@ -23,6 +24,8 @@ const lui = (g: Groupe, p: Projet, id: string): Montre => {
 const ids = (g: Groupe): string[] => g.lire(DEPART).map((m) => m?.nom.toUpperCase() ?? '');
 
 describe('ce que montrent les panneaux', () => {
+  // Ceux de l'ancienne page, où un accord s'écrit dans la suite qu'on entend ; dans COMPOSE : compose-accords.
+  beforeAll(() => void bureau.aller('compo'));
   it('le motif, d’après le type du bras', () => {
     expect(ids(leMotif(0))).toEqual(['SPEED', 'SWING', 'HUMAN', 'OCTAVE', 'STRUM']);
     expect(ids(leMotif(1))).toEqual(['SPEED', 'SWING', 'HUMAN', 'OCTAVE']);
