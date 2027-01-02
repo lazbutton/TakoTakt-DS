@@ -6,6 +6,7 @@
 import { untrack } from 'svelte';
 
 import { appliquer, lesSections, oreille, type Projet } from '../../../../modele';
+import { annulation } from '../../../etabli/defaire';
 import { atelier } from '../../../etat/atelier.svelte';
 import { LIGNE as T } from '../../../textes/compose-ligne';
 import { bureau } from '../../etat.svelte';
@@ -58,6 +59,10 @@ class Arrangement {
     compose.montrer(la.forme.rang);
     pincer(`section ${la.forme.rang}`, 1.4);
   }
+  /** Pour « défaire » : ce n'est pas un essai, mais cela se rend d'abord. */
+  get attend(): boolean {
+    return this.x !== null;
+  }
   rendre(): void {
     if (this.x === null) return;
     this.x = null;
@@ -69,6 +74,7 @@ class Arrangement {
   }
 }
 export const arrangement = new Arrangement();
+annulation.suivre(arrangement);
 carte.arranger = (section) => arrangement.demander(section);
 
 $effect.root(() => {
