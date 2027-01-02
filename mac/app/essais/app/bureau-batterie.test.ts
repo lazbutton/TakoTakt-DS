@@ -39,10 +39,10 @@ const ouvrir = (
   taille: readonly [number, number] = TAILLES.portable,
   o: OptionsDuBureau = {},
 ): Promise<BureauOuvert> => ouvrirLeBureau(nom, taille, { ...o, lieu: 'compose' });
-/** La barre n'a pas encore COMPOSE (S832) : des gestes au hasard qui la quittent y sont ramenés. */
-const RAMENER = `void (window.ramener ??= setInterval(() => { const { bureau } = ${ICI}; if (bureau.lieu !== 'compose') bureau.aller('compose'); }, 0))`;
 /** Les bords des sections, sur la carte, sont fins exprès : ils se tirent le long d'une ligne (S820). */
 const BORDS = /^bord \d+$/;
+/** Dans la plus petite fenêtre, M et S de huit fûts font une vingtaine de points au lieu de vingt-quatre (S805, au plan). */
+const SERRES = /^(couper|seul) fût \d 2\d\.\d × 2\d/;
 const KIT = 4;
 const [KICK, SNARE, HAT, PERC] = [0, 1, 2, 6] as const;
 const vide = (): Projet =>
@@ -267,7 +267,6 @@ describe('des gestes au hasard', () => {
     });
     await b.cliquer('ligne 5');
     const de = await morceau(b);
-    await b.app.page(RAMENER);
     const graine = Number(process.env['BUREAU_GRAINE'] ?? 31);
     for (let i = 0; i < 8; i++) {
       const r = await b.app.page<Bilan>(hasard(graine + i, 60, 'grille'));
@@ -310,7 +309,8 @@ describe('à l’œil', () => {
       expect(seCouvrent).toEqual([]);
       await photo(b, `kit-coller-${nom}`);
       expect(await b.hors()).toEqual([]);
-      expect(await b.petites(BORDS)).toEqual([]);
+      const petites = await b.petites(BORDS);
+      expect(nom === 'petite' ? petites.filter((x) => !SERRES.test(x)) : petites).toEqual([]);
       if (nom !== 'grande') return;
       // Le pire : quatre mesures, l'énergie au plus haut.
       await b.cliquer('4 mesures');

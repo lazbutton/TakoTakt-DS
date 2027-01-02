@@ -28,12 +28,21 @@ const muet = (tranche: number): Adresse => ({ tranche, rang: 0, id: 'tranche.mue
 const noms = async (b: BureauOuvert): Promise<string[]> => (await b.cibles()).map((q) => q.nom);
 const LIEUX = ['compo', 'compose'] as const;
 type Lieu = (typeof LIEUX)[number];
-const ouvrir = (
+const ouvrir = async (
   lieu: Lieu,
   nom: string,
   taille: readonly [number, number] = TAILLES.portable,
   o: OptionsDuBureau = {},
-): Promise<BureauOuvert> => ouvrirLeBureau(`${nom}-${lieu}`, taille, { ...o, lieu });
+): Promise<BureauOuvert> => {
+  const b = await ouvrirLeBureau(`${nom}-${lieu}`, taille, o);
+  // L'app s'ouvre sur COMPOSE (S832) ; la page d'avant est à View › Classic page.
+  if (lieu === 'compo') {
+    await b.app.demander({ faire: 'menu', id: 'page-classique' });
+    await b.attendre('la page d’avant', `${ICI}.bureau.lieu === 'compo'`);
+    await b.image();
+  }
+  return b;
+};
 /** Un mot du bras choisi : un bouton de sa colonne dans COMPO, une ligne de son menu dans COMPOSE (S821). */
 async function surLeBras(lieu: Lieu, b: BureauOuvert, mot: string): Promise<void> {
   if (lieu === 'compo') return b.cliquer(mot);
@@ -41,8 +50,6 @@ async function surLeBras(lieu: Lieu, b: BureauOuvert, mot: string): Promise<void
 }
 /** Les bords des sections, sur la carte, sont fins exprès : ils se tirent le long d'une ligne (S820). */
 const BORDS = /^bord \d+$/;
-/** La barre n'a pas encore COMPOSE (S832) : des gestes au hasard qui vont où il est venu remplacer y sont ramenés. */
-const RAMENER = `void (window.ramener ??= setInterval(() => { const { bureau } = ${ICI}; if (bureau.lieu === 'compo' || bureau.lieu === 'sound') bureau.aller('compose'); }, 0))`;
 
 describe.each(LIEUX)('la barre et les bras, dans %s', (lieu) => {
   it('lire, le tempo, défaire ; choisir, couper, écouter seul, régler, ranger, nommer', async () => {
@@ -52,9 +59,9 @@ describe.each(LIEUX)('la barre et les bras, dans %s', (lieu) => {
     expect(await b.hors()).toEqual([]);
     expect(await b.petites(BORDS)).toEqual([]);
     // Un lieu pas fait est éteint, et ne se touche pas.
-    const faits = [...(await b.app.page<string[]>(`['compo', 'sound', 'mix', 'live'].filter((l) => ${ICI}.bureau.estFait(l)).map((l) => l.toUpperCase())`)), 'REC']; // prettier-ignore
+    const faits = [...(await b.app.page<string[]>(`${ICI}.bureau.lieux.filter((l) => ${ICI}.bureau.estFait(l)).map((l) => l.toUpperCase())`)), 'REC']; // prettier-ignore
     expect(faits).toContain('MIX');
-    expect((await noms(b)).filter((n) => /^(COMPO|SOUND|MIX|LIVE|REC)$/.test(n))).toEqual(faits);
+    expect((await noms(b)).filter((n) => /^(COMPOSE|COMPO|SOUND|MIX|LIVE|REC)$/.test(n))).toEqual(faits);
     // La fenêtre se prend entre les cibles, jamais dessus.
     const [prises, cibles] = [
       await b.app.page<{ x: number; l: number }[]>(`${ICI}.ecran.prises`),
@@ -355,7 +362,7 @@ describe.each(LIEUX)('le fondu, depuis %s', (lieu) => {
       await b.cliquer('MIX');
       if (lieu === 'compo') await b.cliquer('COMPO');
       // La barre n'a pas encore COMPOSE (S832).
-      else await b.app.page(`void ${ICI}.bureau.aller('compose')`);
+      else await b.cliquer('COMPOSE');
       await b.image();
       return (await b.app.page<number>(`${ICI}.ecran.fondus`)) - avant;
     };
@@ -374,7 +381,6 @@ describe.each(LIEUX)('des gestes au hasard, depuis %s', (lieu) => {
   it('vingt mille, sans erreur', async () => {
     const b = await ouvrir(lieu, 'bureau-hasard');
     await b.app.page('void (window.peutPartir = true)');
-    if (lieu === 'compose') await b.app.page(RAMENER);
     const graine = Number(process.env['BUREAU_GRAINE'] ?? 1);
     for (let i = 0; i < 4; i++) {
       const r = await b.app.page<Bilan>(hasard(graine + i, 5000)); // prettier-ignore

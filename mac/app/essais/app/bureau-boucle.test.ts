@@ -63,8 +63,6 @@ async function attraper(b: BureauOuvert): Promise<number> {
   await b.image();
   return b.app.page(`${A}.piste`);
 }
-/** La barre n'a pas encore COMPOSE (S832) : des gestes au hasard qui la quittent y sont ramenés. */
-const RAMENER = `void (window.ramener ??= setInterval(() => { const { bureau } = ${ICI}; if (bureau.lieu !== 'compose') bureau.aller('compose'); }, 0))`;
 const sain = async (b: BureauOuvert): Promise<void> => {
   expect(await b.hors()).toEqual([]);
   // Les bords des sections, sur la carte, sont fins exprès : ils se tirent le long d'une ligne (S820).
@@ -306,7 +304,6 @@ describe('des gestes au hasard', () => {
       const graine = Number(process.env['BUREAU_GRAINE'] ?? 61);
       const defaire = `(() => { for (let n = 0; n < 20000 && ${A}.aAnnuler !== null && ${A}.aAnnuler !== window.laPrise; n++) ${A}.annuler(); ${ICI}.bureau.fermer(); ${ICI}.bureau.choisir(${t}); })()`;
       await b.app.page(`void (window.laPrise = ${A}.aAnnuler)`);
-      await b.app.page(RAMENER);
       for (const i of tirages) {
         const r = await b.app.page<Bilan>(hasard(graine + i, i < 2 ? 80 : 1900, 'grille'));
         expect(r.erreurs).toEqual([]);

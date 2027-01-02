@@ -336,13 +336,9 @@ describe('une prise', () => {
   });
 });
 
-const RAMENER = `void (window.ramener ??= setInterval(() => { const { bureau } = ${ICI}; if (bureau.lieu !== 'compose') bureau.aller('compose'); }, 0))`;
-
 describe('des gestes au hasard, REC allumé', () => {
   it('quatre mille, sans erreur ; et tout défaire rend le morceau de départ', async () => {
     const b = await ouvrirLeBureau('bureau-rec-hasard', TAILLES.portable, { lieu: 'compose' });
-    // La barre n'a pas encore COMPOSE : les gestes au hasard en sortent, on y revient.
-    await b.app.page(RAMENER);
     const de = await morceau(b);
     const graine = Number(process.env['BUREAU_GRAINE'] ?? 81);
     for (let i = 0; i < 2; i++) {

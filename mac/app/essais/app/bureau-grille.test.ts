@@ -32,8 +32,6 @@ const ouvrir = (
 ): Promise<BureauOuvert> => ouvrirLeBureau(nom, taille, { ...o, lieu: 'compose' });
 /** Le rang, dans le bras, du pas « k » de la phrase que la section montre : elle a pu prendre un motif à elle. */
 const rang = (b: BureauOuvert, k: number): Promise<number> => b.app.page(`16 * ${E}.depart() + ${k}`);
-/** La barre n'a pas encore COMPOSE (S832) : des gestes au hasard qui la quittent y sont ramenés. */
-const RAMENER = `void (window.ramener ??= setInterval(() => { const { bureau } = ${ICI}; if (bureau.lieu !== 'compose') bureau.aller('compose'); }, 0))`;
 /** Les bords des sections, sur la carte, sont fins exprès : ils se tirent le long d'une ligne (S820). */
 const BORDS = /^bord \d+$/;
 /** Dans la plus petite fenêtre, M et S de huit fûts font une vingtaine de points au lieu de vingt-quatre (S805, au plan). */
@@ -454,7 +452,6 @@ describe('vite', () => {
 describe('des gestes au hasard', () => {
   it('huit mille sur la grille, sans erreur', async () => {
     const b = await ouvrir('bureau-hasard-grille', TAILLES.portable, { projet: leMorceau(true) });
-    await b.app.page(RAMENER);
     const graine = Number(process.env['BUREAU_GRAINE'] ?? 11);
     for (let i = 0; i < 4; i++) {
       const r = await b.app.page<Bilan>(hasard(graine + i, 2000, 'grille'));
@@ -467,7 +464,6 @@ describe('des gestes au hasard', () => {
   it('tout défaire rend le morceau d’où l’on est parti, chaque fois', async () => {
     const b = await ouvrir('bureau-defaire', TAILLES.portable, { projet: leMorceau(true) });
     const de = await morceau(b);
-    await b.app.page(RAMENER);
     for (let i = 0; i < 12; i++) {
       const r = await b.app.page<Bilan>(hasard(100 + i, 60, 'grille'));
       expect(r.erreurs).toEqual([]);
