@@ -227,12 +227,10 @@ static void bande_progression(void)
         if (noms)
         {
             nom_accord(&A[i], b);
-            if (largeur_mot(FIN_18, b) <= w - PX(8))
-                mot(&V, FIN_18, x + PX(5), PX(BANDE_Y + 1), b, gris, GAUCHE);
-            else if (!fines && largeur_mot(MOT_10, b) <= w - PX(6))
-                mot(&V, MOT_10, x + PX(5), PX(BANDE_Y + 8), b, gris, GAUCHE);
-            else if (largeur_mot(FIN_9, b) <= w - PX(6))
-                mot(&V, FIN_9, x + PX(5), PX(BANDE_Y + 9), b, gris, GAUCHE);
+            const int taille = largeur_mot(FIN_18, b) <= w - PX(8) ? FIN_18 : !fines && largeur_mot(MOT_10, b) <= w - PX(6) ? MOT_10 : FIN_9;
+            const int ln = largeur_mot(taille, b), haut = taille == FIN_18 ? 1 : taille == MOT_10 ? 8 : 9;
+            if (taille != FIN_9 || ln <= w - PX(6))         // (le dernier, serré, ne touche pas la marge)
+                mot(&V, taille, mini(x + PX(5), PX(D_HAUT + 1) - ln), PX(BANDE_Y + haut), b, gris, GAUCHE);
         }
         if (traits)
             trait(i == ici ? &R : &F, (pt_t[3]){ pt(x, y - PX(4)), pt(x, y), pt(maxi(x, x + w - PX(4)), y) }, 3, i == ici ? BLANC : FOND);
