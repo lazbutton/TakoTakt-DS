@@ -9,7 +9,7 @@
 // qu'on entend). Sans lui, la suite du morceau, comptée depuis son début ; { suite } seul, une section qu'on regarde d'en bas.
 // Le swing, le décalage et
 // l'humain ne se montrent pas : une note est dessinée à la place de son pas.
-import { borner, reglage, type IdReglage, NOMBRES } from '../../../gen/registre';
+import { borner, reglage, type IdReglage } from '../../../gen/registre';
 import {
   accordsDeLaSuite,
   boutDuMotif,
@@ -27,6 +27,7 @@ import {
   type Piste,
   type PlaceDeSuite,
   type Projet,
+  PAS_PAR_TOUR,
 } from '../../../modele';
 import { nomDeLAccord, notesDe } from '../../etat/accords';
 
@@ -248,7 +249,7 @@ export class Partition {
   /** Les pas qui jouent entre deux instants, ceux d'avant dont la note tient encore compris. */
   joues(de: number, a: number): PasJoue[] {
     const l: PasJoue[] = [];
-    for (let k = Math.max(0, Math.floor(de / this.d) - NOMBRES.pas); k * this.d < a; k++) {
+    for (let k = Math.max(0, Math.floor(de / this.d) - PAS_PAR_TOUR); k * this.d < a; k++) {
       const p = this.pas(k);
       const duree = valeurDuPas(p, 'pas.duree');
       if (!estActif(p) || (k + duree) * this.d <= de) continue;

@@ -16,5 +16,5 @@ export const BUREAU = {
   surLeFut: (nom: string): string => `ON ${nom}`,
   annuler: 'CANCEL',
   fini: 'DONE',
-  lettres: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+  lettres: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P'],
 } as const;

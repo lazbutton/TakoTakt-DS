@@ -1,7 +1,7 @@
 // Ce que la grille montre autour des notes, sans écran : les accords sous la phrase, un autre bras en filigrane, ce que vaut
 // la sélection. Un pas k est celui de la phrase (../loi.ts) ; « tour » : combien de pas ont passé quand elle a recommencé.
 // Une phrase plus courte que la suite d'accords passe sous l'un, puis sous l'autre : tout se lit donc au tour où l'on est.
-import { FUTS, NOMBRES, reglage, type IdReglage } from '../../../../gen/registre';
+import { FUTS, reglage, type IdReglage } from '../../../../gen/registre';
 import {
   estUneBoucle,
   estUnKit,
@@ -11,6 +11,7 @@ import {
   valeurParmi,
   type Projet,
   type Reglages,
+  PAS_PAR_TOUR,
 } from '../../../../modele';
 import { accordAu } from '../../../bras/accords';
 import { nomDeNote } from '../../../composants/touches';
@@ -125,7 +126,7 @@ export function filigrane(p: Projet, v: Vue, tour: number, autre: number, depart
     return { coups: true, traces };
   }
   const notes: { k: number; long: number; n: number; force: number }[] = [];
-  for (let k = Math.max(0, Math.floor(de / part.d) - NOMBRES.pas); k * part.d < fin; k++) {
+  for (let k = Math.max(0, Math.floor(de / part.d) - PAS_PAR_TOUR); k * part.d < fin; k++) {
     const pas = part.pas(k);
     if (!estActif(pas)) continue;
     const a = Math.max(k * part.d, de);

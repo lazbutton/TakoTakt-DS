@@ -1,8 +1,7 @@
 // SPREAD dans PATTERN : tant de coups (HITS) étalés sur tant de pas (OVER), l'euclidien. Les toucher fait entendre sans
 // rien écrire (../../harmonie/etaler.ts) ; les tirer, ou la molette, changent ; un double clic remet ce qu'il proposait
 // d'abord. Sur un kit, le fût choisi ; la mesure, celle où l'on écrit. Une boucle n'en a pas.
-import { NOMBRES } from '../../../../gen/registre';
-import { PAS_PAR_MOITIE, PAS_PAR_VARIATION, pasEcrit } from '../../../../modele';
+import { PAS_PAR_VARIATION, pasEcrit, tourPour } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { futs } from '../../../etat/futs.svelte';
 import { PAS } from '../../../textes/bras-pas';
@@ -22,7 +21,7 @@ let mene: { readonly numero: number; readonly de: number } | null = null;
 function ici(): readonly [tranche: number, variation: number, fut: number | undefined] {
   const tranche = atelier.piste;
   const { pas } = ecriture;
-  const k = pasEcrit(ecriture.depart(), pas, pas < PAS_PAR_MOITIE ? PAS_PAR_MOITIE : NOMBRES.pas);
+  const k = pasEcrit(ecriture.depart(), pas, tourPour(pas + 1));
   return [tranche, Math.floor(k / PAS_PAR_VARIATION), ecriture.sorte === 'kit' ? futs.choisi : undefined];
 }
 function ouvrir(): void {

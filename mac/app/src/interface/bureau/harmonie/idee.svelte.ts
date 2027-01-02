@@ -5,17 +5,16 @@
 //
 // Dans COMPOSE, elle est pour la section qu'on montre, et elle seule : la mettre à part fait partie de ce qu'on entend, et de
 // ce que KEEP écrit (../compose/editeur/ecrire.ts).
-import { NOMBRES } from '../../../gen/registre';
 import { untrack } from 'svelte';
 
 import {
   motifsPour,
-  PAS_PAR_MOITIE,
   PAS_PAR_VARIATION,
   pasEcrit,
   poserLeMotif,
   variationJouee,
   type Operation,
+  tourPour,
 } from '../../../modele';
 import { nouveauGeste } from '../../composants/gestes';
 import { autourDe } from '../../bras/idee-loi';
@@ -86,9 +85,7 @@ class Idee {
     const tranche = atelier.piste;
     const la = this.tient ? this.notre : null;
     const depart = departDe(tranche);
-    const variation =
-      la?.variation ??
-      Math.floor(pasEcrit(depart, pas, pas < PAS_PAR_MOITIE ? PAS_PAR_MOITIE : NOMBRES.pas) / PAS_PAR_VARIATION);
+    const variation = la?.variation ?? Math.floor(pasEcrit(depart, pas, tourPour(pas + 1)) / PAS_PAR_VARIATION);
     return { tranche, depart, variation };
   }
   /** Faux : rien à proposer. */

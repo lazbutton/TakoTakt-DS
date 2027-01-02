@@ -36,7 +36,8 @@ import {
   type Piste,
   type Projet,
   rangDeFrappe,
-  PAS_PAR_MOITIE,
+  PAS_PAR_TOUR,
+  tourPour,
 } from '../../../modele';
 import { FORCES } from '../../ecrans/morceau/force';
 import { echelon, gammeDe, noteDeLEchelon, type Gamme } from '../../ecrans/morceau/gamme';
@@ -134,7 +135,7 @@ const motifDUneBoucle = (piste: Piste): Motif =>
     return fut < 0 ? RIEN : { p: piste.futs[fut]?.frappes[w] ?? PAS_VIDE, fut };
   });
 
-/** Une rangée du motif tient ses cent vingt-huit pas. */
+/** Une rangée du motif tient tous ses pas. */
 const P = NOMBRES.pas;
 export const futDe = (c: number): number => Math.floor(c / P);
 export const pasDe = (c: number): number => c % P;
@@ -146,8 +147,7 @@ export const lue = (v: Vue, fut: number, k: number): number => caseDe(fut, k % M
 
 export const ecrit = (v: Vue, c: number): number =>
   caseDe(futDe(c), pasEcrit(v.depart, pasDe(c), tourDans(v, futDe(c))));
-const tourDans = (v: Vue, fut: number): number =>
-  Math.max(v.lus, v.longueurs[fut] ?? 0) > PAS_PAR_MOITIE ? NOMBRES.pas : PAS_PAR_MOITIE;
+const tourDans = (v: Vue, fut: number): number => tourPour(Math.max(v.lus, v.longueurs[fut] ?? 0));
 export const auPas = (v: Vue, c: number): Ecrit => v.motif[ecrit(v, c)] ?? RIEN;
 /** Le fût dont la boucle porte ce pas : celui d'un coup, la tranche d'une boucle ; rien pour un instrument. */
 export const futJoue = (v: Vue, c: number): number | undefined =>
@@ -398,7 +398,7 @@ export function coller(v: Vue, x: Presse, ou: number): { readonly motif: Motif; 
   return { motif: changer(v, v.motif, cs, (e, c) => la.get(c) ?? e), cs };
 }
 /** À combien de là va la copie : au temps, à la mesure, selon ce qu'on a pris. */
-export const ecartDeDoublage = (long: number): number => [4, 8, 16, 32, 64].find((x) => x >= long) ?? NOMBRES.pas;
+export const ecartDeDoublage = (long: number): number => [4, 8, 16, 32, 64].find((x) => x >= long) ?? PAS_PAR_TOUR;
 
 // --- Les mesures ------------------------------------------------------------------------------------------------------
 
@@ -421,7 +421,7 @@ export function faireMesures(v: Vue, m: number): { readonly v: Vue; readonly mot
   const apres: Vue = { ...v, n: Math.max(lus, ...longueurs.map((l) => Math.ceil(l / PAS_PAR_VARIATION) * PAS_PAR_VARIATION)), lus, longueurs }; // prettier-ignore
   const avant = Math.max(Math.ceil(v.lus / PAS_PAR_VARIATION), 1);
   let { motif } = v;
-  // Passé quatre mesures, la boucle tourne dans les huit lettres : une place d'avant peut en lire une autre.
+  // Passé quatre mesures, la boucle tourne dans huit lettres : une place d'avant peut en lire une autre.
   const memePlace = (i: number): boolean => i < avant && casesDe(v, i).every((c) => ecrit(v, c) === ecrit(apres, c));
   for (let i = 0; i < m; i++) {
     if (memePlace(i) || !vide(apres, i)) continue;
@@ -434,8 +434,8 @@ export const MESURES = [1, 2, 4, 8] as const;
 /** Celle de ces longueurs qu'elle fait ; null : une autre, qui se dit en pas. */
 export const enMesures = (lus: number): (typeof MESURES)[number] | null =>
   MESURES.find((n) => n * PAS_PAR_VARIATION === lus) ?? null;
-/** Une longueur qu'on tire : un nombre de pas entier, de un à tous. */
-export const enPas = (x: number): number => Math.min(Math.max(Math.round(x), 1), NOMBRES.pas);
+/** Une longueur qu'on tire : un nombre de pas entier, huit mesures au plus. */
+export const enPas = (x: number): number => Math.min(Math.max(Math.round(x), 1), PAS_PAR_TOUR);
 
 // --- L'opération du modèle ---------------------------------------------------------------------------------------------
 
