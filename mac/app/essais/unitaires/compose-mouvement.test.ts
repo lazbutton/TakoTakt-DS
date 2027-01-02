@@ -30,6 +30,7 @@ import {
   tracer,
   vers,
 } from '../../src/interface/bureau/mouvement';
+import { enRoute, Parti } from '../../src/interface/bureau/compose/fil/loi';
 import * as loi from '../../src/interface/bureau/mouvement/lois';
 import { mouvements } from '../../src/interface/bureau/mouvement/registre';
 import type { Contexte } from '../../src/interface/bureau/page';
@@ -465,6 +466,46 @@ describe('« réduire les animations »', () => {
     expect(droite()).toBeGreaterThan(2);
     reduire = true;
     expect(droite()).toBe(2);
+  });
+});
+
+describe('le fil du son, en lecture', () => {
+  const PAS = 0.125;
+  const basse = [0, 3, 6, 15].map((k) => ({ k, longueur: 16 }));
+  const quand = (ici: number, depuis = ici): (readonly [number, number])[] =>
+    enRoute(basse, ici, PAS, depuis).map((x) => [x.frappe.k, x.age]);
+
+  it('une note part à son pas, et quitte le fil une demi-seconde après', () => {
+    expect(quand(2.999).map(([k]) => k)).toEqual([0]);
+    expect(quand(3)).toEqual([[3, 0], [0, 0.375]]); // prettier-ignore
+    expect(quand(4)).toEqual([[3, 0.125], [0, 0.5]]); // prettier-ignore
+    expect(quand(3 + loi.COURT / PAS - 0.001).map(([k]) => k)).toContain(3);
+    expect(quand(3 + loi.COURT / PAS + 0.001).map(([k]) => k)).not.toContain(3);
+  });
+  it('la fin de la phrase court encore au tour d’après ; au premier, elle n’a pas joué', () => {
+    expect(quand(16.5).map(([k]) => k)).toEqual([0, 15]);
+    expect(quand(0.5).map(([k]) => k)).toEqual([0]);
+  });
+  it('chaque fût tourne à sa longueur', () => {
+    const futs = [{ k: 0, longueur: 16 }, { k: 0, longueur: 3 }]; // prettier-ignore
+    expect(enRoute(futs, 9, PAS, 9).map((x) => x.frappe.longueur)).toEqual([3]);
+    expect(enRoute(futs, 48, PAS, 48)).toHaveLength(2);
+  });
+  it('un kit entier ne fait pas un trait plein : quatorze au plus, les dernières', () => {
+    const plein = Array.from({ length: 64 }, (_, i) => ({ k: i % 16, longueur: 16 }));
+    const l = enRoute(plein, 10, PAS, 10);
+    expect(l).toHaveLength(14);
+    expect(Math.max(...l.map((x) => x.pas))).toBeLessThanOrEqual(3);
+  });
+  it('on compte depuis qu’on lit : partir du milieu, sauter, s’arrêter recommencent', () => {
+    const p = new Parti();
+    expect(p.lire(64.1)).toBeCloseTo(0.1);
+    expect(p.lire(65.4)).toBeCloseTo(1.4);
+    expect(p.lire(32.05)).toBeCloseTo(0.05);
+    expect(p.lire(33)).toBeCloseTo(1);
+    expect(p.lire(80)).toBe(0);
+    p.arreter();
+    expect(p.lire(81.5)).toBe(0.5);
   });
 });
 
