@@ -9,6 +9,7 @@
 #define CALME_MS 60000          // sans un geste : la lumière de repos
 #define ABANDON_MS 30000
 #define FRAPPE_MS 25000         // un appareil frappe à l'écran pendant ce temps ; ensuite il attend sur la page du pont
+#define REGLE_MS 1500           // la molette qu'on vient de tourner reste en blanc
 static const int COLONNES[4] = { 16, 48, 80, 112 };     // le milieu de chaque molette, à l'écran
 static const int RONDS[NB_MOLETTES][2] = { { 4, 38 }, { 36, 38 }, { 68, 38 }, { 100, 38 }, { 4, 6 } };
 
@@ -54,6 +55,8 @@ void pages_init(pages_t *p, const reglages_t *r, mains_t *mains, pont_t *pont, u
     p->geste_ms = p->app_ms = p->image_ms = ms;
     p->choisi = -1;
     p->contraste = 1;
+    son_init(&p->son);
+    p->dessin.actif = -1;
     moment(p, MOMENT_ALLUMAGE, ms);
 }
 
@@ -66,6 +69,50 @@ static void app_partie(pages_t *p)
         p->page = PAGE_FICELLE;
     p->app = p->hote_la = p->menu = false;
     p->refaire = true;
+}
+
+// --- La DS ------------------------------------------------------------------------------------------------------------------
+
+// Ses pages à l'écran, et les molettes à elle.
+static bool chez_la_ds(const pages_t *p) { return p->ds && !p->app && !p->menu && p->r.appris_fait; }
+
+void pages_ds(pages_t *p, bool la, uint32_t ms)
+{
+    if (la == p->ds)
+        return;
+    p->ds = la;
+    p->refaire = true;
+    p->dessin.actif = -1;
+    if (la)
+    {
+        p->geste_ms = ms;               // elle se réveille pour le dire
+        p->menu = false;
+    }
+    else if (!p->app)
+    {
+        p->page = p->menu ? p->page : PAGE_FICELLE;
+        p->menu = false;
+    }
+}
+
+static void sur_ds(pages_t *p, const geste_t *g, uint32_t ms)
+{
+    page_ds_t *d = &p->dessin;
+    const int m = g->molette;
+    if (g->quoi != GESTE_TOURNE)
+        return;
+    if (m == TAKO)
+    {
+        d->page = (uint8_t)(((d->page + g->crans) % NB_PAGES_DS + NB_PAGES_DS) % NB_PAGES_DS);
+        d->actif = -1;
+        return;
+    }
+    const int k = PAGES_DS[d->page][m];
+    if (k < 0 || p->son.bras == BRAS_BATTERIE)      // la DS ne comprend pas encore ce réglage, ou pas pour la batterie
+        return;
+    son_tourner(&p->son, k, g->crans, p->bas[m] != 0, ms);
+    d->actif = (int8_t)m;
+    p->dessin_ms = ms;
 }
 
 // --- Vers le Mac ------------------------------------------------------------------------------------------------------------
@@ -297,6 +344,8 @@ void pages_geste(pages_t *p, const geste_t *g, uint32_t ms)
     }
     else if (p->app && !p->menu)
         au_mac(p, g);
+    else if (chez_la_ds(p))
+        sur_ds(p, g, ms);
     else
     {
         p->menu_ms = ms;
@@ -506,6 +555,8 @@ static int film_voulu(pages_t *p, uint32_t ms)
     }
     if (p->app && !p->menu)
         return p->hote_la ? -1 : FILM_FICELLE_APP;
+    if (chez_la_ds(p))
+        return -1;
     if (p->page == PAGE_PONT)
         return p->passe && p->r.reseau ? FILM_PONT_PASSE : FILM_PONT;
     if (p->page == PAGE_ECRAN)
@@ -519,6 +570,14 @@ static int film_voulu(pages_t *p, uint32_t ms)
 
 static void composer(pages_t *p, uint32_t ms)
 {
+    p->a_dessiner = p->moment == MOMENT_RIEN && chez_la_ds(p);
+    if (p->a_dessiner)
+    {
+        memcpy(p->dessin.v, p->son.v, sizeof(p->dessin.v));
+        p->dessin.su = p->son.su;
+        p->dessin.bras = p->son.bras;
+        return;
+    }
     if (p->moment == MOMENT_TOURNE || p->moment == MOMENT_CLIQUE)
     {
         image_apprend(p, ms);
@@ -572,9 +631,9 @@ static void tenir(pages_t *p, uint32_t ms)
 {
     // 1 et 4 ensemble : les pages de la carte, par-dessus celles de l'app ; encore, et on y revient.
     if (p->bas[MOLETTE_1] == 1 && p->bas[MOLETTE_4] == 1 && !p->tournee[MOLETTE_1] && !p->tournee[MOLETTE_4]
-        && ms - p->bas_ms[MOLETTE_1] > TENU_MENU && ms - p->bas_ms[MOLETTE_4] > TENU_MENU && p->app)
+        && ms - p->bas_ms[MOLETTE_1] > TENU_MENU && ms - p->bas_ms[MOLETTE_4] > TENU_MENU && (p->app || (p->ds && p->r.appris_fait)))
     {
-        if (!p->menu)                       // l'app a vu ces deux molettes s'enfoncer : elle les voit se lever
+        if (!p->menu && p->app)             // l'app a vu ces deux molettes s'enfoncer : elle les voit se lever
         {
             midi(p, 0x90, MOLETTE_1, 0);
             midi(p, 0x90, MOLETTE_4, 0);
@@ -587,7 +646,7 @@ static void tenir(pages_t *p, uint32_t ms)
     }
     // Une molette tenue deux secondes, sur la page d'accueil : elle apprend ses molettes (n'importe laquelle, tant qu'elle ne les
     // connaît pas ; Tako ensuite).
-    if (p->moment == MOMENT_RIEN && !p->app && p->page == PAGE_FICELLE)
+    if (p->moment == MOMENT_RIEN && !p->app && !p->menu && !chez_la_ds(p) && p->page == PAGE_FICELLE)
         for (int m = 0; m < NB_MOLETTES; m++)
             if (p->bas[m] == 1 && !p->tournee[m] && ms - p->bas_ms[m] > TENU_REGLER && (m == TAKO || !p->r.appris_fait))
             {
@@ -657,6 +716,14 @@ bool pages_tic(pages_t *p, uint32_t ms)
     }
     tenir(p, ms);
     moments(p, ms);
+    if (p->son.vu && chez_la_ds(p))
+        p->refaire = true;
+    p->son.vu = false;
+    if (p->dessin.actif >= 0 && ms - p->dessin_ms > REGLE_MS)
+    {
+        p->dessin.actif = -1;
+        p->refaire = true;
+    }
     if (p->choisi >= 0 && ms - p->choix_ms > CHOIX_MS)
     {
         p->choisi = -1;

@@ -37,3 +37,25 @@ Les crans sont bruts : à l'app d'aller plus loin quand on tourne vite. « Tenir
 - noir, de 5 à 516 points : `4 + (n − 5) / 128`, puis `(n − 5) % 128`
 
 Une image qui ne remplit pas exactement ses lignes est ignorée en entier. Mesuré sur 565 images des dessins : 1 414 octets en moyenne, 3 068 au plus.
+
+## Avec la DS, sans l'app
+
+Rien ne change ici : la carte ne parle à la DS que si l'app se tait, et raccroche au premier bonjour (`LISEZMOI.md`, « La DS, sans Mac »). L'état (mot 6) porte en plus, dès que la DS a été en ligne une fois : `ds`, 2 si elle l'est (1 : elle arrive, 0 : non), combien de fois elle l'a été, l'adresse qu'elle appelle. La carte dit 120 comme version.
+
+### Ce que se disent la DS et le Pupitre
+
+Dans une session MIDI réseau ordinaire (`session.h`, `source/coeur/rtpmidi.h`), et seulement là : avec un Mac au bout, la DS n'en dit rien.
+
+| De la DS (`seq_dire_son`, `source/coeur/sequenceur.c`) | |
+|---|---|
+| programme 0 à 4, canal 1 | le bras montré : accords, basse, arpège, mélodie, batterie |
+| contrôles 1, 7, 10, 71, 72, 73, 74, 75, 91, canal du bras plus un (2 à 5) | ses neuf réglages, de 0 à 127 ; pas pour la batterie |
+
+Toujours tout, dans un seul paquet : à l'ouverture, quand le bras ou un réglage change (trente fois par seconde au plus), et une fois par seconde, ce qui rattrape un paquet perdu. Elle ne répète pas ce que le Pupitre vient de régler.
+
+| Du Pupitre (`son.h`) | |
+|---|---|
+| les mêmes contrôles, canal 2 à 5 | pour le bras 1 à 4, montré ou non |
+| les mêmes, canal 1 | pour le bras montré : tant que la DS n'a pas dit lequel |
+
+Un réglage de plus s'ajoute aux deux listes : `CONTROLES` (`sequenceur.c`) et `SONS` (`son.c`).

@@ -51,6 +51,52 @@ N'installer une autre version sur la carte que si son propriétaire le demande.
 - Les cinq molettes, tournées et cliquées sur la vraie carte le 1er janvier 2027 (`../../essai-molettes.html`).
 - Pas vérifié : l'écran, un envoi de la DS au Mac par ce réseau, un iPhone, le passage par une vraie box, le MIDI après un débranchement (corrigé, pas constaté), le courant que demandent ensemble l'écran et la radio.
 
+## La DS, sans Mac (version 1.2, 2 janvier 2027)
+
+Le Pupitre sur un chargeur, la DS sur son Wi-Fi : quatre molettes règlent le son de la DS, Tako change de page. La DS dit le bras qu'elle montre et ses valeurs, et les molettes partent de là. Rien à changer dans ses réglages ; une ROM d'avant marche aussi, sans dire ses valeurs.
+
+| Page | Molette 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| l'iris | CUTOFF (74) | RESO (71) | | |
+| le diapason | VIBRATO (1) | DECAY (75) | | ECHO (91) |
+| les montagnes russes | ATTACK (73) | DECAY (75) | | RELEASE (72) |
+| le phare | PAN (10) | | ECHO (91) | VOLUME (7) |
+
+![Les quatre pages, au repos et tournées](ds-pages.png)
+
+Entre parenthèses, le contrôle MIDI. Une molette sans nom attend un réglage que la DS ne comprend pas encore ; les dessins en ont déjà la place.
+
+- **Le bras** : celui que montre la DS, son nom en haut à droite (sur le phare, en grand à gauche ; les montagnes n'ont pas la place). On en change sur la DS, le Pupitre suit à l'image même. Un cran de trop à ce moment-là reste au bras d'avant : la carte dit à qui elle parle. Sur la batterie, rien à régler encore : ni noms, ni nombres.
+- **Qui décroche** (`ligne.h`) : la DS appelle toujours le Mac, à l'adresse de ses réglages. S'il n'y a personne, la carte répond à cette adresse-là. La carte n'appelle jamais la DS : elle oublierait l'adresse du Mac (`source/ds/reseau.c`, une invitation reçue remplace l'adresse gardée).
+  - Personne n'a l'adresse : au premier appel. Quelqu'un l'a peut-être : au troisième, deux secondes après.
+  - Le Mac arrive, par le câble ou à la maison : la carte raccroche, la DS le rappelle cinq secondes après. Il s'en va : elle revient en une demi-minute, le temps que la DS le comprenne.
+  - L'app du Mac est là : la carte ne décroche jamais, et raccroche aussitôt si elle tenait la ligne. Tout est comme en 1.0.
+  - Un Mac branché sans l'app, mais dont la session MIDI du réseau est ouverte, garde la DS : ses molettes n'y vont donc pas.
+- **Les valeurs** (`son.h`) : de 0 à 127. Un cran vaut un, jusqu'à six quand on tourne vite. Les nombres sont écrits comme sur la DS. Un réglage touché sur la DS, un autre son, un autre morceau : le Pupitre le montre, et le premier cran part de là, sans saut.
+- **En gris** : la DS ne dit rien (une ROM d'avant le 2 janvier 2027, une console en miroir), le nombre n'est qu'une supposition. Une molette **tenue enfoncée** tourne alors sans rien envoyer : on y met le nombre que montre la DS, on la lâche, et le cran suivant part de là.
+- **Rien ne se perd** : une valeur est redite deux fois dans le dixième de seconde, puis jusqu'à l'accusé de la DS.
+- **Les pages de la carte** (réseau, lumière) : les molettes 1 et 4 tenues ensemble, comme avec l'app. Tako n'y mène pas : un tour de trop, et un clic coupait le réseau en plein jeu.
+- **Sur la DS** : SETUP, MIDI, NETWORKS, « Pupitre » ; puis CONNECT ; puis FIXED allumé. Sans FIXED, la DS endort son Wi-Fi dix secondes après qu'on a quitté cette page, si le morceau ne se sert pas du MIDI (`economie`, `pieuvre/source/ui/ui.c`).
+
+Où : `session` (le MIDI réseau de celui qu'on appelle), `ligne` (qui décroche, et les trames), `son` (les neuf réglages ; ce qu'ils se disent : `PROTOCOLE.md`) ; `dessins` (les quatre dessins, recopiés du JavaScript et tracés par la carte, hors du verrou : ils suivent les molettes, un film gravé ne le pourrait pas). `cd essais && make ds && ./ds [graine] [dossier d'une image des pages, ou -] [parties]`.
+
+**Vérifié, sur le Mac** : contre le vrai `rtpmidi.c`, le vrai séquenceur et le vrai synthé de la DS, quatre heures de jeu simulées par passage, avec la DS d'aujourd'hui et celle d'avant : toutes les adresses, un quart d'heure de suite sans une coupure, 40 % de pertes, des doublons, du désordre, une minute sans air, la DS ou la carte redémarrées, le Mac qui arrive, part, appelle ou n'écoute pas, par le câble et par la maison. Six cents premiers crans après un autre bras, un autre son ou un réglage touché sur la DS : aucun saut. Une main qui tourne ne recule jamais, même quand la DS parle. Quatre cents changements de bras en plein geste : aucun cran au mauvais bras. Trente sabotages ; ceux qui changent quelque chose sont tous vus. 1 152 nombres écrits comme sur la DS. 360 images comparées aux dessins d'origine : un point sur trois millions à plus d'un gris.
+
+**Le délai** : ce qui change sur la DS se voit en une à quatre images (70 ms au pire). Du contact de la molette à la trame prête, 1 à 1,5 ms, 2,5 au pire. Jusqu'au réglage de la DS, environ 12 ms, 22 au pire, avec un air à 1 à 4 ms et sa boucle à soixante images par seconde (simulés). Elle calcule ensuite son son en avance : pas compté.
+
+**Sur la vraie carte**, le 2 janvier 2027 : la 1.1, avec sa vraie DS, « Ça marche » ; le Mac toujours en .2, à 1 ms, son Internet par son Wi-Fi ; 64 Ko de mémoire libres (89 en 1.0), sans DS.
+
+**Pas vérifié** : la 1.2 avec la vraie DS ; le délai réel, mesuré ; la vitesse du dessin sur la puce (les molettes ne l'attendent pas) ; la mémoire qui reste quand la DS est là (`parler etat`, `min`) ; le retour du Mac avec un vrai macOS ; le passage par une vraie box.
+
+### La suite (proposée, rien n'est codé)
+
+Tout demande de changer la DS (`source/`, `pieuvre/`). Les dessins existent déjà.
+
+1. **Les autres réglages** : DRIVE et NOISE finissent l'iris, SUSTAIN les montagnes, STEREO le phare et le diapason. Deux pages de plus : le bateau (le LFO), les ricochets (le temps et le retour de l'écho).
+2. **La batterie** : la DS montre un fût, le Pupitre montre la goutte (TUNE, TONE, DRIVE, NOISE), puis les ronds dans l'eau.
+3. **Le live** : une molette tenue, un geste tenu (break, roulement, écho) ; tourner, la scène d'après ; le filtre sur deux molettes. À faire en dernier : il faut d'abord choisir les gestes.
+4. Plus petit : les dessins respirent avec les notes du bras (la DS doit les dire même quand le morceau ne sort pas en MIDI) ; changer de bras depuis le Pupitre.
+
 ## La marge du prototype (à enlever pour la vraie version)
 
 Les pages de la carte se tiennent à `MARGE` points de chaque bord (`pupitre/src/coeur/ecran.h`, 4). Pour l'enlever : la mettre à 0, `node outils/graver.mjs`, puis `./flasher.sh`. L'image de l'app n'est pas touchée : sa marge est dans la maquette (`../LISEZMOI.md`).
