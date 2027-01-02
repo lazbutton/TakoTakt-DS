@@ -59,6 +59,7 @@ import { COMPO_MACROS } from '../textes/compo-macros';
 import { COQUE } from '../textes/coque';
 import { GARDE } from '../textes/garde';
 import { FUTS_SAMPLE } from '../textes/futs-sample';
+import { SUITES } from '../textes/compose-suites';
 import { SIMPLE_PLUGINS } from '../textes/simple-plugins';
 import { capturer } from './capture';
 import { Claviers } from './claviers.svelte';
@@ -250,6 +251,8 @@ export class Atelier {
   private minuterie: ReturnType<typeof setTimeout> | undefined;
 
   constructor(readonly magasin: Magasin) {
+    // Ce qu'on a joué dans une section qu'on a retirée ne s'écrit nulle part : on le dit.
+    this.prises.auPerdre = (n) => this.annoncer(SUITES.partie(n), true);
     this.jeu = new Jeu((m) => magasin.envoyer(m));
     this.claviers = new Claviers(this);
     this.regards = new Regards(magasin);
@@ -407,6 +410,10 @@ export class Atelier {
   /** Tout le morceau revient au point, d'une seule annulation, sans que la lecture s'arrête. */
   revenirAuPoint(): void {
     if (this.retour !== null) this.faire(this.retour);
+  }
+  /** Le numéro de la scène de chaque place : il la suit où qu'elle aille (Historique.scenes). */
+  get numerosDesScenes(): readonly number[] {
+    return this.h.scenes;
   }
   annuler(): void {
     this.finirEssai();

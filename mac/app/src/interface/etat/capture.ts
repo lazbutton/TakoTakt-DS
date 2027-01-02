@@ -28,8 +28,10 @@ export interface NotePrise {
   fin: number | null;
   /** Dans la lecture où on l'a jouée, la section qui jouait à cette place ; sans lui, la suite du morceau. */
   ou?: (pas: number) => PlaceDeSuite;
-  /** De même, son rang. */
+  /** De même, son rang, maintenant : elle a pu changer de place. */
   scene?: (pas: number) => number;
+  /** Est-elle encore au morceau ? */
+  existe?: (pas: number) => boolean;
 }
 
 const PAS = 64;

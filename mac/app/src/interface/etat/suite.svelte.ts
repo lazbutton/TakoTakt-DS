@@ -14,7 +14,15 @@
 //
 // « motifs » dit en plus d'où se comptent les pas : du début du morceau, ou de la section quand elles repartent.
 import type { MessageDuMoteur } from '../../pont/api';
-import { IMPULSIONS, placeDeSuite, vueDUnTrait, type PlaceDeSuite, type Projet } from '../../modele';
+import {
+  auMorceau,
+  IMPULSIONS,
+  placeDeSuite,
+  valeurDe,
+  vueDUnTrait,
+  type PlaceDeSuite,
+  type Projet,
+} from '../../modele';
 import type { Page } from '../pupitre/pages';
 import { atelier } from './atelier.svelte';
 import { magasin } from './magasin.svelte';
@@ -30,36 +38,63 @@ const RETENUES = 32;
 interface Passee {
   /** La mesure du morceau où elle est partie. */
   readonly mesure: number;
+  /** Son numéro (atelier.numerosDesScenes) : le morceau a pu changer d'ordre quand on l'écrit. */
   readonly scene: number;
+  /** Ceux du morceau quand on l'a entendue. */
+  readonly ordre: readonly number[];
 }
 
 /** Une lecture, d'un départ à l'arrêt : les sections qu'on y a entendues. Ce qu'on y a joué la garde, pour s'écrire plus tard. */
 class UneLecture {
   private passees: readonly Passee[] = [];
   private jusqua = FIN_INCONNUE;
-  private suivante = 0;
+  private suivante = -1;
 
   get derniere(): Passee | undefined {
     return this.passees.at(-1);
   }
-  /** On entend cette scène, partie à cette mesure ; elle finit à « jusqua », et celle-là la suivra. */
-  noter(la: Passee, jusqua: number, suivante: number): void {
-    const avant = this.derniere?.mesure === la.mesure ? this.passees.slice(0, -1) : this.passees;
-    this.passees = [...avant.slice(1 - RETENUES), la];
-    [this.jusqua, this.suivante] = [jusqua, suivante];
+  /** On entend la scène de ce rang, partie à cette mesure ; elle finit à « jusqua », et celle-là la suivra ; null : rien. */
+  noter(mesure: number, rang: number, jusqua: number, suivante: number | null): void {
+    const ordre = atelier.numerosDesScenes;
+    const avant = this.derniere;
+    const memeSection = avant?.mesure === mesure;
+    // L'ordre vient de changer : le moteur dit peut-être encore l'ancien rang, et c'est toujours elle qu'on entend.
+    if (!memeSection || avant.ordre === ordre || ordre[rang] === avant.scene) {
+      const gardees = memeSection ? this.passees.slice(0, -1) : this.passees;
+      this.passees = [...gardees.slice(1 - RETENUES), { mesure, scene: ordre[rang] ?? -1, ordre }];
+      this.suivante = suivante === null ? -1 : (ordre[suivante] ?? -1);
+    }
+    this.jusqua = jusqua;
   }
   private la(pas: number): Passee | null {
     const mesure = Math.floor(pas / PAS_PAR_MESURE + 1e-6);
     const { derniere } = this;
     if (derniere === undefined) return null;
-    if (mesure >= this.jusqua) return { scene: this.suivante, mesure: this.jusqua };
+    if (mesure >= this.jusqua && this.suivante >= 0)
+      return { scene: this.suivante, mesure: this.jusqua, ordre: derniere.ordre };
     return this.passees.findLast((x) => x.mesure <= mesure) ?? derniere;
   }
   readonly a = (pas: number): PlaceDeSuite => {
     const la = this.la(pas);
-    return la === null ? suites.ici : placeDeSuite(atelier.projet, la.scene, la.mesure);
+    const rang = la === null ? null : rangDe(la);
+    return la === null || rang === null ? suites.ici : placeDeSuite(atelier.projet, rang, la.mesure);
   };
-  readonly scene = (pas: number): number => this.la(pas)?.scene ?? suites.scene;
+  /** Son rang, maintenant. */
+  readonly scene = (pas: number): number => {
+    const la = this.la(pas);
+    return (la === null ? null : rangDe(la)) ?? suites.scene;
+  };
+  /** La section qui jouait là est-elle encore au morceau ? */
+  readonly existe = (pas: number): boolean => {
+    const la = this.la(pas);
+    return la === null || rangDe(la) !== null;
+  };
+}
+
+/** Où est cette section, maintenant ; null : elle n'est plus au morceau. */
+function rangDe({ scene }: Passee): number | null {
+  const rang = atelier.numerosDesScenes.indexOf(scene);
+  return rang < 0 || rang >= valeurDe(atelier.projet, auMorceau('morceau.nb_scenes')) ? null : rang;
 }
 
 class Suites {
@@ -89,16 +124,22 @@ class Suites {
     // « position » a pu passer la barre, ou revenir en arrière, avant que « tours » le dise : au prochain.
     if (m.mesure >= jusqua || m.mesure < depuis) return;
     if (depuis < (this.lecture.derniere?.mesure ?? 0)) this.lecture = new UneLecture();
-    this.lecture.noter({ mesure: depuis, scene: m.scene }, jusqua, this.quiSuit(m.scene));
+    this.lecture.noter(depuis, m.scene, jusqua, this.quiSuit(m.scene));
   };
   /** Un moteur neuf : il n'a encore rien joué. */
   readonly oublier = (): void => {
     this.lecture = new UneLecture();
     this.lit = false;
   };
-  private quiSuit(scene: number): number {
-    const dite = atelier.joueLeMorceau ? atelier.deroule?.suivante : magasin.position?.scene_suivante;
-    return dite === undefined || dite === AUCUNE ? scene : dite;
+  private quiSuit(scene: number): number | null {
+    if (!atelier.joueLeMorceau) {
+      const dite = magasin.position?.scene_suivante ?? AUCUNE;
+      return dite === AUCUNE ? scene : dite;
+    }
+    const { deroule } = atelier;
+    // (« deroule » suit « position » : d'une autre scène, il n'a encore rien dit de celle-ci.)
+    if (deroule?.scene !== scene) return scene;
+    return deroule.suivante === AUCUNE ? null : deroule.suivante;
   }
 }
 const suites = new Suites();
@@ -112,6 +153,8 @@ export const ouSuiteA = (pas: number): PlaceDeSuite => suites.lecture.a(pas);
 /** La même question, gardée avec ce qu'on joue maintenant : elle vaut encore une fois la lecture arrêtée, ou une autre partie. */
 export const ouDansCetteLecture = (): ((pas: number) => PlaceDeSuite) => suites.lecture.a;
 export const sceneA = (pas: number): number => suites.lecture.scene(pas);
+/** À garder avec une note : sa section est-elle encore au morceau ? */
+export const existeDansCetteLecture = (): ((pas: number) => boolean) => suites.lecture.existe;
 export const sceneDansCetteLecture = (): ((pas: number) => number) => suites.lecture.scene;
 /** Ce morceau, pour qui compte tout d'un trait et ne lit que la suite A : elle y est celle qu'on entend. À regarder, jamais à
  * écrire. Un morceau sans section à part se rend tel quel. */

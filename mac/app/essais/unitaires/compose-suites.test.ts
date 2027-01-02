@@ -30,11 +30,13 @@ import {
   accordsEntendus,
   appliquer,
   auMorceau,
+  caseDuBras,
   choixDOffice,
   compiler,
   compilerEcart,
   deBase64,
   detacher,
+  dupliquerLaSection,
   ecrireProjet,
   etatDImpression,
   faireRepartir,
@@ -70,6 +72,8 @@ import {
 import { importe, lireVecteur, projetPlein } from '../../src/modele/essais/exemples';
 import { FauxMoteur } from '../../src/modele/essais/faux_moteur';
 import { Hasard } from '../../src/modele/essais/hasard';
+import { SUITES } from '../../src/interface/textes/compose-suites';
+import { enCourt } from '../../src/interface/textes/etabli-vie';
 import type { MessageDuMoteur } from '../../src/pont/api';
 
 const faire = (p: Projet, ...l: readonly (Operation | null)[]): Projet =>
@@ -439,6 +443,90 @@ describe('où l’on en est', () => {
       pont.dire(arret(81.8, 1));
       expect(degres(atelier.projet)).toEqual(['2:1']);
     }
+  });
+
+  /** INTRO, VERSE et DROP, quatre mesures chacune, chacune sa suite ; une basse d'une mesure. */
+  function troisSections(): Projet {
+    let p = morceau([4, 4, 8], [4, 4, 4], 1);
+    for (const s of [1, 2]) p = faire(p, detacher(p, s));
+    return faire(p, regler('accord.fondamentale', 4, 16), regler('accord.fondamentale', 9, 32), ...['INTRO', 'VERSE', 'DROP'].map((nom, rang): Operation => ({ op: 'nommer', cible: { quoi: 'scene', rang }, nom }))); // prettier-ignore
+  }
+  /** Les trois premiers degrés du premier accord de DROP, à son début, puis l'arrêt. */
+  function jouerDansDrop(p: Projet): void {
+    pont.dire([position(0, 0), tours(0, 4), position(4, 0), tours(4, 8), position(65, 1), tours(8, 12), position(128.1, 2)]); // prettier-ignore
+    for (const [i, n] of surLaccord(p, 32).slice(0, 3).entries()) pont.dire([position(128.1 + 2 * i, 2), jouee(128.1 + 2 * i, n), jouee(128.9 + 2 * i, n, 0)]); // prettier-ignore
+    pont.dire([position(134, 2), ...arret(134.5, 2)]);
+  }
+  /** Où sont les notes gardées : le nom de leur section. */
+  const ouSontElles = (): string[] =>
+    atelier.prises.retirer(1).map((n) => atelier.projet.morceau.scenes[n.scene?.(n.debut) ?? -1]?.nom ?? '?');
+  const inserer = (rang: number): Operation => ({ op: 'inserer_scene', rang, scene: { nom: 'NEUVE', reglages: {} } });
+  const retirer = (rang: number): Operation => ({ op: 'retirer_scene', rang });
+  const annuler = (): void => atelier.annuler();
+  const refaire = (): void => atelier.refaire();
+
+  it.each([
+    ['dupliquer INTRO', [(): void => atelier.faire(enDur(dupliquerLaSection(atelier.projet, 0)))]],
+    ['retirer INTRO', [(): void => atelier.faire(retirer(0))]],
+    ['passer DROP en tête', [(): void => atelier.faire({ op: 'deplacer_scene', de: 2, vers: 0 })]],
+    ['d’un seul geste', [(): void => atelier.faire({ op: 'ensemble', nom: 'x', operations: [inserer(0), retirer(1), inserer(0)] })]], // prettier-ignore
+    ['dupliquer, puis défaire', [(): void => atelier.faire(inserer(0)), annuler]],
+    ['dupliquer, défaire, refaire', [(): void => atelier.faire(inserer(0)), annuler, refaire]],
+    ['retirer DROP, puis défaire', [(): void => atelier.faire(retirer(2)), annuler]],
+    [
+      'retirer DROP, en ajouter une, défaire les deux',
+      [(): void => atelier.faire(retirer(2)), (): void => atelier.faire(inserer(2)), annuler, annuler],
+    ],
+  ] as const)('ce qu’on a joué dans DROP y reste : %s', async (_, gestes) => {
+    const p = troisSections();
+    await ouvrir(p);
+    jouerDansDrop(p);
+    for (const g of gestes) g();
+    expect(ouSontElles()).toEqual(['DROP', 'DROP', 'DROP']);
+  });
+
+  it('l’ordre change pendant qu’on joue : DROP reste DROP, que le moteur dise encore son ancien rang ou déjà le neuf', async () => {
+    const p = troisSections();
+    await ouvrir(p);
+    pont.dire([position(0, 0), tours(8, 12), position(128.1, 2), jouee(128.1, 60)]);
+    atelier.faire(inserer(0));
+    pont.dire([position(130, 2), jouee(130.1, 60), position(132, 3), jouee(132.1, 60), position(134, 3)]);
+    atelier.faire(retirer(1));
+    pont.dire([position(136, 3), jouee(136.1, 60), position(138, 2), ...arret(139, 2)]);
+    expect(ouSontElles()).toEqual(['DROP', 'DROP', 'DROP', 'DROP']);
+  });
+
+  it('CAPTURE après avoir dupliqué INTRO écrit les degrés de DROP', async () => {
+    const p = troisSections();
+    for (const fenetre of ['ancienne', 'bureau']) {
+      await ouvrir(p);
+      bureau.choisir(1);
+      jouerDansDrop(p);
+      atelier.faire(enDur(dupliquerLaSection(atelier.projet, 0)));
+      if (fenetre === 'bureau') reprendre();
+      else atelier.capturer();
+      const la = enDur(caseDuBras(atelier.projet, fenetre === 'bureau' ? 3 : 0, 1)).depart * 16;
+      expect(degres(atelier.projet), fenetre).toEqual([`${la}:0`, `${la + 2}:1`, `${la + 4}:2`]);
+      // Seule DROP a changé de motif.
+      if (fenetre === 'bureau') expect([0, 1, 2].map((s) => enDur(caseDuBras(atelier.projet, s, 1)).depart)).toEqual([0, 0, 0]); // prettier-ignore
+    }
+  });
+
+  it('DROP retirée : rien ne s’écrit ailleurs, même si une autre prend sa place, et l’écran le dit', async () => {
+    const p = troisSections();
+    for (const capturer of [reprendre, (): void => atelier.capturer()])
+      for (const gestes of [[retirer(2)], [retirer(2), inserer(2)], [retirer(0), retirer(1), inserer(0), inserer(1)]]) {
+        await ouvrir(p);
+        bureau.choisir(1);
+        jouerDansDrop(p);
+        for (const o of gestes) atelier.faire(o);
+        const avant = atelier.projet;
+        atelier.annoncer('');
+        capturer();
+        expect(ecrireProjet(atelier.projet)).toBe(ecrireProjet(avant));
+        expect(atelier.annonce).toMatchObject({ texte: SUITES.partie(3), erreur: true });
+        expect(enCourt(SUITES.partie(3))).toBe(SUITES.court);
+      }
   });
 
   it('à l’arrêt, là où « lire » lit la boucle : les accords de sa scène, pas ceux où LIVE s’est arrêté', async () => {
