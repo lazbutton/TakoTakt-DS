@@ -18,7 +18,7 @@ import { jeu } from '../../src/interface/bureau/compo/jeu.svelte';
 import { departDesMotifs } from '../../src/interface/bureau/compo/reperes/depart';
 import { moment } from '../../src/interface/bureau/compo/reperes/moment.svelte';
 import { teteFine } from '../../src/interface/bureau/compo/reperes/tete';
-import { copierVers, notes, type Vue } from '../../src/interface/bureau/compo/loi';
+import { auPas, copierVers, memePas, mettre, notes, type Vue } from '../../src/interface/bureau/compo/loi';
 import { commencer, lacher, oterSous, suivre, type Ici, type Surface } from '../../src/interface/bureau/compo/souris';
 import { texteDe, type Dit } from '../../src/interface/bureau/compose/editeur/dire';
 import { dansLaSection, lesEtapes } from '../../src/interface/bureau/compose/editeur/ecrire';
@@ -618,6 +618,45 @@ describe('VARY et le dé, tant qu’ils attendent KEEP', () => {
     pousser(1, 0, n);
     pousser(-1, 0, n);
     expect(differences(propose, atelier.essai ?? atelier.projet)).toEqual([]);
+  });
+});
+
+describe('un réglage revenu à son départ', () => {
+  const forcer = (v: Vue, c: number, n: number, numero: number): void =>
+    ecriture.ecrire(v, mettre(v, [c], 'pas.velocite', n), numero);
+  it('la note n’a pas de force écrite : 90 puis 100 sans lâcher ne laissent ni copie, ni « défaire »', async () => {
+    await ouvrir(morceau(2), 1);
+    const [avant, aAnnuler, v] = [octets(atelier.projet), atelier.aAnnuler, vue()];
+    const c = notes(v)[0]?.c ?? 0;
+    expect(Object.keys(auPas(v, c).p.reglages)).not.toContain('pas.velocite');
+    const n = nouveauGeste();
+    forcer(v, c, 90, n);
+    expect(caseDuBras(atelier.projet, 1, MELODIE)?.depart).not.toBe(0);
+    forcer(v, c, 100, n);
+    expect([octets(atelier.projet), atelier.aAnnuler, dit()]).toEqual([avant, aAnnuler, 'SAME AS S1. · WRITE HERE AND IT BECOMES ITS OWN']); // prettier-ignore
+  });
+  it('sur un motif qui n’est qu’à elle, et sur un kit : rien d’écrit non plus', async () => {
+    await ouvrir(morceau(1), 0);
+    const [avant, aAnnuler, v] = [octets(atelier.projet), atelier.aAnnuler, vue()];
+    const c = notes(v)[0]?.c ?? 0;
+    const n = nouveauGeste();
+    for (const force of [90, 20, 100]) forcer(v, c, force, n);
+    expect([octets(atelier.projet), atelier.aAnnuler]).toEqual([avant, aAnnuler]);
+    await ouvrir(morceau(2), 1, BATTERIE);
+    const [deux, w, m] = [octets(atelier.projet), vue(), nouveauGeste()];
+    const coup = notes(w)[0]?.c ?? 0;
+    for (const force of [30, 100]) ecriture.ecrire(w, mettre(w, [coup], 'frappe.velocite', force), m);
+    expect(octets(atelier.projet)).toBe(deux);
+  });
+  it('un verrou à la valeur d’office en est un : il reste', () => {
+    const verrou = (x: number): Pas => ({ reglages: { 'pas.actif': 1 }, verrous: { 'filtre1.coupure': x } });
+    expect([memePas(verrou(1000), { ...verrou(1000), reglages: { 'pas.actif': 1, 'pas.velocite': 100 } }), memePas(verrou(1000), { ...verrou(1000), verrous: {} })]).toEqual([true, false]); // prettier-ignore
+  });
+  it('taper la valeur qu’elle a déjà n’écrit rien', async () => {
+    await ouvrir(morceau(2), 1);
+    const [avant, aAnnuler, v] = [octets(atelier.projet), atelier.aAnnuler, vue()];
+    forcer(v, notes(v)[0]?.c ?? 0, 100, nouveauGeste());
+    expect([octets(atelier.projet), atelier.aAnnuler]).toEqual([avant, aAnnuler]);
   });
 });
 

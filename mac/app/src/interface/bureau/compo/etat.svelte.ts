@@ -25,7 +25,7 @@ import {
   futDe,
   pasDe,
   notes,
-  porter,
+  revenus,
   versCela,
   voir,
   type Motif,
@@ -212,12 +212,13 @@ class Ecriture {
 
   /** Ce qu'il faut refaire à l'envers pour que le geste n'ait rien mis à part. */
   private aPart: { readonly numero: number; readonly retour: readonly Operation[] } | null = null;
-  private ecrireChezElle(v: Vue, motif: Motif, numero: number): void {
+  private ecrireChezElle(v: Vue, vers: Motif, numero: number): void {
     const { section, tranche } = v;
     if (section === null) return;
+    const motif = revenus(v, vers);
     this.poser(section, tranche, (p) => ecrireLeMotif(p, v, motif), numero);
     // Revenu d'où il est parti, le geste n'a rien écrit : la section rejoue le motif qu'elle partageait.
-    if (this.aPart?.numero !== numero || versCela(v, v.motif, porter(v, motif, v)).length > 0) return;
+    if (this.aPart?.numero !== numero || motif.some((e, w) => e !== v.motif[w])) return;
     for (const o of this.aPart.retour) atelier.faire(o, numero);
     this.aPart = null;
     avis.oublier(numero);
