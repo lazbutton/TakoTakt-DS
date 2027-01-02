@@ -29,7 +29,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S804 | La grille des notes | Opus 5.6 · `high` | L |  | réunie (`d1c9b331` à `b38e13ca`) |
 | S805 | La batterie | Sonnet 5.6 · `high` | M |  | réunie (`4f2b55dd`) |
 | S806 | La barre du haut | Sonnet 5.6 · `high` | M |  | réunie (`9e8e8c0f` à `d34ee37a`) |
-| S807 | Les valeurs, et le dessin qui vit | Opus 5.6 · `high` | L |  | |
+| S807 | Les valeurs, et le dessin qui vit | Opus 5.6 · `high` | L |  | réunie (`820e9d5c` à `dcd52a4d`) |
 | S808 | Voir le son | Opus 5.6 · `high` | L |  | réunie (`c520cb98` à `7ecff448`) |
 | S809 | La banque | Opus 5.6 · `high` | L |  | réunie (`7bbc28ab` à `dbced532`) |
 | S810 | MIX et LIVE | Sonnet 5.6 · `high` | M |  | réunie (`ea3e20df` à `cef21e17`) |
@@ -544,6 +544,7 @@ Les pièces côte à côte, puis tout repasser une fois.
 - **Une section part toujours à la prochaine barre** : `lecture.aller` (`compose/lecture.svelte.ts`) passe encore par `atelier.lancerScene`, donc par « morceau.depart » ; la faire passer par `section_lancer` (57300), que le moteur de S802 comprend.
 - **Un cran de fader ne refait ni la carte ni les noms** (vu par S827) : `compose.section` lit tout le morceau pour savoir combien il a de scènes ; un `$derived` de ce seul nombre suffit.
 - **Le tour** : les chemins de secours `COMPO` de `tour/loi.ts` passent à `COMPOSE` ; ses gestes 2, 3 et 4 n'ont jamais été essayés dans COMPOSE.
+- **MIX à l'arrêt** (vu par S807) : le spectre et l'intensité (`mix/sortie.ts`) se redessinent encore, et le dessin du panneau avec eux.
 - **La tête de lecture d'un kit** : `teteSeule` (`compo/reperes/tete.ts`, S804) évite de refaire sa grille à chaque pas ; S805 ne l'a pas prise.
 - **Recoudre** : les pièces côte à côte pour la première fois. Regarder l'écran entier à six tailles, à côté des onze planches ; les mots, les gris, les espaces d'une seule main.
 - **Les essais d'avant** sont à S834 et S835, en même temps que toi : ce qui manque à la nouvelle page te revient par le pilote, et tu le répares. À toi, le tour (`bureau-tour`) : partout, un écran de plus par état.
@@ -635,3 +636,4 @@ Ce que chaque fiche a demandé d'écrire ailleurs, et ce qu'elle laisse. Le pilo
 - **S823** : relue à part ; huit défauts trouvés et corrigés, chacun avec son essai. `compo-raccords` est rouge : les essais `compose-…` de chaque fiche doivent être nommés dans les deux modes d'emploi d'`essais/` (`essais/unitaires/LISEZMOI.md`, `essais/app/LISEZMOI.md`), vingt-huit lignes à écrire (S833).
 - **S829** : le tour part une fois chez qui a déjà l'app, l'utilisateur compris ; à lui dire quand on installe. Son sixième geste écrit un vrai « Tour example.wav » dans le dossier d'export. Un menu Help existe désormais (`mac/LISEZMOI.md`).
 - **S824** : sur ses photos, la pieuvre n'a déroulé que le début de ses bras, même en lecture (prises à l'ouverture, sans doute) ; vérifier qu'ils s'ouvrent en moins d'une seconde dans une fenêtre qu'on voit (S832).
+- **S807** : dans un essai, cliquer un réglage en son milieu ouvre le champ ; pour choisir ou remettre, `SUR_LE_MOT` (`essais/app/bureau.ts`), à dire dans `essais/app/LISEZMOI.md`. Un groupe dont le nombre n'est pas la valeur du registre dit son `unite`. Dans l'ancienne page COMPO, une note prise montre son dessin deux fois. Ce qu'une enveloppe ou la vélocité mène montre sa course, sans point, jusqu'à S812.

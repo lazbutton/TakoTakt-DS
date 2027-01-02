@@ -42,8 +42,8 @@ const dite = (g: Groupe, k = 0, p = DEPART): NonNullable<ReturnType<typeof valeu
 /** Entre deux voyelles, l'unité du registre est celle du dosage, pas de ce qu'on lit ; une molette d'un son n'en a pas. */
 const ATTENDUE = (r: Reglage): boolean => r.unite !== '' && r.ecriture !== 'etapes' && r.id !== 'macro.valeur';
 describe('l’unité', () => {
-  it('est juste pour les 622 réglages du registre, ou ils n’en ont pas', () => {
-    expect(REGLAGES.length).toBe(622);
+  it('est juste pour les 639 réglages du registre, ou ils n’en ont pas', () => {
+    expect(REGLAGES.length).toBe(639);
     const faux: string[] = [];
     let avec = 0;
     for (const r of REGLAGES) {
