@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { IdReglage } from '../../src/gen/registre';
 import type { Projet } from '../../src/modele';
+import { MENU } from '../../src/interface/textes/compose-aide';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { hasard, type Bilan } from './bureau-hasard';
 import { laDemoReprise, projetFait, regle, s } from './parcours';
@@ -73,7 +74,7 @@ describe('un kit, à la souris', () => {
     expect(await coups(b)).toMatch(/1\.6:\d+×3/);
     // Recliquer l'ôte ; le bouton droit aussi.
     await b.cliquer('grille', { ou: dans(SNARE, 6) });
-    await b.cliquer('grille', { ou: dans(HAT, 3), droit: true });
+    await b.auMenu('grille', MENU.oterIci, { ou: dans(HAT, 3) });
     expect(await coups(b)).toBe('0.0:100 2.0:100 2.1:100 2.2:100');
     // Plusieurs à la fois : un rectangle, un autre fût aux flèches, DOUBLE, VEL.
     await b.cliquer('SELECT');

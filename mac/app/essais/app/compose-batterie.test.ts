@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { IdReglage } from '../../src/gen/registre';
 import { morceauDesFuts } from '../unitaires/futs-morceau';
+import { MENU } from '../../src/interface/textes/compose-aide';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 
 const BUILD = join(import.meta.dirname, '../../../build');
@@ -49,7 +50,7 @@ describe('devant chaque ligne', () => {
     await photo(b, 'batterie-seul');
     await b.cliquer('défaire');
     expect(await futJeu(b, 2, 'fut_jeu.solo')).toBe(0);
-    await b.cliquer('fûts', { ou: [0.3, 0.5 / 8], droit: true });
+    await b.auMenu('fûts', MENU.futMuet, { ou: [0.3, 0.5 / 8] });
     expect(await futJeu(b, 0, 'fut_jeu.muet')).toBe(1);
     await b.cliquer('défaire');
     await b.cliquer('fûts', { ou: [0.3, 3.5 / 8] });

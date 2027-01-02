@@ -6,6 +6,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { MENU } from '../../src/interface/textes/compose-aide';
 import type { Projet } from '../../src/modele';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { laDemoReprise, projetFait, regle, s } from './parcours';
@@ -115,7 +116,7 @@ describe('à la souris, dans la plus petite fenêtre', () => {
     expect(await noms(b)).toContain('carte de la phrase');
     await propre(b);
     await photo(b, 'grille-petite-grossie');
-    await b.cliquer('grille', { ou: [0.5, 0.5], droit: true });
+    await b.auMenu('grille', MENU.oterIci, { ou: [0.5, 0.5] });
     const reste = await b.app.page<number[]>(`${E}.notes.map((x) => x.k)`);
     if (reste.length === 127) {
       const ote = Array.from({ length: 128 }, (_, k) => k).find((k) => !reste.includes(k)) ?? -1;
