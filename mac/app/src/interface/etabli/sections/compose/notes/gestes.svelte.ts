@@ -112,6 +112,8 @@ export class LaGrille {
   }
   /** Le morceau tel qu'il est écrit, la piste lue comme elle se joue : sur lui se calcule ce qu'on propose. */
   readonly phrase = $derived.by((): Projet => this.enPhrase(this.a.projet));
+  /** Le même, avec toutes ses suites à leur place : ce qu'on a joué dans une autre section que celle qu'on entend s'y lit encore. */
+  readonly phraseEcrite = $derived.by((): Projet => tourner(this.a.projet, this.a.piste, this.variation));
   /** Le morceau, ou ce que l'app en propose. */
   readonly projet = $derived.by((): Projet => this.enPhrase(this.a.essai ?? this.a.projet));
   readonly presente = $derived.by(() => this.projet.pistes[this.a.piste] !== undefined);

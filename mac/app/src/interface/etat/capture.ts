@@ -26,6 +26,8 @@ export interface NotePrise {
   velocite: number;
   debut: number;
   fin: number | null;
+  /** Dans la lecture où on l'a jouée, la section qui jouait à cette place ; sans lui, la suite du morceau. */
+  ou?: (pas: number) => PlaceDeSuite;
 }
 
 const PAS = 64;
@@ -73,18 +75,18 @@ interface Posee {
 }
 
 /** Ce que ces notes changent à la piste, en une opération ; null : rien. « ici » : où en est la lecture, pour une
- * note qui tient encore. « ou » : la section qui jouait à cette place (en doubles croches) ; sans lui, celle du morceau. */
+ * note qui tient encore. Chacune se pose dans la section où
+ * on l'a jouée. */
 export function capturer(
   p: Projet,
   tranche: number,
   notes: readonly NotePrise[],
   ici: number,
-  ou?: (pas: number) => PlaceDeSuite,
 ): { operation: Operation; pas: number } | null {
   const piste = p.pistes[tranche];
   if (piste === undefined) return null;
   const q = new Partition(p.morceau, piste, tranche);
-  const la = (k: number): Partition => laSection(p, piste, q, ou, k);
+  const la = ({ k, note }: Posee): Partition => laSection(p, piste, q, note, k);
   const placer = (n: NotePrise): Posee => {
     const debut = sansSwing(p, tranche, n.debut * DOUBLE_CROCHE, q.d) / q.d;
     const fin = sansSwing(p, tranche, Math.max(n.fin ?? ici, n.debut) * DOUBLE_CROCHE, q.d) / q.d;
@@ -111,8 +113,9 @@ export function capturer(
     else if (x.note.note >= (gardees[autre]?.note.note ?? 0)) gardees[autre] = x;
   }
   const apres = [...piste.pas];
-  for (const { k, duree, note } of gardees) {
-    const section = la(k);
+  for (const x of gardees) {
+    const { k, duree, note } = x;
+    const section = la(x);
     const rang = section.rang(k);
     apres[rang] = pasJoue(apres[rang] ?? PAS_VIDE, {
       'pas.actif': 1,
@@ -125,27 +128,22 @@ export function capturer(
   return operation === null ? null : { operation, pas: gardees.length };
 }
 
-/** Le bras, dans la section où est ce pas. */
-function laSection(
-  p: Projet,
-  piste: Piste,
-  q: Partition,
-  ou: ((pas: number) => PlaceDeSuite) | undefined,
-  k: number,
-): Partition {
+/** Le bras, dans la section où est ce pas quand on a joué cette note. */
+function laSection(p: Projet, piste: Piste, q: Partition, { ou }: NotePrise, k: number): Partition {
   return ou === undefined ? q : new Partition(p.morceau, piste, q.tranche, ou((k * q.d) / DOUBLE_CROCHE));
 }
 
 function capturerLesFuts(
   p: Projet,
   q: Partition,
-  la: (k: number) => Partition,
+  la: (x: Posee) => Partition,
   phrase: readonly Posee[],
 ): ReturnType<typeof capturer> {
   const futs = p.pistes[q.tranche]?.futs ?? [];
   const parPas = new Map<number, Pas>();
-  for (const { k, note } of phrase) {
-    const rang = la(k).rangDuFut(k, note.note);
+  for (const x of phrase) {
+    const { k, note } = x;
+    const rang = la(x).rangDuFut(k, note.note);
     const avant = futs[note.note]?.frappes[rang];
     if (futs[note.note] === undefined) continue;
     parPas.set(
