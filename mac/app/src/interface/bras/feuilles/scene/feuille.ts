@@ -80,7 +80,7 @@ export const feuille: Page = {
 };
 const BLANCHE = [1, 1, 1] as const;
 /** Six cases se partagent les 254 unités, chacune à la taille de ses mots : égales, elles coupaient ENERGY et CHORDS. */
-const LARGEURS = [39, 36, 44, 43, 44, 48] as const;
+const LARGEURS = [38, 35, 44, 43, 44, 50] as const;
 const autre = (): number => 1 - (ecrite.moitie ?? 0);
 
 function tete(X: Contexte, y: number, k: number): void {

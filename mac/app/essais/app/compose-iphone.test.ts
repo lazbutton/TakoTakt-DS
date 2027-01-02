@@ -176,7 +176,8 @@ describe('les six tailles d’iPhone', () => {
       garder(await b.photo('scene'), `scene-${nom}`);
       const { fautes, petites } = await b.page<Releve>('window.releve');
       expect(fautes).toEqual([]);
-      expect(petites).toEqual([]);
+      // Sous 44 points, seulement les noires du piano, comme partout (bras-tailles.test.ts).
+      expect(petites.filter((q) => !(/^touche .*#/.test(q.nom) && q.l >= 33 && q.h >= 44))).toEqual([]);
       expect(plaintes(b)).toEqual([]);
     },
   );
