@@ -106,11 +106,12 @@ const unPasVide = async (b: BureauOuvert, depuis = 0): Promise<readonly [number,
   })()`);
   return [(k + 0.5) / n, 0.45];
 };
-/** « serrees » : dans la plus petite fenêtre, M et S d'un fût font la hauteur de sa ligne, que la place de COMPOSE promet à
+/** Les bords des sections, sur la carte, sont fins exprès : ils se tirent le long d'une ligne (S820).
+ * « serrees » : dans la plus petite fenêtre, M et S d'un fût font la hauteur de sa ligne, que la place de COMPOSE promet à
  * seize unités ; les vingt-quatre points n'y tiennent pas huit fois. Ailleurs, rien n'y échappe. */
 async function sansTravers(b: BureauOuvert, serrees = false): Promise<void> {
   expect(await b.hors()).toEqual([]);
-  const petites = await b.petites(/^(grille|fûts|hauteurs|forces)$/);
+  const petites = await b.petites(/^(grille|fûts|hauteurs|forces|bord \d)$/);
   expect(serrees ? petites.filter((x) => !/^(couper|seul) fût \d 2\d\.\d × 2\d/.test(x)) : petites).toEqual([]);
   expect(await b.plaintes()).toEqual([]);
 }
@@ -121,6 +122,8 @@ describe('une section copiée', () => {
     await montrer(b, 2, MELODIE);
     const avant = await projet(b);
     expect(await mots(b)).toBe('SAME AS INTRO + VERSE + BREAK + OUTRO · WRITE HERE AND IT BECOMES ITS OWN');
+    // (L'ouverture passe de COMPO à COMPOSE en fondu.)
+    await new Promise((ok) => setTimeout(ok, 500));
     await photo(b, 'partage-1440x900');
 
     // Un seul geste, de l'appui au lâcher : il pose la note, puis l'allonge, dans la lettre qu'il vient de prendre.
@@ -171,6 +174,15 @@ describe('une section copiée', () => {
     expect(await b.valeur({ tranche: 255, rang: 3, id: 'scene.batterie' })).toBe(1);
     expect(jouent(await projet(b), BATTERIE, 3)).toBe(jouent(avant, BATTERIE, 3));
     await b.cliquer('défaire');
+    expect(await projet(b)).toEqual(avant);
+
+    // Les mesures, d'un clic dans la ligne : chaque section garde sa phrase, et la ligne le dit.
+    await montrer(b, 2, BASSE);
+    await b.cliquer('1 mesures');
+    expect(await mots(b)).toMatch(/^(ALSO CHANGES [A-Z +]+ · )?1 BAR IN EVERY SECTION$/);
+    await b.cliquer('défaire');
+    await b.cliquer('4 mesures');
+    expect(await mots(b)).toBe('NO ROOM FOR 4 BARS · 4 PATTERNS TO KEEP');
     expect(await projet(b)).toEqual(avant);
 
     // Une idée : rien n'est écrit avant qu'on la garde, et elle n'est qu'à cette section.
