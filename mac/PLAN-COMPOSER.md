@@ -28,7 +28,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S803 | Les cinq mouvements | Opus 5.6 · `high` | M |  | réunie (`1a6f1d09` à `5736225f`) |
 | S804 | La grille des notes | Opus 5.6 · `high` | L |  | réunie (`d1c9b331` à `b38e13ca`) |
 | S805 | La batterie | Sonnet 5.6 · `high` | M |  | réunie (`4f2b55dd`) |
-| S806 | La barre du haut | Sonnet 5.6 · `high` | M |  | |
+| S806 | La barre du haut | Sonnet 5.6 · `high` | M |  | réunie (`9e8e8c0f` à `d34ee37a`) |
 | S807 | Les valeurs, et le dessin qui vit | Opus 5.6 · `high` | L |  | |
 | S808 | Voir le son | Opus 5.6 · `high` | L |  | réunie (`c520cb98` à `7ecff448`) |
 | S809 | La banque | Opus 5.6 · `high` | L |  | réunie (`7bbc28ab` à `dbced532`) |
@@ -625,3 +625,4 @@ Ce que chaque fiche a demandé d'écrire ailleurs, et ce qu'elle laisse. Le pilo
 - **S826** : les phrases de la carte, de la console et de la ligne de COMPOSE ont été écrites d'après le code en cours ; les relire à l'écran (S832). KEY TRACK, CUT GROUP, LOOP FROM, RND PITCH et RND LEVEL demanderaient des lettres plus petites, et seraient coupés sur l'iPhone.
 - **S820** : à seize sections, un nom garde trois lettres et le bord d'une section se tire sur moins de 24 points ; à huit bras, les deux traits vers la grille sont presque plats. Après un « défaire », la carte garde le rang montré, pas la section. `morceau.repart` est à revoir devant le moteur de S802. Le morceau des essais : `essais/app/morceau-des-sections.ts`.
 - **S827** : le roulement d'ARRANGE porte la condition « Last » : quand le BUILD tourne seul en LOOP, il ne roule que si une autre section attend. Un dé se pose chez S822 et S825 par `tirage.demander('accords')` ou `('effets')` (`compose/ligne/tirage.svelte.ts`). `detacher` écrit des durées d'office que la relecture ôte, sans effet sur le son.
+- **S806** : dans LIVE, la section qui attend se lit trois fois (la barre, la frise, le grand titre) ; à trancher à l'œil (S832). La charge de chaque bras attend S812 (`barre/bouchons.ts`). Jamais vus à l'écran : la charge au-dessus de 70 %, le nombre de coupures. Le tour de tous les écrans (`bureau-tour`) est à repasser après S808 et S810, qui corrigent des cadres de survol.
