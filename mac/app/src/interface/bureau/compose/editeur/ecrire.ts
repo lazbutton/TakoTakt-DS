@@ -24,6 +24,7 @@ import {
   faireJouer,
   longueurDuFut,
   longueurDuMotif,
+  memePas,
   PAS_VIDE,
   pasEcrit,
   tourDe,
@@ -74,7 +75,7 @@ const ACTIFS = [reglage('pas.actif'), reglage('frappe.actif')] as const;
 const seTait = (x: Pas): boolean =>
   ACTIFS.every((r) => valeurParmi(x.reglages, r) === 0) && Object.keys(x.verrous).length === 0;
 /** La DS laisse des notes sous les pas éteints : deux pas qui se taisent sont le même. */
-const pareils = (a: Pas, b: Pas): boolean => a === b || (seTait(a) && seTait(b)) || differences(a, b).length === 0;
+const pareils = (a: Pas, b: Pas): boolean => memePas(a, b) || (seTait(a) && seTait(b));
 /** Deux boucles qui tournent s'entendent pareil : passé leurs deux longueurs bout à bout, elles se redisent. */
 function memeBoucle(a: readonly Pas[], b: readonly Pas[]): boolean {
   const n = a.length === b.length ? a.length : a.length + b.length;

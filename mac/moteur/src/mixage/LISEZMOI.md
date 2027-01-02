@@ -10,6 +10,7 @@
 | `maitre.*` | le bout du général : le limiteur, puis les mesures de ce qui sort |
 | `intensite.*` | l'intensité en LUFS (ITU-R BS.1770) |
 | `prises.h`, `spectre.*` | ce que l'écran regarde : le spectre des tranches, l'onde à chaque étage du fil |
+| `etages.h` | le niveau le long de la chaîne d'une tranche (S812) |
 | `fin.*` | à l'export, un effet qui sature calculé deux fois plus fin |
 
 ## Le chemin du son
@@ -99,8 +100,10 @@ Ce qui reste est la grille de la DS : une frappe y tombe sur une de ses trames (
 - **Le spectre** : 64 bandes de 20 Hz à 20 kHz, en dB par bande ; un sinus à pleine échelle fait 0 dB. Une piste du côté DS a le sien : la console la recalcule seule (`ds/niveaux.*`).
 - **La largeur** de ce qui sort (S63) : la somme de gauche × droite et les deux énergies, sur 0,3 s. 1 : les deux voies sont les mêmes ; 0 : rien de commun ; en dessous, elles s'effacent en mono.
 - **Les sondes** : deux périodes de la note, 128 points, prises au même endroit de l'onde à chaque image, tous les étages au même instant. **L'étage « Oscillateurs » reste vide** : les oscillateurs s'ajoutent directement à leur mélange, leur son d'avant n'existe nulle part.
+- **L'onde n'est plus bornée** (S812) : 1 est la pleine échelle, un son poussé la dépasse, et cela se voit. Qui la dessine la met à la hauteur de sa boîte.
+- **Le niveau à chaque étage** (S812, `niveaux_etages`, demandé par `ecoute_mesures`) : crête et efficace de chaque côté, avant le fader. Les voix s'y mesurent toutes ensemble, à la fréquence haute, et non la dernière seule comme les sondes : c'est leur somme qui entre dans les effets. Quatre étapes, aux rangs des sondes : les oscillateurs (toujours −200), le mélange, les filtres, et « ampli », **ce qui entre dans la chaîne** ; un kit, un plugin ou un retour n'ont que celle-là. Puis les huit emplacements ; un vide dit ce qui y entre. Une note qui s'éteint compte encore, au mélange et aux filtres, de tout le niveau de ses oscillateurs. Une boucle imprimée entre après la chaîne : elle n'y est pas.
 - **Avant et après les effets** (`ecoute_effets`, S640) : une tranche à la fois, prise en entrant dans sa chaîne et en en sortant, les deux avant le fader. Sans effet les deux courbes sont donc les mêmes ; « avant » est lu plus tôt, de tout le retard de la chaîne, tant que la prise le garde encore (0,17 s à 48 kHz). Une piste du côté DS n'en a pas : la console la joue sans ces effets.
-- Rien ne se calcule tant que l'app ne le demande pas (`ecoute`), et regarder ne change pas le son, au bit près.
+- Rien ne se calcule tant que l'app ne le demande pas (`ecoute`, `ecoute_mesures`), et regarder ne change pas le son, au bit près.
 
 | Promesse | Visée | Mesure |
 |---|---|---|
@@ -118,4 +121,4 @@ Une chaîne s'arrête quand sa sortie est restée sous −140 dB plus longtemps 
 
 ## Essayer
 
-`essais/mixage/` : `aligner.cpp`, `couper.cpp` (S88), `general.cpp`, `intensite.cpp`, `ecran.cpp`, `export.cpp`, `repliement.cpp` (un effet qui sature, sur la vraie scie des voix).
+`essais/mixage/` : `aligner.cpp`, `couper.cpp` (S88), `general.cpp`, `intensite.cpp`, `ecran.cpp`, `export.cpp`, `repliement.cpp` (un effet qui sature, sur la vraie scie des voix), `mesures.cpp` (S812 : les niveaux, les enveloppes, la charge, l'intensité d'un export).

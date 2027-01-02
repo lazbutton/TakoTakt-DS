@@ -57,9 +57,11 @@ class Avis {
       longueur: null,
     });
   }
-  /** Un motif qu'on n'entendait pas s'est effacé ; rien à dire sinon. */
-  efface(section: number, tranche: number, numero: number, e: Efface): void {
-    if (e.recouvre.length + e.attendaient.length > 0) this.ajouter(section, tranche, numero, { ...RIEN_DE_FAIT, ...e });
+  /** Un motif qu'on n'entendait pas s'est effacé ; rien à dire sinon. « avec » : ce qui change aussi et s'entend, pour que la
+   * ligne ne le cache pas. */
+  efface(section: number, tranche: number, numero: number, e: Efface, avec: readonly number[]): void {
+    if (e.recouvre.length + e.attendaient.length > 0)
+      this.ajouter(section, tranche, numero, { ...RIEN_DE_FAIT, ...e, avec });
   }
   /** La phrase a changé de longueur, dans toutes les sections ; « avec » : celles qui ne s'entendent plus pareil. Ce qui vaut
    * d'un bout à l'autre du geste est ce qu'il a fait en dernier. */

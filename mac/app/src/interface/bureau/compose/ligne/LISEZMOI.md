@@ -15,6 +15,9 @@ Entre la règle d'accords et la grille : le bras et la section, IDEA, VARY, le d
 - **KEEP** : les `etapes` dans l'ordre, sous un même numéro de geste. Pour ARRANGE, une seule opération, sans numéro.
 - **ARRANGE ne s'entend pas** avant KEEP : il se dessine. Le morceau change pendant qu'il attend : il s'en va.
 - **Des effets qui changent** passent par `atelier.enSourdine` : sinon une note tenue lâche une bouffée d'aigus.
+- **Ce qui est au bras, pas à la section** (`../partout.svelte.ts`) : PATTERN, CATCH, l'énergie d'un kit changent toutes ses sections, et le disent, « IN EVERY SECTION », quand il joue ailleurs aussi. HITS et OVER n'écrivent que le motif de la section. Un réglage du bras de plus dans COMPOSE lit `partout.la`.
+- **Un bras lancé à la main dans LIVE** revient à sa section quand KEEP y écrit son motif (`rendreALaSection`, `../../rec/section.ts`) : VARY et un rythme, le leur ; le dé d'une section, ceux qu'il récrit ; ARRANGE, tous. Proposer ne le reprend pas.
+- **⌘Z** rend d'abord ce qui attend, ARRANGE compris (`annulation.suivre`, `etabli/defaire.ts`).
 - **Sous 540 unités** (la banque est ouverte), la ligne se serre : le bras sans sa section, pas de BARS.
 
 Essais : `essais/app/compose-ligne.test.ts` ; les lois, `essais/unitaires/compose-oreille.test.ts`.

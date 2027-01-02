@@ -232,6 +232,45 @@ describe('une section copiée', () => {
   });
 });
 
+it('en SONG, une valeur qu’on tape reste à sa section quand la barre passe ; la page l’attend, puis suit', async () => {
+  const b = await ouvrirLeBureau('compose-ecrire-suit', TAILLES.portable, { lieu: 'compose', projet: cinqSections() });
+  const L = `${ICI}.lecture`;
+  await b.app.page(`(${L}.mode = 'song', null)`);
+  await montrer(b, 1, MELODIE);
+  // Une note à elle, qu'on garde choisie.
+  await b.cliquer('grille', { ou: await unPasVide(b) });
+  const avant = await projet(b);
+  const k = await b.app.page<number>(`${ICI}.ecriture.sel[0]`);
+  await b.cliquer('lecture');
+  await b.attendre('VERSE joue', `${L}.joue === 1`);
+  // Le premier clic encadre VEL, le second ouvre son champ.
+  await b.cliquer('réglage pas.velocite');
+  await b.cliquer('réglage pas.velocite');
+  await b.attendre('un champ', `${ICI}.bureau.saisie !== null`);
+  await b.attendre('DROP joue', `${L}.joue === 2`);
+  await b.image();
+  expect(await b.app.page(`${C}.section`)).toBe(1);
+  await b.app.page(`(${ICI}.bureau.ecrire('37', 2, 2), null)`);
+  await b.frapper('Enter');
+  await b.attendre('la page suit', `${C}.section === ${L}.joue`);
+  const apres = await projet(b);
+  expect(jouent(apres, MELODIE, 1)).toBe(jouent(avant, MELODIE, 1));
+  const de = variationJouee(apres, MELODIE, 1);
+  expect(apres.pistes[MELODIE]?.pas[pasEcrit(de, k, 64)]?.reglages['pas.velocite']).toBe(37);
+
+  // Un menu ouvert : elle attend de même.
+  const la = await b.app.page<number>(`${C}.section`);
+  await b.cliquer('grille', { ou: await unPasVide(b), droit: true });
+  await b.attendre('le menu', `${ICI}.ecran.cibles.some((q) => q.nom === 'menu, le fond')`);
+  await b.attendre('la section d’après', `${L}.joue !== ${la} && ${L}.joue !== null`);
+  await b.image();
+  expect(await b.app.page(`${C}.section`)).toBe(la);
+  await b.frapper('Escape');
+  await b.attendre('elle suit', `${C}.section === ${L}.joue`);
+  await b.cliquer('lecture');
+  expect(await b.plaintes()).toEqual([]);
+});
+
 describe('la tête de lecture tombe sur ce qu’on entend', () => {
   /** INTRO, trois mesures où la mélodie se tait ; VERSE, deux mesures, et une seule note, au premier pas d'une phrase de deux.
    * Sans repartir, la phrase compte depuis le début du morceau : sa note tombe au milieu de VERSE. */

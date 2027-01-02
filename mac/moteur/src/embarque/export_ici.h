@@ -39,6 +39,7 @@ private:
     // Au fil du rendu, puis à celui qui l'a attendu.
     bool bon_ = false;
     std::string pourquoi_;
+    std::vector<outils::FichierMesure> mesures_;
 };
 
 }  // namespace atelier::embarque

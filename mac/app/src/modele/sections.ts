@@ -10,7 +10,17 @@ import { estUneBoucle } from './boucle';
 import { longueurDuFut, longueurDuMotif } from './futs/longueur';
 import { appliquer, differences, type Operation } from './operations';
 import { aUnePiste, aUnKit, reglageDeScene } from './pistes';
-import { auMorceau, BATTERIE, rangDeFrappe, valeurDe, valeurParmi, type Pas, type Piste, type Projet } from './projet';
+import {
+  auMorceau,
+  BATTERIE,
+  PAS_VIDE,
+  rangDeFrappe,
+  valeurDe,
+  valeurParmi,
+  type Pas,
+  type Piste,
+  type Projet,
+} from './projet';
 import {
   PAS_PAR_VARIATION,
   pasEcrit,
@@ -260,8 +270,14 @@ export function chezElle(p: Projet, section: number, tranche: number): ChezElle 
   };
 }
 
-const pareils = (a: Pas | undefined, b: Pas | undefined): boolean =>
-  a === b || (estVide(a) && estVide(b)) || differences(a ?? null, b ?? null).length === 0;
+/** Le même pas, qu'une valeur d'office y soit écrite ou non : 100 dit deux fois. Un verrou, lui, tient même à cette valeur. */
+export function memePas(a: Pas, b: Pas): boolean {
+  if (a === b) return true;
+  const ids = new Set([...Object.keys(a.reglages), ...Object.keys(b.reglages)]) as ReadonlySet<IdReglage>;
+  for (const id of ids) if (valeurParmi(a.reglages, reglage(id)) !== valeurParmi(b.reglages, reglage(id))) return false;
+  return differences({ ...a, reglages: {} }, { ...b, reglages: {} }).length === 0;
+}
+const pareils = (a: Pas = PAS_VIDE, b: Pas = PAS_VIDE): boolean => (estVide(a) && estVide(b)) || memePas(a, b);
 /** Ce que lit chaque boucle depuis cette lettre, pas après pas. */
 const lus = ({ ecrits, pas, tour }: Rangee, depart: number): readonly (Pas | undefined)[] =>
   Array.from({ length: pas }, (_, k) => ecrits[pasEcrit(depart, k, tour)]);

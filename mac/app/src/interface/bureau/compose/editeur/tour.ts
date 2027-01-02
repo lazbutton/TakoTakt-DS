@@ -18,6 +18,7 @@ import { nouveauGeste } from '../../../composants/gestes';
 import { atelier } from '../../../etat/atelier.svelte';
 import type { Groupe, Montre } from '../../panneaux/reglage/groupe';
 import { avis } from './avis.svelte';
+import { quiChangent } from './ecrire';
 import { sectionEcrite } from './ou';
 
 const LOOPS = 'fut_jeu.longueur';
@@ -55,7 +56,13 @@ function note(): void {
   geste = { numero, avant, apres: atelier.projet };
   prevu = null;
   avis.oublier(numero);
-  avis.efface(section, tranche, numero, ceQuiSEfface(avant, atelier.projet, tranche, section));
+  avis.efface(
+    section,
+    tranche,
+    numero,
+    ceQuiSEfface(avant, atelier.projet, tranche, section),
+    quiChangent(avant, atelier.projet, tranche, section),
+  );
 }
 
 /** Ce groupe, où LOOPS passe par là. */
