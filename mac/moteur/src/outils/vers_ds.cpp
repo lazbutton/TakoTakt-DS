@@ -355,6 +355,9 @@ private:
                 poser(s.jouent, scenes[i], "jouent", 0, 255);
                 poser(s.progression, scenes[i], "progression", 0, NB_PROGRESSIONS - 1);
             }
+            // Une scène de la base que l'Atelier a ôtée : ses octets sont nuls (projet_valider), et la DS n'y est plus.
+            for (int i = p_.nb_scenes; i < NB_SCENES; i++) p_.scenes[i] = {};
+            if (p_.scene >= p_.nb_scenes) p_.scene = 0;
         }
     }
     // La progression g, 0 (A) à 7 (H). Aucun accord : elle garde ceux de la base.
