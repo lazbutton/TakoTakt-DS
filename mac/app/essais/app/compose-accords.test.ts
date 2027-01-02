@@ -213,9 +213,9 @@ describe('la règle et la ligne HARMONY, à la souris', () => {
       ['INVERT', () => b.tirer('réglage accord.renversement', 60, 0)],
       ['SPREAD', () => b.tirer('réglage accord.voicing', 60, 0)],
       ['OCTAVE', () => b.tirer('réglage accord.octave', 60, 0)],
-      ['SPLIT', () => b.cliquer('SPLIT')],
+      ['SPLIT', () => b.cliquer('couper l’accord')],
       ['LINK', () => b.cliquer('LINK')],
-      ['REMOVE', () => b.cliquer('REMOVE')],
+      ['REMOVE', () => b.cliquer('ôter l’accord')],
       ['Suppr', () => b.frapper('Backspace')],
     ] as const) {
       await ouvert(2)();

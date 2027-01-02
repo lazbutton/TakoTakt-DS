@@ -307,11 +307,14 @@ export const DANS_COMPOSE: readonly (readonly [nom: RegExp, d: Dit])[] = [
   [/^accord \d+(, tour \d+)?$/, { dit: 'A chord of this section, where it falls. Click to change it, drag its edge to move it.', clic: 'OPEN OR CLOSE IT' }], // prettier-ignore
   [/^bord de l’accord /, { dit: 'Where this chord starts. Drag it to start earlier or later, beat by beat.' }],
   [/^un accord de plus$/, { dit: 'Adds a chord: the last one is cut in two.', clic: 'ADD A CHORD' }],
-  [/^harmonie \d+$/, { dit: 'The chords of this section. Drag them onto another section to share them.', clic: 'SHOW IT' }],
+  [
+    /^harmonie \d+$/,
+    { dit: 'The chords of this section. Drag them onto another section to share them.', clic: 'SHOW IT' },
+  ],
   [/^seulement ici$/, { dit: 'What you change here stays in this section.', clic: 'ONLY HERE' }],
   [/^aussi dans les autres$/, { dit: 'What you change here also changes the sections that share these chords.', clic: 'ALSO THERE' }], // prettier-ignore
-  [/^REMOVE$/, { dit: 'Removes this chord: the one before it lasts longer.', clic: 'REMOVE' }],
-  [/^SPLIT$/, { dit: 'Cuts this chord in two: the second one follows it well.', clic: 'SPLIT' }],
+  [/^ôter l’accord$/, { dit: 'Removes this chord: the one before it lasts longer.', clic: 'REMOVE' }],
+  [/^couper l’accord$/, { dit: 'Cuts this chord in two: the second one follows it well.', clic: 'SPLIT' }],
 ];
 
 /** Par un motif, quand le nom porte un numéro ou un nom ; le premier qui convient l'emporte. */

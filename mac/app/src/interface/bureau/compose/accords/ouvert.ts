@@ -76,9 +76,9 @@ function lesActes(X: Contexte, l: number, y: number): void {
     y,
     RANGEE,
     [
-      [T.couper, coupe ? () => accord.refaire(couper) : null],
+      [T.couper, coupe ? () => accord.refaire(couper) : null, { nom: 'couper l’accord' }],
       [HARMONIE.lier, nombre > 1 ? () => accord.lier() : null],
-      [HARMONIE.oter, nombre > 1 ? () => accord.oter() : null],
+      [HARMONIE.oter, nombre > 1 ? () => accord.oter() : null, { nom: 'ôter l’accord' }],
     ],
     { ecart: 16 },
   );
