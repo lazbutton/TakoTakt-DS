@@ -1,11 +1,11 @@
-// REC SAMPLE devant le vrai moteur : ce qui vient de passer, d'ALL et d'un seul bras, et l'entrée, qui sans carte son est un
+// REC SAMPLE devant le vrai moteur, dans COMPOSE (S834) : ce qui vient de passer, d'ALL et d'un seul bras, et l'entrée, qui sans carte son est un
 // câble qui ramène ce que l'app joue (moteur/src/materiel/). Ce qu'on prend est du son, compté, et revient sur un bras.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { ICI, ouvrirLeBureau, toutFermer, type BureauOuvert } from './bureau';
+import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 
 afterEach(toutFermer);
 const A = `${ICI}.atelier`;
@@ -13,10 +13,14 @@ const E = `${ICI}.entree`;
 const BASSE = 1;
 
 async function ouvrir(nom: string): Promise<BureauOuvert> {
-  const b = await ouvrirLeBureau(nom);
+  const b = await ouvrirLeBureau(nom, TAILLES.portable, { lieu: 'compose' });
   await b.app.page(`${ICI}.bureau.choisir(${BASSE})`);
   await b.image();
+  // La lecture tient la section montrée, et l'Intro de la démo tait la basse : le refrain joue tout.
+  await b.cliquer('section 2');
   await b.cliquer('la banque de sons');
+  // Dans la bande de COMPOSE, les familles sont derrière un mot (S809).
+  await b.cliquer('les familles');
   await b.cliquer('famille FILES');
   await b.cliquer('REC SAMPLE');
   return b;

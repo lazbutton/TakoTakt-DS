@@ -19,6 +19,9 @@ export const hasard = (graine: number, combien: number, dans: string | null = nu
   // Mulberry32 : l'ancien tirage, trop grand pour un nombre de JavaScript, se répétait au bout de dix mille.
   const al = () => { g = (g + 0x6d2b79f5) | 0; let t = Math.imul(g ^ (g >>> 15), 1 | g); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const erreurs = [], dehors = new Set(), vues = new Set(), gestes = [];
+  // Sous « window.laPrise » (une boucle qu'on vient d'attraper), le tirage ne défait pas : il la retirerait, le geste d'après
+  // viderait « refaire », et « tout défaire » rendrait le morceau d'avant elle.
+  const auFond = () => window.laPrise != null && atelier.aAnnuler === window.laPrise;
   const dire = console.error;
   console.error = (...x) => { erreurs.push(x.map((y) => y?.stack ?? String(y)).join(' ').slice(0, 400)); };
   addEventListener('error', (e) => erreurs.push(String(e.message)));
@@ -53,6 +56,7 @@ export const hasard = (graine: number, combien: number, dans: string | null = nu
     if (${JSON.stringify(dans)} !== null && al() < 0.5) q = C.find((x) => x.nom === ${JSON.stringify(dans)}) ?? q;
     // Sans cela, il ne resterait bientôt qu'un bras.
     if (q.nom === 'REMOVE' && al() < 0.25) q = C[0];
+    if (q.nom === 'défaire' && auFond()) q = C[0];
     gestes.push(n + ' ' + q.nom);
     const [x, y] = [q.x + al() * q.l, q.y + al() * q.h], touches = { maj: al() < 0.2, alt: false, cmd: false };
     ecran.survoler({ x, y });
@@ -66,7 +70,7 @@ export const hasard = (graine: number, combien: number, dans: string | null = nu
       clavier.lever(ev('keyup'));
     } else {
       const droit = al() < 0.08, fois = al() < 0.25 ? 2 : 1;
-      for (let f = 0; f < fois; f++) {
+      for (let f = 0; f < fois && !(q.nom === 'défaire' && auFond()); f++) {
         ecran.souris.appuyer(x, y, t + f * 90, touches, droit);
         if (f === fois - 1 && al() < 0.5) for (let k = 0; k < 4; k++) { ecran.souris.bouger((al() * 1.4 - 0.2) * L, (al() * 1.4 - 0.2) * H, touches); if (al() < 0.2) ecran.image(); }
         if (al() < 0.05) ecran.souris.toutLacher(); else ecran.souris.lacher(false);
@@ -77,7 +81,7 @@ export const hasard = (graine: number, combien: number, dans: string | null = nu
     // Ce qu'on fait entendre à l'arrêt dure 260 ms, l'aperçu d'un son qu'on change 700 ; passé cela, plus rien ne sonne.
     if (n % 500 === 499) { await new Promise((ok) => setTimeout(ok, 1000)); if (atelier.jeu.notes.length + atelier.jeu.futs.length !== 0) erreurs.push('une note est restée'); }
     if (bureau.saisie !== null && al() < 0.6) { bureau.ecrire('N ' + n, 1, 2); ecran.image(); if (al() < 0.5) bureau.poserLaSaisie(); else bureau.saisie = null; }
-    if (al() < 0.02) atelier.annuler();
+    if (al() < 0.02 && !auFond()) atelier.annuler();
     if (al() < 0.004) { ecran.mesure = al() < 0.5 ? { l: 1180 + al() * 1400, h: 760 + al() * 700 } : { l, h }; }
     if (n % 20 === 0) await new Promise((ok) => setTimeout(ok, 0));
   }
