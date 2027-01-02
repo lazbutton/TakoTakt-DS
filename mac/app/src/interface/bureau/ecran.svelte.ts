@@ -24,6 +24,7 @@ import { menu } from './aide/menu.svelte';
 import { zonesDeLaBarre } from './barre/zones';
 import { ICI } from './dessin';
 import { colonne } from './colonne';
+import { laMain } from './compose/main.svelte';
 import { bureau } from './etat.svelte';
 import { heure, mouvements } from './mouvement/registre';
 import type { Actes, Contexte, Lieu, Panneau, Zone } from './page';
@@ -177,7 +178,11 @@ export class Ecran {
       trouver: (x, y) => sousLePoint(this.cibles, x, y),
       nouveauGeste,
       echelle: () => untrack(() => this.place.s),
-      bouge: () => battement.reveiller(),
+      bouge: (molette = false) => {
+        laMain.souris = this.souris.regle;
+        if (molette) laMain.tourner();
+        battement.reveiller();
+      },
       agir: () => bulle.geste(),
       menu: (q, g, ou) => menu.demander(q, g, ou),
       ranger: () => menu.fermer(),
