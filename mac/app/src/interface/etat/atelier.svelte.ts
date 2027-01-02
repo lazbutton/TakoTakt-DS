@@ -1,8 +1,6 @@
 // TakoTakt Atelier : l'app ouverte. Elle tient le projet (l'historique de modele/), son fichier, ce que
 // l'écran montre, et tout ce qu'on peut faire : lire, régler, annuler, ouvrir, enregistrer, importer,
 // exporter. Les écrans lisent ses $state et appellent ses fonctions ; rien d'autre ne touche au projet.
-import { untrack } from 'svelte';
-
 import { ERREURS, type MsgDeroule } from '../../gen/protocole';
 import { reglage, TRANCHES, type IdReglage } from '../../gen/registre';
 import {
@@ -224,8 +222,10 @@ export class Atelier {
   /** Les huit fûts, la piste de la batterie mise à part. */
   readonly futsEntendus = $derived.by(() => futsQuiSEntendent(this.projet, this.jouent?.futs));
 
-  /** Combien de lieux montrés lisent le morceau plutôt que la boucle. */
-  private meneurs = $state(0);
+  /** Combien de lieux montrés lisent le morceau plutôt que la boucle. Un champ ordinaire : un lieu qui s'en va quand le
+   * suivant arrive relirait d'un $state le compte d'avant eux deux, et emporterait le suivant avec lui. */
+  private meneurs = 0;
+  private mene = $state(false);
   /** D'où part « lire », là où un lieu mène le morceau et le dit ; null : d'où il s'est arrêté. */
   private dOu: (() => number) | null = null;
   /** Le projet qu'on a dit abandonner en laissant la place au départ : il ne se redemande pas. */
@@ -573,18 +573,17 @@ export class Atelier {
   }
   /** « Lire » lit-il le morceau, scène après scène, plutôt que la boucle ? */
   get meneLeMorceau(): boolean {
-    return this.meneurs > 0;
+    return this.mene;
   }
   /** Un lieu qui joue le morceau (Jouer) le dit en arrivant : « lire » lit alors ses scènes à la suite, et non la
    * boucle. « dOu » : la scène du début de laquelle il part, à chaque fois (COMPOSE). Rend de quoi le retirer :
    * $effect(() => atelier.menerLeMorceau()). */
   menerLeMorceau(dOu: (() => number) | null = null): () => void {
-    // (Dans un effet : le compter n'est pas en dépendre.)
-    untrack(() => this.meneurs++);
+    this.mene = ++this.meneurs > 0;
     if (dOu !== null) this.dOu = dOu;
     let fini = false;
     return () => {
-      if (!fini) untrack(() => this.meneurs--);
+      if (!fini) this.mene = --this.meneurs > 0;
       if (this.dOu === dOu) this.dOu = null;
       fini = true;
     };
