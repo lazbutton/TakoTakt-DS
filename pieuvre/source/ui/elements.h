@@ -83,6 +83,19 @@ static int tenir(char *t, int taille, int l)
     return MOT_7;
 }
 
+// Coupé à la lettre pour tenir dans l pixels (« Sans basse » et « Sans kick », coupés au mot, ne seraient que SANS).
+static void couper_au_bord(char *t, int l)
+{
+    while (largeur_mot(MOT_7, t) > PX(l))
+    {
+        size_t m = strlen(t);
+        do
+            m--;
+        while (m && (t[m] & 0xC0) == 0x80);
+        t[m] = 0;
+    }
+}
+
 static bool sans_effet(int id);
 
 static void case_reglage(int id, int x, int y, int l, int h, int options, couleur_t c)

@@ -2502,6 +2502,14 @@ void seq_init(projet_t *projet)
     seq_appliquer();
 }
 
+void seq_projet_change(void)
+{
+    Q.scene = Q.vu_scene = 0;
+    Q.scene_debut = Q.vu_scene_debut = 0;
+    Q.vu_accord = 0;
+    Q.attente = Q.vu_attente = SCENE_AUCUNE;
+}
+
 // Moteur
 
 static int16_t bloc_reste[BLOC * 2];

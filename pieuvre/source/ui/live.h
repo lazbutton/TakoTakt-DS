@@ -178,9 +178,12 @@ static void toucher_scene(int k)
     {
         if (P->nb_scenes >= NB_SCENES)
             return;
-        int n = P->nb_scenes++;
+        const int avec = projet_progression(P, scene_courante()), n = P->nb_scenes++;
         scene_nouvelle(&P->scenes[n], n + 1, jouent_apres());
+        P->scenes[n].progression = (uint8_t)avec;       // les accords aussi sont ceux qui jouent
         U.scene = n;
+        if (!seq_joue())
+            seq_scene(n, 1);
         message(MSG_OK, "« %s » : ce qui joue", P->scenes[n].nom);
         return;
     }
@@ -216,6 +219,61 @@ static void supprimer_scene(void)
     seq_scene(U.scene, 1);
     changer_page(PAGE_SCENES);
     message(MSG_OK, "Scène supprimée");
+}
+
+// Les accords d'une scène (coeur/projet.h, « Les progressions »). On lui donne une lettre : celle d'une progression déjà écrite,
+// ou la première qui ne l'est pas, tant qu'elle partage la sienne ; elle y trouve alors une copie de ses accords.
+static bool lettre_offerte(int s, int g)
+{
+    if (*projet_nb_accords(P, g))
+        return true;
+    for (int h = 0; h < g; h++)
+        if (!*projet_nb_accords(P, h))
+            return false;
+    return projet_scenes_de(P, projet_progression(P, s)) > 1;
+}
+
+static void donner_lettre(int v)
+{
+    const int s = borner(U.scene, 0, P->nb_scenes - 1), ici = projet_progression(P, s), sens = v > ici ? 1 : -1;
+    while (v != ici && v >= 0 && v < NB_PROGRESSIONS && !lettre_offerte(s, v))
+        v += sens;
+    if (v == ici || v < 0 || v >= NB_PROGRESSIONS)
+        return;
+    projet_donner_progression(P, s, v);
+    message(MSG_OK, "« %s » joue les accords %c", P->scenes[s].nom, 'A' + v);
+}
+
+static void lettre_suivante(void)
+{
+    const int s = borner(U.scene, 0, P->nb_scenes - 1), ici = projet_progression(P, s);
+    for (int k = 1; k < NB_PROGRESSIONS; k++)
+        if (lettre_offerte(s, (ici + k) % NB_PROGRESSIONS))
+        {
+            donner_lettre((ici + k) % NB_PROGRESSIONS);
+            return;
+        }
+}
+
+// Accords : la scène qu'on entend prend les siens, copiés de ceux qu'elle partageait. Tant qu'elle n'y a rien changé, la même
+// touche les remet ensemble.
+static void prendre_les_siens(void)
+{
+    const int s = scene_jouee(), g = projet_progression(P, s);
+    if (projet_detacher(P, s))
+    {
+        message(MSG_OK, "« %s » a ses accords : %c", P->scenes[s].nom, 'A' + projet_progression(P, s));
+        passer(COPIE, dire("Ses accords"), NULL, 0);
+        return;
+    }
+    for (int h = 0; h < NB_PROGRESSIONS; h++)
+        if (h != g && projet_scenes_de(P, h) && projet_memes_accords(P, g, h))
+        {
+            projet_donner_progression(P, s, h);
+            message(MSG_OK, "« %s » joue les accords %c", P->scenes[s].nom, 'A' + h);
+            return;
+        }
+    message(MSG_ATTENTE, "« %s » est seule à les jouer", P->scenes[s].nom);
 }
 
 // Le cycle d'une scène : les longueurs les plus courantes d'une phrase.

@@ -342,8 +342,7 @@ void ui_tache(void)
         return;
     }
 
-    if (seq_role() == ENS_MEMBRE)
-        U.accord = borner(U.accord, 0, P->nb_accords - 1);
+    suivre_progression();
     if (appuye & KEY_START)
         lecture();
     if (appuye & KEY_SELECT)
@@ -499,6 +498,7 @@ void ui_tache(void)
     synthe_cretes(&cg, &cd);
     U.ng = cg > U.ng ? cg : U.ng * 7 / 8;
     U.nd = cd > U.nd ? cd : U.nd * 7 / 8;
+    suivre_progression();       // (un geste de cette image a pu en changer)
     U.focus_haut = U.focus;
     relever_musique();
     tache_passages();

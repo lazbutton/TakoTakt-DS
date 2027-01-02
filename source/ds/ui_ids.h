@@ -77,6 +77,7 @@ enum
     // Son, une piste à sample : ce qui prend la place des oscillateurs (les
     // zones et la boucle se lisent, elles ne se règlent pas)
     F_SAMPLE, F_ZONES, F_DEPART, F_BOUCLE,
+    F_PROGRESSION,      // Live › Scènes : la progression de la scène choisie, sa lettre
     // Réglages › Pistes : les cinq pistes, batterie comprise (la cinquième)
     F_T_CANAL = 60, F_T_SORTIE = 65, F_T_MUET = 70,
     // La table de mixage de la batterie : le volume et l'envoi vers l'écho
@@ -156,6 +157,7 @@ enum
     // (Après les autres : le miroir d'une ROM d'avant garde les numéros qu'il connaît.)
     B_DU_MAC = B_SOUS_PAGE + SOUS_PAGES_MAX,    // Réglages › Projet, ••• : attendre un morceau de l'Atelier
     B_LIER,         // Accords : relier l'accord choisi à celui d'avant, puis passer au suivant
+    B_SIENS,        // Accords : la scène qu'on entend prend des accords à elle
     B_FIN,
     // Les boutons des lots, une plage chacun (lot_du_bouton de ui.c). Le
     // clavier ouvert pour l'un d'eux (ouvrir_clavier) revient à son fragment.

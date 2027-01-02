@@ -158,7 +158,7 @@ static void vue_lire(const uint8_t *v)
     U.page_autre = borner(v[V_PAGE_AUTRE], 0, PAGE_DERNIERE);
     U.piste = borner(v[V_PISTE], 0, PISTE_BATTERIE);
     U.pas = borner(v[V_PAS], 0, PAS_MAX - 1);
-    U.accord = borner(v[V_ACCORD], 0, P->nb_accords - 1);
+    U.accord = borner(v[V_ACCORD], 0, nb_accords() - 1);
     U.groupe = borner(v[V_GROUPE] & 15, 0, GROUPE_GRAIN);
     if (U.groupe < NB_GROUPES)
         U.sous[U.groupe] = (uint8_t)borner(v[V_GROUPE] >> 4, 0, nb_sous_pages(U.groupe) - 1);
@@ -291,13 +291,14 @@ static void tache_miroir(uint32_t appuye, uint32_t tenu)
     }
     if (U.aide_images > 0)
         U.aide_images--;
+    suivre_progression();
     const uint8_t *v = ens_miroir_vue(en);
     if (v && en->mir.vues != U.vues_lues)
     {
         U.vues_lues = en->mir.vues;
         vue_lire(v);
     }
-    U.accord = borner(U.accord, 0, P->nb_accords - 1);
+    suivre_progression();
     int cg, cd;
     synthe_cretes(&cg, &cd);
     U.ng = cg > U.ng ? cg : U.ng * 7 / 8;

@@ -46,16 +46,17 @@ static void dessiner_accord(int i)
     const int x = X8[i % 8], y = 28 + (i / 8) * 25;
     ajouter(W_ACCORD, i, x, y, 29, 23);
     const bool f = focus(W_ACCORD, i);
-    const accord_t *a = &P->accords[i];
-    const bool dans = i < P->nb_accords, choisi = U.accord == i, joue = seq_joue() && seq_accord() == i;
+    const accord_t *a = &les_accords()[i];
+    const int nb = nb_accords();
+    const bool dans = i < nb, choisi = U.accord == i, joue = seq_joue() && accord_joue() == i;
     uint32_t sg = sig(sig(sig(sig(sig(sig(i, dans), f), joue), a->fond), a->qualite), choisi);
-    sg = sig(sig(sig(sig(sg, i == P->nb_accords), a->renv), a->voicing), (uint32_t)a->octave);
+    sg = sig(sig(sig(sig(sg, i == nb), a->renv), a->voicing), (uint32_t)a->octave);
     if (!zone(cle(W_ACCORD, i), sg))
         return;
     const vue_t V = place_neuve(BAS, x, y - 1, 29, 25);
     if (!dans)
     {   // la case où ajouter un accord, puis les places libres
-        if (i == P->nb_accords)
+        if (i == nb)
             signe_plus(&V, PX(x + 14.5), PX(y + 11.5), GRIS_MOT);
         else
             point_gris(&V, PX(x + 14.5), PX(y + 11.5), ETEINT, PART(0.7));
@@ -134,6 +135,43 @@ static void bouton_septiemes(void)
         dessous(&R, PX(x + 5), PX(x + 24), PX(103.5), BLANC);
 }
 
+// La scène qu'on entend, dont on écrit les accords : leur lettre, et un point par scène du set, à la place qu'elles ont dans Live ›
+// Scènes ; le sien blanc, roses ceux des scènes qui les jouent aussi. Toucher : elle prend les siens (OWN CHORDS). Un morceau d'une seule scène n'a rien à en
+// dire : à la place, combien il a d'accords, comme toujours.
+#ifndef PROPOSITION
+#define PROPOSITION 1
+#endif
+static void bouton_scene(void)
+{
+    const int s = scene_jouee();
+    uint32_t avec = 0;
+    for (int k = 0; k < P->nb_scenes; k++)
+        avec |= (uint32_t)(projet_progression(P, k) == U.progression) << k;
+    ajouter(W_BOUTON, B_SIENS, 98, 2, 48, 22);
+    const bool f = focus(W_BOUTON, B_SIENS);
+    if (!zone(cle(W_BOUTON, B_SIENS), sig_texte(sig(sig(sig(sig(f, s), U.progression), avec), P->nb_scenes), P->scenes[s].nom)))
+        return;
+    const vue_t V = place_neuve(BAS, 98, 2, 48, 22), R = vue_teinte(&V, ROSE);
+    if (f)
+        croix_cadre(&V, 98, 2, 48, 22);
+    const char lettre[2] = { (char)('A' + U.progression), 0 };
+#if PROPOSITION == 1
+    mot(&V, MOT_10, PX(104), PX(7), lettre, BLANC, GAUCHE);
+    for (int k = 0; k < P->nb_scenes; k++)
+        point_gris(avec >> k & 1 && k != s ? &R : &V, PX(120) + PX(7) * (k % 4), PX(9) + PX(8) * (k / 4),
+                   k == s ? BLANC : avec >> k & 1 ? CLAIR : ETEINT, k == s ? PART(1.6) : PART(1.1));
+#else
+    mot(&V, MOT_10, PX(102), PX(7), lettre, BLANC, GAUCHE);
+    char t[NOM_SCENE + 4];
+    snprintf(t, sizeof(t), "%s", scene_dite(s));
+    couper_au_bord(t, 32);
+    lib(&V, PX(112), PX(5), t, CLAIR, GAUCHE);
+    for (int k = 0; k < P->nb_scenes; k++)
+        point_gris(avec >> k & 1 && k != s ? &R : &V, PX(113.5) + PX(4) * k, PX(18), k == s ? BLANC : avec >> k & 1 ? CLAIR : ETEINT,
+                   k == s ? PART(1.2) : PART(0.9));
+#endif
+}
+
 // LINK : son mot occupe toute la case (« bouton » le couperait).
 static void bouton_lier(void)
 {
@@ -183,11 +221,13 @@ static void panneau_tonalite(void)
 static void page_accords(void)
 {
     bouton_tonalite();
-    if (zone(cle(W_DECOR, 20), sig(1, P->nb_accords)))
+    if (P->nb_scenes > 1 && seq_role() != ENS_MEMBRE)
+        bouton_scene();
+    else if (zone(cle(W_DECOR, 20), sig(1, nb_accords())))
     {
         const vue_t V = place_neuve(BAS, 98, 2, 48, 22);
         char info[8];       // le nombre seul : « 8 CHORDS » irait sous LINK
-        snprintf(info, sizeof(info), "%d", P->nb_accords);
+        snprintf(info, sizeof(info), "%d", nb_accords());
         lib(&V, PX(102), PX(9), info, FAIBLE, GAUCHE);
     }
     bouton_lier();
@@ -233,7 +273,7 @@ static int accord_du_haut(void)
     const accord_t *a = accord_choisi();
     uint32_t vu = sig(sig(sig(sig(sig(sig(U.accord, a->fond), a->qualite), a->renv), a->voicing),
                           (uint32_t)a->octave), a->duree);
-    int joue = seq_joue() ? borner(seq_accord(), 0, P->nb_accords - 1) : -1;
+    int joue = seq_joue() ? accord_joue() : -1;
     if (joue != U.accord_joue)
         U.accord_montre = false;
     else if (vu != U.accord_vu)
@@ -272,11 +312,11 @@ static void haut_flute(int ia)
 {
     static flute_t F;
     static char reste[12];
-    const accord_t *a = &P->accords[ia];
+    const accord_t *a = &les_accords()[ia];
     const int8_t actif = U.focus_haut == cle(W_CHAMP, F_FOND) ? 1 : U.focus_haut == cle(W_CHAMP, F_QUALITE) ? 2
                          : U.focus_haut == cle(W_CHAMP, F_RENV) ? 3 : -1;
     F.choisi = tuyaux_de(a);
-    F.joue = seq_joue() ? tuyaux_de(&P->accords[borner(seq_accord(), 0, P->nb_accords - 1)]) : F.choisi;
+    F.joue = seq_joue() ? tuyaux_de(seq_accord_entendu()) : F.choisi;
     // Pendant qu'on règle : la fondamentale seule reste blanche, ou les notes renversées (les plus hautes).
     F.clairs = F.choisi;
     if (actif == 1)
@@ -352,7 +392,7 @@ static void haut_poteau(void)
     // trois flèches : la place au pied du poteau reste à la pieuvre
     Q.nb = 3;
     Q.vient = -1;
-    const accord_t *apres = &P->accords[(U.accord + 1) % P->nb_accords];
+    const accord_t *apres = &les_accords()[(U.accord + 1) % nb_accords()];
     uint32_t s = sig(sig(sig_texte(1, nom_accord(a, nom)), degre), Q.nb);
     Q.accord = nom;
     Q.degre = degre >= 0 ? ROMAINS[degre] : "";

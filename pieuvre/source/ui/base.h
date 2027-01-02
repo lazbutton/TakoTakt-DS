@@ -56,6 +56,7 @@ static const uint8_t X8[8] = { 4, 35, 66, 97, 130, 161, 192, 223 };
 static struct
 {
     int page, piste, pas, accord, groupe, octave_clavier, section;
+    int progression;            // celle dont cette image montre les accords (suivre_progression)
     uint8_t sous[NB_GROUPES];   // Son : la sous-page de chaque groupe (Env, LFO, Plus)
     int fut;                    // le fût choisi de la batterie
     bool suivre;                // la page des pas suit la lecture
@@ -266,9 +267,42 @@ static pas_t *pas_choisi(void)
     return pas_de(U.pas);
 }
 
+// Les accords qu'on voit et qu'on écrit : ceux de la scène qu'on entend (seq_progression). L'image commencée garde les siens :
+// le son se remplit pendant qu'elle se dessine, et une scène peut partir.
+static accord_t *les_accords(void)
+{
+    return projet_accords(P, U.progression);
+}
+
+static int nb_accords(void)
+{
+    return *projet_nb_accords(P, U.progression);
+}
+
 static accord_t *accord_choisi(void)
 {
-    return &P->accords[U.accord];
+    return &les_accords()[U.accord];
+}
+
+// Le rang de celui qu'on entend, dans ceux qu'on voit.
+static int accord_joue(void)
+{
+    return seq_progression() == U.progression ? borner(seq_accord(), 0, nb_accords() - 1) : 0;
+}
+
+// À chaque image, avant les gestes : une scène qui a d'autres accords vient de partir. Ce que le doigt ou A réglait était à ceux
+// d'avant : il le lâche.
+static void suivre_progression(void)
+{
+    const int g = seq_progression();
+    if (g != U.progression && U.page == PAGE_ACCORDS)
+    {
+        U.touche = -1;
+        U.a_utilise = true;
+        U.accord_montre = false;
+    }
+    U.progression = g;
+    U.accord = borner(U.accord, 0, nb_accords() - 1);
 }
 
 #define MESSAGE_IMAGES 150      // un message se montre 2,5 s
@@ -321,8 +355,9 @@ static void appliquer_projet(void)
         synthe_patch(t, &P->pistes[t].patch);
     seq_appliquer();
     samples_oublier();  // ui_tache relit ceux de ce projet
-    U.accord = borner(U.accord, 0, P->nb_accords - 1);
     U.scene = 0;        // le set repart de sa première scène
+    seq_projet_change();
+    suivre_progression();
 }
 
 // Un membre d'un ensemble joue le tempo et les accords de son chef : il ne
@@ -347,7 +382,7 @@ static void ecouter_pas(void)
     }
     const piste_t *pi = piste();
     const pas_t *s = pas_choisi();
-    const accord_t *a = &P->accords[seq_accord()];
+    const accord_t *a = seq_accord_entendu();
     switch (U.piste)
     {
         case PISTE_MELODIE:
