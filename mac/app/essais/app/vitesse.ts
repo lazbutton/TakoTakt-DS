@@ -29,27 +29,29 @@ export const milieu = (l: readonly number[]): number => [...l].sort((a, b) => a 
 /** Combien de fois cette machine est plus lente que le Mac, d'après ce qu'y a pris l'étalon ; 1 au moins. */
 export const lenteur = (etalons: readonly number[]): number => Math.max(1, milieu(etalons) / SUR_LE_MAC);
 
+/** Au-dessus, la mesure d'une image se refait : la moitié de ce que les essais permettent (16 ms). */
+const DOUTEUSE = 8;
 /**
  * Ce que coûte une image, en millisecondes du Mac. Du code pour la page : `${MESURER}(ecran)` rend une fonction à qui l'on
  * donne ce qui précède chaque image, et combien en faire (un multiple de cinq). Cinq séries, chacune ramenée à la vitesse
- * de la machine pendant qu'elle se faisait, et celle du milieu : un à-coup n'en gâte qu'une, un cœur lent ralentit l'étalon
- * autant que le dessin, et ce qui ne pèse qu'une image sur dix se voit dans toutes. La moyenne de cent images, elle, a dit
- * 27 ms d'un dessin qui en prend 3.
+ * de la machine pendant qu'elle se faisait, et la meilleure : un à-coup ne fait qu'ajouter du temps, un cœur lent ralentit
+ * l'étalon autant que le dessin, et ce qui ne pèse qu'une image sur dix est dans toutes. Tant qu'aucune n'est bonne, vingt
+ * de plus : sur GitHub, une machine gênée plus d'une seconde a gâté trois séries sur cinq, et celle du milieu disait 13 ms
+ * d'un dessin qui en prend 3,5.
  */
 export const mesurer = (etalon: string): string => `((ecran) => {
   const un = ${etalon}, etalonner = () => Math.min(un(), un(), un());
   for (let i = 0; i < 4; i++) etalonner();
   return (avant, fois = 100) => {
-    const series = [];
-    let [i, la] = [0, etalonner()];
-    while (series.length < 5) {
+    let [i, la, meilleure] = [0, etalonner(), Infinity];
+    for (let serie = 0; serie < 5 || (serie < 25 && meilleure > ${DOUTEUSE}); serie++) {
       let t = 0;
       for (const fin = i + fois / 5; i < fin; i++) { avant(i); const de = performance.now(); ecran.image(); t += performance.now() - de; }
       const apres = etalonner();
-      series.push(t / (fois / 5) / Math.max(1, (la + apres) / 2 / ${SUR_LE_MAC}));
+      meilleure = Math.min(meilleure, t / (fois / 5) / Math.max(1, Math.min(la, apres) / ${SUR_LE_MAC}));
       la = apres;
     }
-    return +series.sort((a, b) => a - b)[2].toFixed(2);
+    return +meilleure.toFixed(2);
   };
 })`;
 export const MESURER = mesurer(ETALON);

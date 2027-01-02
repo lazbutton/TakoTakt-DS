@@ -28,6 +28,7 @@ import {
   SONNE,
   toutFermer,
 } from './parcours';
+import { patient } from './patience';
 
 const ACIDE = 8;
 const TIROIR = 'section[data-tiroir="mixage"]';
@@ -67,7 +68,7 @@ describe('dans la galerie, devant un faux moteur', () => {
   const existe = (selecteur: string): Promise<boolean> => lire(`document.querySelector(${s(selecteur)}) !== null`);
   async function attendre(quoi: string, code: string): Promise<void> {
     const vu = await lire(`new Promise((ok) => {
-      const fin = Date.now() + 20000;
+      const fin = Date.now() + ${patient(20_000)};
       const voir = () => ((${code}) ? ok(true) : Date.now() > fin ? ok(false) : setTimeout(voir, 10));
       voir();
     })`);
@@ -533,7 +534,7 @@ describe('avec le vrai moteur', () => {
     }
     await p.photo('faders');
     await p.sansReproche();
-  }, 120_000);
+  }, 300_000);
 
   it('couper, écouter seule et le limiteur s’entendent', async () => {
     const fort = lesPistes(morceauCompo()).map(({ tranche: t }) => regle(t, 'tranche.volume', 6));
@@ -566,7 +567,7 @@ describe('avec le vrai moteur', () => {
     await p.annuler();
     await entendre(p, ACIDE, true);
     await p.sansReproche();
-  }, 120_000);
+  }, 300_000);
 
   it('les envois et le pano d’une piste de plus s’entendent, et s’annulent', async () => {
     const sans = lesPistes(morceauCompo()).flatMap(({ tranche: t }) => [
@@ -601,7 +602,7 @@ describe('avec le vrai moteur', () => {
     await p.app.page('window.toutes.length = 0');
     await p.attendre('des deux côtés', `window.toutes.length >= 60 && Math.abs(${ecart}) < 12`);
     await p.sansReproche();
-  }, 120_000);
+  }, 300_000);
 
   it('poser, déplacer, couper et retirer un effet s’entend, sur une piste de plus, un retour et le général', async () => {
     const p = await partir(
@@ -645,7 +646,7 @@ describe('avec le vrai moteur', () => {
       expect(Math.abs((await energie(p, t)) - avant), `tranche ${t} annulée`).toBeLessThan(1);
     }
     await p.sansReproche();
-  }, 240_000);
+  }, 600_000);
 
   it('couper et retirer l’effet d’un retour ou du général s’entend', async () => {
     const p = await partir(
@@ -664,7 +665,7 @@ describe('avec le vrai moteur', () => {
       }
     }
     await p.sansReproche();
-  }, 120_000);
+  }, 300_000);
 
   it('les spectres d’une grande fenêtre viennent du moteur, piste 8 comprise, et s’arrêtent repliés', async () => {
     const p = await partir('compo-mixage-spectres');
@@ -689,5 +690,5 @@ describe('avec le vrai moteur', () => {
     await p.releves(30);
     expect(await p.recus('spectres_suite')).toEqual([]);
     await p.sansReproche();
-  }, 120_000);
+  }, 300_000);
 });

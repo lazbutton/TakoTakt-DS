@@ -76,7 +76,7 @@ const tableau: string[] = [];
 describe('les six tailles', () => {
   it.each(Object.entries(TAILLES))(
     '%s : rien de coupé, rien l’un sur l’autre',
-    { timeout: 110_000 },
+    { timeout: 300_000 },
     async (nom, t) => {
       for (const [quoi, projet] of [
         ['plein', plein()],
@@ -115,7 +115,7 @@ describe('les six tailles', () => {
     expect(vu.petites.length).toBe(1);
   });
 
-  it.each(['375x667', '440x956'] as const)('%s : quatre mille gestes au hasard, huit bras, huit scènes', { timeout: 110_000 }, async (nom) => {
+  it.each(['375x667', '440x956'] as const)('%s : quatre mille gestes au hasard, huit bras, huit scènes', { timeout: 300_000 }, async (nom) => {
     // Sur chaque page à son tour : la plus serrée et la plus large.
     const b = await ouvrirLesBras(`tailles-hasard-${nom}`, TAILLES[nom], { projet: plein() });
     const l: string[] = [];

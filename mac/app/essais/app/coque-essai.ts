@@ -52,6 +52,7 @@ import {
   type Nouvelle,
 } from '../../src/pont-coque/coque';
 import { CommunDEssai } from './coque-commun.ts';
+import { PATIENCE, patient } from './patience.ts';
 import { attendreLaFin, vivant } from './processus.ts';
 
 const BUILD = join(import.meta.dirname, '..', '..', '..', 'build');
@@ -61,8 +62,6 @@ export const PAGE = join(BUILD, 'app', 'coque', 'fenetre.html');
 export const PAGE_DE_L_ETABLI = join(BUILD, 'app', 'coque', 'index.html');
 /** Le moteur compilé par « make -C mac moteur », ou celui que dit ATELIER_AUTRE_MOTEUR. */
 export const MOTEUR = process.env['ATELIER_AUTRE_MOTEUR'] ?? join(BUILD, 'moteur', 'atelier-moteur');
-/** Ce qu'on attend au plus d'un fait : assez pour une machine très chargée. */
-const PATIENCE = Number(process.env['ATELIER_PATIENCE'] ?? 60_000);
 /** Le nom sous lequel la page poste (coque.ts, « Le fil »). */
 const POSTE = 'coquePoste';
 
@@ -714,7 +713,7 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
     page,
     attendre: async <T>(quoi: string, expression: string, patience = PATIENCE): Promise<T> => {
       const r = await page<{ v?: T; non?: true }>(`new Promise((ok) => {
-        const fin = Date.now() + ${patience};
+        const fin = Date.now() + ${patient(patience)};
         const voir = () => {
           let v;
           try { v = (${expression}); } catch { v = undefined; }

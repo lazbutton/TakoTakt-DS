@@ -2,6 +2,8 @@
 // connexion réseau.
 import { execFileSync } from 'node:child_process';
 
+import { patient } from './patience.ts';
+
 /** Ce processus tourne-t-il encore ? */
 export function vivant(pid: number): boolean {
   try {
@@ -14,7 +16,7 @@ export function vivant(pid: number): boolean {
 
 /** Attend que ce processus ait fini ; rend faux s'il tourne toujours après « patience » millisecondes. */
 export async function attendreLaFin(pid: number, patience = 20_000): Promise<boolean> {
-  for (let t = 0; t < patience; t += 50) {
+  for (let t = 0; t < patient(patience); t += 50) {
     if (!vivant(pid)) return true;
     await new Promise((suite) => setTimeout(suite, 50));
   }

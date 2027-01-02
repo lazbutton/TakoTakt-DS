@@ -104,7 +104,7 @@ describe('ce que MIX pose', () => {
 
   it(
     'chaque réglage pose un effet, et le rendre au repos rend le morceau d’avant ; ceux de l’utilisateur ne bougent pas',
-    { timeout: 60_000 },
+    { timeout: 180_000 },
     () => {
       for (const p of [laDemoReprise(), melange()]) {
         const [avant, sien] = [ecrireProjet(p), rendre(p, 1).octets];
@@ -170,7 +170,7 @@ describe('ce que cela fait au son', () => {
 
   it(
     'LOW CUT ôte le grave du bras ; PUMP le baisse ; PUSH monte tout, sans passer le plafond',
-    { timeout: 60_000 },
+    { timeout: 180_000 },
     () => {
       const basse = faire(seul(1), {
         op: 'regler',
@@ -193,7 +193,7 @@ describe('ce que cela fait au son', () => {
 
   it(
     'GLUE serre sans changer l’intensité : à 2 LU près jusqu’au bout, un morceau doux ou fort',
-    { timeout: 120_000 },
+    { timeout: 300_000 },
     () => {
       const ecarts: number[] = [];
       for (const [nom, p] of [

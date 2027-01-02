@@ -27,6 +27,7 @@ import {
 import type { MessageDuMoteur } from '../../src/pont/api';
 import { DEMO, DEMO_SDS } from '../unitaires/demo';
 import { attendreLaFin, lancerApp, vivant, type Lancee } from './lancer';
+import { PATIENCE, patient } from './patience';
 
 export const BUILD = join(import.meta.dirname, '../../../build/essais-app');
 export const FICHIER_DEMO = join(import.meta.dirname, '../../../contrats/vecteurs/import/demo.sds');
@@ -36,9 +37,6 @@ export const MUETTE = -190;
 export const SONNE = -60;
 export const [ACCORDS, BASSE, ARPEGE, MELODIE, BATTERIE, ECHO, REVERBE, GENERAL] = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 export const PISTES = ['Chords', 'Bass', 'Arp', 'Melody', 'Drums'] as const;
-
-/** Ce qu'on attend au plus d'un fait : assez pour une machine très chargée, et l'essai dit alors ce qui manque. */
-const PATIENCE = Number(process.env['ATELIER_PATIENCE'] ?? 60_000);
 
 /** Dans la page : tout ce que dit le moteur, et les crêtes rangées à la place où elles s'entendent. */
 export const OUTILS = `(() => {
@@ -187,7 +185,7 @@ export async function partir(nom: string, depart: Depart = {}): Promise<Parcours
     carte,
     attendre: async <T>(quoi: string, expression: string, patience = PATIENCE): Promise<T> => {
       const r = await app.page<{ v?: T; non?: true; vu?: string }>(`new Promise((ok) => {
-        const fin = Date.now() + ${patience};
+        const fin = Date.now() + ${patient(patience)};
         const voir = () => {
           let v;
           try { v = (${expression}); } catch { v = undefined; }

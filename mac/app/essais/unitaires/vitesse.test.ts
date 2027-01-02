@@ -39,13 +39,24 @@ describe('la mesure d’une image', () => {
     expect(dit({ arret: (k) => (k === 37 ? 2000 : 0) })).toBe(3);
     expect(dit({ arret: (k) => (k === 5 || k === 90 ? 2000 : 0) })).toBe(3);
   });
-  it('un dessin lourd une image sur dix se voit', () => {
+  it('une machine gênée trois séries de suite, ou dix, n’en dit rien non plus', () => {
+    expect(dit({ arret: (k) => (k < 60 ? 10 : 0) })).toBe(3);
+    expect(dit({ arret: (k) => (k < 200 ? 10 : 0) })).toBe(3);
+  });
+  it('un étalon gêné, entre deux séries, ne fait pas paraître le dessin plus rapide', () => {
+    expect(dit({ lente: (k) => (k === 60 ? 4 : 1) })).toBe(3);
+  });
+  it('un dessin lourd se voit, à chaque image ou à une sur dix', () => {
+    expect(dit({ dessin: () => 20 })).toBe(20);
     expect(dit({ dessin: (k) => (k % 10 === 0 ? 203 : 3) })).toBe(23);
   });
-  it('avec le vrai étalon, cent images, ni plus ni moins', () => {
+  it('avec le vrai étalon, cent images ; cinq cents pour un dessin lourd, pas plus', () => {
     const fait = { images: 0 };
     const code = `window = {}; ${MESURER}({ image: () => fait.images++ })(() => {})`;
     expect(runInNewContext(code, { performance, fait })).toBeLessThan(1);
     expect(fait.images).toBe(100);
+    let images = 0;
+    dit({ dessin: (k) => ((images = k + 1), 20) });
+    expect(images).toBe(500);
   });
 });

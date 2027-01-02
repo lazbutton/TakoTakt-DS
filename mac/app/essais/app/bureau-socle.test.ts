@@ -350,7 +350,7 @@ describe('des gestes au hasard', () => {
       expect(r.fondus).toBeGreaterThan(20);
     }
     expect(await b.plaintes()).toEqual([]);
-  }, 400_000);
+  }, 900_000);
 });
 
 describe('à l’œil', () => {

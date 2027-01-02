@@ -103,7 +103,7 @@ it('Ducks bass : la basse baisse à chaque kick, puis revient ; à « off », ri
   expect(Math.min(creux.length, fins.length)).toBeGreaterThanOrEqual(4);
   for (const x of creux) expect(x).toBeCloseTo(0.5, 1);
   for (const x of fins) expect(x).toBeGreaterThan(0.95);
-}, 60_000);
+}, 180_000);
 
 it('Glue à 50 % : les crêtes se resserrent, l’intensité reste à 1 LU près ; à « off », rien n’en reste', async () => {
   const planches = avecSeulement(BATTERIE);
@@ -125,4 +125,4 @@ it('Glue à 50 % : les crêtes se resserrent, l’intensité reste à 1 LU près
   const colle = faire(planches, coller(planches, BATTERIE, 50));
   const [sans, rendu] = await Promise.all([rendre(planches), rendre(faire(colle, coller(colle, BATTERIE, 0)))]);
   expect(rendu.octets.equals(sans.octets)).toBe(true);
-}, 90_000);
+}, 300_000);

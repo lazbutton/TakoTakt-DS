@@ -15,6 +15,7 @@ import { COMPOSER } from '../../src/interface/textes/composer';
 import type { MessageDuMoteur } from '../../src/pont/api';
 import { GRAND, HORS_D_ATTEINTE, morceauCompo, MOYEN, ouvrirCompo, PORTABLE, type Compo } from './compo';
 import { ACCORDS, BASSE, BATTERIE, MELODIE, MUETTE, s, SONNE, toutFermer } from './parcours';
+import { patient } from './patience';
 
 const ACIDE = 8;
 const PETITE = [1180, 760] as const;
@@ -48,7 +49,7 @@ describe('dans la galerie, devant un faux moteur', () => {
   const existe = (selecteur: string): Promise<boolean> => lire(`document.querySelector(${s(selecteur)}) !== null`);
   async function attendre(quoi: string, code: string): Promise<void> {
     const vu = await lire(`new Promise((ok) => {
-      const fin = Date.now() + 20000;
+      const fin = Date.now() + ${patient(20_000)};
       const voir = () => ((${code}) ? ok(true) : Date.now() > fin ? ok(false) : setTimeout(voir, 10));
       voir();
     })`);

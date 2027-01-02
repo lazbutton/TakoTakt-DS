@@ -23,6 +23,7 @@ import { Lampes, ports, type Envoi, type Qui } from '../unitaires/duo';
 import { ouvrirLaGrille, type DepartDeGrille, type Grille } from './grille';
 import { MOTEUR } from './lancer';
 import { BUILD, s } from './parcours';
+import { PATIENCE } from './patience';
 
 /** Ce que le moteur a noté des appareils. « joue » : l'appareil a joué ; « envoi » : il a reçu ; « perdu » : absent. */
 export interface Dit {
@@ -126,7 +127,6 @@ export interface VraiDuo extends Grille {
   jusqua(quoi: string, vrai: () => boolean | Promise<boolean>): Promise<void>;
 }
 
-const PATIENCE = Number(process.env['ATELIER_PATIENCE'] ?? 60_000);
 export async function attendreUnFait(quoi: string, vrai: () => boolean | Promise<boolean>): Promise<void> {
   for (let t = 0; t < PATIENCE; t += 20) {
     if (await vrai()) return;
