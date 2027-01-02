@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier TakoTakt, COMPOSE vivant</title>
+<meta name="claude:search" content="Une maquette animée et jouable, avec le son, de l'écran où l'on compose dans TakoTakt Atelier, une app de musique pour Mac. Tracée au trait blanc sur noir : une pieuvre tient chaque piste d'un bras, la carte du morceau en haut, la grille de notes dessous, le son à droite. On écrit des notes, chaque section a ses propres accords qu'on change, qu'on tire et qu'on partage, on change de son, on lit en boucle ou en entier. Ressemble à un petit séquenceur, une groovebox ou un piano roll animé.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Jura:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Le noir de l'app, d'un bord à l'autre : la toile d'abord, ce qui l'explique dessous. */
+:root { color-scheme: dark; --nuit: #000; --texte: #ececf1; --second: #9d9dab; --filet: #26262e; --trait: "Jura", "Avenir Next", sans-serif; --corps: "Inter", "Helvetica Neue", Arial, sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--nuit); color: var(--texte); font: 400 15px/1.5 var(--corps); -webkit-font-smoothing: antialiased; }
+canvas { display: block; width: min(100%, 160vh, 1760px); margin: 0 auto; aspect-ratio: 1440 / 900; background: #000; outline: none; touch-action: none; -webkit-user-select: none; user-select: none; }
+main { max-width: 1040px; margin: 0 auto; padding: 28px 20px 64px; display: flex; flex-direction: column; gap: 26px; }
+h1 { font: 300 30px/1.15 var(--trait); margin: 0; letter-spacing: .01em; text-wrap: balance; }
+h2 { font: 600 12px/1.2 var(--trait); letter-spacing: .14em; text-transform: uppercase; color: var(--second); margin: 0 0 10px; }
+p { margin: 0; max-width: 68ch; color: var(--second); }
+p b, li b { color: var(--texte); font-weight: 600; }
+.deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 26px 40px; }
+ul { margin: 0; padding-left: 18px; color: var(--second); display: flex; flex-direction: column; gap: 6px; }
+</style>
+</head>
+<body>
+<canvas id="ecran" tabindex="0" role="application" aria-label="L'écran COMPOSE de TakoTakt Atelier : la pieuvre et ses bras, la carte du morceau, la grille de notes, le son du bras choisi"></canvas>
+<main>
+  <h1>COMPOSE, vivant</h1>
+  <p>L'écran où l'on compose, rangé comme tu l'as choisi : la carte du morceau en haut, la grille dessous, le son à droite, et toujours en bas de quoi jouer. <b>Appuie sur espace</b> (ou clique le triangle) pour l'entendre, puis écris : un clic dans la grille pose une note, un autre l'ôte.</p>
+  <div>
+    <h2>Chaque section a ses accords</h2>
+    <p>Ta demande du 2 janvier. Sur la carte, la ligne HARMONY montre les accords de chaque section, sous son nom ; au-dessus de la grille, ceux de la section choisie.</p>
+    <ul>
+      <li>Choisis <b>VERSE</b>, clique un accord, change son degré : <b>seule cette section change</b>. Le trait qui la reliait à INTRO se coupe, et la basse, l'arpège et le fond de la grille suivent.</li>
+      <li>Pour changer aussi les sections qui jouent les mêmes accords, choisis <b>ALSO IN</b> dans le petit panneau avant de toucher au degré.</li>
+      <li>Tire le <b>point</b> au début d'un accord : il commence plus tôt ou plus tard. <b>+</b> en ajoute un, SPLIT le coupe en deux, REMOVE l'ôte.</li>
+      <li>Sur la carte, tire les accords d'une section <b>sur une autre</b> : elle joue les mêmes.</li>
+    </ul>
+  </div>
+  <div class="deux">
+    <div>
+      <h2>Sa signature : cinq mouvements</h2>
+      <ul>
+        <li><b>Les bras.</b> Elle tient chaque piste d'un bras : sa main y tombe à chaque note, le bras grossit avec le niveau, et se range quand on coupe la piste (M).</li>
+        <li><b>La corde.</b> Tout trait est une corde : il vibre quand on le règle, ou quand une note le frappe.</li>
+        <li><b>Le courant.</b> Chaque note du bras choisi court sur un fil, de la grille au son, puis à la sortie.</li>
+        <li><b>L'ambre.</b> Une section qui attend la mesure marche en tirets et compte ses temps.</li>
+        <li><b>Le trait.</b> Rien n'apparaît d'un coup : une note se trace, une section s'écrit de gauche à droite.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>À essayer</h2>
+      <ul>
+        <li>Clique <b>DROP</b> pendant que VERSE tourne : elle attend la mesure, en ambre, puis elle part avec ses accords.</li>
+        <li>Survole <b>CUTOFF</b>, tire-le : l'iris s'ouvre, la courbe du filtre bouge, et le son avec.</li>
+        <li><b>+</b> (ou ⌘D) copie la section ; retouches-y une note ou un accord, ils deviennent les siens.</li>
+        <li><b>ARRANGE</b> propose un morceau en six sections, en pointillé : KEEP ou BACK.</li>
+        <li><b>Joue en bas</b>, à la souris ou avec les lettres du clavier : un piano, les sept accords ou les fûts, selon le bras. Un point marque les notes de l'accord de la section.</li>
+        <li>VARY, M et S, SONG ; au clavier, les flèches, 1 à 5 et ⌘Z.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="deux">
+    <div>
+      <h2>Ce qui vient de l'app</h2>
+      <p>La tête de la pieuvre et ses yeux, les oiseaux sur les fils (un oiseau par note, qui sautille quand la lecture passe) et l'iris du son sont tes dessins, recopiés trait pour trait du code de l'Atelier. Les teintes des bras, le noir sans bord et le seul cadre aussi.</p>
+    </div>
+    <div>
+      <h2>Ce qui est vrai, ce qui ne l'est pas</h2>
+      <p>L'onde, le spectre et le niveau de sortie sont ceux du son qu'on entend. Ce son est un petit synthé du navigateur, pas le moteur de l'Atelier. MIX, LIVE, IDEA, le son en entier, la banque et les finitions que tu as cochées n'y sont pas construits. Et dans l'app, il n'y a aujourd'hui qu'une suite d'accords pour tout le morceau : en donner une à chaque section change le morceau lui-même, pas seulement l'écran.</p>
+    </div>
+  </div>
+</main>
+<script src="son.js"></script>
+<script src="morceau.js"></script>
+<script src="vivant.js"></script>
+</body>
+</html>
