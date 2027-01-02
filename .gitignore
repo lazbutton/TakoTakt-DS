@@ -56,6 +56,10 @@ pupitre/v1/logiciel/pupitre.bin
 pupitre/v1/logiciel/essais/essais
 pupitre/v1/logiciel/essais/radio
 pupitre/v1/logiciel/essais/dessins.bin
+pupitre/v1/logiciel/essais/ds
+pupitre/v1/logiciel/essais/ds.a
+pupitre/v1/logiciel/essais/ds.o/
+pupitre/v1/logiciel/essais/dessins-ds.bin
 pupitre/v1/logiciel/essais/captures/
 pupitre/v1/logiciel/essais/*.dSYM/
 pupitre/v1/modele/fils/fils

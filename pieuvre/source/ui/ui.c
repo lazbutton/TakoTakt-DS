@@ -456,6 +456,7 @@ void ui_tache(void)
     tactile(appuye, tenu, lache);
     tenir_stylet();
     seq_piste_clavier(U.page == PAGE_ACCORDS ? PISTE_ACCORDS : U.piste);
+    seq_dire_son(reseau_rtp()->etat == RTP_CONNECTE && !strcmp(reseau_rtp()->nom_distant, "Pupitre"));
     apprendre();
 
     // Live : les gestes tenus au doigt, ou par Y, X et B.
