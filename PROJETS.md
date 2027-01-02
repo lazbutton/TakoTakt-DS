@@ -32,7 +32,7 @@ depuis le 28 décembre 2026, la nouvelle page Son (un son passe de 40 à 68 rég
 
 Ce qui n'est pas encore dans `main` et change quelque chose de commun. Une session qui commence un chantier de ce genre s'y inscrit ; elle retire sa ligne en fusionnant.
 
-Rien en cours (le 1er janvier 2027).
+- **Composer vite** (l'Atelier, depuis le 2 janvier 2027) : `mac/PLAN-COMPOSER.md`, sur la branche `claude/elated-lederberg-0ae7d9`, 29 fiches (S800 à S835). Ce qui y change de commun : le registre (`scene.suite`, `morceau.repart`, une suite d'accords par section) et le protocole (messages 57300 à 57319) de `mac/contrats/`, 256 pas par bras, et le `.atelier` en version 10, seulement pour un morceau qui s'en sert.
 
 ## Qui parle à qui
 
