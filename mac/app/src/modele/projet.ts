@@ -479,6 +479,8 @@ export const cheminEffet = (tranche: number, rang: number): Chemin =>
 export const PAS_PAR_MOITIE = 64;
 /** Un tour : huit lettres, A à H ou I à P. Une boucle dure huit mesures au plus, et n'en sort jamais (S831). */
 export const PAS_PAR_TOUR = 2 * PAS_PAR_MOITIE;
+/** Le premier pas de chacun de ces blocs, dans l'ordre où un kit les range. */
+export const BLOCS: readonly number[] = Array.from({ length: NOMBRES.pas / PAS_PAR_MOITIE }, (_, b) => b * PAS_PAR_MOITIE); // prettier-ignore
 const FRAPPES_PAR_MOITIE = NOMBRES.futs * PAS_PAR_MOITIE;
 export const rangDeFrappe = (fut: number, k: number): number =>
   Math.floor(k / PAS_PAR_MOITIE) * FRAPPES_PAR_MOITIE + fut * PAS_PAR_MOITIE + (k % PAS_PAR_MOITIE);

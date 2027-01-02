@@ -143,6 +143,27 @@ describe('seize sections, chacune son motif de deux mesures sur huit bras', () =
       expect(new Set(motifs).size).toBe(SECTIONS);
     }
   });
+  it('chaque frappe et chaque pas se dit au moteur, jusqu’au dernier, à son adresse', () => {
+    const actifs = [reglage('pas.actif').code, reglage('frappe.actif').code];
+    for (const tranche of p.places) {
+      const piste = p.pistes[tranche];
+      const dits = compiler(p).flatMap((m) =>
+        m.type === 'reglages' && m.tranche === tranche
+          ? m.valeurs.flatMap((v) => (actifs.includes(v.id) && v.valeur === 1 ? [v.rang] : []))
+          : m.type === 'reglage' && m.tranche === tranche && actifs.includes(m.id) && m.valeur === 1
+            ? [m.rang]
+            : [],
+      );
+      const ecrits =
+        piste === undefined
+          ? []
+          : piste.futs.length > 0
+            ? piste.futs.flatMap((f, i) => f.frappes.flatMap((x, k) => (x.reglages['frappe.actif'] === 1 ? [rangDeFrappe(i, k)] : []))) // prettier-ignore
+            : piste.pas.flatMap((x, k) => (x.reglages['pas.actif'] === 1 ? [k] : []));
+      expect(ecrits).toHaveLength(4 * SECTIONS);
+      expect(dits.sort((a, b) => a - b)).toEqual(ecrits.sort((a, b) => a - b));
+    }
+  });
   it('v10_seize_motifs.atelier : il s’enregistre, se rouvre et se dit pareil au moteur', () => {
     const texte = ecrireProjet(p);
     expect(texte).toBe(lireVecteur('projets/v10_seize_motifs.atelier'));

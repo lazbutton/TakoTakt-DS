@@ -33,6 +33,7 @@ import {
   type Pas,
   type Projet,
   type Reglages,
+  BLOCS,
   PAS_PAR_MOITIE,
   rangDeFrappe,
 } from '../projet';
@@ -392,8 +393,8 @@ export function ecrireLEnergie(
       return { ...PAS_VIDE, reglages: { 'frappe.actif': 1, 'frappe.velocite': j.force }, verrous: x.verrous };
     });
     if (!change) return [];
-    // Un kit range ses frappes par moitiés.
-    return [0, PAS_PAR_MOITIE].flatMap((de): Operation[] => {
+    // Un kit range ses frappes par blocs.
+    return BLOCS.flatMap((de): Operation[] => {
       const pas = apres.slice(de, de + PAS_PAR_MOITIE);
       return pas.every((x, i) => x === avant[de + i])
         ? []

@@ -8,7 +8,16 @@ import { join } from 'node:path';
 import { afterAll, expect, it } from 'vitest';
 
 import { coder } from '../../src/gen/protocole';
-import { appliquer, compiler, ecrireProjet, lireProjet, pasDe, type Projet } from '../../src/modele';
+import {
+  appliquer,
+  BATTERIE,
+  compiler,
+  ecrireProjet,
+  lireProjet,
+  pasDe,
+  rangDeFrappe,
+  type Projet,
+} from '../../src/modele';
 import { MESURES, SECTIONS, seizeMotifs } from '../../src/modele/essais/seize_motifs';
 
 const MAC = join(import.meta.dirname, '..', '..', '..');
@@ -16,10 +25,12 @@ const MOTEUR = process.env.ATELIER_AUTRE_MOTEUR ?? join(MAC, 'build', 'moteur', 
 const DOSSIER = join(MAC, 'build', 'essais-app', `motifs-moteur-${process.pid}`);
 afterAll(() => rmSync(DOSSIER, { recursive: true, force: true }));
 
+const BASSE = 1;
 const OCTETS_PAR_SECONDE = 48_000 * 8;
 /** Une section, au tempo du morceau. */
 const SECONDES = (MESURES * 240) / 240;
 let rendus = 0;
+/** Le morceau déroulé, en flottants, sans l'en-tête du fichier : il dit une durée, et la queue d'un morceau change la sienne. */
 async function derouler(p: Projet): Promise<Buffer> {
   mkdirSync(DOSSIER, { recursive: true });
   const ou = join(DOSSIER, `${++rendus}.wav`);
@@ -28,35 +39,30 @@ async function derouler(p: Projet): Promise<Buffer> {
     const e = execFile(MOTEUR, options, (erreur) => (erreur === null ? ok() : non(new Error(erreur.message))));
     e.stdin?.end(Buffer.concat(compiler(p).map((m) => coder(m))));
   });
-  return readFileSync(ou);
+  const o = readFileSync(ou);
+  return o.subarray(o.indexOf('data') + 8);
 }
-const premierEcart = (a: Buffer, b: Buffer): number => a.findIndex((x, i) => x !== b[i]) / OCTETS_PAR_SECONDE;
 
-it(
-  'se joue en entier ; enregistré, rouvert, il sonne pareil ; le motif de P n’est qu’à la dernière',
-  { timeout: 300_000 },
-  async () => {
-    const p = seizeMotifs();
-    const son = await derouler(p);
-    const juste = SECTIONS * SECONDES;
-    expect(son.length / OCTETS_PAR_SECONDE).toBeGreaterThan(juste - 0.01);
-    expect((await derouler(lireProjet(ecrireProjet(p)))).equals(son)).toBe(true);
-    // Chaque bras, tour à tour, perd un pas de son motif de P : rien ne change avant la seizième section, et elle change.
-    const [tranche] = p.places;
-    if (tranche === undefined) throw new Error('pas de bras');
-    const sans = appliquer(p, { op: 'poser_pas', tranche, rang: 15 * 16, pas: Array.from({ length: 16 }, () => pasDe({})) }).projet; // prettier-ignore
-    const instant = premierEcart(son, await derouler(sans));
-    expect(instant).toBeGreaterThan(15 * SECONDES - 0.03);
-    expect(instant).toBeLessThan(juste);
-  },
-);
+it('se joue en entier ; enregistré, rouvert, il sonne pareil ; le motif de P n’est qu’à la dernière', async () => {
+  const p = seizeMotifs();
+  const son = await derouler(p);
+  const juste = SECTIONS * SECONDES;
+  expect(son.length / OCTETS_PAR_SECONDE).toBeGreaterThan(juste - 0.01);
+  expect((await derouler(lireProjet(ecrireProjet(p)))).equals(son)).toBe(true);
+  // Un instrument, puis un kit, perd son motif de P : rien ne change avant la seizième section, et elle change.
+  for (const tranche of [BASSE, BATTERIE]) {
+    const vide = Array.from({ length: 16 }, () => pasDe({}));
+    const rangs = tranche === BATTERIE ? Array.from({ length: 8 }, (_, f) => rangDeFrappe(f, 15 * 16)) : [15 * 16];
+    const sans = rangs.reduce((q, rang) => appliquer(q, { op: 'poser_pas', tranche, rang, pas: vide }).projet, p);
+    const autre = await derouler(sans);
+    const instant = son.findIndex((x, i) => x !== autre[i]) / OCTETS_PAR_SECONDE;
+    expect(instant, `bras ${tranche}`).toBeGreaterThan(15 * SECONDES - 0.03);
+    expect(instant, `bras ${tranche}`).toBeLessThan(juste);
+  }
+}, 300_000);
 
-it(
-  'I à P jouent ce que joueraient A à H, à l’octet près : hasard, réglages des pas et fûts compris',
-  { timeout: 300_000 },
-  async () => {
-    const huit = (s: number): number => s % 8;
-    const [deux, une] = [seizeMotifs((s) => s, huit), seizeMotifs(huit, huit)];
-    expect((await derouler(deux)).equals(await derouler(une))).toBe(true);
-  },
-);
+it('I à P jouent ce que joueraient A à H, à l’octet près : hasard, réglages des pas et fûts compris', async () => {
+  const huit = (s: number): number => s % 8;
+  const [deux, une] = [seizeMotifs((s) => s, huit), seizeMotifs(huit, huit)];
+  expect((await derouler(deux)).equals(await derouler(une))).toBe(true);
+}, 300_000);
