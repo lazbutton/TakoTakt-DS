@@ -77,7 +77,7 @@ const FICHES = [
   "contrats": [],
   "apres": [],
   "quoi": "Ce qui fait vivre l'écran : la corde, le courant, l'ambre, le trait, les bras.",
-  "fichiers": "mac/app/src/interface/bureau/mouvement.ts, mac/app/src/interface/bureau/mouvement/",
+  "fichiers": "mac/app/src/interface/bureau/mouvement.ts, mac/app/src/interface/bureau/mouvement/, mac/app/src/interface/bureau/compose/fil/",
   "fini": "à côté de la maquette, chaque mouvement a la même durée et la même ampleur, mesurées ; « réduire les animations » les arrête tous ; dix cordes et trois courants à la fois restent sous 1 ms.",
   "ordre": "Fais la fiche S803 de mac/PLAN-COMPOSER.md (Les cinq mouvements). Lis d'abord « Pour chaque session » de ce plan, puis ta fiche, puis ce qu'elle nomme. Rien d'autre. Si ce plan manque à ton dossier, fusionne d'abord la branche claude/elated-lederberg-0ae7d9."
  },
