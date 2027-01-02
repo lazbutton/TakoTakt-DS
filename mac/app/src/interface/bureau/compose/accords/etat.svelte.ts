@@ -1,5 +1,7 @@
 // Ce qui s'ouvre sur place au-dessus de la grille, et ce qu'on tire de la ligne HARMONY. Les deux panneaux ne s'ouvrent jamais ensemble,
 // et se referment au clic d'après, ailleurs (« guetter »). L'accord ouvert est à la page (compose.accord).
+import { untrack } from 'svelte';
+
 import { prendreLaSuite, suiteDeLaScene } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { ACCORDS as T } from '../../../textes/compose-accords';
@@ -43,7 +45,6 @@ class Ouvert {
     const la = this.tonalite || compose.accord !== null;
     this.tonalite = false;
     compose.accord = null;
-    if (la && bureau.croix !== null && SIENS.test(bureau.croix)) bureau.croix = null;
     return la;
   }
   private readonly guetter = (e: PointerEvent): void => {
@@ -54,6 +55,15 @@ class Ouvert {
   };
 }
 export const ouvert = new Ouvert();
+$effect.root(() => {
+  // Refermé, d'où que ça vienne (Échap, une autre section), il n'y a plus rien à encadrer.
+  $effect(() => {
+    if (bureau.lieu !== 'compose' || ouvert.tonalite || compose.accord !== null) return;
+    untrack(() => {
+      if (bureau.croix !== null && SIENS.test(bureau.croix)) bureau.croix = null;
+    });
+  });
+});
 
 /** Les accords d'une section, tirés sur une autre : elle joue les mêmes. La carte trouve la section sous la souris (carte.vise), et
  * lâche (compose.tire, ../carte/tire.svelte.ts). */

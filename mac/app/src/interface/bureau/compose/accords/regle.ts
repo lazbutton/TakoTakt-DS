@@ -137,7 +137,7 @@ function leBord(X: Contexte, C: PlaceDeCompose, i: number, k: number, x: number,
     nom: `bord de l’accord ${k + 1}${vue.regle.accords.findIndex((a) => a.k === k) === i ? '' : `, rang ${i + 1}`}`,
     curseur: 'ew-resize',
     faire: () => accord.ouvrir(k),
-    glisser: (d, _v0, g) => mener(k, g.dx === 0 ? d : g.dx, parTemps, g.numero),
+    glisser: (_d, _v0, g) => mener(k, g.dx, parTemps, g.numero),
     lacher: () => void (tire = null),
   });
 }
