@@ -265,6 +265,21 @@ describe('un effet', () => {
 });
 
 describe('à l’écran', () => {
+  it('l’étape qu’on règle reprend sa valeur, une fois la main posée', async () => {
+    const b = await ouvrir('posee');
+    await choisir(b, BASSE);
+    await b.cliquer('finir l’effet 1');
+    // La cinquième étape est SATUR, la sixième RING.
+    const fois = (): Promise<number> => dit(b, `${ICI}.ecran.releve['la chaîne, 6'][0]`);
+    await new Promise((ok) => setTimeout(ok, 300));
+    await b.image();
+    const avant = await fois();
+    await b.tirer('réglage anneau.frequence@1', 40, 0);
+    await b.souris('mouseMoved', 4, 4, { button: 'none' });
+    await b.attendre('sa valeur', `${ICI}.ecran.releve['la chaîne, 6'][0] > ${avant}`);
+    expect(await b.plaintes()).toEqual([]);
+  });
+
   it('ses photos, aux trois tailles ; les niveaux montent quand il joue', async () => {
     const b = await ouvrir('photos');
     await enJouant(b);
@@ -311,8 +326,8 @@ describe('à l’écran', () => {
       cout[e] = Math.max(m.lecture, m.reglage);
       const ecrire = (z: Mesure['enLecture']): string => z.slice(0, 8).map(([nom, fois, ms]) => `${nom} ×${fois} ${ms}`).join(', '); // prettier-ignore
       lignes.push(`${e} : ${m.lecture} ms en lecture, ${m.reglage} en réglant`, `  lecture : ${ecrire(m.enLecture)}`, `  réglant : ${ecrire(m.enReglant)}`); // prettier-ignore
-      // Tourner un effet ne refait pas la vignette des autres.
-      if (e === 'fx1') expect(m.enReglant.filter(([nom]) => /^la chaîne, \d/.test(nom)).map(([nom]) => nom)).toEqual(['la chaîne, 6']); // prettier-ignore
+      // Tourner un effet ne refait pas les étapes, ni la sienne : elle attend que la main se pose.
+      if (e === 'fx1') expect(m.enReglant.filter(([nom]) => /^la chaîne, \d/.test(nom)).map(([nom]) => nom)).toEqual([]); // prettier-ignore
     }
     writeFileSync(join(BUILD, '..', 'compose-son-image.txt'), `${lignes.join('\n')}\n`);
     for (const [e, ms] of Object.entries(cout)) expect(ms, `${e}\n${lignes.join('\n')}`).toBeLessThan(4);

@@ -163,18 +163,23 @@ function uneEtape(X: Contexte, L: PlaceDeLaChaine, k: number, w: number, h: numb
   // prettier-ignore
   const { E } = X;
   const e = son.etapes[k];
-  const porte = son.portes[k]?.la ?? null;
-  if (e === undefined || porte === null) return;
+  if (e === undefined) return;
+  const la = estLa(e);
+  // Celle qu'on règle, à la place des notes : son dessin et sa valeur sont en grand juste à côté. Elle ne les reprend qu'une
+  // fois la main posée, au lieu de faire deux fois à chaque image un dessin qui peut être lourd.
+  const attend = la && figee(L);
+  if (attend) void son.main;
+  const sienne = (): object | null => son.portes[k]?.la ?? null;
+  const porte = attend ? untrack(sienne) : sienne();
+  if (porte === null) return;
   const { tranche, teinte } = son;
   const { z, sol } = laPlaceDe(L);
   const cx = w / 2;
-  const la = estLa(e);
   const i = emplacementDe(e);
   // Tout ce qu'elle montre vient de ce qu'elle porte, lu juste au-dessus : le reste du morceau peut changer.
   const [{ allumee, mots }, nom] = untrack(() => [dite(porte, tranche, e), nomDeLEtape(montre(), tranche, e)] as const);
   if (e === 'fut') void futs.choisi;
   const eteint = i !== null && !allumee;
-  // À la place des notes, son dessin est en grand juste à côté, et y bouge : ici elle se fige aussi.
   const pale = L.lignes === 1 ? 0.6 : 0.8;
   if (!la || figee(L))
     voile(E, !allumee ? 0.25 : la ? 1 : pale, () => untrack(() => poserLaVignette(X, porte, e, cx, sol, z, true)));

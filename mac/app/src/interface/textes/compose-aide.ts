@@ -243,7 +243,10 @@ export const EXACTS: Readonly<Record<string, Dit>> = {
   'son d’après': { dit: 'Takes the sound after this one, in the same family.', clic: 'NEXT SOUND' },
   'la banque de sons': { dit: 'The sound of this track. Click to choose another.', clic: 'OPEN THE SOUNDS' },
   'tous les réglages': { dit: 'Opens every setting of this sound.', clic: 'OPEN ALL SETTINGS' },
-  'rendre les notes': { dit: 'Closes the sound and shows the notes again. Esc does it too.', clic: 'BACK TO THE NOTES' },
+  'rendre les notes': {
+    dit: 'Closes the sound and shows the notes again. Esc does it too.',
+    clic: 'BACK TO THE NOTES',
+  },
   'un effet de plus': { dit: 'Adds an effect at the end of the chain.', clic: 'ADD AN EFFECT' },
   'ajouter un effet': { dit: 'Adds an effect at the end of the chain.', clic: 'ADD AN EFFECT' },
   comparer: { dit: 'Hold it to hear the sound as it was before your changes.' },

@@ -63,6 +63,8 @@ class Porte {
     private readonly k: number,
   ) {}
 }
+/** En millisecondes : la main ne tourne plus. */
+const POSEE = 120;
 /** Le nom d'une des huit, à droite de tout le son. */
 const A_DROITE = 'à droite, ';
 const sansCote = (id: string): string => (id.startsWith(A_DROITE) ? id.slice(A_DROITE.length) : id);
@@ -154,6 +156,14 @@ class Son {
   );
   /** Ce que porte chaque étape, l'une après l'autre (chaine.ts). */
   readonly portes: readonly Porte[] = Array.from({ length: ETAPES_MAX }, (_, k) => new Porte(this, k));
+  /** Change quand l'étape choisie a changé, et que plus rien n'y bouge depuis un instant. */
+  main = $state.raw(0);
+  laisserPoser(): (() => void) | undefined {
+    if (!this.visible) return undefined;
+    void [this.portes[this.etapes.indexOf(this.etape)]?.la, futs.choisi];
+    const fin = setTimeout(() => this.main++, POSEE);
+    return () => clearTimeout(fin);
+  }
   /** Huit effets : plus de place pour un autre. */
   readonly pleine: boolean = $derived(pris(montre(), this.tranche).length >= PLACES);
   readonly etape: Etape = $derived.by(() => {
@@ -345,4 +355,5 @@ function commeAvant(g: Groupe, p: Projet, m: Montre): Operation | null {
 $effect.root(() => {
   $effect(() => son.quitterLeBus());
   $effect(() => son.rendreLeCadre());
+  $effect(() => son.laisserPoser());
 });
