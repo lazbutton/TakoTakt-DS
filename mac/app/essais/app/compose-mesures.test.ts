@@ -37,7 +37,8 @@ const demande = (b: BureauOuvert): Promise<[number, number]> =>
   b.app.page(`[${A}.regards.mesures, ${A}.regards.charge]`);
 
 it('l’enveloppe court, la charge s’ouvre, et rien ne se demande pour personne', async () => {
-  const b = await ouvrirLeBureau('compose-mesures', TAILLES.portable, { projet: MORCEAU, finesse: 2 });
+  // SOUND, de l'ancienne page : ses étapes sont celles de « tout le son » dans COMPOSE, et personne d'autre n'y regarde.
+  const b = await ouvrirLeBureau('compose-mesures', TAILLES.portable, { lieu: 'compo', projet: MORCEAU, finesse: 2 });
   await b.app.page(`(${ICI}.bureau.choisir(${BASSE}), 0)`);
   expect(await demande(b)).toEqual([255, 0]);
   await b.cliquer('SOUND');

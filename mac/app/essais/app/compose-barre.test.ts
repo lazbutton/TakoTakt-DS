@@ -86,14 +86,15 @@ describe('la barre du haut', () => {
     const dits: string[] = [];
     for (const taille of TAILLES) {
       await b.aLaTaille(taille);
-      // Cet ordre : COMPOSE mène la lecture, MIX et SOUND après lui (LOOP et SONG y sont), puis ni COMPO ni LIVE.
+      // COMPOSE mène la lecture, et MIX quand on en vient : LOOP et SONG n'y sont que là. L'ancienne page (SOUND, COMPO) et
+      // LIVE ne les ont pas.
       for (const lieu of ['compose', 'mix', 'sound', 'compo', 'live'] as const) {
         const frise = lieu === 'mix' || lieu === 'live';
         if (frise) expect(await allerVoirLaFrise(b, lieu), `frise ${lieu}`).toBe(true);
         else await b.app.page(`${B}.aller('${lieu}')`);
         await b.image();
         const noms = (await b.cibles()).map((c) => c.nom);
-        expect(noms.includes('LOOP'), `LOOP dans ${lieu}`).toBe(lieu !== 'compo' && lieu !== 'live');
+        expect(noms.includes('LOOP'), `LOOP dans ${lieu}`).toBe(lieu === 'compose' || lieu === 'mix');
         const r = await releve(b);
         const tout = [...r.mots, ...r.cibles, ...r.cadres];
         // Ailleurs que dans MIX et LIVE, la page est à d'autres fiches : ici, ce qui touche la barre seulement.
@@ -174,9 +175,6 @@ describe('la barre du haut', () => {
     expect([compo.has('LOOP'), compo.has('SONG'), compo.has('CLICK')]).toEqual([false, false, true]);
     const compose = await ou('compose');
     expect([compose.has('LOOP'), compose.has('SONG')]).toEqual([true, true]);
-    // CLICK a pris la place de LOOP ; la tonalité, le nom et les lieux n'ont pas bougé.
-    expect(compo.get('CLICK')).toBeCloseTo(compose.get('LOOP') ?? 0, 3);
-    for (const nom of ['la tonalité', 'COMPO', 'LIVE', 'lecture']) expect(compo.get(nom), nom).toBe(compose.get(nom));
     // Dans MIX, en venant de COMPOSE, ils agissent : SONG laisse le morceau passer à la section suivante.
     const mix = await ou('mix');
     expect([mix.has('LOOP'), mix.has('SONG')]).toEqual([true, true]);
@@ -187,6 +185,12 @@ describe('la barre du haut', () => {
     await b.attendre('elle s’arrête', `!${A}.joue`);
     const live = await ou('live');
     expect([live.has('LOOP'), live.has('SONG'), live.has('CLICK')]).toEqual([false, false, true]);
+    // CLICK a pris la place de LOOP ; la tonalité, le nom et les lieux n'ont pas bougé.
+    expect(live.get('CLICK')).toBeCloseTo(compose.get('LOOP') ?? 0, 3);
+    for (const nom of ['la tonalité', 'le morceau', 'COMPOSE', 'LIVE', 'lecture']) {
+      expect(live.has(nom), nom).toBe(true);
+      expect(live.get(nom), nom).toBe(compose.get(nom));
+    }
     expect(await b.plaintes()).toEqual([]);
   });
 
@@ -205,9 +209,11 @@ describe('la barre du haut', () => {
     expect(await b.app.page(`${ICI}.metronome.clic`)).toBe(!avant);
     await b.cliquer('CLICK');
     expect(await b.app.page(`${ICI}.metronome.clic`)).toBe(avant);
+    // La tonalité s'ouvre sur place, dans COMPOSE.
     await b.cliquer('la tonalité');
-    expect(await b.app.page(`${B}.lieu`)).toBe('compo');
-    expect(await b.app.page(`${B}.croix`)).toBe('morceau.tonique');
+    await b.image();
+    expect(await b.app.page(`${B}.lieu`)).toBe('compose');
+    expect((await b.cibles()).map((c) => c.nom)).toContain('la tonalité ouverte');
     // La frise : en jouant, un clic sur la quatrième section la fait attendre la mesure.
     expect(await allerVoirLaFrise(b, 'mix')).toBe(true);
     await b.image();

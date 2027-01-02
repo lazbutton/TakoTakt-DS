@@ -31,9 +31,14 @@ async function ouvrir(nom: string, taille: readonly [number, number], finesse = 
   await b.image();
   return b;
 }
-async function sansTravers(b: BureauOuvert): Promise<void> {
+/** Le bord d'une section, sur la carte, se tire : plus étroit que 24 points à dessein (S820). */
+const BORD = /^bord \d+$/;
+/** Dans la plus petite fenêtre, M et S de huit fûts ont la hauteur de leur ligne : une vingtaine de points (S805). */
+const SERRES = /^(couper|seul) fût \d 2\d\.\d × 2\d/;
+async function sansTravers(b: BureauOuvert, petite = false): Promise<void> {
   expect(await b.hors()).toEqual([]);
-  expect(await b.petites()).toEqual([]);
+  const petites = await b.petites(BORD);
+  expect(petite ? petites.filter((x) => !SERRES.test(x)) : petites).toEqual([]);
   expect(await b.plaintes()).toEqual([]);
 }
 
@@ -55,7 +60,9 @@ describe('devant chaque ligne', () => {
     await b.cliquer('défaire');
     await b.cliquer('fûts', { ou: [0.3, 3.5 / 8] });
     expect(await b.app.page(`${ICI}.futs.choisi`)).toBe(3);
-    // Les témoins s'allument à la frappe : le kick joue à chaque temps.
+    // Les témoins s'allument à la frappe : le kick joue à chaque temps, dans le Drop (l'Intro, qu'on voit d'abord, le tait).
+    await b.app.page(`(${ICI}.compose.choisir(2), 0)`);
+    await b.image();
     await b.cliquer('lecture');
     await b.attendre('la lecture avance', `${ICI}.battement.direct.pas > 6`);
     await b.attendre('un niveau au kick', `(${A}.niveaux.futs[${KIT}]?.[0] ?? -200) > -30`);
@@ -74,7 +81,7 @@ describe('à l’œil', () => {
     it(`à ${taille.join(' × ')} : rien de coupé, rien dehors`, async () => {
       const b = await ouvrir(`compose-futs-${nom}`, taille);
       await photo(b, `batterie-${taille.join('x')}`);
-      await sansTravers(b);
+      await sansTravers(b, nom === 'petite');
       if (nom !== 'grande') return;
       await b.cliquer('lecture');
       await b.attendre('la lecture avance', `${ICI}.battement.direct.pas > 5`);
