@@ -10,8 +10,9 @@ import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './b
 import { BUILD, s } from './parcours';
 import { ETALONS, lenteur, MESURER } from './vitesse';
 
-/** Le bord d’une section, sur la carte, se tire : plus étroit que 24 points à dessein. */
-const BORD = /^bord \d+$/;
+/** Ce qui est large comme une durée échappe aux 24 points : le bord d’une section, sur la carte, et un accord dans sa
+ * règle, que la bande de la banque resserre. */
+const DUREE = /^(bord|accord) \d+$/;
 
 const PHOTOS = join(BUILD, '..', 'bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
@@ -63,7 +64,7 @@ async function ouvrir(
 }
 const rienDeTravers = async (b: BureauOuvert): Promise<void> => {
   expect(await b.hors()).toEqual([]);
-  expect(await b.petites(BORD)).toEqual([]);
+  expect(await b.petites(DUREE)).toEqual([]);
   expect(await b.plaintes()).toEqual([]);
 };
 
@@ -75,13 +76,19 @@ describe('un instrument', () => {
     // Une ligne par son : la famille entière se voit en la faisant défiler. La banque de COMPOSE est une bande, plus
     // courte que la feuille d'avant : sept lignes à cette taille.
     expect(sons.length).toBeGreaterThanOrEqual(7);
-    const vus = new Set(sons);
+    // La bande s'ouvre sur le son qu'on joue : la famille se lit de son haut, où l'on remonte d'abord.
+    await b.rouler(sons[2] ?? '', -2000);
+    const vus = new Set(await sonsVus(b));
     for (let i = 0; i < 20 && vus.size <= 20; i++) {
       await b.rouler((await sonsVus(b))[2] ?? '', 120);
       for (const n of await sonsVus(b)) vus.add(n);
     }
     expect(vus.size).toBeGreaterThan(20);
-    await b.rouler((await sonsVus(b))[2] ?? '', -2000);
+    // Refermée puis rouverte, elle se montre de nouveau là où est le son.
+    await b.cliquer('BACK');
+    await fermee(b);
+    await rouvrir(b);
+    expect(await sonsVus(b)).toEqual(sons);
     await rienDeTravers(b);
     for (const [i, partir] of ['BACK', 'Escape', 'ligne 4', 'le nom du son', 'MIX', 'défaire'].entries()) {
       await b.app.page(`(${ICI}.bureau.aller('compose'), ${ICI}.bureau.choisir(${BASSE}))`);
