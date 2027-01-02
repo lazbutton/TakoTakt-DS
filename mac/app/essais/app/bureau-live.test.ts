@@ -53,7 +53,7 @@ async function ouvrir(
   taille: readonly [number, number] = TAILLES.portable,
 ): Promise<BureauOuvert> {
   // prettier-ignore
-  const b = await ouvrirLeBureau(nom, taille, { projet });
+  const b = await ouvrirLeBureau(nom, taille, { projet, lieu: 'compose' });
   await b.app.page(`${ICI}.bureau.aller('live')`);
   await b.image();
   return b;
@@ -107,8 +107,8 @@ describe('ce que l’écran annonce part à la mesure annoncée', () => {
       await b.sansReproche();
     });
 
-  it('dans une boucle venue de COMPO, plus courte que le départ', async () => {
-    const b = await ouvrirLeBureau('live-boucle', TAILLES.portable, { projet: chanson(240, 3) });
+  it('dans une boucle venue de COMPOSE, plus courte que le départ', async () => {
+    const b = await ouvrirLeBureau('live-boucle', TAILLES.portable, { projet: chanson(240, 3), lieu: 'compose' });
     await b.app.page(RELEVER);
     await b.cliquer('lecture');
     await b.attendre('elle joue', `${A}.joue`);
