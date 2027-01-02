@@ -3,7 +3,7 @@
 //
 // Rien ici ne suit la lecture pas à pas : la tête et les éclats sont à part (reperes/tete.ts), et la grille ne se refait que si
 // une note, un accord ou ce qu'on en voit a changé.
-import { lesPistes, rangEnTour, sorteDe, tourDe } from '../../../modele';
+import { rangEnTour, tourDe } from '../../../modele';
 import { nomDeNote } from '../../composants/touches';
 import { enPhrase } from '../../ecrans/pas/phrase';
 import { luA } from '../../bras/pas/jouee';
@@ -29,6 +29,7 @@ import {
   type Teinte,
 } from '../traits';
 import { entendreUneNote } from './entendre';
+import { teinteDesAccords } from '../harmonie/teinte';
 import { ecriture } from './etat.svelte';
 import { ecrit, estLaTonique, futJoue, hauteurDeLaLigne, ligneDe, pasDe, type Note, type Vue } from './loi';
 import { filets, lumiereDeLaForce, plein } from './reperes/encre';
@@ -100,11 +101,6 @@ export function hauteurs(X: Contexte, l: number, h: number): void {
     molette: (crans, g) => (g.alt ? enHauteur(v, h, crans, g.y) : ecriture.defiler(v, nb, hautDe(v, nb) + crans)),
   });
 }
-const teinteDesAccords = (): Teinte => {
-  const p = atelier.projet;
-  return couleurDuBras(lesPistes(p).find((x) => sorteDe(p, x.tranche) === 'accords')?.place ?? 1);
-};
-
 // --- La molette ---------------------------------------------------------------------------------------------------------
 
 /** ⌥ molette : moins de lignes, ou plus ; celle qui est sous la souris y reste. */
