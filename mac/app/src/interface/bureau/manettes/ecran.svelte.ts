@@ -4,8 +4,7 @@
 //
 // Dans COMPOSE, les pads tiennent la phrase de la section qu'on regarde, et y écrivent comme la souris (« ecriture.dans ») : son
 // motif devient le sien au premier pad. Ailleurs, celle qu'on entend. Le pas 1 est le premier de cette phrase (tour.ts).
-import { NOMBRES } from '../../../gen/registre';
-import { PAS_PAR_MOITIE, suiteDeLaScene, variationJouee, vueDUnTrait } from '../../../modele';
+import { PAS_PAR_MOITIE, PAS_PAR_TOUR, suiteDeLaScene, variationJouee, vueDUnTrait } from '../../../modele';
 import type { Json, Operation, Projet } from '../../../modele';
 import { ecrireLaCase } from '../../bras/scenes/ecrire.svelte';
 import { ditDe, lancerUn } from '../../bras/scenes/jeu.svelte';
@@ -155,7 +154,7 @@ class EcranDuBureau implements EcranDesRoles {
   /** Deux fois plus de mesures : une vide redit la phrase, une écrite se joue. */
   doubler(tranche: number, geste: number): void {
     const v = voir(atelier.projet, tranche, ecriture.depart(tranche));
-    if (v === null || idee.tient || 2 * v.lus > NOMBRES.pas) return;
+    if (v === null || idee.tient || 2 * v.lus > PAS_PAR_TOUR) return;
     const mesures = Math.max(2, Math.ceil(v.lus / 16) * 2);
     // Dans COMPOSE, la longueur est au bras : chaque section garde sa phrase (compo/actes.ts).
     if (ecriture.section !== null) {

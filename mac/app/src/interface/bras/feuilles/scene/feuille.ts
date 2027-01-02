@@ -1,9 +1,8 @@
-// Une scène, en grand : ce qu'elle dit de chaque bras. Sous chacun, quatre de ses huit lettres (la moitié où il joue) et
-// OFF : on touche celle qu'il y joue ; « E–H » montre l'autre moitié à tous. SOUND règle le son d'un bras pour elle seule,
+// Une scène, en grand : ce qu'elle dit de chaque bras. Sous chacun, quatre de ses lettres (celles où il joue) et
+// OFF : on touche celle qu'il y joue ; « E–H » montre les quatre suivantes à tous, jusqu'à M–P si un bras s'en sert. SOUND règle le son d'un bras pour elle seule,
 // et un rond le dit. Son nom, entre celles d'avant et d'après : le toucher ouvre le clavier. Puis sa place dans le morceau, sa longueur
 // (un toucher donne 4, 8, 16, 32 mesures, glisser la règle d'une en une), son énergie, son tempo (SONG : celui du morceau), quand part une scène qu'on lance,
 // qui est au morceau entier, et ses accords (le numéro de leur suite). Dessous : KEEP y écrit ce qu'on entend, COPY la double, REMOVE l'ôte. Tout s'écrit au morceau et se défait.
-import { VARIATIONS_PAR_PISTE } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { peutGarder } from '../../../modes/zones/scenes/gestes';
 import { nomsDesScenes } from '../../../pupitre/morceau';
@@ -15,7 +14,7 @@ import { bras } from '../../etat.svelte';
 import { nommer } from '../../morceau/clavier';
 import type { Contexte, Page } from '../../page';
 import { DOIGT } from '../../place';
-import { estEcrite } from '../../pas/ecrite';
+import { estEcrite, LETTRES_PAR_PAGE as LETTRES, pagesDeLettres } from '../../pas/ecrite';
 import { aRetenir, copier, ecrite, ecrireLaCase, garder, oter, plein, sOte } from '../../scenes/ecrire.svelte';
 import { ditDe, type Dit } from '../../scenes/jeu.svelte';
 import { retient } from '../../scenes/son.svelte';
@@ -33,7 +32,6 @@ const [TETE, CASES, RANGEE, BAS] = [30, 38, 30, 30];
 /** Les colonnes du rail, juste au-dessus : la lettre d'un bras est sous son nom. */
 const [MARGE, L] = [4, 31];
 const NOMS = SONG.noms;
-const LETTRES = VARIATIONS_PAR_PISTE / 2;
 const RANGS = LETTRES + 1;
 
 export const feuille: Page = {
@@ -59,7 +57,7 @@ export const feuille: Page = {
       [
         { mot: g.fini, faire: () => bras.fermer() },
         { mot: T.son, faire: () => bras.ouvrir('scene-son') },
-        { mot: autre() === 0 ? 'A–D' : 'E–H', faire: () => (ecrite.moitie = autre()) },
+        { mot: nomDeLaPage(suivante(k)), faire: () => (ecrite.page = suivante(k)) },
         { mot: g.garder, faire: peutGarder() && aRetenir(k) ? () => garder(k) : null },
         { mot: g.copier, faire: plein() ? null : () => copier(k) },
         { mot: g.oter, faire: sOte() ? () => oter(k) : null },
@@ -81,7 +79,16 @@ export const feuille: Page = {
 const BLANCHE = [1, 1, 1] as const;
 /** Six cases se partagent les 254 unités, chacune à la taille de ses mots : égales, elles coupaient ENERGY et CHORDS. */
 const LARGEURS = [38, 35, 44, 43, 44, 50] as const;
-const autre = (): number => 1 - (ecrite.moitie ?? 0);
+/** Les quatre lettres d'après, pour tous les bras ; autant de pages qu'en demande celui qui en a le plus. */
+const suivante = (k: number): number => {
+  const pages = atelier.places.map((t) => {
+    const [piste, dite] = [atelier.projet.pistes[t], ditDe(k, t)];
+    return piste === undefined ? 1 : pagesDeLettres(piste, dite === 'rien' ? jouee(t) : dite);
+  });
+  return ((ecrite.page ?? 0) + 1) % Math.max(...pages, 1);
+};
+const nomDeLaPage = (page: number): string =>
+  [page * LETTRES, (page + 1) * LETTRES - 1].map((v) => PAS.lettres[v] ?? '').join('–');
 
 function tete(X: Contexte, y: number, k: number): void {
   const { E } = X;
@@ -115,7 +122,7 @@ function colonne(X: Contexte, y: number, r: number, k: number, i: number, t: num
   const piste = atelier.projet.pistes[t];
   if (piste === undefined) return;
   const dite = ditDe(k, t);
-  const h = ecrite.moitie ?? Math.floor((dite === 'rien' ? jouee(t) : dite) / LETTRES);
+  const h = ecrite.page ?? Math.floor((dite === 'rien' ? jouee(t) : dite) / LETTRES);
   if (retient(atelier.projet, k, t)) rond(E, cx + 11, y + 4, 1.8, BLANC);
   for (let v = 0; v < RANGS; v++) {
     const lettre: Dit = v < LETTRES ? ((h * LETTRES + v) as Dit) : 'rien';
