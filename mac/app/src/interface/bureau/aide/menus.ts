@@ -111,6 +111,9 @@ function siennes(q: Cible): readonly LigneDeMenu[] | null {
   if (/^ligne \d+$/.test(q.nom) && tranche !== undefined) return dUnBras(tranche, true);
   if (/^choisir \d+$/.test(q.nom) && tranche !== undefined) return dUnBras(tranche, false);
   if (/^scène \d+$/.test(q.nom) && n < NOMBRES.scenes) return dUneScene(n);
+  // À l'arrêt, son clic écrit, comme la première ligne.
+  if (/^case \d+\.\d+$/.test(q.nom) && bureau.lieu === 'live')
+    return atelier.joue ? [ligne(M.lancerCeBras, () => q.faire?.(gesteNeuf(q)))] : [];
   switch (q.nom) {
     case 'grille':
     case 'forces':

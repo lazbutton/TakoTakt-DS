@@ -60,6 +60,7 @@ export const MENU = {
   futMuet: 'MUTE OR UNMUTE THIS DRUM',
   oterIci: 'DELETE WHAT IS HERE',
   viderLePas: 'CLEAR THIS STEP',
+  lancerCeBras: 'LAUNCH ONLY THIS',
   caseSuivante: 'WRITE THE NEXT PATTERN HERE',
   toutEcouter: 'LISTEN TO ALL THE TRACKS',
   couperOuRendre: 'MUTE OR UNMUTE',
@@ -106,7 +107,7 @@ export const TOUS = 'Turns this knob on every track that has it, each from where
 /** Ce que font les réglages qui ne sont pas au registre, ou qu'une page mène à sa façon : leur nom, sans « réglage ». */
 export const A_PART: Readonly<Record<string, string>> = {
   'live.energie': 'Adds or removes drum hits right now. It is not written in the song.',
-  'mix.coupe': 'Takes the lows out of this track, to leave room for the kick and the bass.',
+  'mix.coupe': 'Takes the lows out of this track, below this frequency.',
   'mix.pompe': 'This track dips each time the kick plays.',
   'mix.bande1': 'Raises or lowers the lows of the whole song.',
   'mix.bande2': 'Raises or lowers the low mids of the whole song.',
@@ -358,6 +359,11 @@ export const MOTIFS: readonly (readonly [nom: RegExp, d: Dit])[] = [
   [/^voir lfo \d$/, { dit: 'One of the four movements of this sound. Click to see it.', clic: 'SHOW IT' }],
   [/^qui /, { dit: 'A setting that moves by itself. Click to go to it.', clic: 'GO TO IT' }],
 
+  [/^famille FAVORITES$/, { dit: 'The sounds you gave a star.', clic: 'SHOW THEM' }],
+  [/^famille RECENT$/, { dit: 'The last sounds you took.', clic: 'SHOW THEM' }],
+  [/^famille ALL$/, { dit: 'Every sound this track can play.', clic: 'SHOW THEM' }],
+  [/^famille YOURS$/, { dit: 'The sounds you kept.', clic: 'SHOW THEM' }],
+  [/^famille FILES$/, { dit: 'Your own sound files.', clic: 'SHOW THEM' }],
   [/^famille /, { dit: 'A family of sounds.', clic: 'SHOW THEM' }],
   [/^mot /, { dit: 'Keeps only the sounds that are like this.', clic: 'ON OR OFF' }],
   [/^son /, { dit: 'Click to hear this sound in the song, twice to take it.', clic: 'TRY IT', double: 'TAKE IT' }],
