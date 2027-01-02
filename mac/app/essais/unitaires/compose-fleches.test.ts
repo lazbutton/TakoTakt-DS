@@ -45,7 +45,7 @@ function cliquerSur(k: number, hauteur: number): void {
   const haut = ecriture.haut(vue(), 12);
   const ou = { k: k + 0.1, l: ligneDe(vue(), haut, hauteur) + 0.5, force: 0.7 };
   const numero = nouveauGeste();
-  commencer({ lignes: 12, haut, bout: 0.3 }, ou, numero, { maj: false, alt: false, cmd: false, x: 0, y: 0, dx: 0, dy: 0, sens: null, numero }); // prettier-ignore
+  commencer({ v: vue(), lignes: 12, haut, bout: 0.3 }, ou, numero, { maj: false, alt: false, cmd: false, x: 0, y: 0, dx: 0, dy: 0, sens: null, numero }); // prettier-ignore
   lacher(false);
 }
 async function ouvrir(p: Projet, tranche: number, lieu: 'compo' | 'compose' = 'compo'): Promise<void> {
