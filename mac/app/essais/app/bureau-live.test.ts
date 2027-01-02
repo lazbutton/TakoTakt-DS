@@ -107,9 +107,14 @@ describe('ce que l’écran annonce part à la mesure annoncée', () => {
       await b.sansReproche();
     });
 
-  it('dans une boucle venue de COMPOSE, plus courte que le départ', async () => {
+  it('dans une boucle venue d’ailleurs, plus courte que le départ', async () => {
     const b = await ouvrirLeBureau('live-boucle', TAILLES.portable, { projet: chanson(240, 3), lieu: 'compose' });
     await b.app.page(RELEVER);
+    // COMPOSE rend sa boucle en arrivant dans LIVE : c'est de MIX, après LIVE, qu'on en prend une qui y reste.
+    for (const lieu of ['live', 'mix']) {
+      await b.app.page(`${ICI}.bureau.aller(${s(lieu)})`);
+      await b.image();
+    }
     await b.cliquer('lecture');
     await b.attendre('elle joue', `${A}.joue`);
     await b.app.page(`${ICI}.bureau.aller('live')`);
