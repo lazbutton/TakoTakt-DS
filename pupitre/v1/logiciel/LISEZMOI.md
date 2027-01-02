@@ -84,7 +84,9 @@ Où : `session` (le MIDI réseau de celui qu'on appelle), `ligne` (qui décroche
 
 **Le délai** : du contact de la molette à la trame prête, 1 à 1,5 ms, 2,5 au pire. Jusqu'au réglage de la DS, environ 12 ms, 22 au pire, avec un air à 1 à 4 ms et sa boucle à soixante images par seconde (simulés). Elle calcule ensuite son son en avance : pas compté.
 
-**Pas vérifié** : tout ce qui demande la carte et la DS. D'abord le délai réel et l'oreille ; l'écran ; la vitesse du dessin sur la puce (les molettes ne l'attendent pas) ; la mémoire qui reste à la radio, 25 Ko de moins qu'en 1.0 (`parler etat`, `min`) ; le retour du Mac avec un vrai macOS ; le passage par une vraie box.
+**Sur la vraie carte**, le 2 janvier 2027 : installée, ses réglages gardés, le Mac toujours en .2, à 1 ms, son Internet par son Wi-Fi ; 64 Ko de mémoire libres (89 en 1.0), sans DS.
+
+**Pas vérifié** : tout ce qui demande la DS. D'abord le délai réel et l'oreille ; l'écran ; la vitesse du dessin sur la puce (les molettes ne l'attendent pas) ; la mémoire qui reste quand la DS est là (`parler etat`, `min`) ; le retour du Mac avec un vrai macOS ; le passage par une vraie box.
 
 ### La suite (proposée, rien n'est codé)
 

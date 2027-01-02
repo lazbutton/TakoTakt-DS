@@ -23,4 +23,4 @@ Ce dossier a été reconstitué le 1er janvier 2027 : il vivait hors de git, dan
 
 ## Avec la DS, sans Mac
 
-Écrit le 2 janvier 2027, essayé sur le Mac seulement, pas installé : le Pupitre sur un chargeur règle neuf réglages du son de la DS par son Wi-Fi. Comment s'en servir, ce qui est vérifié et la suite proposée : `v1/logiciel/LISEZMOI.md`, « La DS, sans Mac ».
+Installé sur la carte le 2 janvier 2027 (version 1.1), pas encore essayé avec la DS : le Pupitre sur un chargeur règle neuf réglages du son de la DS par son Wi-Fi. Comment s'en servir, ce qui est vérifié et la suite proposée : `v1/logiciel/LISEZMOI.md`, « La DS, sans Mac ».
