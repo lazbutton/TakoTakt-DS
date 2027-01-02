@@ -15,7 +15,8 @@ import { frapper, tempoDe, type Serie } from './taper';
 const LIGNES = SOUS + 6;
 const { min, max } = reglage('morceau.tempo');
 let serie: Serie | null = null;
-function taper(): void {
+/** TAP : une frappe de plus. */
+export function taper(): void {
   serie = frapper(serie, performance.now(), nouveauGeste);
   const bpm = tempoDe(serie, min, max);
   if (bpm !== null) atelier.reglerTempo(bpm, serie.numero);
