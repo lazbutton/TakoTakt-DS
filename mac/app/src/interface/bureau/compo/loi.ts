@@ -19,6 +19,7 @@ import { ecartDe } from '../../bras/boucle/loi';
 import { borner, NOMBRES, reglage, type IdReglage } from '../../../gen/registre';
 import {
   deLaTenue,
+  differences,
   estUneBoucle,
   boutDuMotif,
   estUnKit,
@@ -54,6 +55,8 @@ const RIEN: Ecrit = { p: PAS_VIDE, fut: 0 };
 
 export interface Vue {
   readonly tranche: number;
+  /** La section qu'on écrit (COMPOSE) ; null : la lettre qui joue, quelle que soit la section (COMPO). */
+  readonly section: number | null;
   readonly sorte: Sorte;
   /** La variation d'où part la phrase, et ce qu'on en montre : des mesures entières. */
   readonly depart: number;
@@ -100,7 +103,7 @@ const avec = (e: Ecrit, v: Readonly<Partial<Record<IdReglage, number>>>): Ecrit 
 });
 
 /** null : pas de bras. */
-export function voir(p: Projet, tranche: number, depart: number): Vue | null {
+export function voir(p: Projet, tranche: number, depart: number, section: number | null = null): Vue | null {
   const piste = p.pistes[tranche];
   if (piste === undefined) return null;
   const boucle = estUneBoucle(p, tranche);
@@ -109,6 +112,7 @@ export function voir(p: Projet, tranche: number, depart: number): Vue | null {
   const part = new Partition(p.morceau, piste, tranche);
   return {
     tranche,
+    section,
     sorte: boucle ? 'tranche' : kit ? 'kit' : part.hauteur,
     depart,
     // Un fût plus long que le motif se montre jusqu'au bout.
@@ -342,6 +346,26 @@ export function pousser(v: Vue, cs: readonly number[], dk: number, dl: number): 
   }
   const la = new Map(portees);
   return oter(v, cs).map((e, w) => la.get(w) ?? e);
+}
+
+/** Les mêmes, en laissant celles d'où l'on part : tirer en tenant ⌥. Au départ, rien n'est copié. null : comme « pousser ». */
+export function copierVers(v: Vue, cs: readonly number[], dk: number, dl: number): Motif | null {
+  if (dk === 0 && dl === 0) return v.motif;
+  const motif = pousser(v, cs, dk, dl);
+  if (motif === null) return null;
+  const la = new Set(cs.map((c) => ecrit(v, pousseeDe(v, c, dk, dl))));
+  const de = new Set(cs.map((c) => ecrit(v, c)));
+  return motif.map((e, w) => (de.has(w) && !la.has(w) ? (v.motif[w] ?? e) : e));
+}
+
+/** La phrase de « v », écrite là où la lit « la » : le même bras, parti d'une autre lettre. Rien d'autre n'y bouge. */
+export function porter(v: Vue, motif: Motif, la: Vue): Motif {
+  const ecrits = new Map(toutesLesCases(v).map((c) => [ecrit(la, c), motif[ecrit(v, c)] ?? RIEN]));
+  // Recopié, un pas n'est plus le même objet : ce qui est déjà pareil ne se récrit pas.
+  return la.motif.map((e, w) => {
+    const x = ecrits.get(w);
+    return x === undefined || (x.fut === e.fut && differences(x.p, e.p).length === 0) ? e : x;
+  });
 }
 
 // --- Copier, coller, doubler ---------------------------------------------------------------------------------------

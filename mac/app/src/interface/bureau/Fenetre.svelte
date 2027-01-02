@@ -37,6 +37,7 @@
   import { sortie } from './feuilles/export/etat.svelte';
   import { commander } from './commandes';
   import { cote } from './harmonie/cote.svelte';
+  import { idee } from './harmonie/idee.svelte';
   import { ecriture } from './compo/etat.svelte';
   import { jeu } from './compo/jeu.svelte';
   import { ecran } from './ecran.svelte';
@@ -198,6 +199,7 @@
         sortie,
         enPlace: placeDuVolume,
         ecriture,
+        idee,
         cote,
         futs,
         son,

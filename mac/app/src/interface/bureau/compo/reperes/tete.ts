@@ -1,7 +1,6 @@
 // Ce qui bouge à chaque image, sur la toile du dessus : la tête de lecture, la note qu'elle touche, le coup d'un autre bras. La
 // grille, elle, ne se refait pas.
 import { valeurDe, auMorceau } from '../../../../modele';
-import { jouee } from '../../../bras/pas/jouee';
 import { atelier } from '../../../etat/atelier.svelte';
 import { magasin } from '../../../etat/magasin.svelte';
 import type { Contexte } from '../../page';
@@ -23,7 +22,7 @@ const PAR_TEMPS = 24;
 /** Où est la lecture dans la phrase, avec sa fraction ; null : à l'arrêt, ou ce bras joue une autre lettre. Lu à chaque image. */
 export function teteFine(X: Contexte): number | null {
   const v = ecriture.vue;
-  if (v === null || !X.joue || jouee(v.tranche) !== v.depart) return null;
+  if (v === null || !X.joue || !ecriture.sEntend) return null;
   return ((X.pas * 6) / moment.d) % v.lus;
 }
 

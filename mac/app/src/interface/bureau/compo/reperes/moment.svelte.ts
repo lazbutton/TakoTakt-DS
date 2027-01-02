@@ -2,7 +2,6 @@
 // ce n'est pas le tour. Chacun se recalcule quand le moteur dit où il en est, et ne refait ce qui le lit que s'il a changé :
 // la grille ne se redessine donc pas pendant que la tête de lecture avance (elle est à part, tete.ts).
 import { seTait } from '../../../bras/pas/tours';
-import { jouee } from '../../../bras/pas/jouee';
 import { Partition } from '../../../ecrans/pas/partition';
 import { atelier } from '../../../etat/atelier.svelte';
 import { magasin } from '../../../etat/magasin.svelte';
@@ -26,9 +25,7 @@ class Moment {
   /** Le pas du morceau où l'on est, entier ; −1 : à l'arrêt. */
   private readonly pas = $derived(atelier.joue && magasin.position !== null ? Math.floor(magasin.position.pas_morceau) : -1); // prettier-ignore
   /** Le pas de la phrase, compté depuis le début du morceau ; −1 : à l'arrêt, ou ce bras joue une autre lettre. */
-  private readonly rang = $derived(
-    this.pas < 0 || jouee(atelier.piste) !== ecriture.vue?.depart ? -1 : Math.floor((this.pas * DOUBLE) / this.d),
-  );
+  private readonly rang = $derived(this.pas < 0 || !ecriture.sEntend ? -1 : Math.floor((this.pas * DOUBLE) / this.d));
   /** Combien de pas avaient passé quand la phrase a recommencé. */
   readonly tour = $derived(this.rang < 0 ? 0 : Math.floor(this.rang / this.lus) * this.lus);
 
