@@ -136,8 +136,8 @@ static void bouton_septiemes(void)
 }
 
 // La scène qu'on entend, dont on écrit les accords : leur lettre, et un point par scène du set, à la place qu'elles ont dans Live ›
-// Scènes ; le sien blanc, roses ceux des scènes qui les jouent aussi. Toucher : elle prend les siens (OWN CHORDS). Un morceau d'une seule scène n'a rien à en
-// dire : à la place, combien il a d'accords, comme toujours.
+// Scènes ; le sien blanc, roses ceux des scènes qui les jouent aussi. Toucher : elle prend les siens (OWN CHORDS). Un morceau d'une
+// seule scène n'a rien à en dire : à la place, combien il a d'accords, comme toujours.
 static void bouton_scene(void)
 {
     const int s = scene_jouee();
@@ -146,7 +146,7 @@ static void bouton_scene(void)
         avec |= (uint32_t)(projet_progression(P, k) == U.progression) << k;
     ajouter(W_BOUTON, B_SIENS, 98, 2, 48, 22);
     const bool f = focus(W_BOUTON, B_SIENS);
-    if (!zone(cle(W_BOUTON, B_SIENS), sig_texte(sig(sig(sig(sig(f, s), U.progression), avec), P->nb_scenes), P->scenes[s].nom)))
+    if (!zone(cle(W_BOUTON, B_SIENS), sig(sig(sig(sig(f, s), U.progression), avec), P->nb_scenes)))
         return;
     const vue_t V = place_neuve(BAS, 98, 2, 48, 22), R = vue_teinte(&V, ROSE);
     if (f)
