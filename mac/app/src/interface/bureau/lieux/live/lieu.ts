@@ -5,7 +5,21 @@ import { atelier } from '../../../etat/atelier.svelte';
 import { lesColonnes } from '../../live/colonnes';
 import { aUneEnergie, energie, ENERGIE } from '../../live/energie';
 import { effets, EFFETS, pave, tenus, TENUS, vises, VISES, vue } from '../../live/jouer';
-import { ACTES, actes, CASES, ceQuiVient, grille, noms, SCENES, TETE, touche, VIENT } from '../../live/scenes';
+import {
+  ACTES,
+  actes,
+  attentes,
+  CASES,
+  ceQuiVient,
+  grille,
+  MARCHE,
+  noms,
+  SCENES,
+  sousCeQuiVient,
+  TETE,
+  touche,
+  VIENT,
+} from '../../live/scenes';
 import { vivre } from '../../live/tenus.svelte';
 import { boutons, BOUTONS, volumes } from '../../mix/colonnes';
 import type { Lieu } from '../../page';
@@ -14,7 +28,7 @@ import type { Lieu } from '../../page';
 const [LIGNE, PART, AIR] = [30, 0.48, 30] as const;
 
 export const lieu: Lieu = {
-  besoins: () => ({ bras: false, droite: false, bas: 0 }),
+  besoins: () => ({ bras: false, droite: false, bas: 0, frise: true }),
   touche,
   // Ici, lire lit le morceau, scène après scène.
   arriver() {
@@ -40,7 +54,10 @@ export const lieu: Lieu = {
     const yc = yt - VISES - 8;
     return [
       // Le bandeau et la colonne des noms avancent : chacun sa zone, pour que les cases ne se refassent pas avec eux.
-      { nom: 'ce qui vient', x: b.x, y: y0, l, h: VIENT, air: [6, 0, 6, 0], dessiner: ceQuiVient },
+      { nom: 'ce qui vient', x: b.x, y: y0, l, h: VIENT - MARCHE, air: [6, 0, 6, 0], dessiner: ceQuiVient },
+      // Les tirets d'ambre marchent à chaque image : leurs zones sont par-dessus, elles ne refont qu'elles.
+      { nom: 'ce qui vient, souligné', x: b.x, y: y0 + VIENT - MARCHE, l, h: MARCHE, dessus: true, dessiner: sousCeQuiVient }, // prettier-ignore
+      { nom: 'ce qui attend', x: b.x, y: yg, l, h: hg, dessus: true, dessiner: attentes },
       { nom: 'les noms des scènes', x: b.x, y: yg, l: CASES, h: hg, air: [6, 0, 0, 0], dessiner: noms },
       { nom: 'les scènes', x: b.x + CASES, y: yg, l: l - CASES, h: hg, air: [0, 0, 6, 0], dessiner: grille },
       { nom: 'la scène', x: b.x, y: yg + hg + 4, l, h: ACTES, air: [8, 0, 8, 2], dessiner: actes },

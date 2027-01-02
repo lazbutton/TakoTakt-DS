@@ -4,6 +4,7 @@
 //
 //   un nom         un clic lance ; deux nomment
 //   la scène qui joue     « 3/16 » à la place de ses mesures, et un trait qui avance sous son nom
+//   ce qui attend         en tirets d'ambre, qui marchent tant que ça joue
 //   une case       en jouant, un clic lance ce bras seul ; à l'arrêt, il écrit la lettre d'après. Le bouton droit écrit toujours
 //   BARS           tirer, la molette ; un clic : 4, 8, 16, 32
 import { retient } from '../../bras/scenes/son.svelte';
@@ -77,6 +78,8 @@ export const CASES = 92;
 export const APRES = 40;
 export const TETE = 24;
 const [NOM, DIT, DIT_AU_MOINS] = [64, 1.7, 1.2];
+/** Un nom mis à la taille qui remplit sa place la dépasse parfois d'un milliardième : « coupe » y perdrait une lettre. */
+const JEU = 0.01;
 export const SCENES = HUIT;
 /** La largeur d'une colonne. */
 export const colonne = (l: number): number => (l - CASES - APRES) / BRAS_MAX;
@@ -85,10 +88,13 @@ export const colonne = (l: number): number => (l - CASES - APRES) / BRAS_MAX;
 export const VIENT = 28;
 /** Où finit le nombre des mesures, et le trait qui avance sous la scène qui joue. */
 const FIN_DES_NOMS = CASES - 10;
+/** Le bas de « ce qui vient » : son trait d'ambre, une zone à lui que la marche des tirets refait seule. */
+export const MARCHE = 6;
 
-/** « DROP IN 2 BARS », en ambre : la scène qui attend la mesure, lancée à la main ou la suivante du morceau. */
-export function ceQuiVient(X: Contexte, l: number): void {
-  if (!atelier.joue) return;
+/** « DROP IN 2 BARS » : la scène qui attend la mesure, lancée à la main ou la suivante du morceau, à la taille qui tient.
+ * null : rien ne vient. */
+function annonce(l: number): { readonly dit: string; readonly z: number } | null {
+  if (!atelier.joue) return null;
   const { moment } = live;
   const [k, n] =
     atelier.demandee !== null
@@ -96,12 +102,18 @@ export function ceQuiVient(X: Contexte, l: number): void {
       : moment.quoi === 'morceau' && moment.suivante !== null
         ? [moment.suivante, moment.reste]
         : [null, null];
-  if (k === null) return;
+  if (k === null) return null;
   const nom = court(nomsDesScenes(atelier.projet)[k] ?? '', 24);
   const dit = n === null ? MIX_LIVE.ensuite(nom) : MIX_LIVE.vient(nom, Math.max(n, 1));
-  const z = Math.min(2, l / Math.max(largeurNombre(dit, 2, 1), 1));
-  nombre(X.E, 0, 0, dit, { z, teinte: AMBRE });
-  ambre(X, 0, largeurNombre(dit, 2, z), VIENT - 3);
+  return { dit, z: Math.min(2, l / Math.max(largeurNombre(dit, 2, 1), 1)) };
+}
+export function ceQuiVient(X: Contexte, l: number): void {
+  const a = annonce(l);
+  if (a !== null) nombre(X.E, 0, 0, a.dit, { z: a.z, teinte: AMBRE });
+}
+export function sousCeQuiVient(X: Contexte, l: number): void {
+  const a = annonce(l);
+  if (a !== null) ambre(X, 0, largeurNombre(a.dit, 2, a.z), MARCHE / 2);
 }
 
 /** Les lignes, la hauteur d'une, et la première des huit qu'on voit. */
@@ -109,6 +121,43 @@ const lignes = (h: number): { readonly r: number; readonly de: number } => ({
   r: (h - TETE) / SCENES,
   de: premiereDesHuit(),
 });
+
+/** « 3/16 » : la mesure de la scène qu'on entend, tant que ça joue ; null pour les autres. */
+function compteDe(k: number): string | null {
+  const { moment } = live;
+  return atelier.joue && moment.quoi !== 'arret' && moment.scene === k ? `${moment.mesure}/${moment.mesures}` : null;
+}
+/** Le nom d'une scène tel qu'il s'écrit, et sa longueur : « compte » lui prend de la place, et un nom long s'écrit un peu
+ * plus petit avant de se couper. */
+export function leNom(
+  nom: string,
+  compte: string | null,
+): { readonly dit: string; readonly z: number; readonly long: number } {
+  const place = compte === null ? NOM : Math.min(NOM, FIN_DES_NOMS - largeurMot(compte, 1.35) - 5);
+  const entier = court(nom, 24);
+  const z = Math.min(DIT, Math.max(DIT_AU_MOINS, place / Math.max(largeurMot(entier, 1), 1)));
+  const dit = coupe(entier, place + JEU, z);
+  return { dit, z, long: Math.min(place, largeurMot(dit, z)) };
+}
+
+/** Sous ce qui attend la mesure, les tirets d'ambre : sous le nom d'une scène, sous une case, sous la tête d'un bras.
+ * Par-dessus, pour que leur marche ne refasse ni les noms ni les cases. */
+export function attentes(X: Contexte, l: number, h: number): void {
+  const w = colonne(l);
+  const { r, de } = lignes(h);
+  const fin = Math.min(de + SCENES, nombreDeScenes());
+  const sousLaLigne = (k: number): number => TETE + (k - de + 0.5) * r + 8.4;
+  for (const [i, t] of atelier.places.entries()) {
+    const m = CASES + (i + 0.5) * w;
+    const k = quiAttend(t);
+    if (k !== null && k >= de && k < fin) ambre(X, m - 8, m + 8, sousLaLigne(k));
+    // Ce qui l'attend et que ne dit aucune case (une lettre lancée depuis COMPO).
+    else if (k === null && enAttente(t) !== null) ambre(X, m - 8, m + 8, 21);
+  }
+  const k = atelier.demandee;
+  if (k === null || k < de || k >= fin || bureau.saisie?.quoi === `scène ${k}`) return;
+  ambre(X, 0, leNom(nomsDesScenes(atelier.projet)[k] ?? '', compteDe(k)).long, sousLaLigne(k));
+}
 
 /** Les noms, les mesures, ce qui ajoute : la colonne de gauche. Le trait qui avance n'y refait qu'elle. */
 export function noms(X: Contexte, _: number, h: number): void {
@@ -139,7 +188,8 @@ function cases(X: Contexte, l: number, h: number): void {
   const noms = atelier.places.map((t) => court(nomDeLaPiste(atelier.projet, t), 24));
   // Une taille pour tous : celle du plus long.
   const z = Math.min(1.5, Math.max(1.1, (w - 5) / Math.max(...noms.map((x) => largeurMot(x, 1)), 1)));
-  for (const [i, t] of atelier.places.entries()) tete(X, CASES + i * w, w, i, t, coupe(noms[i] ?? '', w - 5, z), z);
+  for (const [i, t] of atelier.places.entries())
+    tete(X, CASES + i * w, w, i, t, coupe(noms[i] ?? '', w - 5 + JEU, z), z);
   const siennes = nombreDeScenes();
   const vues = Math.max(Math.min(siennes - de, SCENES), 0);
   for (let i = 0; i < vues; i++) ligneDesCases(X, TETE + i * r, r, w, de + i);
@@ -175,8 +225,6 @@ function tete(X: Contexte, x: number, w: number, i: number, t: number, nom: stri
     a: 'c',
     n: t === atelier.piste ? BLANC : entend ? MOT : FAIBLE,
   });
-  // Ce qui l'attend et que ne dit aucune case (une lettre lancée depuis COMPO).
-  if (enAttente(t) !== null && quiAttend(t) === null) sous(X.E, x + w / 2 - 8, x + w / 2 + 8, 21, { attend: true });
   X.cible(x, 0, w, TETE, { nom: `choisir ${i + 1}`, faire: () => bureau.choisir(t) });
 }
 
@@ -191,26 +239,21 @@ function ligneDuNom(X: Contexte, y: number, r: number, k: number, nom: string): 
   const la = k === laScene();
   const attend = atelier.demandee === k;
   // Celle qu'on entend, tant que ça joue : sa mesure, celle du moteur, et un trait qui avance.
-  const { moment } = live;
-  const joue = atelier.joue && moment.quoi !== 'arret' && moment.scene === k;
-  const compte = joue ? `${moment.mesure}/${moment.mesures}` : null;
+  const compte = compteDe(k);
+  const joue = compte !== null;
   const s = bureau.saisie;
   if (s?.quoi === `scène ${k}`) {
     // Le nom glisse sous sa colonne : la place où l'on écrit reste visible.
     const ecrit = largeurMot(s.texte.slice(0, Math.max(s.de, s.a)), DIT);
     champ(E, Math.min(0, FIN_DES_NOMS - ecrit - 4), m - 5, s, DIT);
   } else {
-    const place = compte === null ? NOM : Math.min(NOM, FIN_DES_NOMS - largeurMot(compte, 1.35) - 5);
-    // Un nom long s'écrit un peu plus petit avant de se couper.
-    const entier = court(nom, 24);
-    const z = Math.min(DIT, Math.max(DIT_AU_MOINS, place / Math.max(largeurMot(entier, 1), 1)));
-    const dit = coupe(entier, place, z);
+    const { dit, z, long } = leNom(nom, compte);
     mot(E, 0, m + 2.5 * (DIT - z) - 6, dit, { n: la || attend ? BLANC : CLAIR, z });
-    if (attend || (la && !joue)) sous(E, 0, Math.min(place, largeurMot(dit, z)), m + 8.4, { n: BLANC, attend });
+    if (la && !joue && !attend) sous(E, 0, long, m + 8.4, { n: BLANC });
   }
   if (joue && !attend) {
     trait(E, [[0, m + 8.4], [FIN_DES_NOMS, m + 8.4]], ETEINT, { gras: 0.8 }); // prettier-ignore
-    const a = FIN_DES_NOMS * moment.avance;
+    const a = FIN_DES_NOMS * live.moment.avance;
     if (a > 0.5) trait(E, [[0, m + 8.4], [a, m + 8.4]], BLANC, { gras: 1.4 }); // prettier-ignore
   }
   X.cible(-4, y, 68, r, {
@@ -276,7 +319,7 @@ function uneCase(
     const vide = piste !== undefined && !estEcrite(piste, dit);
     mot(E, cx, m - 6, PAS.lettres[dit] ?? '', { a: 'c', n: ici || vient ? BLANC : vide ? 5 : la ? CLAIR : MOT });
   }
-  if (ici || vient) sous(E, cx - 8, cx + 8, m + 8.4, { n: BLANC, teinte: couleurDuBras(i + 1), attend: vient });
+  if (ici && !vient) sous(E, cx - 8, cx + 8, m + 8.4, { n: BLANC, teinte: couleurDuBras(i + 1) });
   const dans = vient ? avantLeBras(t) : null;
   if (dans !== null) lib(E, cx + 11, m - 7, String(dans), { n: BLANC, teinte: AMBRE, z: 1.2 });
   const ecrire = (): void => {
