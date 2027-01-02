@@ -22,6 +22,7 @@ import {
   FAIBLE,
   FOND,
   grain,
+  largeurMot,
   largeurNombre,
   lib,
   MOT,
@@ -65,7 +66,11 @@ export function laRegle(C: PlaceDeCompose, X: Contexte, L: number, h: number): v
   const { section } = compose;
   const nom = nomDe(section);
   lib(E, gauche - 7, NOM + 1, coupe(nom, gauche - 7, 1.3), { n: BLANC, a: 'd', z: 1.3 });
-  lib(E, gauche - 7, NOM + 10, T.harmonie, { n: MOT, a: 'd', z: Math.min(0.95, (gauche - 7) / largeurMot(T.harmonie, 1)) });
+  lib(E, gauche - 7, NOM + 10, T.harmonie, {
+    n: MOT,
+    a: 'd',
+    z: Math.min(0.95, (gauche - 7) / largeurMot(T.harmonie, 1)),
+  });
 
   const e = echelle(l);
   // Le « + » est au bout, au-dessus du trait : le dernier nom lui laisse sa place.
