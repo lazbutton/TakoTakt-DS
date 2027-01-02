@@ -27,6 +27,17 @@ import { dansLaSection, lesEtapes } from '../../src/interface/bureau/compose/edi
 import { parole } from '../../src/interface/bureau/compose/editeur/parole.svelte';
 import { piece as editeur } from '../../src/interface/bureau/compose/editeur/piece';
 import { compose } from '../../src/interface/bureau/compose/etat.svelte';
+import { laRegle } from '../../src/interface/bureau/compose/accords/regle';
+import { laMain } from '../../src/interface/bureau/compose/main.svelte';
+import { lecture } from '../../src/interface/bureau/compose/lecture.svelte';
+import { placeDeCompose } from '../../src/interface/bureau/compose/place';
+import { clavier } from '../../src/interface/bureau/clavier';
+import { ecran } from '../../src/interface/bureau/ecran.svelte';
+import { accord } from '../../src/interface/bureau/harmonie/accord.svelte';
+import { mettreEnPlace } from '../../src/interface/bureau/place';
+import { manettes } from '../../src/interface/etat/manettes.svelte';
+import { bande } from '../../src/interface/modes/zones/pistes/bande.svelte';
+import type { Tenu } from '../../src/modele/manettes/compo/types';
 import { Suivie } from '../../src/interface/bureau/compose/suivie';
 import { tirage } from '../../src/interface/bureau/compose/ligne/tirage.svelte';
 import { bureau } from '../../src/interface/bureau/etat.svelte';
@@ -35,7 +46,7 @@ import { nomme } from '../../src/interface/bureau/panneaux/reglage/groupe';
 import { remettre, tirer as mener } from '../../src/interface/bureau/panneaux/reglage/mener';
 import { son } from '../../src/interface/bureau/sound/etat.svelte';
 import type { Actes, Contexte } from '../../src/interface/bureau/page';
-import type { Geste } from '../../src/interface/bureau/souris';
+import { DELAIS, type Cible, type Geste } from '../../src/interface/bureau/souris';
 import { nouveauGeste } from '../../src/interface/composants/gestes';
 import { atelier } from '../../src/interface/etat/atelier.svelte';
 import { enAttente } from '../../src/interface/etabli/sections/compose/attente.svelte';
@@ -45,6 +56,7 @@ import { live } from '../../src/interface/etat/live.svelte';
 import { magasin } from '../../src/interface/etat/magasin.svelte';
 import { ECRIRE as T } from '../../src/interface/textes/compose-ecrire';
 import {
+  accordsDeLaSuite,
   appliquer,
   attraper,
   auMorceau,
@@ -849,6 +861,85 @@ describe('la page passe à une autre section pendant qu’on écrit (SONG suit l
     expect(p.refermer(0, 3)).toBe(null);
     expect([p.passer(1, 0, true), p.refermer(1, 3)]).toEqual([null, null]);
     expect(p.refermer(1, 0)).toBe(null);
+  });
+  describe('une main tient quelque chose quand la barre passe', () => {
+    /** Ce que fait l'effet de la lecture quand on entend une autre section. */
+    const passer = (joue: number): void => (lecture as unknown as { arriver(joue: number): void }).arriver(joue);
+    const P = mettreEnPlace(1440, 900, { bras: false, droite: true, bas: 54 });
+    /** Les cibles de la règle d'accords, dans la vraie fenêtre : c'est sa souris qui les prend. */
+    const poserLaRegle = (): readonly Cible[] => {
+      const C = placeDeCompose(P.milieu, { s: P.s, bras: 5, kit: false, partage: 0, etage: 'notes', banque: false }, P.droite ?? undefined); // prettier-ignore
+      const l: Cible[] = [];
+      const E: object = new Proxy(() => undefined, { get: (_, cle) => (cle === Symbol.toPrimitive ? () => 0 : E), apply: () => E }); // prettier-ignore
+      const X = (dx: number, dy: number): Contexte => ({ E, joue: false, pas: 0, pasEntier: 0, place: P, niveau: () => 0, age: () => null, dans: (x: number, y: number, f: (Y: Contexte) => void) => f(X(dx + x, dy + y)), cible: (x: number, y: number, large: number, h: number, actes: Actes) => void l.push({ ...actes, x: dx + x, y: dy + y, l: large, h }) }) as unknown as Contexte; // prettier-ignore
+      const r = C.accords;
+      if (r !== null) laRegle(C, X(r.x, r.y), r.l, r.h);
+      (ecran as unknown as { toutes: readonly Cible[] }).toutes = l;
+      return l;
+    };
+    const durees = (s: number): number[] =>
+      accordsDeLaSuite(atelier.projet, suiteDeLaScene(atelier.projet, s)).map((x) => Number(x['accord.duree'] ?? 4));
+
+    it('un bord d’accord : il reste à sa section, et la page attend qu’on le lâche', async () => {
+      await ouvrir(morceau(3), 1);
+      accord.ouvrir(2);
+      const avant = [0, 1, 2].map(durees);
+      const q = poserLaRegle().find((x) => x.nom.startsWith('bord de l’accord 3'));
+      if (q === undefined) throw new Error('pas de bord');
+      const [x, y] = [q.x + q.l / 2, q.y + q.h / 2];
+      ecran.souris.appuyer(x, y, 1000);
+      ecran.souris.bouger(x + 40, y);
+      passer(2);
+      ecran.souris.bouger(x + 90, y);
+      expect([compose.section, laMain.tient]).toEqual([1, true]);
+      ecran.souris.lacher();
+      expect(laMain.tient).toBe(false);
+      expect([durees(0), durees(2)]).toEqual([avant[0], avant[2]]);
+      expect(durees(1)).not.toEqual(avant[1]);
+    });
+    it('un pas que tient un pad, une molette ou un fader qu’on y tourne', async () => {
+      await ouvrir(morceau(3), 1);
+      const neuf = manettes.compo.etat;
+      const tenir = (t: Tenu): void => void (manettes.compo.etat = { ...neuf, apc: { ...neuf.apc, tenus: { 'pad 0': t } } }); // prettier-ignore
+      fins.push(() => (manettes.compo.etat = neuf));
+      tenir({ quoi: 'pas', tranche: MELODIE, pas: 0 } as unknown as Tenu);
+      passer(2);
+      expect([laMain.tient, compose.section]).toEqual([true, 1]);
+      // Une note ou un fût qu'on joue ne dit rien de la section : en jouant d'un bout à l'autre, la page suit.
+      tenir({ quoi: 'note', tranche: MELODIE, note: 60 });
+      expect(laMain.tient).toBe(false);
+      bande.tenus = [1];
+      fins.push(() => (bande.tenus = []));
+      expect(laMain.tient).toBe(true);
+    });
+    it('la molette de la souris le temps d’un geste, une flèche tant qu’elle est enfoncée', async () => {
+      await ouvrir(morceau(3), 1);
+      vi.useFakeTimers();
+      fins.push(() => vi.useRealTimers());
+      let d = 0;
+      (ecran as unknown as { toutes: readonly Cible[] }).toutes = [{ nom: 'essai', x: 0, y: 0, l: 50, h: 50, molette: true, valeur: () => 0, glisser: (x) => (d = x) }]; // prettier-ignore
+      ecran.souris.rouler(5, 5, 0, -60, 1000);
+      passer(2);
+      expect([d !== 0, laMain.tient, compose.section]).toEqual([true, true, 1]);
+      vi.advanceTimersByTime(DELAIS.molette + 1);
+      expect(laMain.tient).toBe(false);
+      const fleche = { key: 'ArrowRight', code: 'ArrowRight' } as KeyboardEvent;
+      clavier.enfoncer(fleche);
+      expect(laMain.tient).toBe(true);
+      clavier.lever(fleche);
+      expect(laMain.tient).toBe(false);
+      clavier.enfoncer(fleche);
+      clavier.toutLacher();
+      expect(laMain.tient).toBe(false);
+    });
+    it('ce qui joue tant qu’on le tient ne retient pas la page', async () => {
+      await ouvrir(morceau(3), 1);
+      (ecran as unknown as { toutes: readonly Cible[] }).toutes = [{ nom: 'une touche', x: 0, y: 0, l: 50, h: 50, tenir: () => () => undefined }]; // prettier-ignore
+      ecran.souris.appuyer(5, 5, 1000);
+      passer(2);
+      expect([laMain.tient, compose.section]).toEqual([false, 2]);
+      ecran.souris.lacher();
+    });
   });
   it('dans COMPO, rien ne change : on écrit dans ce qu’on montre', async () => {
     await ouvrir(morceau(2), 1);

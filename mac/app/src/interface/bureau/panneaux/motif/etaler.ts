@@ -1,11 +1,12 @@
 // SPREAD dans PATTERN : tant de coups (HITS) étalés sur tant de pas (OVER), l'euclidien. Les toucher fait entendre sans
 // rien écrire (../../harmonie/etaler.ts) ; les tirer, ou la molette, changent ; un double clic remet ce qu'il proposait
 // d'abord. Sur un kit, le fût choisi ; la mesure, celle où l'on écrit. Une boucle n'en a pas.
-import { PAS_PAR_VARIATION, pasEcrit, tourPour } from '../../../../modele';
+import { PAS_PAR_VARIATION } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { futs } from '../../../etat/futs.svelte';
 import { PAS } from '../../../textes/bras-pas';
 import { ecriture } from '../../compo/etat.svelte';
+import { ecrit, lue, pasDe } from '../../compo/loi';
 import { bureau } from '../../etat.svelte';
 import { etalement } from '../../harmonie/etaler';
 import type { Actes, Contexte } from '../../page';
@@ -17,12 +18,13 @@ const CRAN = 14;
 /** Le geste en cours, et la valeur d'où il est parti. */
 let mene: { readonly numero: number; readonly de: number } | null = null;
 
-/** Où il se pose : ce bras, la mesure de la phrase où l'on écrit, et le fût choisi d'un kit. */
+/** Où il se pose : ce bras, la mesure écrite sous le pas qu'on a touché, et le fût choisi d'un kit ; passé la longueur de ce
+ * fût, celle qu'il redit là. */
 function ici(): readonly [tranche: number, variation: number, fut: number | undefined] {
-  const tranche = atelier.piste;
-  const { pas } = ecriture;
-  const k = pasEcrit(ecriture.depart(), pas, tourPour(pas + 1));
-  return [tranche, Math.floor(k / PAS_PAR_VARIATION), ecriture.sorte === 'kit' ? futs.choisi : undefined];
+  const { vue: v, pas } = ecriture;
+  const fut = ecriture.sorte === 'kit' ? futs.choisi : undefined;
+  const k = v === null ? 0 : pasDe(ecrit(v, lue(v, fut ?? 0, pas)));
+  return [atelier.piste, Math.floor(k / PAS_PAR_VARIATION), fut];
 }
 function ouvrir(): void {
   if (etalement.enCours() !== null) return;

@@ -122,6 +122,10 @@ ecrireProjet(h.projet); // puis h.marquerEnregistre()
 - **Une opération qui n'a pas de sens** (un fil absent, l'effet d'un autre emplacement) lève une `ErreurOperation` : c'est une faute de l'appelant, le projet n'a pas bougé.
 - **Les textes** : `ErreurProjet` porte un `code` et l'endroit (`ou`) ; `aAnnuler` et `aRetablir` rendent l'opération. L'interface en fait ses phrases, dans `textes/`.
 
+## Les numéros des scènes (`Historique.scenes`)
+
+Le numéro de la scène de chaque place. Il la suit quand elle se déplace, une scène neuve en prend un qui n'a jamais servi, et défaire ou refaire rend ceux d'alors. Qui doit retrouver une section plus tard (une note gardée pour CAPTURE) retient son numéro, jamais son rang. Il ne s'écrit pas au fichier.
+
 ## Les opérations
 
 | `op`                                                  | Ce qu'elle fait                                                                                       |

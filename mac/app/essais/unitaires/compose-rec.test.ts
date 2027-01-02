@@ -8,6 +8,7 @@ import { touches } from '../../src/interface/bureau/bandes/jouer/touches.svelte'
 import { ecriture } from '../../src/interface/bureau/compo/etat.svelte';
 import { texteDe } from '../../src/interface/bureau/compose/editeur/dire';
 import { parole } from '../../src/interface/bureau/compose/editeur/parole.svelte';
+import { moment } from '../../src/interface/bureau/compo/reperes/moment.svelte';
 import { compose } from '../../src/interface/bureau/compose/etat.svelte';
 import { bureau } from '../../src/interface/bureau/etat.svelte';
 import { idee } from '../../src/interface/bureau/harmonie/idee.svelte';
@@ -357,6 +358,24 @@ describe('les pads', () => {
     expect(octets()).toBe(ecrit);
   });
 
+  it('vide ici, plein ailleurs : tenir CLIP STOP ne retire pas le bras ; vide partout, si', async () => {
+    const pres = (): { readonly vide: boolean } => ({ vide: pads.vide(MELODIE) });
+    await ouvrir(morceau(2), 0);
+    pads.vider(MELODIE, nouveauGeste());
+    expect([joues(0), joues(1)]).toEqual([[], ['0:60', '2:64']]);
+    expect(pres().vide).toBe(false);
+    const ecrit = octets();
+    pads.vider(MELODIE, nouveauGeste());
+    expect(octets()).toBe(ecrit);
+    // Dans LIVE non plus.
+    bureau.aller('live');
+    expect(pres().vide).toBe(false);
+    bureau.aller('compose');
+    compose.montrer(1);
+    pads.vider(MELODIE, nouveauGeste());
+    expect(pres().vide).toBe(true);
+  });
+
   it('de COMPOSE à SOUND, ils écrivent encore dans la section ; de COMPO, dans la lettre qui joue', async () => {
     await ouvrir(morceau(3), 1);
     const avant = tout(atelier.projet);
@@ -407,6 +426,23 @@ describe('les pads', () => {
     expect(pads.grille(BASSE).partition.pourJouer(0, fa)['pas.degre']).not.toBe(0);
   });
 
+  it('une section qui prend la suite A en son milieu : le degré est sous l’accord que montre la grille', async () => {
+    // I puis vi, quatre mesures chacun ; les deux sections en font quatre, d'un trait.
+    let p = faire(morceau(2), regler('morceau.repart', 0), regler('morceau.nb_accords', 2), regler('motif.longueur', 16, BASSE)); // prettier-ignore
+    p = faire(p, regler('accord.fondamentale', 0, undefined, 0), regler('accord.duree', 16, undefined, 0), regler('accord.fondamentale', 9, undefined, 1), regler('accord.duree', 16, undefined, 1)); // prettier-ignore
+    await ouvrir(p, 1, BASSE);
+    const la = 36 + 9 + 12 * Number(p.pistes[BASSE]?.motif['motif.octave'] ?? 0);
+    const degre = (): unknown => pads.grille(BASSE).partition.pourJouer(0, la)['pas.degre'];
+    expect(moment.accords.map((a) => a.classes.has(9))).toEqual([true]);
+    expect(degre()).toBe(0);
+    // Et de même dans la deuxième moitié d'une seule section, au tour que la grille montre.
+    p = faire(p, regler('accord.duree', 8, undefined, 0), regler('accord.duree', 8, undefined, 1));
+    await ouvrir(p, 1, BASSE);
+    pont.dire([...dans(1, 4), position(16 * 6 + 2, 1)]);
+    expect(moment.accords.map((a) => a.classes.has(9))).toEqual([true]);
+    expect(degre()).toBe(0);
+  });
+
   it('garder écrit là où l’on a joué', async () => {
     await ouvrir(morceau(2), 1);
     pont.dire(dans(1, 4));
@@ -444,6 +480,141 @@ describe('un bras lancé à la main', () => {
     expect(atelier.projet.pistes[MELODIE]?.pas[6 * 16 + 5]?.reglages['pas.actif']).toBe(1);
     expect([envoyes('piste_case'), changees(avant, tout(atelier.projet))]).toEqual([[], []]);
   });
+});
+
+describe('REC et CAPTURE dans LIVE, une case lancée à la main pendant qu’on joue', () => {
+  const lettres = (lettre: number, attend = AUCUNE, mesure = 0): MessageDuMoteur =>
+    ({ type: 'variations', jouent: TRANCHES_DE_PISTE.map((t) => (t === MELODIE ? lettre : 0)), attendent: TRANCHES_DE_PISTE.map((t) => (t === MELODIE ? attend : AUCUNE)), mesures: TRANCHES_DE_PISTE.map((t) => (t === MELODIE ? mesure : 0)) }) as MessageDuMoteur; // prettier-ignore
+  const jouent = (melodie = 1): MessageDuMoteur =>
+    ({ type: 'jouent', pistes: [1, 1, 1, melodie, 1], futs: Array.from({ length: 8 }, () => 1) }) as unknown as MessageDuMoteur; // prettier-ignore
+  const ecrits = (lettre: number): number[] =>
+    Array.from({ length: 16 }, (_, k) => k).filter((k) => atelier.projet.pistes[MELODIE]?.pas[16 * lettre + k]?.reglages['pas.actif'] === 1); // prettier-ignore
+  const C = 2;
+  /** Trois sections qui jouent A, et une qui joue C. */
+  const troisEtC = (): Projet => faire(morceau(4), regler('scene.variation_melodie', C + 1, undefined, 3));
+
+  it('REC : des croches sans s’arrêter ; dès que la case part, elles vont dans son motif', async () => {
+    await ouvrir(troisEtC(), 1, MELODIE, 'live');
+    menerLHeure();
+    pont.dire([jouent(), ...dans(1, 4), lettres(0)]);
+    prise.basculer();
+    pont.dire([position(64.1, 1)]);
+    for (const k of [1, 5, 9, 13]) {
+      heure += 200;
+      jouer(64 + k, 70, 1);
+    }
+    const sienne = variationJouee(atelier.projet, MELODIE, 1);
+    expect(sienne).not.toBe(0);
+    const avant = tout(atelier.projet);
+    pont.dire([lettres(sienne, C, 5)]);
+    heure += 200;
+    pont.dire([position(80.1, 1), lettres(C)]);
+    for (const k of [1, 5, 9]) {
+      heure += 200;
+      jouer(80 + k, 72, 1);
+    }
+    prise.fermer();
+    expect(ecrits(C)).toEqual([1, 5, 9]);
+    expect(changees(avant, tout(atelier.projet))).toEqual([`3/${MELODIE}`]);
+  });
+
+  it('REC : une note jouée avant que la case parte reste à la section, même écrite après', async () => {
+    await ouvrir(troisEtC(), 1, MELODIE, 'live');
+    menerLHeure();
+    pont.dire([jouent(), ...dans(1, 4), lettres(0, C, 5)]);
+    const avant = tout(atelier.projet);
+    prise.basculer();
+    // Jouée un rien avant son pas, le dernier de la mesure : elle attend qu'il soit passé.
+    pont.dire([position(78.6, 1), jouee(78.7, 70), lettres(C), position(80.3, 1), position(81, 1), jouee(81, 70, 0)]);
+    prise.fermer();
+    expect(joues(1)).toContain('15:70');
+    expect(changees(avant, tout(atelier.projet))).toEqual([`1/${MELODIE}`]);
+  });
+
+  it('REC : une note tenue pendant que son bras change de motif garde sa durée là où elle est écrite', async () => {
+    await ouvrir(troisEtC(), 1, MELODIE, 'live');
+    menerLHeure();
+    pont.dire([jouent(), ...dans(1, 4), lettres(0, C, 5)]);
+    prise.basculer();
+    pont.dire([position(77, 1), jouee(77.1, 70), position(78, 1), position(80.1, 1), lettres(C)]);
+    const c = JSON.stringify(atelier.projet.pistes[MELODIE]?.pas.slice(16 * C, 16 * C + 16));
+    heure += 1000;
+    pont.dire([position(82, 1), jouee(82.1, 70, 0)]);
+    prise.fermer();
+    const de = 16 * variationJouee(atelier.projet, MELODIE, 1);
+    expect(atelier.projet.pistes[MELODIE]?.pas[de + 13]?.reglages['pas.duree']).toBe(5);
+    expect(JSON.stringify(atelier.projet.pistes[MELODIE]?.pas.slice(16 * C, 16 * C + 16))).toBe(c);
+  });
+
+  it('REC : tenue jusque dans la scène d’après, de même', async () => {
+    await ouvrir(troisEtC(), 1, MELODIE, 'live');
+    menerLHeure();
+    pont.dire([jouent(), ...dans(1, 4), lettres(C)]);
+    prise.basculer();
+    pont.dire([position(77, 1), jouee(77.1, 70), position(78, 1)]);
+    expect(ecrits(C)).toContain(13);
+    heure += 1000;
+    // Une scène part : elle emporte ce qu'on tenait à la main.
+    pont.dire([...dans(2, 5), lettres(0), position(82, 2), jouee(82.1, 70, 0)]);
+    prise.fermer();
+    expect(atelier.projet.pistes[MELODIE]?.pas[16 * C + 13]?.reglages['pas.duree']).toBe(5);
+    expect([joues(1), joues(2)]).toEqual([['0:60', '2:64'], ['0:60', '2:64']]); // prettier-ignore
+  });
+
+  it('CAPTURE, à l’arrêt : dans le motif de la case, pas dans la section', async () => {
+    await ouvrir(troisEtC(), 1, MELODIE, 'live');
+    menerLHeure();
+    pont.dire([jouent(), ...dans(1, 4), lettres(C)]);
+    const avant = tout(atelier.projet);
+    jouer(69, 70, 1);
+    jouer(73, 71, 1);
+    arreter(76, 1);
+    pont.dire([lettres(0)]);
+    reprendre();
+    expect(ecrits(C)).toEqual([5, 9]);
+    expect(changees(avant, tout(atelier.projet))).toEqual([`3/${MELODIE}`]);
+  });
+
+  it('CAPTURE : la section a changé de place depuis ; la case garde son motif', async () => {
+    await ouvrir(troisEtC(), 1, MELODIE, 'live');
+    menerLHeure();
+    pont.dire([jouent(), ...dans(1, 4), lettres(C)]);
+    jouer(69, 70, 1);
+    arreter(76, 1);
+    atelier.faire({ op: 'deplacer_scene', de: 1, vers: 3 });
+    const avant = tout(atelier.projet);
+    reprendre();
+    expect([ecrits(C), changees(avant, tout(atelier.projet))]).toEqual([[5], [`2/${MELODIE}`]]);
+  });
+
+  it('un bras que la main a fait taire : ce qu’on joue par-dessus va à la section', async () => {
+    await ouvrir(troisEtC(), 1, MELODIE, 'live');
+    menerLHeure();
+    pont.dire([jouent(0), ...dans(1, 4), lettres(0)]);
+    const avant = tout(atelier.projet);
+    jouer(69, 70, 1);
+    reprendre();
+    expect(changees(avant, tout(atelier.projet))).toEqual([`1/${MELODIE}`]);
+  });
+});
+
+it('⌘S pendant une prise : le morceau s’écrit, et elle reste un seul « défaire »', async () => {
+  await ouvrir(morceau(2), 1);
+  const avant = tout(atelier.projet);
+  const textes: string[] = [];
+  vi.spyOn(pont.fichiers, 'enregistrerSous').mockImplementation((_, texte) => {
+    textes.push(texte);
+    return Promise.resolve({ ok: true, chemin: '/essai.atelier', nom: 'essai' });
+  });
+  prise.basculer();
+  pont.dire(dans(1, 4));
+  jouer(69, 70, 1);
+  expect([await atelier.enregistrer(), textes.length, atelier.modifie]).toEqual([true, 1, false]);
+  jouer(73, 71, 1);
+  prise.fermer();
+  expect([joues(1), atelier.modifie]).toEqual([['0:60', '2:64', '5:70', '9:71'], true]);
+  atelier.annuler();
+  expect([changees(avant, tout(atelier.projet)), atelier.modifie]).toEqual([[], true]);
 });
 
 it('le clavier du Mac joue les accords de la section qu’on regarde, à l’arrêt', async () => {
