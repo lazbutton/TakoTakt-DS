@@ -121,7 +121,7 @@ Ses zones servent aussi à COMPOSE (`compose/editeur/`, `compose/ligne/`) : les 
 | `etat.svelte.ts`                       | `ecriture` : ce qu'on montre, les notes prises, la copie, les lignes qu'on voit ; `ecriture.ecrire(v, motif, numero)`                                             |
 | `souris.ts`, `touches.ts`, `actes.ts`  | la souris, le clavier, ce qu'on fait des notes prises et de la phrase                                                                                             |
 | `grille.ts`, `bande.ts`                | une mélodie et une basse, ligne par ligne ; les accords, l'arpège et une boucle, dont la hauteur est la force                                                     |
-| `ligne.ts`, `reglages.ts`, `dessin.ts` | quatre des huit lettres et les mesures (1, 2, 4, 8) ; les réglages du pas ; le grand dessin                                                                       |
+| `ligne.ts`, `reglages.ts`, `dessin.ts` | quatre des seize lettres et les mesures (1, 2, 4, 8) ; les réglages du pas ; le grand dessin                                                                      |
 | `zones-grille.ts`, `zones-kit.ts`      | les zones d'une grille, d'un kit, dans la boîte qu'un lieu leur donne : COMPO et COMPOSE                                                                          |
 | `forces.ts`                            | la bande VEL sous la grille : les forces se peignent d'un trait                                                                                                   |
 | `zoom.svelte.ts`                       | grossir : ⌘ molette de côté, ⌥ molette en hauteur                                                                                                                 |
@@ -141,8 +141,8 @@ Ses zones servent aussi à COMPOSE (`compose/editeur/`, `compose/ligne/`) : les 
 
 Les mêmes lois, une ligne par fût. En plus : `kit.ts` (les noms des fûts, la grille), `jeu.svelte.ts` (ce que le moteur joue, énergie et fill compris), `energie.ts` (ENERGY, FILL EVERY, HOLD FOR A FILL, WRITE IT DOWN, sous la grille).
 
-- **Une note se nomme par sa case** (`c`, `caseDe(fût, pas)` : fût × 128 + pas), dans toutes les sortes : une mélodie n'a que le fût 0. Ce qu'on prend, copie ou pousse est une liste de cases.
-- **Huit lettres** (S733) : la ligne montre A à D ou E à H, la moitié de la variation qu’on regarde ; le chevron montre l’autre, sans rien lancer. Les pads ne montrent que soixante-quatre pas (`manettes/tour.ts`).
+- **Une note se nomme par sa case** (`c`, `caseDe(fût, pas)` : fût × 256 + pas), dans toutes les sortes : une mélodie n'a que le fût 0. Ce qu'on prend, copie ou pousse est une liste de cases.
+- **Seize lettres** (S733, S831) : la ligne en montre quatre, A à D, E à H et ainsi de suite ; le chevron montre les suivantes, sans rien lancer. I à P n’y viennent que si le bras s’en sert, ou quand A à H sont prises (`pagesDeLettres`, `../bras/pas/ecrite.ts`). Les pads ne montrent que soixante-quatre pas (`manettes/tour.ts`).
 - **Un fût plus court que la phrase la redit** (`lue`) : la case qu'on montre et celle qu'on écrit ne sont pas toujours les mêmes ; ce qui est redit est plus pâle.
 - **Les gestes** : cliquer pose ou enlève ; glisser de côté dans le vide peint ; tirer une frappe vers le bas l'adoucit ; la glisser de côté la pousse. Le fût touché devient `futs.choisi`, et le panneau du son le suit.
 - **Ce que joue le kit** se lit dans `jeu`, pas dans `jeuMontre` : celui-ci ne connaît que la variation que le morceau écrit, le moteur compte l'énergie sur celle qui joue. Les essais comparent son rendu, octet pour octet, à celui d'un motif où l'on a écrit à la main ce que montre la grille.

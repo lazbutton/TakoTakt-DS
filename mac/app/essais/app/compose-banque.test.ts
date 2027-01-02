@@ -31,18 +31,25 @@ const essai = (b: BureauOuvert): Promise<string | null> =>
 const noms = async (b: BureauOuvert): Promise<string[]> => (await b.cibles()).map((q) => q.nom);
 const sonsVus = async (b: BureauOuvert): Promise<string[]> => (await noms(b)).filter((n) => /^son (?!d’)/.test(n));
 const garde = <T>(b: BureauOuvert, cle: string): Promise<T> => b.app.page(`JSON.parse(localStorage.getItem(${s(cle)}) ?? 'null')`); // prettier-ignore
-const rienDeTravers = async (b: BureauOuvert): Promise<void> => {
+/** Ce qui est large comme une durée échappe aux 24 points : le bord d'une section, et un accord dans sa règle, que la bande
+ * resserre. */
+const DUREE = /^(bord|accord) \d+$/;
+/** Dans la plus petite fenêtre, M et S de huit fûts ont la hauteur de leur ligne : une vingtaine de points (S805). */
+const SERRES = /^(couper|seul) fût \d 2\d\.\d × 2\d/;
+const rienDeTravers = async (b: BureauOuvert, serres = false): Promise<void> => {
   expect(await b.hors()).toEqual([]);
-  expect(await b.petites()).toEqual([]);
+  const petites = await b.petites(DUREE);
+  expect(serres ? petites.filter((x) => !SERRES.test(x)) : petites).toEqual([]);
   expect(await b.plaintes()).toEqual([]);
 };
+/** La banque en grand, une feuille : celle de l'ancienne page (View › Classic page), et de FILES. */
 async function ouvrir(
   nom: string,
   taille: readonly [number, number] = TAILLES.portable,
   finesse = 1,
 ): Promise<BureauOuvert> {
   // prettier-ignore
-  const b = await ouvrirLeBureau(nom, taille, { finesse });
+  const b = await ouvrirLeBureau(nom, taille, { finesse, lieu: 'compo' });
   await b.app.page(`${ICI}.bureau.choisir(${BASSE})`);
   await b.image();
   await b.cliquer('la banque de sons');
@@ -214,10 +221,12 @@ describe('la bande, dans COMPOSE', () => {
       await b.attendre('il s’entend', `${A}.essai !== null`);
       if (comment === 'Enter') await b.frapper('Enter');
       else {
-        const huit = (await noms(b)).find((n) => n.startsWith('réglage ') && !/VARY|BLEND/.test(n)) ?? '';
+        const huit = (await noms(b)).find((n) => n.startsWith('réglage macro.valeur@')) ?? '';
         await b.tirer(huit, 30, 0);
       }
       await b.attendre('pris', `${son} !== ${s(avant)}`);
+      // Entrée referme la bande, un instant après ; une molette la laisse ouverte.
+      if (comment === 'Enter') await b.attendre('refermée', `!${ICI}.compose.banque`);
       await b.image();
       expect(await b.app.page(`${A}.essai`)).toBe(null);
       await b.app.page(`(${A}.annuler(), 0)`);
@@ -294,7 +303,7 @@ describe('à l’œil', () => {
       await rienDeTravers(b);
       await b.app.page(`${ICI}.bureau.choisir(4)`);
       await photo(b, `bande-kit-${nom}`);
-      await rienDeTravers(b);
+      await rienDeTravers(b, nom === 'petite');
     });
   for (const nom of ['petite', 'portable', 'grande'] as const)
     it(`les photos à ${TAILLES[nom].join(' × ')}`, async () => {

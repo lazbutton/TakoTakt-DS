@@ -65,12 +65,12 @@ function lesLignes<L extends { readonly t: number }>(
 const estLa = (t: number): boolean => t === atelier.piste && bureau.feuille !== 'neuf';
 
 /** Le trait sous chaque bras : une seule corde, de la main de la pieuvre au bout de la carte, qui dessine la suite sous le
- * même nom (../carte/). « x0 » : où commence la zone. */
+ * même nom (../carte/) : sa place, comptée de 1. « x0 » : où commence la zone. */
 function cordes(X: Contexte, C: PlaceDeCompose, x0: number): void {
   for (const { L, i, y } of lesLignes(C, vue.lignes)) {
     const la = estLa(L.t);
     const teinte = la ? couleurDuBras(i + 1) : null;
-    corde(X, `rang ${L.t}`, -x0, C.console.l - x0, y + C.r - 1, la ? CLAIR : FOND, { teinte, gras: la ? 0.6 : 0.4 });
+    corde(X, `rang ${i + 1}`, -x0, C.console.l - x0, y + C.r - 1, la ? CLAIR : FOND, { teinte, gras: la ? 0.6 : 0.4 });
   }
 }
 

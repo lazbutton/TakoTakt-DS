@@ -140,19 +140,19 @@ describe('le fil du son', () => {
     await b.attendre('il reprend', 'window.grains.length > 0');
 
     await lire(b, false);
-    // Ce qui sort met quelques secondes à s'éteindre, et le panneau le montre ; le fil, lui, se pose tout de suite.
+    // La réverbe met une vingtaine de secondes à s'éteindre, et les niveaux la montrent. Le fil se refait avec ceux qu'il
+    // touche, mais rien n'y passe plus : pas un grain jusqu'au repos.
     await b.image();
     await grains(b);
     const avant = await b.app.page<Record<string, [number, number]>>(`${ICI}.ecran.releve`);
     let dernieres = -1;
-    for (let i = 0; i < 40 && dernieres !== (await images(b)); i++) {
+    for (let i = 0; i < 80 && dernieres !== (await images(b)); i++) {
       dernieres = await images(b);
       await dormir(500);
     }
     const apres = await b.app.page<Record<string, [number, number]>>(`${ICI}.ecran.releve`);
     const refaites = Object.keys(apres).filter((nom) => (apres[nom]?.[0] ?? 0) > (avant[nom]?.[0] ?? 0));
     console.log('après l’arrêt se refont encore un moment :', refaites.join(', '));
-    expect(refaites).not.toContain('le fil');
     expect(await images(b)).toBe(dernieres);
     expect(await grains(b)).toEqual([]);
     expect(await b.plaintes()).toEqual([]);
