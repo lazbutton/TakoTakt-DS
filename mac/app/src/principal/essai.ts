@@ -76,6 +76,8 @@ export interface ResultatEssai {
     prise: string | null;
   };
   texte: string;
+  /** Il reste de quoi enregistrer : le point dans le bouton rouge. (Un morceau qui s'enregistre seul ne le met jamais.) */
+  modifie: boolean;
   fenetreVisible: boolean;
   largeur: number;
   hauteur: number;
@@ -121,6 +123,7 @@ async function voir(fenetre: BrowserWindow, moteur: Moteur): Promise<ResultatEss
       prise: moteur.dossierDePrise,
     },
     texte: (await fenetre.webContents.executeJavaScript('document.body.innerText')) as string,
+    modifie: fenetre.isDocumentEdited(),
     fenetreVisible: fenetre.isVisible(),
     largeur: largeur ?? 0,
     hauteur: hauteur ?? 0,

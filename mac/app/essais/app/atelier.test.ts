@@ -223,6 +223,7 @@ describe('de la carte de la DS au WAV', () => {
       if (valeurDe(lu, { tranche: 0, rang: 0, id: 'tranche.solo' }) === 0) break;
       await new Promise((suite) => setTimeout(suite, 50));
     }
+    await app.enregistre();
     await oublier(app);
     await app.page(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'o', metaKey: true }))`);
     // Le projet entier repart au moteur, qui répond par sa place, au début.

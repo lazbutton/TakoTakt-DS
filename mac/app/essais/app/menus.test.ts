@@ -58,6 +58,7 @@ describe('le menu de macOS', () => {
     await menu('annuler');
     await menu('enregistrer');
     await attendre(() => readFileSync(PROJET, 'utf8') !== avant);
+    await app.enregistre();
 
     // « Nouveau » mène au départ ; « Empty » y crée le morceau.
     await menu('nouveau');

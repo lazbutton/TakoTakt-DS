@@ -33,6 +33,11 @@ export interface Lancee {
   page<T>(code: string): Promise<T>;
   /** Attend que cette expression de la page soit vraie ; rend sa valeur. */
   quand<T>(expression: string): Promise<T>;
+  /**
+   * Attend que l'app dise le morceau enregistré. Son fichier est écrit un peu avant qu'elle ne le sache : « Nouveau » ou
+   * « Ouvrir » demandé entre les deux poserait la question d'un morceau modifié, et sans réponse il n'aurait pas lieu.
+   */
+  enregistre(): Promise<void>;
   /** Ce que l'app et le moteur ont écrit sur leur sortie d'erreur. */
   journal(): string;
 }
@@ -155,6 +160,10 @@ export function lancerApp(nom: string, env: Record<string, string> = {}): Lancee
         const voir = () => { const v = (${expression}); if (v) ok(v); else setTimeout(voir, 20); };
         voir();
       })`),
+    enregistre: async () => {
+      while (((await demander({ faire: 'etat' })) as ResultatEssai).modifie)
+        await new Promise((suite) => setTimeout(suite, 20));
+    },
     journal: () => readFileSync(sortie, 'utf8'),
   };
 }
