@@ -23,6 +23,10 @@ import {
 } from '../../src/interface/bureau/compose/accords/loi';
 import { lesLignes } from '../../src/interface/bureau/compose/accords/lire';
 import { compose } from '../../src/interface/bureau/compose/etat.svelte';
+import { ecriture } from '../../src/interface/bureau/compo/etat.svelte';
+import { reperes } from '../../src/interface/bureau/compo/reperes/choix.svelte';
+import { notesDesDegres } from '../../src/interface/bureau/compo/reperes/lois';
+import { moment } from '../../src/interface/bureau/compo/reperes/moment.svelte';
 import { bureau } from '../../src/interface/bureau/etat.svelte';
 import { accord } from '../../src/interface/bureau/harmonie/accord.svelte';
 import { lAccordChoisi } from '../../src/interface/bureau/panneaux/accord/accord';
@@ -336,6 +340,31 @@ describe('dans COMPOSE', () => {
       expect(octets(atelier.projet), nom).toBe(avant);
       compose.accord = null;
     }
+  });
+  it('la grille se lit sous les accords de la section qu’on montre : leurs noms, la basse qui les suit, le bras en filigrane', () => {
+    const lus = (): unknown[] => {
+      const v = ecriture.vue;
+      if (v === null) throw new Error('pas de bras');
+      return [moment.accords.map((a) => a.nom), notesDesDegres(moment.projet, v, moment.tour)(0), moment.derriere];
+    };
+    bureau.choisir(1);
+    reperes.prendre(0);
+    for (const [t, k] of [
+      [0, 0],
+      [1, 0],
+    ] as const)
+      // prettier-ignore
+      atelier.faire({ op: 'regler', adresse: { tranche: t, rang: k, id: 'pas.actif' }, valeur: 1 });
+    accord.ouvrir(0);
+    accord.poser(0, 9, 1);
+    const verse = lus();
+    expect(verse[0]).toEqual(['Am']);
+    compose.montrer(0);
+    const intro = lus();
+    expect(intro[0]).toEqual(['C']);
+    expect(Number(verse[1]) - Number(intro[1])).toBe(9);
+    // En filigrane, do majeur et la mineur n'ont pas les mêmes écarts.
+    expect(JSON.stringify(verse[2])).not.toBe(JSON.stringify(intro[2]));
   });
   it('donner les accords d’une section à une autre : elles les partagent, et se le disent', () => {
     accord.ouvrir(0);

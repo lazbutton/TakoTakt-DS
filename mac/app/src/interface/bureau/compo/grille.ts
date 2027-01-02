@@ -217,7 +217,7 @@ const ACCORD = 3.4;
 /** Ce qu'on lit dans une note : la hauteur qu'on entend. Un degré la prend à l'accord qui passe. */
 function nomsDesNotes(v: Vue): (x: Note) => string {
   if (v.sorte === 'note') return (x) => nomDeNote(x.hauteur);
-  const n = notesDesDegres(atelier.essai ?? atelier.projet, v, moment.tour);
+  const n = notesDesDegres(moment.projet, v, moment.tour);
   return (x) => {
     const la = n(x.k);
     return la === null ? '' : nomDeNote(la);

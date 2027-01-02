@@ -25,7 +25,7 @@ class Moment {
     return placeDeSuite(this.ecrit, section, lesSections(this.ecrit)[section]?.debut ?? 0);
   });
   /** Le morceau sous ces accords-là : tout s'y lit depuis « motifs », comme s'il n'avait qu'une suite. */
-  private readonly projet = $derived(vueDUnTrait(this.ecrit, this.ou));
+  readonly projet = $derived(vueDUnTrait(this.ecrit, this.ou));
   /** D'où se comptent les motifs, en doubles croches du morceau. */
   readonly motifs = $derived(this.ou.motifs / DOUBLE);
   /** Ce que dure un pas de la phrase, en impulsions. */
