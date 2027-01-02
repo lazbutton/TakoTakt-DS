@@ -84,6 +84,8 @@ it('cinq bras et quatre sections, aux trois tailles ; une section de plus ; en p
   const avant = await morceau(b);
   await b.app.page(`(${ICI}.carte.arranger = () => ${ICI}.carte.proposer({
     projet: ${s(morceauDesSections(6, 5))}, garder: () => (window.dit = 'garde'), rendre: () => (${ICI}.carte.propose = null) }), null)`);
+  // Le mot se redessine avec ce qu'on vient de lui donner : avant cette image, il ferait encore le vrai ARRANGE.
+  await b.image();
   await b.cliquer('ARRANGE');
   await b.app.page('new Promise((ok) => setTimeout(ok, 1100))');
   ecarts.push(...(await relever(b, 'proposé')));
