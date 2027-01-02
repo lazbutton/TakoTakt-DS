@@ -67,12 +67,18 @@ const recouvertes = (b: BureauOuvert): Promise<string[]> =>
     const la = e.cibles.filter((q) => /grille|forces|filigrane|phrase|derrière|hauteurs/.test(q.nom)).map((q) => ({ ...q, x: q.x + 4, l: q.l - 8 }));
     la.forEach((a, i) => la.slice(i + 1).forEach((c) => { if (sur(a, c)) m.push(a.nom + ' / ' + c.nom); }));
     return m; })()`);
+/** Le bord d'une section, sur la carte, se tire : plus étroit que 24 points à dessein (S820). */
+const BORD = /^bord \d+$/;
 const propre = async (b: BureauOuvert): Promise<void> =>
-  expect([await recouvertes(b), await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], [], []]);
+  expect([await recouvertes(b), await b.hors(), await b.petites(BORD), await b.plaintes()]).toEqual([[], [], [], []]);
 
 describe('à la souris, dans la plus petite fenêtre', () => {
   it('les forces d’un trait, un seul « défaire » ; le filigrane se choisit et mène à son bras ; le zoom', async () => {
-    const b = await ouvrirLeBureau('compose-grille-petite', TAILLES.petite, { projet: plein(), finesse: 2 });
+    const b = await ouvrirLeBureau('compose-grille-petite', TAILLES.petite, {
+      lieu: 'compose',
+      projet: plein(),
+      finesse: 2,
+    });
     await b.cliquer('ligne 4');
     await photo(b, 'grille-petite-pleine');
     await propre(b);
@@ -135,7 +141,11 @@ describe('à la souris, dans la plus petite fenêtre', () => {
 
 describe('ce que coûte une image', () => {
   it('huit mesures pleines, le filigrane et les repères, à 2560 × 1440, en lecture : sous 4 ms', async () => {
-    const b = await ouvrirLeBureau('compose-grille-vite', TAILLES.grande, { projet: plein(), finesse: 2 });
+    const b = await ouvrirLeBureau('compose-grille-vite', TAILLES.grande, {
+      lieu: 'compose',
+      projet: plein(),
+      finesse: 2,
+    });
     await b.cliquer('ligne 4');
     await b.cliquer('choisir le filigrane');
     await b.cliquer('derrière 5');
@@ -182,7 +192,11 @@ describe('ce que coûte une image', () => {
 describe('à l’œil', () => {
   for (const nom of ['petite', 'portable', 'grande'] as const)
     it(`une mélodie, une basse, des accords, à ${TAILLES[nom].join(' × ')}`, async () => {
-      const b = await ouvrirLeBureau(`compose-grille-${nom}`, TAILLES[nom], { projet: phrase(), finesse: 2 });
+      const b = await ouvrirLeBureau(`compose-grille-${nom}`, TAILLES[nom], {
+        lieu: 'compose',
+        projet: phrase(),
+        finesse: 2,
+      });
       await b.cliquer('ligne 4');
       await b.app.page(`${E}.prendre([0, 4, 6], true)`);
       await b.image();

@@ -46,8 +46,8 @@ async function photo(b: BureauOuvert, nom: string): Promise<void> {
   copyFileSync(await b.photo(`voir-${nom}`), join(PHOTOS, `voir-${nom}.png`));
 }
 async function dansSound(b: BureauOuvert): Promise<void> {
-  await b.app.page(`(${ICI}.bureau.choisir(${BASSE}), 0)`);
-  await b.cliquer('SOUND');
+  await b.app.page(`(${ICI}.bureau.choisir(${BASSE}), ${ICI}.bureau.aller('sound'), 0)`);
+  await b.image();
 }
 async function jouer(b: BureauOuvert): Promise<void> {
   await b.cliquer('lecture');
@@ -65,7 +65,10 @@ describe('les gestes, à 1440 × 900', () => {
     const b = await ouvrirLeBureau('voir-filtre', TAILLES.portable, { projet: MORCEAU });
     for (const lieu of ['sound', 'compose']) {
       await b.app.page(`(${ICI}.bureau.choisir(${BASSE}), ${ICI}.bureau.aller(${s(lieu)}))`);
+      // « sound » ouvre tout le son, dans COMPOSE ; les notes revenues, ce sont les vues du panneau de droite.
       if (lieu === 'sound') await b.cliquer('étape filtre');
+      else await b.app.page(`(${ICI}.son.refermer(), 0)`);
+      await b.image();
       const DEUX = ['filtre1.coupure', 'filtre1.reso'] as const;
       const [coupure, reso] = await lire(b, DEUX);
       const { l, h } = await b.ou('tirer le filtre');
@@ -180,7 +183,7 @@ describe('à l’œil', () => {
         })()`);
       const cout: Record<string, { image: number; vues: number }> = {};
       for (const e of ['osc', 'filtre', 'env', 'lfo']) cout[e] = await mesurer(['le spectre'], `${SON}.aller(${s(e)})`);
-      await b.app.page(`${ICI}.bureau.aller('compose')`);
+      await b.app.page(`(${ICI}.bureau.aller('compose'), ${ICI}.son.refermer(), 0)`);
       await b.attendre('le moteur dit l’onde', `${A}.regards.onde(${BASSE}, 4) !== null`);
       await photo(b, `${t}-compose`);
       cout['compose'] = await mesurer(['mesures, onde', 'mesures, filtre', 'mesures, sortie']);
