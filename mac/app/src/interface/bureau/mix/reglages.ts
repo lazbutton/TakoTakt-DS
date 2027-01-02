@@ -104,7 +104,6 @@ const volume = (p: Projet, tranche: number): Montre => {
 export const leVolume = (tranche: number): Groupe => ({ lire: (p) => [volume(p, tranche)], remettre });
 /** Où est 0 dB sur sa course. */
 export const placeDuVolume = (db: number): number => versNorme(VOLUME, db);
-export const ZERO = placeDuVolume(0);
 /** « dessin » : pour une tranche dont le registre n'en a pas (un retour, ce qui sort). */
 const simple = (p: Projet, tranche: number, id: IdReglage, nom: string, dessin?: Dessin): Montre => {
   const m = montrer(p, { tranche, rang: 0, id }, { nom, ...(dessin === undefined ? {} : { dessin }) });

@@ -15,7 +15,7 @@ import { etapeDe } from '../../sound/etapes';
 import { son } from '../../sound/etat.svelte';
 import { deLaTranche, estUnBus, estUnRetour, leBallon } from '../../mix/reglages';
 import type { Contexte, Panneau } from '../../page';
-import { BLANC, bouton, coupe, couleurDuBras, court, FAIBLE, lib, mot, type Teinte } from '../../traits';
+import { BLANC, bouton, coupe, couleurDuBras, court, FAIBLE, largeurMot, lib, mot, type Teinte } from '../../traits';
 import { poserLeDessin } from '../reglage/dessin';
 import { nomme } from '../reglage/groupe';
 import { poserLesLignes, RANG } from '../reglage/ligne';
@@ -53,7 +53,10 @@ function leNom({ E }: Contexte, l: number): void {
   const t = mix.choisie;
   const p = atelier.projet;
   const nom = t === GENERAL ? T.tout : estUnRetour(t) ? T.retours[t] : nomDeLaPiste(p, t);
-  const w = mot(E, 12, NOM / 2 - 5, coupe(court(nom, 24), 130, 2), { n: BLANC });
+  // En entier : la lettre rétrécit pour un nom long.
+  const entier = court(nom, 24);
+  const z = Math.min(2, 150 / Math.max(largeurMot(entier, 1), 1));
+  const w = mot(E, 12, NOM / 2 - 2.5 * z, entier, { n: BLANC, z });
   if (p.pistes[t] !== undefined) lib(E, 22 + w, NOM / 2 - 3, coupe(court(sonEntendu(p, t), 24), l - w - 34, 1.35), { n: FAIBLE, z: 1.35 }); // prettier-ignore
 }
 function lesReglages(X: Contexte, _: number, h: number): void {
