@@ -72,8 +72,9 @@ export interface Actes {
   /** Des fichiers du Finder au-dessus d'elle : où, et combien ; null : ils s'en vont. Puis lâchés là. */
   readonly viser?: (p: Point | null, combien: number) => void;
   readonly deposer?: (fichiers: readonly File[], p: Point) => void;
-  /** Ce que dit le clic droit, sa première ligne d'abord ; « touche » : son raccourci, tel qu'on le lit. */
-  readonly menu?: () => readonly LigneDeMenu[];
+  /** Ce que dit le clic droit, sa première ligne d'abord ; « touche » : son raccourci, tel qu'on le lit. « g » : où, dans ses
+   * unités. Une cible qui ne sait que cela (« ··· ») l'ouvre aussi d'un simple clic. */
+  readonly menu?: (g: Geste) => readonly LigneDeMenu[];
   /** La forme de la souris dessus ; sans rien : la main sur ce qui se clique, ↕ sur ce qui se tire. */
   readonly curseur?: string;
   /** Sans cela, un filet gris dit qu'elle se touche, quand on passe dessus. */
@@ -109,9 +110,12 @@ export const forceDe = (q: Cible, y: number): number =>
 export const curseurDe = (q: Cible | null): string => {
   if (q === null) return 'default';
   if (q.curseur !== undefined) return q.curseur;
-  if (q.faire !== undefined || q.tenir !== undefined || q.suivre !== undefined) return 'pointer';
+  if (q.faire !== undefined || q.tenir !== undefined || q.suivre !== undefined || neSaitQueSonMenu(q)) return 'pointer';
   return q.glisser === undefined ? 'default' : 'ns-resize';
 };
+
+const neSaitQueSonMenu = (q: Cible): boolean =>
+  q.menu !== undefined && [q.faire, q.glisser, q.suivre, q.tenir, q.prendre].every((x) => x === undefined);
 
 interface Tenue {
   q: Cible;
@@ -266,6 +270,7 @@ export class Souris {
       if (!annule && !e.tire) {
         const g = { ...this.geste(q, e.vu.x, e.vu.y, e.touches), ...(e.numero === null ? {} : { numero: e.numero }) };
         if (e.second && q.double !== undefined) this.faire(() => q.double?.(g));
+        else if (neSaitQueSonMenu(q)) this.faire(() => this.autour.menu?.(q, g, e.vu));
         else this.faire(() => q.faire?.(g));
       }
       // Tirer n'est pas cliquer : le clic d'après n'en est pas le second.

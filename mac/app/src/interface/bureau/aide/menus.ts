@@ -194,7 +194,7 @@ function laTouche(d: Dit | null): string | undefined {
 
 /** « g » : le clic, tel que la cible veut le recevoir. */
 export function lignesDe(q: Cible, g: Geste): readonly LigneDeMenu[] {
-  const aElle = q.menu?.() ?? [];
+  const aElle = q.menu?.(g) ?? [];
   if (aElle.length > 0) return aElle;
   if (q.nom === 'le dessin du réglage') {
     const r = leDessine();

@@ -4,11 +4,15 @@ import { lesHuit } from '../../../modele/huit';
 import type { Dit } from '../../textes/compose-aide';
 import { atelier } from '../../etat/atelier.svelte';
 import { ecriture } from '../compo/etat.svelte';
+import { bureau } from '../etat.svelte';
 import { ditDe, type Ici } from './loi';
 
 const ICI: Ici = {
   get sorte() {
     return ecriture.vue?.sorte ?? null;
+  },
+  get compose() {
+    return bureau.lieu === 'compose';
   },
   macro(rang) {
     const p = atelier.essai ?? atelier.projet;

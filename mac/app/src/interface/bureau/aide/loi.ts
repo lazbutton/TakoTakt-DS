@@ -7,7 +7,7 @@
 //   sousLaSouris(p, l, h, F)             celle du menu
 import { reglageNomme } from '../../../gen/registre';
 import { lesHuit } from '../../../modele/huit';
-import { A_PART, EXACTS, GRILLE, HUIT, MENU, MOTIFS, type Dit } from '../../textes/compose-aide';
+import { A_PART, DANS_COMPOSE, EXACTS, GRILLE, HUIT, MENU, MOTIFS, type Dit } from '../../textes/compose-aide';
 import { REGLAGES } from '../../textes/compose-aide-reglages';
 import type { Boite } from '../place';
 import type { Point } from '../souris';
@@ -16,6 +16,8 @@ import type { Point } from '../souris';
 export interface Ici {
   /** Ce qu'écrit la grille ; null : il n'y a pas de bras. */
   readonly sorte: keyof typeof GRILLE | null;
+  /** Dans COMPOSE : une scène y est une section, et la carte a des noms que LIVE prend pour autre chose. */
+  readonly compose: boolean;
   /** Le nom de cette macro du bras choisi, et si c'est un kit. */
   macro(rang: number): { readonly nom: string; readonly kit: boolean };
 }
@@ -48,7 +50,10 @@ export function ditDe(nom: string, ici: Ici): Dit | null {
     return dit === null ? null : { dit };
   }
   if (nom === 'grille') return ici.sorte === null ? null : { dit: GRILLE[ici.sorte], droit: MENU.oterIci };
-  return (Object.hasOwn(EXACTS, nom) ? EXACTS[nom] : undefined) ?? MOTIFS.find(([la]) => la.test(nom))?.[1] ?? null;
+  const sienne = ici.compose ? DANS_COMPOSE.find(([la]) => la.test(nom))?.[1] : undefined;
+  return (
+    sienne ?? (Object.hasOwn(EXACTS, nom) ? EXACTS[nom] : undefined) ?? MOTIFS.find(([la]) => la.test(nom))?.[1] ?? null
+  );
 }
 
 // --- Où ------------------------------------------------------------------------------------------------------------------

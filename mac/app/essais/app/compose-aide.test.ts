@@ -243,7 +243,7 @@ it(
         await b.image();
         await attendre(200);
         const ici = await b.app.page<{ sorte: Ici['sorte']; kit: boolean }>(`({ sorte: ${ICI}.ecriture.vue?.sorte ?? null, kit: ${A}.kit })`); // prettier-ignore
-        const connu: Ici = { sorte: ici.sorte, macro: (r) => ({ nom: Object.keys(ici.kit ? HUIT.kit : HUIT.instrument)[r] ?? '', kit: ici.kit }) }; // prettier-ignore
+        const connu: Ici = { sorte: ici.sorte, compose: ou.startsWith('COMPOSE'), macro: (r) => ({ nom: Object.keys(ici.kit ? HUIT.kit : HUIT.instrument)[r] ?? '', kit: ici.kit }) }; // prettier-ignore
         const vus = await b.app.page<Vu[]>(`(${RELEVER})()`);
         // La liste des sons et le ciel sont là, mais rien n'est à l'écran tant que rien n'y est : au moins la barre.
         expect(vus.length, ou).toBeGreaterThan(6);

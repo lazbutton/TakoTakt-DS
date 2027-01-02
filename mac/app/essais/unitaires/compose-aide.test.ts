@@ -20,20 +20,30 @@ import {
 } from '../../src/interface/bureau/aide/loi';
 import { mettreEnPlace, type Boite } from '../../src/interface/bureau/place';
 import { Souris, type Cible } from '../../src/interface/bureau/souris';
-import { A_PART, EXACTS, GESTES, GRILLE, HUIT, MENU, MOTIFS, TOUS } from '../../src/interface/textes/compose-aide';
+import {
+  A_PART,
+  DANS_COMPOSE,
+  EXACTS,
+  GESTES,
+  GRILLE,
+  HUIT,
+  MENU,
+  MOTIFS,
+  TOUS,
+} from '../../src/interface/textes/compose-aide';
 import { REGLAGES as PHRASES } from '../../src/interface/textes/compose-aide-reglages';
 import { LIVE as DOIGT } from '../../src/interface/textes/bras-live';
 import { LIVE } from '../../src/interface/textes/bureau-live';
 import { tirage } from '../tirage';
 
 const BUREAU = join(import.meta.dirname, '../../src/interface/bureau');
-const ICI: Ici = { sorte: 'note', macro: (r) => ({ nom: HUIT_D_UN_INSTRUMENT[r] ?? '', kit: false }) };
-const KIT: Ici = { sorte: 'kit', macro: (r) => ({ nom: HUIT_D_UN_KIT[r] ?? '', kit: true }) };
+const ICI: Ici = { sorte: 'note', compose: false, macro: (r) => ({ nom: HUIT_D_UN_INSTRUMENT[r] ?? '', kit: false }) };
+const KIT: Ici = { sorte: 'kit', compose: false, macro: (r) => ({ nom: HUIT_D_UN_KIT[r] ?? '', kit: true }) };
 const vivants = REGLAGES.filter((r) => !r.retire && r.portee !== 'app');
 const toutes = [
   ...Object.values(PHRASES),
   ...Object.values(EXACTS).map((d) => d.dit),
-  ...MOTIFS.map(([, d]) => d.dit),
+  ...[...MOTIFS, ...DANS_COMPOSE].map(([, d]) => d.dit),
   ...Object.values(A_PART),
   ...Object.values(GRILLE),
   ...Object.values(HUIT.instrument),
@@ -45,9 +55,7 @@ describe('les phrases', () => {
   it('chaque réglage du registre a la sienne, et aucune ne parle d’un réglage qui n’y est plus', () => {
     expect(vivants.filter((r) => duRegistre(r.id) === null).map((r) => `${r.module}.${r.court}`)).toEqual([]);
     const cles = new Set(REGLAGES.map((r) => `${r.module}.${r.court}`));
-    // « A venir » : au contrat des sections (S802), pas encore au registre d'ici.
-    const aVenir = /^(morceau\.(nb_accords_[b-p]|repart)|scene\.suite)$/;
-    expect(Object.keys(PHRASES).filter((k) => !cles.has(k) && !aVenir.test(k))).toEqual([]);
+    expect(Object.keys(PHRASES).filter((k) => !cles.has(k))).toEqual([]);
   });
 
   it('elles tiennent sur trois lignes, et s’écrivent avec les lettres qu’on a', () => {
@@ -57,7 +65,7 @@ describe('les phrases', () => {
     expect(toutes.filter((s) => !/^[A-Z0-9][A-Za-z0-9 .,:'’-]*\.$/.test(s))).toEqual([]);
     const mots = [
       ...Object.values(MENU).flatMap((x) => (typeof x === 'string' ? [x] : Object.values(x))),
-      ...[...Object.values(EXACTS), ...MOTIFS.map(([, d]) => d)].flatMap((d) =>
+      ...[...Object.values(EXACTS), ...[...MOTIFS, ...DANS_COMPOSE].map(([, d]) => d)].flatMap((d) =>
         [d.clic, d.double, d.droit].flatMap((x) => x ?? []),
       ),
       ...GESTES.flat(),
@@ -129,7 +137,9 @@ describe('les cibles du code', () => {
       'réglage 1': 'réglage live.energie',
     };
     const vrai = (nom: string): string => VRAIS[nom] ?? nom;
-    const sans = lus.filter(({ nom }) => ditDe(vrai(nom), ICI) === null).map(({ f, nom }) => `${f} : ${nom}`);
+    const sans = lus
+      .filter(({ f, nom }) => ditDe(vrai(nom), { ...ICI, compose: f.startsWith('compose/') }) === null)
+      .map(({ f, nom }) => `${f} : ${nom}`);
     expect([...new Set(sans)]).toEqual([]);
   });
   it('tout ce qu’on tient et tout ce que fait le pavé, dans LIVE, chacun la sienne', () => {
@@ -201,6 +211,15 @@ describe('le bouton droit de la souris', () => {
     expect(droit).not.toHaveBeenCalled();
     souris(q, () => false).s.appuyer(5, 5, 0, undefined, true);
     expect(droit).toHaveBeenCalledTimes(1);
+  });
+  it('une cible qui n’a que son menu (« ··· ») l’ouvre d’un simple clic ; une autre garde son clic', () => {
+    const [faire, menu] = [vi.fn<() => void>(), vi.fn<(q: Cible) => boolean>(() => true)];
+    for (const q of [cible({ menu: () => [] }), cible({ menu: () => [], faire })]) {
+      const { s } = souris(q, menu);
+      s.appuyer(5, 5, 0);
+      s.lacher();
+    }
+    expect([menu.mock.calls.length, faire.mock.calls.length]).toEqual([1, 1]);
   });
   it('dit chaque geste, pour que la bulle s’en aille', () => {
     const { s, agir } = souris(cible({ molette: () => undefined }));

@@ -176,6 +176,21 @@ export const EXACTS: Readonly<Record<string, Dit>> = {
   'les autres lettres': { dit: 'Shows the four other patterns of this track.', clic: 'SHOW THE OTHERS' },
   vider: { dit: 'Removes every note of this pattern.', clic: 'CLEAR THE PATTERN' },
   IDEA: { dit: 'Proposes something for this bar. Nothing is written until you keep it.', clic: 'PROPOSE AN IDEA' },
+  VARY: { dit: 'Changes this pattern a little. Nothing is written until you keep it.', clic: 'PROPOSE A VARIATION' },
+  DICE: { dit: 'Throws the dice for a rhythm, chords, effects or a section.', clic: 'OPEN OR CLOSE' },
+  RHYTHM: { dit: 'Proposes a rhythm by chance. Nothing is written until you keep it.', clic: 'THROW' },
+  CHORDS: { dit: 'Proposes chords by chance, in the key. Nothing is written until you keep them.', clic: 'THROW' },
+  EFFECTS: { dit: 'Proposes a chain of effects by chance. Nothing is written until you keep it.', clic: 'THROW' },
+  SECTION: { dit: 'Proposes a new section by chance. Nothing is written until you keep it.', clic: 'THROW' },
+  CLOSE: { dit: 'Closes this.', clic: 'CLOSE' },
+  ARRANGE: {
+    dit: 'Proposes a whole song from this section. Nothing is written until you keep it.',
+    clic: 'PROPOSE A SONG',
+  },
+  'une section de plus': { dit: 'Copies this section right after itself.', clic: 'DUPLICATE THE SECTION' },
+  'la séparation': { dit: 'Drag up to write on a bigger grid, down to see more of the song.', double: 'RESET' },
+  'sous la carte': { dit: 'Drag up to write on a bigger grid, down to see more of the song.', double: 'RESET' },
+  'le motif': { dit: 'The speed, the swing and the feel of this pattern.' },
   ANOTHER: { dit: 'Proposes something else.', clic: 'PROPOSE ANOTHER' },
   KEEP: { dit: 'Writes what you hear into the song.', clic: 'KEEP IT' },
   BACK: { dit: 'Drops it and puts back what you had.', clic: 'PUT BACK WHAT I HAD' },
@@ -275,6 +290,15 @@ export const EXACTS: Readonly<Record<string, Dit>> = {
   'la vue': { dit: 'The song, drawn while it plays. Click for another drawing.', clic: 'NEXT DRAWING' },
   surface: { dit: 'Hold and move to play this effect. Let go and the sound comes back.' },
 };
+
+/** Sur la carte de COMPOSE : une scène du morceau y est une section. */
+export const DANS_COMPOSE: readonly (readonly [nom: RegExp, d: Dit])[] = [
+  [/^section \d+$/, { dit: 'A section of the song. Click to write in it, twice to rename it, drag to move it.', clic: 'SHOW IT', double: 'RENAME' }], // prettier-ignore
+  [/^case \d+\.\d+$/, { dit: 'What this track plays in this section. Click to write in it, drag it to copy it elsewhere.', clic: 'WRITE IN IT' }], // prettier-ignore
+  [/^(mesures|bord) \d+$/, { dit: 'How long this section lasts. Drag its edge to change it, bar by bar.' }],
+  [/^valeur \d+$/, { dit: 'The volume of this track. Click to type it.', clic: 'TYPE A VALUE' }],
+  [/^··· \d+$/, { dit: 'What you can do with this track.' }],
+];
 
 /** Par un motif, quand le nom porte un numéro ou un nom ; le premier qui convient l'emporte. */
 export const MOTIFS: readonly (readonly [nom: RegExp, d: Dit])[] = [
