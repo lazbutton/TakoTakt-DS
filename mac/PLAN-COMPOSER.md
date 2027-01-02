@@ -24,7 +24,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 |---|---|---|---|---|---|
 | S800 | Le socle de COMPOSE | Opus 5.6 · `xhigh` | L |  | contrat posé |
 | S801 | Les lois des sections | Opus 5.6 · `high` | M |  | réunie (`1f4d796c`, `e431f778`, `8e270f08`) |
-| S802 | Le moteur apprend les sections | Opus 5.6 · `xhigh` | L |  | contrat posé, à réunir avec S823 |
+| S802 | Le moteur apprend les sections | Opus 5.6 · `xhigh` | L |  | contrat réuni |
 | S803 | Les cinq mouvements | Opus 5.6 · `high` | M |  | réunie (`1a6f1d09` à `5736225f`) |
 | S804 | La grille des notes | Opus 5.6 · `high` | L |  | |
 | S805 | La batterie | Sonnet 5.6 · `high` | M |  | réunie (`4f2b55dd`) |
@@ -38,7 +38,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S820 | La carte du morceau | Opus 5.6 · `high` | L | S800*, S801* | |
 | S821 | Les bras et la pieuvre | Opus 5.6 · `high` | L | S800* | |
 | S822 | La règle d'accords | Opus 5.6 · `high` | L | S800*, S823* | |
-| S823 | Le morceau apprend les accords par section | Opus 5.6 · `high` | L | S802* | |
+| S823 | Le morceau apprend les accords par section | Opus 5.6 · `high` | L | S802* | contrat réuni (`3b6608eb`) |
 | S824 | Écrire dans une section | Opus 5.6 · `xhigh` | L | S800*, S801* | |
 | S825 | Le son en entier, sur place | Opus 5.6 · `high` | L | S800*, S808 | |
 | S826 | La bulle, les mots, le clic droit | Opus 5.6 · `high` | L | S800* | |
@@ -161,7 +161,9 @@ suiteDuRang(rang: number): number;  rangDAccord(suite: number, k: number): numbe
 scenesDeLaSuite(p: Projet, suite: number): readonly number[]
 detacher(p: Projet, scene: number): Operation | null                             // null : elle est déjà seule
 prendreLaSuite(p: Projet, de: number, vers: number): Operation | null
-ouSuite(): { suite: number; depuis: number }                                     // celle qu'on entend, et où elle a commencé, en impulsions
+ouSuite(): { suite: number; depuis: number; motifs: number }                     // celle qu'on entend, et où elle a commencé, en impulsions ; motifs : d'où se comptent les pas
+ouSuiteA(pas: number)                                                            // celle qui jouait à cette place, pour une note jouée il y a un instant
+accordsDeLaSuite(p, suite); placeDeSuite(p, scene, mesure); accordsEntendus(p, scene) // le reste : l'en-tête de modele/suites.ts, qui fait foi
 ```
 
 ### L'écran (S800)
@@ -407,7 +409,7 @@ Les pièces du nouvel écran, et ce qui manque au moteur. Chacune part à la min
 - **Tes choix** : `ac-section`, `dr-surplace`
 - **À voir** : les planches 02, 03 et 09 ; `harmonie`, `editeur`, `popover` et `toucherAccords` de la maquette : c'est le comportement voulu, au geste près.
 - **La règle** : chaque accord à la place où il tombe sur la grille ; cliquer l'ouvre **sur place**, tirer son bord le fait commencer plus tôt ou plus tard, au temps ; « + » en ajoute un. L'accord ouvert : les sept de la gamme, les trente et une sortes (ANY CHORD), INVERT, SPREAD, OCTAVE, SPLIT, REMOVE, LINK. Le panneau du son, à droite, ne bouge plus.
-- **Pour quelles sections** : ONLY IN cette section, d'office ; ALSO IN celles qui jouent les mêmes, que la carte éclaire. Retoucher une suite partagée la détache (`detacher`) ; l'écran le dit d'une phrase.
+- **Pour quelles sections** : ONLY IN cette section, d'office ; ALSO IN celles qui jouent les mêmes, que la carte éclaire. Retoucher une suite partagée la détache (`detacher`) ; l'écran le dit d'une phrase. Après `detacher`, le rang de chaque accord est neuf : `accordsEntendus(p, scene)` dit d'où il vient.
 - **HARMONY**, sous le nom des sections : les degrés de chacune ; la même suite qu'à gauche, et le trait continue ; tirer la ligne d'une section sur une autre lui donne ses accords. À côté, la tonalité : un clic ouvre sur place KEY, SCALE, SWING et TAP.
 - **Vérifier** : `essais/unitaires/compose-accords.test.ts`, `essais/app/compose-accords.test.ts` ; `bureau-harmonie`.
 - **Fini quand** : changer un accord dans VERSE laisse INTRO, BREAK et DROP à l'octet près ; chaque geste se défait en une fois ; ce que dit la règle est ce que joue le moteur, relevé en notes, d'une section à l'autre.
@@ -569,7 +571,7 @@ Les pièces côte à côte, puis tout repasser une fois.
 La session qui a écrit ce plan, ou une neuve (Opus 5.6 `high`) ouverte sur sa branche, `claude/elated-lederberg-0ae7d9`. Elle n'écrit pas de fiche. Son dossier sert de modèle aux autres.
 
 1. **Partir** de la branche du plan, qui vient d'`origin/main` (la `main` locale a 181 commits de retard : jamais d'elle). Fusionner `origin/main` s'il a bougé ; `sh outils/dossier_neuf.sh <un dossier déjà compilé>`, puis le moteur chez lui (`python3 outils/a_son_tour.py pilote --seul -- make -C mac moteur`). Inscrire le chantier dans `PROJETS.md`, « En chantier ».
-2. **Lancer** toutes les fiches dont l'attente est levée, d'un coup, chacune dans son worktree coupé de la branche du plan (`source_branch`, sinon il part de `main`), avec le modèle et l'effort de sa ligne. L'ordre à donner est celui de la page de suivi (`fiches.js`, `ordre`). **Seize au travail à la fois, au plus** (douze jusqu'au 2 janvier à 14 h 40, puis son « oui » à seize, et à deux essais à fenêtre ensemble : `a_son_tour.py --places 2`). Si l'app n'en ouvre pas autant d'un coup, les premières de la liste d'abord, les autres au réveil suivant. Quand il y a plus de fiches prêtes que de places, dans cet ordre : S800, S802, S801, S823, S824, S820, S822, S821, S825, S828, S812, puis les autres, les grandes d'abord.
+2. **Lancer** toutes les fiches dont l'attente est levée, d'un coup, chacune dans son worktree coupé de la branche du plan (`source_branch`, sinon il part de `main`), avec le modèle et l'effort de sa ligne. L'ordre à donner est celui de la page de suivi (`fiches.js`, `ordre`). **Seize au travail à la fois, au plus** (douze jusqu'au 2 janvier à 14 h 40, puis son « oui » à seize, et à deux essais à fenêtre ensemble : `a_son_tour.py --places 2`). Si l'app n'en ouvre pas autant d'un coup, les premières de la liste d'abord, les autres au réveil suivant. Un tour commencé par le message d'une session ne peut pas en ouvrir : demander à l'utilisateur, son « oui » ouvre. Jamais par une carte : elle perd `source_branch`, et la session partirait de `main`. Quand il y a plus de fiches prêtes que de places, dans cet ordre : S800, S802, S801, S823, S824, S820, S822, S821, S825, S828, S812, puis les autres, les grandes d'abord.
 3. **Réunir au fil de l'eau**, jamais par vague : dès qu'une fiche rend la main, lire ses commits et ses photos, fusionner, passer les types et les lois de ce que la réunion touche, noter l'état dans le tableau et dans la page de suivi (`etat: "reunie"`, `commits`, `cout`), **et lancer aussitôt ce qu'elle débloque**. Un contrat se réunit tout de suite, avant le reste de sa fiche.
 4. **Relire pour de vrai** ce qui peut casser un morceau ou le son : S802 et S823 passent par `/code-review high` dans une session neuve avant d'être réunies.
 5. **Le lot 1** : le groupe 1 réuni, passer l'app d'aujourd'hui une fois, envoyer les photos avant et après, et proposer de l'installer. **Montrer tôt** : dès que le socle, la carte, les bras et la règle d'accords sont réunis, photographier l'écran sur un vrai morceau, l'envoyer à l'utilisateur et lui dire la commande pour l'ouvrir (`make -C mac lancer`). Il n'arrête personne ; ce qu'il en dit passe devant le reste.
