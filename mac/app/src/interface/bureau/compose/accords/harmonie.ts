@@ -14,7 +14,7 @@ import { lecture } from '../lecture.svelte';
 import type { PlaceDeCompose } from '../place';
 import { dit } from './dit.svelte';
 import { ouvert, suiteTiree } from './etat.svelte';
-import type { LigneVue } from './lire';
+import { GRAND, poserLesDegres, type LigneVue } from './lire';
 import { vue } from './vue.svelte';
 
 /** Où commence le nom d'un bras dans la console (../console/) : HARMONY s'y aligne. */
@@ -22,10 +22,8 @@ const NOM = 25;
 /** De haut en bas : les lettres, le trait. Une petite fenêtre y a 22 points. */
 const [LETTRES, TRAIT] = [3.4, 13.5] as const;
 const TIRETS = [2, 2.7] as const;
-/** L'air après un degré, pour une taille de 1 : deux voisins ne se lisent pas comme un seul. */
-const AIR = 3.8;
-/** Un temps, au plus large ; la taille d'un degré quand il a sa place, et serré. */
-const [TEMPS, GRAND, PETIT] = [12, 1.25, 1] as const;
+/** Un temps, au plus large. */
+const TEMPS = 12;
 
 /** La tonalité, telle qu'elle s'écrit ; et où elle est, pour ce qui s'ouvre dessous. */
 export const motDeLaTonalite = (): string => vue.tonalite;
@@ -79,23 +77,21 @@ function uneSection(
 
   const parTemps = Math.min((c.w - 4) / l.temps, TEMPS);
   const lieu = (t: number): number => c.x + 1 + t * parTemps;
-  // Leurs noms, chacun là où il tombe ; trop serrés pour cela, l'un après l'autre, tant qu'il y en a la place.
-  const place = (i: number): number => (l.accords[i + 1] === undefined ? c.x + c.l : lieu(l.accords[i + 1]?.de ?? 0));
-  const aSaPlace = l.accords.every((a, i) => largeurMot(a.dit, GRAND) + AIR * GRAND <= place(i) - lieu(a.de));
-  const z = aSaPlace ? GRAND : PETIT;
+  // La colonne d'après commence une unité après son bord : c'est de là que se compte l'air du dernier.
+  const poses = poserLesDegres(
+    l.accords.map((a) => ({ l: largeurMot(a.dit, 1), x: lieu(a.de), dure: a.a - a.de })),
+    c.x + 1,
+    c.x + c.l + 1,
+  );
+  const { z } = poses;
   const ici = !propose && !vise && lecture.joue === k ? vue.entendu : -1;
-  let suivant = c.x;
-  for (const a of l.accords) {
+  for (const [i, a] of l.accords.entries()) {
     const xa = lieu(a.de);
     if (xa > fin) break;
     const vif = a.k === ici;
     trait(E, [[xa, TRAIT - 2], [xa, TRAIT + 2]], vif || blanche ? BLANC : pareille ? MOT : FAIBLE, { gras: 0.6 }); // prettier-ignore
-    const u = aSaPlace ? xa : suivant;
-    const apres = u + largeurMot(a.dit, z) + AIR * z;
-    // Sans sa place, il se tait : son trait reste, et la règle le nomme.
-    if (apres > c.x + c.l) continue;
-    suivant = apres;
-    lib(E, u, LETTRES + 2.5 * (GRAND - z), a.dit, { z, n: vif || blanche ? BLANC : pareille || propose ? CLAIR : MOT });
+    const u = poses.xs[i] ?? null;
+    if (u !== null) lib(E, u, LETTRES + 2.5 * (GRAND - z), a.dit, { z, n: vif || blanche ? BLANC : pareille || propose ? CLAIR : MOT }); // prettier-ignore
   }
   if (propose) return;
   X.cible(c.x - 2.5, y, c.l, H, {

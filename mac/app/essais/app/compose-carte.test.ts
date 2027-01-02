@@ -94,7 +94,7 @@ it('cinq bras et quatre sections, aux trois tailles ; une section de plus ; en p
   await b.cliquer('BACK');
   expect((await b.cibles()).some((q) => q.nom === 'case 1.0')).toBe(true);
   expect(await morceau(b)).toBe(avant);
-  expect(ecarts).toEqual([]);
+  expect.soft(ecarts).toEqual([]);
   expect(await b.plaintes()).toEqual([]);
 });
 
@@ -118,7 +118,7 @@ it('huit bras et seize sections, aux trois tailles, et repliée ; une image sous
   await b.cliquer('la séparation', { fois: 2 });
   expect(await b.app.page(`${C}.partage`)).toBe(0);
   expect((await b.cibles()).filter((q) => q.nom.startsWith('case ')).length).toBe(8 * 16);
-  expect(ecarts).toEqual([]);
+  expect.soft(ecarts).toEqual([]);
 
   // En lecture, à 2560 × 1440, deux pixels par point : les noms et les cases ne se refont pas.
   await b.aLaTaille(TAILLES.grande, 2);
@@ -165,6 +165,9 @@ it('dupliquer, ranger, nommer, copier, allonger, couper, retirer : à la souris,
   await b.app.page('new Promise((ok) => setTimeout(ok, 2200))');
   const f1 = await fois();
   expect(f1 - f0).toBeGreaterThan(8);
+  // (La pieuvre, elle, bouge encore un peu : deux secondes et demie après un geste.)
+  await b.app.page('new Promise((ok) => setTimeout(ok, 1300))');
+  expect(await fois()).toBe(f1);
   const images = await b.app.page<number>(`${ICI}.ecran.images`);
   await b.app.page('new Promise((ok) => setTimeout(ok, 400))');
   expect(await b.app.page(`${ICI}.ecran.images`)).toBe(images);
@@ -274,6 +277,29 @@ it('dupliquer, ranger, nommer, copier, allonger, couper, retirer : à la souris,
   expect(await mesures(b)).toEqual([8, 4, 12, 8, 16]);
   await b.app.page(`(${A}.annuler(), null)`);
   await b.image();
+  // À sa deuxième mesure, INTRO n'est plus au début de ses boucles ; rien n'y peut quand les sections repartent sous une phrase
+  // plus longue qu'elles : la ligne le dit, entier.
+  await b.app.page(`(${A}.regler({ tranche: 255, rang: 0, id: 'morceau.repart' }, 1), ${A}.regler({ tranche: 255, rang: 0, id: 'accord.duree' }, 5), null)`); // prettier-ignore
+  await b.image();
+  await enUneFois(b, 'couper ailleurs', () => menu(b, 'section 0', /CUT HERE/));
+  for (const t of [TAILLES.petite, TAILLES.portable]) {
+    await b.app.page(`(${A}.annuler(), null)`);
+    await b.aLaTaille(t);
+    await menu(b, 'section 0', /CUT HERE/);
+    await b.image();
+    // Ce que la toile écrit, pendant une image.
+    const dits = await b.app.page<string[]>(`(() => {
+      const { ecran } = ${ICI}, v = ecran.toile.crayon, finir = v.finir, l = [];
+      v.finir = function () { l.push(...v.textes.map((m) => String(m.s).trim())); return finir.call(v); };
+      try { ecran.rangees = ''; ecran.image(); } finally { v.finir = finir; }
+      return l;
+    })()`);
+    await photo(b, `ailleurs-${t[0]}`);
+    expect.soft(dits, `${t[0]}`).toContain('INTRO 2: ITS LOOP MOVED');
+  }
+  for (let i = 0; i < 3; i++) await b.app.page(`(${A}.annuler(), null)`);
+  await b.image();
+  expect(await morceau(b)).toBe(avant);
   await enUneFois(b, 'retirer', () => menu(b, 'section 1', /REMOVE/));
   expect(await noms(b)).toEqual(['INTRO', 'BREAK', 'DROP']);
   await b.app.page(`(${A}.annuler(), null)`);

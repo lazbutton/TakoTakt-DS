@@ -146,14 +146,14 @@ describe('les gestes', () => {
   });
   it('couper garde la durée et ce qui joue ; dupliquer va où l’on veut ; tout se défait en une fois', () => {
     const p = morceauDesSections(5);
-    const o = couperLaSection(p, 1, 6);
+    const o = couperLaSection(p, 1, 6)?.operation ?? null;
     expect(o).not.toBeNull();
     if (o === null) return;
     const q = appliquer(p, o).projet;
     expect(mesures(q)).toEqual([8, 6, 10, 8, 16, 4]);
     expect(noms(q)[2]).toBe('VERSE 2');
     for (const t of p.places) expect(caseDuBras(q, 2, t)).toEqual(caseDuBras(p, 1, t));
-    const d = dupliquerVers(p, 0, 3);
+    const d = dupliquerVers(p, 0, 3)?.operation ?? null;
     expect(d).not.toBeNull();
     if (d === null) return;
     expect(noms(appliquer(p, d).projet)).toEqual(['INTRO', 'VERSE', 'BREAK', 'INTRO 2', 'DROP', 'BUILD']);
@@ -165,10 +165,12 @@ describe('les gestes', () => {
     }
     // Les sections repartent de leur premier pas si rien n'en change ; un morceau où l'une commence au milieu d'un motif, non.
     const repart = (x: Projet): number => valeurDe(x, auMorceau('morceau.repart'));
-    expect([repart(p), repart(q)]).toEqual([0, 1]);
+    // À la sixième mesure, on coupe au milieu des accords : compter depuis là les ferait recommencer.
+    const aHuit = couperLaSection(p, 1, 8)?.operation ?? null;
+    expect([repart(p), repart(q), aHuit !== null && repart(appliquer(p, aHuit).projet)]).toEqual([0, 0, 1]);
     const decale = appliquer(p, { op: 'regler', adresse: auMorceau('scene.cycle', 0), valeur: 1 }).projet;
     expect(faireRepartir(decale)).toBeNull();
-    const oDecale = dupliquerVers(decale, 0, 1);
+    const oDecale = dupliquerVers(decale, 0, 1)?.operation ?? null;
     expect(oDecale !== null && repart(appliquer(decale, oDecale).projet)).toBe(0);
     // Seize sections : plus de place.
     const plein = morceauDesSections(16);
@@ -182,8 +184,8 @@ describe('les gestes', () => {
       const n = valeurDe(p, auMorceau('morceau.nb_scenes'));
       const [k, v] = [h.entier(n), h.entier(n)];
       const o =
-        i % 4 === 0 ? dupliquerVers(p, k, v)
-        : i % 4 === 1 ? couperLaSection(p, k, 1 + h.entier(12))
+        i % 4 === 0 ? (dupliquerVers(p, k, v)?.operation ?? null)
+        : i % 4 === 1 ? (couperLaSection(p, k, 1 + h.entier(12))?.operation ?? null)
         : i % 4 === 2 ? ({ op: 'deplacer_scene', de: k, vers: v } as const)
         : n > 3 ? ({ op: 'retirer_scene', rang: k } as const) : null; // prettier-ignore
       if (o === null) continue;

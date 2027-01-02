@@ -13,6 +13,7 @@
 // Le geste repart à chaque mouvement du motif où il a commencé (loi.ts).
 import type { Geste } from '../souris';
 import { futs } from '../../etat/futs.svelte';
+import { deposer } from './actes';
 import { entendre } from './entendre';
 import { ecriture } from './etat.svelte';
 import {
@@ -86,6 +87,7 @@ const trouver = (v: Vue, s: Surface, ou: Ici): Note | null =>
 export function commencer(s: Surface, ou: Ici, numero: number, g: Geste): void {
   const v = ecriture.relire(s.v);
   prise = null;
+  deposer();
   if (v === null) return;
   const kit = v.sorte === 'kit';
   const f = kit ? Math.floor(ou.l) : 0;

@@ -19,6 +19,7 @@ Chaque section peut avoir ses accords (`modele/suites.ts`). Ici : la règle au-d
 - `accord.faire(quoi, numero)` : ce que ce geste fait de l'accord ouvert. `quoi(q, ks)` reçoit une **vue** où la suite est à la place d'A, et les places de l'accord ; il rend une opération comptée de 0, et la place à tenir ensuite. Tout ce qui se fait d'une suite d'accords (`bras/chords/`) marche donc de n'importe laquelle. Jamais rien ne s'écrit de la vue elle-même.
 - `ecrireDans(p, section, avec, k, quoi)` : le même, sans écran, pour n'importe quelle section. `ecrireLaSuite(p, suite, k, quoi)` : dans une suite nommée, elle change partout où elle se joue (COMPO).
 - **La mise à part est dans la même opération** que le geste : un seul « défaire ». Le rang de chaque accord y est neuf, et un accord que le début de la section coupait en fait deux : `ks` les donne tous les deux, et un réglage va aux deux. `placeApres` dit où est passé celui qu'on tenait.
+- **Donner ses accords** à une autre section : `donnerLesAccords(p, de, vers)`, jamais `prendreLaSuite` seule. Dans un morceau d'avant (`morceau.repart` à 0), deux sections de la suite A n'y sont pas au même endroit : « vers » reçoit alors une copie de ce qu'on entend dans « de ».
 - **ALSO IN** (`accord.avec`) n'est jamais d'office : ouvrir un accord l'oublie.
 
 ## Ce que dit la règle
