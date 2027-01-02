@@ -87,3 +87,8 @@ Restent dans la maquette `plaque`, `sensible` et `deplacement` : ils fabriquent 
 `lois.ts` (les lignes, les rythmes), `accords.ts`, `parties.ts` : les lois, sans projet. `gamme.ts` : les gammes et les accords, écrits ici une seconde fois, car le modèle n'importe rien de l'interface ; un essai les compare. `passage.ts`, puis `propositions.ts` : ce que l'app appelle.
 
 Les essais : `essais/unitaires/oreille-*.test.ts`. `oreille-lois` compare chaque loi à la maquette, importée telle quelle ; `oreille-projet`, le morceau des planches ; `oreille-tirages`, mille morceaux et les cinq départs.
+
+## Pour une section, et pour le morceau (`forme.ts`, S801)
+
+- **`varierDans(p, section, t, graine)`** : VARY, dans une seule section. La prendre : chacune de ses `etapes`, dans l'ordre, sous un même numéro de geste (la copie, la lettre, les notes) ; `operation` les fait d'un coup, pour l'essayer. `avec` : il n'y avait plus de place, ces sections changeraient aussi.
+- **`arranger(p, section)`** : ARRANGE. INTRO, BUILD, DROP, BREAK, OUTRO à la place des sections d'aujourd'hui ; le DROP est la section elle-même, et la lecture la suit (`rang`). Ce qui change d'une section à l'autre est qui joue : aucun pas ne s'écrit, donc aucun roulement. Se dessine d'après `sections`, ne s'essaie pas (`atelier.essayer` ne sait pas défaire un changement de rang) ; se prend par `atelier.faire(x.operation)`, **sans numéro de geste** : avec un numéro, « défaire » ne dirait pas au moteur où est passée la section qui joue.
