@@ -3,6 +3,7 @@
 //
 //   ouSuite()          en jouant : celle de la section qu'on entend, et où elle a commencé, en impulsions depuis le début du
 //                      morceau ; à l'arrêt, celle de la section d'où l'on repartirait, comptée de zéro
+//   ouSection()        la section qu'on entend, par son rang : celle dont ouSuite() dit la suite
 //   ouSuiteA(pas)      celle qui jouait à cette place (en doubles croches), pour une note jouée il y a un instant : la section a
 //                      pu changer entre-temps. Après la barre qui vient, celle qui suit
 //
@@ -63,7 +64,7 @@ class Suites {
   // Un nombre chacun : ce qui les lit ne se refait qu'au changement de section, pas à chaque position.
   private readonly enLecture = $derived.by(() => atelier.joue && atelier.ecoute === null);
   // À l'arrêt : celle que jouerait « lire », la boucle ou le morceau, selon le lieu où l'on est.
-  private readonly scene = $derived.by((): number =>
+  readonly scene = $derived.by((): number =>
     this.enLecture || !atelier.meneLeMorceau ? (magasin.position?.scene ?? 0) : atelier.reprise.scene,
   );
   private readonly mesure = $derived.by((): number => (this.enLecture ? (magasin.tours?.depuis ?? 0) : 0));
@@ -100,6 +101,8 @@ magasin.entendre(suites.entendre);
 magasin.auChangement(suites.oublier);
 
 export const ouSuite = (): PlaceDeSuite => suites.ici;
+/** La section elle-même, par son rang. */
+export const ouSection = (): number => suites.scene;
 export const ouSuiteA = (pas: number): PlaceDeSuite => suites.lecture.a(pas);
 /** La même question, gardée avec ce qu'on joue maintenant : elle vaut encore une fois la lecture arrêtée, ou une autre partie. */
 export const ouDansCetteLecture = (): ((pas: number) => PlaceDeSuite) => suites.lecture.a;

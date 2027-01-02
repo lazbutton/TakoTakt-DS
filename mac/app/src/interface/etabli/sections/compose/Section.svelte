@@ -9,13 +9,13 @@
   import { atelier } from '../../../etat/atelier.svelte';
   import { surLaSection } from '../../../etat/suite.svelte';
   import { etabli } from '../../../etat/etabli.svelte';
-  import { pageDe, pageDUnAccord, pageDUnPas } from '../../../pupitre/pages';
+  import { pageDe, pageDUnPas } from '../../../pupitre/pages';
   import { ETABLI_ACCORDS as A } from '../../../textes/etabli-chords';
   import { ETABLI_NOTES as N } from '../../../textes/etabli-notes';
   import { ETABLI_PARTS as P } from '../../../textes/etabli-parts';
   import { cleDeLaPlace } from '../../places';
   import type { PageDeSection } from '../../plan/pages';
-  import { rangChoisi } from './chords/accords';
+  import { fluteChoisie } from './chords/accords';
   import { vignetteDeLArc } from './chords/vignette';
   import { laGrille } from './notes/gestes.svelte';
   import { vignette } from './notes/vignette';
@@ -47,7 +47,7 @@
   export const auPlan: readonly PageDeSection[] = [
     { nom: P.nom, aller: () => etabli.amener(PAGE, RANGEES.morceau), libre: vignetteDuGue, unites: 128 },
     { nom: A.accords, aller: () => versLeVolet('arc'), libre: vignetteDeLArc, unites: 128 },
-    { nom: A.accord, aller: () => versLeVolet('flute'), brique: () => pageDUnAccord(rangChoisi(), -1) },
+    { nom: A.accord, aller: () => versLeVolet('flute'), brique: () => fluteChoisie(-1) },
     {
       nom: A.longueur,
       aller: () => versLeVolet('escargot'),

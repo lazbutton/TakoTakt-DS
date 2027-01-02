@@ -13,4 +13,9 @@ export const CHORDS = {
   droite: 'MOVE RIGHT',
   oter: 'REMOVE',
   accord: 'CHORD',
+  /** La section dont on écrit les accords : avec qui elle les partage, et le geste qui lui donne les siens. */
+  aussi: (noms: string): string => `ALSO IN ${noms}`,
+  autres: (n: number): string => (n === 1 ? '1 OTHER' : `${n} OTHERS`),
+  seule: 'ONLY HERE',
+  lesSiens: 'OWN CHORDS',
 } as const;
