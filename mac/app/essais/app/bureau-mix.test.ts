@@ -46,7 +46,8 @@ const aMix = async (b: BureauOuvert): Promise<void> => {
 };
 const sain = async (b: BureauOuvert): Promise<void> => {
   expect(await b.hors()).toEqual([]);
-  expect(await b.petites()).toEqual([]);
+  // Le bord d'une section, sur la carte de COMPOSE, se tire comme celui d'une fenêtre : il est fin (S820).
+  expect(await b.petites(/^bord \d+$/)).toEqual([]);
   expect(await b.plaintes()).toEqual([]);
 };
 const poser = (tranche: number, emplacement: number, effet: Effet): Operation => ({ op: 'poser_effet', tranche, emplacement, effet }); // prettier-ignore
