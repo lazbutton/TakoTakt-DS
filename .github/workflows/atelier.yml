@@ -102,6 +102,12 @@ jobs:
       - name: L'app entière
         if: success() || failure()
         run: make -C mac essais-app-entiere PART=${{ matrix.part }}/3
+      # Les durées relevées par les essais : ce qui reste avant leurs limites se lit ici, sans attendre qu'un essai tombe.
+      - name: Ce que les essais ont mesuré
+        if: always()
+        run: |
+          find mac/build -maxdepth 2 -name '*.txt' -exec grep -HE '[ ,]ms' {} + 2>/dev/null \
+            | sed 's|^mac/build/||' | cut -c1-400 | sort | head -150
       # Ce que Chromium et macOS écrivent pour eux-mêmes sur ces machines : les essais ne le jugent pas
       # (essais/app/coque-essai.ts, « dits »), mais une panne s'y explique.
       - name: Ce que le navigateur a écrit de son côté

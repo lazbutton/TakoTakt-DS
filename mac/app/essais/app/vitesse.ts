@@ -17,6 +17,11 @@ export const ETALON = `(() => {
     return performance.now() - de;
   };
 })()`;
+/**
+ * Dix étalons, chacun le meilleur de trois, à donner à « lenteur » : une valeur de la page. Dans une page neuve, les dix
+ * premiers tours prennent jusqu'au double, le temps que le navigateur ait compilé ce calcul ; le milieu des dix l'ignore.
+ */
+export const ETALONS = `(() => { const e = ${ETALON}; return Array.from({ length: 10 }, () => Math.min(e(), e(), e())); })()`;
 /** Ce qu'il prend sur le Mac de l'utilisateur, au milieu des 372 mesures de « bureau-tour » : 3,7 ms, à un dixième près. */
 const SUR_LE_MAC = 3.7;
 
