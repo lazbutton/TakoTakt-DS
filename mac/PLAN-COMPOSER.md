@@ -28,7 +28,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S803 | Les cinq mouvements | Opus 5.6 · `high` | M |  | réunie (`1a6f1d09` à `5736225f`) |
 | S804 | La grille des notes | Opus 5.6 · `high` | L |  | réunie (`d1c9b331` à `b38e13ca`) |
 | S805 | La batterie | Sonnet 5.6 · `high` | M |  | réunie (`4f2b55dd`) |
-| S806 | La barre du haut | Sonnet 5.6 · `high` | M |  | |
+| S806 | La barre du haut | Sonnet 5.6 · `high` | M |  | réunie (`9e8e8c0f` à `d34ee37a`) |
 | S807 | Les valeurs, et le dessin qui vit | Opus 5.6 · `high` | L |  | |
 | S808 | Voir le son | Opus 5.6 · `high` | L |  | réunie (`c520cb98` à `7ecff448`) |
 | S809 | La banque | Opus 5.6 · `high` | L |  | réunie (`7bbc28ab` à `dbced532`) |
@@ -42,7 +42,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S824 | Écrire dans une section | Opus 5.6 · `xhigh` | L | S800*, S801* | |
 | S825 | Le son en entier, sur place | Opus 5.6 · `high` | L | S800*, S808 | en route |
 | S826 | La bulle, les mots, le clic droit | Opus 5.6 · `high` | L | S800* | réunie (`075df099` à `b59a707e`), ses mots attendent l'utilisateur |
-| S827 | ARRANGE, VARY et le dé | Opus 5.6 · `high` | M | S800*, S801 | |
+| S827 | ARRANGE, VARY et le dé | Opus 5.6 · `high` | M | S800*, S801 | réunie (`207d167c` à `65b0562a`) |
 | S828 | REC, les pads et LIVE suivent la section | Opus 5.6 · `high` | M | S824 | |
 | S829 | Le tour en six gestes | Sonnet 5.6 · `high` | M | S826 | en route |
 | S830 | L'iPhone et l'iPad suivent | Opus 5.6 · `high` | M | S823 | |
@@ -540,6 +540,7 @@ Les pièces côte à côte, puis tout repasser une fois.
 - **« compo » en dur** : `etat.svelte.ts:20, 43, 55` ; `commandes.ts:11` ; `../textes/bureau-socle.ts:7` ; `../textes/menus.ts:50` et `principal/menus.gabarit.ts:29` ; `feuilles/reglages/raccourcis.ts:22` ; `harmonie/idee.svelte.ts:107` ; `bandes/jouer/touches.svelte.ts:24` ; `manettes/suivre.ts:17, 27` ; `manettes/ecran.svelte.ts:51-54`. La barre dit COMPOSE, MIX, LIVE ; ⌘1 à ⌘3 aussi. Un morceau gardé dans SOUND rouvre sur COMPOSE, le son ouvert.
 - **L'ancienne page reste** à View › Classic page, d'un clic, jusqu'au mot de l'utilisateur. Rien de ce qu'elle sait faire ne manque dans la nouvelle : `RESTE.md`, ligne par ligne, et ce que la maquette n'a pas dessiné (PATTERN, SELECT, PASTE, TAP, CATCH) a sa place.
 - **Une section part toujours à la prochaine barre** : `lecture.aller` (`compose/lecture.svelte.ts`) passe encore par `atelier.lancerScene`, donc par « morceau.depart » ; la faire passer par `section_lancer` (57300), que le moteur de S802 comprend.
+- **Un cran de fader ne refait ni la carte ni les noms** (vu par S827) : `compose.section` lit tout le morceau pour savoir combien il a de scènes ; un `$derived` de ce seul nombre suffit.
 - **La tête de lecture d'un kit** : `teteSeule` (`compo/reperes/tete.ts`, S804) évite de refaire sa grille à chaque pas ; S805 ne l'a pas prise.
 - **Recoudre** : les pièces côte à côte pour la première fois. Regarder l'écran entier à six tailles, à côté des onze planches ; les mots, les gris, les espaces d'une seule main.
 - **Les essais d'avant** sont à S834 et S835, en même temps que toi : ce qui manque à la nouvelle page te revient par le pilote, et tu le répares. À toi, le tour (`bureau-tour`) : partout, un écran de plus par état.
@@ -623,3 +624,5 @@ Ce que chaque fiche a demandé d'écrire ailleurs, et ce qu'elle laisse. Le pilo
 - **S821** : les mots du bas de la colonne d'avant (TYPE, NAME, SOLO, COPY, REMOVE) font double emploi avec « ··· » ; à ôter avec S834, des essais d'avant les cliquent. Une annonce couvre une seconde ou deux la pieuvre et les deux premiers noms. À 1180 × 760, le nom du son d'un bras est petit (6,5 points). « ··· » ne s'ouvre au clic qu'avec le `souris.ts` de S826.
 - **S826** : les phrases de la carte, de la console et de la ligne de COMPOSE ont été écrites d'après le code en cours ; les relire à l'écran (S832). KEY TRACK, CUT GROUP, LOOP FROM, RND PITCH et RND LEVEL demanderaient des lettres plus petites, et seraient coupés sur l'iPhone.
 - **S820** : à seize sections, un nom garde trois lettres et le bord d'une section se tire sur moins de 24 points ; à huit bras, les deux traits vers la grille sont presque plats. Après un « défaire », la carte garde le rang montré, pas la section. `morceau.repart` est à revoir devant le moteur de S802. Le morceau des essais : `essais/app/morceau-des-sections.ts`.
+- **S827** : le roulement d'ARRANGE porte la condition « Last » : quand le BUILD tourne seul en LOOP, il ne roule que si une autre section attend. Un dé se pose chez S822 et S825 par `tirage.demander('accords')` ou `('effets')` (`compose/ligne/tirage.svelte.ts`). `detacher` écrit des durées d'office que la relecture ôte, sans effet sur le son.
+- **S806** : dans LIVE, la section qui attend se lit trois fois (la barre, la frise, le grand titre) ; à trancher à l'œil (S832). La charge de chaque bras attend S812 (`barre/bouchons.ts`). Jamais vus à l'écran : la charge au-dessus de 70 %, le nombre de coupures. Le tour de tous les écrans (`bureau-tour`) est à repasser après S808 et S810, qui corrigent des cadres de survol.
