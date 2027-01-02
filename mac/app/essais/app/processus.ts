@@ -4,8 +4,10 @@ import { execFileSync } from 'node:child_process';
 
 import { patient } from './patience.ts';
 
-/** Ce processus tourne-t-il encore ? */
+/** Ce processus tourne-t-il encore ? Zéro n'en est pas un : au système, il désigne les nôtres, toujours là (une app déjà
+ * fermée se disait « pid ?? 0 », et trois essais attendaient sa fin jusqu'au bout de leur patience). */
 export function vivant(pid: number): boolean {
+  if (pid <= 0) return false;
   try {
     process.kill(pid, 0);
     return true;

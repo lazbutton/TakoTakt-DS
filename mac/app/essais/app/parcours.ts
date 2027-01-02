@@ -38,6 +38,18 @@ export const SONNE = -60;
 export const [ACCORDS, BASSE, ARPEGE, MELODIE, BATTERIE, ECHO, REVERBE, GENERAL] = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 export const PISTES = ['Chords', 'Bass', 'Arp', 'Melody', 'Drums'] as const;
 
+/**
+ * Dans la page : rend la main quand le moteur a pris tout ce qu'on vient de faire, et que la page a lu tout ce qu'il disait avant.
+ * Une question part derrière, dans la même file ; sa réponse vient après ce qui était encore en chemin. Sans elle, un
+ * « oublier » juste après un geste laisse passer le son d'avant : deux relevés ici, une demi-seconde sur une machine figée.
+ * « magasin » : celui de la page (« window.etabliOuvert.magasin »).
+ */
+export const passe = (magasin: string): string => `new Promise((ok) => {
+  const m = ${magasin};
+  const fin = m.entendre((r) => { if (r.type === 'sorties') { fin(); ok(true); } });
+  m.envoyer({ type: 'sorties_lire' });
+})`;
+
 /** Dans la page : tout ce que dit le moteur, et les crêtes rangées à la place où elles s'entendent. */
 export const OUTILS = `(() => {
   window.recus = [];
