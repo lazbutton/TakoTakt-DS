@@ -18,6 +18,7 @@ import { annulation } from '../etabli/defaire';
 import { tenirLesNotes } from './bandes/jouer/bande';
 import { lesSept, quoiJouer, touches } from './bandes/jouer/touches.svelte';
 import { lire } from './barre';
+import { laMain } from './compose/main.svelte';
 import { ecran } from './ecran.svelte';
 import { bureau } from './etat.svelte';
 import { ouvrirLExport } from './feuilles/export/etat.svelte';
@@ -41,6 +42,7 @@ export class Clavier {
 
   /** Rend vrai si elle est prise : la page n'en fait alors rien d'autre. */
   enfoncer(e: KeyboardEvent): boolean {
+    if (e.key.startsWith('Arrow')) laMain.fleche = true;
     for (const p of [...ecran.parDessus.toReversed(), ecran.lieu, ecran.droite, ecran.bas])
       if (p?.touche?.(e) === true) return true;
     if (e.metaKey && !e.ctrlKey && !e.altKey) {
@@ -76,12 +78,14 @@ export class Clavier {
     return this.jouer(e.code, e.repeat);
   }
   lever(e: KeyboardEvent): void {
+    if (e.key.startsWith('Arrow')) laMain.fleche = false;
     this.tenues.get(e.code)?.();
     this.tenues.delete(e.code);
     // macOS ne dit pas qu'une touche se lève tant que ⌘ est tenue : on lâche tout avec elle.
     if (e.key === 'Meta') this.toutLacher();
   }
   toutLacher(): void {
+    laMain.fleche = false;
     this.tenues.clear();
     atelier.jeu.toutLacher();
   }

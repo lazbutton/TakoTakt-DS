@@ -11,13 +11,14 @@
 //   son.accueillir(e)  l'effet qu'on vient de choisir va à sa place
 import { untrack } from 'svelte';
 
-import { appliquer, joueTelQuel, type Effet, type Operation, type Projet } from '../../../modele';
+import { joueTelQuel, type Effet, type Operation, type Projet } from '../../../modele';
 import { passerEnCouches } from '../../ecrans/batterie/fut';
 import { preparerLaCouche } from '../../bras/sound/couches';
 import { avant } from '../../etabli/sections/sound/garde.svelte';
 import { deplacer, effetDe, neuf, PLACES } from '../../etabli/pieces/chaine/loi';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
+import { avecLeTour } from '../compose/editeur/tour';
 import { compose } from '../compose/etat.svelte';
 import { bureau } from '../etat.svelte';
 import { lesHuitDuFut, lesHuitDuSon } from '../panneaux/son/huit';
@@ -201,7 +202,8 @@ class Son {
   readonly groupe: Groupe = $derived.by(() => {
     const ici = { tranche: this.tranche, etape: this.etape, page: this.page, fut: futs.choisi };
     const g = groupeDe(ici, montre());
-    return { ...g, remettre: (p: Projet, m: Montre) => commeAvant(g, p, m) };
+    const la = { ...g, remettre: (p: Projet, m: Montre) => commeAvant(g, p, m) };
+    return this.etape === 'fut' && this.page === 0 ? avecLeTour(la) : la;
   });
 
   /** Combien de rangs de réglages. */
@@ -288,21 +290,14 @@ class Son {
 
   /** Le geste qui range, et d'où l'effet est parti. */
   private range: { readonly numero: number; readonly de: number } | null = null;
-  /** Le même geste l'emmène ailleurs : il ne rangeait donc rien. */
+  /** Le même geste l'emmène ailleurs : il ne rangeait donc rien. Remis, jamais annulé : pendant REC, toute la prise n'est qu'un
+   * « défaire ». Revenu à son départ, un geste ne laisse rien à défaire. */
   derangerSous(numero: number): void {
     const x = this.range;
     if (x?.numero !== numero) return;
     this.range = null;
-    const [p, tranche, ici] = [atelier.projet, this.tranche, emplacementDe(this.etape)];
-    if (ici !== null && ici !== x.de) {
-      const rendu = appliquer(p, deplacer(tranche, ici, x.de)).projet;
-      atelier.annuler();
-      // Autre chose s'est fait pendant ce temps, qu'un « défaire » n'a pas à reprendre : on remet, sans annuler.
-      if (JSON.stringify(atelier.projet.pistes[tranche]?.effets) !== JSON.stringify(rendu.pistes[tranche]?.effets)) {
-        atelier.refaire();
-        atelier.faire(deplacer(tranche, ici, x.de), numero);
-      }
-    }
+    const [tranche, ici] = [this.tranche, emplacementDe(this.etape)];
+    if (ici !== null && ici !== x.de) atelier.faire(deplacer(tranche, ici, x.de), numero);
     this.voulue = { etape: etapeDe(x.de), tranche };
   }
 

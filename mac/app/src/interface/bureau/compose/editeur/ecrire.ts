@@ -18,12 +18,13 @@ import {
   auMorceau,
   BATTERIE,
   caseDuBras,
+  ceQuiSEfface,
   chezElle,
   differences,
   faireJouer,
   longueurDuFut,
   longueurDuMotif,
-  PAS_PAR_VARIATION,
+  memePas,
   PAS_VIDE,
   pasEcrit,
   tourDe,
@@ -33,7 +34,7 @@ import {
   type Pas,
   type Projet,
 } from '../../../../modele';
-import { enUne, memePas, porter, versCela, voir, type Motif, type Vue } from '../../compo/loi';
+import { enUne, porter, versCela, voir, type Motif, type Vue } from '../../compo/loi';
 
 /** Ce qu'une écriture fait au morceau, et ce que l'écran doit en dire. */
 export interface Ecrit {
@@ -48,7 +49,7 @@ export interface Ecrit {
   /** Les autres sections où ce bras ne s'entendra plus pareil. « plein » : parce qu'il n'y a plus de place. */
   readonly avec: readonly number[];
   readonly plein: boolean;
-  /** Les lettres oubliées que la copie recouvre, et les sections où le bras se tait et qui les attendaient. */
+  /** Les lettres oubliées que cela efface, et les sections où le bras se tait et qui n'ont plus leur motif (ceQuiSEfface). */
   readonly recouvre: readonly number[];
   readonly attendaient: readonly number[];
 }
@@ -138,19 +139,6 @@ function rallumer(
     ...futs.map((f): Operation => ({ op: 'regler', adresse: auMorceau(leFut(f), section), valeur: 1 })),
   ];
 }
-/** Les sections où le bras se tait et dont le motif lit une de ces lettres. */
-const quiAttendaient = (p: Projet, tranche: number, section: number, lettres: readonly number[]): readonly number[] =>
-  lettres.length === 0
-    ? []
-    : sections(p).filter((s) => {
-        const c = s === section ? null : caseDuBras(p, s, tranche);
-        const piste = p.pistes[tranche];
-        if (c === null || c.joue || piste === undefined) return false;
-        return Array.from({ length: Math.ceil(longueurDuMotif(piste) / PAS_PAR_VARIATION) }, (_, m) =>
-          Math.floor(pasEcrit(c.depart, m * PAS_PAR_VARIATION, tourDe(piste)) / PAS_PAR_VARIATION),
-        ).some((l) => lettres.includes(l));
-      });
-
 export function dansLaSection(
   p: Projet,
   section: number,
@@ -174,17 +162,16 @@ export function dansLaSection(
   if (notes === null) return null;
   const ecrit = appliquer(q, notes).projet;
   const allume = rallumer(p, la.depart, ecrit, depart, section, tranche);
-  const recouvre = chez?.recouvre ?? [];
+  const fait = faire(ecrit, allume);
   return {
     mise,
     notes,
     allume,
-    avec: quiChangent(p, faire(ecrit, allume), tranche, section),
+    avec: quiChangent(p, fait, tranche, section),
     retour,
     depart,
     plein: (chez?.avec.length ?? 0) > 0,
-    recouvre,
-    attendaient: quiAttendaient(p, tranche, section, recouvre),
+    ...ceQuiSEfface(p, fait, tranche, section),
   };
 }
 

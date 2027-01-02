@@ -22,7 +22,9 @@ export interface Ici {
   macro(rang: number): { readonly nom: string; readonly kit: boolean };
 }
 
-const REGLAGE = /^réglage ([^@]+?)(?:@(\d+))?$/;
+/** « à droite, » : une des huit du bras, quand tout le son est ouvert et qu'une autre du même réglage est sous la chaîne
+ * (`lesHuit`, ../sound/etat.svelte.ts). C'est la même molette. */
+const REGLAGE = /^réglage (?:à droite, )?([^@]+?)(?:@(\d+))?$/;
 export const lIdDe = (nom: string): string | null => REGLAGE.exec(nom)?.[1] ?? null;
 
 /** La phrase d'un réglage du registre ; null : il n'a pas la sienne, ou ce n'en est pas un. */

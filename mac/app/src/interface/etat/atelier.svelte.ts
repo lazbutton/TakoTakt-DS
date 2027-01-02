@@ -59,6 +59,7 @@ import { COMPO_MACROS } from '../textes/compo-macros';
 import { COQUE } from '../textes/coque';
 import { GARDE } from '../textes/garde';
 import { FUTS_SAMPLE } from '../textes/futs-sample';
+import { SUITES } from '../textes/compose-suites';
 import { SIMPLE_PLUGINS } from '../textes/simple-plugins';
 import { capturer } from './capture';
 import { Claviers } from './claviers.svelte';
@@ -250,6 +251,8 @@ export class Atelier {
   private minuterie: ReturnType<typeof setTimeout> | undefined;
 
   constructor(readonly magasin: Magasin) {
+    // Ce qu'on a joué dans une section qu'on a retirée ne s'écrit nulle part : on le dit.
+    this.prises.auPerdre = (n) => this.annoncer(SUITES.partie(n), true);
     this.jeu = new Jeu((m) => magasin.envoyer(m));
     this.claviers = new Claviers(this);
     this.regards = new Regards(magasin);
@@ -407,6 +410,10 @@ export class Atelier {
   /** Tout le morceau revient au point, d'une seule annulation, sans que la lecture s'arrête. */
   revenirAuPoint(): void {
     if (this.retour !== null) this.faire(this.retour);
+  }
+  /** Le numéro de la scène de chaque place : il la suit où qu'elle aille (Historique.scenes). */
+  get numerosDesScenes(): readonly number[] {
+    return this.h.scenes;
   }
   annuler(): void {
     this.finirEssai();
@@ -927,9 +934,11 @@ export class Atelier {
     // Ce que ses plugins valent maintenant ; un autre morceau ouvert pendant ce temps ne change pas celui qu'on écrit.
     const relu = this.plugins.relire();
     if (relu !== null) await relu;
-    if (h === this.h) for (const [cle, valeur] of Object.entries(this.place)) h.noterEcran(cle, valeur);
+    // (Pendant une prise, ni cela ni « enregistré » ne la coupe en deux annulations.)
+    if (h === this.h && this.prise === null)
+      for (const [cle, valeur] of Object.entries(this.place)) h.noterEcran(cle, valeur);
     const ecrit = h.projet;
-    const texte = ecrireProjet(ecrit);
+    const texte = ecrireProjet(h === this.h ? { ...ecrit, ecran: { ...ecrit.ecran, ...this.place } } : ecrit);
     const r = await (ailleurs
       ? pont.fichiers.enregistrerSous(titre, texte)
       : this.poserLeTexte(pont, chemin, titre, texte));
@@ -940,7 +949,7 @@ export class Atelier {
     }
     if (h === this.h) {
       // Changé pendant que la boîte était ouverte : ce qui est écrit n'est déjà plus le projet.
-      this.ecritLa(r, h.projet === ecrit, false);
+      this.ecritLa(r, h.projet === ecrit, this.prise !== null);
       if (r.replie === true) this.annoncer(CADRE.annonces.replie(r.nom), true);
       else this.annoncer(r.separe === true ? CADRE.annonces.separe(r.nom) : CADRE.annonces.enregistre(r.nom));
     }

@@ -220,7 +220,7 @@ export const EXACTS: Readonly<Record<string, Dit>> = {
   'keep step sound': { dit: 'This step has a sound of its own. Click to keep it in your sounds.', clic: 'KEEP THIS SOUND' }, // prettier-ignore
   'tenir un fill': { dit: 'Hold it and the drums play a fill.' },
   'rallumer le bras ici': {
-    dit: 'This track is silent in this section. Makes it play what is written here.',
+    dit: 'This track is silent in this section. Click to make it play what is written here.',
     clic: 'PLAY IT HERE',
   },
   'écrire l’énergie': { dit: 'Writes the hits the energy added or removed into the pattern.', clic: 'WRITE THEM DOWN' },
@@ -283,6 +283,8 @@ export const EXACTS: Readonly<Record<string, Dit>> = {
   'qui, la suite': { dit: 'Shows the other settings that move by themselves.', clic: 'SHOW MORE' },
 
   // --- La banque -----------------------------------------------------------------------------------------------------
+  KITS: { dit: 'The kits, ready to play.', clic: 'SHOW THEM' },
+  FILES: { dit: 'Your own sound files.', clic: 'SHOW THEM' },
   'le ciel': { dit: 'Each star is a sound of this family. Click one to hear it.', clic: 'HEAR THIS STAR' },
   'les familles': { dit: 'Chooses the family of sounds you see.', clic: 'CHOOSE A FAMILY' },
   'défiler les sons': { dit: 'Scroll to see more sounds.' },
@@ -321,18 +323,30 @@ export const DANS_COMPOSE: readonly (readonly [nom: RegExp, d: Dit])[] = [
   [/^case \d+\.\d+$/, { dit: 'What this track plays in this section. Click to write in it, drag it to copy it elsewhere.', clic: 'WRITE IN IT' }], // prettier-ignore
   [/^(mesures|bord) \d+$/, { dit: 'How long this section lasts. Drag its edge to change it, bar by bar.' }],
   [/^valeur \d+$/, { dit: 'The volume of this track. Click to type it.', clic: 'TYPE A VALUE' }],
-  [/^accord \d+(, tour \d+)?$/, { dit: 'A chord of this section, where it falls. Click to change it, drag its edge to move it.', clic: 'OPEN OR CLOSE IT' }], // prettier-ignore
-  [/^bord de l’accord /, { dit: 'Where this chord starts. Drag it to start earlier or later, beat by beat.' }],
-  [/^un accord de plus$/, { dit: 'Adds a chord: the last one is cut in two.', clic: 'ADD A CHORD' }],
+  [/^accord \d+(, tour \d+)?$/, { dit: 'A chord of this section. Click to change it.', clic: 'OPEN OR CLOSE IT' }], // prettier-ignore
+  [
+    /^bord de l’accord /,
+    { dit: 'Where this chord starts. Drag it to start earlier or later, beat by beat.', clic: 'CHANGE THIS CHORD' },
+  ],
+  [/^un accord de plus$/, { dit: 'Adds a chord, by cutting another one in two.', clic: 'ADD A CHORD' }],
   [
     /^harmonie \d+$/,
     { dit: 'The chords of this section. Drag them onto another section to share them.', clic: 'SHOW IT' },
   ],
   [/^seulement ici$/, { dit: 'What you change here stays in this section.', clic: 'ONLY HERE' }],
   [/^aussi dans les autres$/, { dit: 'What you change here also changes the sections that share these chords.', clic: 'ALSO THERE' }], // prettier-ignore
-  [/^ôter l’accord$/, { dit: 'Removes this chord: the one before it lasts longer.', clic: 'REMOVE' }],
-  [/^couper l’accord$/, { dit: 'Cuts this chord in two: the second one follows it well.', clic: 'SPLIT' }],
-  [/^la tonalité, sous la barre$/, { dit: 'The key and the scale of the song, its swing, and a place to tap its tempo.', clic: 'CHANGE THE KEY' }], // prettier-ignore
+  [/^ôter l’accord$/, { dit: 'Removes this chord. The one next to it lasts longer.', clic: 'REMOVE' }],
+  [
+    /^couper l’accord$/,
+    { dit: 'Cuts this chord in two. The second half becomes a chord that follows well.', clic: 'SPLIT' },
+  ],
+  [/^l’accord ouvert$/, { dit: 'The chord you are changing. Click anywhere else to close it.' }],
+  [
+    /^la tonalité ouverte$/,
+    { dit: 'The key, the scale and the swing of the song. Click anywhere else to close them.' },
+  ],
+  [/^tous les réglages$/, { dit: 'Opens every setting of this sound in place of the notes, or brings the notes back.', clic: 'OPEN OR CLOSE' }], // prettier-ignore
+  [/^la tonalité, sous la barre$/, { dit: 'The key of the song. Click to change it, its scale and its swing, or to tap the tempo.', clic: 'CHANGE THE KEY' }], // prettier-ignore
 ];
 
 /** Par un motif, quand le nom porte un numéro ou un nom ; le premier qui convient l'emporte. */

@@ -150,8 +150,8 @@ export interface Autour {
   nouveauGeste(): number;
   /** Points par unité : les seuils sont en points. */
   echelle(): number;
-  /** Quelque chose a pu changer sans que rien ne le dise. */
-  bouge?(): void;
+  /** Quelque chose a pu changer sans que rien ne le dise. « molette » : elle vient de tourner. */
+  bouge?(molette?: boolean): void;
   /** On agit sur « q » (null : sur rien) : un appui, un cran de molette. Avant tout le reste. */
   agir?(q: Cible | null): void;
   /** Le bouton droit sur « q », en « ou » : rend vrai si un menu s'en charge ; sinon elle fait le sien elle-même. */
@@ -172,6 +172,10 @@ export class Souris {
   /** Le numéro du geste en cours ; null : rien n'est tenu, ou cela n'en a pas encore. */
   get numeroTenu(): number | null {
     return this.tenue?.numero ?? null;
+  }
+  /** Elle règle, tire ou dessine. Ce qui joue tant qu'on le tient n'en est pas. */
+  get regle(): boolean {
+    return this.tenue !== null && this.tenue.q.tenir === undefined;
   }
   /** Le nom de ce qu'on tient ; null : rien. */
   get tient(): string | null {
@@ -323,7 +327,7 @@ export class Souris {
       ici.dx = ici.dy = 0;
       this.faire(() => molette(crans, { ...g, ...axes }));
     }
-    this.autour.bouge?.();
+    this.autour.bouge?.(true);
     return true;
   }
 

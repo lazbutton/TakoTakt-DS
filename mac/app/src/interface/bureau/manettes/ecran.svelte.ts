@@ -5,8 +5,9 @@
 // Dans COMPOSE, les pads tiennent la phrase de la section qu'on regarde, et y écrivent comme la souris (« ecriture.dans ») : son
 // motif devient le sien au premier pad. Ailleurs, celle qu'on entend. Le pas 1 est le premier de cette phrase (tour.ts).
 import { NOMBRES } from '../../../gen/registre';
-import { PAS_PAR_MOITIE, suiteDeLaScene, variationJouee, vueDUnTrait } from '../../../modele';
+import { PAS_PAR_MOITIE, variationJouee, VARIATIONS_PAR_PISTE, vueDUnTrait } from '../../../modele';
 import type { Json, Operation, Projet } from '../../../modele';
+import { aDesNotes } from '../../bras/pas/ecrite';
 import { ecrireLaCase } from '../../bras/scenes/ecrire.svelte';
 import { ditDe, lancerUn } from '../../bras/scenes/jeu.svelte';
 import { annulation } from '../../etabli/defaire';
@@ -19,6 +20,7 @@ import { CLAVIERS } from '../../textes/claviers';
 import { MANETTES_DU_BUREAU as T } from '../../textes/bureau-manettes';
 import { longueur as allonger } from '../compo/actes';
 import { ecriture } from '../compo/etat.svelte';
+import { moment } from '../compo/reperes/moment.svelte';
 import {
   caseDe,
   enUne,
@@ -88,19 +90,21 @@ class EcranDuBureau implements EcranDesRoles {
   }
   grille(tranche: number): GrilleDeCompo {
     // Une touche y trouve son degré : celui de l'accord de la section qu'on regarde ; ailleurs, de celle qu'on entend.
-    const p = tourner(this.sousSesAccords(), tranche, this.montree(tranche));
+    const p = tourner(this.sousSesAccords(tranche), tranche, this.montree(tranche));
     return new GrilleDeCompo(p, tranche, { bas: this.base(tranche).v });
   }
-  private sousSesAccords(): Projet {
-    const { projet } = this;
-    const { section } = ecriture;
-    if (section === null) return sousLesSiens(projet);
-    return vueDUnTrait(projet, { suite: suiteDeLaScene(projet, section), depuis: 0, motifs: 0 });
+  /** Son premier pas tombe sous l'accord que la grille montre dessous : une section peut prendre la suite en son milieu, et une
+   * phrase courte y passe sous plusieurs. */
+  private sousSesAccords(tranche: number): Projet {
+    if (ecriture.section === null) return sousLesSiens(this.projet);
+    return tranche === atelier.piste
+      ? vueDUnTrait(moment.projet, { suite: 0, depuis: 0, motifs: moment.tourVu * moment.d })
+      : moment.projet;
   }
   get cadrage(): readonly unknown[] {
     const { section } = ecriture;
-    const suite = section === null ? null : suiteDeLaScene(this.projet, section);
-    return [this.montree(atelier.piste), section, suite, this.base(atelier.piste).v];
+    const accords = section === null ? [] : [moment.projet.morceau, moment.tourVu];
+    return [this.montree(atelier.piste), section, ...accords, this.base(atelier.piste).v];
   }
   readonly premiere = 0;
 
@@ -131,7 +135,12 @@ class EcranDuBureau implements EcranDesRoles {
   etendue(tranche: number): number {
     return Math.min(this.vue(tranche)?.n ?? PAS_PAR_MOITIE, PAS_PAR_MOITIE);
   }
+  /** Vider un bras vide le retire du morceau. Là où les sections mènent, il ne l'est donc que si aucune n'en a de note : la phrase
+   * qu'on montre peut être vide, et une autre section jouer le sien. */
   vide(tranche: number): boolean {
+    const piste = this.projet.pistes[tranche];
+    if (piste !== undefined && (ecriture.section !== null || atelier.meneLeMorceau))
+      return Array.from({ length: VARIATIONS_PAR_PISTE }, (_, v) => v).every((v) => !aDesNotes(piste, v));
     const v = this.vue(tranche);
     return v === null || notes(v).length === 0;
   }
