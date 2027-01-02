@@ -585,6 +585,25 @@ describe('REC et CAPTURE dans LIVE, une case lancée à la main pendant qu’on 
   });
 });
 
+it('⌘S pendant une prise : le morceau s’écrit, et elle reste un seul « défaire »', async () => {
+  await ouvrir(morceau(2), 1);
+  const avant = tout(atelier.projet);
+  const textes: string[] = [];
+  vi.spyOn(pont.fichiers, 'enregistrerSous').mockImplementation((_, texte) => {
+    textes.push(texte);
+    return Promise.resolve({ ok: true, chemin: '/essai.atelier', nom: 'essai' });
+  });
+  prise.basculer();
+  pont.dire(dans(1, 4));
+  jouer(69, 70, 1);
+  expect([await atelier.enregistrer(), textes.length, atelier.modifie]).toEqual([true, 1, false]);
+  jouer(73, 71, 1);
+  prise.fermer();
+  expect([joues(1), atelier.modifie]).toEqual([['0:60', '2:64', '5:70', '9:71'], true]);
+  atelier.annuler();
+  expect([changees(avant, tout(atelier.projet)), atelier.modifie]).toEqual([[], true]);
+});
+
 it('le clavier du Mac joue les accords de la section qu’on regarde, à l’arrêt', async () => {
   let p = morceau(2);
   const septieme = reglage('accord.qualite').choix.findIndex((x) => x.includes('7'));
