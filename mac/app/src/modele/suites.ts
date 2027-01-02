@@ -7,6 +7,9 @@
 // D'OÙ ELLES SE COMPTENT (Sequenceur::accord_a et pas_de, moteur/src/sequence/). La suite A, celle du morceau, se compte depuis
 // son début : une section la prend où elle en est. Les autres commencent avec leur section. Quand les sections repartent
 // (morceau.repart), A aussi, et les motifs avec. « placeDeSuite » le dit, pour tous ceux qui lisent un accord ou un pas à sa place.
+//
+// UNE SECTION QU'ON DÉTACHE garde à chaque temps son accord. Si elle commençait au milieu d'un accord, il en fait deux, et
+// l'arpège, qui repart à chaque accord, n'y joue plus tout à fait les mêmes notes ; les autres bras, si.
 import { NOMBRES, reglage, type IdReglage } from '../gen/registre';
 import { longueurDuFut, longueurDuMotif } from './futs/longueur';
 import type { Operation } from './operations';
@@ -177,8 +180,9 @@ export function faireRepartir(p: Projet, sauf: number | null = null): Operation 
   return justes ? regler('morceau.repart', 0, 1) : null;
 }
 
-/** Cette scène a ses accords à elle : une copie de ceux qu'elle joue, que plus personne ne change avec elle. Rien de ce qu'on
- * entend ne change. Le rang de chaque accord y est neuf : « accordsEntendus » dit d'où il vient. null : elle est déjà seule. */
+/** Cette scène a ses accords à elle : une copie de ceux qu'elle joue, que plus personne ne change avec elle. On entend la même
+ * chose, à l'arpège près d'un accord coupé (en tête). Le rang de chaque accord y est neuf : « accordsEntendus » dit d'où il
+ * vient. null : elle est déjà seule. */
 export function detacher(p: Projet, scene: number): Operation | null {
   if (!scenesDeLaSuite(p, suiteDeLaScene(p, scene)).some((s) => s !== scene)) return null;
   const suite = suiteLibre(p);

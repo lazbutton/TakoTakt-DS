@@ -332,6 +332,7 @@ Un morceau a seize suites d'accords, A à P, de seize accords au plus (S802, S82
 - **`morceau.repart`** à 1 : chaque scène repart de son premier pas, motifs et accords, A comprise. À 0, les motifs se comptent depuis le début du morceau, comme avant.
 - **La liste** s'arrête après son dernier accord écrit : les places libres d'entre deux suites sont des `{}`.
 - **Une suite que plus aucune scène ne joue** reste au fichier, jusqu'à ce qu'une section qui se détache la reprenne.
+- **L'arpège repart à chaque accord**, même quand le même se redit : un accord coupé en deux ne s'arpège pas comme un seul.
 - **Une boucle imprimée** n'a que les accords d'A : un bras qui en suit d'autres, dans une scène où il joue, ne s'imprime pas et joue ses voix.
 
 Les lois : `app/src/modele/suites.ts`.
