@@ -66,6 +66,7 @@ export class Consoles implements ClientDeLaPrise {
         id,
         sorte: 'console',
         nom: v.attente.console.replace(/\p{Cc}/gu, '').trim() || 'DS',
+        lit: v.attente.projet,
       }))
       .sort((a, b) => a.nom.localeCompare(b.nom, 'en') || a.id.localeCompare(b.id));
   }

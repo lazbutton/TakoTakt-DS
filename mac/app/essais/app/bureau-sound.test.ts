@@ -1,18 +1,22 @@
-// SOUND (S620) devant le vrai moteur, sous une vraie souris : aller d'une étape à l'autre ; choisir un effet, le ranger, le
+// Tout le son (S620), à la place des notes de COMPOSE (S825), devant le vrai moteur, sous une vraie souris : aller d'une étape à l'autre ; choisir un effet, le ranger, le
 // changer, l'éteindre, l'ôter, chaque geste un seul « défaire », et ce qui le visait le suit ; les fûts d'un kit ; les
-// effets dans COMPO ; des gestes au hasard ; ce que coûte une image. Les photos : mac/build/bureau-photos/sound-…
+// effets à côté des notes ; des gestes au hasard ; ce que coûte une image. Les photos : mac/build/bureau-photos/sound-…
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { reglage, type IdReglage } from '../../src/gen/registre';
-import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
+import { ICI, ouvrirLeBureau, SUR_LE_MOT, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { chopDuFichier, sonDuFichier } from '../../src/interface/bras/fichiers/loi';
-import { chargerSon, prendreUnFut, versBase64, type Projet } from '../../src/modele';
+import { chargerSon, PAS_PAR_VARIATION, prendreUnFut, versBase64, type Projet } from '../../src/modele';
+import { MENU } from '../../src/interface/textes/compose-aide';
 import { DEUX_SINUS } from './bras-sinus';
 import { BUILD, enTrames, s } from './parcours';
 import { MESURER } from './vitesse';
+
+/** Le bord d’une section, sur la carte, se tire : plus étroit que 24 points à dessein. */
+const BORD = /^bord \d+$/;
 
 const PHOTOS = join(BUILD, '..', 'bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
@@ -39,11 +43,18 @@ const effets = (b: BureauOuvert, tranche = BASSE): Promise<string[]> =>
 const noms = async (b: BureauOuvert): Promise<string[]> => (await b.cibles()).map((q) => q.nom);
 const cadres = (b: BureauOuvert): Promise<number> =>
   b.app.page(`(() => { const e = ${ICI}.ecran; e.rangees = ''; e.image(); return e.toile.cadres; })()`);
-/** Par la barre, sur ce bras, sans aucun effet. */
+/** Tout le son, à la place des notes de COMPOSE. */
+const versLeSon = async (b: BureauOuvert): Promise<void> => {
+  await b.app.page(`(${ICI}.bureau.aller('compose'), ${ICI}.son.ouvrir())`);
+  await b.image();
+};
+/** Les notes revenues, par le mot au bout de la chaîne. */
+const auxNotes = (b: BureauOuvert): Promise<void> => b.cliquer('rendre les notes');
+/** Dans tout le son, sur ce bras, sans aucun effet. */
 async function dansSound(b: BureauOuvert, tranche: number): Promise<void> {
   await b.app.page(`(() => { const a = ${A}; ${ICI}.bureau.choisir(${tranche});
     a.projet.pistes[${tranche}].effets.forEach((e, i) => e && a.faire({ op: 'poser_effet', tranche: ${tranche}, emplacement: i, effet: null })); })()`);
-  await b.cliquer('SOUND');
+  await versLeSon(b);
 }
 
 describe('la chaîne', () => {
@@ -65,7 +76,7 @@ describe('la chaîne', () => {
         const lignes = (await noms(b)).filter((n) => n.startsWith('réglage '));
         expect(lignes.length, `${e} ${k}`).toBeGreaterThan(4);
         expect(lignes).toContain(`réglage ${await croix(b)}`);
-        expect([await b.hors(), await b.petites()], `${e} ${k}`).toEqual([[], []]);
+        expect([await b.hors(), await b.petites(BORD)], `${e} ${k}`).toEqual([[], []]);
       }
     // Regarder n'a rien écrit. Les flèches passent d'une étape à l'autre.
     expect(await pistes(b)).toBe(tout);
@@ -148,11 +159,11 @@ describe('la chaîne', () => {
       await b.cliquer(`prendre ${sorte}`);
     }
     expect(await noms(b)).not.toContain('un effet de plus');
-    expect([await b.hors(), await b.petites()]).toEqual([[], []]);
+    expect([await b.hors(), await b.petites(BORD)]).toEqual([[], []]);
     await photo(b, 'petite-huit');
-    await b.cliquer('COMPO');
+    await auxNotes(b);
     expect(await noms(b)).not.toContain('un effet de plus');
-    expect([await b.hors(), await b.petites()]).toEqual([[], []]);
+    expect([await b.hors(), await b.petites(BORD)]).toEqual([[], []]);
     await photo(b, 'petite-huit-compo');
     expect(await b.plaintes()).toEqual([]);
   });
@@ -188,7 +199,7 @@ describe('un kit', () => {
     expect(await pistes(b)).not.toBe(tout);
     await b.cliquer('défaire');
     expect(await pistes(b)).toBe(tout);
-    expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+    expect([await b.hors(), await b.petites(BORD), await b.plaintes()]).toEqual([[], [], []]);
   });
 });
 
@@ -217,7 +228,7 @@ describe('le jeu d’un fût, et RUMBLE', () => {
     await b.tirer('réglage fut.groupe@2', groupe === 0 ? 60 : -60, 0);
     expect(await de(2, 'fut.groupe')).not.toBe(groupe);
     await photo(b, 'late-choke');
-    expect([await b.hors(), await b.petites()]).toEqual([[], []]);
+    expect([await b.hors(), await b.petites(BORD)]).toEqual([[], []]);
 
     await b.cliquer('étape kit');
     await photo(b, 'rumble-muet');
@@ -229,9 +240,9 @@ describe('le jeu d’un fût, et RUMBLE', () => {
     }
     await photo(b, 'rumble');
     // Deux clics le rendent à son départ.
-    await b.cliquer('réglage grondement.creux@0', { fois: 2 });
+    await b.cliquer('réglage grondement.creux@0', { ...SUR_LE_MOT, fois: 2 });
     expect(await de(0, 'grondement.creux')).toBe(100);
-    expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+    expect([await b.hors(), await b.petites(BORD), await b.plaintes()]).toEqual([[], [], []]);
     // Tout défaire rend le kit tel qu'on l'a trouvé.
     for (let i = 0; i < 60 && (await pistes(b)) !== tout; i++) await b.app.page(`${A}.annuler()`);
     expect(await pistes(b)).toBe(tout);
@@ -264,7 +275,7 @@ describe('le jeu d’un fût, et RUMBLE', () => {
     await b.tirer('réglage echo.ecart@0', 40, 0);
     expect(await b.valeur({ tranche: BASSE, rang: 0, id: 'echo.ecart' })).toBeGreaterThan(0);
     await photo(b, 'echo-deux-cotes');
-    expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+    expect([await b.hors(), await b.petites(BORD), await b.plaintes()]).toEqual([[], [], []]);
   });
 });
 
@@ -296,12 +307,12 @@ describe('les couches d’un fût, et TUNE TO KEY', () => {
       expect(Math.sign((await de(id)) - avant), id).toBe(id === 'fut_corps.chute' || d > 0 ? Math.sign(d) : -1);
       etats.push(await pistes(b));
       await photo(b, `couches-${nom}`);
-      expect([await b.hors(), await b.petites()], nom).toEqual([[], []]);
+      expect([await b.hors(), await b.petites(BORD)], nom).toEqual([[], []]);
     }
     expect(await de('fut.couches')).toBe(1);
     // Un double clic rend ce que le son avait.
     await b.cliquer('page 2');
-    await b.cliquer('réglage fut_corps.declin@0', { fois: 2 });
+    await b.cliquer('réglage fut_corps.declin@0', { ...SUR_LE_MOT, fois: 2 });
     expect(await de('fut_corps.declin')).toBeCloseTo(285, 0);
     await b.cliquer('défaire');
     for (const etat of etats.toReversed()) {
@@ -322,7 +333,7 @@ describe('les couches d’un fût, et TUNE TO KEY', () => {
     await b.cliquer('accorder au morceau');
     expect(await b.valeur({ tranche: KIT, rang: 0, id: 'fut_corps.accord' })).toBeCloseTo(43.654, 2);
     await photo(b, 'accorder');
-    expect([await b.hors(), await b.petites()]).toEqual([[], []]);
+    expect([await b.hors(), await b.petites(BORD)]).toEqual([[], []]);
     await b.cliquer('défaire');
     expect(await pistes(b)).toBe(tout);
     await b.cliquer('fût Hat');
@@ -362,7 +373,7 @@ describe('un fût qui joue un fichier (S724)', () => {
     expect(await v('fin')).toBeLessThan(100);
     await b.cliquer('défaire');
     expect(await pistes(b)).toBe(tout);
-    expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+    expect([await b.hors(), await b.petites(BORD), await b.plaintes()]).toEqual([[], [], []]);
   });
 });
 
@@ -389,7 +400,7 @@ describe('un fichier lu par grains (S751)', () => {
     await b.tirer('réglage nuage.place@0', 30, 0);
     expect(await dit('nuage.place')).toBeGreaterThan(5);
     await photo(b, 'grains');
-    expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+    expect([await b.hors(), await b.petites(BORD), await b.plaintes()]).toEqual([[], [], []]);
     await b.cliquer('défaire');
     expect(await pistes(b)).toBe(enGrains);
     await b.cliquer('défaire');
@@ -422,7 +433,7 @@ describe('ce que le Lab tire d’un fichier (S752)', () => {
       expect([await b.app.page(`${piste}.son.origine`), await effets(b)]).toEqual([`lab/${type}`, avant]);
       await b.image();
       if (type === 'pluck') await photo(b, 'fait-pluck');
-      expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+      expect([await b.hors(), await b.petites(BORD), await b.plaintes()]).toEqual([[], [], []]);
       await b.cliquer('défaire');
       expect(await pistes(b)).toBe(tout);
     }
@@ -455,19 +466,21 @@ describe('un son découpé sur l’iPhone (S725)', () => {
     expect(await pistes(b)).not.toBe(tout);
     await b.cliquer('défaire');
     expect(await pistes(b)).toBe(tout);
-    expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+    expect([await b.hors(), await b.petites(BORD), await b.plaintes()]).toEqual([[], [], []]);
   });
 });
 
-describe('dans COMPO', () => {
-  it('ALL SETTINGS mène à SOUND ; un effet s’y allume, s’y dose, s’y ajoute', async () => {
+describe('à côté des notes', () => {
+  it('ALL SETTINGS mène à tout le son ; un effet s’y allume, s’y dose, s’y ajoute', async () => {
     const b = await ouvrirLeBureau('sound-compo');
     await dansSound(b, BASSE);
-    await b.cliquer('COMPO');
+    /** Où l'on est : COMPOSE, et ce qu'il montre au milieu. */
+    const ou = (): Promise<string> => b.app.page(`${ICI}.bureau.lieu + ' ' + ${ICI}.compose.etage`);
+    await auxNotes(b);
     await b.cliquer('un effet de plus');
-    expect(await b.app.page(`${ICI}.bureau.lieu + ' ' + ${SON}.choix`)).toBe('sound ajouter');
+    expect([await ou(), await b.app.page(`${SON}.choix`)]).toEqual(['compose son', 'ajouter']);
     await b.cliquer('prendre echo');
-    await b.cliquer('COMPO');
+    await auxNotes(b);
     const dose = { tranche: BASSE, rang: 0, id: 'echo.melange' } as const;
     const avant = await b.valeur(dose);
     await b.tirer('dose de l’effet 0', avant > 50 ? -50 : 50, 0);
@@ -477,15 +490,15 @@ describe('dans COMPO', () => {
     await b.cliquer('allumer l’effet 0');
     expect(await b.valeur({ tranche: BASSE, rang: 0, id: 'emplacement.actif' })).toBe(0);
     await b.cliquer('finir l’effet 0');
-    expect([await b.app.page(`${ICI}.bureau.lieu`), await etape(b)]).toEqual(['sound', 'fx0']);
-    await b.cliquer('COMPO');
+    expect([await ou(), await etape(b)]).toEqual(['compose son', 'fx0']);
+    await auxNotes(b);
     await b.cliquer('tous les réglages');
-    expect(await b.app.page(`${ICI}.bureau.lieu`)).toBe('sound');
+    expect(await ou()).toBe('compose son');
     expect(await b.plaintes()).toEqual([]);
   });
 });
 
-/** Des gestes au hasard dans SOUND seul : ses étapes, ses effets, ses réglages, les bras, les fûts. */
+/** Des gestes au hasard dans tout le son seul : ses étapes, ses effets, ses réglages, les bras, les fûts. */
 const auHasard = (combien: number): string => `(async () => {
   const { ecran, atelier, bureau, son } = ${ICI}, erreurs = [], vues = new Set();
   let g = ${Number(process.env['BUREAU_GRAINE'] ?? 6200)}, t = 3e7;
@@ -498,7 +511,8 @@ const auHasard = (combien: number): string => `(async () => {
   let n = 0;
   for (; n < ${combien} && erreurs.length === 0; n++) {
     ecran.image(); t += 40 + al() * 500;
-    if (bureau.lieu !== 'sound') bureau.aller('sound');
+    if (bureau.lieu !== 'compose') bureau.aller('compose');
+    if (!son.visible) son.ouvrir();
     if (bureau.feuille !== null) bureau.fermer();
     if (al() < 0.03) bureau.choisir(atelier.places[Math.floor(al() * atelier.places.length)]);
     ecran.image();
@@ -577,7 +591,9 @@ describe('ce qui fait bouger (S621)', () => {
     await b.cliquer('mener un réglage');
     expect([await etape(b), await cadres(b)]).toEqual(['osc', 0]);
     // Rien ne s'y règle : on y choisit. Échap y renonce, et l'on revient au LFO.
-    expect((await noms(b)).filter((n) => n.startsWith('réglage ') || n === 'le dessin du réglage')).toEqual([]);
+    // Le panneau de droite de COMPOSE garde ses huit molettes (« à droite, ») : il n'est pas de ce qu'on choisit.
+    const regle = (n: string): boolean => n.startsWith('réglage ') && !n.startsWith('réglage à droite, ');
+    expect((await noms(b)).filter((n) => regle(n) || n === 'le dessin du réglage')).toEqual([]);
     await b.frapper('Escape');
     await b.image();
     expect([await etape(b), await b.app.page(`${SON}.page`), await pistes(b)]).toEqual(['lfo', 2, tout]);
@@ -594,7 +610,7 @@ describe('ce qui fait bouger (S621)', () => {
     expect(await b.app.page(q)).toBe(null);
     for (let i = 0; i < 3; i++) await b.cliquer('défaire');
     expect(await pistes(b)).toBe(tout);
-    expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+    expect([await b.hors(), await b.petites(BORD), await b.plaintes()]).toEqual([[], [], []]);
   });
 
   it('pas à pas : on peint d’un trait, un seul « défaire » ; le bouton droit rend une note, CLEAR les rend toutes', async () => {
@@ -610,14 +626,26 @@ describe('ce qui fait bouger (S621)', () => {
     await b.cliquer('défaire');
     expect(await pistes(b)).toBe(tout);
     await b.cliquer('refaire');
-    await b.cliquer('pas à pas', { ou: [0.02, 0.6], droit: true });
+    await b.auMenu('pas à pas', MENU.viderLePas, { ou: [0.02, 0.6] });
     expect(await verrous('filtre1.coupure')).toBe(n - 1);
     await b.cliquer('CLEAR');
-    expect(await pistes(b)).toBe(tout);
+    expect(await verrous('filtre1.coupure')).toBe(0);
+    // COMPOSE a écrit dans la copie qu'il a faite du motif pour la section : elle reste, sans plus rien de peint, égale au
+    // motif d'où elle vient ; le reste du morceau n'a pas bougé.
+    const sansVerrous = await pistes(b);
+    type Bras = readonly { readonly pas: unknown[] }[];
+    const avant = JSON.parse(tout) as Bras;
+    const apres = JSON.parse(sansVerrous) as Bras;
+    const depart = await b.app.page<number>(`${ICI}.ecriture.vue.depart`);
+    expect(depart).toBeGreaterThan(0);
+    const copie = [depart * PAS_PAR_VARIATION, (depart + 1) * PAS_PAR_VARIATION] as const;
+    expect(apres[BASSE]?.pas.slice(...copie)).toEqual(avant[BASSE]?.pas.slice(0, PAS_PAR_VARIATION));
+    apres[BASSE]?.pas.splice(copie[0], PAS_PAR_VARIATION, ...(avant[BASSE]?.pas.slice(...copie) ?? []));
+    expect(apres).toEqual(avant);
     // Un réglage qui ne va pas aux pas : la force. Un fût d'un kit : ses coups à lui.
     await b.cliquer('réglage filtre1.type@0');
     await b.cliquer('pas à pas', { ou: [0.02, 0.8] });
-    expect(await pistes(b)).not.toBe(tout);
+    expect(await pistes(b)).not.toBe(sansVerrous);
     await dansSound(b, KIT);
     await b.cliquer('fût Hat');
     await b.cliquer('réglage fut_huit.declin@2');
@@ -631,7 +659,7 @@ describe('comparer', () => {
   it('le son d’avant tant qu’on tient, rien au morceau ; ACCEPT fait de celui-ci le nouvel avant', async () => {
     const b = await ouvrirLeBureau('sound-comparer');
     await b.app.page(`${ICI}.bureau.choisir(${BASSE})`);
-    await b.cliquer('SOUND');
+    await versLeSon(b);
     expect(await noms(b)).not.toContain('comparer');
     await b.cliquer('étape filtre');
     const avant = await b.valeur({ tranche: BASSE, rang: 0, id: 'filtre1.coupure' });
@@ -658,7 +686,7 @@ describe('comparer', () => {
     await b.cliquer('étape filtre');
     const ici = await b.valeur({ tranche: BASSE, rang: 0, id: 'filtre1.coupure' });
     await b.tirer('réglage filtre1.coupure@0', -30, 0);
-    await b.cliquer('réglage filtre1.coupure@0', { fois: 2 });
+    await b.cliquer('réglage filtre1.coupure@0', { ...SUR_LE_MOT, fois: 2 });
     expect(await b.valeur({ tranche: BASSE, rang: 0, id: 'filtre1.coupure' })).toBe(ici);
     expect(await b.plaintes()).toEqual([]);
   });
@@ -668,7 +696,7 @@ describe('comparer', () => {
     // Un son sans origine, comme celui d'un morceau de la DS : rien d'autre que son type ne dit que ce n'est plus le même.
     await b.app.page(`(() => { const a = ${A}, p = a.projet.pistes[${BASSE}];
       a.faire({ op: 'poser_son', tranche: ${BASSE}, son: { ...p.son, origine: '' } }); ${ICI}.bureau.choisir(${BASSE}); })()`); // prettier-ignore
-    await b.cliquer('SOUND');
+    await versLeSon(b);
     const changer = (sorte: string): Promise<unknown> =>
       b.app.page(`(${A}.faire({ op: 'changer_sorte', tranche: ${BASSE}, sorte: ${s(sorte)} }), 0)`);
     const kit = (): Promise<boolean> => b.app.page(`${A}.estUnKit(${BASSE})`);
@@ -717,9 +745,12 @@ describe('comparer', () => {
     await b.app.page(`${ICI}.bureau.choisir(${BASSE})`);
     // Le même sinus, une quinte plus haut et plus fort : rien au-dessus de 3,5 kHz, d'un côté comme de l'autre.
     await b.app.page(`(${A}.regler({ tranche: ${BASSE}, rang: 0, id: 'osc1.demi_tons' }, 7), ${A}.regler({ tranche: ${BASSE}, rang: 0, id: 'melange.osc1' }, 60))`); // prettier-ignore
-    await b.cliquer('SOUND');
+    await versLeSon(b);
+    // L'Intro, la section qu'on voit d'abord, tait la basse : c'est le Refrain qu'on écoute.
+    await b.app.page(`(${ICI}.compose.choisir(2), 0)`);
     await b.cliquer('lecture');
     await b.attendre('elle joue', `${ICI}.battement.direct.pas > 8`);
+    await b.sonne(BASSE);
     await b.app.page(`(() => { window.S = [];
       window.atelier.moteur.recevoir((lot) => { for (const m of lot) if (m.type === 'spectres') window.S.push(Math.max(...m.tranches[7].points.slice(48))); });
       window.fin = ${A}.regards.ajouter({ spectres: true }); })()`);
@@ -778,7 +809,7 @@ describe('à l’œil', () => {
           await b.cliquer(`étape ${e}`);
           await photo(b, `${t}-${e}`);
         }
-      expect([await b.hors(), await b.petites()]).toEqual([[], []]);
+      expect([await b.hors(), await b.petites(BORD)]).toEqual([[], []]);
       await b.cliquer('lecture');
       await b.attendre('elle avance', `${ICI}.battement.direct.pas > 6`);
       await photo(b, `${t}-joue`);
@@ -802,7 +833,7 @@ describe('à l’œil', () => {
       await photo(b, `${t}-fut`);
       await b.cliquer('étape kit');
       await photo(b, `${t}-kit`);
-      await b.cliquer('COMPO');
+      await auxNotes(b);
       await photo(b, `${t}-compo-kit`);
       expect(await b.plaintes()).toEqual([]);
     });

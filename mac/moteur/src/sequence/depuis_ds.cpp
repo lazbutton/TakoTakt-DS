@@ -10,7 +10,7 @@ namespace id = reg::id;
 // L'octave 3 de la DS est celle de C3 = 60, le 0 de l'Atelier.
 constexpr int OCTAVE_DS = 3;
 
-static_assert(BATTERIE == PISTE_BATTERIE && IMPULSIONS_NOIRE == PPQN && PAS_PAR_MOITIE == PAS_MAX);
+static_assert(BATTERIE == PISTE_BATTERIE && IMPULSIONS_NOIRE == PPQN && PAS_PAR_MOITIE == PAS_MAX && ACCORDS == NB_ACCORDS && SUITES >= NB_PROGRESSIONS);
 static_assert(static_cast<int>(Sens::monte) == ARP_HAUT && static_cast<int>(Sens::descend) == ARP_BAS &&
               static_cast<int>(Sens::aller_retour) == ARP_HAUT_BAS && static_cast<int>(Sens::hasard) == ARP_HASARD);
 
@@ -26,18 +26,25 @@ void dire_projet_ds(const projet_t& p,
     dire(morceau, 0, id::morceau_horloge, p.horloge);
     dire(morceau, 0, id::morceau_envoi_horloge, p.envoi_horloge);
     dire(morceau, 0, id::morceau_depart, p.depart);
-    for (std::uint16_t i = 0; i < p.nb_accords; i++) {
-        const accord_t& a = p.accords[i];
-        dire(morceau, i, id::accord_fondamentale, a.fond);
-        dire(morceau, i, id::accord_qualite, a.qualite);
-        dire(morceau, i, id::accord_renversement, a.renv);
-        dire(morceau, i, id::accord_voicing, a.voicing);
-        dire(morceau, i, id::accord_octave, a.octave - OCTAVE_DS);
-        dire(morceau, i, id::accord_duree, a.duree);
+    // Ses progressions sont les huit premières suites ; celle qui n'est pas écrite ne se dit pas.
+    for (int g = 0; g < NB_PROGRESSIONS; g++) {
+        const int n = *projet_nb_accords(&p, g);
+        if (g > 0 && n > 0) dire(morceau, 0, static_cast<std::uint16_t>(id::morceau_nb_accords_b + g - 1), n);
+        for (int k = 0; k < n; k++) {
+            const accord_t& a = projet_accords(&p, g)[k];
+            const auto i = static_cast<std::uint16_t>(rang_d_accord(g, k));
+            dire(morceau, i, id::accord_fondamentale, a.fond);
+            dire(morceau, i, id::accord_qualite, a.qualite);
+            dire(morceau, i, id::accord_renversement, a.renv);
+            dire(morceau, i, id::accord_voicing, a.voicing);
+            dire(morceau, i, id::accord_octave, a.octave - OCTAVE_DS);
+            dire(morceau, i, id::accord_duree, a.duree);
+        }
     }
     for (std::uint16_t i = 0; i < p.nb_scenes; i++) {
         const scene_t& s = p.scenes[i];
         dire(morceau, i, id::scene_cycle, s.cycle);
+        if (const int g = projet_progression(&p, i); g != 0) dire(morceau, i, id::scene_suite, g);
         // Les huit bits de la DS : les quatre pistes, la batterie, ses trois fûts.
         for (int b = 0; b < CIBLE_FUT + NB_FUTS; b++)
             dire(morceau, i, static_cast<std::uint16_t>(id::scene_accords + b), s.jouent >> b & 1);

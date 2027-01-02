@@ -6,6 +6,11 @@
 
 #include "ds/niveaux.h"
 #include "ds/outils_ds.h"
+#include "ds/relire.h"
+
+extern "C" {
+#include "projet.h"
+}
 
 using namespace atelier;
 using namespace atelier::essais;
@@ -200,6 +205,17 @@ ESSAI(ds_un_tour) {
     VERIFIER(c.tour() == 1);        // vide : un accord d'une mesure
     c.charger_demo();
     VERIFIER(c.tour() == 4);
+    // La scène où l'on est joue quatre accords de quatre mesures, A n'en a qu'un d'une : la boucle a la longueur des siens.
+    projet_t p;
+    projet_vide(&p);
+    p.nb_scenes = 2;
+    scene_nouvelle(&p.scenes[1], 2, JOUENT_TOUT);
+    p.scene = 1;
+    p.scenes[1].progression = 1;
+    for (accord_t& a : p.progressions[0]) a = {0, 0, 0, 0, 3, 16};
+    p.nb_progressions[0] = 4;
+    VERIFIER(c.charger(ds::octets_du_projet(p)));
+    VERIFIER(c.tour() == 16);
 }
 
 ESSAI(ds_les_niveaux_de_chaque_piste) {

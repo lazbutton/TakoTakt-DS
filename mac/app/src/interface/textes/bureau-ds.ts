@@ -70,6 +70,7 @@ export const VERS_LA_DS = {
   morceau: {
     tempo: 'WHOLE TEMPO',
     scenes: 'THE FIRST 8 SCENES',
+    repart: 'SECTIONS RUN ON',
     general: 'NO EFFECTS ON ALL',
     retours: 'ONLY ECHO ON ITS RETURN',
     nom: 'SHORTER NAMES',
@@ -87,6 +88,9 @@ export const VERS_LA_DS = {
     refuse: ['PUT ITS CARD IN THIS MAC', 'WI-FI IS CLOSED TO THIS APP'],
     pris: ['PUT ITS CARD IN THIS MAC', 'ANOTHER APP TAKES THE WI-FI'],
   },
+  /** Des scènes ont leurs accords à elles : une DS d'avant ne sait pas lire ce morceau. Elle le dit par le Wi-Fi ; une carte, non. */
+  tropVieille: ['THIS DS CANNOT READ IT YET', 'SECTIONS HAVE THEIR OWN CHORDS', 'UPDATE TAKOTAKT ON THE DS FIRST'],
+  surUneCarte: ['SECTIONS HAVE THEIR OWN CHORDS', 'THE DS NEEDS THE LATEST TAKOTAKT'],
   /** Quand l'app ne sait pas encore envoyer. */
   voir: 'ON THE DS',
   part: 'SEND',

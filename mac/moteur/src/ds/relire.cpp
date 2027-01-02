@@ -11,4 +11,11 @@ bool relire_projet(std::span<const std::uint8_t> sds, projet_t& p) {
     return projet_relire(sds.data(), sds.size(), &p) != 0;
 }
 
+std::vector<std::uint8_t> octets_du_projet(const projet_t& p) {
+    const auto* octets = reinterpret_cast<const std::uint8_t*>(&p);
+    std::vector<std::uint8_t> o(octets, octets + sizeof p);
+    o.resize(projet_a_ecrire(o.data()));
+    return o;
+}
+
 }  // namespace atelier::ds

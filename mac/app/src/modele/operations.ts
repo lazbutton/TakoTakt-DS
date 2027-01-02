@@ -47,6 +47,7 @@ import {
   lireCible,
   MODULES_DES_EFFETS,
   noeudDe,
+  nombreDeLaSuite,
   NOMME_VIDE,
   PAS_VIDE,
   pisteNeuve,
@@ -58,6 +59,7 @@ import {
   poidsDesEtats,
   poidsDesImpressions,
   poidsDesSamples,
+  RANGS_DES_ACCORDS,
   reglagesDUnKit,
   reglageVise,
   repeter,
@@ -197,6 +199,8 @@ export type Operation =
       /** Son sample. Rien : le fût garde le sien si ces réglages l'allument encore, et le perd sinon. */
       readonly echantillon?: Echantillon | null;
     }
+  /** Un accord de plus, de moins, ou ailleurs dans sa suite. Le rang est l'adresse entière (suites.ts) : il dit de quelle suite,
+   * et les autres ne bougent pas. */
   | { readonly op: 'inserer_accord'; readonly rang: number; readonly accord: Reglages }
   | { readonly op: 'retirer_accord'; readonly rang: number }
   | { readonly op: 'deplacer_accord'; readonly de: number; readonly vers: number }
@@ -420,44 +424,67 @@ function rangApres(i: number, de: number, vers: number): number {
 
 // --- Les listes du morceau : les accords et les scènes --------------------------------------------
 
-interface Suite {
+/** Une liste du morceau : ses places de « debut » à « debut + max », dont « nombre » dit combien servent. Un rang y est toujours
+ * l'adresse entière : il dit donc la suite d'un accord (suite × 16 + place). */
+interface Liste {
   readonly cle: 'accords' | 'scenes';
   readonly nombre: IdReglage;
   readonly vide: Reglages | Nomme;
+  readonly debut: number;
   readonly max: number;
 }
-const ACCORDS: Suite = { cle: 'accords', nombre: 'morceau.nb_accords', vide: VIDE, max: NOMBRES.accords };
-const SCENES: Suite = { cle: 'scenes', nombre: 'morceau.nb_scenes', vide: NOMME_VIDE, max: NOMBRES.scenes };
+const SCENES: Liste = {
+  cle: 'scenes',
+  nombre: 'morceau.nb_scenes',
+  vide: NOMME_VIDE,
+  debut: 0,
+  max: NOMBRES.scenes,
+};
+/** La suite où est cet accord. Ce qu'on y fait ne bouge rien des autres. */
+function lesAccords(rang: number): Liste {
+  const suite = Math.floor(rang / NOMBRES.accords);
+  exiger(entre(rang, 0, RANGS_DES_ACCORDS - 1), `accords: no slot ${rang}`);
+  return {
+    cle: 'accords',
+    nombre: nombreDeLaSuite(suite),
+    vide: VIDE,
+    debut: suite * NOMBRES.accords,
+    max: NOMBRES.accords,
+  };
+}
 
-const nombreDe = (p: Projet, s: Suite): number => {
-  const r = reglageNomme(s.nombre);
-  const v = p.morceau.reglages[s.nombre];
+const nombreDe = (p: Projet, l: Liste): number => {
+  const r = reglageNomme(l.nombre);
+  const v = p.morceau.reglages[l.nombre];
   return r === undefined ? 0 : typeof v === 'number' ? borner(r, v) : r.defaut;
 };
 
-function changerSuite(p: Projet, s: Suite, liste: readonly unknown[], n: number): Projet {
-  const avec = changer(p, ['morceau', s.cle], liste);
-  return regler(avec, { tranche: 255, rang: 0, id: s.nombre }, n);
+/** Ces places-là prennent ces éléments ; les autres suites restent où elles sont. */
+function changerListe(p: Projet, l: Liste, siens: readonly unknown[], n: number): Projet {
+  const toutes: readonly unknown[] = p.morceau[l.cle];
+  const avec = changer(p, ['morceau', l.cle], toutes.toSpliced(l.debut, l.max, ...siens));
+  return regler(avec, { tranche: 255, rang: 0, id: l.nombre }, n);
+}
+const siensDe = (p: Projet, l: Liste): readonly unknown[] => p.morceau[l.cle].slice(l.debut, l.debut + l.max);
+
+function inserer(p: Projet, l: Liste, rang: number, x: Reglages | Nomme): Projet {
+  const n = nombreDe(p, l);
+  exiger(n < l.max, `${l.max} ${l.cle} at most`);
+  exiger(entre(rang - l.debut, 0, n), `${l.cle}: no slot ${rang}`);
+  return changerListe(p, l, siensDe(p, l).toSpliced(rang - l.debut, 0, x).slice(0, l.max), n + 1); // prettier-ignore
 }
 
-function inserer(p: Projet, s: Suite, rang: number, x: Reglages | Nomme): Projet {
-  const n = nombreDe(p, s);
-  exiger(n < s.max, `${s.max} ${s.cle} at most`);
-  exiger(entre(rang, 0, n), `${s.cle}: no slot ${rang}`);
-  return changerSuite(p, s, p.morceau[s.cle].toSpliced(rang, 0, x as never).slice(0, s.max), n + 1);
+function retirer(p: Projet, l: Liste, rang: number): Projet {
+  const n = nombreDe(p, l);
+  exiger(n > 1, `${l.cle}: one always stays`);
+  exiger(entre(rang - l.debut, 0, n - 1), `${l.cle}: no slot ${rang}`);
+  return changerListe(p, l, [...siensDe(p, l).toSpliced(rang - l.debut, 1), l.vide], n - 1);
 }
 
-function retirer(p: Projet, s: Suite, rang: number): Projet {
-  const n = nombreDe(p, s);
-  exiger(n > 1, `${s.cle}: one always stays`);
-  exiger(entre(rang, 0, n - 1), `${s.cle}: no slot ${rang}`);
-  return changerSuite(p, s, [...p.morceau[s.cle].toSpliced(rang, 1), s.vide], n - 1);
-}
-
-function deplacerDans(p: Projet, s: Suite, de: number, vers: number): Projet {
-  const n = nombreDe(p, s);
-  exiger(entre(de, 0, n - 1) && entre(vers, 0, n - 1), `${s.cle}: from ${de} to ${vers}?`);
-  return changer(p, ['morceau', s.cle], deplacer<unknown>(p.morceau[s.cle], de, vers));
+function deplacerDans(p: Projet, l: Liste, de: number, vers: number): Projet {
+  const n = nombreDe(p, l);
+  exiger(entre(de - l.debut, 0, n - 1) && entre(vers - l.debut, 0, n - 1), `${l.cle}: from ${de} to ${vers}?`);
+  return changer(p, ['morceau', l.cle], deplacer<unknown>(p.morceau[l.cle], de, vers));
 }
 
 // --- Une par une ----------------------------------------------------------------------------------
@@ -966,11 +993,11 @@ function transformer(p: Projet, o: Operation): Projet {
     case 'poser_fut':
       return poserFut(p, o);
     case 'inserer_accord':
-      return inserer(p, ACCORDS, o.rang, propres(o.accord));
+      return inserer(p, lesAccords(o.rang), o.rang, propres(o.accord));
     case 'retirer_accord':
-      return retirer(p, ACCORDS, o.rang);
+      return retirer(p, lesAccords(o.rang), o.rang);
     case 'deplacer_accord':
-      return deplacerDans(p, ACCORDS, o.de, o.vers);
+      return deplacerDans(p, lesAccords(o.de), o.de, o.vers);
     case 'retenir':
       return retenir(p, o);
     case 'inserer_scene':
@@ -1023,6 +1050,22 @@ function retourDeScene(p: Projet, o: Operation): Operation | null {
   }
 }
 
+const DE_SCENE: readonly Operation['op'][] = ['inserer_scene', 'retirer_scene', 'deplacer_scene'];
+const bouge = (o: Operation): boolean => DE_SCENE.includes(o.op) || (o.op === 'ensemble' && o.operations.some(bouge));
+/** Un ensemble où des scènes changent de place : le défaire, c'est défaire chacune, à rebours. Remettre ses nœuds ne dirait
+ * pas au moteur où est passée celle qui joue (ARRANGE, S801). null : ce n'en est pas un. */
+function retourDEnsemble(p: Projet, o: Operation): Operation | null {
+  if (o.op !== 'ensemble' || !bouge(o)) return null;
+  const operations: Operation[] = [];
+  let q = p;
+  for (const une of o.operations) {
+    const r = appliquer(q, une);
+    if (r.projet !== q) operations.unshift(r.inverse);
+    q = r.projet;
+  }
+  return { ...o, operations };
+}
+
 /** Le projet d'après, et l'opération qui le défait. Une opération qui ne change rien rend le même projet (===). */
 export function appliquer(p: Projet, o: Operation): { readonly projet: Projet; readonly inverse: Operation } {
   const projet = transformer(p, o);
@@ -1047,7 +1090,7 @@ export function appliquer(p: Projet, o: Operation): { readonly projet: Projet; r
     const retour: Operation = { ...o, de: o.vers, vers: o.de };
     if (differences(p, transformer(projet, retour)).length === 0) return { projet, inverse: retour };
   }
-  const retour = retourDeScene(p, o);
+  const retour = retourDeScene(p, o) ?? retourDEnsemble(p, o);
   // Le moteur suit la scène qui joue : défaire sa place la lui rend aussi.
   if (retour !== null && differences(p, transformer(projet, retour)).length === 0) return { projet, inverse: retour };
   return { projet, inverse };

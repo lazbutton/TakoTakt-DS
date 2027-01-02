@@ -341,18 +341,9 @@ private:
         poser(p_.horloge, j_, "horloge", 0, 1);
         poser(p_.envoi_horloge, j_, "envoi_horloge", 0, 1);
         poser(p_.depart, j_, "depart", 0, NB_DEPARTS - 1);
-        if (const auto& accords = j_["accords"].liste; !accords.empty()) {
-            p_.nb_accords = static_cast<std::uint8_t>(std::min<std::size_t>(accords.size(), NB_ACCORDS));
-            for (std::size_t i = 0; i < p_.nb_accords; i++) {
-                accord_t& a = p_.accords[i];
-                poser(a.fond, accords[i], "fond", 0, 11);
-                poser(a.qualite, accords[i], "qualite", 0, NB_QUALITES - 1);
-                poser(a.renv, accords[i], "renv", 0, 3);
-                poser(a.voicing, accords[i], "voicing", 0, NB_VOICINGS - 1);
-                poser(a.octave, accords[i], "octave", 0, 6);
-                poser(a.duree, accords[i], "duree", 1, 16);
-            }
-        }
+        les_accords(0, j_["accords"].liste);
+        const auto& progressions = j_["progressions"].liste;
+        for (std::size_t g = 0; g < std::min<std::size_t>(progressions.size(), NB_PROGRESSIONS - 1); g++) les_accords(static_cast<int>(g) + 1, progressions[g].liste);
         if (const auto& scenes = j_["scenes"].liste; !scenes.empty()) {
             p_.nb_scenes = static_cast<std::uint8_t>(std::min<std::size_t>(scenes.size(), NB_SCENES));
             for (std::size_t i = 0; i < p_.nb_scenes; i++) {
@@ -362,7 +353,30 @@ private:
                 nom_scene_propre(s.nom, static_cast<int>(i) + 1);
                 poser(s.cycle, scenes[i], "cycle", 1, CYCLE_MAX);
                 poser(s.jouent, scenes[i], "jouent", 0, 255);
+                poser(s.progression, scenes[i], "progression", 0, NB_PROGRESSIONS - 1);
             }
+            // Une scène de la base que l'Atelier a ôtée : ses octets sont nuls (projet_valider), et la DS n'y est plus.
+            for (int i = p_.nb_scenes; i < NB_SCENES; i++) p_.scenes[i] = {};
+            if (p_.scene >= p_.nb_scenes) p_.scene = 0;
+        }
+    }
+    // La progression g, 0 (A) à 7 (H). Aucun accord : elle garde ceux de la base.
+    void les_accords(int g, const std::vector<Json>& accords) {
+        if (accords.empty()) return;
+        accord_t* siens = projet_accords(&p_, g);
+        std::uint8_t& nombre = *projet_nb_accords(&p_, g);
+        // Pas encore écrite, ses octets sont nuls, et un accord dure un temps au moins (projet_valider).
+        if (nombre == 0)
+            for (int i = 0; i < NB_ACCORDS; i++) siens[i].duree = 1;
+        nombre = static_cast<std::uint8_t>(std::min<std::size_t>(accords.size(), NB_ACCORDS));
+        for (std::size_t i = 0; i < nombre; i++) {
+            accord_t& a = siens[i];
+            poser(a.fond, accords[i], "fond", 0, 11);
+            poser(a.qualite, accords[i], "qualite", 0, NB_QUALITES - 1);
+            poser(a.renv, accords[i], "renv", 0, 3);
+            poser(a.voicing, accords[i], "voicing", 0, NB_VOICINGS - 1);
+            poser(a.octave, accords[i], "octave", 0, 6);
+            poser(a.duree, accords[i], "duree", 1, 16);
         }
     }
 
@@ -840,8 +854,7 @@ private:
         projet_fichier_de(p_.nom, fichier);
         MorceauDs m;
         m.fichier = fichier;
-        const auto* o = reinterpret_cast<const std::uint8_t*>(&p_);
-        m.sds.assign(o, o + sizeof p_);
+        m.sds = ds::octets_du_projet(p_);
         m.sons = std::move(sons_);
 
         Json r = Json::un_objet(), pistes = Json::une_liste(), futs = Json::une_liste(), sons = Json::une_liste(), empreintes = Json::une_liste();

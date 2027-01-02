@@ -59,6 +59,7 @@ import { COMPO_MACROS } from '../textes/compo-macros';
 import { COQUE } from '../textes/coque';
 import { GARDE } from '../textes/garde';
 import { FUTS_SAMPLE } from '../textes/futs-sample';
+import { SUITES } from '../textes/compose-suites';
 import { SIMPLE_PLUGINS } from '../textes/simple-plugins';
 import { capturer } from './capture';
 import { Claviers } from './claviers.svelte';
@@ -133,6 +134,10 @@ export class Atelier {
   modifie = $state(false);
   /** Le morceau s'enregistre seul, dans le dossier de l'app (S650, seul.svelte.ts) : rien ne se demande plus. */
   seul = $state(false);
+  /** Un morceau d'exemple est prêté à la place du nôtre (le tour, S829) : rien ne s'en écrit. */
+  enVisite = $state(false);
+  /** Ce qui s'annonce quand on demande d'enregistrer le morceau prêté. */
+  private nonEcrit = '';
   aAnnuler = $state.raw<Operation | null>(null);
   aRefaire = $state.raw<Operation | null>(null);
 
@@ -218,8 +223,12 @@ export class Atelier {
   /** Les huit fûts, la piste de la batterie mise à part. */
   readonly futsEntendus = $derived.by(() => futsQuiSEntendent(this.projet, this.jouent?.futs));
 
-  /** Combien de lieux montrés lisent le morceau plutôt que la boucle. */
+  /** Combien de lieux montrés lisent le morceau plutôt que la boucle. Un champ ordinaire : un lieu qui s'en va quand le
+   * suivant arrive relirait d'un $state le compte d'avant eux deux, et emporterait le suivant avec lui. */
   private meneurs = 0;
+  private mene = $state(false);
+  /** D'où part « lire », là où un lieu mène le morceau et le dit ; null : d'où il s'est arrêté. */
+  private dOu: (() => number) | null = null;
   /** Le projet qu'on a dit abandonner en laissant la place au départ : il ne se redemande pas. */
   private abandonne: Projet | null = null;
   /** Par tranche, le dernier changement fait en sourdine ; rien : le fader est à sa place. */
@@ -242,6 +251,8 @@ export class Atelier {
   private minuterie: ReturnType<typeof setTimeout> | undefined;
 
   constructor(readonly magasin: Magasin) {
+    // Ce qu'on a joué dans une section qu'on a retirée ne s'écrit nulle part : on le dit.
+    this.prises.auPerdre = (n) => this.annoncer(SUITES.partie(n), true);
     this.jeu = new Jeu((m) => magasin.envoyer(m));
     this.claviers = new Claviers(this);
     this.regards = new Regards(magasin);
@@ -400,6 +411,10 @@ export class Atelier {
   revenirAuPoint(): void {
     if (this.retour !== null) this.faire(this.retour);
   }
+  /** Le numéro de la scène de chaque place : il la suit où qu'elle aille (Historique.scenes). */
+  get numerosDesScenes(): readonly number[] {
+    return this.h.scenes;
+  }
   annuler(): void {
     this.finirEssai();
     this.prise?.defaite();
@@ -507,7 +522,8 @@ export class Atelier {
   }
   private direLeDocument(): void {
     const seul = this.seul ? { seul: true } : {};
-    this.pont?.document.dire({ nom: this.titre, chemin: this.fichier?.chemin ?? null, modifie: this.modifie, ...seul });
+    const modifie = this.modifie && !this.enVisite;
+    this.pont?.document.dire({ nom: this.titre, chemin: this.fichier?.chemin ?? null, modifie, ...seul });
   }
   /** La fenêtre qu'on montre enregistre-t-elle d'elle-même ? */
   enregistrerSeul(oui: boolean): void {
@@ -554,7 +570,7 @@ export class Atelier {
   /** Lire et arrêter : la barre, la barre d'espace. Ce qui se lit est la boucle, sauf là où un lieu mène le morceau. */
   basculerLecture(): void {
     if (this.vaJouer()) this.arreter();
-    else if (this.meneurs > 0) this.lireLeMorceau();
+    else if (this.meneLeMorceau) this.lireLeMorceau(this.dOu?.());
     else this.lire();
   }
   /** Lire, et rien d'autre : redemandé pendant qu'elle joue, ou aussitôt après, cela ne l'arrête pas (le « Play » d'un
@@ -562,13 +578,20 @@ export class Atelier {
   faireJouer(): void {
     if (!this.vaJouer()) this.basculerLecture();
   }
+  /** « Lire » lit-il le morceau, scène après scène, plutôt que la boucle ? */
+  get meneLeMorceau(): boolean {
+    return this.mene;
+  }
   /** Un lieu qui joue le morceau (Jouer) le dit en arrivant : « lire » lit alors ses scènes à la suite, et non la
-   * boucle. Rend de quoi le retirer : $effect(() => atelier.menerLeMorceau()). */
-  menerLeMorceau(): () => void {
-    this.meneurs++;
+   * boucle. « dOu » : la scène du début de laquelle il part, à chaque fois (COMPOSE). Rend de quoi le retirer :
+   * $effect(() => atelier.menerLeMorceau()). */
+  menerLeMorceau(dOu: (() => number) | null = null): () => void {
+    this.mene = ++this.meneurs > 0;
+    if (dOu !== null) this.dOu = dOu;
     let fini = false;
     return () => {
-      if (!fini) this.meneurs--;
+      if (!fini) this.mene = --this.meneurs > 0;
+      if (this.dOu === dOu) this.dOu = null;
       fini = true;
     };
   }
@@ -586,6 +609,13 @@ export class Atelier {
     if (!this.vaJouer() || this.ecoute !== null) return this.lireLeMorceau(scene);
     const attend = this.sceneQuiPart();
     if (this.magasin.envoyer({ type: 'scene', scene })) this.sceneDite.dire(attend === scene ? null : scene);
+  }
+
+  /** Lance cette scène à la prochaine barre, quoi que dise « morceau.depart » : les sections de COMPOSE. Redemandée, elle attend
+   * toujours ; à l'arrêt, comme lancerScene. */
+  lancerLaSection(scene: number): void {
+    if (!this.vaJouer() || this.ecoute !== null) return this.lireLeMorceau(scene);
+    if (this.magasin.envoyer({ type: 'section_lancer', scene })) this.sceneDite.dire(scene);
   }
 
   /** Lance une variation de cette piste (S510), de 0 à 3 : à la mesure que dit « morceau.depart », tout de suite à
@@ -719,7 +749,7 @@ export class Atelier {
 
   /** Le projet ouvert peut-il laisser sa place ? Demande, s'il serait perdu et qu'on n'a pas déjà dit l'abandonner. */
   async peutPartir(): Promise<boolean> {
-    if (!this.modifie || this.abandonne === this.h.projet || this.pont === null) return true;
+    if (this.enVisite || !this.modifie || this.abandonne === this.h.projet || this.pont === null) return true;
     // Il s'écrit, sans rien demander ; s'il ne peut pas, la question vaut mieux que de le perdre.
     if (this.seul && (await this.enregistrer())) return true;
     const quoi = await this.pont.document.quoiFaire();
@@ -747,6 +777,7 @@ export class Atelier {
     this.prise = null;
     this.aEcrire = false;
     this.point = null;
+    this.enVisite = false;
     this.h = h;
     this.impressions.autreMorceau();
     this.fichier = fichier;
@@ -763,6 +794,33 @@ export class Atelier {
     this.niveaux.recommencer();
     this.suivre();
     this.toutDire();
+  }
+
+  /**
+   * Prête un morceau d'exemple à la place de celui qui est ouvert (le tour, S829), sans y toucher : le nôtre garde son
+   * fichier, ses annulations et l'endroit où l'on en était. Changé, il s'écrit d'abord ; s'il ne peut pas, rien ne se
+   * prête. Rien de l'exemple ne s'écrit : « nonEcrit » le dit à qui le demande. Rend de quoi revenir au nôtre. Un autre
+   * morceau ouvert pendant ce temps termine le prêt (enVisite), et revenir ne fait plus rien.
+   */
+  async preter(exemple: Projet, nonEcrit: string): Promise<(() => void) | null> {
+    this.finirEssai();
+    if (this.enVisite || (this.modifie && !(await this.enregistrer()))) return null;
+    const { h, fichier, point, piste, onglet, page, ecran } = this;
+    const prete = new Historique(exemple);
+    this.poser(prete, null);
+    this.enVisite = true;
+    this.nonEcrit = nonEcrit;
+    this.direLeDocument();
+    return () => {
+      if (this.h !== prete) return;
+      this.poser(h, fichier);
+      this.point = point;
+      this.ecran = ecran;
+      this.piste = piste;
+      this.onglet = onglet;
+      this.page = page;
+      this.claviers.direPiste();
+    };
   }
 
   /** Un morceau neuf à la place de celui qui est ouvert : « Empty », ou celui que fait un style (feuilles/depart/). Vrai :
@@ -868,13 +926,19 @@ export class Atelier {
   private async ecrire(ailleurs: boolean): Promise<boolean> {
     const { pont } = this;
     if (pont === null) return false;
+    if (this.enVisite) {
+      this.annoncer(this.nonEcrit);
+      return false;
+    }
     const [h, titre, chemin] = [this.h, this.titre, ailleurs ? null : (this.fichier?.chemin ?? null)];
     // Ce que ses plugins valent maintenant ; un autre morceau ouvert pendant ce temps ne change pas celui qu'on écrit.
     const relu = this.plugins.relire();
     if (relu !== null) await relu;
-    if (h === this.h) for (const [cle, valeur] of Object.entries(this.place)) h.noterEcran(cle, valeur);
+    // (Pendant une prise, ni cela ni « enregistré » ne la coupe en deux annulations.)
+    if (h === this.h && this.prise === null)
+      for (const [cle, valeur] of Object.entries(this.place)) h.noterEcran(cle, valeur);
     const ecrit = h.projet;
-    const texte = ecrireProjet(ecrit);
+    const texte = ecrireProjet(h === this.h ? { ...ecrit, ecran: { ...ecrit.ecran, ...this.place } } : ecrit);
     const r = await (ailleurs
       ? pont.fichiers.enregistrerSous(titre, texte)
       : this.poserLeTexte(pont, chemin, titre, texte));
@@ -885,7 +949,7 @@ export class Atelier {
     }
     if (h === this.h) {
       // Changé pendant que la boîte était ouverte : ce qui est écrit n'est déjà plus le projet.
-      this.ecritLa(r, h.projet === ecrit, false);
+      this.ecritLa(r, h.projet === ecrit, this.prise !== null);
       if (r.replie === true) this.annoncer(CADRE.annonces.replie(r.nom), true);
       else this.annoncer(r.separe === true ? CADRE.annonces.separe(r.nom) : CADRE.annonces.enregistre(r.nom));
     }
@@ -918,7 +982,7 @@ export class Atelier {
    */
   async ecrireEnPassant(): Promise<'ecrit' | 'separe' | 'attend' | Echec> {
     const { pont, h } = this;
-    if (pont === null || !this.modifie || this.enTrain > 0) return 'attend';
+    if (pont === null || this.enVisite || !this.modifie || this.enTrain > 0) return 'attend';
     if (this.prise !== null) {
       this.aEcrire = true;
       return 'attend';

@@ -12,6 +12,8 @@ Un bras joué par un plugin s'imprime : ce qu'il joue, effets compris, devient u
 
 Dans le séquenceur, un pas se compte depuis le début du morceau, pas depuis la scène ni depuis le lancement d'une variation : ce que joue un instrument ne dépend que de sa variation et de sa place, à la boucle de son motif et de la suite d'accords près. La boucle dure le plus petit multiple commun des deux ; on la lit à la place où en est le morceau, d'où qu'on parte.
 
+Un morceau dont les sections repartent (`morceau.repart`, S802) la lit à la place de sa section : le séquenceur dit alors cette place-là, et la boucle revient à son début en 5 ms. La boucle est rendue avec la suite d'accords A, celle du morceau : sous une autre, un bras qui suit les accords ne peut pas jouer la sienne (c'est l'app qui le refuse).
+
 Le séquenceur dit où il en est à chaque double croche (`Sorte::Imprime`). Au tempo de l'impression, le lecteur y est déjà et n'y change rien : la boucle passe d'un bout à l'autre sans une couture. À un autre tempo, il se recale à chaque fois en 5 ms : la hauteur reste juste, le son hache d'autant plus que le tempo s'éloigne.
 
 ## Où elle entre

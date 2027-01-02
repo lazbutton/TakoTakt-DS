@@ -178,7 +178,7 @@ function leMorceau(X: Contexte, l: number): void {
 
 function lEnvoi(X: Contexte, l: number, h: number): void {
   const { E } = X;
-  const { destinations, destination, ecoute, moment, occupe, deplus, lourd } = versLaDs;
+  const { destinations, destination, ecoute, moment, occupe, deplus, lourd, tropVieille } = versLaDs;
   bouton(X, l - 60, h - 34, 60, 30, T.annuler, revenir, { a: 'd', z: 2, marge: 8 });
   if (!versLaDs.peut) return;
   lib(E, 0, 8, T.vers, { n: FAIBLE });
@@ -196,6 +196,10 @@ function lEnvoi(X: Contexte, l: number, h: number): void {
       bouton(X, x - 9, y, w, 24, nom, occupe ? null : () => versLaDs.viser(d.id), { la: d.id === destination?.id, n: MOT, nom: `vers ${d.nom}` }); // prettier-ignore
       x += w;
     }
+    // Avant que rien ne parte : cette DS est trop vieille, ou l'est peut-être.
+    const lignes = tropVieille === 'oui' ? T.tropVieille : tropVieille === 'peut-être' ? T.surUneCarte : [];
+    for (const [i, ligne] of lignes.entries())
+      lib(E, 30, y + 32 + i * 14, coupe(ligne, l - 30, 1.25), { n: i === 0 ? CLAIR : MOT, z: 1.25 });
   }
 
   const dit =
@@ -212,7 +216,7 @@ function lEnvoi(X: Contexte, l: number, h: number): void {
   if (occupe)
     bouton(X, 0, h - 34, 60, 30, T.arreter, () => versLaDs.arreter(), { z: 2, n: BLANC, a: 'g', marge: 8 }); // prettier-ignore
   else {
-    const peut = destination !== null && !lourd && versLaDs.bras.some((x) => x.place !== null);
+    const peut = destination !== null && !lourd && tropVieille !== 'oui' && versLaDs.bras.some((x) => x.place !== null);
     const mot_ = deplus.length > 0 ? T.partQuandMeme : T.part;
     bouton(X, 0, h - 34, largeurMot(mot_, 2) + 10, 30, mot_, peut ? () => void versLaDs.envoyer() : null, { z: 2, n: BLANC, a: 'g', nom: 'SEND', marge: 8 }); // prettier-ignore
   }

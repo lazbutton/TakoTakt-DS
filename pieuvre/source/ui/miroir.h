@@ -9,7 +9,7 @@ enum
 {
     V_PAGE, V_MODE, V_PAGE_AUTRE, V_PISTE, V_PAS, V_ACCORD, V_GROUPE, V_SECTION, V_FUT, V_ONGLET_PAS,
     V_DRAPEAUX,     // bits : tonalité, ⋯, suivre, apprendre, fin du set, solo, filtre tenu, L tenu
-    V_CLAVIER,      // bits : majuscule, chiffres ; la vue des sons ouverte pour un fût, pour une piste
+    V_CLAVIER,      // bits : majuscule, chiffres ; la vue des sons ouverte pour un fût, pour une piste ; les scènes de la page Accords
     V_OCTAVE, V_SCENE, V_GESTES, V_GESTE_DOIGT, V_CIBLES, V_XY_X, V_XY_Y, V_BREAK, V_ACCENT, V_SORTE,
     V_SONS,         // la vue des sons : sa page + 1, 0 fermée
     V_FOCUS = 24,               // 4 octets
@@ -60,7 +60,7 @@ static void vue_ecrire(uint8_t *v)
     v[V_ONGLET_PAS] = (uint8_t)U.onglet_pas;
     v[V_DRAPEAUX] = (uint8_t)(U.ton_ouvert | U.suite << 1 | U.suivre << 2 | U.apprendre << 3 | U.fin_du_set << 4
                               | U.solo << 5 | U.xy_tenu << 6 | U.l_tenu << 7);
-    v[V_CLAVIER] = (uint8_t)(U.maj | U.chiffres << 1 | U.sons_fut << 2 | U.sons_ouverts << 3);
+    v[V_CLAVIER] = (uint8_t)(U.maj | U.chiffres << 1 | U.sons_fut << 2 | U.sons_ouverts << 3 | U.scenes_ouvertes << 4);
     v[V_OCTAVE] = (uint8_t)U.octave_clavier;
     v[V_SCENE] = (uint8_t)U.scene;
     for (int k = 0; k < NB_GESTES_TOUS; k++)
@@ -158,7 +158,7 @@ static void vue_lire(const uint8_t *v)
     U.page_autre = borner(v[V_PAGE_AUTRE], 0, PAGE_DERNIERE);
     U.piste = borner(v[V_PISTE], 0, PISTE_BATTERIE);
     U.pas = borner(v[V_PAS], 0, PAS_MAX - 1);
-    U.accord = borner(v[V_ACCORD], 0, P->nb_accords - 1);
+    U.accord = borner(v[V_ACCORD], 0, nb_accords() - 1);
     U.groupe = borner(v[V_GROUPE] & 15, 0, GROUPE_GRAIN);
     if (U.groupe < NB_GROUPES)
         U.sous[U.groupe] = (uint8_t)borner(v[V_GROUPE] >> 4, 0, nb_sous_pages(U.groupe) - 1);
@@ -177,6 +177,7 @@ static void vue_lire(const uint8_t *v)
     U.maj = v[V_CLAVIER] & 1;
     U.chiffres = v[V_CLAVIER] >> 1 & 1;
     U.sons_fut = v[V_CLAVIER] >> 2 & 1;
+    U.scenes_ouvertes = v[V_CLAVIER] >> 4 & 1;
     U.octave_clavier = borner(v[V_OCTAVE], 0, 6);
     U.scene = borner(v[V_SCENE], 0, NB_SCENES - 1);
     for (int k = 0; k < NB_GESTES_TOUS; k++)
@@ -291,13 +292,14 @@ static void tache_miroir(uint32_t appuye, uint32_t tenu)
     }
     if (U.aide_images > 0)
         U.aide_images--;
+    suivre_progression();
     const uint8_t *v = ens_miroir_vue(en);
     if (v && en->mir.vues != U.vues_lues)
     {
         U.vues_lues = en->mir.vues;
         vue_lire(v);
     }
-    U.accord = borner(U.accord, 0, P->nb_accords - 1);
+    suivre_progression();
     int cg, cd;
     synthe_cretes(&cg, &cd);
     U.ng = cg > U.ng ? cg : U.ng * 7 / 8;

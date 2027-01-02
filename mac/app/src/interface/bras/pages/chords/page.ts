@@ -1,9 +1,24 @@
 // CHORDS : la suite d'accords que suivent tous les bras (S522). De haut en bas : la suite, un accord large de ce qu'il dure
 // (le toucher le choisit, le glisser l'allonge) ; les sept degrés de la gamme ; cinq couleurs ; BEATS, INVERT, KEY, SCALE ;
-// le déplacer, l'ôter. En pointillé, les degrés qui iraient bien à cette place (../../chords/loi.ts).
-import { auMorceau } from '../../../../modele';
+// le déplacer, l'ôter. Quand le morceau a plusieurs sections, d'abord : celle qu'on entend, dont on écrit les accords, avec qui
+// elle les partage, et OWN CHORDS, qui lui donne les siens. En pointillé, les degrés qui iraient bien à cette place (../../chords/loi.ts).
+import { accordsDeLaSuite, auMorceau, pisteVide, rangDAccord } from '../../../../modele';
+import { Partition } from '../../../ecrans/pas/partition';
 import { atelier } from '../../../etat/atelier.svelte';
-import { choisir, rangAuPas, rangChoisi } from '../../../etabli/sections/compose/chords/accords';
+import { ouSuite, surLaSection } from '../../../etat/suite.svelte';
+import {
+  avecQui,
+  choisir,
+  choisirLaPlace,
+  fluteChoisie,
+  laSection,
+  mettreAPart,
+  nombreDAccords,
+  placeChoisie,
+  rangAuPas,
+  rangChoisi,
+  type SectionEcrite,
+} from '../../../etabli/sections/compose/chords/accords';
 import { reglage } from '../../../../gen/registre';
 import { pageDUnAccord } from '../../../pupitre/pages';
 import { BRAS } from '../../../textes/bras-socle';
@@ -24,7 +39,6 @@ import {
   lAccord,
   largeurs,
   lesDegres,
-  nombreDAccords,
   nomDe,
   poser,
   quiIraient,
@@ -47,14 +61,17 @@ import {
   BLANC,
   choix,
   CLAIR,
+  coupe,
   couleurDuBras,
   ETEINT,
   FAIBLE,
   FOND,
   grain,
+  largeurMot,
   largeurNombre,
   lib,
   MOT,
+  mot,
   nombre,
   plus,
   sous,
@@ -66,14 +83,24 @@ const [MARGE, LARGE] = [4, 248];
 const PLUS = 30;
 /** La part de chaque rangée. */
 const PARTS = [0.2, 0.225, 0.155, 0.235, 0.185];
+/** La rangée de la section : un doigt ; et la part du geste qui la met à part. */
+const [SECTION, A_PART] = [28, 84];
 /** Un temps de plus, en unités de doigt. */
 const PAR_TEMPS = 14;
 
 export const page: Page = {
-  besoins: () => ({ page: 200, bande: laDecoupe(atelier.projet, atelier.piste) === null ? 58 : 60, rail: false }),
-  dessiner(X, y, h) {
+  besoins: () => ({
+    page: 200 + (laSection(atelier.projet) === null ? 0 : SECTION),
+    bande: laDecoupe(atelier.projet, atelier.piste) === null ? 58 : 60,
+    rail: false,
+  }),
+  dessiner(X, y0, h0) {
     const teinte = couleurDuBras(bras.place);
     const doigt = DOIGT / X.E.s;
+    const section = laSection(montre());
+    const haut = section === null ? 0 : Math.max(SECTION, doigt);
+    if (section !== null) laRangeeDeLaSection(X, y0, haut, section);
+    const [y, h] = [y0 + haut, h0 - haut];
     // Chaque rangée a de quoi être touchée ; ce qui reste se partage.
     const mini = Math.min(doigt, h / PARTS.length);
     const reste = h - mini * PARTS.length;
@@ -102,12 +129,37 @@ function regarder(rang: number, poteau = false): void {
   else choisir(rang);
 }
 
+/** La section qu'on entend : c'est la sienne qu'on écrit. */
+function laRangeeDeLaSection(X: Contexte, y: number, h: number, section: SectionEcrite): void {
+  const { E } = X;
+  const partagee = section.avec.length > 0;
+  const large = LARGE - (partagee ? A_PART : 0) - 6;
+  const m = y + h / 2;
+  mot(E, MARGE + 2, m - 11, coupe(section.nom, large, 1.8), { n: BLANC, z: 1.8 });
+  const dit = avecQui(section, (s) => largeurMot(s, 1.3) <= large);
+  lib(E, MARGE + 2, m + 3, dit, { n: MOT, z: 1.3 });
+  if (!partagee) return;
+  const x = MARGE + LARGE - A_PART;
+  lib(E, x + A_PART / 2, m - 5, T.lesSiens, { n: CLAIR, a: 'c' });
+  X.cible(x, y, A_PART, h, {
+    nom: T.lesSiens,
+    faire() {
+      // Ce qu'un autre doigt tient encore est à la suite d'avant : il s'écrit d'abord.
+      sousLeDoigt.finir();
+      bras.croix = null;
+      chords.poteau = false;
+      mettreAPart(section.rang);
+    },
+  });
+}
+
 function laSuite(X: Contexte, y: number, h: number, doigt: number): void {
   const { E } = X;
   const p = montre();
   const n = nombreDAccords(p);
   const debut = chords.debut;
-  const vus = Array.from({ length: Math.min(n, seVoient(n)) }, (_, i) => debut + i);
+  const de = rangDAccord(ouSuite().suite, 0);
+  const vus = Array.from({ length: Math.min(n, seVoient(n)) }, (_, i) => de + debut + i);
   const temps = vus.map((k) => tempsDe(lAccord(p, k)));
   const ls = largeurs(temps, n < ACCORDS_MAX ? LARGE - PLUS : LARGE, doigt);
   const pas = X.joue ? X.pasEntier : -1;
@@ -128,10 +180,11 @@ function laSuite(X: Contexte, y: number, h: number, doigt: number): void {
     trait(E, [[x + 1, bas - 4], [x + 1, bas], [x + l - 4, bas]], gris, { gras: la ? 1.1 : 0.8 }); // prettier-ignore
     if (k === joue) grain(E, x + 1 + (l - 6) * partFaite(p, pas), bas, BLANC, 1.4);
     // Il y en a d'autres de ce côté : un point au bord.
-    if ((i === 0 && debut > 0) || (i === vus.length - 1 && k < n - 1)) grain(E, i === 0 ? 2 : x + l - 1, m, CLAIR, 1);
+    if ((i === 0 && debut > 0) || (i === vus.length - 1 && k < de + n - 1))
+      grain(E, i === 0 ? 2 : x + l - 1, m, CLAIR, 1);
     const duree = auMorceau('accord.duree', k);
     X.cible(x, y, l, h, {
-      nom: `accord ${k + 1}`,
+      nom: `accord ${k - de + 1}`,
       faire: () => regarder(k),
       valeur: () => tempsDe(a),
       glisser(d, v0, g) {
@@ -155,8 +208,10 @@ function laSuite(X: Contexte, y: number, h: number, doigt: number): void {
   });
 }
 /** Où en est l'accord qui joue, de 0 à 1. */
-function partFaite(p: ReturnType<typeof montre>, pas: number): number {
-  const durees = Array.from({ length: nombreDAccords(p) }, (_, k) => 4 * tempsDe(lAccord(p, k)));
+function partFaite(p: ReturnType<typeof montre>, duMorceau: number): number {
+  const { suite, depuis } = ouSuite();
+  const pas = Math.max(duMorceau - depuis / 6, 0);
+  const durees = accordsDeLaSuite(p, suite).map((a) => 4 * tempsDe(a));
   let reste =
     pas %
     Math.max(
@@ -216,7 +271,7 @@ function lesCouleurs(X: Contexte, y: number, h: number, teinte: Teinte): void {
 }
 
 function lesActes(X: Contexte, y: number, h: number): void {
-  const [n, rang] = [nombreDAccords(montre()), rangChoisi()];
+  const [n, rang, place] = [nombreDAccords(montre()), rangChoisi(), placeChoisie()];
   const deplacer = (vers: number) => (): void => {
     atelier.faire({ op: 'deplacer_accord', de: rang, vers });
     regarder(vers);
@@ -229,12 +284,14 @@ function lesActes(X: Contexte, y: number, h: number): void {
   // La colonne de chacun est à la taille de son mot : quatre égales collaient MOVE LEFT à MOVE RIGHT.
   const actes = [
     [T.lier, 0.7, n > 1 ? lier : null],
-    [T.gauche, 1.15, rang > 0 ? deplacer(rang - 1) : null],
-    [T.droite, 1.25, rang < n - 1 ? deplacer(rang + 1) : null],
+    [T.gauche, 1.15, place > 0 ? deplacer(rang - 1) : null],
+    [T.droite, 1.25, place < n - 1 ? deplacer(rang + 1) : null],
     [
       T.oter,
       0.9,
-      n > 1 ? () => (atelier.faire({ op: 'retirer_accord', rang }), regarder(Math.min(rang, n - 2))) : null,
+      n > 1
+        ? () => (atelier.faire({ op: 'retirer_accord', rang }), regarder(rang - Math.max(place - (n - 2), 0)))
+        : null,
     ],
   ] as const;
   const part = LARGE / actes.reduce((s, [, p]) => s + p, 0);
@@ -254,13 +311,13 @@ function lesActes(X: Contexte, y: number, h: number): void {
 function laFlute(): DessinDuHaut {
   const m = casesDesAccords(montre()).find((x) => x.id === bras.croix);
   if (m !== undefined) return m.dessin.page;
-  if (!atelier.joue) return pageDUnAccord(rangChoisi(), -1);
-  const base = pageDUnAccord(rangChoisi(), -1);
-  return {
-    ...base,
+  if (!atelier.joue) return fluteChoisie(-1);
+  return surLaSection({
+    ...pageDUnAccord(placeChoisie(), -1),
     cle: 'flûte jouée',
-    etat: (p, d) => pageDUnAccord(rangAuPas(p, d.pas), -1).etat(p, d),
-  };
+    // (Ici « p » est le morceau sous les accords de la section, et « d » s'y compte : un rang de là-dedans.)
+    etat: (p, d) => pageDUnAccord(new Partition(p.morceau, pisteVide(0), 0).accordA(6 * d.pas).rang, -1).etat(p, d),
+  });
 }
 
 /** Ses quatre colonnes : CHORD choisit, ROOT, TYPE et INVERT règlent ; une fois une case choisie, tout le dessin la règle. */
@@ -269,7 +326,7 @@ interface Doigt {
   readonly id: string | null;
   readonly x0: number;
   readonly y0: number;
-  readonly rang0: number;
+  readonly place0: number;
   x: number;
   y: number;
   glisse: boolean;
@@ -280,7 +337,7 @@ const surLaFlute = (): Actes => ({
   suivre(x, y, debut, numero) {
     if (debut) {
       const id = bras.croix ?? DE_LA_FLUTE[Math.min(Math.max(Math.floor(x / 32), 0), 3)] ?? null;
-      doigt = { id, x0: x, y0: y, x, y, rang0: rangChoisi(), glisse: false };
+      doigt = { id, x0: x, y0: y, x, y, place0: placeChoisie(), glisse: false };
       return;
     }
     if (doigt === null) return;
@@ -292,10 +349,10 @@ const surLaFlute = (): Actes => ({
       return;
     }
     const traversees = (x - doigt.x - (y - doigt.y)) / 128;
-    if (doigt.id !== null) mener(meneur, numero, doigt.id, traversees);
+    if (doigt.id !== null) mener(meneur(), numero, doigt.id, traversees);
     else {
-      const vers = Math.min(Math.max(doigt.rang0 + Math.round(traversees * 8), 0), nombreDAccords(atelier.projet) - 1);
-      if (vers !== rangChoisi()) choisir(vers);
+      const vers = Math.min(Math.max(doigt.place0 + Math.round(traversees * 8), 0), nombreDAccords(atelier.projet) - 1);
+      if (vers !== placeChoisie()) choisirLaPlace(vers);
     }
   },
   lacher(annule) {
@@ -312,7 +369,7 @@ const surLaFlute = (): Actes => ({
 /** Le poteau : où aller après l'accord qu'on vient de poser. */
 function lesSuites(): { readonly suivant: number; readonly degres: readonly number[] } {
   const p = montre();
-  const suivant = (rangChoisi() + 1) % nombreDAccords(p);
+  const suivant = rangDAccord(ouSuite().suite, (placeChoisie() + 1) % nombreDAccords(p));
   const ecrit = degreDe(p, lAccord(p, suivant));
   const bons = suivant === rangChoisi() ? [] : quiIraient(p, suivant);
   // Celui qui y est déjà a sa flèche, la première.

@@ -8,7 +8,8 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 | `projet.ts`     | les types, le projet nu, où se range chaque réglage, lire une valeur                                                    |
 | `pistes.ts`     | les pistes : leur place, leur sorte, leur nom, leur teinte, la prochaine tranche libre                                  |
 | `sortes.ts`     | changer une piste de type : où elle va, ce que deviennent ses pas, ce qu'elle laisse et retrouve                        |
-| `variations.ts` | les huit variations d'une piste : laquelle joue, quel pas elle lit                                                      |
+| `variations.ts` | les seize variations d'une piste : laquelle joue, quel pas elle lit                                                     |
+| `sections.ts`   | les sections : ce qu'un bras y joue, où y écrire sans changer les autres (`chezElle`), copier, allonger, les secondes   |
 | `boucle.ts`     | une boucle attrapée : ce qu'en dit le moteur, la piste qu'on en fait, si elle tient                                     |
 | `etaler.ts`     | SPREAD : tant de coups sur tant de pas, en pas ordinaires                                                               |
 | `motifs.ts`     | les motifs prêts : sept batteries et trois basses relevées, posées dans une variation ; ne rien y composer              |
@@ -58,20 +59,30 @@ aUnKit(p, t); // la batterie, ou un kit de plus ; estUnKit(t, piste) sans le pro
 
 ## Les variations (`variations.ts`)
 
-Les cent vingt-huit pas d'une piste en font huit, A à H, de seize pas (S510, S730 ; `contrats/PROJET.md`, « Les variations »). Deux réglages comme les autres : `motif.depart` pour la piste, `variationDeScene(tranche)` (`scene.variation_basse`…) pour une scène, où 0 veut dire « celle de la piste ».
+Les deux cent cinquante-six pas d'une piste en font seize, A à P, de seize pas (S510, S730, S831 ; `contrats/PROJET.md`, « Les variations »). Deux réglages comme les autres : `motif.depart` pour la piste, `variationDeScene(tranche)` (`scene.variation_basse`…) pour une scène, où 0 veut dire « celle de la piste ».
 
 ```ts
-variationJouee(p, t, scene); // 0 à 7 ; scene null : celle de la piste
-const tour = tourDe(piste, fut); // 64 : la boucle tourne dans sa moitié ; 128 : dans tous les pas
-pasEcrit(variation, k, tour); // le pas écrit (0 à 127) que lit la boucle à son pas k
+variationJouee(p, t, scene); // 0 à 15 ; scene null : celle de la piste
+const tour = tourDe(piste, fut); // 64 : la boucle tourne dans ses quatre lettres ; 128 : dans ses huit. tourPour(longueur), sans la piste
+pasEcrit(variation, k, tour); // le pas écrit (0 à 255) que lit la boucle à son pas k
 enTour(pas, variation, tour); // une rangée, dans l'ordre où la boucle la lit
 rangDeFrappe(fut, pas); // l'adresse d'une frappe ; futDuRang, pasDuRang : l'inverse. Jamais fut * NOMBRES.pas + pas
+PAS_PAR_TOUR; // 128 : ce que dure une boucle au plus. Jamais NOMBRES.pas, qui compte tout ce qu'un bras garde
 ```
 
 - **Ce qui dessine ou écrit un motif lit la variation qui joue** : `jeuDuKit` et `ecrireLEnergie` prennent `variation` (par défaut, celle de la piste) ; `oreille` écrit dans celle de la piste, et rend des pas écrits.
 - **Une piste dupliquée** joue dans chaque scène la variation de l'original ; retirée, les scènes oublient la sienne.
 - **Lancer une variation en jouant** n'est pas une opération : le message `piste_variation` (`VARIATION_DE_LA_SCENE` pour la rendre à sa scène), et `magasin.variations` pour savoir laquelle s'entend et laquelle attend. Elle l'emporte sur `motif.depart` jusqu'à la prochaine scène : une page qui change celle de la piste pendant qu'une main en tient une autre ne s'entendrait pas.
 - **Une case de scène pour une seule piste** (`Case` : une lettre, `'rien'`, `null`) non plus : `atelier.lancerLaCase`, le message `piste_case`.
+
+## Les suites d'accords (`suites.ts`, S823)
+
+Seize suites, A à P ; chaque section dit la sienne (`scene.suite`). **Le rang d'un accord est toujours l'adresse entière**, suite × 16 + place (`rangDAccord`, `suiteDuRang`) : `inserer_accord`, `retirer_accord` et `deplacer_accord` en déduisent la suite, et ne bougent qu'elle.
+
+- **Lire** : `suiteDeLaScene`, `accordsDeLaSuite`, `nombreDAccords`, `scenesDeLaSuite`. `placeDeSuite(p, scene, mesure)` dit quelle suite joue là et d'où tout s'y compte ; `Partition` la prend. Ce qu'on entend : `ouSuite()` (`etat/suite.svelte.ts`). Lire `p.morceau.accords[k]` depuis zéro, c'est lire la suite A.
+- **Écrire** : `detacher(p, scene)` lui donne ses accords, et chaque temps garde le sien, même quand elle prenait ceux du morceau en leur milieu. Seul l'arpège peut changer : si la section commençait au milieu d'un accord, il est coupé en deux, et l'arpège repart à chaque accord ; `accordsEntendus` dit d'où vient chacun. `prendreLaSuite(p, de, vers)` les partage.
+- **`faireRepartir(p)`** met `morceau.repart` à 1, seulement si aucune section déjà écrite n'en change ; `detacher` s'en sert. Un morceau d'une seule section peut toujours.
+- **`vueDUnTrait`** : le morceau pour un lecteur qui ne sait que la suite A (les dessins du Pupitre). Elle se regarde, elle ne s'écrit pas.
 
 ## Une boucle attrapée (`boucle.ts`)
 
@@ -110,6 +121,10 @@ ecrireProjet(h.projet); // puis h.marquerEnregistre()
 - **Un geste** : le même nom pour toutes ses opérations, un nom par appui. Il fait une annulation.
 - **Une opération qui n'a pas de sens** (un fil absent, l'effet d'un autre emplacement) lève une `ErreurOperation` : c'est une faute de l'appelant, le projet n'a pas bougé.
 - **Les textes** : `ErreurProjet` porte un `code` et l'endroit (`ou`) ; `aAnnuler` et `aRetablir` rendent l'opération. L'interface en fait ses phrases, dans `textes/`.
+
+## Les numéros des scènes (`Historique.scenes`)
+
+Le numéro de la scène de chaque place. Il la suit quand elle se déplace, une scène neuve en prend un qui n'a jamais servi, et défaire ou refaire rend ceux d'alors. Qui doit retrouver une section plus tard (une note gardée pour CAPTURE) retient son numéro, jamais son rang. Il ne s'écrit pas au fichier.
 
 ## Les opérations
 
@@ -336,10 +351,14 @@ L'import à l'envers. Cinq places (`PLACES_DS` : accords, basse, arpège, mélod
 const choix = choixDOffice(p); // qui va où : (BrasVersDs | null)[], cinq places
 placesPour(p, tranche, { variation, imprime }); // celles où ce bras peut aller, pour en choisir une autre
 const { demande, bras, morceau } = versDs(p, choix); // ce qu'on donne au moteur, et tout ce qui se perd
+const { version } = versDs(p, choix); // 11 : des scènes ont leurs accords, une DS d'avant ne le lira pas ; 10 sinon
 ```
 
 - **`bras`** : tous ceux du morceau, `place` (null : il reste là), `sort` et `pertes`. Les sorts : `tel_quel`, `proche`, `sans_plugin`, `sans_effets`, `imprime`, `laisse`. Les pertes sont des codes (`PERTES_D_UN_BRAS`) ; leurs mots sont à l'écran.
-- **`morceau`** : ce que perd le morceau entier (`tempo`, `general`, `retours`, `nom`).
+- **`morceau`** : ce que perd le morceau entier (`tempo`, `repart`, `general`, `retours`, `nom`…). Ses accords n'y sont jamais.
+- **Les accords de chaque scène** (S841) : `progressionsPourLaDs(p)` dit quelle suite va à chacune des huit progressions de la DS, et laquelle joue chaque scène ; rien d'autre ne choisit une lettre (`contrats/VERS-DS.md`). Elle remplace `suitePourLaDs`.
+- **Au retour**, `importerProjet` en fait les huit premières suites, aux mêmes lettres, et met la scène où était la DS dans `ecran`, sous « compose.section » : la section qu'on montre, d'où repart LOOP. La regarder ailleurs ne change rien à ce qui part vers la DS.
+- **Dans un essai** : `essais/progressions.ts` fait des morceaux dont les scènes ont leurs accords, et deux témoins disent l'accord de chaque temps, l'un comme l'Atelier, l'autre comme la DS.
 - **D'office**, un bras qui a un plugin part imprimé s'il l'est (`imprimer.ts`), à la mélodie, ou à la basse quand la suite d'accords tombe juste dans sa boucle ; si les deux sont prises, il garde sa place et joue ses voix.
 - **`demande`** va à `atelier-moteur --vers-ds` (`contrats/VERS-DS.md`), dont `ReponseVersDs` est la réponse. Son `timbre` dit de combien un son `proche` s'écarte : sous 1 dB, c'est le même.
 - **Un effet qui dort ne compte pas** : à 0 de mélange, comme en posent les huit molettes.

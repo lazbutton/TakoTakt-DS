@@ -7,14 +7,15 @@
 -->
 <script lang="ts" module>
   import { atelier } from '../../../etat/atelier.svelte';
+  import { surLaSection } from '../../../etat/suite.svelte';
   import { etabli } from '../../../etat/etabli.svelte';
-  import { pageDe, pageDUnAccord, pageDUnPas } from '../../../pupitre/pages';
+  import { pageDe, pageDUnPas } from '../../../pupitre/pages';
   import { ETABLI_ACCORDS as A } from '../../../textes/etabli-chords';
   import { ETABLI_NOTES as N } from '../../../textes/etabli-notes';
   import { ETABLI_PARTS as P } from '../../../textes/etabli-parts';
   import { cleDeLaPlace } from '../../places';
   import type { PageDeSection } from '../../plan/pages';
-  import { rangChoisi } from './chords/accords';
+  import { fluteChoisie } from './chords/accords';
   import { vignetteDeLArc } from './chords/vignette';
   import { laGrille } from './notes/gestes.svelte';
   import { vignette } from './notes/vignette';
@@ -46,7 +47,7 @@
   export const auPlan: readonly PageDeSection[] = [
     { nom: P.nom, aller: () => etabli.amener(PAGE, RANGEES.morceau), libre: vignetteDuGue, unites: 128 },
     { nom: A.accords, aller: () => versLeVolet('arc'), libre: vignetteDeLArc, unites: 128 },
-    { nom: A.accord, aller: () => versLeVolet('flute'), brique: () => pageDUnAccord(rangChoisi(), -1) },
+    { nom: A.accord, aller: () => versLeVolet('flute'), brique: () => fluteChoisie(-1) },
     {
       nom: A.longueur,
       aller: () => versLeVolet('escargot'),
@@ -56,7 +57,10 @@
       nom: A.arpege,
       pour: 'inst',
       aller: () => versLeVolet('grenouille'),
-      brique: (p) => pageDe(p, { tranche: atelier.piste, rang: 0, id: 'motif.sens' }),
+      brique: (p) => {
+        const page = pageDe(p, { tranche: atelier.piste, rang: 0, id: 'motif.sens' });
+        return page && surLaSection(page);
+      },
     },
     {
       nom: N.cetteNote,
@@ -64,7 +68,7 @@
       aller: () => versLeVolet('nid'),
       brique: () => {
         const rang = laGrille.place;
-        return rang === null ? null : pageDUnPas(atelier.piste, rang, -1, 'nid');
+        return rang === null ? null : surLaSection(pageDUnPas(atelier.piste, rang, -1, 'nid'));
       },
     },
     { nom: N.notes, pour: 'inst', aller: versLaGrille, libre: (p) => vignette(p, atelier.piste) },

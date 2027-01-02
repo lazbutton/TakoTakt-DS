@@ -15,6 +15,8 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include "impression/boucle.h"
+
 extern char** environ;
 
 namespace atelier::lien {
@@ -40,14 +42,15 @@ void fermer(int& fd) {
 bool ExportAPart::lancer(std::vector<std::uint8_t> projet, const Demande& d, std::string& pourquoi) {
     std::vector<std::string> mots = {"--rendre", "-", d.vers, "--messages", "--avance", "--frequence", std::to_string(d.frequence), "--format", std::to_string(d.bits)};
     if (d.deroule) mots.emplace_back("--deroule");
-    else mots.insert(mots.end(), {"--mesures", std::to_string(d.mesures)});
+    else mots.insert(mots.end(), {"--mesures", std::to_string(d.mesures), "--depuis", std::to_string(d.depuis)});
+    if (d.tenue && !d.deroule) mots.emplace_back("--tenue");
     if (d.pistes) mots.emplace_back("--pistes");
     return partir(std::move(projet), d.vers, std::move(mots), pourquoi);
 }
 
 bool ExportAPart::imprimer(std::vector<std::uint8_t> projet, const AImprimer& d, std::string& pourquoi) {
     std::string variations;
-    for (int v = 0; v < 8; v++)
+    for (int v = 0; v < impression::VARIATIONS; v++)
         if ((d.variations >> v & 1) != 0) variations += (variations.empty() ? "" : ",") + std::to_string(v);
     return partir(std::move(projet), d.vers,
                   {"--imprimer", "-", d.vers, "--avance", "--tranche", std::to_string(d.tranche), "--impulsions", std::to_string(d.impulsions), "--variations", variations}, pourquoi);
@@ -107,6 +110,7 @@ bool ExportAPart::partir(std::vector<std::uint8_t> projet, const std::string& ve
     dit_ = sortie[0];
     fcntl(dit_, F_SETFL, O_NONBLOCK);
     part_ = 0;
+    mesures_.clear();
     recu_.clear();
     vers_ = vers;
     return true;
@@ -117,13 +121,14 @@ Export::Etat ExportAPart::lire() {
     ssize_t n = 0;
     while ((n = read(dit_, t, sizeof t)) > 0 || (n < 0 && errno == EINTR))
         if (n > 0) recu_.append(t, static_cast<std::size_t>(n));
-    // Les lignes entières ; « avance 0.25 » se retient, le reste attend la fin.
+    // Les lignes entières ; « avance 0.25 » et « mesure … » se retiennent, le reste attend la fin.
     std::string garde;
     std::size_t debut = 0, fin = 0;
     while ((fin = recu_.find('\n', debut)) != std::string::npos) {
         std::string ligne = recu_.substr(debut, fin - debut);
         debut = fin + 1;
         if (ligne.rfind("avance ", 0) == 0) part_ = std::clamp(std::atof(ligne.c_str() + 7), part_, 1.0);
+        else if (outils::FichierMesure f; outils::lire_la_mesure(ligne, f)) mesures_.push_back(std::move(f));
         else garde += ligne + "\n";
     }
     recu_ = garde + recu_.substr(debut);
@@ -137,7 +142,10 @@ Export::Etat ExportAPart::lire() {
     fermer(dit_);
     etat.fini = true;
     etat.bon = WIFEXITED(code) && WEXITSTATUS(code) == 0;
-    if (etat.bon) return etat;
+    if (etat.bon) {
+        etat.mesures = std::move(mesures_);
+        return etat;
+    }
     // Ce qu'il a dit de son échec, sans le nom du programme.
     const std::string nom = "atelier-moteur : ";
     std::size_t i = recu_.rfind(nom);

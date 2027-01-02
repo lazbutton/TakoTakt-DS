@@ -18,6 +18,7 @@ import { arc, finAuCentre, petitAuCentre } from '../../etabli/ecrans/outils.js';
 import { Partition } from '../../ecrans/pas/partition';
 import { atelier } from '../../etat/atelier.svelte';
 import { magasin } from '../../etat/magasin.svelte';
+import { ouSuite } from '../../etat/suite.svelte';
 import type { Fine } from '../../pupitre/ecrans/toile-hd.js';
 import type { Ecran } from '../../pupitre/ecrans/tous.js';
 import { PAS as T } from '../../textes/bras-pas';
@@ -37,9 +38,11 @@ function boucleDe(tranche: number, pas: number, fut?: number): Boucle | null {
   if (!atelier.joue || piste === undefined) return null;
   const part = new Partition(p.morceau, piste, tranche);
   const { tours } = magasin;
-  const enPas = (mesure: number): number => (mesure * PAS_PAR_VARIATION * DOUBLE) / part.d;
+  // (Un pas se compte d'où part son motif : le début du morceau, ou celui de la section quand elles repartent.)
+  const { motifs } = ouSuite();
+  const enPas = (mesure: number): number => (mesure * PAS_PAR_VARIATION * DOUBLE - motifs) / part.d;
   return {
-    ici: Math.floor((pas * DOUBLE) / part.d),
+    ici: Math.floor(Math.max(pas * DOUBLE - motifs, 0) / part.d),
     debut: enPas(tours?.depuis ?? 0),
     fin: tours === null || tours.jusqua === SANS_FIN ? null : enPas(tours.jusqua),
     longueur: fut === undefined ? part.longueur : longueurDuFut(piste, fut),
@@ -47,7 +50,7 @@ function boucleDe(tranche: number, pas: number, fut?: number): Boucle | null {
   };
 }
 
-/** Ce pas écrit (0 à 127), au passage en cours ; null : à l'arrêt, ou sa boucle ne le lit pas. */
+/** Ce pas écrit (0 à 255), au passage en cours ; null : à l'arrêt, ou sa boucle ne le lit pas. */
 function passageDe(tranche: number, ecrit: number, pas: number, fut?: number): Passage | null {
   const b = boucleDe(tranche, pas, fut);
   if (b === null) return null;

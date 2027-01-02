@@ -12,7 +12,7 @@ import { coder } from '../../src/gen/protocole';
 import type { IdReglage } from '../../src/gen/registre';
 import { fichiersDesPistes } from '../../src/interface/feuilles/exporter/plan';
 import { compiler, type Effet, type Operation, type Projet } from '../../src/modele';
-import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
+import { ICI, ouvrirLeBureau, SUR_LE_MOT, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { hasard, type Bilan } from './bureau-hasard';
 import { MOTEUR } from './lancer';
 import { laDemoReprise, projetFait, regle, s } from './parcours';
@@ -46,7 +46,8 @@ const aMix = async (b: BureauOuvert): Promise<void> => {
 };
 const sain = async (b: BureauOuvert): Promise<void> => {
   expect(await b.hors()).toEqual([]);
-  expect(await b.petites()).toEqual([]);
+  // Le bord d'une section, sur la carte de COMPOSE, se tire comme celui d'une fenêtre : il est fin (S820).
+  expect(await b.petites(/^bord \d+$/)).toEqual([]);
   expect(await b.plaintes()).toEqual([]);
 };
 const poser = (tranche: number, emplacement: number, effet: Effet): Operation => ({ op: 'poser_effet', tranche, emplacement, effet }); // prettier-ignore
@@ -93,7 +94,9 @@ describe('un morceau mélangé avant', () => {
     await sain(b);
     expect(await morceau(b)).toBe(avant);
     expect(await b.app.page(`${A}.aAnnuler === null && !${A}.modifie`)).toBe(true);
-    expect([...new Set(await b.app.page<string[]>('window.partis'))].filter((x) => x !== 'ecoute')).toEqual([]);
+    // Ce qu'on demande seulement à regarder ne règle rien : COMPOSE lâche ses effets en partant.
+    const regards = ['ecoute', 'ecoute_effets'];
+    expect([...new Set(await b.app.page<string[]>('window.partis'))].filter((x) => !regards.includes(x))).toEqual([]);
     // Octet pour octet : le fichier, et le son que le moteur en rend.
     expect(readFileSync(fichier).equals(surLeDisque)).toBe(true);
     const ici = JSON.parse(await b.app.page<string>(`JSON.stringify(${A}.projet)`)) as Projet;
@@ -158,7 +161,7 @@ describe('les tranches', () => {
     await b.tirer('réglage mix.colle', 40, 0);
     expect(await b.app.page(`${A}.projet.general.effets.filter((e) => e !== null).length`)).toBe(1);
     await photo(b, 'colle');
-    await b.cliquer('réglage mix.colle', { fois: 2 });
+    await b.cliquer('réglage mix.colle', { ...SUR_LE_MOT, fois: 2 });
     expect(await morceau(b)).toBe(tout);
     // Un bras choisi ailleurs ramène à lui.
     await b.app.page(`void ${ICI}.bureau.choisir(3)`);
@@ -180,16 +183,17 @@ describe('les tranches', () => {
     expect(await b.valeur({ tranche: BASSE, rang: 1, id: 'pompe.melange' })).toBeLessThan(90);
     await b.cliquer('défaire');
     expect(await morceau(b)).toBe(tout);
-    // Son nom mène à sa page, dans SOUND.
+    // Son nom mène à sa page, à la place des notes de COMPOSE (S825).
     await b.cliquer('ouvrir l’effet 2');
-    expect(await b.app.page(`${ICI}.bureau.lieu`)).toBe('sound');
+    expect(await b.app.page(`[${ICI}.bureau.lieu, ${ICI}.compose.etage]`)).toEqual(['compose', 'son']);
     await b.ou('étape fx1');
     await aMix(b);
     await b.cliquer('lecture');
     await b.attendre('ce qui sort', `(${A}.regards.spectre(${TOUT}) ?? []).some((x) => x > -60)`);
     await b.attendre('l’intensité', `${ICI}.magasin.niveaux.intensite_morceau > -60`);
     await photo(b, 'joue');
-    await b.cliquer('COMPO');
+    // Les notes de COMPOSE : ce qui sort n'est plus regardé.
+    await b.app.page(`(${ICI}.bureau.aller('compose'), ${ICI}.son.refermer())`);
     await b.attendre('plus de spectre', `${A}.regards.spectre(${TOUT}) === null`);
     expect((await b.app.page<number[]>(demandes)).at(-1)).toBe(0);
     expect(await b.plaintes()).toEqual([]);
@@ -197,7 +201,7 @@ describe('les tranches', () => {
 });
 
 describe('les effets de l’écho, de la réverbe et de ALL', () => {
-  it('le nom d’un effet l’ouvre dans SOUND, + en pose un ; Échap ou BACK TO MIX y ramènent, sur la même tranche', async () => {
+  it('le nom d’un effet l’ouvre dans COMPOSE, + en pose un ; Échap ou BACK TO MIX y ramènent, sur la même tranche', async () => {
     const b = await ouvrirLeBureau('bureau-mix-bus', TAILLES.petite, { projet: melange() });
     const tout = await morceau(b);
     const ou = (): Promise<unknown> => b.app.page(`[${ICI}.bureau.lieu, ${ICI}.son.tranche, ${ICI}.son.etape]`);
@@ -218,7 +222,7 @@ describe('les effets de l’écho, de la réverbe et de ALL', () => {
       await sain(b);
       await b.cliquer('prendre phaser');
       expect(await sortes(t)).toEqual([...de, 'phaser']);
-      expect(await ou()).toEqual(['sound', t, `fx${de.length}`]);
+      expect(await ou()).toEqual(['compose', t, `fx${de.length}`]);
       await photoPosee(b, `bus-${nom}`);
       await sain(b);
       // Chaque réglage se tire et se défait ; ce qui est au bras n'est pas là.
@@ -246,10 +250,11 @@ describe('les effets de l’écho, de la réverbe et de ALL', () => {
       await b.cliquer('défaire');
       expect(await morceau(b)).toBe(tout);
     }
-    // Ailleurs puis de retour par la barre : SOUND est au bras.
-    await b.cliquer('COMPO');
-    await b.cliquer('SOUND');
-    expect((await ou()) as unknown[]).toEqual(['sound', await b.app.page(`${A}.piste`), expect.any(String)]);
+    // Ailleurs puis de retour : le son est au bras.
+    await aMix(b);
+    await b.app.page(`(${ICI}.bureau.aller('compose'), ${ICI}.son.ouvrir())`);
+    await b.image();
+    expect((await ou()) as unknown[]).toEqual(['compose', await b.app.page(`${A}.piste`), expect.any(String)]);
     expect((await ou()) as unknown[]).not.toContain('bus');
     expect(await b.plaintes()).toEqual([]);
   });

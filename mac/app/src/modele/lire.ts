@@ -15,6 +15,7 @@ import {
   PLACES_DE_PLUGIN,
   PLUGIN,
   POINTS_MAX,
+  RANGS_DES_ACCORDS,
   SAMPLE_FREQUENCES,
   SAMPLE_SECONDES_MAX,
   SORTES,
@@ -48,11 +49,11 @@ import {
 import { VARIATIONS_PAR_PISTE } from './variations';
 
 export const FORMAT = 'takotakt-atelier';
-export const VERSION_PROJET = 9;
+export const VERSION_PROJET = 10;
 /** Ce qu'écrit un projet, selon ce qu'il porte (versionDe, ecrire.ts) : la 3 ne dit de plus que les kits d'une autre piste
  * que la batterie, la 4 que les plugins, la 5 que les samples des fûts, la 6 que les sons du Lab, la 7 que les synthés
  * en plugin, la 8 que les bras imprimés, la 9 que les pas au-delà de soixante-quatre, les scènes au-delà de huit, et ce qu'une
- * scène retient à elle : un tempo, des sons. */
+ * scène retient à elle : un tempo, des sons ; la 10 que les suites d'accords des sections, et qu'elles repartent. */
 export const VERSION_SANS_KIT_DE_PLUS = 2;
 export const VERSION_DES_KITS = 3;
 export const VERSION_DES_PLUGINS = 4;
@@ -61,6 +62,7 @@ export const VERSION_DES_SONS_DU_LAB = 6;
 export const VERSION_DES_SYNTHES = 7;
 export const VERSION_DES_IMPRESSIONS = 8;
 export const VERSION_DES_HUIT_LETTRES = 9;
+export const VERSION_DES_SUITES = 10;
 /** Bien plus qu'un projet plein, qui tient dans un mégaoctet, états des plugins et samples à part (ETATS_MAX, projet.ts) ; au-delà, ce n'en est pas un. Plus haut, un fichier fait
  * exprès prendrait des gigaoctets à la page, et le projet ouvert partirait avec elle. */
 export const TAILLE_MAX = 18 * 1024 * 1024;
@@ -627,7 +629,7 @@ export function lireContenu(o: Objet): Projet {
     origine,
     morceau: {
       reglages: lireReglages(morceau.reglages, 'morceau.reglages'),
-      accords: liste(morceau.accords, 'morceau.accords', NOMBRES.accords, VIDE, lireReglages),
+      accords: liste(morceau.accords, 'morceau.accords', RANGS_DES_ACCORDS, VIDE, lireReglages),
       scenes: liste(morceau.scenes, 'morceau.scenes', NOMBRES.scenes, NOMME_VIDE as Scene, lireScene),
       ...autres(morceau, ['reglages', 'accords', 'scenes']),
     },
@@ -688,6 +690,10 @@ const versLa8: Migration = (f) => f;
  * tempo et des sons à elle. Celles d'avant gardent leurs adresses. */
 const versLa9: Migration = (f) => f;
 
+/** De 9 à 10 : de même. La 10 dit seulement qu'une scène peut jouer une autre suite d'accords que celle du morceau, et que les
+ * sections peuvent repartir de leur premier pas. Les seize accords d'avant sont la suite A, à leurs adresses. */
+const versLa10: Migration = (f) => f;
+
 /** Par version de départ. */
 export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
   [1, versLa2],
@@ -698,6 +704,7 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
   [6, versLa7],
   [7, versLa8],
   [8, versLa9],
+  [9, versLa10],
 ]);
 
 /** Amène un fichier à la version voulue, une version après l'autre. */

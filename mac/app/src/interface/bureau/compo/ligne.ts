@@ -8,7 +8,7 @@
 // Cliquer un des chiffres fait une, deux, quatre, huit mesures. Tirer dessus règle la longueur pas à pas : sept contre onze.
 // Quand ce n'est aucun des quatre, le nombre de pas se lit sous eux, là où serait le trait du choisi.
 import { attendue, luA } from '../../bras/pas/jouee';
-import { estEcrite } from '../../bras/pas/ecrite';
+import { estEcrite, LETTRES_PAR_PAGE, pagesDeLettres } from '../../bras/pas/ecrite';
 import { aSonSon, garderLeSon } from '../../bras/pas/garder';
 import { envoyer, laPhrase } from '../../bras/pas/ligne';
 import { atelier } from '../../etat/atelier.svelte';
@@ -62,10 +62,12 @@ export function ligne(X: Contexte, l: number, h: number): void {
   const phrase = laPhrase(piste, depart);
   const attend = attendue(tranche);
   const lue = X.joue ? Math.floor(luA(atelier.projet, tranche, piste, X.pasEntier) / 16) : -1;
-  // Quatre des huit lettres ; le chevron montre les autres, sans rien lancer.
-  const moitie = ecriture.moitie(tranche);
-  for (const [j, lettre] of PAS.lettres.slice(moitie * 4, moitie * 4 + 4).entries()) {
-    const [i, x] = [moitie * 4 + j, 8 + j * LETTRE];
+  // Quatre lettres ; le chevron montre les suivantes, sans rien lancer.
+  const pages = pagesDeLettres(piste, depart);
+  const page = ecriture.lettres(tranche, pages);
+  const premiere = page * LETTRES_PAR_PAGE;
+  for (const [j, lettre] of PAS.lettres.slice(premiere, premiere + LETTRES_PAR_PAGE).entries()) {
+    const [i, x] = [premiere + j, 8 + j * LETTRE];
     const w = largeurMot(lettre);
     mot(E, x, m, lettre, { a: 'c', n: i === depart ? BLANC : estEcrite(piste, i) ? CLAIR : FAIBLE });
     if (i === depart) sous(E, x - w / 2, x + w / 2, m + 15.5, { n: BLANC, teinte, attend: attend === i });
@@ -74,12 +76,12 @@ export function ligne(X: Contexte, l: number, h: number): void {
     if (lue === i) grain(E, x + 9, m + 1, BLANC, 1, teinte);
     X.cible(x - LETTRE / 2, 0, LETTRE, h, { nom: `variation ${lettre}`, faire: () => envoyer(tranche, i) });
   }
-  const ailleurs = lue >= 0 && Math.floor(lue / 4) !== moitie;
-  chevron(E, 8 + 4 * LETTRE - 4, m + 6, moitie === 0 ? 1 : -1, FAIBLE);
+  const ailleurs = lue >= 0 && Math.floor(lue / LETTRES_PAR_PAGE) !== page;
+  chevron(E, 8 + 4 * LETTRE - 4, m + 6, page < pages - 1 ? 1 : -1, FAIBLE);
   if (ailleurs) grain(E, 8 + 4 * LETTRE - 4, m + 16, BLANC, 1, teinte);
   X.cible(8 + 4 * LETTRE - LETTRE / 2, 0, IDEA - 4 - (8 + 4 * LETTRE - LETTRE / 2), h, {
     nom: 'les autres lettres',
-    faire: () => ecriture.tournerLesLettres(tranche),
+    faire: () => ecriture.tournerLesLettres(tranche, pages),
   });
   const v = ecriture.vue;
   // Une boucle ne s'invente pas : à la place d'une idée, ses tranches dans un autre ordre.
@@ -127,7 +129,7 @@ export function ligne(X: Contexte, l: number, h: number): void {
 }
 
 /** La seule note prise, si elle porte des réglages à elle (son petit rond) : son bras et son rang. Null : aucune. */
-function aGarder(): { readonly tranche: number; readonly rang: number } | null {
+export function aGarder(): { readonly tranche: number; readonly rang: number } | null {
   const { vue: v, sel } = ecriture;
   const [c] = sel;
   if (v === null || c === undefined || sel.length > 1) return null;
@@ -136,7 +138,7 @@ function aGarder(): { readonly tranche: number; readonly rang: number } | null {
 }
 
 /** Combien on en a pris, et ce qu'on peut en faire. */
-function desNotes(X: Contexte, h: number, garde: ReturnType<typeof aGarder>): void {
+export function desNotes(X: Contexte, h: number, garde: ReturnType<typeof aGarder>): void {
   const n = ecriture.sel.length;
   const dit =
     ecriture.sorte === 'kit'

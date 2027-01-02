@@ -145,6 +145,32 @@ ESSAI(deroule_l_export_est_la_lecture_octet_pour_octet) {
     VERIFIER(n > COURT && n < COURT + 48000 * 5);
 }
 
+// Des sections à leurs accords, qui repartent de leur premier pas (S802) : l'export rend encore ce qu'on entend.
+ESSAI(deroule_l_export_des_sections_est_la_lecture) {
+    Dossier d;
+    const auto des_sections = [](bool suites, bool repart) {
+        ProjetDit p = dit(1, true);
+        for (std::uint16_t s = 1; s < 4 && suites; s++) {
+            p.noter(msg::Reglage{MORCEAU, s, id::scene_suite, static_cast<double>(s)});
+            p.noter(msg::Reglage{MORCEAU, 0, static_cast<std::uint16_t>(id::morceau_nb_accords_b + s - 1), 2});
+            for (std::uint16_t k = 0; k < 2; k++) {
+                p.noter(msg::Reglage{MORCEAU, static_cast<std::uint16_t>(s * 16 + k), id::accord_fondamentale, static_cast<double>((3 * s + 5 * k) % 12)});
+                p.noter(msg::Reglage{MORCEAU, static_cast<std::uint16_t>(s * 16 + k), id::accord_duree, 2});
+            }
+        }
+        if (repart) p.noter(msg::Reglage{MORCEAU, 0, id::morceau_repart, 1});
+        return p;
+    };
+    VERIFIER(la_lecture_et_l_export(des_sections(true, true), d / "x.wav") > COURT);
+    // Et l'un comme l'autre s'y entendent : trois fichiers, trois sons.
+    rendre(des_sections(false, false), d / "sans.wav", du_deroule());
+    rendre(des_sections(true, false), d / "suites.wav", du_deroule());
+    const Wav deux = lire_wav(d / "x.wav"), sans = lire_wav(d / "sans.wav"), suites = lire_wav(d / "suites.wav");
+    VERIFIER(deux.gauche != sans.gauche && suites.gauche != sans.gauche && deux.gauche != suites.gauche);
+    // La première section n'a rien de changé : la suite du morceau, comptée de son début. Une mesure à 240 : 48 000 trames.
+    VERIFIER(std::equal(sans.gauche.begin(), sans.gauche.begin() + 44000, suites.gauche.begin()) && std::equal(sans.gauche.begin(), sans.gauche.begin() + 44000, deux.gauche.begin()));
+}
+
 // Le morceau des maquettes en entier : 72 mesures à 124 BPM.
 ESSAI_DE_MESURE(deroule_l_export_des_maquettes_est_la_lecture) {
     Dossier d;

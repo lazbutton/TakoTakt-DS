@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { VERS_LA_DS as T } from '../../src/interface/textes/bureau-ds';
-import { appliquer, auMorceau, ecrireProjet, type Operation, type Projet } from '../../src/modele';
+import { appliquer, auMorceau, detacher, ecrireProjet, type Operation, type Projet } from '../../src/modele';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { BUILD, laDemoReprise, s } from './parcours';
 import { MESURER } from './vitesse';
@@ -76,7 +76,21 @@ const nomsDe = async (b: BureauOuvert): Promise<string[]> => (await b.cibles()).
 const versElle = async (b: BureauOuvert): Promise<string> =>
   (await nomsDe(b)).find((n) => n === T.envoyer || n === T.voir) ?? 'aucun';
 
-async function ouvrir(nom: string, t: keyof typeof TAILLES, finesse = 1): Promise<BureauOuvert> {
+/** Deux scènes, et la seconde a ses accords à elle. */
+function apart(): Projet {
+  const p = auTempo(120);
+  const o = detacher(p, 1);
+  if (o === null) throw new Error('rien à détacher');
+  return faire(p, o);
+}
+
+async function ouvrir(
+  nom: string,
+  t: keyof typeof TAILLES,
+  finesse = 1,
+  plus: Readonly<Record<string, Projet>> = {},
+): Promise<BureauOuvert> {
+  // prettier-ignore
   const racine = join(BUILD, `${nom}-icloud-${process.pid}`);
   rmSync(racine, { recursive: true, force: true });
   mkdirSync(join(racine, 'TakoTakt'), { recursive: true });
@@ -84,6 +98,7 @@ async function ouvrir(nom: string, t: keyof typeof TAILLES, finesse = 1): Promis
     'Night Bus': huit(),
     Kelp: auTempo(140),
     Cassé: '{"rien":1}',
+    ...plus,
   };
   for (const [i, [titre, p]] of Object.entries(morceaux).entries()) {
     const chemin = join(racine, 'TakoTakt', `${titre}.atelier`);
@@ -91,9 +106,12 @@ async function ouvrir(nom: string, t: keyof typeof TAILLES, finesse = 1): Promis
     const quand = Date.now() / 1000 - (i + 1) * 86_400;
     utimesSync(chemin, quand, quand);
   }
-  const b = await ouvrirLeBureau(nom, TAILLES[t], { env: { ATELIER_DOSSIER: racine }, finesse });
+  const b = await ouvrirLeBureau(nom, TAILLES[t], { lieu: 'compose', env: { ATELIER_DOSSIER: racine }, finesse }); // prettier-ignore
   await b.cliquer('le morceau');
-  await b.attendre('lus', `${ICI}.chansons.liste.length === 4 && ${ICI}.chansons.liste.every((l) => l.lu !== null)`);
+  await b.attendre(
+    'lus',
+    `${ICI}.chansons.liste.length === ${Object.keys(morceaux).length + 1} && ${ICI}.chansons.liste.every((l) => l.lu !== null)`,
+  );
   return b;
 }
 
@@ -243,6 +261,32 @@ describe('avant d’envoyer', () => {
     await photo(b, 'envoi-personne');
     expect(await nomsDe(b)).not.toContain('SEND');
     expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+  });
+
+  it('des scènes ont leurs accords : une DS d’avant se dit avant que rien ne parte ; une carte prévient', async () => {
+    for (const t of ['petite', 'portable', 'grande'] as const) {
+      const b = await ouvrir(`ds-accords-${t}`, t, 2, { Tide: apart() });
+      await b.app.page(FAUX);
+      const la = (...l: readonly object[]): Promise<number> =>
+        b.app.page(`(window.fauxDs.changer({ destinations: ${JSON.stringify(l)} }), 0)`);
+      await la({ id: 'd1', sorte: 'console', nom: 'Tako', lit: 10 });
+      await b.cliquer('morceau Tide');
+      await b.cliquer('SEND TO DS');
+      await b.attendre('la console', `${V}.tropVieille === 'oui'`);
+      await photo(b, `${t}-trop-vieille`);
+      expect(await nomsDe(b)).not.toContain('SEND');
+      await b.app.page(`${V}.envoyer().then(() => 0)`);
+      expect(await b.app.page('[window.fauxDs.demandes.length, window.fauxDs.envois.length]')).toEqual([0, 0]);
+      await la({ id: 'c1', sorte: 'carte', nom: 'NDS' });
+      await b.attendre('la carte', `${V}.tropVieille === 'peut-être'`);
+      await photo(b, `${t}-sur-une-carte`);
+      expect(await nomsDe(b)).toContain('SEND');
+      await la({ id: 'd2', sorte: 'console', nom: 'Tako', lit: 11 });
+      await b.attendre('à jour', `${V}.tropVieille === 'non'`);
+      expect(await nomsDe(b)).toContain('SEND');
+      expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
+      await toutFermer();
+    }
   });
 
   for (const t of ['petite', 'portable', 'grande'] as const)

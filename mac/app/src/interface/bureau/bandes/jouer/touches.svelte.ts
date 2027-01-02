@@ -7,28 +7,34 @@ import { estUneBoucle, sorteDe, valeurParmi, type Reglages } from '../../../../m
 import { accordAu, aUneSeptieme, lesDegres, type Degre } from '../../../bras/accords';
 import { NOIRE, Partition } from '../../../ecrans/pas/partition';
 import { premiereTouche } from '../../../etabli/bande/clavier';
-import { rangChoisi } from '../../../etabli/sections/compose/chords/accords';
 import { atelier } from '../../../etat/atelier.svelte';
+import { ouSuite } from '../../../etat/suite.svelte';
 import { bureau } from '../../etat.svelte';
+import { ecriture } from '../../compo/etat.svelte';
+import { compose } from '../../compose/etat.svelte';
+import { accord } from '../../harmonie/accord.svelte';
 import { cote } from '../../harmonie/cote.svelte';
+import { tourner } from '../../manettes/tour';
 
 /** Deux octaves et leur do. */
 export const BLANCHES = 15;
 export const ETENDUE = 24;
 
+/** Un accord est ouvert : à droite de COMPO, ou sur place dans COMPOSE. */
+const enReglant = (): boolean =>
+  bureau.lieu === 'compose' ? compose.accord !== null : bureau.lieu === 'compo' && cote.nom === 'accord';
 /** Ce que montre la bande de ce bras. Pendant qu'on règle un accord, ses notes se cherchent une à une. */
 export function quoiJouer(tranche: number): 'futs' | 'tranches' | 'degres' | 'touches' {
   if (estUneBoucle(atelier.projet, tranche)) return 'tranches';
   if (atelier.estUnKit(tranche)) return 'futs';
-  const enAccords =
-    sorteDe(atelier.projet, tranche) === 'accords' && !(bureau.lieu === 'compo' && cote.nom === 'accord');
+  const enAccords = sorteDe(atelier.projet, tranche) === 'accords' && !enReglant();
   return enAccords ? 'degres' : 'touches';
 }
 
 /** L'accord qu'on entend ; à l'arrêt, celui qu'on règle, sinon le premier. « pas » : null à l'arrêt. */
 export function lAccordIci(tranche: number, pas: number | null): Reglages {
   const p = atelier.projet;
-  if (pas === null && cote.nom === 'accord') return p.morceau.accords[rangChoisi()] ?? {};
+  if (pas === null && (cote.nom === 'accord' || enReglant())) return accord.vue.morceau.accords[accord.place] ?? {};
   return accordAu(p, tranche, pas ?? 0);
 }
 export function lesSept(
@@ -80,9 +86,10 @@ class Touches {
 export const touches = new Touches();
 
 function notesDuMotif(tranche: number): number[] {
-  const piste = atelier.projet.pistes[tranche];
+  // Celles de la phrase qu'on montre : sa lettre d'abord.
+  const piste = tourner(atelier.projet, tranche, ecriture.depart(tranche)).pistes[tranche];
   if (piste === undefined) return [];
-  return new Partition(atelier.projet.morceau, piste, tranche)
+  return new Partition(atelier.projet.morceau, piste, tranche, { suite: ouSuite().suite })
     .joues(0, NOMBRES.pas * NOIRE)
     .flatMap((x) => [...x.notes]);
 }

@@ -13,6 +13,8 @@
 #include "projet.h"
 
 void seq_init(projet_t *projet);
+// Un autre morceau a pris la place du projet, à l'arrêt : on repartira de son début, dans la scène où il était (projet_t.scene).
+void seq_projet_change(void);
 void seq_appliquer(void);           // après un changement de tempo, d'écho, de patch…
 
 // Transport
@@ -25,7 +27,13 @@ void seq_bloc(void);
 
 // État pour l'affichage
 int seq_pas(int piste);             // pas en cours de la piste (ou PISTE_BATTERIE), −1 à l'arrêt
-int seq_accord(void);               // accord en cours (ou celui du départ)
+// La progression d'accords qu'on entend : celle de la scène qu'on entend ; à l'arrêt, celle d'où l'on repartira. C'est elle
+// que l'écran montre et qu'on écrit. Un membre d'un ensemble : celle de son chef, qui n'est pas dans son projet.
+int seq_progression(void);
+const accord_t *seq_accords(int *nb);       // ses accords, et combien
+uint32_t seq_progression_impulsions(void);  // entendues depuis qu'elle a commencé (A : depuis le début du morceau)
+int seq_accord(void);               // l'accord en cours (ou celui du départ), son rang dans seq_progression()
+const accord_t *seq_accord_entendu(void);   // et lui-même
 int seq_tempo_x10(void);            // tempo effectif ×10 (externe : mesuré)
 bool seq_horloge_recue(void);       // une horloge externe arrive
 uint32_t seq_impulsion(void);
@@ -66,6 +74,7 @@ void seq_scene_annuler(void);
 int seq_scene_jouee(void);              // celle qu'on entend (à l'arrêt : la dernière lancée)
 int seq_scene_en_attente(void);         // SCENE_AUCUNE, une scène ou SCENE_FIN
 uint32_t seq_scene_impulsions(void);    // entendues depuis le départ de la scène (0 à l'arrêt)
+uint32_t seq_scene_depart(void);        // l'impulsion où elle a commencé (0 à l'arrêt)
 uint32_t seq_scene_reste(void);         // avant le départ de celle qui attend (0 : aucune)
 bool seq_fini(void);
 // Solo : seule cette cible joue (une piste, la batterie, ou un fût et lui
@@ -111,6 +120,10 @@ uint32_t seq_horloge_en_retard(void);   // impulsions datées jouées en retard 
 // La piste que joue le clavier MIDI quand aucun canal ne correspond. La
 // batterie : chaque note frappe un fût (fut_de_note), les CC sont ignorés.
 void seq_piste_clavier(int piste);
+// Le Pupitre est au bout de la session (la) : lui dire le bras montré et les réglages que ses molettes mènent (CONTROLES), dès qu'ils
+// changent et une fois par seconde. À appeler à chaque image. Un contrôle qui arrive alors sur le canal 2 à 6 est pour le bras 1 à 4, ou
+// la batterie, montrés ou non.
+void seq_dire_son(bool la);
 // Les notes tenues au clavier MIDI (pour apprendre un accord).
 int seq_notes_tenues(uint8_t *notes, int max);
 
@@ -172,6 +185,9 @@ typedef struct
     // changement l'apprend ainsi à la suivante).
     bool change;
     uint32_t tick_change, trame_change;
+    // La progression de la scène décidée, et l'impulsion où cette scène commence : ses accords valent depuis elle.
+    uint8_t progression;
+    uint32_t scene_debut;
 } seq_repere_t;
 void seq_ensemble(int role);
 int seq_role(void);
@@ -182,6 +198,10 @@ void seq_repere(seq_repere_t *r);
 // derniers d'un même départ sont gardés). Le tempo du chef devient celui du
 // projet quand il le joue ; un arrêt se fait aussitôt.
 void seq_suivre(const seq_repere_t *r);
+// Le membre : les accords que joue son chef, ceux de sa progression g. Ils valent depuis l'impulsion « des », où commence la
+// scène du chef : si le membre n'y est pas encore (le chef décide en avance), ils l'attendent. Ceux de A, la progression du
+// morceau, remplacent celle de son projet ; les autres se jouent sans s'y écrire. Rend vrai s'ils ne sont pas ceux qu'il avait.
+bool seq_accords_du_chef(const accord_t accords[NB_ACCORDS], int nb, int g, uint32_t des);
 // Le membre : l'écart de son impulsion suivante à sa place, au dernier bloc,
 // en trames × 65536 (positif : en retard sur le chef).
 int32_t seq_ecart_chef(void);

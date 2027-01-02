@@ -1,7 +1,7 @@
 // Le projet en mémoire. Des données pures, jamais modifiées sur place : une opération en rend un nouveau,
 // qui partage avec l'ancien tout ce qui n'a pas changé (comparer deux nœuds par === suffit alors).
 //
-// Les listes ont ici leur longueur entière (128 pas, 8 fûts, 256 fils…), les places libres tenues par un même
+// Les listes ont ici leur longueur entière (256 pas, 8 fûts, 256 fils…), les places libres tenues par un même
 // objet vide ; dans le fichier, elles sont coupées après la dernière place qui dit quelque chose.
 import {
   adresseValide,
@@ -163,7 +163,7 @@ export interface Fut {
 /** Ce que joue une variation d'un bras, rendu en son (PRINT, S642 ; contrats/PROJET.md, « Un bras imprimé »). Les champs du
  * message piste_imprimee. */
 export interface BoucleImprimee {
-  /** De 0 à 3. */
+  /** De 0 à 15 : A à P. */
   readonly variation: number;
   /** Ce qu'elle dure dans le morceau, 24 par noire. */
   readonly impulsions: number;
@@ -201,7 +201,7 @@ export interface Piste extends Bus {
   readonly teinte: string;
   readonly son: Son;
   readonly motif: Reglages;
-  /** 128 pas ; aucun pour un kit. */
+  /** 256 pas ; aucun pour un kit. */
   readonly pas: readonly Pas[];
   /** Huit fûts pour un kit (estUnKit) ; aucun pour un instrument. */
   readonly futs: readonly Fut[];
@@ -235,7 +235,7 @@ export interface GardeDeSorte {
   readonly futs: readonly Fut[];
   /** D'un instrument devenu un kit : ses pas. Vide si la piste les a encore, ou si le kit les referait. */
   readonly pas: readonly Pas[];
-  /** Les variations (0 à 7) où elle ne jouait rien, quand l'autre type y jouait : elles restent vides à son retour. */
+  /** Les variations (0 à 15) où elle ne jouait rien, quand l'autre type y jouait : elles restent vides à son retour. */
   readonly vides: readonly number[];
   /** Ce que ses pas ont perdu en changeant de type : les verrous d'un effet qui n'y est plus. « pas.actif » dit s'ils
    * jouaient. Vide : rien. */
@@ -297,6 +297,12 @@ export const BATTERIE = 4;
 /** Les tranches qui peuvent porter une piste, d'après le contrat (adresses.json) : autant de pistes au plus. */
 export const TRANCHES_DE_PISTE: readonly number[] = TRANCHES.filter((t) => t.sorte === 'piste').map((t) => t.n);
 export const POINTS_MAX = 256;
+/** Les accords d'un morceau : seize suites, A à P, de seize accords au plus (S802). Le rang d'un accord est toujours son adresse
+ * entière, suite × 16 + place ; celle d'A est à la tête, là où étaient les seize d'avant. */
+export const RANGS_DES_ACCORDS: number = NOMBRES.suites * NOMBRES.accords;
+/** Le réglage qui dit combien une suite a d'accords. */
+export const nombreDeLaSuite = (suite: number): IdReglage =>
+  (suite === 0 ? 'morceau.nb_accords' : `morceau.nb_accords_${String.fromCharCode(97 + suite)}`) as IdReglage;
 /** La sorte de l'effet qui porte un plugin du Mac. */
 export const PLUGIN = 'plugin';
 /** Le rang du synthé en plugin d'une piste, à la suite de ses huit effets : l'emplacement 8 du protocole. */
@@ -378,7 +384,7 @@ export const PROJET_NU: Projet = Object.freeze({
   origine: null,
   morceau: Object.freeze({
     reglages: VIDE,
-    accords: repeter(NOMBRES.accords, VIDE),
+    accords: repeter(RANGS_DES_ACCORDS, VIDE),
     scenes: repeter(NOMBRES.scenes, NOMME_VIDE),
   }),
   pistes: Object.freeze([]),
@@ -471,6 +477,10 @@ export const cheminEffet = (tranche: number, rang: number): Chemin =>
 /** Un kit range d'abord les soixante-quatre premiers pas de ses huit fûts, à leurs places d'avant S730, puis les soixante-quatre
  * suivants (contrats/LISEZMOI.md). Le moteur fait pareil (rang_de_la_frappe, moteur/src/sequence/morceau.h). */
 export const PAS_PAR_MOITIE = 64;
+/** Un tour : huit lettres, A à H ou I à P. Une boucle dure huit mesures au plus, et n'en sort jamais (S831). */
+export const PAS_PAR_TOUR = 2 * PAS_PAR_MOITIE;
+/** Le premier pas de chacun de ces blocs, dans l'ordre où un kit les range. */
+export const BLOCS: readonly number[] = Array.from({ length: NOMBRES.pas / PAS_PAR_MOITIE }, (_, b) => b * PAS_PAR_MOITIE); // prettier-ignore
 const FRAPPES_PAR_MOITIE = NOMBRES.futs * PAS_PAR_MOITIE;
 export const rangDeFrappe = (fut: number, k: number): number =>
   Math.floor(k / PAS_PAR_MOITIE) * FRAPPES_PAR_MOITIE + fut * PAS_PAR_MOITIE + (k % PAS_PAR_MOITIE);

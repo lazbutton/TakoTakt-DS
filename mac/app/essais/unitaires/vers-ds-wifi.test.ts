@@ -222,6 +222,7 @@ describe('ce qui vient du réseau', () => {
     vieille.on('message', (o) => recus.push(o));
     vieille.send(attente(7, 'Vieille', 9), m.port, '127.0.0.1');
     let la = (await m.quand((e) => e.destinations.length === 1)).destinations[0];
+    expect(la?.lit).toBe(9);
     expect(await m.v.envoyer(pret, la?.id ?? '')).toMatchObject({ ok: false, raison: 'refuse' });
     expect(recus).toEqual([]);
 

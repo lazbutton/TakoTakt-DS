@@ -12,6 +12,7 @@ import { atelier } from '../etat/atelier.svelte';
 import { live } from '../etat/live.svelte';
 import { magasin } from '../etat/magasin.svelte';
 import { SILENCE } from '../etat/niveaux.svelte';
+import { sousLaSuite } from '../etat/suite.svelte';
 import { jouerALaMain, suivre, TEMPO, type Instant } from '../pupitre/morceau';
 import type { Direct } from '../pupitre/pages';
 
@@ -63,6 +64,10 @@ export class Battement {
     d.sale = true;
     this.reveiller();
     return () => (this.dessins = this.dessins.filter((x) => x !== d));
+  }
+  /** Tout ce qui suit l'image bouge : la lecture tourne, ou l'on vient de jouer quelque chose à la main. */
+  get vif(): boolean {
+    return this.joue || performance.now() / 1000 < this.eveil;
   }
   /** Une image de plus, bientôt. */
   reveiller(): void {
@@ -162,9 +167,11 @@ export class Battement {
     const dites = notre ? magasin.variations : null;
     const variations: number[] = [];
     if (dites !== null) TRANCHES_DE_PISTE.forEach((t, i) => (variations[t] = dites.jouent[i] ?? 0));
+    // Les dessins lisent le morceau d'un trait : la section qu'on entend leur est donnée ainsi.
+    const [vue, { pas }] = notre ? sousLaSuite(p, { pas: this.pas }) : [p, { pas: this.pas }];
     const instant: Instant = {
-      projet: p,
-      pas: this.pas,
+      projet: vue,
+      pas,
       joue,
       entendues,
       futs: notre ? atelier.futsEntendus : [],

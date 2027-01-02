@@ -374,6 +374,7 @@ static uint32_t empreinte(octets_t *o)
 }
 
 static projet_t morceau_ici;
+static bool par_scene;          // le refrain de ce morceau a ses accords : il part en version 11, sinon en version 10
 static octets_t aurora, nuit;
 static void preparer(void)
 {
@@ -385,6 +386,9 @@ static void preparer(void)
     strcpy(morceau_ici.samples[0], "aurora");
     strcpy(morceau_ici.samples_futs[1], "aurora");
     strcpy(morceau_ici.samples2[2], "nuit");
+    if (par_scene)
+        projet_detacher(&morceau_ici, 2);
+    const uint32_t octets = (uint32_t)projet_a_ecrire(&morceau_ici);
     if (!aurora.o)
     {
         aurora = un_son(60000, 60, false);
@@ -394,7 +398,7 @@ static void preparer(void)
     strcpy(m->nom, "Moon");
     m->nb = 3;
     const struct { const char *nom; uint8_t *o; uint32_t n, e; } F[3] = {
-        { "moon", (uint8_t *)&morceau_ici, sizeof(projet_t), 0 },
+        { "moon", (uint8_t *)&morceau_ici, octets, 0 },
         { "aurora", aurora.o, aurora.n, empreinte(&aurora) },
         { "nuit", nuit.o, nuit.n, empreinte(&nuit) },
     };
@@ -528,6 +532,7 @@ static void essai_entier(void)
     for (int i = 0; i < 4; i++)
     {
         carte_neuve();
+        par_scene = i & 1;
         preparer();
         pertes = PERTES[i];
         int avant, apres, pire = 0, moins = 0;
@@ -564,8 +569,13 @@ static void essai_entier(void)
                mac_ici.morceaux, (mac_ici.f[1].octets + 1023) / 1024 + (mac_ici.f[2].octets + 1023) / 1024 + 4);
         atelier_arreter();
         VERIFIER(atelier_etat(NULL) == ATELIER_RIEN, "oublié");
+        static projet_t p;
+        VERIFIER(stockage_charger("moon", &p) && projet_progression(&p, 2) == (par_scene ? 1 : 0)
+                 && mac_ici.f[0].octets == (par_scene ? sizeof(projet_t) : TAILLE_V10), "rouvert : le refrain joue la progression %d, %u octets",
+                 projet_progression(&p, 2), mac_ici.f[0].octets);
     }
     pertes = 0;
+    par_scene = false;
 }
 
 static void essai_noms(void)
@@ -638,7 +648,7 @@ static void essai_noms_en_chaine(void)
         strcpy(p->samples[CAS[i].inverse ? 0 : 3], CAS[i].deux);
         strcpy(p->samples2[0], CAS[i].deux);
         strcpy(p->samples_futs[2], CAS[i].deux);
-        mac_ici.f[0].crc = fson_crc(0, p, sizeof(*p));
+        mac_ici.f[0].crc = fson_crc(0, p, mac_ici.f[0].octets);
         // L'Atelier les propose dans l'ordre où le projet les nomme.
         const int k1 = CAS[i].inverse ? 2 : 1, k2 = 3 - k1;
         const arrivee_fichier_t f1 = mac_ici.f[1], f2 = mac_ici.f[2];
@@ -817,7 +827,7 @@ static void essai_refus(void)
         mac_ici.octets[1] = s;
         switch (cas)
         {
-            case 0: p.version = PROJET_VERSION + 1; mac_ici.f[0].crc = fson_crc(0, &p, sizeof(p)); break;       // une app plus récente
+            case 0: p.version = PROJET_VERSION + 1; mac_ici.f[0].crc = fson_crc(0, &p, mac_ici.f[0].octets); break;       // une app plus récente
             case 1: p.tempo ^= 1; break;                                                                        // sa somme n'y est pas
             case 2: s[aurora.n / 2] ^= 1; break;
             case 3: s[0] = 'X'; mac_ici.f[1].crc = fson_crc(0, s, aurora.n); break;                             // pas un son

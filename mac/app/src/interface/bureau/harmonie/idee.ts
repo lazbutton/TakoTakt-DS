@@ -4,6 +4,7 @@ import { atelier } from '../../etat/atelier.svelte';
 import { PAS } from '../../textes/bras-pas';
 import { HARMONIE as T } from '../../textes/bureau-harmonie';
 import { ecriture } from '../compo/etat.svelte';
+import { futDe } from '../compo/loi';
 import type { Contexte } from '../page';
 import { BLANC, chevron, CLAIR, largeurMot, lib, MOT, mots, trait, type OptionsDeBouton } from '../traits';
 import { cote } from './cote.svelte';
@@ -25,7 +26,7 @@ export function motIdee(X: Contexte, x: number, h: number): void {
     nom: PAS.idee,
     faire: () => {
       ecriture.lacher();
-      idee.demander(ecriture.pas);
+      idee.demander(ecriture.pas, ecriture.sorte === 'kit' ? futDe(ecriture.case) : undefined);
     },
   });
 }

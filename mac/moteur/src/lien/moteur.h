@@ -191,6 +191,11 @@ private:
     void dire_les_futs_des_kits();
     void dire_sondes(std::uint64_t entendue, const Releve& dernier);
     void ecouter(const msg::Ecoute& e);
+    // Ce que l'écran demande par « ecoute_mesures » (S812) : les niveaux et les enveloppes d'une tranche, la charge de chacune.
+    void mesurer(const msg::EcouteMesures& e);
+    void dire_les_etages(const mixage::NiveauxDesEtages& cumul);
+    void dire_les_enveloppes(const Tranche::Enveloppes& e);
+    void dire_la_charge_des_bras(bool vie);
     void doser(const msg::LiveDose& l, std::uint16_t code);
     void viser(const msg::LiveViser& v, std::uint16_t code);
     void incliner(const msg::LiveAxe& a, std::uint16_t code);
@@ -202,7 +207,7 @@ private:
     void noter_les_places();
     void lancer_export(const msg::Exporter& e, bool deroule);
     void suivre_export();
-    void imprimer(const msg::Imprimer& m);
+    void imprimer(std::uint32_t jeton, std::uint8_t tranche, std::uint16_t variations, std::uint32_t impulsions, const std::vector<std::uint8_t>& projet);
     void finir_impression(bool bon, const std::string& texte);
     void abandonner_export(const std::string& pourquoi);
     // L'export d'un morceau qui a une piste du côté de la DS, dans ce programme : la musique s'arrête, il prend la console, et
@@ -345,6 +350,13 @@ private:
     bool spectres_ = false, onde_dite_ = false;
     int effets_ = -1;                           // celle dont elle veut le spectre avant ses effets
     bool effets_muets_ = true;
+    int mesuree_ = -1;                          // celle dont elle veut les niveaux et les enveloppes
+    bool etages_muets_ = true;
+    std::optional<msg::Enveloppes> enveloppes_; // telles que l'app les sait ; rien : elle n'en sait rien
+    bool charge_des_bras_ = false;
+    std::array<std::uint64_t, TRANCHES> tops_des_bras_{};       // à la dernière fois, et la trame où c'était
+    std::uint64_t trames_des_bras_ = 0;
+    int charges_au_repos_ = 0;                  // celles qui restent à dire une fois que tout s'est tu
     mixage::Spectre spectre_;
     msg::Jouent jouent_dit_;
     msg::Baisses baisses_;

@@ -73,7 +73,7 @@ export function titreDuRuban(X: Contexte, l: number, h: number): void {
   const { cible } = x;
   if (cible === null || !lesNotes(v).some((n) => sien(x, auPas(v, n.c).p) !== undefined)) return;
   bouton(X, l - 60, 0, 60, h, T.effacer, () => {
-    const ici = ecriture.vue;
+    const ici = ecriture.relire(v);
     if (ici === null) return;
     const toutes = lesNotes(ici).map((n) => n.c);
     ecriture.ecrire(ici, peindre(ici, x, toutes, null), nouveauGeste());
@@ -112,7 +112,7 @@ export function leRuban(X: Contexte, l: number, h: number): void {
     nue: true,
     curseur: 'crosshair',
     suivre: (u, t, debut, numero) => {
-      const [k, moi] = [pasSous(u), ecriture.vue];
+      const [k, moi] = [pasSous(u), ecriture.relire(v)];
       const de = debut ? k : (dernier ?? k);
       dernier = k;
       if (moi === null) return;
@@ -125,7 +125,7 @@ export function leRuban(X: Contexte, l: number, h: number): void {
       const part = Math.min(Math.max((sol - 2 - t) / haut, 0), 1);
       son.peint = ditEn(x, part);
       son.preparer(numero);
-      const prete = ecriture.vue ?? moi;
+      const prete = ecriture.relire(v) ?? moi;
       // Un fût qui vient de passer en couches n'a plus la même course.
       const y = quoiPeindre(prete);
       ecriture.ecrire(prete, peindre(prete, y, [...la], valeurEn(y, part)), numero);
@@ -136,7 +136,7 @@ export function leRuban(X: Contexte, l: number, h: number): void {
     },
     droit: (g) => {
       const note = sous(pasSous(g.x));
-      const moi = ecriture.vue;
+      const moi = ecriture.relire(v);
       if (note !== undefined && moi !== null) ecriture.ecrire(moi, peindre(moi, x, [note.c], null), g.numero);
     },
   });

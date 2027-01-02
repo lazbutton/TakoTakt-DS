@@ -19,11 +19,13 @@ import { ecartDe } from '../../bras/boucle/loi';
 import { borner, NOMBRES, reglage, type IdReglage } from '../../../gen/registre';
 import {
   deLaTenue,
+  differences,
   estUneBoucle,
   boutDuMotif,
   estUnKit,
   longueurDuMotif,
   longueursDesFuts,
+  memePas,
   PAS_PAR_VARIATION,
   PAS_VIDE,
   pasEcrit,
@@ -35,7 +37,8 @@ import {
   type Piste,
   type Projet,
   rangDeFrappe,
-  PAS_PAR_MOITIE,
+  PAS_PAR_TOUR,
+  tourPour,
 } from '../../../modele';
 import { FORCES } from '../../ecrans/morceau/force';
 import { echelon, gammeDe, noteDeLEchelon, type Gamme } from '../../ecrans/morceau/gamme';
@@ -48,12 +51,14 @@ export interface Ecrit {
   readonly p: Pas;
   readonly fut: number;
 }
-/** Les cent vingt-huit pas d'un bras, dans l'ordre où ils sont écrits ; pour un kit, cent vingt-huit par fût, à la suite. */
+/** Tous les pas d'un bras, dans l'ordre où ils sont écrits ; pour un kit, ceux de chaque fût, à la suite. */
 export type Motif = readonly Ecrit[];
 const RIEN: Ecrit = { p: PAS_VIDE, fut: 0 };
 
 export interface Vue {
   readonly tranche: number;
+  /** La section qu'on écrit (COMPOSE) ; null : la lettre qui joue, quelle que soit la section (COMPO). */
+  readonly section: number | null;
   readonly sorte: Sorte;
   /** La variation d'où part la phrase, et ce qu'on en montre : des mesures entières. */
   readonly depart: number;
@@ -64,6 +69,8 @@ export interface Vue {
   readonly gamme: Gamme;
   /** Ce qui s'ajoute à la note écrite pour faire celle qu'on entend. */
   readonly plus: number;
+  /** Elle montre une proposition qui attend KEEP (IDEA, SPREAD, VARY, le dé), et non ce qui est écrit. */
+  readonly propose?: boolean;
   /** Ce que dure une tranche d'une boucle, en pas. */
   readonly tenue: number;
   /** Au bout de combien de pas recommence chaque fût d'un kit ; vide ailleurs. */
@@ -100,7 +107,7 @@ const avec = (e: Ecrit, v: Readonly<Partial<Record<IdReglage, number>>>): Ecrit 
 });
 
 /** null : pas de bras. */
-export function voir(p: Projet, tranche: number, depart: number): Vue | null {
+export function voir(p: Projet, tranche: number, depart: number, section: number | null = null): Vue | null {
   const piste = p.pistes[tranche];
   if (piste === undefined) return null;
   const boucle = estUneBoucle(p, tranche);
@@ -109,6 +116,7 @@ export function voir(p: Projet, tranche: number, depart: number): Vue | null {
   const part = new Partition(p.morceau, piste, tranche);
   return {
     tranche,
+    section,
     sorte: boucle ? 'tranche' : kit ? 'kit' : part.hauteur,
     depart,
     // Un fût plus long que le motif se montre jusqu'au bout.
@@ -130,7 +138,7 @@ const motifDUneBoucle = (piste: Piste): Motif =>
     return fut < 0 ? RIEN : { p: piste.futs[fut]?.frappes[w] ?? PAS_VIDE, fut };
   });
 
-/** Une rangée du motif tient ses cent vingt-huit pas. */
+/** Une rangée du motif tient tous ses pas. */
 const P = NOMBRES.pas;
 export const futDe = (c: number): number => Math.floor(c / P);
 export const pasDe = (c: number): number => c % P;
@@ -142,8 +150,7 @@ export const lue = (v: Vue, fut: number, k: number): number => caseDe(fut, k % M
 
 export const ecrit = (v: Vue, c: number): number =>
   caseDe(futDe(c), pasEcrit(v.depart, pasDe(c), tourDans(v, futDe(c))));
-const tourDans = (v: Vue, fut: number): number =>
-  Math.max(v.lus, v.longueurs[fut] ?? 0) > PAS_PAR_MOITIE ? NOMBRES.pas : PAS_PAR_MOITIE;
+const tourDans = (v: Vue, fut: number): number => tourPour(Math.max(v.lus, v.longueurs[fut] ?? 0));
 export const auPas = (v: Vue, c: number): Ecrit => v.motif[ecrit(v, c)] ?? RIEN;
 /** Le fût dont la boucle porte ce pas : celui d'un coup, la tranche d'une boucle ; rien pour un instrument. */
 export const futJoue = (v: Vue, c: number): number | undefined =>
@@ -344,6 +351,35 @@ export function pousser(v: Vue, cs: readonly number[], dk: number, dl: number): 
   return oter(v, cs).map((e, w) => la.get(w) ?? e);
 }
 
+/** Les mêmes, en laissant celles d'où l'on part : tirer en tenant ⌥. Au départ, rien n'est copié. null : comme « pousser ». */
+export function copierVers(v: Vue, cs: readonly number[], dk: number, dl: number): Motif | null {
+  if (dk === 0 && dl === 0) return v.motif;
+  const motif = pousser(v, cs, dk, dl);
+  if (motif === null) return null;
+  const la = new Set(cs.map((c) => ecrit(v, pousseeDe(v, c, dk, dl))));
+  const de = new Set(cs.map((c) => ecrit(v, c)));
+  return motif.map((e, w) => (de.has(w) && !la.has(w) ? (v.motif[w] ?? e) : e));
+}
+
+/** Ce motif, où chaque pas revenu à ce qu'il était au départ du geste est celui du départ, et non un autre qui le redit. */
+export const revenus = (v: Vue, motif: Motif): Motif =>
+  motif === v.motif
+    ? motif
+    : motif.map((e, w) => {
+        const de = v.motif[w];
+        return de !== undefined && de.fut === e.fut && memePas(de.p, e.p) ? de : e;
+      });
+
+/** La phrase de « v », écrite là où la lit « la » : le même bras, parti d'une autre lettre. Rien d'autre n'y bouge. */
+export function porter(v: Vue, motif: Motif, la: Vue): Motif {
+  const ecrits = new Map(toutesLesCases(v).map((c) => [ecrit(la, c), motif[ecrit(v, c)] ?? RIEN]));
+  // Recopié, un pas n'est plus le même objet : ce qui est déjà pareil ne se récrit pas.
+  return la.motif.map((e, w) => {
+    const x = ecrits.get(w);
+    return x === undefined || (x.fut === e.fut && differences(x.p, e.p).length === 0) ? e : x;
+  });
+}
+
 // --- Copier, coller, doubler ---------------------------------------------------------------------------------------
 
 export interface Presse {
@@ -374,7 +410,7 @@ export function coller(v: Vue, x: Presse, ou: number): { readonly motif: Motif; 
   return { motif: changer(v, v.motif, cs, (e, c) => la.get(c) ?? e), cs };
 }
 /** À combien de là va la copie : au temps, à la mesure, selon ce qu'on a pris. */
-export const ecartDeDoublage = (long: number): number => [4, 8, 16, 32, 64].find((x) => x >= long) ?? NOMBRES.pas;
+export const ecartDeDoublage = (long: number): number => [4, 8, 16, 32, 64].find((x) => x >= long) ?? PAS_PAR_TOUR;
 
 // --- Les mesures ------------------------------------------------------------------------------------------------------
 
@@ -397,7 +433,7 @@ export function faireMesures(v: Vue, m: number): { readonly v: Vue; readonly mot
   const apres: Vue = { ...v, n: Math.max(lus, ...longueurs.map((l) => Math.ceil(l / PAS_PAR_VARIATION) * PAS_PAR_VARIATION)), lus, longueurs }; // prettier-ignore
   const avant = Math.max(Math.ceil(v.lus / PAS_PAR_VARIATION), 1);
   let { motif } = v;
-  // Passé quatre mesures, la boucle tourne dans les huit lettres : une place d'avant peut en lire une autre.
+  // Passé quatre mesures, la boucle tourne dans huit lettres : une place d'avant peut en lire une autre.
   const memePlace = (i: number): boolean => i < avant && casesDe(v, i).every((c) => ecrit(v, c) === ecrit(apres, c));
   for (let i = 0; i < m; i++) {
     if (memePlace(i) || !vide(apres, i)) continue;
@@ -410,8 +446,8 @@ export const MESURES = [1, 2, 4, 8] as const;
 /** Celle de ces longueurs qu'elle fait ; null : une autre, qui se dit en pas. */
 export const enMesures = (lus: number): (typeof MESURES)[number] | null =>
   MESURES.find((n) => n * PAS_PAR_VARIATION === lus) ?? null;
-/** Une longueur qu'on tire : un nombre de pas entier, de un à tous. */
-export const enPas = (x: number): number => Math.min(Math.max(Math.round(x), 1), NOMBRES.pas);
+/** Une longueur qu'on tire : un nombre de pas entier, huit mesures au plus. */
+export const enPas = (x: number): number => Math.min(Math.max(Math.round(x), 1), PAS_PAR_TOUR);
 
 // --- L'opération du modèle ---------------------------------------------------------------------------------------------
 

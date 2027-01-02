@@ -552,7 +552,7 @@ static void vu_patineur(int id)
         for (int i = 0; i < Q.nb; i++)
         {
             uint8_t n[NOTES_ACCORD_MAX] = { 0 };
-            seq_notes_du_pas(U.piste, COUPS[i].p, &P->accords[seq_accord()], i, n);
+            seq_notes_du_pas(U.piste, COUPS[i].p, seq_accord_entendu(), i, n);
             COUPS[i].n = n[0];
         }
     // (les notes de l'arpège tiennent à l'accord et à son ordre, déjà dans l'empreinte par la première, sauf l'ordre)

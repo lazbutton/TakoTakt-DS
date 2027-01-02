@@ -13,8 +13,8 @@ import { son } from '../sound/etat.svelte';
 /** Les huit réglages que montre le panneau, s'il en montre du bras choisi ; null : non. */
 function groupe(): Groupe | null {
   if (bureau.feuille !== null) return null;
-  if (bureau.lieu === 'sound') return son.choix === null && son.lier === null ? son.groupe : null;
-  if (bureau.lieu !== 'compo' || ecriture.sorte === 'tranche') return null;
+  if (son.visible) return son.choix === null && son.lier === null ? son.groupe : null;
+  if (!bureau.ecrit || ecriture.sorte === 'tranche') return null;
   return atelier.kit ? lesHuitDuFut(atelier.piste, futs.choisi) : lesHuitDuSon(atelier.piste);
 }
 

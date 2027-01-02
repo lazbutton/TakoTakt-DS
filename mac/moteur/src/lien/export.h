@@ -13,6 +13,8 @@
 
 #include <sys/types.h>
 
+#include "outils/rendre.h"
+
 namespace atelier::ds {
 class ConsoleDS;
 }
@@ -26,13 +28,29 @@ struct Demande {
     std::uint32_t frequence = 48000;
     int mesures = 0;                // 0 : un tour du morceau
     bool deroule = false;           // le morceau entier, scène après scène, plutôt que ces mesures
+    int depuis = 0;                 // d'où se compte la boucle, et si elle tourne sur son cycle (outils::Rendu)
+    bool tenue = false;
     ds::ConsoleDS* console = nullptr;       // celle du moteur, prêtée à un export du même programme
 };
+
+// La même, pour qui rend.
+inline outils::Rendu rendu_de(const Demande& d) {
+    outils::Rendu quoi;
+    quoi.frequence = d.frequence;
+    quoi.format = d.bits == 16 ? outils::FormatWav::entier16 : (d.bits == 24 ? outils::FormatWav::entier24 : outils::FormatWav::flottant32);
+    quoi.mesures = d.deroule ? 0 : d.mesures;
+    quoi.deroule = d.deroule;
+    quoi.depuis = d.deroule ? 0 : d.depuis;
+    quoi.tenue = d.tenue && !d.deroule;
+    quoi.pistes = d.pistes;
+    return quoi;
+}
 
 // Une impression (PRINT, S642) : un bras rendu en boucles (impression/imprimer.h).
 struct AImprimer {
     std::string vers;
-    std::uint8_t tranche = 0, variations = 0;       // un bit par variation
+    std::uint8_t tranche = 0;
+    std::uint16_t variations = 0;       // un bit par variation
     std::uint32_t impulsions = 0;
 };
 
@@ -60,6 +78,7 @@ public:
         double part = 0;            // de 0 à 1
         bool fini = false, bon = false;
         std::string texte;          // pourquoi, s'il a échoué
+        std::vector<outils::FichierMesure> mesures;     // fini et bon : chaque fichier écrit
     };
     virtual Etat lire() = 0;
     // Au retour, il ne se fait plus, et n'a rien laissé.
@@ -98,6 +117,7 @@ private:
     std::thread ecrit_;             // donne le projet, plus grand que ne le garde un tuyau, sans faire attendre personne
     int dit_ = -1;
     double part_ = 0;
+    std::vector<outils::FichierMesure> mesures_;
     std::string recu_;
 };
 

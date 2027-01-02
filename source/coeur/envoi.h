@@ -33,12 +33,11 @@
 #include "ensemble.h"
 #include "projet.h"
 
-// Un paquet tient juste dans une trame de l'ensemble (ENS_TAILLE_CHEF) : le
-// projet de la version 10 (3 632 octets) passe ainsi dans les 16 morceaux
-// qu'un accusé sait dire (ils étaient de 200 octets jusqu'à la version 8).
+// Un paquet tient juste dans une trame de l'ensemble (ENS_TAILLE_CHEF). Un projet à plusieurs progressions (4 312 octets) en
+// demande 19 : l'accusé, qui n'en savait dire que 16, dit les autres dans deux octets qui n'y servaient pas.
 #define ENVOI_MORCEAU 228       // octets de projet par paquet
-#define ENVOI_MORCEAUX_MAX 16   // un bit chacun dans un accusé
-#define ENVOI_TAILLE_MAX (ENVOI_MORCEAU * ENVOI_MORCEAUX_MAX)
+#define ENVOI_TAILLE_MAX ((int)sizeof(projet_t))
+#define ENVOI_MORCEAUX_MAX 32   // un bit chacun dans un accusé
 #define ENVOI_ENTETE 12         // l'en-tête d'un paquet de morceau
 #define ENVOI_TAILLE_PAQUET (ENVOI_ENTETE + ENVOI_MORCEAU)
 #define ENVOI_TAILLE_ACCUSE 16
@@ -49,7 +48,7 @@
 #define ENVOI_ABANDON_MS 5000   // un membre qui ne reçoit plus rien
 #define ENVOI_MUET_MS 1000      // un membre sans morceau depuis 1 s : plus rien n'arrive
 
-_Static_assert(sizeof(projet_t) <= ENVOI_TAILLE_MAX, "un projet tient dans un envoi");
+_Static_assert(ENVOI_TAILLE_MAX <= ENVOI_MORCEAU * ENVOI_MORCEAUX_MAX, "un projet tient dans un envoi");
 // Un paquet passe par la file des trames de l'ensemble (reseau.c).
 _Static_assert(ENVOI_TAILLE_PAQUET <= ENS_TAILLE_CHEF, "un paquet de morceau");
 
@@ -66,8 +65,8 @@ enum
 typedef struct
 {
     uint8_t etat;           // ENVOI_…
-    uint16_t acquis;        // les morceaux qu'il a, d'après son dernier accusé
-    uint16_t envoyes;       // ceux envoyés pendant le tour en cours
+    uint32_t acquis;        // les morceaux qu'il a, d'après son dernier accusé
+    uint32_t envoyes;       // ceux envoyés pendant le tour en cours
     uint8_t tour;           // les paquets de ce tour
     uint8_t dernier;        // le dernier morceau envoyé
     uint64_t t_envoi;       // l'heure du dernier morceau envoyé
@@ -95,7 +94,7 @@ typedef struct
     uint8_t r_numero;
     uint16_t r_taille;
     uint32_t r_crc;
-    uint16_t r_acquis;
+    uint32_t r_acquis;
     uint64_t r_vu;          // l'arrivée du dernier morceau
     char r_de[NOM_MAX];     // le chef qui l'envoie
     uint8_t r_octets[ENVOI_TAILLE_MAX];

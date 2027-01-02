@@ -243,12 +243,18 @@ describe('le menu', () => {
       expect([entree(l, 'fenetre-neuve')?.checked, entree(l, 'fenetre-classique')?.checked]).toEqual([neuve, !neuve]);
     }
   });
-  it('dans la nouvelle, ⌘1 à ⌘4 suivent sa barre ; un lieu pas fait est éteint', () => {
-    const l = affichage(['compo', 'mix']);
-    const quatre = (['composer', 'sculpter', 'mixer', 'jouer'] as const).map((c) => entree(l, c));
-    expect(quatre.map((e) => e?.label?.toUpperCase())).toEqual(Object.values(BUREAU.lieux));
-    expect(quatre.map((e) => String(e?.accelerator).at(-1))).toEqual(['1', '2', '3', '4']);
-    expect(quatre.map((e) => e?.enabled)).toEqual([true, false, true, false]);
+  // Ses lieux sont ceux de la page qu'on montre : COMPOSE, ou celle d'avant (S832).
+  it.each([
+    ['COMPOSE', ['composer', 'mixer', 'jouer'], ['compose', 'mix', 'live'], false],
+    ['l’ancienne page', ['composer', 'sculpter', 'mixer', 'jouer'], ['compo', 'sound', 'mix', 'live'], true],
+  ] as const)('dans %s, ⌘1, ⌘2… suivent sa barre ; un lieu pas fait est éteint', (_, commandes, lieux, ancienne) => {
+    const l = affichage([lieux[0], 'mix']);
+    const siens = commandes.map((c) => entree(l, c));
+    expect(siens.map((e) => e?.label?.toUpperCase())).toEqual(lieux.map((x) => BUREAU.lieux[x]));
+    expect(siens.map((e) => String(e?.accelerator).at(-1))).toEqual(commandes.map((_x, i) => String(i + 1)));
+    expect(siens.map((e) => e?.enabled)).toEqual(lieux.map((x) => x === lieux[0] || x === 'mix'));
+    expect(entree(l, 'sculpter') === undefined).toBe(!ancienne);
+    expect([entree(l, 'page-classique')?.checked, entree(l, 'page-classique')?.enabled]).toEqual([ancienne, true]);
     const raccourcis = l.flatMap((e) => (e.accelerator === undefined ? [] : [String(e.accelerator)]));
     expect(new Set(raccourcis).size).toBe(raccourcis.length);
     expect(entree(l, 'expert')).toBe(undefined);

@@ -24,6 +24,8 @@ const AILLEURS: readonly (readonly [RegExp, string])[] = [
   [/^motif\.(longueur|energie|relance|depart)$/, 'COMPO : BARS, ENERGY, FILL EVERY, A à D'],
   [/^scene\.(cycle|energie|accords|basse|arpege|melodie|batterie|piste\d|variation_\w+)$/, 'LIVE'],
   [/^morceau\.(depart|nb_scenes|nb_accords)$/, 'LIVE, la suite des accords'],
+  [/^scene\.suite$|^morceau\.nb_accords_[b-p]$/, 'COMPOSE : les accords de la section (modele/suites.ts, S822)'],
+  [/^morceau\.repart$/, 'ce que l’app pose seule : à 1 dans un morceau neuf, ou dès qu’il a deux suites'],
   [/^morceau\.(horloge|envoi_horloge)$/, 'MIDI'],
   [/^piste\.(sorte|imprime|entree)$/, 'TYPE, PRINT, INPUT sous les types'],
   [/^piste\.machine$/, 'SOUND : PLAY A MACHINE, PLAY HERE'],

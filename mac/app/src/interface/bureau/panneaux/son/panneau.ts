@@ -5,15 +5,19 @@ import { nomCourt } from '../../../etabli/sections/sound/ciel';
 import { atelier } from '../../../etat/atelier.svelte';
 import { futs } from '../../../etat/futs.svelte';
 import { voisin } from '../../../bras/sound/prendre';
-import { BANQUE } from '../../banque/etat.svelte';
+import { BANQUE, banque } from '../../banque/etat.svelte';
 import { bureau } from '../../etat.svelte';
 import type { Contexte, Panneau, Zone } from '../../page';
 import { BLANC, chevron, chevronBas, CLAIR, coupe, couleurDuBras, court, mot } from '../../traits';
 import { touche } from '../../harmonie/cote.svelte';
+import { leDessin as laNote } from '../../compo/dessin';
+import { ecriture } from '../../compo/etat.svelte';
+import { poserUnDessin } from '../../dessin';
 import { lesEffets } from '../../sound/enLigne';
 import { feuilleNommee } from '../../trouver.svelte';
+import { lesGestesDuSon } from '../banque/panneau';
 import { poserLeDessin } from '../reglage/dessin';
-import type { Groupe } from '../reglage/groupe';
+import { nomme, type Groupe } from '../reglage/groupe';
 import { poserLesLignes, RANG } from '../reglage/ligne';
 import { DESSIN, MARGE, SOUS, ZOOM } from '../reglage/place';
 import { lesHuitDuFut, lesHuitDuSon } from './huit';
@@ -45,13 +49,20 @@ export const panneau: Panneau = {
       zone('le dessin', 0, NOM, leDessin),
       zone('le nom', NOM, LIGNES - NOM, leNom),
       zone('les huit', LIGNES, 2 * RANG, lesHuit),
-      ...lesEffets({ ...b, y: b.y + APRES, h: b.h - APRES }),
+      // La banque ouverte à côté : VARY, BLEND et KEEP à la place des effets. Un kit n'en a pas.
+      ...(banque.enBande && !atelier.kit ? lesGestesDuSon : lesEffets)({ ...b, y: b.y + APRES, h: b.h - APRES }),
     ];
   },
 };
 
+/** Ce qu'on touche : une molette de ce bras ; une note de la grille, ou l'un de ses réglages, son dessin à elle. */
 function leDessin(X: Contexte): void {
-  poserLeDessin(X, MARGE, DESSIN, ZOOM, montre(), groupe());
+  const g = groupe();
+  const { croix } = bureau;
+  const duPas =
+    croix === null ? ecriture.sel.length > 0 : ecriture.sorte !== null && nomme(g, montre(), croix) === null;
+  if (duPas) poserUnDessin(X, laNote(), MARGE, DESSIN, ZOOM);
+  else poserLeDessin(X, MARGE, DESSIN, ZOOM, montre(), g);
 }
 
 function lesHuit(X: Contexte): void {
@@ -72,5 +83,5 @@ export function leNom(X: Contexte): void {
   X.cible(218, 0, 34, H_NOM, { nom: 'son d’après', faire: () => voisin(1) });
   if (feuilleNommee(BANQUE) === null) return;
   chevronBas(E, 128 + w / 2 + 7, m, CLAIR);
-  X.cible(40, 0, 176, H_NOM, { nom: 'la banque de sons', faire: () => bureau.ouvrir(BANQUE) });
+  X.cible(40, 0, 176, H_NOM, { nom: 'la banque de sons', faire: () => banque.ouvrir() });
 }

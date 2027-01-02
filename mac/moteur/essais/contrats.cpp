@@ -66,9 +66,9 @@ ESSAI(registre_adresses) {
     VERIFIER(reg::adresse_valide(tempo, reg::tranche::morceau, 0));
     VERIFIER(!reg::adresse_valide(tempo, reg::tranche::accords, 0));
     const reg::Reglage& frappe = *reg::trouver(reg::id::frappe_actif);
-    // 1 024 frappes : les pas A à D de chaque fût, puis, après les 512 d'avant, les pas E à H.
-    VERIFIER(reg::adresse_valide(frappe, reg::tranche::batterie, 16 * 64 - 1));
-    VERIFIER(!reg::adresse_valide(frappe, reg::tranche::batterie, 16 * 64));
+    // 2 048 frappes : les pas A à D de chaque fût, puis, après les 512 d'avant, les pas E à H, I à L, M à P.
+    VERIFIER(reg::adresse_valide(frappe, reg::tranche::batterie, 32 * 64 - 1));
+    VERIFIER(!reg::adresse_valide(frappe, reg::tranche::batterie, 32 * 64));
     const reg::Reglage& gain = *reg::trouver(reg::id::saturation_gain);
     VERIFIER(reg::adresse_valide(gain, reg::tranche::general, 7));
     VERIFIER(!reg::adresse_valide(gain, reg::tranche::general, 8));
@@ -90,7 +90,7 @@ ESSAI(registre_adresses) {
     // Un kit vit sur toute tranche de piste, et sur aucune autre ; la batterie, elle, n'est jamais un instrument.
     for (std::uint8_t t = 0; t < reg::tranche::NOMBRE; t++) {
         const bool piste = est_piste(t);
-        VERIFIER(reg::adresse_valide(frappe, t, 16 * 64 - 1) == piste && !reg::adresse_valide(frappe, t, 16 * 64));
+        VERIFIER(reg::adresse_valide(frappe, t, 32 * 64 - 1) == piste && !reg::adresse_valide(frappe, t, 32 * 64));
         VERIFIER(reg::adresse_valide(*reg::trouver(reg::id::fut_corps_accord), t, 7) == piste);
         VERIFIER(reg::adresse_valide(*reg::trouver(reg::id::pas_actif), t, 0) == est_instrument(t));
     }

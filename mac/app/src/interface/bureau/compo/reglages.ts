@@ -9,6 +9,7 @@ import { dessinerUneCase, HAUTEUR, LARGEUR } from '../../bras/sound/case';
 import { sound } from '../../bras/sound/etat.svelte';
 import { montrer, type Montre } from '../../bras/sound/montre';
 import { atelier } from '../../etat/atelier.svelte';
+import { surLaSection } from '../../etat/suite.svelte';
 import { pageDUnPas } from '../../pupitre/pages';
 import { PAS } from '../../textes/bras-pas';
 import { KIT } from '../../textes/bureau-batterie';
@@ -116,7 +117,8 @@ function casesDe(v: Vue, roule: boolean, serre: boolean): readonly Case[] {
 }
 /** Les pas qu'on règle : ceux qu'on a pris, sinon le dernier touché s'il joue. */
 function vises(v: Vue): readonly number[] {
-  if (ecriture.sel.length > 0) return ecriture.sel;
+  const prises = ecriture.prisesDans(v);
+  if (prises.length > 0) return prises;
   const ici = ecriture.case;
   return joue(v, auPas(v, ici)) ? [ici] : [];
 }
@@ -158,7 +160,7 @@ function laMontre(v: Vue, k: number, c: Case, vain: boolean): Montre {
   const m = montrer(atelier.essai ?? atelier.projet, { tranche: v.tranche, rang: rangDe(v, k), id: c.reglage }, {
     nom: c.nom,
     vain,
-    dessin: { page: pageDUnPas(v.tranche, 0, -1) },
+    dessin: { page: surLaSection(pageDUnPas(v.tranche, 0, -1)) },
   }); // prettier-ignore
   if (c.crans !== undefined) return { ...m, id: c.id, place: c.crans.de(v, k) / BOUT, dit: c.crans.dit(v, k) };
   if (c.choix === undefined) return { ...m, id: c.id };
@@ -168,11 +170,13 @@ function laMontre(v: Vue, k: number, c: Case, vain: boolean): Montre {
   return { ...choisi, jauge: jaugeDesTours(place, v.tranche, pasDe(ecrit(v, k)), futJoue(v, k)) };
 }
 
-/** Une valeur tapée est la même pour toutes les notes prises. */
+/** Une valeur tapée est la même pour toutes les notes prises. Le temps de la taper, le morceau a pu passer à une autre section :
+ * elle va aux notes où l'on a ouvert le champ. */
 function taper(v: Vue, k: number, c: Case): void {
+  const ks = vises(v);
   const ecrire = (f: (u: Vue, ks: readonly number[]) => Motif): void => {
-    const ici = ecriture.vue;
-    if (ici !== null) ecriture.ecrire(ici, f(ici, vises(ici)), nouveauGeste());
+    const ici = ecriture.relire(v);
+    if (ici !== null) ecriture.ecrire(ici, f(ici, ks), nouveauGeste());
   };
   if (c.crans === undefined) return ouvrirLeChampDe(c.id, c.reglage, lire(auPas(v, k).p, c.reglage), (n) => ecrire((u, ks) => mettre(u, ks, c.reglage, n))); // prettier-ignore
   const { max, unite } = reglage('pas.duree');
@@ -209,7 +213,7 @@ function gestes(v: Vue, k: number, c: Case): Actes {
     glisser(d, de, g) {
       if (bureau.croix !== c.id) bureau.croix = c.id;
       if (mene?.numero !== g.numero) {
-        const ici = ecriture.vue ?? v;
+        const ici = ecriture.relire(v) ?? v;
         mene = { numero: g.numero, v: ici, ks: vises(ici), de };
       }
       const vers =
@@ -223,7 +227,7 @@ function gestes(v: Vue, k: number, c: Case): Actes {
     ...(c.choix === undefined
       ? {
           double: (g: Geste) => {
-            const ici = ecriture.vue ?? v;
+            const ici = ecriture.relire(v) ?? v;
             const ks = vises(ici);
             const motif = mettre(ici, ks, c.reglage, r.defaut);
             // Les deux réglages que dit LENGTH : un pas entier.

@@ -12,6 +12,9 @@ import { accueil, preparer, rendre } from './pages.js';
 const ICI = new URL('.', import.meta.url).pathname, CAPTURES = `${ICI}../../essais/captures/`;
 const compo = (page, f = () => {}) => (S) => { S.page.compo = page; f(S); };
 const live = (page, f = () => {}) => (S) => { S.mode = 'live'; S.page.live = page; S.scene = 2; f(S); };
+/** Des accords pour chaque scène (M.suites) : VERSE a les siens, les deux CHORUS partagent les leurs, le reste joue ceux du morceau. */
+const SUITES = [[[11, 3, 8], [11, 4, 4], [2, 0, 4]], [[8, 4, 4], [4, 3, 4], [11, 0, 4], [6, 0, 4]], [[4, 3, 8], [6, 0, 8]]], DE = [0, 1, 2, 0, 2, 0];
+const suites = (S, scene) => { S.M.suites = true; S.scene = scene; S.M.scenes.forEach((q, i) => { q.suite = DE[i]; }); S.M.accords = SUITES[DE[scene]].map(([fond, type, temps]) => ({ fond, type, renv: 0, temps })); };
 const joue = (S, t, debut = 64) => { S.joue = true; S.t = t; S.debut = debut; };
 /** Écrire : ce qu'on nomme, ce qui est déjà écrit. */
 const ecrit = (S, quoi, texte, o = {}) => { S.clavier = { quoi, texte, max: 23, maj: false, signes: false, croix: [0, 5], ...o }; };
@@ -51,6 +54,10 @@ export const PAGES = {
   'pas-longueur': { titre: 'COMPO · STEPS · BASS · TRACK', etat: compo(0, (S) => { S.piste = 1; S.segment = 1; S.croix = 'piste.longueur'; }) },
   'accords-ton': { titre: 'COMPO · CHORDS · KEY', etat: compo(1, (S) => { S.tonalite = true; }) },
   'accords-ensuite': { titre: 'COMPO · CHORDS · WHAT COMES NEXT', etat: compo(1, (S) => { S.croix = 'degre.0'; }) },
+  'accords-scene': { titre: 'COMPO · CHORDS · INTRO PLAYS THE SONG\'S CHORDS', etat: compo(1, (S) => { suites(S, 0); }) },
+  'accords-siens': { titre: 'COMPO · CHORDS · VERSE HAS ITS OWN', etat: compo(1, (S) => { suites(S, 1); }) },
+  'accords-scenes': { titre: 'COMPO · CHORDS · THE SCENE TOUCHED', etat: compo(1, (S) => { suites(S, 2); S.scenes = true; }) },
+  'live-scenes-accords': { titre: 'LIVE · SCENES · THEIR CHORDS', etat: live(1, (S) => { suites(S, 1); }) },
   'son-osc-2': { titre: 'COMPO · SOUND · OSC · ROW 2', etat: compo(2, (S) => { S.groupe = 0; S.croix = 'son.mix'; }) },
   'son-osc-jeu': { titre: 'COMPO · SOUND · OSC · GLIDE', etat: compo(2, (S) => { S.piste = 3; S.groupe = 0; S.croix = 'son.glisse'; regle(S, { glisse: 40, jeu: 2 }); }) },
   'son-osc-fm': { titre: 'COMPO · SOUND · OSC, IN FM', etat: compo(2, (S) => { S.piste = 1; S.groupe = 0; S.croix = 'son.fm'; regle(S, { mode: 2, fm: 62 }); }) },

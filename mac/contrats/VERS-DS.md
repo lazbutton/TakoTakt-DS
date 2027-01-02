@@ -1,6 +1,6 @@
 # Vers la DS : ce que l'app demande, ce que le moteur écrit
 
-`atelier-moteur --vers-ds <demande.json | -> <dossier>` écrit un morceau que la DS ouvre : `<dossier>/projets/<fichier>.sds`, à la version 10, et les sons du Lab dont il a besoin, `<dossier>/sons/<nom>.son`. C'est le dossier `takotakt/` d'une carte. La demande vient de `versDs` (`mac/app/src/modele/versDs.ts`), la réponse sort en JSON. C'est l'import à l'envers (`IMPORT.md`).
+`atelier-moteur --vers-ds <demande.json | -> <dossier>` écrit un morceau que la DS ouvre : `<dossier>/projets/<fichier>.sds`, à la version 11 quand des scènes ont leurs accords à elles, à la 10 sinon (plus bas), et les sons du Lab dont il a besoin, `<dossier>/sons/<nom>.son`. C'est le dossier `takotakt/` d'une carte. La demande vient de `versDs` (`mac/app/src/modele/versDs.ts`), la réponse sort en JSON. C'est l'import à l'envers (`IMPORT.md`).
 
 ## Qui fait quoi
 
@@ -8,7 +8,7 @@
 - **Le moteur** trouve les sons : le patch de la DS dont l'import tomberait le plus près de celui de l'Atelier (`moteur/src/outils/patch_proche.h`), les niveaux, et les sons du Lab.
 - **Le code du jeu** a le dernier mot : `projet_valider` relit ce qui est écrit.
 
-**Ce que la DS sait en revient à l'octet près.** Un morceau repris de la DS et laissé tel quel rend son `.sds`, à la version 10 (`"pareil": 1`) ; un bouton tourné ne change que lui.
+**Ce que la DS sait en revient à l'octet près.** Un morceau repris de la DS et laissé tel quel rend son `.sds`, à la version 10 ou 11 (`"pareil": 1`) ; un bouton tourné ne change que lui.
 
 ## La demande
 
@@ -19,7 +19,8 @@
   "horloge": 0, "envoi_horloge": 0, "depart": 0,
   "general": -2.5,                         // le fader du général, en dB
   "accords": [ { "fond": 0, "qualite": 1, "renv": 0, "voicing": 0, "octave": 3, "duree": 4 } ],
-  "scenes": [ { "nom": "Intro", "cycle": 8, "jouent": 255 } ],
+  "scenes": [ { "nom": "Intro", "cycle": 8, "jouent": 255, "progression": 1 } ],     // ses accords, 0 (A) à 7 (H)
+  "progressions": [ [ { "fond": 9, … } ], [], … ],             // B à H ; une liste vide garde celle de la base
   "echo": { "temps": 3, "retour": 45, "volume": -6 },          // en pas, en %, en dB
   "pistes": [ …, …, …, … ],                // accords, basse, arpège, mélodie ; null : rien n'y joue
   "batterie": { … },
@@ -28,6 +29,28 @@
 
 - **Avec une base**, tout champ absent garde le sien ; ce que l'Atelier ne montre pas (le canal MIDI, le second sample d'un nuage, les pas d'après la fin) en vient. Le nuage d'un son du Lab part de ses réglages `nuage.*` (S751) : intouché, il revient au même octet près. `"de"` dit de quelle piste ; sans lui, la place part vide.
 - **Les pas** sont ceux de `projet_t` : `{ "on", "val", "vel", "duree", "prob" }`. `val` : la note d'une mélodie, le degré d'une basse. Un champ absent garde celui de la base.
+
+- **Les accords** : `accords` est la progression A, celle du morceau ; `progressions`, les sept autres (absent : aucune).
+
+### Les accords de chaque scène (S841)
+
+La DS a huit progressions, A à H, une par scène au plus ; l'Atelier, seize suites. Les deux les comptent pareil : A depuis le début du morceau, les autres depuis leur scène. `progressionsPourLaDs` (`versDs.ts`) donne sa lettre à chacune :
+
+- Une suite de B à H garde la sienne : un morceau repris de la DS y retourne tel quel. Au-delà de H, elle prend la première libre, d'abord parmi celles où rien n'est écrit.
+- **Quand les sections repartent** (`morceau.repart`), la suite A de l'Atelier commence aussi avec chacune : elle prend une lettre qui fait de même. Sauf si toutes les scènes la jouent et que son tour tombe juste au début de chacune : elle reste en A, on entend la même chose en jouant le morceau, et il reste à la version 10.
+- **Huit suites à part pour sept lettres** : celle de la première scène va en A, puisqu'elle commence avec le morceau. Relancée à la main plus tard, cette scène seule prend ses accords où en est le morceau.
+- Une suite écrite que personne ne joue n'y va que si le morceau demande déjà la version 11.
+
+**La scène où l'on est** (`projet_t.scene`, celle d'où part la lecture de la DS) reste celle de la base : la section qu'on regarde ici n'y change rien. Si l'Atelier l'a ôtée, c'est la première. La version 10 ne la porte pas.
+
+Aucun accord ne se perd donc. La perte `repart` ne dit plus que les motifs, que la DS compte d'un trait depuis le début du morceau.
+
+### Une DS d'avant
+
+- **Un morceau où tout joue A s'écrit en version 10** (`octets_du_projet`, `moteur/src/ds/relire.h`, par `projet_a_ecrire` du jeu, qui fait de même sur sa carte) : 3 632 octets, que toutes les DS et toutes les apps d'avant lisent. Rien n'y manque. Les autres sont en version 11, 4 312 octets, qu'un jeu d'avant refuse.
+- **`VersDs.version`** dit laquelle, avant d'écrire.
+- **Par le Wi-Fi**, la DS dit ce qu'elle lit en attendant (`R_PROJET`, `source/coeur/colis.c` ; `DestinationDs.lit`) : trop vieille, l'écran le dit, et SEND n'y est pas. `Consoles.envoyer` le vérifie encore sur les octets.
+- **Par la carte**, rien ne dit quel jeu la lira : l'écran prévient, et laisse envoyer.
 
 ### Une piste
 

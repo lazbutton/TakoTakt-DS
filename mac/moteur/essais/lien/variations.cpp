@@ -74,7 +74,7 @@ ESSAI(variations_l_app_sait_ce_qui_joue_et_ce_qui_attend) {
         if (r.espion->vus[i].e.sorte == atelier::Sorte::NoteJouee) notes += static_cast<char>('A' + r.espion->vus[i].e.note - 48);
     VERIFIER_TEXTE(notes, "AAC");
     VERIFIER(ignores.empty());
-    r.dire(msg::PisteVariation{BASSE, 8});
+    r.dire(msg::PisteVariation{BASSE, 16});
     r.dire(msg::PisteVariation{RETOUR_ECHO, 1});
     VERIFIER(ignores.size() == 2 && ignores[0].id == 51000);
 
@@ -132,7 +132,7 @@ ESSAI(cases_l_app_sait_ce_qui_attend_et_ce_qui_joue) {
     VERIFIER(dites.back().attendent == huit(255, 3));
     r.rendre(static_cast<int>(MESURE));
     VERIFIER(jouent.back().pistes[BASSE] == 1 && ignores.empty());
-    // E à H viennent après le silence et la scène, qui gardent leurs nombres d'avant qu'elles existent (S730).
+    // E à P viennent après le silence et la scène, qui gardent leurs nombres d'avant qu'elles existent (S730, S831).
     r.dire(msg::PisteCase{BASSE, 8});
     r.rendre(8);
     VERIFIER(dites.back().attendent == huit(255, 9));
@@ -140,6 +140,12 @@ ESSAI(cases_l_app_sait_ce_qui_attend_et_ce_qui_joue) {
     r.rendre(8);
     VERIFIER(dites.back().attendent == huit(255, 6) && ignores.empty());
     r.dire(msg::PisteCase{BASSE, 9});
+    r.rendre(8);
+    VERIFIER(dites.back().attendent == huit(255, 10));
+    r.dire(msg::PisteCase{BASSE, 16});
+    r.rendre(8);
+    VERIFIER(dites.back().attendent == huit(255, 17) && ignores.empty());
+    r.dire(msg::PisteCase{BASSE, 17});
     r.dire(msg::PisteCase{RETOUR_REVERBE, 4});
     VERIFIER(ignores.size() == 2 && ignores[0].id == 51001);
     // La carte fermée : tout de suite, sans rien qui attende.

@@ -4,28 +4,35 @@
 // faut trouver.
 //
 // Le temps se compte comme lui, en impulsions, 24 par noire. Un pas se repère par « k », son numéro depuis le
-// début du morceau : le motif tourne, donc le pas k est le pas k % longueur du motif. Le swing, le décalage et
+// début du morceau : le motif tourne, donc le pas k est le pas k % longueur du motif. Une section peut avoir ses accords à elle, et
+// repartir de son premier pas : « ou » dit quelle suite joue, et d'où tout se compte (modele/suites.ts ; etat/suite.svelte.ts pour ce
+// qu'on entend). Sans lui, la suite du morceau, comptée depuis son début ; { suite } seul, une section qu'on regarde d'en bas.
+// Le swing, le décalage et
 // l'humain ne se montrent pas : une note est dessinée à la place de son pas.
-import { borner, reglage, type IdReglage, NOMBRES } from '../../../gen/registre';
+import { borner, reglage, type IdReglage } from '../../../gen/registre';
 import {
+  accordsDeLaSuite,
   boutDuMotif,
   estUnKit,
   lesPistes,
+  impulsionsDUnPas,
   longueurDuFut,
   longueurDuMotif,
   PAS_VIDE,
+  rangDAccord,
+  tempsDeLaSuite,
   valeurParmi,
   type Morceau,
   type Pas,
   type Piste,
+  type PlaceDeSuite,
   type Projet,
+  PAS_PAR_TOUR,
 } from '../../../modele';
 import { nomDeLAccord, notesDe } from '../../etat/accords';
 
 export const NOIRE = 24;
 export const MESURE = 4 * NOIRE;
-/** Ce que dure un pas de chaque division (motif.division). */
-const DIVISIONS = [24, 12, 8, 6, 3];
 /** Les choix de motif.sens. */
 export const SENS = { monte: 0, descend: 1, allerRetour: 2, hasard: 3, accord: 4, joue: 5 } as const;
 /** Le do le plus grave de la basse. */
@@ -35,7 +42,7 @@ const DEGRES = reglage('pas.degre').choix.map((_, i) => i);
 /** Ce qui donne sa hauteur à un pas : sa note, son degré dans l'accord, ou l'accord seul (on ne la choisit pas). */
 export type Hauteur = 'note' | 'degre' | 'accord';
 
-/** Un accord à sa place dans le morceau. */
+/** Un accord à sa place dans le morceau. « rang » : son adresse entière, suite comprise. */
 export interface AccordPose {
   rang: number;
   nom: string;
@@ -79,19 +86,17 @@ const juste = (n: number): number => Math.min(Math.max(n, 0), 127);
 const modulo = (a: number, n: number): number => ((a % n) + n) % n;
 const pgcd = (a: number, b: number): number => (b === 0 ? a : pgcd(b, a % b));
 const ppcm = (a: number, b: number): number => (a / pgcd(a, b)) * b;
-const dureeDuPas = (p: Piste): number => DIVISIONS[valeurParmi(p.motif, reglage('motif.division'))] ?? 6;
 
 /** Au bout de combien tout recommence pareil : la progression et le motif de chaque instrument (les kits mis à
  * part), en mesures entières, quatre au moins. */
 export function periode(p: Projet): number {
-  const accords = accordsJoues(p.morceau).reduce((s, a) => s + valeurParmi(a, reglage('accord.duree')) * NOIRE, 0);
+  const accords = tempsDeLaSuite(p, 0) * NOIRE;
   return lesPistes(p)
     .filter((x) => !estUnKit(x.tranche, x.piste))
-    .reduce((s, x) => ppcm(s, longueurDuMotif(x.piste) * dureeDuPas(x.piste)), ppcm(4 * MESURE, Math.max(accords, 1)));
-}
-
-function accordsJoues(m: Morceau): Morceau['accords'] {
-  return m.accords.slice(0, valeurParmi(m.reglages, reglage('morceau.nb_accords')));
+    .reduce(
+      (s, x) => ppcm(s, longueurDuMotif(x.piste) * impulsionsDUnPas(x.piste)),
+      ppcm(4 * MESURE, Math.max(accords, 1)),
+    );
 }
 
 export class Partition {
@@ -111,6 +116,10 @@ export class Partition {
   private readonly octave: number;
   /** Ce qui s'ajoute à toute note : l'octave et la transposition du motif. */
   readonly plus: number;
+  private readonly suite: number;
+  /** D'où se comptent les accords, en impulsions ; les motifs, en pas. */
+  private readonly depuis: number;
+  private readonly premier: number;
   private readonly accords: Morceau['accords'];
   private readonly durees: readonly number[];
   private readonly total: number;
@@ -119,20 +128,24 @@ export class Partition {
     morceau: Morceau,
     private readonly piste: Piste,
     readonly tranche: number,
+    ou: Partial<PlaceDeSuite> = {},
   ) {
     const v = (id: IdReglage): number => valeurParmi(piste.motif, reglage(id));
     this.kit = estUnKit(tranche, piste);
     this.longueur = longueurDuMotif(piste);
     this.bout = this.kit ? boutDuMotif(piste) : this.longueur;
     this.longueurs = this.kit ? piste.futs.map((_, f) => longueurDuFut(piste, f)) : [];
-    this.d = dureeDuPas(piste);
+    this.d = impulsionsDUnPas(piste);
+    this.suite = ou.suite ?? 0;
+    this.depuis = ou.depuis ?? 0;
+    this.premier = (ou.motifs ?? 0) / this.d;
     this.sens = v('motif.sens');
     this.suit = v('motif.suit') !== 0;
     this.hauteur = !this.suit ? 'note' : this.sens === SENS.joue ? 'degre' : 'accord';
     this.octaves = v('motif.octaves');
     this.octave = v('motif.octave');
     this.plus = this.octave * 12 + v('motif.transposition');
-    this.accords = accordsJoues(morceau);
+    this.accords = accordsDeLaSuite({ morceau }, this.suite);
     this.durees = this.accords.map((a) => valeurParmi(a, reglage('accord.duree')) * NOIRE);
     this.total = this.durees.reduce((s, x) => s + x, 0);
   }
@@ -143,11 +156,11 @@ export class Partition {
   }
   /** Le pas du motif que joue le pas k. */
   rang(k: number): number {
-    return modulo(k, this.longueur);
+    return modulo(k - this.premier, this.longueur);
   }
   /** Celui qu'y joue ce fût, qui tourne à sa longueur à lui. */
   rangDuFut(k: number, fut: number): number {
-    return modulo(k, this.longueurDe(fut));
+    return modulo(k - this.premier, this.longueurDe(fut));
   }
   pas(k: number): Pas {
     return this.piste.pas[this.rang(k)] ?? PAS_VIDE;
@@ -155,7 +168,7 @@ export class Partition {
 
   /** L'accord qui joue à cet instant. */
   accordA(t: number): AccordPose {
-    const tour = Math.floor(Math.max(t, 0) / this.total) * this.total;
+    const tour = this.depuis + Math.floor(Math.max(t - this.depuis, 0) / this.total) * this.total;
     let debut = tour;
     for (const [rang, d] of this.durees.entries()) {
       if (t < debut + d || rang === this.durees.length - 1) return this.poser(rang, debut, d);
@@ -163,9 +176,9 @@ export class Partition {
     }
     return this.poser(0, tour, this.total);
   }
-  private poser(rang: number, debut: number, duree: number): AccordPose {
-    const a = this.accords[rang] ?? {};
-    return { rang, nom: nomDeLAccord(a), debut, fin: debut + duree, notes: notesDe(a) };
+  private poser(k: number, debut: number, duree: number): AccordPose {
+    const a = this.accords[k] ?? {};
+    return { rang: rangDAccord(this.suite, k), nom: nomDeLAccord(a), debut, fin: debut + duree, notes: notesDe(a) };
   }
   /** Les accords entre deux instants. */
   accordsEntre(de: number, a: number): AccordPose[] {
@@ -217,7 +230,7 @@ export class Partition {
     return n;
   }
   private duDegre(accord: AccordPose, degre: number): { note: number } {
-    const n = noteDuDegre(this.accords[accord.rang] ?? {}, degre, this.octave);
+    const n = noteDuDegre(this.accords[accord.rang - rangDAccord(this.suite, 0)] ?? {}, degre, this.octave);
     return { note: juste(n + this.plus - this.octave * 12) };
   }
 
@@ -236,7 +249,7 @@ export class Partition {
   /** Les pas qui jouent entre deux instants, ceux d'avant dont la note tient encore compris. */
   joues(de: number, a: number): PasJoue[] {
     const l: PasJoue[] = [];
-    for (let k = Math.max(0, Math.floor(de / this.d) - NOMBRES.pas); k * this.d < a; k++) {
+    for (let k = Math.max(0, Math.floor(de / this.d) - PAS_PAR_TOUR); k * this.d < a; k++) {
       const p = this.pas(k);
       const duree = valeurDuPas(p, 'pas.duree');
       if (!estActif(p) || (k + duree) * this.d <= de) continue;

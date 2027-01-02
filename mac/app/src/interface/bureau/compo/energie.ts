@@ -6,12 +6,14 @@ import { montrer, regler } from '../../bras/sound/montre';
 import { atelier } from '../../etat/atelier.svelte';
 import { live } from '../../etat/live.svelte';
 import { KIT as T } from '../../textes/bureau-batterie';
+import { LIGNE } from '../../textes/compose-ligne';
+import { partout } from '../compose/partout.svelte';
 import { bureau } from '../etat.svelte';
-import { idee } from '../harmonie/idee.svelte';
+import { enAttente } from '../../etabli/sections/compose/attente.svelte';
 import type { Contexte } from '../page';
 import type { Groupe } from '../panneaux/reglage/groupe';
-import { LARGEUR, poserUneLigne } from '../panneaux/reglage/ligne';
-import { BLANC, bouton, couleurDuBras, grain, lib, MOT, sous, type Teinte } from '../traits';
+import { HAUTEUR, JAUGE, LARGEUR, poserUneLigne } from '../panneaux/reglage/ligne';
+import { BLANC, bouton, couleurDuBras, grain, largeurMot, lib, MOT, sous, type Teinte } from '../traits';
 import { jeu } from './jeu.svelte';
 
 export const ENERGIE = 46;
@@ -75,12 +77,19 @@ export function energie(X: Contexte, l: number, h: number): void {
   const t = atelier.piste;
   const g = groupe(t);
   const teinte = couleurDuBras(bureau.place);
-  for (const [i, m] of g.lire(atelier.projet).entries()) if (m !== null) poserUneLigne(X, i * LARGEUR - 4, 0, m, g, { teinte, l: i === 1 ? LARGE_FILL : LARGEUR }); // prettier-ignore
+  for (const [i, m] of g.lire(atelier.projet).entries()) if (m !== null) poserUneLigne(X, i * LARGEUR - 4, 0, m, g, { teinte, l: i === 1 ? LARGE_FILL : LARGEUR, h }); // prettier-ignore
   const sienne = atelier.valeur({ tranche: t, rang: 0, id: 'motif.energie' });
   // La scène ou la main y ajoute la sienne : un point dit où l'énergie est vraiment.
   if (jeu.energie !== sienne) {
     const course = LARGEUR - 18;
-    grain(X.E, 5 + (course * (jeu.energie + ENERGIE_MAX)) / (2 * ENERGIE_MAX), h / 2 + 16.5, BLANC, 1.7, teinte);
+    grain(
+      X.E,
+      5 + (course * (jeu.energie + ENERGIE_MAX)) / (2 * ENERGIE_MAX),
+      h / 2 - HAUTEUR / 2 + JAUGE,
+      BLANC,
+      1.7,
+      teinte,
+    );
   }
 
   // Un fill ne se tient que sur la batterie : c'est le seul kit que le moteur relance à la main.
@@ -98,12 +107,18 @@ export function energie(X: Contexte, l: number, h: number): void {
     LARGE_MOT,
     h,
     T.ecrire,
-    idee.tient || (sienne === 0 && jeu.energie === 0) ? null : () => jeu.ecrire(),
+    enAttente.la || (sienne === 0 && jeu.energie === 0) ? null : () => jeu.ecrire(),
     {
       nom: 'écrire l’énergie',
       a: 'g',
     },
   );
-  // De qui sont ces réglages : ceux du dessous sont d'un coup, ceux-ci de tout le kit.
-  lib(X.E, l, h / 2 - 3, T.toutLeKit, { a: 'd', n: MOT, z: 1.25 });
+  // De qui sont ces réglages : ceux du dessous sont d'un coup, ceux-ci de tout le kit ; dans COMPOSE, de toutes ses sections.
+  // Sous la banque, un mot par ligne : d'un trait, il passerait sur « WRITE IT DOWN ».
+  const deQui = partout.la ? LIGNE.partout : T.toutLeKit;
+  const reste = l - (x + large + largeurMot(T.ecrire, 1.5) + 12);
+  const lignes =
+    largeurMot(deQui, 1.25) <= reste ? [deQui] : partout.la ? LIGNE.partoutCourt.split(' ') : deQui.split(' ');
+  for (const [i, s] of lignes.entries())
+    lib(X.E, l, h / 2 - 3 + (i - (lignes.length - 1) / 2) * 9, s, { a: 'd', n: MOT, z: 1.25 });
 }

@@ -25,18 +25,26 @@
   import { touches as lesTouches } from './bandes/jouer/touches.svelte';
   import { enregistreur } from './banque/enregistrer.svelte';
   import { clavier } from './clavier';
+  import { carte } from './compose/carte/etat.svelte';
+  import { compose } from './compose/etat.svelte';
+  import { lecture } from './compose/lecture.svelte';
   import { prise } from './rec/prise.svelte';
   import { metronome } from '../etat/metronome.svelte';
   import { avantLaScene, avantLeBras } from './live/attente.svelte';
+  import { change } from './live/change.svelte';
+  import { dit } from './compose/accords/dit.svelte';
   import { mix } from './mix/etat.svelte';
+  import * as mouvement from './mouvement';
+  import { mouvements } from './mouvement/registre';
   import { placeDuVolume } from './mix/reglages';
   import { sortie } from './feuilles/export/etat.svelte';
   import { commander } from './commandes';
   import { cote } from './harmonie/cote.svelte';
+  import { idee } from './harmonie/idee.svelte';
   import { ecriture } from './compo/etat.svelte';
   import { jeu } from './compo/jeu.svelte';
   import { ecran } from './ecran.svelte';
-  import { bureau, LIEUX } from './etat.svelte';
+  import { bureau } from './etat.svelte';
   import { versLaDs } from './feuilles/ds/etat.svelte';
   import { midi } from './feuilles/reglages/midi.svelte';
   import { reglages } from './feuilles/reglages/etat.svelte';
@@ -46,10 +54,18 @@
   import { son } from './sound/etat.svelte';
   import type { Touches } from './souris';
   import { court } from './traits';
-  import { poserUneBande, poserUneFeuille, poserUnLieu, poserUnPanneau } from './trouver.svelte';
+  import {
+    poserUnDessus,
+    poserUneBande,
+    poserUneFeuille,
+    poserUnePiece,
+    poserUnLieu,
+    poserUnPanneau,
+  } from './trouver.svelte';
 
   let racine: HTMLElement;
   let canvas: HTMLCanvasElement;
+  let dessus: HTMLCanvasElement;
   let voile: HTMLCanvasElement;
   /** Svelte y remet null quand il s'en va. */
   let champ: HTMLInputElement | null | undefined = $state();
@@ -158,10 +174,10 @@
     while (lieux.feuille !== null) lieux.fermer();
     atelier.reprendreLaPlace();
     if (depart) montrerLesMorceaux(true);
-    const debrancher = ecran.brancher(canvas, voile);
+    const debrancher = ecran.brancher(canvas, dessus, voile);
     canvas.focus();
     // Le menu montre laquelle est là, et ce qu'elle sait ouvrir.
-    window.atelier.menu?.montrer?.({ neuve: true, lieux: LIEUX.filter((l) => bureau.estFait(l)) });
+    window.atelier.menu?.montrer?.({ neuve: true, lieux: bureau.lieux.filter((l) => bureau.estFait(l)) });
     brasEntree.auSilence = direLeSilence;
     // Pour les essais, et pour qui regarde la page de près.
     Object.assign(window, {
@@ -186,12 +202,14 @@
         sortie,
         enPlace: placeDuVolume,
         ecriture,
+        idee,
         cote,
         futs,
         son,
         jeu,
         live,
-        enLive: { avantLaScene, avantLeBras },
+        enLive: { avantLaScene, avantLeBras, change },
+        harmony: dit,
         magasin,
         lieux,
         battement,
@@ -201,6 +219,13 @@
         poserUneFeuille,
         poserUnPanneau,
         poserUneBande,
+        poserUnePiece,
+        poserUnDessus,
+        mouvement,
+        mouvements,
+        compose,
+        carte,
+        lecture,
       },
     });
     return () => {
@@ -237,6 +262,8 @@
     return () => (imports.ecran = null);
   });
   $effect(() => reprise.suivre());
+  // COMPOSE mène la lecture, et la mène encore dans MIX.
+  $effect(() => lecture.suivre());
   // REC suit la lecture.
   $effect(() => prise.suivre());
   // Le vrai champ du nom qu'on écrit : caché, il a le clavier ; la toile montre ce qu'il contient.
@@ -282,6 +309,8 @@
     onwheel={rouler}
     oncontextmenu={(e) => e.preventDefault()}
   ></canvas>
+  <!-- Ce qui passe devant sans refaire ce qu'il couvre ; puis le fondu. La souris, elle, est à la première. -->
+  <canvas bind:this={dessus} class="dessus"></canvas>
   <canvas bind:this={voile} class="voile"></canvas>
   <!-- Les vides de la barre déplacent la fenêtre : macOS les prend, la page ne les voit pas. -->
   {#each ecran.prises as p, i (i)}
@@ -317,9 +346,12 @@
     outline: none;
     touch-action: none;
   }
+  .dessus,
+  .voile {
+    pointer-events: none;
+  }
   .voile {
     opacity: 0;
-    pointer-events: none;
   }
   .prise {
     position: absolute;

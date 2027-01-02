@@ -246,6 +246,8 @@ export interface DestinationDs {
   readonly sorte: 'carte' | 'console';
   /** Le nom du volume, ou celui que porte la console. */
   readonly nom: string;
+  /** La version des projets que lit cette console, qui le dit en attendant ; absent : une carte n'en dit rien. */
+  readonly lit?: number;
 }
 /** Comment un envoi a fini. */
 export type FinVersDs =
@@ -568,6 +570,8 @@ export interface Pont {
     montrer?(fenetre: FenetreMontree): void;
     /** Celle qui s'ouvre tant qu'on n'a rien choisi. Sans rien (un faux pont, une coque) : celle d'avant. */
     readonly dOffice?: 'neuve' | 'classique';
+    /** Le tour en six gestes part-il de lui-même au premier lancement ? Sans rien (un faux pont, une coque) : non. */
+    readonly tour?: boolean;
   };
   /** Une vibration courte sous le doigt. Le Mac n'en a pas : absent, rien ne se passe. */
   vibrer?(): void;

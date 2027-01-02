@@ -432,7 +432,8 @@ box/                  Android app for an old phone used as the router (hotspot, 
                       played), jni.c (the same for Java)
   essais/             Host tests (Java and C); chef_essai.c, a test leader to run without a DS
 pupitre/              The Pupitre (prototype): a home-made MIDI controller, five push encoders and a small
-                      greyscale OLED around an ESP32-S3, with an open Wi-Fi network for the DS
+                      greyscale OLED around an ESP32-S3, with an open Wi-Fi network for the DS. On a plain
+                      charger it drives the sound of the DS over that network, as a network MIDI session
   v1/logiciel/        Its firmware: plain C core with host tests (essais/), USB MIDI and network card,
                       compiler.sh, flasher.sh; PROTOCOLE.md, what an app and the Pupitre say to each other
   v1/                 A playable mock-up in the browser (node construire.mjs), the build sheets at 1:1 scale

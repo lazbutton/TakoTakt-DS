@@ -58,8 +58,7 @@ void preparer(const fs::path& ou, const SonDEssai& un = {}, const char* nom = "M
     std::strcpy(p.samples[3], "nuit");
     std::strcpy(p.samples_futs[1], "aurora");
     std::strcpy(p.samples[2], "absent");
-    const auto* o = reinterpret_cast<const std::uint8_t*>(&p);
-    ecrire(ou / "projets/moon.sds", {o, o + sizeof p});
+    ecrire(ou / "projets/moon.sds", ds::octets_du_projet(p));
     ecrire(ou / "sons/aurora.son", son_d_essai(un));
     ecrire(ou / "sons/nuit.son", son_d_essai({.racines = {48, 60}}));
 }
@@ -175,8 +174,7 @@ ESSAI(carte_deux_sons_qui_voudraient_le_meme_nom) {
         std::strcpy(p.samples[b], cas.deux);
         std::strcpy(p.samples2[0], cas.deux);
         std::strcpy(p.samples_futs[2], cas.deux);
-        const auto* o = reinterpret_cast<const std::uint8_t*>(&p);
-        ecrire(pret / "projets/moon.sds", {o, o + sizeof p});
+        ecrire(pret / "projets/moon.sds", ds::octets_du_projet(p));
         ecrire(pret / "sons" / (std::string(cas.un) + ".son"), premier);
         if (cas.porte) ecrire(pret / "sons" / (std::string(cas.deux) + ".son"), second);
         ecrire(c / "sons/aurora.son", autre);
@@ -201,7 +199,7 @@ ESSAI(carte_retiree_ou_pleine_elle_est_comme_avant) {
     Dossier d;
     const fs::path pret = d / "pret";
     preparer(pret);
-    const std::size_t total = lire(pret / "sons/aurora.son").size() + lire(pret / "sons/nuit.son").size() + sizeof(projet_t);
+    const std::size_t total = lire(pret / "sons/aurora.son").size() + lire(pret / "sons/nuit.son").size() + TAILLE_V10;
     int essais = 0;
     for (const auto& [erreur, mot] : {std::pair{ENXIO, "partie"}, std::pair{ENOSPC, "pleine"}, std::pair{EROFS, "protegee"}, std::pair{ECANCELED, "arret"}})
         for (std::size_t n = 0; n < total; n += total / 7) {

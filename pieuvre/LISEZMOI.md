@@ -57,11 +57,29 @@ La table entière : `source/ui/textes.c`.
 - Sur les réseaux, CONSOLE SETTINGS et OFF sont en bas.
 - Sur GROUP, MIRROR est toujours affiché.
 - La flûte écrit l'octave d'un accord quand ce n'est pas la 3 (OCT 4).
-- Sur CHORD, LINK place l'accord choisi au plus près de celui d'avant (renversement, octave, + BASS ; le premier : du dernier), le fait entendre, puis choisit le suivant. Le compte d'accords, à côté, n'est plus qu'un nombre.
+- Sur CHORD, LINK place l'accord choisi au plus près de celui d'avant (renversement, octave, + BASS ; le premier : du dernier), le fait entendre, puis choisit le suivant. Le compte d'accords, à côté, n'est plus qu'un nombre ; quand le morceau a plusieurs scènes, le nom de celle qu'on entend prend sa place, et la tonalité passe en petites lettres (« Des accords pour chaque scène »).
 - TYPE a dix sortes de plus : m11, 13, 13sus, 7b9, 7#9, 7alt, maj7#11, mMaj9, 69 et m69. Dans les cases : MI11, 13, 13SU, 7B9, 7#9, 7ALT, M#11, -MA9, 69, MI69.
 - Dans LIVE, ce qui attend se lit aussi en haut, avec le compte à rebours.
 
 La liste des morceaux ne dit ni leur tempo ni leur ton, que la maquette montrait : le jeu ne les connaît qu'une fois le morceau ouvert.
+
+## Des accords pour chaque scène
+
+Un morceau a huit suites d'accords, de **A** à **H**, de seize accords au plus. Chaque scène joue la sienne ; plusieurs scènes peuvent jouer la même. Un morceau d'avant a tout en A et joue comme avant.
+
+- **CHORD montre et écrit les accords de la scène qu'on entend** ; à l'arrêt, ceux de la scène d'où l'on repartira. En haut, à droite de la tonalité : son nom. Souligné de rose : elle a les siens. Sans trait : elle joue ceux du morceau, A.
+- **Toucher ce nom** ouvre les scènes à la place des cinq réglages de l'accord. Toucher un accord, un degré ou la tonalité les referme ; le nom aussi.
+  - **OWN CHORDS** : la scène prend des accords à elle, copiés de ceux qu'elle avait ; ce qu'on y change ne touche plus les autres. En jouant, l'accord qu'on entend ne change pas. Éteint : elle est déjà seule à jouer les siens.
+  - **‹ et ›** : elle joue ceux d'avant ou d'après, parmi ceux que le morceau a. Ceux qu'elle quitte y restent, on y revient de même.
+  - **Une scène, avec sa lettre** : la toucher montre ses accords. En lecture, elle part comme depuis LIVE › SCENES, à la mesure (ou ce que dit BAR, 4 BARS, END) : en tirets d'ambre, elle attend ; la retoucher l'annule.
+  - **À la croix** : sur le nom, A les ouvre ; puis bas, des degrés à ‹, › et OWN CHORDS, et encore bas, aux scènes. A fait ce que fait le stylet.
+- **LIVE › SCENES** : la lettre de chaque scène à côté de son numéro, dès que l'une n'est plus en A. Une scène qu'on ajoute garde les accords qui jouent.
+- **Un morceau d'une seule scène** garde la page CHORD d'avant : la tonalité en grand, et le nombre d'accords.
+- **Un morceau se rouvre dans la scène où on l'a enregistré**, avec ses accords. Un morceau tout en A, dans la première, comme avant.
+- **D'où ils se comptent** : A continue d'une scène à l'autre, depuis le début du morceau. Les autres commencent avec leur scène, sur son premier temps, et tournent tant qu'elle dure.
+- **En lecture**, une scène qui part amène ses accords à l'écran : ce qu'on réglait du doigt se lâche, pour ne pas écrire dans les siens.
+- **À plusieurs** : un membre joue et montre les accords de la scène de son chef, avec leur nombre à la place du nom ; les siens ne changent pas. Un miroir montre tout. Un membre d'une version d'avant joue A sous toutes les scènes : le chef le dit (« ANA ONLY PLAYS CHORDS A »).
+- **Avec une version d'avant** (l'iPhone, la 3DS, l'iPad, le Lab, l'Atelier pas encore mis à jour) : un morceau resté tout en A s'y ouvre toujours. Dès qu'une scène a ses accords, il y est illisible : mettre la console à jour d'abord.
 
 ## Sur la carte
 

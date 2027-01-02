@@ -178,9 +178,12 @@ static void toucher_scene(int k)
     {
         if (P->nb_scenes >= NB_SCENES)
             return;
-        int n = P->nb_scenes++;
+        const int avec = projet_progression(P, scene_courante()), n = P->nb_scenes++;
         scene_nouvelle(&P->scenes[n], n + 1, jouent_apres());
+        P->scenes[n].progression = (uint8_t)avec;       // les accords aussi sont ceux qui jouent
         U.scene = n;
+        if (!seq_joue())
+            seq_scene(n, 1);
         message(MSG_OK, "« %s » : ce qui joue", P->scenes[n].nom);
         return;
     }
@@ -216,6 +219,46 @@ static void supprimer_scene(void)
     seq_scene(U.scene, 1);
     changer_page(PAGE_SCENES);
     message(MSG_OK, "Scène supprimée");
+}
+
+// Les accords de la scène qu'on entend (coeur/projet.h, « Les progressions »).
+
+// ‹ et › : ceux d'avant ou d'après, parmi ceux que le morceau a. Les siens, qu'elle quitte, y restent.
+static void passer_accords(int d)
+{
+    const int s = scene_jouee(), ici = projet_progression(P, s);
+    int g = ici;
+    do
+        g = (g + d + NB_PROGRESSIONS) % NB_PROGRESSIONS;
+    while (!*projet_nb_accords(P, g));
+    if (g == ici)
+    {
+        message(MSG_ATTENTE, "Toutes les scènes ont les mêmes accords");
+        return;
+    }
+    projet_donner_progression(P, s, g, 0);
+    message(MSG_OK, "« %s » joue les accords %c", P->scenes[s].nom, 'A' + g);
+}
+
+// Les siens : une copie de ceux qu'elle partageait. Elle repart de là où elle a commencé : ce qu'on entend ne saute pas.
+static void prendre_les_siens(void)
+{
+    const int s = scene_jouee();
+    if (!projet_detacher_a(P, s, seq_scene_depart()))
+    {
+        message(MSG_ATTENTE, "« %s » est seule à les jouer", P->scenes[s].nom);
+        return;
+    }
+    message(MSG_OK, "« %s » a ses accords", P->scenes[s].nom);
+    passer(COPIE, dire("Ses accords"), NULL, 0);
+}
+
+// Toucher une scène, page Accords : on montre et on écrit toujours ceux qu'on entend, elle se met donc en place à l'arrêt ; en
+// lecture elle attend son départ, et la retoucher l'annule.
+static void montrer_scene(int k)
+{
+    if (k != scene_jouee())
+        lancer(k);
 }
 
 // Le cycle d'une scène : les longueurs les plus courantes d'une phrase.

@@ -81,6 +81,33 @@ ESSAI(apercu_d_un_autre_projet) {
     VERIFIER(octets_de(d / "autre.sds") == sds(p));
 }
 
+ESSAI(apercu_les_accords_de_la_scene) {
+    // La scène où l'on est joue les siens : l'image est celle du morceau dont ce seraient les accords.
+    Dossier d;
+    projet_t p;
+    projet_defaut(&p);
+    projet_t siens = p;
+    p.scene = 1;
+    p.scenes[1].progression = 2;
+    for (int i = 0; i < NB_ACCORDS; i++) projet_accords(&p, 2)[i] = {static_cast<std::uint8_t>((5 * i) % 12), 1, 0, 0, 3, 4};
+    *projet_nb_accords(&p, 2) = 4;
+    std::memcpy(siens.accords, projet_accords(&p, 2), sizeof siens.accords);
+    siens.nb_accords = 4;
+    projet_t en_a = p;
+    en_a.scenes[1].progression = 0;
+    const char* noms[] = {"siens", "scene", "a"};
+    const projet_t* projets[] = {&siens, &p, &en_a};
+    std::vector<std::uint8_t> images[3];
+    for (std::size_t i = 0; i < 3; i++) {
+        ecrire(d / (std::string(noms[i]) + ".sds"), sds(*projets[i]));
+        VERIFIER(apercevoir(d / (std::string(noms[i]) + ".sds"), d / (std::string(noms[i]) + ".png"), d).code == 0);
+        images[i] = octets_de(d / (std::string(noms[i]) + ".png"));
+        VERIFIER(est_un_apercu(images[i]));
+    }
+    VERIFIER(images[1] == images[0]);
+    VERIFIER(images[2] != images[1]);
+}
+
 ESSAI(apercu_refuse_un_fichier_abime) {
     Dossier d;
     std::vector<std::uint8_t> demo = octets_a_changer(DEMO);

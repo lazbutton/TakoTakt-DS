@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier TakoTakt, les choix d'écran</title>
+<meta name="claude:search" content="Une page de choix pour repenser TakoTakt Atelier, une app de musique pour Mac, afin d'y composer vite. D'abord la structure : un tableau des gestes d'aujourd'hui, puis onze questions à une réponse qui redessinent l'écran où l'on compose (la carte du morceau, la grille, le son), au trait blanc sur noir. Ensuite des finitions à cocher par famille : unités, aide, banque de sons, mixage, live, prise en main, jeu. On choisit, on enregistre. Aussi : cahier de choix, feuille de route d'interface, refonte d'un séquenceur.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Jura:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<main>
+  <header>
+    <span class="sur">TakoTakt Atelier · la fenêtre du Mac</span>
+    <h1>L'Atelier repensé pour composer vite</h1>
+    <p class="chapeau">D'abord la structure : ce que coûte chaque geste quand on compose aujourd'hui, puis un autre écran, à choisir question par question. <b>Ma proposition est cochée d'avance</b> : le dessin de l'écran se refait à chaque réponse que tu changes. Les finitions (unités, aide, niveaux) viennent après. En bas, enregistre : je le lis depuis la session et j'en fais le plan.</p>
+  </header>
+
+  <section class="constat" id="usage">
+    <h2>Composer aujourd'hui, geste par geste</h2>
+    <div class="faits quatre">
+      <div class="fait"><strong>1</strong><span>bras à l'écran à la fois. La basse ne se voit jamais sous le kick.</span></div>
+      <div class="fait"><strong>2</strong><span>changements de lieu pour créer une section : COMPO, LIVE, COMPO.</span></div>
+      <div class="fait"><strong>4</strong><span>gestes pour copier une variation avant d'y toucher une note : ⌘A, ⌘C, la lettre, ⌘V.</span></div>
+      <div class="fait"><strong>42 %</strong><span>de la hauteur du milieu va au grand dessin. La grille n'a que neuf notes de haut.</span></div>
+    </div>
+
+    <div class="bloc">
+      <h3>Le même travail, aujourd'hui et avec la structure proposée</h3>
+      <div class="defile">
+        <table class="gestes">
+          <thead><tr><th scope="col">Ce que tu veux faire</th><th scope="col">Aujourd'hui</th><th scope="col">Avec la structure proposée</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Voir la basse contre le kick</th><td>Impossible : un seul bras à l'écran. On passe de l'un à l'autre (touches 2 et 5) et on retient.</td><td>La batterie reste en filigrane derrière la basse. <b>0 geste.</b></td></tr>
+            <tr><th scope="row">Baisser les accords de 3 dB</th><td>Tirer le bras de côté : le trait sous son nom est son volume, sans repère ni valeur. Ou passer par MIX : 3 gestes, 2 changements de lieu.</td><td>Le fader du bras, sa valeur écrite. <b>1 geste.</b></td></tr>
+            <tr><th scope="row">Une variation de la batterie</th><td>⌘A, ⌘C, cliquer B (elle se lance), ⌘V : 4 gestes avant de toucher une note.</td><td>Écrire dans la section copiée : le motif devient neuf tout seul. Ou VARY. <b>0 ou 1 geste.</b></td></tr>
+            <tr><th scope="row">Créer la section DROP</th><td>Aller dans LIVE, + SCENE, deux clics sur son nom, le taper, revenir : 5 gestes, 2 changements de lieu.</td><td>⌘D sur la section, taper son nom. <b>2 gestes</b>, sans quitter la page.</td></tr>
+            <tr><th scope="row">Un BREAK sans basse ni kick</th><td>LIVE, COPY, la case de la basse jusqu'au silence ; puis COMPO, copier la batterie dans une autre lettre, ôter le kick ; puis LIVE encore, écrire la lettre. Une dizaine de gestes, 3 changements de lieu.</td><td>Dupliquer la section, éteindre la case de la basse, ôter le kick dans la grille. <b>3 ou 4 gestes.</b></td></tr>
+            <tr><th scope="row">Savoir où l'on est dans le morceau</th><td>COMPO ne dit pas la scène. Il faut aller dans LIVE.</td><td>La section est en haut de la page, la tête de lecture dessus.</td></tr>
+            <tr><th scope="row">Changer le deuxième accord</th><td>Cliquer l'accord : le panneau du son lui laisse la place. Choisir, puis DONE. Le son revient.</td><td>Ses choix s'ouvrent sous l'accord ; un clic ailleurs les referme. Le son n'a pas bougé.</td></tr>
+            <tr><th scope="row">D'autres accords au BREAK</th><td>Impossible : une seule suite d'accords pour tout le morceau.</td><td>Cliquer BREAK, cliquer l'accord, son degré. <b>3 gestes</b>, et les autres sections ne bougent pas.</td></tr>
+            <tr><th scope="row">Essayer trois sons de basse</th><td>Le nom du son ouvre la banque à la place de la grille : on n'y voit plus ses notes. 5 gestes.</td><td>La banque s'ouvre entre les bras et le son : la grille reste sous les yeux.</td></tr>
+            <tr><th scope="row">Écouter tout le morceau</th><td>Aller dans LIVE : c'est là que lire joue les scènes l'une après l'autre.</td><td>SONG, dans la barre. <b>1 geste.</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Compté dans le code de la fenêtre (<code>interface/bureau/</code>) et dans son mode d'emploi, pas chronométré dans l'app. Corrige-moi si un geste m'a échappé.</p>
+    </div>
+
+    <div class="deux">
+      <div class="bloc">
+        <h3>D'où ça vient</h3>
+        <ul>
+          <li><b>L'écran est rangé par métier</b> (écrire, sculpter, mixer, jouer), pas par geste : composer fait passer de l'un à l'autre.</li>
+          <li><b>On écrit une lettre d'un bras</b>, jamais « le couplet » : la forme du morceau est ailleurs.</li>
+          <li><b>Choisir, c'est lancer</b> : on ne regarde pas une variation sans la faire jouer.</li>
+          <li><b>Le panneau de droite change de rôle</b> : le son s'en va dès qu'on touche un accord.</li>
+          <li><b>La place va au dessin et au clavier</b>, pas aux notes.</li>
+        </ul>
+      </div>
+      <div class="bloc">
+        <h3>Ce qui ne bouge pas</h3>
+        <ul>
+          <li><b>Le morceau lui-même</b> : huit bras, les variations, les scènes. L'iPhone et la DS le lisent toujours. Une exception, à ta demande&nbsp;: <b>des accords par section</b>. L'iPhone devra l'apprendre ; la DS n'a qu'une suite par morceau, le plan dira laquelle elle reçoit.</li>
+          <li><b>Tout en noir, sans bord.</b> Tes dessins, tels quels.</li>
+          <li><b>Un seul cadre</b> : ce qu'on a choisi. <b>L'ambre</b> : ce qui attend.</li>
+          <li><b>Aucun contrôleur à l'écran.</b> Aucun réglage caché au survol.</li>
+          <li><b>LIVE</b> reste le lieu où l'on joue : lancer, tenir, doser.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="famille">
+    <div class="tete"><h2>Des lots tout prêts</h2><small>un toucher les coche, un second les décoche</small></div>
+    <div class="lots" id="lots"></div>
+  </section>
+
+  <section class="famille" id="la-structure">
+    <div class="tete"><h2>La structure : l'écran où l'on compose</h2><small>onze questions, une réponse chacune</small></div>
+    <p class="vu">Le moment montré : la basse est choisie, dans le couplet, et on retouche le deuxième accord. C'est un croquis au trait de l'app, pas une photo. Sous chaque question, la part de l'écran qu'elle change.</p>
+    <div class="groupe bascule">
+      <button type="button" id="voir-choix" aria-pressed="true">Avec tes choix</button>
+      <button type="button" id="voir-auj" aria-pressed="false">Aujourd'hui</button>
+    </div>
+    <div class="ecrans pile"><figure class="choisi"><svg id="grand" class="ecran" role="img" aria-label="L'écran où l'on compose, en entier"></svg></figure></div>
+  </section>
+
+  <div id="structure" class="suite"></div>
+  <section class="famille question" id="vite"></section>
+
+  <section class="famille" id="finitions">
+    <div class="tete"><h2>Ensuite, les finitions</h2><small>quatorze familles</small></div>
+    <p class="vu">Ce que chaque page peut dire de plus, une fois la structure choisie. Ce que j'avais relevé dans les 63 écrans de l'app, son code et ce que mesure son moteur :</p>
+    <div class="faits">
+      <div class="fait"><strong>389</strong><span>réglages sur 622 ont une unité. L'écran écrit le nombre seul.</span></div>
+      <div class="fait"><strong>394</strong><span>noms longs et notes déjà écrits au registre (202 et 192), jamais montrés.</span></div>
+      <div class="fait"><strong>294</strong><span>sons décrits en deux mots et mesurés. La banque n'écrit que leur nom.</span></div>
+      <div class="fait"><strong>77</strong><span>gestes sans aucun signe : 8 clics droits, 22 doubles clics, 47 molettes.</span></div>
+      <div class="fait"><strong>6</strong><span>mesures du moteur peu ou pas montrées : la charge, les voix, la largeur, l'onde à chaque étage, les LFO, les compresseurs.</span></div>
+      <div class="fait"><strong>0</strong><span>repère pour le volume d'un bras dans COMPO : c'est le trait sous son nom, qu'on tire de côté.</span></div>
+    </div>
+    <div class="deux">
+      <div class="bloc">
+        <h3>La part de l'écran où rien n'est dessiné</h3>
+        <figure class="vide" aria-label="Part de l'écran sans rien, par page">
+          <div class="rang" title="SETTINGS, l'onglet SOUND : 91,8 % des carreaux sont vides"><span>Settings</span><div class="piste"><i style="width:92%"></i></div><b>92 %</b></div>
+          <div class="rang" title="La feuille des morceaux : 84,0 %"><span>Songs</span><div class="piste"><i style="width:84%"></i></div><b>84 %</b></div>
+          <div class="rang" title="MIX, ALL choisi : 72,6 %"><span>Mix</span><div class="piste"><i style="width:73%"></i></div><b>73 %</b></div>
+          <div class="rang" title="LIVE : 67,0 %"><span>Live</span><div class="piste"><i style="width:67%"></i></div><b>67 %</b></div>
+          <div class="rang" title="La banque de sons : 66,6 %"><span>Banque</span><div class="piste"><i style="width:67%"></i></div><b>67 %</b></div>
+          <div class="rang" title="SOUND, le filtre : 51,7 %"><span>Sound</span><div class="piste"><i style="width:52%"></i></div><b>52 %</b></div>
+          <div class="rang" title="COMPO, une mélodie : 44,1 % (un kit : 51,3 %)"><span>Compo</span><div class="piste"><i style="width:44%"></i></div><b>44 %</b></div>
+        </figure>
+        <p>Mesuré sur les photos de l'app à 2560 × 1440, par carreaux de 40 pixels. Le noir fait partie du style, et il reste.</p>
+      </div>
+      <div class="bloc">
+        <h3>L'app, photographiée</h3>
+        <div class="photos">
+          <figure><img src="captures/compo.png" alt="L'écran COMPO de l'app : les bras à gauche, la suite d'accords, les oiseaux sur les fils, la grille de notes, les huit réglages du son à droite." loading="lazy" width="1440" height="900"><figcaption>Compo</figcaption></figure>
+          <figure><img src="captures/sound.png" alt="L'écran SOUND : la chaîne du son en haut, le dessin du filtre, ses réglages, le spectre avant et après." loading="lazy" width="1440" height="900"><figcaption>Sound</figcaption></figure>
+          <figure><img src="captures/mix.png" alt="L'écran MIX : onze faders, le spectre, l'intensité, les réglages de la tranche choisie." loading="lazy" width="1180" height="760"><figcaption>Mix</figcaption></figure>
+          <figure><img src="captures/live.png" alt="L'écran LIVE : la grille des scènes, les volumes, le pavé du filtre, huit effets à tenir." loading="lazy" width="1920" height="1080"><figcaption>Live</figcaption></figure>
+        </div>
+      </div>
+    </div>
+    <div id="regles" style="display:flex;flex-direction:column;gap:22px"></div>
+    <div class="groupe sommaire" id="sommaire"></div>
+    <div class="outils">
+      <div class="groupe" id="filtres"><span>Montrer</span></div>
+      <div class="groupe"><button type="button" id="que-mes-choix" aria-pressed="false">Mes choix seulement</button></div>
+    </div>
+    <div class="legende">
+      <span class="puce ampleur"><i class="on"></i><i class="on"></i><i></i><i></i></span><span>l'ampleur du travail, de un à quatre</span>
+      <span class="puce conseil">je le conseille</span>
+      <span class="puce pret">ce qui existe déjà pour elle</span>
+      <span class="puce garde">ce qu'elle coûte</span>
+    </div>
+  </section>
+
+  <div id="familles" class="suite"></div>
+
+  <section class="famille note">
+    <div class="tete"><h2>Autre chose ?</h2><small>en tes mots</small></div>
+    <textarea id="note" placeholder="Une idée qui n'est pas dans la liste, un geste qui te ralentit, une app dont tu aimes la façon de composer…"></textarea>
+  </section>
+</main>
+
+<div class="barre">
+  <div>
+    <div class="compte"><b id="compte">0 choix</b><span id="detail"></span></div>
+    <div class="actions">
+      <button type="button" id="effacer">Tout comme aujourd'hui</button>
+      <button type="button" id="copier">Copier la liste</button>
+      <button type="button" class="plein" id="enregistrer">Enregistrer mon choix</button>
+    </div>
+    <div id="etat" role="status"></div>
+  </div>
+</div>
+
+<script src="choix.js"></script>
+<script src="trait.js"></script>
+<script src="structure.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

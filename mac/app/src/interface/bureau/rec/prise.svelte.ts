@@ -1,5 +1,5 @@
-// REC sur le Mac : ce qu'on joue s'écrit au pas le plus proche, ce qu'on tourne s'écrit pas après pas, dans la variation qui
-// joue. Les lois sont celles de l'iPhone (../../bras/rec/lois.ts) ; ici, quand une prise s'ouvre et se ferme, et ce qu'une
+// REC sur le Mac : ce qu'on joue s'écrit au pas le plus proche, ce qu'on tourne s'écrit pas après pas, là où on l'entend : dans
+// la section qui joue à ce pas (section.ts), ou, dans COMPO, dans la variation qui joue. Les lois sont celles de l'iPhone (../../bras/rec/lois.ts) ; ici, quand une prise s'ouvre et se ferme, et ce qu'une
 // souris, un clavier ou un bouton branché ont de différent d'un doigt.
 //
 //   prise.allume       REC est enfoncé ; à l'arrêt, il attend ▶
@@ -9,6 +9,10 @@
 // LES NOTES viennent toutes du moteur (note_jouee) : la bande du bas, le clavier du Mac et un clavier branché s'écrivent donc
 // pareil, là où l'on en était de ce qu'on entendait. Arrondie vers l'avant, une note attend que son pas soit passé
 // (« sansRetour ») : écrite tout de suite, elle se rejouerait dans la foulée.
+//
+// LA SECTION se lit au morceau, jamais au moteur, qui dit sa lettre un instant après : au premier pas écrit, son motif
+// devient le sien (../compose/editeur/ecrire.ts), et sa lettre change. Aucun rang ne se garde donc d'un pas à l'autre : on garde
+// le pas, et son rang se demande au moment d'écrire.
 //
 // LES RÉGLAGES. Pendant qu'on tourne, le son du bras change pour de bon. Chaque pas que passe la lecture prend la valeur du
 // moment, en verrou ; le geste fini, le son revient où il était. Les pas juste devant perdent leur ancien verrou, sinon
@@ -21,6 +25,8 @@
 import { reglage } from '../../../gen/registre';
 import type { MsgNoteJouee, MsgPluginTourne } from '../../../gen/protocole';
 import {
+  appliquer,
+  caseDuBras,
   ecrireCible,
   effetDe,
   ErreurOperation,
@@ -29,8 +35,11 @@ import {
   SYNTHE,
   TRANCHES_DE_PISTE,
   valeurDe,
+  variationJouee,
   type Adresse,
   type Operation,
+  type PlaceDeSuite,
+  type Projet,
 } from '../../../modele';
 import type { MessageDuMoteur } from '../../../pont/api';
 import {
@@ -50,16 +59,22 @@ import { jouee } from '../../bras/pas/jouee';
 import { annoncer } from '../../etabli/annonces/annoncer';
 import { briques } from '../../etabli/briques.svelte';
 import { metronome } from '../../etat/metronome.svelte';
+import { nouveauGeste } from '../../composants/gestes';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
 import { magasin } from '../../etat/magasin.svelte';
+import { ouSuiteA, sceneA } from '../../etat/suite.svelte';
 import { GREFFONS } from '../../textes/bureau-greffons';
 import { ecriture } from '../compo/etat.svelte';
+import { avis } from '../compose/editeur/avis.svelte';
+import { change } from '../live/change.svelte';
+import { dansLaSection, type Ecrit } from '../compose/editeur/ecrire';
 import { ecran } from '../ecran.svelte';
 import { bureau } from '../etat.svelte';
 import { idee } from '../harmonie/idee.svelte';
 import { greffes } from '../sound/greffons/etat.svelte';
 import { lesAutresTranches } from './boucle';
+import { lettreTenue, rendreALaSection, sectionOuEcrire } from './section';
 
 const PAR_MESURE = 16;
 const AUCUNE = 255;
@@ -71,8 +86,12 @@ const SILENCE = 350;
 interface Jouee {
   /** Où, en doubles croches. */
   readonly debut: number;
-  readonly note: Omit<NoteAEcrire, 'duree'>;
+  readonly note: Omit<NoteAEcrire, 'duree' | 'rang' | 'ou'>;
   readonly kit: boolean;
+  /** La lettre qu'une main faisait jouer là à ce bras, quand on l'a jouée (section.ts). */
+  readonly lettre: (pas: number) => number | null;
+  /** Où elle est écrite : son bras peut jouer autre chose quand on la lâche. */
+  la: La | null;
   duree: number;
   /** Écrite au morceau : sa durée s'y corrige quand on la lâche. */
   ecrite: boolean;
@@ -93,8 +112,23 @@ interface Tourne {
   k: number;
   aEcrit: boolean;
   /** Les verrous qu'on a ôtés devant soi. */
-  otes: readonly { readonly pas: number; readonly valeur: number }[];
+  otes: readonly (Situe & { readonly valeur: number })[];
 }
+/** Où s'écrit un pas : dans cette section, ou dans cette variation. */
+type Place = { readonly section: number } | { readonly variation: number };
+const cleDe = (x: Place): string => ('section' in x ? `section ${x.section}` : `variation ${x.variation}`);
+/** Où, et d'où s'y comptent les pas et les accords. */
+interface La {
+  readonly place: Place;
+  readonly ou: PlaceDeSuite;
+}
+/** Un pas du morceau, et où il s'écrit : décidé une fois, il ne change plus. */
+interface Situe {
+  readonly k: number;
+  readonly la: La;
+}
+/** Le rang d'un pas dans le morceau qu'on écrit ; d'un kit, celui de la frappe de ce fût. */
+type Rang = (x: Situe, fut: number | null) => number;
 
 /** Un bouton qu'on tourne dans la fenêtre d'un plugin : ce qu'il valait en commençant, et la dernière fois qu'il a bougé. */
 interface ChezLui {
@@ -120,6 +154,8 @@ class PriseDuBureau {
   private variations: Record<number, { readonly mesure: number; readonly v: number }[]> = {};
   /** L'opération qu'on fait vient d'ici. */
   private soi = false;
+  /** Toute la prise est un seul geste. */
+  private numero = 0;
 
   // --- L'allumer, l'éteindre ------------------------------------------------------------------------------------
 
@@ -150,6 +186,7 @@ class PriseDuBureau {
     if (this.ouverte || atelier.ecoute !== null) return;
     this.ouverte = true;
     this.pleinesDites = false;
+    this.numero = nouveauGeste();
     this.oublier();
     this.variations = {};
     for (const t of atelier.places) this.variations[t] = [{ mesure: 0, v: jouee(t) }];
@@ -241,6 +278,71 @@ class PriseDuBureau {
     const mesure = Math.floor((k * (part?.d ?? DOUBLE)) / DOUBLE / PAR_MESURE);
     return this.variations[tranche]?.findLast((x) => x.mesure <= mesure)?.v ?? jouee(tranche);
   }
+  /** Où s'écrit ce pas, d'après ce qu'on entendait là. */
+  private situer(tranche: number, k: number, lettreDe = lettreTenue(tranche)): Situe {
+    const pas = (k * (partitionDe(atelier.projet, tranche)?.d ?? DOUBLE)) / DOUBLE;
+    const lettre = lettreDe(pas);
+    const section = lettre === null ? sectionOuEcrire(sceneA(pas)) : null;
+    const place = section === null ? { variation: lettre ?? this.variationA(tranche, k) } : { section };
+    return { k, la: { place, ou: ouSuiteA(pas) } };
+  }
+  private situerLaNote({ note: { tranche, k }, lettre, la }: Jouee): Situe {
+    return la === null ? this.situer(tranche, k, lettre) : { k, la };
+  }
+  /** Là où il est aujourd'hui. */
+  private rang(tranche: number, { k, la: { place, ou } }: Situe, fut: number | null): number {
+    const p = atelier.projet;
+    const depart = 'section' in place ? variationJouee(p, tranche, place.section) : place.variation;
+    return rangDe(p, tranche, k, depart, fut, ou);
+  }
+  /** Écrit ces pas d'un bras, chacun là où on l'entend. « quoi » reçoit ceux d'une place, et le morceau où la section a déjà
+   * son motif à elle. « rallume » : une note posée là où le bras se tait l'y fait jouer ; un réglage, non. */
+  private ecrire<T extends Situe>(
+    tranche: number,
+    pas: readonly T[],
+    quoi: (p: Projet, siens: readonly T[], rang: Rang) => readonly Operation[],
+    rallume: boolean,
+  ): void {
+    const places = new Map<string, [Place, T[]]>(); // eslint-disable-line svelte/prefer-svelte-reactivity
+    for (const x of pas) {
+      const { place } = x.la;
+      places.set(cleDe(place), [place, [...(places.get(cleDe(place))?.[1] ?? []), x]]);
+    }
+    for (const [x, siens] of places.values()) {
+      const dans = (p: Projet, depart: number): readonly Operation[] =>
+        quoi(p, siens, ({ k, la }, fut) => rangDe(p, tranche, k, depart, fut, la.ou));
+      if ('section' in x) {
+        this.ecrireChezElle(x.section, tranche, dans, rallume);
+        continue;
+      }
+      const avant = atelier.projet;
+      this.faire(dans(avant, x.variation));
+      // Un motif lancé à la main dans LIVE est à des sections : elles changent, et l'écran les nomme.
+      if (atelier.meneLeMorceau) change.ecrit(this.numero, tranche, avant);
+    }
+  }
+  private ecrireChezElle(
+    section: number,
+    tranche: number,
+    dans: (p: Projet, depart: number) => readonly Operation[],
+    rallume: boolean,
+  ): void {
+    let e: Ecrit | null;
+    try {
+      e = dansLaSection(atelier.projet, section, tranche, (p, depart) => {
+        const operations = quiVont(p, dans(p, depart));
+        return operations.length === 0 ? null : { op: 'ensemble', nom: 'enregistrer', operations };
+      });
+    } catch (x) {
+      if (x instanceof ErreurOperation) return;
+      throw x;
+    }
+    if (e === null) return;
+    rendreALaSection(section, tranche, rallume || caseDuBras(atelier.projet, section, tranche)?.joue === true);
+    // Dans cet ordre, et jamais d'un coup : le moteur apprendrait la lettre avant ses pas.
+    for (const o of [...e.mise, e.notes, ...(rallume ? e.allume : [])]) this.faire([o]);
+    avis.ecrit(section, tranche, this.numero, rallume ? e : { ...e, allume: [] });
+  }
 
   // --- Les notes ----------------------------------------------------------------------------------------------------
 
@@ -262,42 +364,58 @@ class PriseDuBureau {
     const debut = Math.max(m.pas_morceau, 0);
     const k = lePlusProche(p, tranche, debut);
     const kit = atelier.estUnKit(tranche);
-    const rang = rangDe(p, tranche, k, this.variationA(tranche, k), kit ? note : null);
     const decalage = metronome.libre ? ecartAuPas(p, tranche, k, debut, this.tempo, kit ? note : null) : 0;
-    const n: Jouee = { debut, note: { tranche, note, velocite, k, rang, decalage }, kit, duree: 1, ecrite: false };
+    const n: Jouee = {
+      ...{ debut, note: { tranche, note, velocite, k, decalage }, kit, duree: 1, ecrite: false },
+      ...{ lettre: lettreTenue(tranche), la: null },
+    };
     this.tenues.push(n);
     this.attente.push(n);
     this.ecrireCeQuiAttend(false);
   };
   private lacher(n: Jouee, fin: number): void {
     n.duree = duree(atelier.projet, n.note.tranche, n.debut, Math.max(fin, n.debut));
-    const { tranche, rang } = n.note;
-    if (n.ecrite && n.duree > 1 && !n.kit && vaut(n))
-      this.faire([{ op: 'regler', adresse: { tranche, rang, id: 'pas.duree' }, valeur: n.duree }]);
+    const { tranche } = n.note;
+    if (!n.ecrite || n.duree <= 1 || n.kit || !vaut(n)) return;
+    const tenir = (rang: number): Operation => ({
+      op: 'regler',
+      adresse: { tranche, rang, id: 'pas.duree' },
+      valeur: n.duree,
+    });
+    this.ecrire(tranche, [this.situerLaNote(n)], (_, l, rang) => l.map((x) => tenir(rang(x, null))), false);
   }
   private ecrireCeQuiAttend(tout: boolean): void {
     if (this.attente.length === 0) return;
     const p = atelier.projet;
+    const rangDeLaNote = (n: Jouee): number =>
+      this.rang(n.note.tranche, this.situerLaNote(n), n.kit ? n.note.note : null);
     const mures = this.attente.filter(
-      (n) => tout || this.pas >= sansRetour(p, n.note.tranche, n.note.k, n.note.rang, this.parMs, n.note.decalage),
+      (n) => tout || this.pas >= sansRetour(p, n.note.tranche, n.note.k, rangDeLaNote(n), this.parMs, n.note.decalage),
     );
     if (mures.length === 0) return;
     this.attente = this.attente.filter((n) => !mures.includes(n));
     // D'un accord, la plus haute reste : un pas n'en porte qu'une.
     const gardees = new Map<string, Jouee>(); // eslint-disable-line svelte/prefer-svelte-reactivity
     for (const n of mures) {
-      const cle = `${n.note.tranche} ${n.note.rang}`;
+      const cle = `${n.note.tranche} ${cleDe(this.situerLaNote(n).la.place)} ${rangDeLaNote(n)}`;
       const autre = gardees.get(cle);
       if (autre === undefined || n.note.note >= autre.note.note) gardees.set(cle, n);
     }
-    this.faire(
-      [...gardees.values()].flatMap((n) => {
-        if (!vaut(n)) return [];
-        n.ecrite = true;
-        const o = ecrireLaNote(p, { ...n.note, duree: n.duree });
-        return o === null ? [] : [...lesAutresTranches(atelier.projet, n.note.tranche, n.note.rang, n.note.note), o];
-      }),
-    );
+    for (const tranche of new Set(mures.map((n) => n.note.tranche))) {
+      const siennes = [...gardees.values()].filter((n) => n.note.tranche === tranche && vaut(n));
+      for (const n of siennes) [n.la, n.ecrite] = [this.situerLaNote(n).la, true];
+      this.ecrire(
+        tranche,
+        siennes.map((n) => ({ ...this.situerLaNote(n), n })),
+        (q, l, rangDuPas) =>
+          l.flatMap(({ k, la, n }) => {
+            const rang = rangDuPas({ k, la }, n.kit ? n.note.note : null);
+            const o = ecrireLaNote(q, { ...n.note, rang, duree: n.duree, ou: la.ou });
+            return o === null ? [] : [...lesAutresTranches(q, tranche, rang, n.note.note), o];
+          }),
+        true,
+      );
+    }
     if (mures.some((n) => n.note.tranche === atelier.piste && !n.kit)) ecriture.recadrer();
   }
 
@@ -384,10 +502,6 @@ class PriseDuBureau {
     const part = partitionDe(atelier.projet, tranche);
     return part === null ? 0 : Math.floor((this.pas * DOUBLE) / part.d + 1e-6);
   }
-  private rang(t: Tourne, k: number): number {
-    const { tranche } = t.adresse;
-    return rangDe(atelier.projet, tranche, k, this.variationA(tranche, k), t.fut);
-  }
   private tourner(t: Tourne): void {
     const p = atelier.projet;
     const { tranche } = t.adresse;
@@ -397,41 +511,52 @@ class PriseDuBureau {
     // Le geste a commencé au milieu d'un pas : c'est au suivant qu'on écrit.
     if (ici <= t.k) return;
     const valeur = valeurDe(p, t.adresse);
-    const operations: Operation[] = [];
     // Une image sautée : les pas qu'on n'a pas vus passer prennent la même valeur.
-    for (let k = Math.max(t.k + 1, ici - DEVANT); k <= ici; k++) {
-      const pas = this.rang(t, k);
-      t.otes = t.otes.filter((x) => x.pas !== pas);
-      if (!tientUnVerrou(p, tranche, pas, t.cible)) continue;
-      operations.push({ op: 'verrouiller', tranche, pas, cible: t.cible, valeur });
-      t.aEcrit = true;
-    }
+    const passes: number[] = [];
+    for (let k = Math.max(t.k + 1, ici - DEVANT); k <= ici; k++) passes.push(k);
     t.k = ici;
     const longueur = t.fut === null ? part.longueur : part.longueurDe(t.fut);
-    for (let j = 1; j <= Math.min(DEVANT, longueur - 1); j++) {
-      const pas = this.rang(t, ici + j);
-      const vieux = verrouDe(p, tranche, pas, t.cible);
-      if (vieux === null || t.otes.some((x) => x.pas === pas)) continue;
-      t.otes = [...t.otes, { pas, valeur: vieux }];
-      operations.push({ op: 'verrouiller', tranche, pas, cible: t.cible, valeur: null });
-    }
-    this.faire(operations);
+    const devant = Array.from({ length: Math.min(DEVANT, longueur - 1) }, (_, j) => ici + 1 + j);
+    this.ecrire(
+      tranche,
+      [...passes, ...devant].map((k) => this.situer(tranche, k)),
+      (q, siens, rang) =>
+        siens.flatMap(({ k, la }): Operation[] => {
+          const pas = rang({ k, la }, t.fut);
+          const lui = (x: Situe): boolean => cleDe(x.la.place) === cleDe(la.place) && rang(x, t.fut) === pas;
+          if (k <= ici) {
+            t.otes = t.otes.filter((x) => !lui(x));
+            if (!tientUnVerrou(q, tranche, pas, t.cible)) return [];
+            t.aEcrit = true;
+            return [{ op: 'verrouiller', tranche, pas, cible: t.cible, valeur }];
+          }
+          const vieux = verrouDe(q, tranche, pas, t.cible);
+          if (vieux === null || t.otes.some(lui)) return [];
+          t.otes = [...t.otes, { k, la, valeur: vieux }];
+          return [{ op: 'verrouiller', tranche, pas, cible: t.cible, valeur: null }];
+        }),
+      false,
+    );
   }
   /** Le geste est fini : les pas portent ce qu'il a fait, le son revient où il était. */
   private finirDeTourner(t: Tourne): void {
     const p = atelier.projet;
     const { tranche } = t.adresse;
     if (sorteDe(p, tranche) === null || !tientEncore(t)) return;
-    const operations: Operation[] = [];
     // Un geste trop bref pour qu'un pas soit passé : il est au pas où on l'a fait.
-    if (!t.aEcrit) {
-      const pas = this.rang(t, t.k);
-      if (tientUnVerrou(p, tranche, pas, t.cible))
-        operations.push({ op: 'verrouiller', tranche, pas, cible: t.cible, valeur: valeurDe(p, t.adresse) });
-    }
-    for (const { pas, valeur } of t.otes) operations.push({ op: 'verrouiller', tranche, pas, cible: t.cible, valeur });
-    operations.push({ op: 'regler', adresse: t.adresse, valeur: t.base });
-    this.faire(operations);
+    const bref = t.aEcrit ? [] : [{ ...this.situer(tranche, t.k), valeur: valeurDe(p, t.adresse) }];
+    this.ecrire(
+      tranche,
+      [...bref, ...t.otes],
+      (q, siens, rang) =>
+        siens.flatMap(({ valeur, ...x }): Operation[] => {
+          const pas = rang(x, t.fut);
+          if (!tientUnVerrou(q, tranche, pas, t.cible)) return [];
+          return [{ op: 'verrouiller', tranche, pas, cible: t.cible, valeur }];
+        }),
+      false,
+    );
+    this.faire([{ op: 'regler', adresse: t.adresse, valeur: t.base }]);
   }
 }
 
@@ -457,6 +582,23 @@ function essayer(o: Operation): boolean {
     if (x instanceof ErreurOperation) return false;
     throw x;
   }
+}
+/** Celles qui vont encore, une fois les autres ôtées : un effet remplacé, un réglage qui n'est plus là. */
+function quiVont(p: Projet, operations: readonly Operation[]): readonly Operation[] {
+  const va = (q: Projet, o: Operation): Projet | null => {
+    try {
+      return appliquer(q, o).projet;
+    } catch (x) {
+      if (x instanceof ErreurOperation) return null;
+      throw x;
+    }
+  };
+  let q = p;
+  return operations.filter((o) => {
+    const apres = va(q, o);
+    q = apres ?? q;
+    return apres !== null;
+  });
 }
 /** Son bras est-il toujours là, et de la même sorte ? */
 function vaut({ note: { tranche }, kit }: Jouee): boolean {

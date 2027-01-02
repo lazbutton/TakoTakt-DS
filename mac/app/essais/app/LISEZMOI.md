@@ -131,3 +131,35 @@ Pour l'iPhone et l'iPad, l'interface ne passe plus par Electron : son pont est d
 - `etabli.ts` : **`ouvrirEtabli(nom, taille, options)`** ouvre l'établi par la coque d'essai, devant le vrai moteur, sur la démo reprise de la DS, à l'une des cinq tailles (`TAILLES` : `iphone` 844 × 390, `ipad`, `debout`, `mac`, `grand`), sous un doigt quand la taille le veut (de vrais touchers, `pointer: coarse`). Elle rend la coque et de plus `section`, `piste`, `nom`, `ecrans`, `brique`, `glisser`, `toucher`, `valeur`, `annuler`, `refaire`, `debordements`, `cibles`. C'est l'aide de toutes les fiches de l'établi : `etabli-<nom>.test.ts`.
 - `etabli-socle.test.ts` : à 844 × 390, une piste choisie, CUTOFF tourné sur l'iris d'un doigt, le son du moteur qui change (la crête de l'Arpège), ⌘Z et les deux flèches, plus une image à l'arrêt ; la ligne des noms d'un téléphone ; les cinq tailles, avec les sections d'essai puis sans elles, contre la place que disent les planches `etabli/Sound…` ; View › Pocket layout dans l'app Mac. Ses photos : `mac/build/etabli-photos/`.
 - Le mode d'emploi : `src/interface/etabli/LISEZMOI.md`, « Essayer ».
+
+## La fenêtre du Mac (S600) et COMPOSE (S800, `mac/PLAN-COMPOSER.md`)
+
+- `bureau.ts` : `ouvrirLeBureau(nom, TAILLES.portable)` ouvre la fenêtre sur la démo ; `{ lieu: 'compose' }` choisit où. **Sur un réglage, un clic au milieu tombe sur son nombre et ouvre le champ** : pour le choisir (un clic) ou le remettre (deux), viser son mot, avec `SUR_LE_MOT` (S807). `b.plaintes()` rend les erreurs de la page.
+- `morceau-des-sections.ts` : `morceauDesSections(sections, bras)`, le morceau des essais de la carte. `compose-sections.ts` : `cinqSections()`, qui jouent toutes la même chose, et `lesAutres(p, section, tranche)`, tout ce que le geste ne devait pas changer.
+  Les photos de ces essais vont dans `mac/build/compose-photos/`.
+- `compose-socle.test.ts` (S800) : chaque pièce à sa place aux six tailles, LOOP et SONG, ce qui bouge sans tout redessiner.
+- `compose-mouvement.test.ts` (S803) : les cinq mouvements photographiés à côté de la maquette (`compose-mouvement/galerie`). `compose-fil.test.ts` : le fil du son.
+- `compose-grille.test.ts` (S804) : peindre les forces, le filigrane, grossir, ce que coûte une image.
+- `compose-batterie.test.ts` (S805) : la grille d'un kit.
+- `compose-barre.test.ts` (S806) : la barre du haut.
+- `compose-valeurs.test.ts` (S807) : aucun mot coupé, le champ d'un nombre, le point d'un LFO.
+- `compose-voir.test.ts` (S808) : les dessins du filtre, des enveloppes et des LFO.
+- `compose-banque.test.ts` (S809) : écouter des sons sans rien écrire.
+- `compose-mix-live.test.ts` (S810) : MIX et LIVE à la plus petite taille.
+- `compose-morceaux.test.ts` (S811) : cent morceaux, et un export vérifié sur le fichier.
+- `compose-mesures.test.ts` (S812) : la charge par bras, l'enveloppe qui court, l'intensité d'un export.
+- `compose-carte.test.ts` (S820) : la carte du morceau et ses gestes.
+- `compose-bras.test.ts` (S821) : la console et la pieuvre.
+- `compose-accords.test.ts` (S822) : la règle d'accords, et ce qu'en rend le moteur en notes.
+- `compose-ecrire.test.ts` (S824) : écrire dans la section qu'on montre, jouée ou non.
+- `compose-son.test.ts` (S825) : tout le son à la place des notes.
+- `compose-aide.test.ts` (S826) : la bulle et le clic droit.
+- `compose-ligne.test.ts` (S827) : IDEA, VARY, le dé, ARRANGE : rien ne s'écrit avant KEEP.
+- `compose-rec.test.ts` (S828) : une prise de quatre mesures à la souris dans DROP, qui ne change que DROP ; SONG et CAPTURE, d'une section à l'autre ; un bras lancé à la main, que le moteur rend à sa section quand on y écrit.
+- `compose-manettes.test.ts` (S828) : les parcours des deux faux appareils, et mille cinq cents messages au hasard, dans COMPOSE. Sur `ouvrirLeDuo(nom, projet, taille, lieu)` de `bureau-duo.ts`, que prend aussi `bureau-manettes.test.ts`.
+- `compose-tour.test.ts` (S829) : le tour en six gestes, du premier lancement au menu Help.
+- `compose-iphone.test.ts` (S830) : un morceau du Mac à quatre suites d'accords, joué, lu et changé section par section sur l'iPhone ; OWN CHORDS ; la feuille d'une scène ; les six tailles ; deux mille gestes au hasard par écran ; l'arc de l'iPad.
+- `compose-motifs.test.ts` (S831) : seize sections, chacune son motif sur huit bras ; le moteur joue jusqu'à P, une note n'y change qu'elle, les lettres passent quatre par quatre, et le morceau se réécrit à l'octet près, sur le Mac et sur l'iPhone.
+- `compose-bascule.test.ts` (S832) : l'écran entier aux six tailles sur un morceau à cinq sections ; les morceaux d'avant ouverts sans qu'un octet change ; vingt mille gestes au hasard ; ce que coûte une image, et l'écran qui se repose à l'arrêt.
+- `compose-dits.test.ts` (S832) : ce que l'écran dit sans rien couvrir, sur la ligne HARMONY et en haut de LIVE.
+- `compose-sections.ts` : `cinqSections()`, qui jouent toutes la même chose, et `lesAutres(p, section, tranche)`, tout ce que le geste ne devait pas changer.

@@ -4,8 +4,11 @@
 #include <algorithm>
 #include <cerrno>
 #include <cmath>
+#include <cstddef>
+#include <cstdio>
 #include <cstring>
 #include <iterator>
+#include <string>
 
 #include <sys/stat.h>
 
@@ -141,6 +144,20 @@ const char* nom_de_tranche(int tranche) {
     constexpr const char* NOMS[] = {"Chords", "Bass",  "Arp",     "Melody",  "Drums",  "Echo",
                                     "Reverb", "Master", "Track 6", "Track 7", "Track 8"};
     return tranche >= 0 && tranche < static_cast<int>(std::size(NOMS)) ? NOMS[tranche] : "";
+}
+
+std::string ligne_de_mesure(const FichierMesure& f) {
+    char debut[80];
+    std::snprintf(debut, sizeof debut, "mesure %.4f %.9g ", f.intensite, f.vraie_crete);
+    return debut + f.chemin;
+}
+
+bool lire_la_mesure(const std::string& ligne, FichierMesure& f) {
+    int chemin = 0;
+    if (std::sscanf(ligne.c_str(), "mesure %lf %lf %n", &f.intensite, &f.vraie_crete, &chemin) != 2) return false;
+    if (chemin == 0 || static_cast<std::size_t>(chemin) >= ligne.size()) return false;
+    f.chemin = ligne.substr(static_cast<std::size_t>(chemin));
+    return true;
 }
 
 }  // namespace atelier::outils

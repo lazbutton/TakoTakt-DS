@@ -18,11 +18,12 @@
 [{"on": 0, "val": 42, "vel": 100, "duree": 1, "prob": 100}, {"on": 0, "val": 42, "vel": 100, "duree": 1, "prob": 100}, {"on": 0, "val": 42, "vel": 100, "duree": 1, "prob": 100}, {"on": 0, "val": 42, "vel": 100, "duree": 1, "prob": 100}, {"on": 0, "val": 42, "vel": 100, "duree": 1, "prob": 100}, {"on": 0, "val": 42, "vel": 100, "duree": 1, "prob": 100}, {"on": 0, "val": 42, "vel": 100, "duree": 1, "prob": 100}, {"on": 0, "val": 42, "vel": 100, "duree": 1, "prob": 100}, {"on": 0, "val": 42, "vel": 100, "duree": 1, "prob": 100}, {"on": 0, "val": 42, "vel": 100, "duree": 1, "prob": 100}, {"on": 0, "val": 42, "vel": 100, "duree": 1, "prob": 100}, {"on": 0, "val": 42, "vel": 100, "duree": 1, "prob": 100}, {"on": 0, "val": 42, "vel": 100, "duree": 1, "prob": 100}, {"on": 0, "val": 42, "vel": 100, "duree": 1, "prob": 100}, {"on": 0, "val": 42, "vel": 100, "duree": 1, "prob": 100}, {"on": 0, "val": 42, "vel": 100, "duree": 1, "prob": 100}]],
 "longueur": 16, "canal": 9, "sortie": 3, "muet": 0, "son": [[50, 70, 64, 110], [64, 64, 80, 95], [64, 40, 40, 80]], "echo": [0, 0, 0], "modele": [5, 0, 4], "muets": 0, "volume": 100, "envoi": 100},
 "nb_scenes": 1, "depart": 0, "scenes": [
-{"nom": "Scène 1", "cycle": 8, "jouent": 255}],
+{"nom": "Scène 1", "cycle": 8, "jouent": 255, "progression": 0}],
 "samples": ["essai", "essai", "absent", "essai"],
 "grains": [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 58, 127, 0, 125, 0, 80, 45, 100, 60, 0, 0, 127, 0, 0, 15, 0, 64, 64, 64, 64, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
 "places": [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
 "samples2": ["", "", "", ""], "envers": [0, 0, 0, 2], "samples_futs": ["", "essai", ""], "etouffe": [0, 0, 1], "echo_grain": [0, 0, 0, 0],
+"progressions": [[], [], [], [], [], [], []], "nb_progressions": [0, 0, 0, 0, 0, 0, 0], "scene": 0,
 "prereglages": [null, "Basse ronde", "Pluck", null],
 "proches": [{"nom": "Pad chaud", "ecart": 0.73}, {"nom": "Basse ronde", "ecart": 0.00}, {"nom": "Pluck", "ecart": 0.00}, {"nom": "Lead carré", "ecart": 0.96}],
 "atelier": {

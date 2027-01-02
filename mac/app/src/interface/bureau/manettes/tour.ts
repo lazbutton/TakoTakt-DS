@@ -20,11 +20,12 @@ import {
   tourDe,
 } from '../../../modele';
 
-/** Le pas écrit qui vient à la place « k » d'une rangée tournée : la boucle d'abord, puis, si elle tient dans une moitié,
- * l'autre moitié telle quelle. Une permutation des cent vingt-huit pas : on en revient sans rien perdre. */
+/** Le pas écrit qui vient à la place « k » d'une rangée tournée : la boucle d'abord, puis les autres lettres, dans leur ordre.
+ * Une permutation de tous les pas : on en revient sans rien perdre. */
 const enPlace = (variation: number, k: number, tour: number): number => {
   if (k < tour) return pasEcrit(variation, k, tour);
-  return variation * PAS_PAR_VARIATION < PAS_PAR_MOITIE ? k : k - PAS_PAR_MOITIE;
+  const de = variation * PAS_PAR_VARIATION;
+  return k < de - (de % tour) + tour ? k - tour : k;
 };
 const permuter = (pas: readonly Pas[], variation: number, tour: number): readonly Pas[] =>
   pas.map((x, k) => pas[enPlace(variation, k, tour)] ?? x);
@@ -52,10 +53,13 @@ export function tourner(p: Projet, tranche: number, variation: number): Projet {
   const piste = p.pistes[tranche];
   return piste === undefined || variation === 0 ? p : avecLaPiste(p, tranche, tournerLaPiste(piste, variation));
 }
-/** Le rang d'un pas des pads (fût × 64 + pas, sur les soixante-quatre que montrent les pads) dans la piste. */
-export function rangEcrit(variation: number, rang: number, kit: boolean): number {
-  if (!kit) return pasEcrit(variation, rang);
-  return rangDeFrappe(Math.floor(rang / PAS_PAR_MOITIE), pasEcrit(variation, rang % PAS_PAR_MOITIE));
+/** Le rang d'un pas des pads (fût × 64 + pas, sur les soixante-quatre que montrent les pads) dans la piste ; passé quatre mesures,
+ * sa phrase tourne dans huit lettres. */
+export function rangEcrit(variation: number, rang: number, kit: boolean, piste?: Piste): number {
+  const fut = Math.floor(rang / PAS_PAR_MOITIE);
+  const ecrit = (k: number, f?: number): number =>
+    pasEcrit(variation, k, piste === undefined ? PAS_PAR_MOITIE : tourDe(piste, f));
+  return kit ? rangDeFrappe(fut, ecrit(rang % PAS_PAR_MOITIE, fut)) : ecrit(rang);
 }
 
 /** Ce que « o », faite sur le morceau tourné, change aux pas du morceau « ecrit » ; null : rien. */

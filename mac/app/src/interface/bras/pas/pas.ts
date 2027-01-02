@@ -11,6 +11,7 @@ import { PAS_PAR_VARIATION, PAS_VIDE, pasEcrit, sorteDe, tenueDe, valeurParmi, t
 import { nomDeNote } from '../../composants/touches';
 import { Partition } from '../../ecrans/pas/partition';
 import { atelier } from '../../etat/atelier.svelte';
+import { ouSuite, surLaSection } from '../../etat/suite.svelte';
 import { pageDe, pageDUnPas } from '../../pupitre/pages';
 import { PAS as T } from '../../textes/bras-pas';
 import type { Actes } from '../doigts';
@@ -188,7 +189,8 @@ function leMotif(tranche: number): DessinDuHaut | null {
           const coups = pasDe.flatMap((x, i): Coup[] =>
             actif(x) ? [{ p: i, f: v(x, 'pas.velocite') / 127, l: tenueDe(x.reglages), c: v(x, 'pas.chance') }] : [],
           );
-          const accord = piste === undefined ? '' : new Partition(q.morceau, piste, tranche).accordA(d.pas * 6).nom;
+          const accord =
+            piste === undefined ? '' : new Partition(q.morceau, piste, tranche, ouSuite()).accordA(d.pas * 6).nom;
           return {
             v: [j + 1, v(lui, 'pas.velocite'), tenueDe(lui.reglages), Math.round(v(lui, 'pas.chance'))],
             coups,
@@ -199,7 +201,7 @@ function leMotif(tranche: number): DessinDuHaut | null {
       };
     case 'arpege': {
       const page = pageDe(p, { tranche, rang: 0, id: 'motif.sens' });
-      return page === null ? null : { ...page, molette: -1, sien: sansCadre(page.ecran) };
+      return page === null ? null : { ...surLaSection(page), molette: -1, sien: sansCadre(page.ecran) };
     }
     default: {
       const page = surLaMesure(pageDUnPas(tranche, j, -1));

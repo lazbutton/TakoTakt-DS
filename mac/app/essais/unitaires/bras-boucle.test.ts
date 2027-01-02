@@ -1,6 +1,7 @@
 // Une boucle sur l'iPhone debout, sans écran (S534) : ses huit cases, ce qu'en fait un doigt, et ce que garde un bras.
 import { describe, expect, it } from 'vitest';
 
+import type { IdReglage } from '../../src/gen/registre';
 import {
   aSaPlace,
   ecartDe,
@@ -9,6 +10,7 @@ import {
   horsTempo,
   lesCases,
   melanger,
+  NEUVE,
   ouEst,
   ranger,
   refaireLesTranches,
@@ -22,6 +24,8 @@ import {
   attraper,
   mesuresDeLaBoucle,
   projetNeuf,
+  valeurDe,
+  variationDeScene,
   versBase64,
   type Boucle,
   type Operation,
@@ -137,14 +141,38 @@ describe('huit mesures, un seul bras', () => {
   });
 
   it('elle retombe à la mesure où on l’a entendue, quelle que soit sa durée', () => {
-    const b = (mesures: 1 | 2 | 4 | 8, mesure: number): string =>
-      aSaPlace({ ...silence(mesures), mesure, tranches: [...'01234567'] }).tranches.join('');
+    const b = (mesures: 1 | 2 | 4 | 8, mesure: number, depart = 0): string =>
+      aSaPlace({ ...silence(mesures), mesure, tranches: [...'01234567'] }, depart).tranches.join('');
     expect([b(1, 5), b(2, 4), b(2, 5)]).toEqual(['01234567', '01234567', '45670123']);
     // De la troisième mesure : elle se joue dans la troisième du motif, aux cases 5 et 6.
+    // D'une section qui repart de son premier pas, le motif se compte de son début : attrapée là, elle est à sa place.
+    expect([b(2, 5, 5), b(2, 6, 5), b(4, 4, 5)]).toEqual(['01234567', '45670123', '23456701']);
     expect([b(4, 2), b(4, 7), b(8, 3), b(8, 16)]).toEqual(['45670123', '23456701', '56701234', '01234567']);
   });
 
-  it('raccourcie, rallongée : ses cases suivent, dans les cent vingt-huit pas', () => {
+  it('une boucle de deux mesures à elle dans la sixième section la garde quand elle se refait', () => {
+    // Dans K et L : ses tranches tournées d'une case, et la section qui les joue.
+    const [p, t] = avecUneBoucle(2);
+    const id = variationDeScene(t) as IdReglage;
+    const la = ouEst(p, t, 10);
+    const tournees = Array.from({ length: 8 }, (_, j) => [{ fut: (j + 1) % 8, a: 0, pas: NEUVE }]);
+    const q = faire(p, ranger(p, t, la, tournees) as Operation, {
+      op: 'regler',
+      adresse: { tranche: 255, rang: 0, id },
+      valeur: 11,
+    });
+    const sens = (x: Projet, v: number): unknown => lesCases(x, t, ouEst(x, t, v)).map((c) => c.map((f) => f.fut));
+    expect(sens(q, 10)).toEqual([1, 2, 3, 4, 5, 6, 7, 0].map((f) => [f]));
+    // Une mesure au lieu de deux : tout tient, et la section suit sa boucle, de K à F.
+    const court = faire(q, refaireLesTranches(q, t, silence(1)) as Operation);
+    expect([sens(court, 0), sens(court, 5)]).toEqual([sens(q, 0), sens(q, 10)]);
+    expect(valeurDe(court, { tranche: 255, rang: 0, id })).toBe(6);
+    const long = faire(court, refaireLesTranches(court, t, silence(2)) as Operation);
+    expect([sens(long, 0), sens(long, 10)]).toEqual([sens(q, 0), sens(q, 10)]);
+    expect(valeurDe(long, { tranche: 255, rang: 0, id })).toBe(11);
+  });
+
+  it('raccourcie, rallongée : ses cases suivent, dans les pas du bras', () => {
     const [p, t] = avecUneBoucle(8);
     const q = faire(p, refaireLesTranches(p, t, silence(4)) as Operation);
     expect([mesuresDeLaBoucle(q, t), ecartDe(q, t)]).toEqual([4, 8]);

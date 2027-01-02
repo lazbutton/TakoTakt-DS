@@ -8,11 +8,12 @@
 // Toucher une lettre de la phrase qui joue la montre, rien d'autre : c'est ainsi qu'on écrit la seconde mesure d'une
 // phrase. Toucher une autre la montre et y envoie la piste : à la mesure en jouant, tout de suite à l'arrêt. Tenir une
 // lettre y envoie la piste même si elle est déjà dans la phrase.
-import { reglage, NOMBRES } from '../../../gen/registre';
+import { reglage } from '../../../gen/registre';
 import {
   estUneBoucle,
   motifsPour,
   type Motif,
+  PAS_PAR_TOUR,
   PAS_PAR_VARIATION,
   PAS_VIDE,
   pasEcrit,
@@ -22,7 +23,7 @@ import {
   type Piste,
   rangDeFrappe,
   tourDe,
-  VARIATIONS_PAR_PISTE,
+  tourPour,
 } from '../../../modele';
 import { atelier } from '../../etat/atelier.svelte';
 import { live } from '../../etat/live.svelte';
@@ -54,7 +55,7 @@ import {
   trait,
 } from '../traits';
 import type { Toile } from '../toile';
-import { estEcrite } from './ecrite';
+import { estEcrite, LETTRES_PAR_PAGE, pagesDeLettres } from './ecrite';
 import { changer, enCours, ouvrir } from './etaler-ici';
 import { aSonSon, garderLeSon } from './garder';
 import { ici } from './ici.svelte';
@@ -68,13 +69,13 @@ const [IDEE, ETALE, LONGUEUR, VIDER] = [124, 157, 192, 226] as const;
 const longueurDe = (p: Piste): number => valeurParmi(p.motif, reglage('motif.longueur'));
 /** Les variations que lit la boucle, dans l'ordre. */
 export function laPhrase(p: Piste, depart: number): readonly number[] {
-  const n = Math.min(Math.ceil(longueurDe(p) / PAS_PAR_VARIATION), VARIATIONS_PAR_PISTE);
+  const n = Math.min(Math.ceil(longueurDe(p) / PAS_PAR_VARIATION), MESURES_MAX);
   return lettresLues(depart, n, tourDe(p));
 }
 const lettresLues = (depart: number, n: number, tour: number): readonly number[] =>
   Array.from({ length: n }, (_, i) => Math.floor(pasEcrit(depart, i * PAS_PAR_VARIATION, tour) / PAS_PAR_VARIATION));
-/** La moitié des lettres qu'on montre, A à D ou E à H : celle de la variation qu'on regarde. */
-const MOITIE = VARIATIONS_PAR_PISTE / 2;
+/** Une boucle ne dure jamais plus. */
+const MESURES_MAX = PAS_PAR_TOUR / PAS_PAR_VARIATION;
 // --- Ce qu'elle fait ------------------------------------------------------------------------------------
 
 /** Envoie la piste jouer cette variation : à la mesure en jouant ; à l'arrêt, elle en part désormais. */
@@ -89,8 +90,9 @@ export function envoyer(tranche: number, v: number): void {
 function toucherLaLettre(tranche: number, v: number, tenue = false): void {
   const piste = atelier.projet.pistes[tranche];
   if (piste === undefined) return;
-  // Retoucher la lettre qu'on regarde montre sa pareille de l'autre moitié, sans rien lancer.
-  if (!tenue && v === ici.variationDe(tranche)) return ici.montrer((v + MOITIE) % VARIATIONS_PAR_PISTE, tranche);
+  // Retoucher la lettre qu'on regarde montre sa pareille des quatre suivantes, sans rien lancer.
+  if (!tenue && v === ici.variationDe(tranche))
+    return ici.montrer((v + LETTRES_PAR_PAGE) % (pagesDeLettres(piste, v) * LETTRES_PAR_PAGE), tranche);
   ici.montrer(v, tranche);
   if (tenue || !laPhrase(piste, attendue(tranche) ?? jouee(tranche)).includes(v)) envoyer(tranche, v);
 }
@@ -125,16 +127,15 @@ function vider(tranche: number): void {
 export function allonger(tranche: number): void {
   const p = atelier.projet.pistes[tranche];
   if (p === undefined) return;
-  const avant = Math.min(Math.ceil(longueurDe(p) / PAS_PAR_VARIATION), VARIATIONS_PAR_PISTE);
-  const apres = avant >= VARIATIONS_PAR_PISTE ? 1 : Math.min(avant * 2, VARIATIONS_PAR_PISTE);
+  const avant = Math.min(Math.ceil(longueurDe(p) / PAS_PAR_VARIATION), MESURES_MAX);
+  const apres = avant >= MESURES_MAX ? 1 : Math.min(avant * 2, MESURES_MAX);
   const depart = jouee(tranche);
   const operations: Operation[] = [
     { op: 'regler', adresse: { tranche, rang: 0, id: 'motif.longueur' }, valeur: apres * PAS_PAR_VARIATION },
   ];
-  // Passé quatre mesures, la boucle tourne dans les huit lettres : depuis B, C ou D, elle en lit d'autres qu'avant.
+  // Passé quatre mesures, la boucle tourne dans huit lettres : depuis B, C ou D, elle en lit d'autres qu'avant.
   const lues = lettresLues(depart, avant, tourDe(p));
-  const tour = apres * PAS_PAR_VARIATION > NOMBRES.pas / 2 ? NOMBRES.pas : NOMBRES.pas / 2;
-  for (const [i, vers] of lettresLues(depart, apres, tour).entries()) {
+  for (const [i, vers] of lettresLues(depart, apres, tourPour(apres * PAS_PAR_VARIATION)).entries()) {
     const de = lues[i % avant] ?? depart;
     if (vers === de || estEcrite(p, vers)) continue;
     operations.push(...ecrireLaMesure(tranche, p, vers, (l, j) => l[de * PAS_PAR_VARIATION + j] ?? PAS_VIDE));
@@ -165,15 +166,18 @@ export function ligne(X: Contexte, y: number, h: number): void {
   const attend = attendue(tranche);
   const phrase = laPhrase(piste, jouee(tranche));
   const lue = X.joue ? Math.floor(luA(atelier.projet, tranche, piste, X.pasEntier) / PAS_PAR_VARIATION) : -1;
-  const premiere = ici.variation < MOITIE ? 0 : MOITIE;
-  // Les deux moitiés, en deux traits au-dessus : la claire est celle qu'on voit, un grain dit ce qui se joue ailleurs.
-  for (const h2 of [0, 1]) {
-    const [a, b] = [MARGE + h2 * 2 * LETTRE + 14, MARGE + (h2 + 1) * 2 * LETTRE - 14];
-    const vue = h2 * MOITIE === premiere;
+  const page = Math.floor(ici.variation / LETTRES_PAR_PAGE);
+  const premiere = page * LETTRES_PAR_PAGE;
+  // Chaque page de quatre lettres, d'un trait au-dessus : le clair est celle qu'on voit, un grain dit ce qui se joue ailleurs.
+  const pages = pagesDeLettres(piste, ici.variation);
+  const [large, air] = [(LETTRES_PAR_PAGE * LETTRE) / pages, 28 / pages];
+  for (let h2 = 0; h2 < pages; h2++) {
+    const [a, b] = [MARGE + h2 * large + air, MARGE + (h2 + 1) * large - air];
+    const vue = h2 === page;
     trait(E, [[a, y + 2], [b, y + 2]], vue ? BLANC : ETEINT, { gras: vue ? 1.1 : 0.8, teinte: vue ? teinte : null }); // prettier-ignore
-    if (!vue && lue >= 0 && Math.floor(lue / MOITIE) === h2) grain(E, b + 4, y + 2, BLANC, 1, teinte);
+    if (!vue && lue >= 0 && Math.floor(lue / LETTRES_PAR_PAGE) === h2) grain(E, b + 4, y + 2, BLANC, 1, teinte);
   }
-  for (let i = 0; i < MOITIE; i++) {
+  for (let i = 0; i < LETTRES_PAR_PAGE; i++) {
     const v = premiere + i;
     const lettre = T.lettres[v] ?? '';
     const x = MARGE + (i + 0.5) * LETTRE;
@@ -225,7 +229,7 @@ export function ligne(X: Contexte, y: number, h: number): void {
     faire: () => allonger(tranche),
     valeur: () => n,
     glisser(d, v0, g) {
-      const vers = Math.min(Math.max(Math.round(v0 + d / 3), 1), NOMBRES.pas);
+      const vers = Math.min(Math.max(Math.round(v0 + d / 3), 1), PAS_PAR_TOUR);
       if (atelier.valeur(adresse) !== vers) atelier.regler(adresse, vers, g.numero);
     },
   });

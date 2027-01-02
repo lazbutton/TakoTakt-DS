@@ -4,12 +4,13 @@
   import type { IdReglage } from '../../../../../gen/registre';
   import type { Adresse } from '../../../../../modele';
   import { atelier } from '../../../../etat/atelier.svelte';
-  import { pageDe, pageDUnAccord } from '../../../../pupitre/pages';
+  import { surLaSection } from '../../../../etat/suite.svelte';
+  import { pageDe } from '../../../../pupitre/pages';
   import { ETABLI_ACCORDS as T } from '../../../../textes/etabli-chords';
   import Brique from '../../../Brique.svelte';
   import Mot from '../../../Mot.svelte';
   import type { Pose } from '../../../places';
-  import { molettesDeLaFlute, rangChoisi } from './accords';
+  import { fluteChoisie, molettesDeLaFlute } from './accords';
   import { molette as longueur } from './longueur';
 
   const { quoi, pose }: { quoi: 'flute' | 'escargot' | 'grenouille'; pose: Pose } = $props();
@@ -18,12 +19,13 @@
   const a = (id: IdReglage): Adresse => ({ tranche: atelier.piste, rang: 0, id });
   const DE_LA_FLUTE = molettesDeLaFlute();
   const LONGUEUR = longueur();
+  const arpege = $derived(pageDe(p, a('motif.sens')));
 </script>
 
 {#if quoi === 'flute'}
   <Brique
     id="flute"
-    page={pageDUnAccord(rangChoisi(), -1)}
+    page={fluteChoisie(-1)}
     molettes={DE_LA_FLUTE}
     largeur={pose.largeur}
     ou={pose.ou}
@@ -43,7 +45,7 @@
 {:else}
   <Brique
     id="grenouille"
-    page={pageDe(p, a('motif.sens'))}
+    page={arpege && surLaSection(arpege)}
     molettes={[a('motif.sens'), a('motif.octaves'), a('motif.division'), a('motif.humain')]}
     largeur={pose.largeur}
     ou={pose.ou}

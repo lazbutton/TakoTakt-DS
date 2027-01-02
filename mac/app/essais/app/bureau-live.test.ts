@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { appliquer, auMorceau, pasDe, projetNeuf, type Operation, type Projet } from '../../src/modele';
+import { MENU } from '../../src/interface/textes/compose-aide';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { hasard, type Bilan } from './bureau-hasard';
 import { s } from './parcours';
@@ -52,7 +53,7 @@ async function ouvrir(
   taille: readonly [number, number] = TAILLES.portable,
 ): Promise<BureauOuvert> {
   // prettier-ignore
-  const b = await ouvrirLeBureau(nom, taille, { projet });
+  const b = await ouvrirLeBureau(nom, taille, { projet, lieu: 'compose' });
   await b.app.page(`${ICI}.bureau.aller('live')`);
   await b.image();
   return b;
@@ -106,9 +107,14 @@ describe('ce que l’écran annonce part à la mesure annoncée', () => {
       await b.sansReproche();
     });
 
-  it('dans une boucle venue de COMPO, plus courte que le départ', async () => {
-    const b = await ouvrirLeBureau('live-boucle', TAILLES.portable, { projet: chanson(240, 3) });
+  it('dans une boucle venue d’ailleurs, plus courte que le départ', async () => {
+    const b = await ouvrirLeBureau('live-boucle', TAILLES.portable, { projet: chanson(240, 3), lieu: 'compose' });
     await b.app.page(RELEVER);
+    // COMPOSE rend sa boucle en arrivant dans LIVE : c'est de MIX, après LIVE, qu'on en prend une qui y reste.
+    for (const lieu of ['live', 'mix']) {
+      await b.app.page(`${ICI}.bureau.aller(${s(lieu)})`);
+      await b.image();
+    }
     await b.cliquer('lecture');
     await b.attendre('elle joue', `${A}.joue`);
     await b.app.page(`${ICI}.bureau.aller('live')`);
@@ -167,7 +173,7 @@ describe('écrire', () => {
     expect(await dit(0)).toEqual([1, 2]);
     await b.cliquer(`case 1.${place}`);
     expect((await dit(0))[0]).toBe(0);
-    await b.cliquer(`case 1.${place}`, { droit: true });
+    await b.auMenu(`case 1.${place}`, MENU.caseSuivante);
     expect(await dit(0)).toEqual([1, 1]);
     await b.cliquer('durée 2');
     expect(await b.valeur(auMorceau('scene.cycle', 1))).toBe(32);

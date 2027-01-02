@@ -5,6 +5,7 @@ import { variationsDuBras, type Projet } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import type { FinDImpression } from '../../../etat/impressions.svelte';
 import { briques } from '../../../etabli/briques.svelte';
+import { PAS } from '../../../textes/bras-pas';
 import { GREFFONS } from '../../../textes/bureau-greffons';
 import type { Contexte } from '../../page';
 import { BLANC, bouton, court, ETEINT, FAIBLE, largeurMot, lib, MOT, mots, trait, type Teinte } from '../../traits';
@@ -14,17 +15,23 @@ import { aUnPlugin } from './loi';
 const T = GREFFONS.imprimer;
 const H = 24;
 const PETIT = 1.25;
-const LETTRES = ['A', 'B', 'C', 'D'] as const;
+/** Ce que prend une lettre ; combien il en tient. */
+const [PAR_LETTRE, LETTRES] = [13, 8] as const;
 
-/** Les quatre variations : claires, un téléphone les joue telles quelles ; grises, une scène les joue et elles ne sont pas
- * imprimées : il y joue les voix du bras, sans le plugin. « x » : où elles commencent. */
-export function lesLettres(X: Contexte, x: number, y: number, p: Projet, tranche: number): void {
+/** Ses variations, A à D et celles d'après qui servent : claires, un téléphone les joue telles quelles ; grises, une scène les
+ * joue et elles ne sont pas imprimées : il y joue les voix du bras, sans le plugin. « x » : où elles commencent ; rend où elles
+ * finissent. */
+export function lesLettres(X: Contexte, x: number, y: number, p: Projet, tranche: number): number {
   const boucles = p.pistes[tranche]?.imprime?.boucles ?? [];
   const jouees = variationsDuBras(p, tranche);
-  for (const [v, lettre] of LETTRES.entries()) {
-    const la = boucles.some((b) => b.variation === v);
-    lib(X.E, x + v * 13, y, lettre, { n: la ? BLANC : jouees.includes(v) ? MOT : ETEINT });
-  }
+  const imprimee = (v: number): boolean => boucles.some((b) => b.variation === v);
+  const vues = PAS.lettres.map((_, v) => v).filter((v) => v < 4 || imprimee(v) || jouees.includes(v));
+  const montrees = vues.slice(0, LETTRES);
+  for (const [i, v] of montrees.entries())
+    lib(X.E, x + i * PAR_LETTRE, y, PAS.lettres[v] ?? '', {
+      n: imprimee(v) ? BLANC : jouees.includes(v) ? MOT : ETEINT,
+    });
+  return x + montrees.length * PAR_LETTRE;
 }
 
 /** Sa ligne : l'imprimer, où il en est, ce qu'on peut en faire, ou pourquoi il ne s'imprime pas. */

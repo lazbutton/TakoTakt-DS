@@ -8,7 +8,15 @@ import { describe, expect, it } from 'vitest';
 import { entreesDe } from '../../src/interface/bureau/feuilles/reglages/midi.svelte';
 import { rangEcrit, rendre, tourner } from '../../src/interface/bureau/manettes/tour';
 import { reglage } from '../../src/gen/registre';
-import { appliquer, attraper, enTour, valeurParmi, type Operation, type Projet } from '../../src/modele';
+import {
+  appliquer,
+  attraper,
+  enTour,
+  valeurParmi,
+  VARIATIONS_PAR_PISTE,
+  type Operation,
+  type Projet,
+} from '../../src/modele';
 import { laDemoReprise } from '../app/parcours';
 import { ports } from './duo-ports';
 
@@ -25,7 +33,7 @@ describe('le motif tourné', () => {
   const P = laDemoReprise();
   it('le pas 0 des pads est le premier de la variation ; rendu, tout est à sa place', () => {
     for (const tranche of [MELODIE, KIT])
-      for (let v = 0; v < 4; v++) {
+      for (let v = 0; v < VARIATIONS_PAR_PISTE; v++) {
         const t = tourner(P, tranche, v);
         expect(t.pistes[tranche]?.pas.slice(0, 64)).toEqual(enTour(P.pistes[tranche]?.pas ?? [], v).slice(0, 64));
         expect(rendre(P, t, tranche, v, { op: 'nommer', cible: { quoi: 'piste', tranche }, nom: 'X' })).toBe(null);
@@ -34,8 +42,10 @@ describe('le motif tourné', () => {
           const apres = faire(P, rendre(P, t, tranche, v, o));
           // Ce qu'on lit depuis la variation est ce que les pads ont posé ; rien d'autre n'a changé.
           expect(tourner(apres, tranche, v).pistes[tranche]).toEqual(faire(t, o).pistes[tranche]);
-          expect(rangEcrit(v, rang, tranche === KIT) % 512).toBe(
-            Math.floor(rang / 64) * 64 + ((v * 16 + (rang % 64)) % 64),
+          // Dans les quatre lettres de la sienne, à sa place ; un kit y a ses huit fûts.
+          const bloc = tranche === KIT ? 512 : 64;
+          expect(rangEcrit(v, rang, tranche === KIT)).toBe(
+            Math.floor(v / 4) * bloc + Math.floor(rang / 64) * 64 + ((v * 16 + (rang % 64)) % 64),
           );
         }
       }

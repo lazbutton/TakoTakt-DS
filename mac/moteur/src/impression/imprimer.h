@@ -19,7 +19,7 @@ namespace atelier::impression {
 struct Demande {
     std::uint8_t tranche = 0;
     std::uint32_t impulsions = 0;               // ce que dure la boucle
-    std::vector<std::uint8_t> variations;       // de 0 à 3
+    std::vector<std::uint8_t> variations;       // de 0 à 15
 };
 
 // Faux : « pourquoi » le dit, et rien n'est à prendre. Une variation où rien ne sonne n'a pas de boucle.

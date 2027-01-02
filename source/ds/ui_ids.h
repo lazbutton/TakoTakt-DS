@@ -156,6 +156,10 @@ enum
     // (Après les autres : le miroir d'une ROM d'avant garde les numéros qu'il connaît.)
     B_DU_MAC = B_SOUS_PAGE + SOUS_PAGES_MAX,    // Réglages › Projet, ••• : attendre un morceau de l'Atelier
     B_LIER,         // Accords : relier l'accord choisi à celui d'avant, puis passer au suivant
+    B_SCENE_ACCORDS,    // Accords : la scène dont on écrit les accords ; ouvre et ferme les scènes, à la place de l'accord choisi
+    B_ACCORDS_MOINS,    // là : elle joue les accords d'avant, ou d'après
+    B_ACCORDS_PLUS,
+    B_SIENS,        // et elle prend des accords à elle
     B_FIN,
     // Les boutons des lots, une plage chacun (lot_du_bouton de ui.c). Le
     // clavier ouvert pour l'un d'eux (ouvrir_clavier) revient à son fragment.

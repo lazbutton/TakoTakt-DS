@@ -43,6 +43,9 @@ static void essai_jouer(void)
     live_demo(2, 0); P.scenes[2].nom[0] = 'S'; touche(KEY_START); jusqu_au_pas(1); strcpy(P.scenes[2].nom, "Refrain"); attendre(1); haut_du_live("live-jouer");
     live_demo(0, 1); haut_du_live("live-scenes"); compare("live-scenes-bas", "live-scenes", BAS, 0, 0, 256, 192, MOYEN_INTERFACE); planche_live("scenes-arret");
     live_demo(2, 1); compare("moment-tap-bas", "moment-tap", BAS, 0, 0, 256, 192, MOYEN_INTERFACE);
+    // (en haut, sans NEXT : la maquette y coupe CHORUS à cinq lettres)
+    accords_suites(1); touche(KEY_R); compare("live-scenes-accords-haut", "live-scenes-accords", HAUT, 0, 17, 256, 82, MOYEN_DESSIN); compare("live-scenes-accords-bande", "live-scenes-accords", HAUT, 0, 130, 256, 45, MOYEN_DESSIN);
+    compare("live-scenes-accords-bas", "live-scenes-accords", BAS, 0, 0, 256, 192, MOYEN_INTERFACE); planche_live("scenes-accords"); touche(KEY_START); jusqu_au_pas(3); planche_live("scenes-accords-joue"); touche(KEY_START); touche(KEY_START);
     live_demo(2, 3); touche(KEY_START); jusqu_au_pas(36); haut_du_live("live-mixage");
 
     // --- Ce que la maquette n'a pas : captures/live-….png. Une scène demandée, dans trois mesures puis dans le dernier temps, vue des trois pages

@@ -45,12 +45,7 @@ void ExportIci::rendre(const std::vector<std::uint8_t>& projet, const lien::Dema
         const ssize_t n = write(dit_[1], &c, 1);
         (void)n;
     };
-    outils::Rendu quoi;
-    quoi.frequence = d.frequence;
-    quoi.format = d.bits == 16 ? outils::FormatWav::entier16 : (d.bits == 24 ? outils::FormatWav::entier24 : outils::FormatWav::flottant32);
-    quoi.mesures = d.deroule ? 0 : d.mesures;
-    quoi.deroule = d.deroule;
-    quoi.pistes = d.pistes;
+    const outils::Rendu quoi = lien::rendu_de(d);
     outils::Rendus faits;
     int dite = -1;
     const auto avance = [&](double p) {
@@ -68,6 +63,7 @@ void ExportIci::rendre(const std::vector<std::uint8_t>& projet, const lien::Dema
         bon_ = false;
         pourquoi_ = std::string("The export stopped: ") + e.what();
     }
+    mesures_ = std::move(faits.fichiers_mesures);
     fini_ = true;
     reveiller();
 }
@@ -81,7 +77,8 @@ lien::Export::Etat ExportIci::lire() {
     fil_.reset();
     etat.fini = true;
     etat.bon = bon_;
-    if (!bon_) etat.texte = pourquoi_;
+    if (bon_) etat.mesures = std::move(mesures_);
+    else etat.texte = pourquoi_;
     finir();
     return etat;
 }

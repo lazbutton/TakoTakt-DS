@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Les mêmes interdits que l'app (src/interface/index.html). -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src-elem 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Les cinq mouvements, à côté de la maquette</title>
+    <link rel="stylesheet" href="./page.css" />
+  </head>
+  <body>
+    <canvas id="ecran"></canvas>
+    <canvas id="nous"></canvas>
+    <script type="module" src="./page.ts"></script>
+  </body>
+</html>

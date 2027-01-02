@@ -1,0 +1,79 @@
+/* Le noir de l'app, un trait blanc, l'ambre pour ce qui attend d'être réuni. Une seule palette, de jour comme de nuit. */
+:root {
+  color-scheme: dark;
+  --nuit: #000; --fond: #101014; --filet: #25252d; --texte: #f0f0f4; --second: #a3a3b1; --pale: #6f6f7d;
+  --faite: #6bd6a5; --route: #84bdff; --reunir: #f7bd63; --bloquee: #ff6373;
+  --trait: "Jura", "Avenir Next", sans-serif; --corps: "Inter", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--nuit); color: var(--texte); font: 400 16px/1.5 var(--corps); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+header, section, main, footer { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+header { display: flex; align-items: flex-end; gap: 18px; padding-top: 30px; }
+#elle { width: 64px; height: 76px; flex: none; }
+h1 { font: 300 38px/1.05 var(--trait); margin: 0 0 6px; text-wrap: balance; }
+h2 { font: 400 21px/1.2 var(--trait); margin: 0 0 4px; }
+p { margin: 0; }
+#resume { color: var(--second); font-size: 17px; }
+#resume b { color: var(--texte); font-weight: 600; }
+
+/* Tout le plan en une barre : une part par fiche, large comme son travail */
+#tout { padding-top: 22px; display: flex; flex-direction: column; gap: 6px; }
+/* la même échelle pour toutes les rangées : une petite rangée est courte */
+.barre { display: flex; }
+.barre .part { margin-right: 3px; }
+.part { appearance: none; border: 0; height: 44px; border-radius: 4px; background: var(--fond); color: var(--pale); font: 600 13px/1 var(--trait); cursor: pointer; padding: 0 2px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--filet); }
+.part i { font-style: normal; }
+.part[data-etat=prete] { color: var(--texte); box-shadow: inset 0 0 0 1px var(--texte); }
+.part[data-etat=route], .part[data-etat=contrat] { background: var(--route); color: #06121f; box-shadow: none; }
+.part[data-etat=reunir] { background: var(--reunir); color: #1f1400; box-shadow: none; }
+.part[data-etat=reunie] { background: var(--faite); color: #04170e; box-shadow: none; }
+.part[data-etat=bloquee] { background: var(--bloquee); color: #240308; box-shadow: none; }
+.cle { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--second); font-size: 14px; padding-top: 6px; }
+.cle span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 7px; background: var(--c, transparent); box-shadow: inset 0 0 0 1px var(--b, transparent); vertical-align: -1px; }
+
+#toi { padding-top: 30px; }
+#toi ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+#toi li { background: var(--fond); border-radius: 8px; padding: 12px 16px; box-shadow: inset 0 0 0 1px var(--reunir); }
+
+main .groupe { padding: 34px 0 0; }
+main .groupe > p { color: var(--second); max-width: 68ch; padding-bottom: 10px; }
+details { border-top: 1px solid var(--filet); }
+main .groupe details:last-child { border-bottom: 1px solid var(--filet); }
+summary { display: grid; grid-template-columns: 58px minmax(0, 1fr) 168px 132px; gap: 4px 16px; align-items: baseline; padding: 13px 4px; min-height: 48px; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary:hover { background: #0a0a0d; }
+.num { font: 600 15px/1.3 var(--trait); color: var(--second); }
+.nom { font-weight: 500; }
+.nom small { display: block; color: var(--second); font-weight: 400; font-size: 14px; }
+.avec { color: var(--second); font-size: 14px; }
+.etat { font-size: 14px; font-weight: 600; text-align: right; color: var(--pale); }
+[data-etat=prete] > summary .etat { color: var(--texte); }
+[data-etat=route] > summary .etat, [data-etat=contrat] > summary .etat { color: var(--route); }
+[data-etat=reunir] > summary .etat { color: var(--reunir); }
+[data-etat=reunie] > summary .etat { color: var(--faite); }
+[data-etat=bloquee] > summary .etat { color: var(--bloquee); }
+.etat small { display: block; font-weight: 400; color: var(--second); font-size: 13px; }
+.dedans { padding: 2px 4px 22px 78px; display: grid; gap: 12px; max-width: 900px; }
+.dedans p { color: var(--second); }
+.dedans b { color: var(--texte); font-weight: 600; }
+.ordre { background: var(--fond); border-radius: 8px; padding: 12px 14px; display: flex; gap: 14px; align-items: flex-start; }
+.ordre code { flex: 1; font: 400 14px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: var(--texte); overflow-wrap: anywhere; user-select: all; }
+button.copier { flex: none; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 0; background: var(--texte); color: #000; font: 600 14px/1 var(--corps); cursor: pointer; }
+button:focus-visible, summary:focus-visible { outline: 2px solid var(--texte); outline-offset: 2px; }
+footer { padding-top: 36px; padding-bottom: 60px; color: var(--pale); font-size: 14px; }
+code { overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .part[data-etat=route], .part[data-etat=contrat] { animation: souffle 2.4s ease-in-out infinite; }
+  @keyframes souffle { 50% { opacity: .62; } }
+}
+@media (max-width: 720px) {
+  h1 { font-size: 29px; }
+  header { gap: 12px; }
+  summary { grid-template-columns: 50px minmax(0, 1fr) auto; }
+  .avec { grid-column: 2 / -1; order: 4; }
+  .dedans { padding-left: 4px; }
+  .part { height: 48px; font-size: 11px; }
+  .part i { display: none; }
+  .ordre { flex-direction: column; }
+}

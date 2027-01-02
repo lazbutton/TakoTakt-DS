@@ -186,8 +186,8 @@ void colis_offrir(colis_t *c, uint32_t numero, const char *console, const projet
     c->etat = COLIS_OFFERT;
     c->numero = numero;
     memcpy(c->console, console, strnlen(console, NOM_MAX - 1));
-    c->projet = *p;
-    c->fichiers[0].octets = sizeof(projet_t);
+    c->projet = p;
+    c->fichiers[0].octets = p->taille;
     if (fichier[0])
         memcpy(c->fichiers[0].nom, fichier, strnlen(fichier, FICHIER_MAX - 1));
     else
@@ -209,7 +209,7 @@ static int offre(const colis_t *c, uint8_t *b)
     entete(b, SORTE_OFFRE, c->numero);
     b[O_NB] = (uint8_t)c->nb;
     memcpy(b + O_CONSOLE, c->console, NOM_MAX);
-    memcpy(b + O_NOM, c->projet.nom, NOM_MAX);
+    memcpy(b + O_NOM, c->projet->nom, NOM_MAX);
     for (int i = 0; i < c->nb; i++)
     {
         uint8_t *f = b + O_FICHIERS + i * O_FICHIER;
@@ -238,7 +238,7 @@ static int morceau(colis_t *c, uint8_t *b)
         b[M_FICHIER + 1] = 0;
         mettre32(b + M_POSITION, position);
         if (c->d_fichier == 0)
-            memcpy(b + M_OCTETS, (const uint8_t *)&c->projet + position, n);
+            memcpy(b + M_OCTETS, (const uint8_t *)c->projet + position, n);
         else if (!c->lire || !c->lire(c->ctx, c->d_fichier - 1, position, b + M_OCTETS, n))
             n = 0;
         mettre16(b + M_NB, n);

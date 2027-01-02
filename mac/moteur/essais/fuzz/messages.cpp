@@ -60,8 +60,8 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
         const std::uint8_t t = tranche_de(l, r);
         // Celui d'une frappe, pour un réglage de fût hors de la batterie, et une fois sur quatre pour ce que tous partagent.
         const bool frappe = t != PISTE_BATTERIE && (r.portee == reg::Portee::fut || (r.portee != reg::Portee::son && l.u8() % 4 == 0));
-        if (frappe) return msg::VerrouFrappe{t, l.rang16(1024), rang_de(l, r), r.code, l.valeur(r.min, r.max), static_cast<std::uint8_t>(l.u8() % 4)};
-        return msg::Verrou{t, l.rang16(t == PISTE_BATTERIE ? 1024 : 128), rang_de(l, r), r.code, l.valeur(r.min, r.max), static_cast<std::uint8_t>(l.u8() % 4)};
+        if (frappe) return msg::VerrouFrappe{t, l.rang16(2048), rang_de(l, r), r.code, l.valeur(r.min, r.max), static_cast<std::uint8_t>(l.u8() % 4)};
+        return msg::Verrou{t, l.rang16(t == PISTE_BATTERIE ? 2048 : 256), rang_de(l, r), r.code, l.valeur(r.min, r.max), static_cast<std::uint8_t>(l.u8() % 4)};
     }
     if (quoi < 135) {
         msg::Reglages m;
@@ -89,9 +89,10 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
     }
     if (quoi < 202) return msg::Transport{static_cast<std::uint8_t>(l.u8() % 4 != 0), l.rang16(64)};
     // Une scène, ou la variation d'une seule piste (S510), parfois rendue à sa scène.
-    if (quoi < 204) return msg::Scene{l.rang8(8)};
+    if (quoi < 203) return msg::Scene{l.rang8(8)};
+    if (quoi < 204) return msg::SectionLancer{l.rang8(16)};
     if (quoi < 205) {
-        const std::uint8_t quelle = l.u8() % 4 == 0 ? std::uint8_t{255} : l.rang8(5);
+        const std::uint8_t quelle = l.u8() % 4 == 0 ? std::uint8_t{255} : l.rang8(17);
         // La même, comme une case de scène (51001) : elle peut aussi faire taire la piste.
         if (l.u8() % 2 == 0) return msg::PisteCase{piste_de(l), quelle};
         return msg::PisteVariation{piste_de(l), quelle};
@@ -129,7 +130,9 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
             }
             return m;
         }
-        case 243: return msg::Ecoute{l.rang8(NB_TRANCHES), l.u8()};
+        case 243:
+            if (l.u8() % 2 == 0) return msg::EcouteMesures{l.rang8(NB_TRANCHES), l.rang8(2)};
+            return msg::Ecoute{l.rang8(NB_TRANCHES), l.u8()};
         // Ce qui vient de passer (S511), même quand rien n'a joué ; une demande sur deux, pendant qu'une autre part encore.
         case 244:
             if (const int n = l.u8() % 4; n != 0) {

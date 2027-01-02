@@ -2413,6 +2413,13 @@ inviter la DS (bouton + de l'annuaire, avec l'adresse IP de la DS affichée dans
 Réglages › MIDI, port 5004) : son adresse est alors retenue, et l'IP tapée se
 corrige seule.
 
+**Avec le Pupitre, sans Mac.** Le contrôleur maison (`pupitre/`) répond à la
+place du Mac quand il n'est pas là. La DS lui dit le bras montré et ses
+réglages (le filtre, l'enveloppe, le premier LFO, l'écho…), et ses molettes les
+mènent. Réglages › MIDI : le réseau « Pupitre »,
+**Connecter au Mac**, et **Wi-Fi fixe** allumé. Le reste :
+`pupitre/v1/logiciel/LISEZMOI.md`, « La DS, sans Mac ».
+
 **La session.** La DS synchronise les horloges (CK) six fois toutes les 1,5 s,
 puis toutes les 10 s : sans synchro pendant une minute, macOS ferme la session.
 Une session coupée (refusée, fermée par le Mac, Mac muet pendant 30 s) se

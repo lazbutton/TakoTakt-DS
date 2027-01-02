@@ -5,6 +5,7 @@ import { deNorme, ecrire, reglage, versNorme, type IdReglage, type Reglage } fro
 import { valeurDe, type Adresse, type Operation, type Projet } from '../../../modele';
 import { parChoix } from '../../etabli/brique';
 import type { Ecran } from '../../pupitre/ecrans/tous.js';
+import { surLaSection } from '../../etat/suite.svelte';
 import { pageDe, type Page } from '../../pupitre/pages';
 import { CHOIX_COURTS, NOMS_COURTS, SOUND } from '../../textes/bras-sound';
 import type { Contexte } from '../page';
@@ -111,7 +112,8 @@ export interface Plus {
 export function dessinDe(p: Projet, a: Adresse): Dessin {
   const page = pageDe(p, a);
   if (page === null) throw new Error(`« ${a.id} » n'a pas de dessin`);
-  return { page };
+  // L'arpège montre les notes de l'accord qu'on entend.
+  return { page: a.id.startsWith('motif.') ? surLaSection(page) : page };
 }
 /** Le même dessin, sur une autre de ses molettes. */
 export const surLaMolette = (d: Dessin, molette: number): Dessin => ({ ...d, page: { ...d.page, molette } });

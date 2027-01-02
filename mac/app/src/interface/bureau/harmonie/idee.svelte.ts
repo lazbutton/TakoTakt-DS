@@ -2,19 +2,37 @@
 // n'est au morceau : KEEP l'écrit, d'une annulation ; ANOTHER en tire une autre ; BACK la rend. Aller ailleurs la rend aussi.
 // Ce qu'elle propose est la loi de l'iPhone (../../bras/idee-loi.ts), et elle attend où la sienne attend (enAttente).
 // Sur un kit, ou un bras qui joue ses notes, ‹ › tournent entre cette idée et les motifs prêts (modele/motifs.ts).
-import { NOMBRES } from '../../../gen/registre';
+//
+// Dans COMPOSE, elle est pour la section qu'on montre, et elle seule : la mettre à part fait partie de ce qu'on entend, et de
+// ce que KEEP écrit (../compose/editeur/ecrire.ts).
 import { untrack } from 'svelte';
 
-import { motifsPour, PAS_PAR_MOITIE, PAS_PAR_VARIATION, pasEcrit, poserLeMotif, type Operation } from '../../../modele';
+import {
+  motifsPour,
+  PAS_PAR_VARIATION,
+  pasEcrit,
+  poserLeMotif,
+  tourDe,
+  variationJouee,
+  type Operation,
+} from '../../../modele';
+import { nouveauGeste } from '../../composants/gestes';
 import { autourDe } from '../../bras/idee-loi';
 import { proposer } from './proposer';
 import { attendue, jouee } from '../../bras/pas/jouee';
 import { enAttente } from '../../etabli/sections/compose/attente.svelte';
 import { atelier } from '../../etat/atelier.svelte';
+import { avis } from '../compose/editeur/avis.svelte';
+import { lesEtapes, porterDans, type Ecrit } from '../compose/editeur/ecrire';
+import { sectionEcrite } from '../compose/editeur/ou';
 import { bureau } from '../etat.svelte';
 
 interface Notre {
+  /** Comptée dans la lettre qui est écrite : celle que la section partage peut-être. */
   readonly operation: Operation;
+  /** La section pour qui elle est, et ce qu'elle y fait ; null : dans COMPO, telle quelle. */
+  readonly section: number | null;
+  readonly ecrit: Ecrit | null;
   /** D'où partait la phrase, et la mesure qu'elle change. */
   readonly depart: number;
   readonly variation: number;
@@ -27,8 +45,13 @@ interface Ou {
   readonly depart: number;
   readonly variation: number;
 }
-/** D'où part la phrase que montre COMPO. */
-const departDe = (tranche: number): number => attendue(tranche) ?? jouee(tranche);
+/** Ce qu'on propose : la section et ce qu'on y fait s'en déduisent. */
+type Propose = Omit<Notre, 'section' | 'ecrit'>;
+/** D'où part la phrase qu'on montre, telle qu'elle est écrite. */
+function departDe(tranche: number): number {
+  const section = sectionEcrite();
+  return section === null ? (attendue(tranche) ?? jouee(tranche)) : variationJouee(atelier.projet, tranche, section);
+}
 
 let graine = Date.now() % 100_000;
 
@@ -43,10 +66,10 @@ class Idee {
   get place(): number | null {
     return this.tient && this.notre !== null ? this.notre.rang : null;
   }
-  /** En demande une, ou une autre. « pas » : où l'on écrit dans la phrase ; ANOTHER reste sur sa mesure. Sans rien à
-   * tirer au sort, le premier motif. */
-  demander(pas = 0): void {
-    const ou = this.ou(pas);
+  /** En demande une, ou une autre. « pas » : où l'on écrit dans la phrase, et sur un kit le fût où on l'a touché ;
+   * ANOTHER reste sur sa mesure. Sans rien à tirer au sort, le premier motif. */
+  demander(pas = 0, fut?: number): void {
+    const ou = this.ou(pas, fut);
     if (!this.auSort(ou) && motifsPour(atelier.projet, ou.tranche).length > 0) this.unMotif(ou, 0);
   }
   /** La flèche : la place d'à côté. */
@@ -58,13 +81,13 @@ class Idee {
     else if (!this.auSort(ou)) this.unMotif(ou, autourDe(rang, sens, motifs));
   }
   /** La mesure de la proposition qu'on tient, sinon celle où l'on écrit. */
-  private ou(pas: number): Ou {
+  private ou(pas: number, fut?: number): Ou {
     const tranche = atelier.piste;
     const la = this.tient ? this.notre : null;
     const depart = departDe(tranche);
-    const variation =
-      la?.variation ??
-      Math.floor(pasEcrit(depart, pas, pas < PAS_PAR_MOITIE ? PAS_PAR_MOITIE : NOMBRES.pas) / PAS_PAR_VARIATION);
+    const piste = atelier.projet.pistes[tranche];
+    const tour = piste === undefined ? undefined : tourDe(piste, fut);
+    const variation = la?.variation ?? Math.floor(pasEcrit(depart, pas, tour) / PAS_PAR_VARIATION);
     return { tranche, depart, variation };
   }
   /** Faux : rien à proposer. */
@@ -83,28 +106,44 @@ class Idee {
     this.poser(tranche, { operation, depart: departDe(tranche), variation, rang: -1 });
   }
   garder(): void {
-    if (this.tient) enAttente.garder();
+    const la = this.tient ? this.notre : null;
     this.notre = null;
+    if (la === null) return;
+    if (la.section === null) return enAttente.garder();
+    enAttente.revenir();
+    if (la.ecrit === null) return;
+    const numero = nouveauGeste();
+    for (const o of lesEtapes(la.ecrit)) atelier.faire(o, numero);
+    avis.ecrit(la.section, atelier.piste, numero, la.ecrit);
   }
   revenir(): void {
     if (this.tient) enAttente.revenir();
     this.notre = null;
   }
-  /** On dessine par-dessus : c'est toujours sa proposition, et rien ne s'écrit. « operation » part du morceau écrit. Rend
-   * faux s'il n'y a pas d'idée sur ce bras : à qui écrit de le faire. */
-  retoucher(tranche: number, operation: Operation): boolean {
+  /** On dessine par-dessus : c'est toujours sa proposition, et rien ne s'écrit. « operation » part du morceau écrit ; « ecrit » :
+   * dans COMPOSE, tout ce qu'elle fait de la section. Rend faux s'il n'y a pas d'idée sur ce bras : à qui écrit de le faire. */
+  retoucher(tranche: number, operation: Operation, ecrit: Ecrit | null = null): boolean {
     if (!this.tient || this.notre === null || tranche !== atelier.piste) return false;
-    this.poser(tranche, { ...this.notre, operation });
+    this.attendre(tranche, { ...this.notre, operation, ecrit });
     return true;
   }
-  private poser(tranche: number, x: Notre): void {
+  private poser(tranche: number, x: Propose): void {
+    const section = sectionEcrite();
+    const ecrit = section === null ? null : porterDans(atelier.projet, section, tranche, x.operation);
+    this.attendre(tranche, { ...x, section, ecrit });
+  }
+  private attendre(tranche: number, x: Notre): void {
     this.notre = x;
-    enAttente.entendre({ tranche, operation: x.operation });
+    const { operation, section, ecrit } = x;
+    if (section === null) return enAttente.entendre({ tranche, operation });
+    const operations = ecrit === null ? [] : lesEtapes(ecrit);
+    enAttente.entendre({ tranche, operation, entendue: { op: 'ensemble', nom: 'pas', operations } });
   }
   /** Elle est encore là, et l'on regarde ailleurs. */
   get perdue(): boolean {
     if (!this.tient || this.notre === null) return false;
-    return bureau.lieu !== 'compo' || bureau.feuille !== null || departDe(atelier.piste) !== this.notre.depart;
+    if (!bureau.ecrit || bureau.feuille !== null || sectionEcrite() !== this.notre.section) return true;
+    return this.notre.section === null && departDe(atelier.piste) !== this.notre.depart;
   }
 }
 export const idee = new Idee();

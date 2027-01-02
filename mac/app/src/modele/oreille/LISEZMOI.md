@@ -87,3 +87,25 @@ Restent dans la maquette `plaque`, `sensible` et `deplacement` : ils fabriquent 
 `lois.ts` (les lignes, les rythmes), `accords.ts`, `parties.ts` : les lois, sans projet. `gamme.ts` : les gammes et les accords, écrits ici une seconde fois, car le modèle n'importe rien de l'interface ; un essai les compare. `passage.ts`, puis `propositions.ts` : ce que l'app appelle.
 
 Les essais : `essais/unitaires/oreille-*.test.ts`. `oreille-lois` compare chaque loi à la maquette, importée telle quelle ; `oreille-projet`, le morceau des planches ; `oreille-tirages`, mille morceaux et les cinq départs.
+
+## Pour une section, et pour le morceau (`forme.ts`, S801)
+
+- **`varierDans(p, section, t, graine)`** : VARY, dans une seule section. La prendre : chacune de ses `etapes`, dans l'ordre, sous un même numéro de geste (la copie, la lettre, les notes) ; `operation` les fait d'un coup, pour l'essayer. `avec` : il n'y avait plus de place, ces sections changeraient aussi.
+- **`arranger(p, section)`** : ARRANGE. INTRO, BUILD, DROP, BREAK, OUTRO à la place des sections d'aujourd'hui ; le DROP est la section elle-même, et la lecture la suit (`rang`). Ce qui change d'une section à l'autre est qui joue, et le roulement. Se dessine d'après `sections`, ne s'essaie pas (`atelier.essayer` ne sait pas défaire un changement de rang) ; se prend par `atelier.faire(x.operation)`, **sans numéro de geste** : avec un numéro, « défaire » ne dirait pas au moteur où est passée la section qui joue. Ses sections repartent de leur premier pas (`morceau.repart`) quand rien de ce qu'on entend n'en change.
+- **`roulement`** (S827), à la dernière mesure du BUILD : croches, croches, doubles, triples, de plus en plus fort, à la caisse, ou au premier fût qu'on y entende. Il est sur un motif à lui (`chezElle`) ; un kit qui se tait dans le BUILD n'y joue que lui (`seul`). Ses frappes portent la condition **Last** : elles ne jouent qu'au dernier passage avant la fin de la section, quelle que soit la longueur de la boucle ; en LOOP, le BUILD tourne donc sans rouler, et roule quand une autre section attend. Une frappe du motif n'est jamais remplacée. Sinon, `'kit'` (aucun kit là) ou `'place'` (ses huit lettres sont prises) : l'écran le dit.
+- **`sonneDans(p, section, t)`** : fait-il entendre quelque chose là ? Une boucle plus longue que la section peut n'y passer que par des pas vides. VARY et le dé s'en servent pour ne faire taire personne.
+
+## Le dé (`des.ts`, S827)
+
+`jeter(p, sorte, { section, tranche, graine })` : `'rythme'`, `'accords'`, `'effets'` ou `'section'`. La même graine, sur le même morceau, redonne la même chose. Il se prend comme VARY, par ses `etapes`, sous un même numéro. `null` : rien à tirer là (le bras s'y tait, une boucle n'a pas de rythme).
+
+| Sorte     | Ce qui change                                                                           | Ce qui reste                                                                                          |
+| --------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `rythme`  | où tombent les notes, leur durée, leur force ; un kit entier                            | les hauteurs et leur ordre (celles hors de la gamme s'en vont), la longueur, la division              |
+| `accords` | les accords de la section, dans sa suite à elle (`detacher`)                            | leur nombre, leurs durées, leurs octaves ; un seul accord en devient quatre                           |
+| `effets`  | une couleur, un mouvement, un espace, ou deux des trois ; dans toutes les sections      | un plugin, le mixage (compresseur, pompe, EQ…), ce que mène un fil ou un verrou (`emplacementsTenus`) |
+| `section` | chaque bras qui joue, d'un rythme ou d'une variation ; ses accords, trois fois sur cinq | qui joue, et les effets                                                                               |
+
+Rien n'en sort de la gamme : ni la vraie dominante du mineur, ni un effet qui déplace une note (l'anneau, un résonateur, un vibrato large). Aucun bras qu'on entendait ne se tait.
+
+**Mesuré** : mille tirages par sorte et mille morceaux arrangés, rejoués pas à pas par un témoin (`essais/unitaires/compose-oreille.test.ts`) ; 140 chaînes, sur un son de chacune des dix familles, entre −6,6 et +2,8 LU du son nu (`compose-oreille-moteur.test.ts`, « ATELIER_BANC=14 »).

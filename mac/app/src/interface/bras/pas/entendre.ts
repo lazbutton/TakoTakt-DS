@@ -2,6 +2,7 @@
 import { rangDeFrappe } from '../../../modele';
 import { Partition } from '../../ecrans/pas/partition';
 import { atelier } from '../../etat/atelier.svelte';
+import { ouSuite } from '../../etat/suite.svelte';
 import { laMesure } from './vue';
 
 /** Ce que dure une note entendue ainsi, en millisecondes. */
@@ -19,7 +20,7 @@ export function entendre(tranche: number, variation: number, j: number, fut = 0)
     setTimeout(() => atelier.jeu.lever(fut), DUREE);
     return;
   }
-  const { notes } = new Partition(p.morceau, piste, tranche).notes(j);
+  const { notes } = new Partition(p.morceau, piste, tranche, { suite: ouSuite().suite }).notes(j);
   const force = atelier.valeur({ tranche, rang: variation * 16 + j, id: 'pas.velocite' });
   for (const n of notes) {
     atelier.prises.ecarter(tranche, n);

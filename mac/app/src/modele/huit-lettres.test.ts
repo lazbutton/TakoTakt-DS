@@ -1,4 +1,4 @@
-// Cent vingt-huit pas, seize scènes, un son et un tempo par scène (S730) : où ils vont, ce qu'on en écrit, ce qu'on en dit
+// Cent vingt-huit pas, seize scènes, un son et un tempo par scène (S730) ; puis seize lettres (S831, seize-lettres.test.ts) : où ils vont, ce qu'on en écrit, ce qu'on en dit
 // au moteur, et ce qui n'a pas bougé d'un morceau qui ne s'en sert pas.
 import { describe, expect, it } from 'vitest';
 
@@ -19,6 +19,7 @@ import {
   Historique,
   lireProjet,
   MIGRATIONS,
+  PAS_VIDE,
   pasDe,
   pasDeLaPiste,
   pasDuRang,
@@ -46,14 +47,14 @@ const sons = (p: Projet, rang: number): unknown => p.morceau.scenes[rang]?.sons;
 const neuf = projetNeuf('Neuf');
 
 describe('la loi', () => {
-  it('une boucle de soixante-quatre pas au plus tourne dans sa moitié, une plus longue dans les cent vingt-huit', () => {
+  it('une boucle de soixante-quatre pas au plus tourne dans sa moitié, une plus longue dans ses huit lettres', () => {
     // Trente-deux pas depuis D : D puis A, comme avant qu'il y ait E ; depuis H, H puis E.
     expect([0, 15, 16, 31].map((k) => pasEcrit(3, k))).toEqual([48, 63, 0, 15]);
     expect([0, 15, 16, 31].map((k) => pasEcrit(7, k))).toEqual([112, 127, 64, 79]);
     expect([0, 16, 64, 112].map((k) => pasEcrit(3, k, 128))).toEqual([48, 64, 112, 32]);
     const pas = Array.from({ length: NOMBRES.pas }, (_, k) => k);
     for (const tour of [64, 128])
-      for (let v = 0; v < 8; v++)
+      for (let v = 0; v < 16; v++)
         expect(enTour(pas, v, tour)).toEqual(pas.slice(0, tour).map((k) => pasEcrit(v, k, tour)));
   });
 
@@ -85,20 +86,7 @@ describe('la loi', () => {
   it('une case dit le silence et la scène comme avant, E à H à leur suite', () => {
     const lettres: readonly Case[] = [0, 1, 2, 3, 4, 5, 6, 7];
     expect([...lettres, 'rien' as const, null].map(codeDeLaCase)).toEqual([0, 1, 2, 3, 5, 6, 7, 8, 4, 255]);
-    expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 255].map(caseQuiAttend)).toEqual([
-      0,
-      1,
-      2,
-      3,
-      'rien',
-      null,
-      4,
-      5,
-      6,
-      7,
-      undefined,
-      undefined,
-    ]);
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(caseQuiAttend)).toEqual([0, 1, 2, 3, 'rien', null, 4, 5, 6, 7]);
   });
 });
 
@@ -156,7 +144,7 @@ describe('le fichier', () => {
   });
 
   it('un fichier de la version 8 se lit tel quel ; un son de scène abîmé se refuse, en disant où', () => {
-    expect(VERSION_PROJET).toBe(9);
+    expect(VERSION_PROJET).toBeGreaterThanOrEqual(9);
     const f = { version: 8, x: 1 };
     expect(MIGRATIONS.get(8)?.(f)).toEqual(f);
     const avec = (sons: unknown): string => {
@@ -183,7 +171,9 @@ describe('le fichier', () => {
     expect(ecrireProjet(p)).toBe(texte);
     expect(versionDe(p)).toBe(9);
     expect(valeurDe(p, { tranche: TRANCHE_MORCEAU, rang: 0, id: 'morceau.nb_scenes' })).toBe(16);
-    expect(p.pistes[BASSE]?.pas.every((x) => x.reglages['pas.actif'] === 1)).toBe(true);
+    const pas = p.pistes[BASSE]?.pas ?? [];
+    expect(pas.slice(0, 128).every((x) => x.reglages['pas.actif'] === 1)).toBe(true);
+    expect(pas.slice(128).every((x) => x === PAS_VIDE)).toBe(true);
     const tempos = p.morceau.scenes.map((s) => s.reglages['scene.tempo']);
     expect(new Set(tempos).size).toBe(16);
     expect(p.morceau.scenes.every((s) => s.sons?.[BASSE] !== undefined)).toBe(true);

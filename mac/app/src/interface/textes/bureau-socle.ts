@@ -4,7 +4,7 @@ export const BUREAU = {
   /** Ce qu'en dit un lecteur d'écran. */
   dit: 'TakoTakt',
   nom: 'Name',
-  lieux: { compo: 'COMPO', sound: 'SOUND', mix: 'MIX', live: 'LIVE' },
+  lieux: { compose: 'COMPOSE', mix: 'MIX', live: 'LIVE', compo: 'COMPO', sound: 'SOUND' },
   rec: 'REC',
   /** Écrire ce qu'on vient de jouer sans lui. */
   reprendre: 'CAPTURE',
@@ -16,5 +16,5 @@ export const BUREAU = {
   surLeFut: (nom: string): string => `ON ${nom}`,
   annuler: 'CANCEL',
   fini: 'DONE',
-  lettres: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+  lettres: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P'],
 } as const;

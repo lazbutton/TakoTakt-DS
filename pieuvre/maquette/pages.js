@@ -243,12 +243,42 @@ function basPasBatterie(X) {
 // --- Compo › Accords -------------------------------------------------------------------------------------------------
 
 const VOICINGS = ['CLOSE', 'OPEN', 'DROP 2', 'WIDE'], COURT = { MAJ: '', MIN: 'MI', MAJ7: 'MA7', MIN7: 'MI7', DIM: 'DIM', AUG: 'AUG', SUS2: 'SUS2', SUS4: 'SUS4', ADD9: 'ADD9' };
+const G0 = 78;
+/** La scène dont on écrit les accords : son nom et un chevron. Souligné de la teinte des accords : elle a les siens. */
+function signeDeLaScene(X) {
+  const { S, M, bas: E } = X, sc = M.scenes[S.scene], w = lib(E, G0, 9, sc.nom, { n: BLANC });
+  if (sc.suite > 0 || S.scenes) dessous(E, G0, G0 + w, 20, { n: BLANC, teinte: COUL[0] });
+  const x = G0 + w + 7, h = S.scenes ? [14, 10.5] : [10.5, 14];
+  trait(E, [[x, h[0]], [x + 3.5, h[1]], [x + 7, h[0]]], CLAIR);
+  X.cible(74, 0, 72, 26, () => { S.scenes = !S.scenes; S.tonalite = false; }, { nom: 'la scène' });
+}
+/** Ouvert : les scènes, chacune sa progression. Toucher une scène montre ses accords ; OWN CHORDS lui donne les siens. */
+function panneauDesScenes(X) {
+  const { S, M, bas: E } = X, sc = M.scenes[S.scene], L = 'ABCDEFGH', y = PANNEAU_Y - 3;
+  const w = lib(E, 6, y + 2, `${sc.nom} PLAYS`, { n: MOT });
+  chevron(E, 6 + w + 11, y + 6, -1); mot(E, 6 + w + 25, y + 1, L[sc.suite], { n: BLANC, a: 'c' }); chevron(E, 6 + w + 39, y + 6, 1);
+  const ecrites = [...new Set(M.scenes.map((q) => q.suite))].sort(), passer = (d) => { sc.suite = ecrites[(ecrites.indexOf(sc.suite) + d + ecrites.length) % ecrites.length]; };
+  X.cible(w + 5, 106, 26, 22, () => passer(-1), { nom: 'les accords ‹' }); X.cible(w + 31, 106, 26, 22, () => passer(1), { nom: 'les accords ›' });
+  const seule = M.scenes.filter((q) => q.suite === sc.suite).length === 1;
+  X.cible(171, 106, 81, 22, () => { if (!seule) { sc.suite = [0, 1, 2, 3, 4, 5, 6, 7].find((g) => !ecrites.includes(g)); moment(S, 'annonce-copie', { quoi: 'OWN CHORDS' }, 12); } }, { nom: 'les siens' });
+  lib(E, 248, y + 2, 'OWN CHORDS', { n: seule ? FOND : BLANC, a: 'd' });
+  for (let i = 0; i < 8; i++) {
+    const q = M.scenes[i], x = X8[i], yy = y + 16;
+    if (!q) { grain(E, x + 14.5, yy + 13, 3, 0.7); continue; }
+    const ici = i === S.scene;
+    lib(E, x + 5, yy + 1, String(i + 1), { n: ici ? CLAIR : FAIBLE });
+    mot(E, x + 5, yy + 12, L[q.suite], { n: ici ? BLANC : q.suite ? CLAIR : MOT });
+    dessous(E, x + 5, x + 24, yy + 26.5, ici ? { n: BLANC, teinte: COUL[0] } : {});
+    X.cible(x, yy, 29, 28, () => { S.scene = i; }, { nom: `les accords de la scène ${i + 1}` });
+  }
+}
 function basAccords(X) {
   const { S, M, bas: E } = X, teinte = COUL[0], nb = M.accords.length, joue = S.joue ? accordAu(M, S.t).rang : -1, A0 = M.accords[S.accord];
   // la tonalité (un bouton), puis apprendre, insérer, supprimer
-  const wt = mot(E, 6, 7, `${NOTES[M.tonique]} MAJOR`, { n: BLANC }); if (S.tonalite) dessous(E, 6, 6 + wt, 21, { n: BLANC, teinte }); trait(E, S.tonalite ? [[wt + 13, 14], [wt + 17, 9.5], [wt + 21, 14]] : [[wt + 13, 10], [wt + 17, 14.5], [wt + 21, 10]], CLAIR);
-  X.cible(4, 0, 92, 26, () => { S.tonalite = !S.tonalite; }, { nom: 'tonalité' });
-  lib(E, 102, 9, `${nb} CHORDS`, { n: FAIBLE });
+  const wt = M.suites ? lib(E, 6, 9, `${NOTES[M.tonique]} MAJOR`, { n: BLANC }) : mot(E, 6, 7, `${NOTES[M.tonique]} MAJOR`, { n: BLANC }); if (S.tonalite) dessous(E, 6, 6 + wt, 21, { n: BLANC, teinte }); trait(E, S.tonalite ? [[wt + 13, 14], [wt + 17, 9.5], [wt + 21, 14]] : [[wt + 13, 10], [wt + 17, 14.5], [wt + 21, 10]], CLAIR);
+  X.cible(4, 0, M.suites ? 70 : 92, 26, () => { S.tonalite = !S.tonalite; S.scenes = false; }, { nom: 'tonalité' });
+  if (M.suites) signeDeLaScene(X); else lib(E, 102, 9, String(nb), { n: FAIBLE });
+  lib(E, 160, 9, 'LINK', { n: CLAIR, a: 'c' });
   rond(E, 188, 12.5, 4.5, CLAIR); grain(E, 188, 12.5, CLAIR, 1); X.cible(176, 0, 24, 26, () => moment(S, 'pieuvre-enregistre', { mesures: 4, piste: 0 }, 16), { nom: 'apprendre' });
   plus(E, 214, 12.5, CLAIR); X.cible(202, 0, 24, 26, () => { if (nb < 16) { M.accords.splice(S.accord + 1, 0, { ...A0 }); S.accord++; moment(S, 'annonce-copie', { quoi: nomAccord(A0) }, 12); } }, { nom: 'insérer' });
   corbeille(E, 240, 13, CLAIR); X.cible(228, 0, 24, 26, () => { if (nb > 1) { M.accords.splice(S.accord, 1); S.accord = Math.min(S.accord, nb - 2); moment(S, 'annonce-balai', { quoi: nomAccord(A0) }, 14); } }, { nom: 'supprimer' });
@@ -256,10 +286,10 @@ function basAccords(X) {
   for (let i = 0; i < 16; i++) {
     const x = X8[i % 8], y = 28 + Math.floor(i / 8) * 25, a = M.accords[i];
     if (a) {
-      if (i === S.accord && !S.croix && !S.tonalite) cadre(E, x, y - 1, 29, 25, BLANC, { r: 4 });
-      dessous(E, x + 5, x + 24, y + 21.5, i === joue ? { n: BLANC, teinte } : i === S.accord && (S.croix || S.tonalite) ? { n: BLANC } : {});   // celui qui joue, de la teinte des accords ; celui qu'on a choisi, blanc
+      if (i === S.accord && !S.croix && !S.tonalite && !S.scenes) cadre(E, x, y - 1, 29, 25, BLANC, { r: 4 });
+      dessous(E, x + 5, x + 24, y + 21.5, i === joue ? { n: BLANC, teinte } : i === S.accord && (S.croix || S.tonalite || S.scenes) ? { n: BLANC } : {});   // celui qui joue, de la teinte des accords ; celui qu'on a choisi, blanc
       mot(E, x + 5, y + 1, NOTES[a.fond], { n: i === S.accord || i === joue ? BLANC : CLAIR }); lib(E, x + 5, y + 12, COURT[TYPES[a.type]] ?? TYPES[a.type], { n: MOT });
-      X.cible(x, y, 29, 23, () => { S.accord = i; S.croix = null; S.tonalite = false; }, { nom: `accord ${i + 1}` });
+      X.cible(x, y, 29, 23, () => { S.accord = i; S.croix = null; S.tonalite = S.scenes = false; }, { nom: `accord ${i + 1}` });
     } else if (i === nb) { plus(E, x + 14.5, y + 11.5); X.cible(x, y, 29, 23, () => { M.accords.push({ ...A0, temps: 4 }); S.accord = nb; }, { nom: 'accord +' }); }
     else grain(E, x + 14.5, y + 11.5, 3, 0.7);
   }
@@ -268,10 +298,11 @@ function basAccords(X) {
     const x = X8[d], fond = (M.tonique + demi) % 12, ici = A0.fond === fond;
     if (S.croix === `degre.${d}`) cadre(E, x, 80, 29, 27, BLANC, { r: 4 }); lib(E, x + 14.5, 83, nom, { n: ici ? BLANC : MOT, a: 'c' }); nombre(E, x + 14.5, 92, NOTES[fond] + (type === 1 ? 'm' : type === 5 ? '-' : ''), { r: 2, z: 1, n: ici ? BLANC : FAIBLE, a: 'c' });
     if (ici) dessous(E, x + 7, x + 22, 103.5, { n: BLANC, teinte });
-    X.cible(x, 82, 29, 23, () => { A0.fond = fond; A0.type = type; S.croix = `degre.${d}`; S.tonalite = false; }, { nom: `degré ${nom}` });
+    X.cible(x, 82, 29, 23, () => { A0.fond = fond; A0.type = type; S.croix = `degre.${d}`; S.tonalite = S.scenes = false; }, { nom: `degré ${nom}` });
   });
   const sept = [2, 3, 4].includes(A0.type); lib(E, X8[7] + 14.5, 92, '7TH', { n: sept ? BLANC : MOT, a: 'c' }); if (sept) dessous(E, X8[7] + 5, X8[7] + 24, 103.5, { n: BLANC, teinte });
   X.cible(X8[7], 82, 29, 23, () => { A0.type = { 0: 3, 1: 4, 3: 0, 4: 1 }[A0.type] ?? A0.type; }, { nom: 'septième' });
+  if (S.scenes) return panneauDesScenes(X);
   if (S.tonalite) { nombre(E, 8, PANNEAU_Y + 2, `${NOTES[M.tonique]} MAJOR`, { r: 2, n: BLANC }); mot(E, 8, PANNEAU_Y + 28, GAMME_MAJEURE.map((d) => NOTES[(M.tonique + d) % 12]).join(' '), { n: CLAIR }); return; }
   const cols = [[4, 46], [50, 46], [96, 50], [146, 50], [196, 56]];
   [lie('ROOT', A0, 'fond', { choix: [...NOTES.keys()], dit: (v) => NOTES[v] }), lie('TYPE', A0, 'type', { choix: [...TYPES.keys()], dit: (v) => TYPES[v] }), lie('INVERT', A0, 'renv', { de: 0, a: 3 }), (A0.voicing ??= { nom: 'VOICING', v: 0, choix: VOICINGS }), lie('LENGTH', A0, 'temps', { de: 1, a: 32 })]
@@ -551,7 +582,7 @@ function basScenes(X) {
     const attend = S.attente === i, joue = S.joue && S.scene === i;
     dessous(E, x + 4, x + 55, y + 40, attend ? { attend: true } : i === S.scene ? { n: BLANC } : {});   // celle qui joue (ou qu'on a choisie) : un trait blanc ; celle qui attend : l'ambre
     lib(E, x + 4, y + 5, String(i + 1), { n: joue ? BLANC : MOT }); [0, 1, 2, 3, 4].forEach((t) => { if (sc.jouent[t]) grain(E, x + 30 + t * 6, y + 8.5, CLAIR, 0.9, COUL[t]); else grain(E, x + 30 + t * 6, y + 8.5, 3, 0.6); });
-    lib(E, x + 4, y + 16, sc.nom, { n: i === S.scene ? BLANC : CLAIR }); lib(E, x + 4, y + 28, `${sc.mesures} BARS`, { n: FAIBLE });
+    lib(E, x + 4, y + 16, sc.nom, { n: i === S.scene ? BLANC : CLAIR }); lib(E, x + 4, y + 28, `${sc.mesures} BARS`, { n: FAIBLE }); if (M.suites) lib(E, x + 16, y + 5, 'ABCDEFGH'[sc.suite], { n: sc.suite ? BLANC : FAIBLE, teinte: sc.suite ? COUL[0] : null });
     X.cible(x, y, 59, 43, () => A.scene(S, i), { nom: `scène ${i + 1}` });
   }
   chevron(E, 12, 140, -1); lib(E, 26, 136, 'BARS', { n: MOT }); mot(E, 78, 135, String(Sc.mesures), { n: BLANC, a: 'c' }); chevron(E, 104, 140, 1);

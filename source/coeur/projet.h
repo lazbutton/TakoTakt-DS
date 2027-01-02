@@ -9,7 +9,7 @@
 #include "accords.h"
 #include "synthe.h"
 
-#define PROJET_VERSION 10
+#define PROJET_VERSION 11
 #define NOM_MAX 24          // octets du nom (UTF-8), zéro final compris
 #define FICHIER_MAX 32      // octets du nom d'un fichier, sans « .sds » (ni « .son »), zéro final compris
 
@@ -91,6 +91,13 @@ typedef struct
 // mesure : la suivante, aux 4 mesures de celle qui joue ou à la fin de son
 // cycle (depart).
 #define NB_SCENES 8
+// Les progressions d'accords (version 11) : huit, A à H, de NB_ACCORDS accords au plus. Chaque scène joue la sienne
+// (scene_t.progression) ; plusieurs scènes peuvent jouer la même. A est celle du morceau, la seule d'avant.
+//
+// La règle, la même que celle de l'Atelier (mac/app/src/modele/suites.ts) : A se compte depuis le début du morceau, et une
+// scène la prend où elle en est ; les autres commencent avec leur scène, à son premier temps, et tournent tant qu'elle dure.
+// Une seule fonction la dit : projet_accord_a.
+#define NB_PROGRESSIONS 8
 // Le sampler (version 9). Le sens de lecture d'un sample (synthe_envers) : à
 // l'endroit, à l'envers, ou en changeant à chaque note.
 enum { ENVERS_NON, ENVERS_OUI, ENVERS_ALTERNE, NB_ENVERS };
@@ -110,7 +117,8 @@ typedef struct
     char nom[NOM_SCENE];
     uint8_t cycle;      // 1 à CYCLE_MAX mesures
     uint8_t jouent;     // les cibles qui jouent
-    uint8_t reserve[2];
+    uint8_t progression;    // version 11 : ses accords, 0 (A) à NB_PROGRESSIONS − 1 (H)
+    uint8_t reserve;
 } scene_t;
 
 typedef struct
@@ -133,7 +141,7 @@ typedef struct
     uint8_t septiemes;  // les degrés donnent des accords de septième
     uint8_t solo;       // un seul instrument (version 3) : les pistes jouent le son de la 1re
     uint8_t reserve[2];
-    accord_t accords[NB_ACCORDS];
+    accord_t accords[NB_ACCORDS];   // la progression A, et nb_accords ; les autres, à la fin (projet_accords)
     piste_t pistes[NB_PISTES];
     batterie_t batterie;    // version 4
     // Version 7 : le set de Live
@@ -164,15 +172,23 @@ typedef struct
     uint8_t etouffe[NB_FUTS];               // son groupe d'étouffement, 1 à ETOUFFE_MAX ; 0 : aucun
     uint8_t echo_grain[ECHO_GRAIN_OCTETS];  // l'écho granulaire (EG_…) ; des zéros : l'écho d'avant
     uint8_t reserve9[37];
+    // Version 11 : les progressions B à H, et combien chacune a d'accords (0 : elle n'est pas écrite, tous ses octets sont
+    // nuls et aucune scène ne la joue). Ses accords d'après le dernier n'ont pas de sens.
+    accord_t progressions[NB_PROGRESSIONS - 1][NB_ACCORDS];
+    uint8_t nb_progressions[NB_PROGRESSIONS - 1];
+    // La scène où l'on est : c'est d'elle que part la lecture, avec ses accords (le séquenceur la tient à jour, comme les
+    // coupures). Un projet tout en A n'en dit rien (projet_a_ecrire) : on repart de la première, et rien ne s'y entend.
+    uint8_t scene;
 } projet_t;
 
-// Les octets d'un projet de la version 9, dont les patchs avaient 40 réglages ;
+// Les octets d'un projet de la version 10, d'une seule progression ; de la version 9, dont les patchs avaient 40 réglages ;
 // de la version 8, sans le sampler ; de la version 7,
 // sans les samples ; de la version 6,
 // sans le set (le volume et l'envoi de la batterie y étaient nuls) ; ceux des
 // versions 3 à 5, qui avaient 16 pas par piste :
 // la version 5 ; la 4, sans le son choisi ni les fûts coupés de la
 // batterie ; la 3, sans la batterie.
+#define TAILLE_V10 3632
 #define TAILLE_V9 3520
 #define TAILLE_V8 2864
 #define TAILLE_V7 2736
@@ -189,17 +205,24 @@ void projet_defaut(projet_t *p);
 void projet_vide(projet_t *p);
 // La batterie d'un projet vide : aucun pas, les sons de départ.
 void batterie_vide(batterie_t *b);
+// Ces octets commencent-ils comme un projet d'aujourd'hui (sa marque, sa version, sa taille) ? C'est tout ce que
+// projet_valider refuse : le reste, il le borne.
+bool projet_d_aujourd_hui(const void *octets);
 // Remet dans leurs bornes les valeurs d'un projet lu. Rend 0 s'il est illisible.
 int projet_valider(projet_t *p);
 // Relit un projet enregistré (version 1, sans nom ; 2, avec 32 réglages par
 // patch et le swing en impulsions ; 3, sans batterie ; 4, sans le son choisi
 // des fûts ; 5, avec 16 pas ; 6, sans le set ; 7, sans les samples ; 8, sans le
-// sampler ; 9, avec 40 réglages par patch ; ou 10). Un patch d'avant la version 10
+// sampler ; 9, avec 40 réglages par patch ; 10, sans les progressions B à H ; ou 11). Un patch d'avant la version 10
 // sonne comme avant (patch_depuis_v9).
 // Les pas qu'une version d'avant n'avait pas sont éteints, et la longueur
 // reste la sienne ; un projet d'avant le set en a une scène, ce qu'il jouait.
-// Rend 0 s'il est illisible ; sinon le projet est validé.
+// Rend 0 s'il est illisible, sans toucher à « p » ; sinon le projet est validé.
 int projet_relire(const void *octets, size_t taille, projet_t *p);
+// Ce qui s'écrit d'un projet d'aujourd'hui, sur la carte ou vers une autre console. Tout en A, il n'a rien que la version 10
+// ne sache dire : il s'écrit dans cette version, et une console d'avant le lit. « octets » : sa copie, changée sur place. Rend
+// combien en comptent (c'est aussi sa « taille ») ; projet_relire les relit.
+size_t projet_a_ecrire(void *octets);
 // Le nom d'un fichier de projet d'après ses premiers octets (au moins
 // PROJET_ENTETE) ; rend 0 si ce n'est pas un projet.
 #define PROJET_ENTETE (8 + NOM_MAX)
@@ -232,5 +255,42 @@ uint8_t projet_jouent(const projet_t *p);
 void projet_faire_jouer(projet_t *p, uint8_t jouent);
 void scene_nouvelle(scene_t *s, int n, uint8_t jouent);
 void nom_scene_propre(char *nom, int n);
+
+// Les progressions, 0 (A) à NB_PROGRESSIONS − 1. Les NB_ACCORDS places de la progression g, et combien servent (comme
+// strchr : ce qu'elles rendent s'écrit si le projet s'écrit).
+accord_t *projet_accords(const projet_t *p, int g);
+uint8_t *projet_nb_accords(const projet_t *p, int g);
+// Celle que joue une scène ; A hors du set.
+int projet_progression(const projet_t *p, int scene);
+// D'où se compte la progression g d'une scène partie à l'impulsion « depart », en impulsions depuis le début du morceau.
+static inline uint32_t projet_progression_depuis(int g, uint32_t depart)
+{
+    return g ? depart : 0;
+}
+// L'accord que joue la progression g, comptée depuis l'impulsion « depuis », à l'impulsion t (pas avant) : son rang, et dans
+// « debut » l'impulsion où il a commencé, dans ce tour de la progression (un accord seul recommence à chaque tour).
+int projet_accord_a(const projet_t *p, int g, uint32_t depuis, uint32_t t, uint32_t *debut);
+// Le même, pour des accords qui ne sont pas au projet (ceux du chef d'un ensemble).
+int accords_accord_a(const accord_t *a, int nb, uint32_t depuis, uint32_t t, uint32_t *debut);
+// Ce que dure un tour de la progression g, en temps.
+int projet_tour(const projet_t *p, int g);
+// La scène a sa progression à elle : une copie de celle qu'elle joue, dans la première qui n'est pas écrite, sinon dans la
+// première qu'aucune scène ne joue (A en dernier : elle est au morceau). Rend faux si elle est déjà seule à jouer la sienne.
+// « depart » : l'impulsion où elle a commencé, si elle joue (sinon 0). A en est peut-être à son milieu quand la scène part : la
+// copie commence là, l'accord qu'elle coupe partagé entre son début et sa fin, et rien ne change à l'oreille (à l'arpège près,
+// qui repart à chaque accord). Seize accords déjà : celui-là reste entier. C'est « accordsEntendus » de l'Atelier.
+bool projet_detacher_a(projet_t *p, int scene, uint32_t depart);
+static inline bool projet_detacher(projet_t *p, int scene)
+{
+    return projet_detacher_a(p, scene, 0);
+}
+// La scène joue désormais la progression g ; pas encore écrite, elle devient une copie de celle que la scène jouait (« depart » :
+// comme pour projet_detacher_a). Celle qu'elle quitte s'efface si plus aucune scène ne la joue et qu'une autre est la même : on
+// n'y perd rien.
+void projet_donner_progression(projet_t *p, int scene, int g, uint32_t depart);
+// Combien de scènes jouent la progression g.
+int projet_scenes_de(const projet_t *p, int g);
+// Les progressions g et h sont-elles les mêmes (les mêmes accords, aussi longs) ?
+bool projet_memes_accords(const projet_t *p, int g, int h);
 
 #endif

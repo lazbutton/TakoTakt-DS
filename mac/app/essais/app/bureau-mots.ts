@@ -1,6 +1,7 @@
 // Le détecteur de mots de la nouvelle fenêtre (S660), comme celui de la maquette (outils/maquettes_bureau/essai.mjs, « mots ») :
 // chaque mot que la toile écrit, avec sa place, son lieu et ce qui le coupe. Du code pour la page : « mots() » redessine tout
 // et rend ce qui ne va pas ; « cout() », ce que coûte une image, en millisecondes.
+import { UNITES } from '../../src/interface/textes/compose-valeurs';
 import { ICI } from './bureau';
 import { ETALON } from './vitesse';
 
@@ -21,6 +22,11 @@ export interface Releve {
 export const DETECTEUR = `(() => {
   const { ecran } = ${ICI};
   const etalonner = ${ETALON};
+  // Une unité va avec son nombre (S807) : juste après lui, plus petite que lui, sur la même ligne de pied. Elle a droit à moins
+  // d'air qu'un mot, jamais à moins de deux points ; tout le reste garde la règle.
+  const unites = new Set(${JSON.stringify(Object.values(UNITES))});
+  const estSonUnite = (a, b, air) =>
+    /^[+-]?[\\d.]+$/.test(a.s) && unites.has(b.s) && b.h < 0.75 * a.h && a.zone[0].nom === b.zone[0].nom && Math.abs(a.y + a.h - b.y - b.h) < 1.6 && air >= 2;
   let L = null, zone = null;
   const brancher = () => {
     const T = ecran.toile;
@@ -51,8 +57,11 @@ export const DETECTEUR = `(() => {
   window.releverLesMots = (sauf) => {
     brancher();
     L = []; ecran.rangees = ''; ecran.image();
-    const M = L; L = null;
     const { L: W, H } = ecran.place, dit = [], T = 0.6;
+    // Un panneau posé par-dessus, et qui prend la souris sur tout son fond, cache ce qu'il couvre : ces mots-là ne se voient pas.
+    const devant = [...ecran.posees.values()].filter((p) => p.z.dessus === true && p.cibles.some((q) => q.l >= p.z.l - T && q.h >= p.z.h - T)).map((p) => p.z);
+    const couvert = (m, z) => m.zone[0].dessus !== true && m.x + m.l / 2 > z.x && m.x + m.l / 2 < z.x + z.l && m.y + m.h / 2 > z.y && m.y + m.h / 2 < z.y + z.h;
+    const M = L.filter((m) => !devant.some((z) => couvert(m, z))); L = null;
     for (const m of M) {
       const [b, [g, h, d, z]] = m.zone;
       if (m.x < -T || m.y < -T || m.x + m.l > W + T || m.y + m.h > H + T) dit.push(m.s + ' sort de la fenêtre');
@@ -70,7 +79,7 @@ export const DETECTEUR = `(() => {
       const [a, b] = [M[i], M[j]];
       if (i === j || a.sorte === 'dessin' || b.sorte === 'dessin') continue;
       const haut = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y), air = b.x - (a.x + a.l);
-      if (haut > 0.6 * Math.min(a.h, b.h) && air > -T && air < 0.95 * Math.min(a.h, b.h, 7.5)) dit.push(a.s + ' colle à ' + b.s + ' (' + a.zone[0].nom + ', ' + air.toFixed(1) + ')');
+      if (haut > 0.6 * Math.min(a.h, b.h) && air > -T && air < 0.95 * Math.min(a.h, b.h, 7.5) && !estSonUnite(a, b, air)) dit.push(a.s + ' colle à ' + b.s + ' (' + a.zone[0].nom + ', ' + air.toFixed(1) + ')');
     }
     // Le filet du survol entoure ce qui se touche : aucun de ses bords ne passe sur un mot, et sa zone ne le coupe pas.
     const cadres = [];
@@ -80,7 +89,8 @@ export const DETECTEUR = `(() => {
       const [x0, y0, x1, y1] = [q.x + 1, q.y + 1, q.x + q.l - 1, q.y + q.h - 1];
       if (x0 < b.x - g - T || y0 < b.y - h - T || x1 > b.x + b.l + d + T || y1 > b.y + b.h + z + T) cadres.push(q.nom + ' : son cadre est coupé (' + b.nom + ')');
       for (const m of M) {
-        if (m.sorte !== 'mot') continue;
+        // Devant un panneau, ce qu'il cache de ce qui est dessous ne se voit pas : ses cadres n'y passent pas.
+        if (m.sorte !== 'mot' || (devant.includes(p.z) && m.zone[0] !== p.z && m.zone[0].dessus !== true)) continue;
         const [a0, a1, c0, c1] = [m.x, m.x + m.l, m.y, m.y + m.h];
         const cote = (x) => x > a0 - 1.2 && x < a1 + 1.2 && Math.min(y1, c1) - Math.max(y0, c0) > 1;
         const barre = (y) => y > c0 - 0.4 && y < c1 + 0.4 && Math.min(x1, a1) - Math.max(x0, a0) > 1;

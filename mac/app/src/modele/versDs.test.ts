@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { appliquer, type Operation } from './operations';
 import { auMorceau, projetNeuf, type Adresse, type Impression, type Json, type Pas, type Projet } from './projet';
-import { choixDOffice, futsDOffice, placesPour, versDs, type BrasVersDs } from './versDs';
+import { Hasard } from './essais/hasard';
+import { accordsDeLaDs, accordsDeLAtelier, desProgressionsAuHasard, type ProjetDs } from './essais/progressions';
+import { choixDOffice, futsDOffice, placesPour, progressionsPourLaDs, versDs, type BrasVersDs } from './versDs';
 
 const faire = (p: Projet, ...l: readonly Operation[]): Projet => l.reduce((q, o) => appliquer(q, o).projet, p);
 const regler = (tranche: number, id: Adresse['id'], valeur: number, rang = 0): Operation => ({ op: 'regler', adresse: { tranche, rang, id }, valeur }); // prettier-ignore
@@ -76,6 +78,10 @@ describe('qui va où', () => {
     // Ses notes changées depuis, son impression ne dit plus ce qu'on voit : ses voix.
     const change = faire(neuf, PLUGIN, { op: 'imprimer', tranche: 0, imprime: { ...imprimee(0, 96 * 4), ecrit: 'autre' } }, { op: 'retirer_piste', tranche: 3 }); // prettier-ignore
     expect(versDs(change).bras[0]).toMatchObject({ place: 0, sort: 'sans_plugin' });
+    // Une scène où il joue a ses accords à elle, qui commencent où qu'on la lance : sa basse n'y serait plus juste.
+    const apart = faire(p, regler(255, 'morceau.nb_scenes', 2), regler(255, 'scene.suite', 1, 1));
+    expect(placesPour(apart, 0, b)).toEqual([3]);
+    expect(placesPour(faire(apart, regler(255, 'scene.accords', 0, 1)), 0, b)).toEqual([3, 1]);
     // Plus de quatre mesures : une DS n'a que soixante-quatre pas.
     expect(placesPour(faire(neuf, { op: 'imprimer', tranche: 0, imprime: imprimee(0, 96 * 8) }), 0, b)).toEqual([]);
   });
@@ -188,5 +194,66 @@ describe('les pas, à la mesure de la DS', () => {
   it('le morceau neuf n’a rien d’une base, et ses réglages sont ceux de la DS', () => {
     const d = demande(faire(neuf, regler(auMorceau('morceau.tempo').tranche, 'morceau.tempo', 132)));
     expect([d.base, d.tempo, d.nom, (d.accords as readonly Lu[])[0]]).toEqual([undefined, 132, 'Moon', { fond: 0, qualite: 0, renv: 0, voicing: 0, octave: 3, duree: 4 }]); // prettier-ignore
+  });
+});
+
+describe('les accords de chaque scène (S841)', () => {
+  const lu = (p: Projet): ProjetDs => JSON.parse(versDs(p).demande) as ProjetDs;
+  /** Tant de scènes de quatre mesures, et la suite que joue chacune ; celle de rang s a s + 1 accords, de quatre temps. */
+  const morceau = (suites: readonly number[], repart = 0): Projet =>
+    faire(
+      neuf,
+      regler(255, 'morceau.nb_scenes', suites.length),
+      regler(255, 'morceau.repart', repart),
+      ...suites.flatMap((s, k) => [regler(255, 'scene.cycle', 4, k), regler(255, 'scene.suite', s, k)]),
+      ...[...new Set([0, ...suites])].flatMap((s) => [
+        regler(255, (s === 0 ? 'morceau.nb_accords' : `morceau.nb_accords_${'abcdefghijklmnop'[s] ?? ''}`) as Adresse['id'], s + 1), // prettier-ignore
+        ...Array.from({ length: s + 1 }, (_, k) => regler(255, 'accord.fondamentale', (s + k) % 12, 16 * s + k)),
+      ]),
+    );
+  const lettres = (p: Projet): string =>
+    progressionsPourLaDs(p)
+      .scenes.map((g) => 'ABCDEFGH'[g])
+      .join('');
+
+  it('chaque suite garde sa lettre ; au-delà de H, la première libre', () => {
+    expect(lettres(morceau([2, 0, 1, 2]))).toBe('CABC');
+    expect(lettres(morceau([0, 9, 1, 12, 9]))).toBe('ACBDC');
+    // Une suite écrite que personne ne joue garde la sienne, si une autre lettre est libre.
+    const ecrite = faire(morceau([0, 9]), regler(255, 'accord.fondamentale', 3, 16));
+    expect([lettres(ecrite), progressionsPourLaDs(ecrite).suites.slice(0, 4)]).toEqual(['AC', [0, 1, 9, null]]);
+  });
+
+  it('quand les sections repartent, aucune ne prend A, sauf si son tour tombe juste', () => {
+    // Un accord d'une mesure : il tombe juste à chaque section. Trois : non.
+    expect([lettres(morceau([0, 0, 0], 1)), versDs(morceau([0, 0, 0], 1)).version]).toEqual(['AAA', 10]);
+    const trois = faire(morceau([0, 0, 0], 1), regler(255, 'morceau.nb_accords', 3));
+    expect([lettres(trois), versDs(trois).version]).toEqual(['BBB', 11]);
+    expect(lettres(morceau([0, 1, 0], 1))).toBe('CBC');
+  });
+
+  it('huit suites à part pour sept lettres : celle de la première scène, qui commence avec le morceau, va en A', () => {
+    expect(lettres(morceau([1, 2, 3, 4, 5, 6, 7, 8]))).toBe('ACDEFGHB');
+    expect(lettres(morceau([0, 1, 2, 3, 4, 5, 6, 7], 1))).toBe('ABCDEFGH');
+  });
+
+  it('un morceau dont aucune scène n’a ses accords ne demande rien de neuf à la DS', () => {
+    const p = faire(morceau([0, 0]), regler(255, 'accord.fondamentale', 3, 16));
+    expect([versDs(p).version, 'progressions' in demande(p)]).toEqual([10, false]);
+    expect([versDs(morceau([0, 1])).version, (demande(morceau([0, 1])).progressions as Json[]).length]).toEqual([
+      11, 7,
+    ]);
+  });
+
+  it('mille morceaux au hasard : la DS y joue le même accord à chaque temps', () => {
+    const h = new Hasard(841);
+    let neufs = 0;
+    for (let i = 0; i < 1000; i++) {
+      const p = desProgressionsAuHasard(h, i % 4 === 0 ? 16 : 8);
+      neufs += versDs(p).version === 11 ? 1 : 0;
+      expect([i, accordsDeLaDs(lu(p))]).toEqual([i, accordsDeLAtelier(p).slice(0, 8)]);
+    }
+    expect(neufs).toBeGreaterThan(500);
+    expect(neufs).toBeLessThan(950);
   });
 });

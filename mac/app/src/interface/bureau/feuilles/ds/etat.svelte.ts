@@ -38,6 +38,8 @@ export type Moment =
   | { readonly quoi: 'fini'; readonly fichier: string; readonly vers: string }
   | { readonly quoi: 'lourd'; readonly demande: string }
   | { readonly quoi: 'rate'; readonly raison: RaisonVersDs };
+/** Les projets de la DS d'aujourd'hui : des accords par scène. Ceux d'avant se lisent partout, et l'écran n'en dit rien. */
+const VERSION_A_DIRE = 11;
 const RIEN: Moment = { quoi: 'rien' };
 const PERSONNE: EtatVersDs = { ecoute: 'non', destinations: [], envoi: null };
 
@@ -118,6 +120,13 @@ class VersLaDs {
     const l = this.etat.destinations;
     return l.find((d) => d.id === this.vise) ?? (l.length === 1 ? (l[0] ?? null) : null);
   });
+  /** Cette DS est d'avant ce que demande le morceau : elle le refuserait. Une carte ne dit rien de la sienne (« peut-être »). */
+  readonly tropVieille: 'non' | 'peut-être' | 'oui' = $derived.by(() => {
+    const [{ version }, vers] = [this.devient, this.destination];
+    if (vers === null) return 'non';
+    if (vers.lit !== undefined) return version > vers.lit ? 'oui' : 'non';
+    return version >= VERSION_A_DIRE ? 'peut-être' : 'non';
+  });
   viser(id: string): void {
     this.vise = id;
   }
@@ -161,7 +170,7 @@ class VersLaDs {
 
   async envoyer(): Promise<void> {
     const [pont, vers] = [this.pont, this.destination];
-    if (pont === null || vers === null || this.occupe) return;
+    if (pont === null || vers === null || this.occupe || this.tropVieille === 'oui') return;
     const { demande } = this.devient;
     const { chemin, nom } = this;
     let pret = this.pret?.demande === demande ? this.pret : null;

@@ -7,8 +7,8 @@
 // avance, comme avec une session MIDI ; un départ ou un arrêt, qui ne
 // s'annonce pas d'avance, repart encore trois fois en 12 ms) : l'heure de son
 // envoi, son tempo, son repère (une impulsion et l'heure où il l'entend), sa
-// progression d'accords et sa tonalité, et l'aller-retour qu'il a mesuré
-// pour chaque membre. Chaque membre répond à chaque trame : son nom, son
+// progression d'accords (celle de la scène qu'il vient de décider, et l'impulsion où elle commence) et sa tonalité, et
+// l'aller-retour qu'il a mesuré pour chaque membre. Chaque membre répond à chaque trame : son nom, son
 // état, son écart au chef et ses demandes de départ ou d'arrêt (le chef les
 // fait, pour tous).
 //
@@ -24,8 +24,8 @@
 // vers zéro selon le bruit des points. Sans échange connu, l'arrivée la
 // moins retardée en tient lieu. Le repère du chef,
 // converti à l'heure du membre puis à la trame de son flux du son, va au
-// séquenceur (seq_suivre) ; ses accords et sa tonalité remplacent ceux du
-// projet du membre, et son tempo le sien.
+// séquenceur (seq_suivre) ; ses accords (seq_accords_du_chef) et sa tonalité remplacent ceux du
+// projet du membre (sa progression A), et son tempo le sien.
 //
 // Deux façons de passer : le sans-fil local (sans box), où la réponse d'un
 // membre part d'elle-même dès que la trame du chef arrive ; ou par la box
@@ -134,6 +134,7 @@ typedef struct
     uint16_t id;
     char nom[NOM_MAX];
     uint8_t etat;           // ENS_CALE, ENS_JOUE
+    bool par_scene;         // il joue les accords de chaque scène ; une version d'avant garderait ceux d'une autre
     int16_t ecart_us;       // son écart au chef, dans sa dernière réponse
     uint8_t demande;        // sa dernière demande vue
     uint32_t aller_retour;  // en tops : le plus court du lot d'avant (0 : pas encore)
@@ -183,7 +184,6 @@ typedef struct
     uint32_t tard;          // décisions datées pas faites à leur heure (une note : oubliée ; le reste : aussitôt)
     uint32_t recalages;     // l'heure du chef reculée d'un coup (un émulateur arrêté), suivie
     uint32_t vues;          // compte les vues reçues (l'interface voit ainsi une nouvelle)
-    projet_t tampon;        // le projet reçu, le temps de le valider
     bool virtuel;           // les essais : un miroir qui ne joue rien (le protocole seul)
 } ens_miroir_t;
 
@@ -203,6 +203,8 @@ typedef struct
     bool envoye_joue;       // ce qu'elle disait du transport et du tempo
     uint8_t envoye_departs;
     uint16_t envoye_tempo;
+    uint8_t envoye_progression;     // et des accords : ceux d'une scène qui a les siens, et depuis quand
+    uint32_t envoye_scene;
     uint8_t reprises;       // après un départ ou un arrêt : trames encore à envoyer vite
     struct
     {
@@ -215,6 +217,7 @@ typedef struct
     // Le membre
     char chef[NOM_MAX];     // le nom du chef (celui de son annonce)
     uint64_t t_vu;          // l'arrivée de la dernière trame du chef (0 : aucune)
+    uint64_t envoi_vu;      // l'heure d'envoi de la plus récente, chez lui
     uint32_t recues;
     uint8_t nb_chef;        // les DS de l'ensemble, chef compris, d'après lui
     bool chef_joue;
@@ -272,6 +275,8 @@ void ens_recevoir_membre(ens_t *e, int aid, const uint8_t *buf, int len, uint64_
 // Les membres associés, d'après la radio (bit 1 à 15).
 void ens_associes(ens_t *e, uint16_t masque);
 int ens_nb_membres(const ens_t *e);
+// Le nom d'un membre d'avant les progressions (il compte ceux d'une scène depuis le début du morceau) ; NULL : aucun.
+const char *ens_sans_progressions(const ens_t *e);
 
 // Le membre. Une trame du chef arrivée à t ; la réponse à préparer.
 void ens_recevoir_chef(ens_t *e, const uint8_t *buf, int len, uint64_t t);

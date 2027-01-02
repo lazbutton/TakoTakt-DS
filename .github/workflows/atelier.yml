@@ -74,9 +74,11 @@ jobs:
     # 94 minutes pour la première : 25 pour compiler et passer les types, la forme et les essais unitaires, puis 68 d'app
     # entière. De 65 à 69 pour la deuxième, de 71 à 89 pour la troisième, d'un passage à l'autre, dont 8 pour compiler le
     # moteur que l'app lance.
-    # Il y a 153 fichiers d'essai. Vitest les répartit d'après leur nom, pas d'après leur durée : un fichier de plus les
-    # redistribue, et « grille-exporter », qui rend le morceau entier, pèse à lui seul un quart d'heure.
-    timeout-minutes: 135
+    # Il y avait alors 153 fichiers d'essai ; il y en a 190 depuis COMPOSE (2 janvier 2027) : vingt minutes de plus sur le
+    # Mac, une heure et quart ici, soit 25 par part si elles se répartissent bien. Vitest les répartit d'après leur nom, pas
+    # d'après leur durée : un fichier de plus les redistribue, et « grille-exporter », qui rend le morceau entier, pèse à lui
+    # seul un quart d'heure. Estimé, pas mesuré : à relire après le premier passage.
+    timeout-minutes: 190
     strategy:
       # Une part rouge n'arrête pas l'autre : on veut tout le verdict.
       fail-fast: false

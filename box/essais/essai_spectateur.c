@@ -80,7 +80,7 @@ static void tour(void)
     ens_associes(&chef, 1 << 1);
     // à 120 BPM, 48 impulsions par seconde depuis la trame 0 : la dernière
     // décidée (62 ms d'avance) et sa trame
-    seq_repere_t rep = { true, 1, 120, 0, 0, false, 0, 0 };
+    seq_repere_t rep = { .joue = true, .departs = 1, .tempo = 120 };
     rep.tick = (uint32_t)((chef_tops(ns + 60 * MS) - chef_base) * 48 / HORLOGE_BUS);
     rep.trame = (uint32_t)((uint64_t)rep.tick * HORLOGE_BUS / 48 / TOPS_PAR_TRAME);
     spect_repere_chef(&rep);
@@ -158,7 +158,7 @@ int main(void)
     uint64_t quand = ns + 62 * MS;
     seq_miroir_t on = { SEQ_M_ON, 1, 48, 100, true, chef_trame(quand), 0, 0 };
     seq_miroir_t off = { SEQ_M_OFF, 1, 48, 0, true, chef_trame(quand + 250 * MS), 0, 0 };
-    seq_miroir_t pos = { SEQ_M_POSITION, 3, 0, 0, true, chef_trame(quand), 960, 912 };
+    seq_miroir_t pos = { SEQ_M_POSITION, 3, 5, 0, true, chef_trame(quand), 960, 912 };
     seq_miroir_t frappe = { SEQ_M_FRAPPE, 0, 110, 7, true, chef_trame(quand), 0, 0 };
     seq_miroir_t main_ = { SEQ_M_ON, 3, 72, 90, false, 0, 0, 0 };      // jouée à la main : tout de suite
     ens_miroir_decision(&chef, &pos);
@@ -172,7 +172,7 @@ int main(void)
     VERIFIER(nd == 5, "%d décisions reçues sur 5", nd);
     if (nd == 5)
     {
-        VERIFIER(d[0].type == SEQ_M_POSITION && d[0].a == 3 && d[0].v1 == 960 && d[0].v2 == 912, "la position");
+        VERIFIER(d[0].type == SEQ_M_POSITION && d[0].a == 3 && d[0].b == 5 && d[0].v1 == 960 && d[0].v2 == 912, "la position");
         VERIFIER(d[1].type == SEQ_M_ON && d[1].a == 1 && d[1].b == 48 && d[1].c == 100, "la note");
         VERIFIER(d[2].type == SEQ_M_FRAPPE && d[2].a == 0 && d[2].b == 110, "la frappe");
         VERIFIER(d[3].type == SEQ_M_OFF && d[3].b == 48, "son relâché");
@@ -188,11 +188,15 @@ int main(void)
     // Le chef change de projet : la box l'a.
     strcpy(P.nom, "Autre");
     P.tempo = 97;
+    // et une scène y prend ses accords à elle
+    VERIFIER(projet_detacher(&P, 2) && projet_progression(&P, 2) == 1, "la scène 3 joue la progression %d", projet_progression(&P, 2));
+    projet_accords(&P, 1)[0].fond = 6;
     for (int i = 0; i < 10; i++)
         tour();
     spect_etat(&e, ns);
     p = spect_projet();
-    VERIFIER(p && !strcmp(p->nom, "Autre") && p->tempo == 97 && e.projets == 2, "le nouveau projet : %s, %u",
+    VERIFIER(p && !strcmp(p->nom, "Autre") && p->tempo == 97 && e.projets == 2 && projet_progression(p, 2) == 1
+             && projet_accords(p, 1)[0].fond == 6 && *projet_nb_accords(p, 1) == P.nb_accords, "le nouveau projet : %s, %u",
              p ? p->nom : "(aucun)", e.projets);
 
     // Le chef se tait : plus suivi au bout d'une seconde.

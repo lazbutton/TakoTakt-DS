@@ -19,6 +19,8 @@ export const COMMANDES = {
   'point-poser': { nom: 'Set return point', raccourci: null },
   'point-revenir': { nom: 'Back to return point', raccourci: null },
   lire: { nom: 'Play or stop', raccourci: null },
+  // Le tour en six gestes (interface/bureau/tour/, S829) : il vit dans la nouvelle fenêtre.
+  tour: { nom: 'Take the tour', raccourci: null },
   // Les deux modes de la fenêtre, et ce qui s'y déplie.
   composer: { nom: 'Compo', raccourci: 'CmdOrCtrl+1' },
   jouer: { nom: 'Live', raccourci: 'CmdOrCtrl+2' },
@@ -35,6 +37,8 @@ export const COMMANDES = {
   // Les deux fenêtres (S601) : la nouvelle (interface/bureau/) et celle d'avant (interface/modes/).
   'fenetre-neuve': { nom: 'New window', raccourci: null },
   'fenetre-classique': { nom: 'Classic window', raccourci: null },
+  // Dans la nouvelle, la page d'avant COMPOSE : COMPO et SOUND (S832).
+  'page-classique': { nom: 'Classic page', raccourci: null },
   // Toute l'interface, cran par cran (principal/fenetre.ts) : la page n'en reçoit que ce que la fenêtre refuse.
   grossir: { nom: 'Zoom in', raccourci: 'CmdOrCtrl+Plus' },
   reduire: { nom: 'Zoom out', raccourci: 'CmdOrCtrl+-' },
@@ -45,13 +49,28 @@ export const COMMANDES = {
 
 export type CommandeMenu = keyof typeof COMMANDES;
 
-/** Les quatre lieux de la nouvelle fenêtre, dans l'ordre de sa barre : les mêmes commandes, sous leurs noms. */
+interface LieuDuMenu {
+  readonly lieu: string;
+  readonly nom: string;
+  readonly raccourci: string;
+}
+export type LieuxDuMenu = Readonly<Partial<Record<CommandeMenu, LieuDuMenu>>>;
+/** Les lieux de la nouvelle fenêtre, dans l'ordre de sa barre : les mêmes commandes, sous leurs noms. */
 export const LIEUX_DU_MENU = {
+  composer: { lieu: 'compose', nom: 'Compose', raccourci: 'CmdOrCtrl+1' },
+  mixer: { lieu: 'mix', nom: 'Mix', raccourci: 'CmdOrCtrl+2' },
+  jouer: { lieu: 'live', nom: 'Live', raccourci: 'CmdOrCtrl+3' },
+} as const satisfies LieuxDuMenu;
+/** Et ceux de sa page d'avant, « Classic page ». */
+export const LIEUX_CLASSIQUES_DU_MENU = {
   composer: { lieu: 'compo', nom: 'Compo', raccourci: 'CmdOrCtrl+1' },
   sculpter: { lieu: 'sound', nom: 'Sound', raccourci: 'CmdOrCtrl+2' },
   mixer: { lieu: 'mix', nom: 'Mix', raccourci: 'CmdOrCtrl+3' },
   jouer: { lieu: 'live', nom: 'Live', raccourci: 'CmdOrCtrl+4' },
-} as const satisfies Partial<Record<CommandeMenu, { lieu: string; nom: string; raccourci: string }>>;
+} as const satisfies LieuxDuMenu;
+/** La page montrée est celle d'avant : elle a COMPO. */
+export const estClassique = ({ neuve, lieux }: FenetreMontree): boolean =>
+  neuve && lieux.includes(LIEUX_CLASSIQUES_DU_MENU.composer.lieu);
 /** Ce que la page dit d'elle au menu : laquelle des deux fenêtres elle montre, et les lieux qu'elle sait ouvrir. */
 export interface FenetreMontree {
   readonly neuve: boolean;
@@ -86,4 +105,5 @@ export const MENUS = {
   fenetre: 'Window',
   placerDansLeDock: 'Minimize',
   reduireAgrandir: 'Zoom',
+  aide: 'Help',
 } as const;

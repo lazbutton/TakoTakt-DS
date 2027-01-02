@@ -292,9 +292,11 @@ static void carte_scene(int k)
     const bool choisie = existe && k == U.scene;
     const int temps = lecture && seq_scene_en_attente() == k ? temps_scene() : 0;
     const scene_t *sc = &P->scenes[k];
+    const int g = projet_progression(P, k);
+    const bool lettres = projet_scenes_de(P, 0) < P->nb_scenes;
     uint32_t s = sig(sig(sig(sig(sig(sig(k, existe), joue), jouee), choisie), temps), k == P->nb_scenes);
     if (existe)
-        s = sig(sig(sig_texte(s, sc->nom), sc->cycle), sc->jouent);
+        s = sig(sig(sig(sig_texte(s, sc->nom), sc->cycle), sc->jouent), lettres ? g + 1 : 0);
     if (!zone(cle(W_SCENE, k), s))
         return;
     const vue_t V = place_neuve(BAS, x, y, PAD_L, PAD_H), F = vue_gras(&V, PART(0.8));
@@ -314,19 +316,15 @@ static void carte_scene(int k)
         const vue_t T = vue_teinte(&V, dedans ? TEINTES_PISTES[p] : ENCRE);
         point_gris(&T, PX(x + 30 + p * 6), PX(y + 8.5), dedans ? CLAIR : ETEINT, dedans ? PART(0.9) : PART(0.6));
     }
-    // (coupé à la lettre : « Sans basse » et « Sans kick » ne seraient que SANS)
     snprintf(t, sizeof(t), "%s", scene_dite(k));
-    for (int n = NOM_SCENE; n > 1 && largeur_mot(MOT_7, t) > PX(52); n--)
-    {
-        size_t m = strlen(t);
-        do
-            m--;
-        while (m && (t[m] & 0xC0) == 0x80);
-        t[m] = 0;
-    }
+    couper_au_bord(t, 52);
     lib(&V, PX(x + 4), PX(y + 16), t, choisie || joue ? BLANC : jouee ? GRIS_MOT : CLAIR, GAUCHE);
     snprintf(t, sizeof(t), "%d %s", sc->cycle, dire(sc->cycle > 1 ? "mesures" : "une mesure"));
     lib(&V, PX(x + 4), PX(y + 28), t, FAIBLE, GAUCHE);
+    // Ses accords : leur lettre, rose dès que ce ne sont plus ceux du morceau ; rien tant que toutes les scènes jouent ceux-là
+    const vue_t R = vue_teinte(&V, g ? ROSE : ENCRE);
+    if (lettres)
+        lib(&R, PX(joue ? x + 21 : x + 16), PX(y + 5), (const char[2]){ (char)('A' + g), 0 }, g ? BLANC : FAIBLE, GAUCHE);
     if (temps)
         meche(&V, x + 4, x + 55, y + 40, temps);
     else

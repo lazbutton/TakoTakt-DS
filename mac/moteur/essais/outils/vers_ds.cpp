@@ -188,6 +188,25 @@ ESSAI(vers_ds_un_son_du_lab_se_relit) {
     VERIFIER(ecrire_son_du_lab("Essai", neutre, {}, true, 1).empty());
 }
 
+ESSAI(vers_ds_les_progressions) {
+    // Chaque scène a la sienne : la version 11. Une seule : la 10, que toutes les DS lisent. Rien n'est à corriger.
+    const std::string scenes = "\"scenes\": [{\"nom\": \"Un\"}, {\"nom\": \"Deux\", \"progression\": 2}]";
+    const MorceauDs deux = vers_ds("{\"format\": \"takotakt-vers-ds\", \"accords\": [{\"fond\": 2}], " + scenes + ", \"progressions\": [[], [{\"fond\": 9, \"duree\": 6}, {\"fond\": 5, \"duree\": 2}]]}");
+    VERIFIER(deux.sds.size() == sizeof(projet_t) && deux.sds[4] == PROJET_VERSION);
+    VERIFIER_DIT(deux.reponse.find("\"corrige\": 0") != std::string::npos, deux.reponse);
+    projet_t p;
+    VERIFIER(ds::relire_projet(deux.sds, p));
+    VERIFIER(projet_progression(&p, 0) == 0 && projet_progression(&p, 1) == 2);
+    VERIFIER(p.accords[0].fond == 2 && p.nb_progressions[0] == 0 && p.nb_progressions[1] == 2);
+    VERIFIER(p.progressions[1][0].fond == 9 && p.progressions[1][0].duree == 6 && p.progressions[1][1].fond == 5 && p.progressions[1][1].duree == 2);
+
+    const MorceauDs une = vers_ds("{\"format\": \"takotakt-vers-ds\", \"accords\": [{\"fond\": 2}], \"scenes\": [{\"nom\": \"Un\"}, {\"nom\": \"Deux\", \"progression\": 0}], \"progressions\": [[], []]}");
+    VERIFIER(une.sds.size() == TAILLE_V10 && une.sds[4] == 10 && une.sds[5] == 0);
+    projet_t q;
+    VERIFIER(ds::relire_projet(une.sds, q));
+    VERIFIER(ds::octets_du_projet(q) == une.sds);
+}
+
 ESSAI(vers_ds_une_demande_abimee_se_refuse) {
     // Ni plantage, ni fichier : un mot dit pourquoi. Et ce qui manque prend ce qu'a un projet vide.
     for (const char* texte : {"", "{", "[]", "{\"format\": \"autre\"}", "{\"format\": \"takotakt-vers-ds\", \"base\": \"AAAA\"}",
@@ -199,7 +218,7 @@ ESSAI(vers_ds_une_demande_abimee_se_refuse) {
         VERIFIER_DIT(m.sds.empty() && m.sons.empty() && m.reponse.find("refus") != std::string::npos, std::string(texte) + " : " + m.reponse);
     }
     const MorceauDs vide = vers_ds("{\"format\": \"takotakt-vers-ds\", \"tempo\": 1e30, \"accords\": [{\"fond\": -4}, 7], \"scenes\": [{\"cycle\": \"x\"}], \"batterie\": {\"futs\": [{\"pas\": [{\"on\": 1}], \"force\": -8}]}}");
-    VERIFIER(vide.sds.size() == sizeof(projet_t));
+    VERIFIER(vide.sds.size() == TAILLE_V10);
     projet_t p;
     VERIFIER(ds::relire_projet(vide.sds, p));
     VERIFIER(p.tempo == 240);

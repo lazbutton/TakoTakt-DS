@@ -403,7 +403,8 @@ Place ConsoleDS::place() const {
         double fraction = r.lecture ? std::min(e_->depuis / par_impulsion, 0.999) : 0;
         r.pas = (e_->impulsion - 1 + fraction) / TICKS_PAS;
     }
-    r.accord = seq_accord();
+    // Son adresse, comme chez l'Atelier : la progression, puis la place.
+    r.accord = seq_progression() * NB_ACCORDS + seq_accord();
     r.scene = seq_scene_jouee();
     int attend = seq_scene_en_attente();
     r.scene_suivante = attend >= 0 && attend < NB_SCENES ? attend : -1;
@@ -424,8 +425,8 @@ VoixPrises ConsoleDS::voix() const {
 
 int ConsoleDS::tour() const {
     const projet_t& p = e_->p;
-    long accords = 0;
-    for (int i = 0; i < p.nb_accords; i++) accords += p.accords[i].duree * (NB_PAS / 4);
+    // La progression de la scène où l'on est : c'est d'elle que part la lecture.
+    const long accords = projet_tour(&p, projet_progression(&p, p.scene)) * (NB_PAS / 4);
     long tous = std::lcm(std::max(accords, 1L), static_cast<long>(NB_PAS)), plus_long = accords;
     auto compter = [&](int longueur) {
         plus_long = std::max(plus_long, static_cast<long>(longueur));

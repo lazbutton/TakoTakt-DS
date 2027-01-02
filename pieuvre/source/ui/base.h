@@ -56,11 +56,13 @@ static const uint8_t X8[8] = { 4, 35, 66, 97, 130, 161, 192, 223 };
 static struct
 {
     int page, piste, pas, accord, groupe, octave_clavier, section;
+    int progression;            // celle dont cette image montre les accords (suivre_progression)
     uint8_t sous[NB_GROUPES];   // Son : la sous-page de chaque groupe (Env, LFO, Plus)
     int fut;                    // le fût choisi de la batterie
     bool suivre;                // la page des pas suit la lecture
     int onglet_pas;             // Pas : le panneau du pas (0) ou celui de la piste (1)
     bool ton_ouvert;            // Accords : le panneau montre la tonalité et la gamme
+    bool scenes_ouvertes;       // Accords : il montre les scènes et leurs accords (jamais les deux)
     // Accords, l'écran du haut en lecture : il suit l'accord qui joue, ou
     // montre l'accord choisi (touché, réglé) jusqu'au prochain accord
     bool accord_montre;
@@ -136,6 +138,7 @@ static struct
     int aide_images;            // le miroir : son aide se montre (la vue n'y touche pas)
     int accent_miroir;          // le miroir : la couleur du chef (−1 : la sienne)
 
+    bool ancien_dit;            // la console d'avant qui suit ce chef a été nommée (accords_d_un_ancien)
     uint32_t sans_sample;       // les pistes dont le sample vient d'être refusé, pas encore dit (bits)
     int depart_images;          // vers le Lab : les images à attendre encore (0 : on ne part pas)
 } U;
@@ -266,9 +269,47 @@ static pas_t *pas_choisi(void)
     return pas_de(U.pas);
 }
 
+// Les accords qu'on voit et qu'on écrit : ceux de la scène qu'on entend (seq_progression). L'image commencée garde les siens :
+// le son se remplit pendant qu'elle se dessine, et une scène peut partir.
+static int nb_accords(void)
+{
+    int nb = *projet_nb_accords(P, U.progression);
+    if (seq_role() == ENS_MEMBRE)
+        seq_accords(&nb);
+    return nb;
+}
+
+static accord_t *les_accords(void)
+{
+    // Un membre d'un ensemble montre ceux de son chef, qui ne sont pas à son projet (du_chef empêche d'y écrire).
+    int nb;
+    return seq_role() == ENS_MEMBRE ? (accord_t *)seq_accords(&nb) : projet_accords(P, U.progression);
+}
+
 static accord_t *accord_choisi(void)
 {
-    return &P->accords[U.accord];
+    return &les_accords()[U.accord];
+}
+
+// Le rang de celui qu'on entend, dans ceux qu'on voit.
+static int accord_joue(void)
+{
+    return seq_progression() == U.progression ? borner(seq_accord(), 0, nb_accords() - 1) : 0;
+}
+
+// À chaque image, avant les gestes : une scène qui a d'autres accords vient de partir. Ce que le doigt ou A réglait était à ceux
+// d'avant : il le lâche.
+static void suivre_progression(void)
+{
+    const int g = seq_progression();
+    if (g != U.progression && U.page == PAGE_ACCORDS)
+    {
+        U.touche = -1;
+        U.a_utilise = true;
+        U.accord_montre = false;
+    }
+    U.progression = g;
+    U.accord = borner(U.accord, 0, nb_accords() - 1);
 }
 
 #define MESSAGE_IMAGES 150      // un message se montre 2,5 s
@@ -321,8 +362,9 @@ static void appliquer_projet(void)
         synthe_patch(t, &P->pistes[t].patch);
     seq_appliquer();
     samples_oublier();  // ui_tache relit ceux de ce projet
-    U.accord = borner(U.accord, 0, P->nb_accords - 1);
-    U.scene = 0;        // le set repart de sa première scène
+    seq_projet_change();
+    U.scene = seq_scene_jouee();        // celle où il était ; un morceau tout en A, sa première
+    suivre_progression();
 }
 
 // Un membre d'un ensemble joue le tempo et les accords de son chef : il ne
@@ -347,7 +389,7 @@ static void ecouter_pas(void)
     }
     const piste_t *pi = piste();
     const pas_t *s = pas_choisi();
-    const accord_t *a = &P->accords[seq_accord()];
+    const accord_t *a = seq_accord_entendu();
     switch (U.piste)
     {
         case PISTE_MELODIE:

@@ -213,8 +213,8 @@ int main(int argc, char **argv)
         live[0] = joue;
 
         // la trame du chef, toutes les 20 ms (aussitôt au départ et à l'arrêt)
-        seq_repere_t rep = { joue, 1, TEMPO, decidee ? decidee - 1 : 0, decidee ? trame_impulsion(decidee - 1) : 0,
-                             false, 0, 0 };
+        seq_repere_t rep = { .joue = joue, .departs = 1, .tempo = TEMPO, .tick = decidee ? decidee - 1 : 0,
+                             .trame = decidee ? trame_impulsion(decidee - 1) : 0 };
         spect_repere_chef(&rep);
         if (ens_a_envoyer(&chef, t))
         {

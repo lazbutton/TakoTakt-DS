@@ -473,7 +473,7 @@ describe('ce qu’elle laisse, dans le fichier', () => {
       ['adresse', { adresse: 5 }],
       ['adresse', { adresse: BATTERIE }],
       ['futs', { futs: [] }],
-      ['c3', { c3: [128] }],
+      ['c3', { c3: [256] }],
       ['son.reglages.filtre1.coupure', { son: { reglages: { 'filtre1.coupure': 'fort' } } }],
     ];
     for (const [ou, faute] of abimes) {

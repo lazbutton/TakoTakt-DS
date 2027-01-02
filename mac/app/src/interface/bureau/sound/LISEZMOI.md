@@ -1,18 +1,18 @@
 # sound : finir le son d'un bras (S620, S621)
 
-Le lieu SOUND (`../lieux/sound/lieu.ts` ne fait que ranger les zones). De la ligne du bras, un fil se déroule en chaîne : ses étapes, puis ses effets ; celle qu'on choisit vient en grand, ses réglages à droite.
+Le lieu SOUND (`../lieux/sound/lieu.ts` ne fait que ranger les zones), et tout le son à la place des notes de COMPOSE (`../compose/son/`, son `LISEZMOI.md`) : les mêmes pièces, rangées deux fois. De la ligne du bras, un fil se déroule en chaîne : ses étapes, puis ses effets ; celle qu'on choisit vient en grand, ses réglages à droite.
 
-| Fichier          | Quoi                                                                                                               |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `etapes.ts`      | sans écran : les étapes d'un bras, leurs pages, les réglages de chacune (un `Groupe` de `../panneaux/reglage/`)    |
-| `effets.ts`      | sans écran : les vingt-six par famille ; `inserer`, `remplacer`, `oter`, `basculer` ; tous les réglages d'un effet |
-| `etat.svelte.ts` | `son` : la tranche, l'étape, la page, ce qu'on choisit ; poser, ranger, ôter                                       |
-| `place.ts`       | où va chaque chose, et le fil                                                                                      |
-| `chaine.ts`      | les vignettes sur le fil                                                                                           |
-| `choix.ts`       | choisir un effet : une rangée par famille, un nom qu'on tape                                                       |
-| `cote.ts`        | à droite : le nom du son, les pages (les fûts d'un kit), les réglages, TURN OFF, SWAP, REMOVE                      |
-| `enLigne.ts`     | dans COMPO, sous les réglages du bras : ALL SETTINGS, et une ligne par effet                                       |
-| `greffons.ts`    | **le contrat des plugins** (S622) : ce qu'ils ajoutent au choix d'un effet, à la chaîne, au panneau                |
+| Fichier          | Quoi                                                                                                                              |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `etapes.ts`      | sans écran : les étapes d'un bras, leurs pages, les réglages de chacune (un `Groupe` de `../panneaux/reglage/`)                   |
+| `effets.ts`      | sans écran : les vingt-six par famille ; `inserer`, `remplacer`, `oter`, `basculer` ; tous les réglages d'un effet                |
+| `etat.svelte.ts` | `son` : la tranche, l'étape, la page, ce qu'on choisit ; poser, ranger, ôter                                                      |
+| `place.ts`       | où va chaque chose, et le fil ; dans SOUND (`placeDeSound`), à la place des notes (`placeSurPlace`) : chacune ne lit que sa boîte |
+| `chaine.ts`      | les vignettes sur le fil, leur état, le niveau entre elles                                                                        |
+| `choix.ts`       | choisir un effet : une rangée par famille, un nom qu'on tape                                                                      |
+| `cote.ts`        | à droite : le nom du son, les pages (les fûts d'un kit), les réglages, TURN OFF, SWAP, REMOVE                                     |
+| `enLigne.ts`     | dans COMPO, sous les réglages du bras : ALL SETTINGS, et une ligne par effet                                                      |
+| `greffons.ts`    | **le contrat des plugins** (S622) : ce qu'ils ajoutent au choix d'un effet, à la chaîne, au panneau                               |
 
 Ce qui fait bouger, et comparer (S621) :
 
@@ -21,10 +21,14 @@ Ce qui fait bouger, et comparer (S621) :
 | `liens.ts`                | sans écran : relier une source à un réglage, doser, délier ; ce que mène un LFO ; où un réglage en est |
 | `bouge.ts`                | MOVED BY, la liste d'un LFO, MOVE A SETTING, le point sur une jauge                                    |
 | `peindre.ts`, `ruban.ts`  | STEP BY STEP : ce qu'un pas a à lui, et l'écran                                                        |
-| `courbe.ts`, `spectre.ts` | avant et après les effets                                                                              |
+| `courbe.ts`, `spectre.ts` | un spectre et la réponse des filtres, sans écran ; ce qui va où dans la bande du bas                   |
+| `voir/`                   | l'onde, le filtre qu'on tire, l'enveloppe, les LFO, qui bouge quoi : son `LISEZMOI.md`                 |
 | `comparer.ts`             | HOLD TO COMPARE, ACCEPT                                                                                |
 
 - **Une étape est un nom** : `osc`, `filtre`, `env`, `lfo` ; `kit`, `fut` ; `boucle` ; `synthe` ; `fx3`, l'effet de l'emplacement 3. La chaîne du modèle a des trous, l'écran n'en montre pas : `pris(p, tranche)` donne les emplacements dans l'ordre. Une étape qui n'existe plus retombe sur celle d'avant.
+- **Une étape dit son état** (S825) : un grain sur le fil, ou un rond vide quand elle est éteinte ; sous son nom, ses deux valeurs (`direLEtape`, `../compose/son/dire.ts`). Entre elle et la suivante, le niveau de ce qui en sort, buté contre un trait quand il est plein (`niveauApres`, `../compose/son/niveau.ts`).
+- **Une zone par étape** : sa vignette figée et ses mots ne se refont que si ce qu'elle porte change (`son.portes`) ; par-dessus, à chaque image, le fil, les niveaux, et dans SOUND la vignette de l'étape choisie.
+- **Tout le son est-il à l'écran ?** `son.visible`, jamais `bureau.lieu === 'sound'`. L'ouvrir : `son.ouvrir()`, puis `son.aller(étape)`.
 - **Il y a toujours un réglage choisi** (`phareDe`) : c'est lui que le grand dessin montre, et que MOVED BY et le ruban prennent.
 - **Un effet a tous ses réglages** : les quatre de son dessin, puis les autres dans l'ordre du registre. Un réglage ajouté au registre s'y montre seul. Une vitesse calée se tourne par divisions, à sa place ; l'égaliseur a trois pages.
 - **Un double clic** rend le réglage tel que le son l'avait quand on l'a pris (`avant`, `../../etabli/sections/sound/garde.svelte.ts`) ; celui d'un effet venu depuis, sa valeur du registre.
@@ -50,7 +54,7 @@ Ses étapes : `entree`, `filtre`, `env` (sans VOLUME), `lfo`, puis ses effets. O
 
 ## L'écho, la réverbe et ALL
 
-MIX y mène (le nom d'un effet, ou ADD AN EFFECT) : `son.ouvrirLeBus(5)`. SOUND montre alors leur chaîne à eux, comme celle d'un bras, et `son.tranche` dit laquelle ; BACK TO MIX ou Échap ramènent à MIX, sur la même tranche. Aller ailleurs rend SOUND au bras.
+MIX y mène (le nom d'un effet, ou ADD AN EFFECT) : `son.ouvrirLeBus(5)`, qui l'ouvre dans COMPOSE, à la place des notes (S825). On y voit alors leur chaîne à eux, comme celle d'un bras, et `son.tranche` dit laquelle ; BACK TO MIX ou Échap ramènent à MIX, sur la même tranche. Aller ailleurs, ou cliquer un bras, le même compris (`bureau.fois`), rend la place à son son.
 
 - **Leur première étape** (`bus`) a ce que la tranche a d'elle-même : VOLUME, PAN, WIDTH ; pour ALL, CEILING.
 - **Ce que MIX pose dans ALL** (l'égaliseur, GLUE, PUSH) s'y voit aussi : ce sont de vrais effets.

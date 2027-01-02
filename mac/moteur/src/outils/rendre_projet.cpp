@@ -177,6 +177,8 @@ class Fichier {
 public:
     bool ouvrir(const std::string& chemin, const Rendu& quoi, std::uint64_t debut, std::uint64_t au_moins, std::string& pourquoi) {
         chemin_ = chemin;
+        entier_ = quoi.format != FormatWav::flottant32;
+        mesure_.preparer(quoi.frequence);
         a_sauter_ = debut;
         au_moins_ = au_moins;
         return wav_.ouvrir(chemin, quoi.frequence, quoi.format, pourquoi, quoi.format != FormatWav::flottant32);
@@ -202,7 +204,11 @@ public:
             if (pourquoi.empty()) pourquoi = chemin_ + " : " + std::strerror(errno);
             return false;
         }
+        // Ce que la vraie crête attend encore pour dire les dernières trames.
+        const std::vector<double> rien(effets::dynamique::CreteEntre::DEMI, 0.0);
+        chercher_la_crete(rien.data(), rien.data(), rien.size());
         faits.fichiers.push_back(chemin_);
+        faits.fichiers_mesures.push_back({chemin_, intensite_.morceau(), vraie_crete_});
         faits.secondes = std::max(faits.secondes, static_cast<double>(wav_.trames()) / frequence);
         faits.crete = std::max(faits.crete, wav_.crete());
         faits.ecretees += wav_.ecretees();
@@ -214,11 +220,40 @@ public:
 private:
     bool vider(std::size_t n) {
         const bool bon = wav_.ecrire(attente_g_.data(), attente_d_.data(), n);
+        mesurer(n);
         attente_g_.erase(attente_g_.begin(), attente_g_.begin() + static_cast<std::ptrdiff_t>(n));
         attente_d_.erase(attente_d_.begin(), attente_d_.begin() + static_cast<std::ptrdiff_t>(n));
         return bon;
     }
+    // Les n premières trames qui attendaient, telles qu'elles viennent de s'écrire : en 16 et 24 bits, écrêtées.
+    void mesurer(std::size_t n) {
+        constexpr std::size_t A_LA_FOIS = 512;     // moins d'un dixième de seconde (MesureK::lire)
+        double g[A_LA_FOIS], d[A_LA_FOIS];
+        for (std::size_t fait = 0; fait < n;) {
+            const std::size_t k = std::min(A_LA_FOIS, n - fait);
+            for (std::size_t i = 0; i < k; i++) {
+                g[i] = entier_ ? std::clamp(attente_g_[fait + i], -1.0, 1.0) : attente_g_[fait + i];
+                d[i] = entier_ ? std::clamp(attente_d_[fait + i], -1.0, 1.0) : attente_d_[fait + i];
+            }
+            mixage::DixiemeK dixieme;
+            if (mesure_.lire(g, d, static_cast<int>(k), dixieme)) intensite_.ajouter(dixieme);
+            chercher_la_crete(g, d, k);
+            fait += k;
+        }
+    }
+    void chercher_la_crete(const double* g, const double* d, std::size_t n) {
+        for (std::size_t i = 0; i < n; i++) {
+            double cg = 0, cd = 0;
+            entre_.lire(g[i], d[i], true, cg, cd);
+            vraie_crete_ = std::max({vraie_crete_, cg, cd});
+        }
+    }
     EcritureWav wav_;
+    bool entier_ = true;
+    mixage::MesureK mesure_;
+    mixage::Intensite intensite_;
+    effets::dynamique::CreteEntre entre_;
+    double vraie_crete_ = 0;
     std::string chemin_;
     std::uint64_t a_sauter_ = 0, au_moins_ = 0;
     std::vector<double> attente_g_, attente_d_;     // du silence, qui n'est peut-être pas la fin
@@ -247,10 +282,17 @@ bool fut_joue(const sequence::Morceau& m, int voie, std::uint32_t jouent) {
 
 }  // namespace
 
-int tour_du_morceau(const sequence::Morceau& m, std::uint32_t jouent) {
+int tour_du_morceau(const sequence::Morceau& m, std::uint32_t jouent, bool tenue) {
     constexpr long MESURE = sequence::IMPULSIONS_MESURE, MESURES_MAX = 64;
+    // Tenue, elle reprend sa suite à chaque cycle, et ses motifs aussi si les sections repartent.
+    const int cycle = std::max<int>(m.scenes[0].cycle, 1);
+    if (tenue && m.repart) return cycle;
     long accords = 0;
-    for (std::size_t i = 0; i < m.nb_accords; i++) accords += m.accords[i].duree * sequence::IMPULSIONS_NOIRE;
+    // La suite de la première scène, celle où la boucle commence.
+    const int suite = m.scenes[0].suite;
+    for (int i = 0; i < m.nb_accords[static_cast<std::size_t>(suite)]; i++)
+        accords += m.accords[static_cast<std::size_t>(sequence::rang_d_accord(suite, i))].duree * sequence::IMPULSIONS_NOIRE;
+    if (tenue) accords = cycle * MESURE;
     long tous = std::lcm(std::max(accords, 1L), MESURE), plus_long = accords;
     for (const int p : LES_PISTES) {
         if ((jouent >> cible_de_piste(p) & 1) == 0) continue;
@@ -331,7 +373,7 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
         return false;
     }
     if (quoi.deroule) faits.mesures = projet.morceau->debut_de(projet.morceau->nb_scenes);
-    else faits.mesures = quoi.mesures > 0 ? quoi.mesures : tour_du_morceau(*projet.morceau, entendues(*projet.morceau));
+    else faits.mesures = quoi.mesures > 0 ? quoi.mesures : tour_du_morceau(*projet.morceau, entendues(*projet.morceau), quoi.tenue);
     const auto duree = static_cast<std::uint64_t>(std::ceil((quoi.deroule ? trames_du_deroule(*projet.morceau, f) : faits.mesures * 4.0 * 60 * f / projet.morceau->tempo_de(0)) - 1e-6));
     const std::uint32_t rang = conducteur.charger(std::move(projet.morceau));
     // Aucun fil du son ne tourne : tout se prend ici, tout de suite.
@@ -387,7 +429,16 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
     const std::uint64_t debut = atelier.trames(), fin = debut + duree;
     // Le déroulé s'arrête de lui-même : rien n'y touche, et le fichier est ce qu'on entend en le lisant.
     if (!quoi.deroule) meneur.finir_a(fin);
-    conducteur.envoyer({.quoi = quoi.deroule ? sequence::Commande::Quoi::lire_deroule : sequence::Commande::Quoi::lire});
+    using Quoi = sequence::Commande::Quoi;
+    const auto depuis = static_cast<std::uint16_t>(std::clamp(quoi.depuis, 0, 65535));
+    if (quoi.deroule) {
+        conducteur.envoyer({.quoi = Quoi::lire_deroule});
+    } else if (quoi.tenue) {
+        conducteur.envoyer({.quoi = Quoi::tenir, .rang = 1});
+        conducteur.envoyer({.quoi = Quoi::lire_section, .pas = depuis});
+    } else {
+        conducteur.envoyer({.quoi = Quoi::lire, .rang = depuis});
+    }
 
     // Le premier tour dit les retards : ils ne changent plus.
     if (!tourner()) return rate("la console DS n'a pas suivi");
@@ -404,13 +455,6 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
             if (!fichiers.back()->ouvrir(chemin, quoi, static_cast<std::uint64_t>(a.avant_general()), duree, pourquoi)) return false;
         }
     }
-
-    // L'intensité et la vraie crête de ce qui s'écrit.
-    mixage::MesureK mesure;
-    mixage::Intensite intensite;
-    effets::dynamique::CreteEntre entre;
-    mesure.preparer(f);
-    auto a_sauter = static_cast<std::size_t>(a.total());
 
     const auto queue_max = static_cast<std::uint64_t>(QUEUE_MAX_S * f), fondu = static_cast<std::uint64_t>(FONDU_S * f);
     std::vector<double> g(TOUR), d(TOUR);
@@ -439,15 +483,6 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
             }
             attenuer(entendue, g.data(), d.data());
             bon = fichiers[0]->ecrire(g.data(), d.data(), TOUR);
-            const std::size_t saut = std::min<std::size_t>(a_sauter, TOUR);
-            a_sauter -= saut;
-            mixage::DixiemeK dixieme;
-            if (mesure.lire(g.data() + saut, d.data() + saut, static_cast<int>(TOUR - saut), dixieme)) intensite.ajouter(dixieme);
-            for (std::size_t i = 0; i < TOUR; i++) {
-                double cg = 0, cd = 0;
-                entre.lire(g[i], d[i], true, cg, cd);
-                faits.vraie_crete = std::max({faits.vraie_crete, cg, cd});
-            }
         } else {
             for (std::size_t k = 0; k < SONS.size() && bon; k++) {
                 const int t = SONS[k];
@@ -480,7 +515,10 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
         rmdir(vers.c_str());        // il ne part que s'il est vide
         return rate("aucune piste ne joue");
     }
-    faits.intensite = intensite.morceau();
+    if (!quoi.pistes) {
+        faits.intensite = faits.fichiers_mesures[0].intensite;
+        faits.vraie_crete = faits.fichiers_mesures[0].vraie_crete;
+    }
     return true;
 }
 

@@ -122,12 +122,11 @@ export function refaireLesTranches(p: Projet, tranche: number, b: Boucle): Opera
   if (avant !== apres) operations.push(...reposer(p, tranche, avant, apres));
   return { op: 'ensemble', nom: 'tranches', operations };
 }
-/** Ses frappes, d'un écart à l'autre : chaque groupe de huit cases garde son rang ; ce qui ne tient plus dans les 64 premiers pas (A à D ;
- * les 128, pour une boucle de huit mesures) s'en va. */
+/** Ses frappes, d'un écart à l'autre : chaque groupe de huit cases garde son rang ; ce qui ne tient plus dans les pas du bras
+ * s'en va. */
 function reposer(p: Projet, tranche: number, avant: number, apres: number): readonly Operation[] {
-  const tout = Math.max(avant, apres) * CASES > PAS_PAR_MOITIE ? 2 * PAS_PAR_MOITIE : PAS_PAR_MOITIE;
-  const [groupes, places] = [tout / (CASES * avant), tout / (CASES * apres)];
-  const pas = Array.from({ length: CASES * tout }, () => PAS_VIDE);
+  const [groupes, places] = [avant, apres].map((e) => NOMBRES.pas / (CASES * e)) as [number, number];
+  const pas = Array.from({ length: CASES * NOMBRES.pas }, () => PAS_VIDE);
   for (let g = 0; g < Math.min(groupes, places); g++)
     for (const [j, c] of lesCases(p, tranche, { debut: g * CASES * avant, ecart: avant as Ou['ecart'] }).entries())
       for (const x of c) pas[rangDeFrappe(x.fut, (g * CASES + j) * apres + Math.floor((x.a * apres) / avant))] = x.pas;
@@ -154,10 +153,12 @@ function reposer(p: Projet, tranche: number, avant: number, apres: number): read
   ];
 }
 
-/** Ses tranches, tournées pour que chacune retombe à la mesure où on l'a entendue. */
-export function aSaPlace(b: Boucle): Boucle {
+/** Ses tranches, tournées pour que chacune retombe à la mesure où on l'a entendue. « depart » : la mesure d'où se comptent les
+ * motifs, le début du morceau ou celui de la section quand elles repartent. */
+export function aSaPlace(b: Boucle, depart = 0): Boucle {
   const n = b.tranches.length;
-  const d = ((b.mesure % b.mesures) * n) / b.mesures;
+  const mesure = (((b.mesure - depart) % b.mesures) + b.mesures) % b.mesures;
+  const d = (mesure * n) / b.mesures;
   return d === 0 ? b : { ...b, tranches: [...b.tranches.slice(n - d), ...b.tranches.slice(0, n - d)] };
 }
 export const NEUVE: Pas = { reglages: { 'frappe.actif': 1, 'frappe.velocite': 127 }, verrous: {} };
@@ -209,7 +210,7 @@ export function sortirDeLaBoucle(
   const siens = SORTES.map((s) => gardes[s]?.pas ?? []).find((l) => l.length > 0) ?? [];
   const actif = (x: Pas | undefined): boolean => valeurParmi(x?.reglages ?? {}, reglage('pas.actif')) !== 0;
   const operations: Operation[] = [o];
-  for (let debut = 0; debut < 2 * PAS_PAR_MOITIE; debut += PAS_PAR_VARIATION) {
+  for (let debut = 0; debut < NOMBRES.pas; debut += PAS_PAR_VARIATION) {
     const lui = Array.from({ length: PAS_PAR_VARIATION }, (_, i) => siens[debut + i] ?? PAS_VIDE);
     const prete = q.pistes[vers]?.pas.slice(debut, debut + PAS_PAR_VARIATION).some(actif) ?? false;
     if (!lui.some(actif) && prete) operations.push({ op: 'poser_pas', tranche: vers, rang: debut, pas: lui });

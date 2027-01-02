@@ -48,7 +48,7 @@ static void choisir(const widget_t *w)
     U.focus = cle(w->genre, w->id);
     if (w->genre == W_PAS)
         U.pas = rang_du_pas(w->id);
-    else if (w->genre == W_ACCORD && w->id < P->nb_accords)
+    else if (w->genre == W_ACCORD && w->id < nb_accords())
         U.accord = w->id;
 }
 
@@ -81,6 +81,10 @@ static void deplacer(uint32_t dir)
             return;
         }
     }
+    // Les scènes de la page Accords : entre les degrés et elles, la croix passe par ‹, › ou OWN CHORDS, que des cases mieux alignées
+    // feraient sauter.
+    const bool par_ligne = index_de(cle(W_BOUTON, B_SIENS)) >= 0
+                           && ((dir & KEY_UP) ? W[f].genre == W_SCENE : (dir & KEY_DOWN) && (W[f].genre == W_DEGRE || U.focus == cle(W_BOUTON, B_SEPT)));
     int cx = W[f].x * 2 + W[f].l, cy = W[f].y * 2 + W[f].h;
     int meilleur = -1, score_min = 1 << 30;
     for (int i = 0; i < nbW; i++)
@@ -90,6 +94,8 @@ static void deplacer(uint32_t dir)
         // De la vue des sons, → et ← restent aux sons : le nom, juste au-dessus
         // du premier, passerait devant celui d'à côté.
         if (W[f].genre == W_PREREGLAGE && (dir & (KEY_LEFT | KEY_RIGHT)) && W[i].genre == W_BOUTON && W[i].id == B_SONS)
+            continue;
+        if (par_ligne && (W[i].genre != W_BOUTON || W[i].id < B_ACCORDS_MOINS || W[i].id > B_SIENS))
             continue;
         int dx = W[i].x * 2 + W[i].l - cx, dy = W[i].y * 2 + W[i].h - cy;
         int prim, sec;
@@ -127,6 +133,7 @@ static void changer_page(int page)
     lots_lacher();
     // La tonalité ouverte et les autres actions des projets se referment.
     U.ton_ouvert = false;
+    U.scenes_ouvertes = false;
     U.suite = false;
     U.sons_ouverts = false;
     U.sons_fut = false;
@@ -141,21 +148,24 @@ static void changer_page(int page)
 // choisi : des appuis répétés parcourent la suite.
 static void lier_accord(void)
 {
-    const int n = P->nb_accords, i = borner(U.accord, 0, n - 1);
+    accord_t *const A = les_accords();
+    const int n = nb_accords(), i = borner(U.accord, 0, n - 1);
     if (n > 1)
-        accord_lier(&P->accords[(i + n - 1) % n], &P->accords[i]);
-    seq_ecouter_accord(&P->accords[i]);
+        accord_lier(&A[(i + n - 1) % n], &A[i]);
+    seq_ecouter_accord(&A[i]);
     U.accord = (i + 1) % n;
 }
 
 static void inserer_accord(void)
 {
-    if (P->nb_accords >= NB_ACCORDS)
+    accord_t *const A = les_accords();
+    const int nb = nb_accords();
+    if (nb >= NB_ACCORDS)
         return;
-    for (int i = P->nb_accords; i > U.accord + 1; i--)
-        P->accords[i] = P->accords[i - 1];
-    P->accords[U.accord + 1] = P->accords[U.accord];
-    P->nb_accords++;
+    for (int i = nb; i > U.accord + 1; i--)
+        A[i] = A[i - 1];
+    A[U.accord + 1] = A[U.accord];
+    *projet_nb_accords(P, U.progression) = (uint8_t)(nb + 1);
     U.accord++;
     U.focus = cle(W_ACCORD, U.accord);
     char nom[24];
@@ -164,14 +174,16 @@ static void inserer_accord(void)
 
 static void supprimer_accord(void)
 {
-    if (P->nb_accords <= 1)
+    accord_t *const A = les_accords();
+    const int nb = nb_accords() - 1;
+    if (nb < 1)
         return;
     char nom[24];
     passer(BALAI, nom_accord(accord_choisi(), nom), NULL, 0);
-    for (int i = U.accord; i < P->nb_accords - 1; i++)
-        P->accords[i] = P->accords[i + 1];
-    P->nb_accords--;
-    U.accord = borner(U.accord, 0, P->nb_accords - 1);
+    for (int i = U.accord; i < nb; i++)
+        A[i] = A[i + 1];
+    *projet_nb_accords(P, U.progression) = (uint8_t)nb;
+    U.accord = borner(U.accord, 0, nb - 1);
     U.focus = cle(W_ACCORD, U.accord);
 }
 
@@ -455,6 +467,9 @@ static void appuyer(int id)
         case B_SUPPR_SCENE:
             supprimer_scene();
             break;
+        case B_SIENS:
+            prendre_les_siens();
+            break;
         case B_EFFACER:
             if (confirmer(B_EFFACER, "Effacer les pas ? Appuie encore"))
             {
@@ -479,6 +494,15 @@ static void appuyer(int id)
             break;
         case B_TONALITE:
             U.ton_ouvert = !U.ton_ouvert;
+            U.scenes_ouvertes = false;
+            break;
+        case B_SCENE_ACCORDS:
+            U.scenes_ouvertes = !U.scenes_ouvertes;
+            U.ton_ouvert = false;
+            break;
+        case B_ACCORDS_MOINS:
+        case B_ACCORDS_PLUS:
+            passer_accords(id == B_ACCORDS_PLUS ? 1 : -1);
             break;
         case B_SUITE:
             U.suite = !U.suite;
@@ -970,7 +994,10 @@ static void activer(const widget_t *w)
             couper(w->id, !U.l_tenu);
             break;
         case W_SCENE:
-            toucher_scene(w->id);
+            if (U.page == PAGE_ACCORDS)
+                montrer_scene(w->id);
+            else
+                toucher_scene(w->id);
             break;
         case W_CIBLE:
             U.cibles ^= (uint8_t)(1 << w->id);
@@ -1072,16 +1099,18 @@ static void activer(const widget_t *w)
                 allonger(w->id);
             break;
         case W_ACCORD:
-            if (w->id >= P->nb_accords && du_chef("Accords"))
+            if (w->id >= nb_accords() && du_chef("Accords"))
                 break;
-            if (w->id >= P->nb_accords)
+            if (w->id >= nb_accords())
             {
-                for (int i = P->nb_accords; i <= w->id; i++)
-                    P->accords[i] = P->accords[P->nb_accords - 1];
-                P->nb_accords = (uint8_t)(w->id + 1);
+                accord_t *const A = les_accords();
+                for (int i = nb_accords(); i <= w->id; i++)
+                    A[i] = A[nb_accords() - 1];
+                *projet_nb_accords(P, U.progression) = (uint8_t)(w->id + 1);
             }
             U.accord = w->id;
             U.accord_montre = true;
+            U.scenes_ouvertes = false;      // ses réglages reviennent
             seq_ecouter_accord(accord_choisi());
             break;
         case W_DEGRE:
@@ -1089,6 +1118,7 @@ static void activer(const widget_t *w)
                 break;
             accord_degre(P->tonique, P->mode, w->id, P->septiemes, accord_choisi());
             accord_choisi()->renv = 0;
+            U.scenes_ouvertes = false;
             seq_ecouter_accord(accord_choisi());
             break;
         case W_BOUTON:
@@ -1190,7 +1220,7 @@ static void ajuster(const widget_t *w, uint32_t dir)
         }
         case W_ACCORD:
         {
-            if (w->id >= P->nb_accords || du_chef("Accords"))
+            if (w->id >= nb_accords() || du_chef("Accords"))
                 break;
             U.accord = w->id;
             accord_t *a = accord_choisi();
@@ -1275,7 +1305,7 @@ static void tactile(uint32_t appuye, uint32_t tenu, uint32_t lache)
                     break;
                 case W_ACCORD:
                     U.touche = cle(w->genre, w->id);
-                    U.v0 = w->id < P->nb_accords ? P->accords[w->id].octave : 0;
+                    U.v0 = w->id < nb_accords() ? les_accords()[w->id].octave : 0;
                     break;
                 case W_PAD:
                     U.touche = cle(w->genre, w->id);
@@ -1369,7 +1399,7 @@ static void tactile(uint32_t appuye, uint32_t tenu, uint32_t lache)
             if (v != champ_lire(w->id))
                 champ_ecrire(w->id, v);
         }
-        else if (w->genre == W_ACCORD && w->id < P->nb_accords)
+        else if (w->genre == W_ACCORD && w->id < nb_accords())
         {
             // Glisser sur un accord : son octave, un cran tous les 12 pixels
             // (vers le haut : plus haut). On l'entend à chaque cran.

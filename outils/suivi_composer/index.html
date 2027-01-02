@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier TakoTakt, le plan et son suivi</title>
+<meta name="claude:search" content="Le suivi en direct d'un plan de travaux pour TakoTakt Atelier, une app de musique pour Mac. Chaque fiche du plan est une ligne : son modèle, son effort, ce qu'elle attend, où elle en est, ce que sa session vient de dire. Une barre montre tout le plan d'un coup d'œil ; un bouton copie l'ordre qui lance une session. Tableau de bord, feuille de route ou kanban, blanc sur noir.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Jura:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="suivi.css">
+</head>
+<body>
+<header>
+  <svg id="elle" viewBox="0 0 64 76" aria-hidden="true"></svg>
+  <div>
+    <h1>Composer vite : le plan</h1>
+    <p id="resume" role="status">Le suivi se branche…</p>
+  </div>
+</header>
+<section id="tout" aria-label="Tout le plan en une barre"></section>
+<section id="toi" hidden>
+  <h2>À toi</h2>
+  <ul></ul>
+</section>
+<main id="groupes"></main>
+<footer>
+  <p>Chaque session écrit elle-même où elle en est. Le pilote note quand sa fiche est réunie aux autres. Le détail est dans <code>mac/PLAN-COMPOSER.md</code>.</p>
+</footer>
+<script src="fiches.js"></script>
+<script src="suivi.js"></script>
+</body>
+</html>

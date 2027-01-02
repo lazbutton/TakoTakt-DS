@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "ds/console.h"
+#include "ds/relire.h"
 #include "impression/imprimer.h"
 #include "lien/projet.h"
 #include "outils/carte.h"
@@ -24,6 +25,10 @@
 #include "outils/sons.h"
 #include "outils/vers_ds.h"
 #include "plugins/recherche.h"
+
+extern "C" {
+#include "projet.h"
+}
 
 namespace atelier::outils {
 
@@ -97,9 +102,9 @@ int demo(int argc, char** argv) {
         std::fputs(AIDE_COMMANDES, stderr);
         return 2;
     }
-    ds::ConsoleDS c;
-    c.charger_demo();
-    std::vector<std::uint8_t> o = c.projet();
+    projet_t p;
+    projet_defaut(&p);
+    const std::vector<std::uint8_t> o = ds::octets_du_projet(p);
     std::FILE* f = std::fopen(argv[2], "wb");
     bool bon = f != nullptr && std::fwrite(o.data(), 1, o.size(), f) == o.size();
     if (f != nullptr) bon = std::fclose(f) == 0 && bon;
@@ -134,6 +139,11 @@ int rendre_fichier(int argc, char** argv) {
         } else if (a == "--mesures" && i + 1 < argc && nombre(argv[i + 1], 0, 65535, v)) {
             quoi.mesures = static_cast<int>(v);
             i++;
+        } else if (a == "--depuis" && i + 1 < argc && nombre(argv[i + 1], 0, 65535, v)) {
+            quoi.depuis = static_cast<int>(v);
+            i++;
+        } else if (a == "--tenue") {
+            quoi.tenue = true;
         } else if (a == "-" || a.substr(0, 2) != "--") {
             noms.emplace_back(a);
         } else {
@@ -141,7 +151,8 @@ int rendre_fichier(int argc, char** argv) {
         }
     }
     // La console seule n'a pas de déroulé, et il a ses propres mesures.
-    if (!compris || noms.size() != 2 || (messages && ds_seule) || (quoi.deroule && (ds_seule || quoi.mesures > 0))) {
+    const bool une_section = quoi.depuis > 0 || quoi.tenue;
+    if (!compris || noms.size() != 2 || (messages && ds_seule) || (quoi.deroule && (ds_seule || quoi.mesures > 0)) || (une_section && (quoi.deroule || ds_seule))) {
         std::fputs(AIDE_COMMANDES, stderr);
         return 2;
     }
@@ -175,7 +186,10 @@ int rendre_fichier(int argc, char** argv) {
         return 1;
     }
     for (const std::string& f : faits.fichiers) std::printf("ecrit %s\n", f.c_str());
-    if (suivre) return 0;
+    if (suivre) {
+        for (const FichierMesure& f : faits.fichiers_mesures) std::printf("%s\n", ligne_de_mesure(f).c_str());
+        return 0;
+    }
     std::printf("%d mesures, %.2f s, crête %.2f dB%s", faits.mesures, faits.secondes,
                 20 * std::log10(faits.crete + 1e-10), faits.ecretees > 0 ? ", écrêté" : "");
     if (faits.intensite > -200) std::printf(", vraie crête %.2f dB, %.1f LUFS", 20 * std::log10(faits.vraie_crete + 1e-10), faits.intensite);

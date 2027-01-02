@@ -15,11 +15,12 @@ import { LIVE as DOIGT } from '../../textes/bras-live';
 import { LIVE as T } from '../../textes/bureau-live';
 import { poserUnDessin } from '../dessin';
 import { ecran } from '../ecran.svelte';
+import { nomEnEntier } from '../mix/colonnes';
 import { bureau } from '../etat.svelte';
 import type { Contexte } from '../page';
 import { BRAS_MAX } from '../place';
 import { DELAIS, type Geste } from '../souris';
-import { BLANC, bouton, choix, CLAIR, coupe, couleurDuBras, court, ETEINT, FAIBLE, FOND, grain, largeurMot, lib, MOT, mot, rond, sous, trait } from '../traits'; // prettier-ignore
+import { BLANC, bouton, choix, CLAIR, couleurDuBras, court, ETEINT, FAIBLE, FOND, grain, lib, MOT, mot, rond, sous, trait } from '../traits'; // prettier-ignore
 import { EFFETS_TENUS, estTenu, lePris, prendre, sePrend } from './tenus.svelte';
 
 const borne = (v: number): number => Math.min(Math.max(v, 0), 1);
@@ -119,15 +120,15 @@ export function pave(X: Contexte, l: number, h: number): void {
 
 export const VISES = 26;
 const MOTS = 66;
+/** Les deux lignes d'un nom ; un seul tient sur la dernière. */
+const LIGNES_VISEES = [2, 12] as const;
 /** Aucun choisi : il les prend tous, retours compris, et tous le montrent. */
 export function vises(X: Contexte, l: number, h: number): void {
   const { E } = X;
   const w = (l - MOTS) / BRAS_MAX;
-  const m = h / 2 - 4;
-  lib(E, 0, m, T.touche, { n: FAIBLE, z: 1.35 });
+  lib(E, 0, LIGNES_VISEES[1], T.touche, { n: FAIBLE, z: 1.35 });
   const { vises } = surface;
   const noms = atelier.places.map((t) => court(nomDeLaPiste(atelier.projet, t), 24));
-  const z = Math.min(1.35, Math.max(1, (w - 4) / Math.max(...noms.map((x) => largeurMot(x, 1)), 1)));
   for (let i = 0; i < BRAS_MAX; i++) {
     const cx = MOTS + (i + 0.5) * w;
     const t = atelier.places[i];
@@ -139,7 +140,10 @@ export function vises(X: Contexte, l: number, h: number): void {
     const peut = seVise(t);
     const choisi = vises.includes(t);
     const la = peut && (vises.length === 0 || choisi);
-    lib(E, cx, m, coupe(noms[i] ?? '', w - 4, z), { z, a: 'c', n: choisi ? BLANC : !peut ? ETEINT : la ? CLAIR : FAIBLE }); // prettier-ignore
+    const n = choisi ? BLANC : !peut ? ETEINT : la ? CLAIR : FAIBLE;
+    const { lignes, z } = nomEnEntier(noms[i] ?? '', w - 8, 1.35);
+    for (const [k, ligne] of lignes.entries())
+      lib(E, cx, LIGNES_VISEES[k + 2 - lignes.length] ?? 12, ligne, { z, a: 'c', n });
     if (la) sous(E, cx - w / 2 + 6, cx + w / 2 - 6, h - 4, { n: choisi ? BLANC : MOT, teinte: couleurDuBras(i + 1) });
     if (peut) X.cible(cx - w / 2, 0, w, h, { nom: `viser ${i + 1}`, faire: () => surface.viser(t) });
   }

@@ -1,7 +1,7 @@
 // Écrire un fichier .atelier. Le même projet donne toujours les mêmes octets : les clés du format dans leur ordre,
 // les réglages par ordre alphabétique (connus ou non : une version plus neuve écrit donc pareil), rien de ce qui
 // est vide ou à sa valeur par défaut.
-import { reglage, type IdReglage } from '../gen/registre';
+import { NOMBRES, reglage, type IdReglage } from '../gen/registre';
 import {
   aDesSonsDuLab,
   aDesSynthes,
@@ -13,6 +13,7 @@ import {
   lesSamples,
   octetsEnBase64,
   PAS_PAR_MOITIE,
+  PAS_PAR_TOUR,
   poidsDesEtats,
   poidsDesImpressions,
   poidsDesSamples,
@@ -53,12 +54,13 @@ import {
   VERSION_DES_PLUGINS,
   VERSION_DES_SAMPLES,
   VERSION_DES_SONS_DU_LAB,
+  VERSION_DES_SUITES,
   VERSION_DES_SYNTHES,
   VERSION_SANS_KIT_DE_PLUS,
 } from './lire';
 import { aUnKit, lesPistes } from './pistes';
 import { estSerre } from './sonLab';
-import { variationDeScene } from './variations';
+import { PAS_PAR_VARIATION, variationDeScene } from './variations';
 
 type Paires = readonly (readonly [cle: string, valeur: Json | undefined])[];
 
@@ -284,38 +286,59 @@ const aUnLongSample = (p: Projet): boolean =>
       futs.some((f) => f.echantillon !== undefined && estLong(f.echantillon)),
   );
 
+const auDela = (v: Reglages, id: IdReglage, max: number): boolean => valeurParmi(v, reglage(id)) > max;
+/** Quelque chose y est-il écrit après ce pas : un pas, une boucle plus longue, une lettre, à une piste, à une scène, ou dans ce
+ * qu'une piste garde d'un autre type ? */
+function ecritApres(p: Projet, pas: number): boolean {
+  const lettres = pas / PAS_PAR_VARIATION;
+  const plein = (l: readonly Pas[]): boolean => l.slice(pas).some((x) => !estVide(ecrirePas(x)));
+  const motif = (x: Pick<Piste, 'motif' | 'pas' | 'futs' | 'imprime'>): boolean =>
+    auDela(x.motif, 'motif.longueur', pas) ||
+    auDela(x.motif, 'motif.depart', lettres - 1) ||
+    plein(x.pas) ||
+    (x.imprime?.boucles.some((b) => b.variation >= lettres) ?? false) ||
+    x.futs.some((f) => plein(f.frappes) || auDela(f.reglages, 'fut_jeu.longueur', pas));
+  const laissee = (g: GardeDeSorte): boolean =>
+    motif(g) || plein(g.verrous) || g.vides.some((v) => v >= lettres) || g.c3.some((k) => k >= pas);
+  const dites = TRANCHES_DE_PISTE.map(variationDeScene).filter((id) => id !== null);
+  return (
+    p.morceau.scenes.some((s) => dites.some((id) => auDela(s.reglages, id, lettres))) ||
+    p.pistes.some((x) => motif(x) || SORTES.some((s) => x.gardes?.[s] !== undefined && laissee(x.gardes[s])))
+  );
+}
+
 /** Ce morceau se sert-il de ce que la version 8 ne dit pas (S730) ? Un pas après le soixante-quatrième, une boucle plus longue,
  * une lettre de E à H, une neuvième scène, un tempo ou un son à une scène ; un long sample, ou plus de six mégaoctets (S731). Ce
  * qu'une piste garde d'un autre type compte aussi. */
 function depasseLaHuitieme(p: Projet): boolean {
-  const plein = (l: readonly Pas[]): boolean => l.slice(PAS_PAR_MOITIE).some((x) => !estVide(ecrirePas(x)));
-  const auDela = (v: Reglages, id: IdReglage, max: number): boolean => valeurParmi(v, reglage(id)) > max;
-  const motif = (x: Pick<Piste, 'motif' | 'pas' | 'futs' | 'imprime'>): boolean =>
-    auDela(x.motif, 'motif.longueur', PAS_PAR_MOITIE) ||
-    auDela(x.motif, 'motif.depart', 3) ||
-    plein(x.pas) ||
-    (x.imprime?.boucles.some((b) => b.variation > 3) ?? false) ||
-    x.futs.some((f) => plein(f.frappes) || auDela(f.reglages, 'fut_jeu.longueur', PAS_PAR_MOITIE));
-  const laissee = (g: GardeDeSorte): boolean =>
-    motif(g) || plein(g.verrous) || g.vides.some((v) => v > 3) || g.c3.some((k) => k >= PAS_PAR_MOITIE);
-  const lettres = TRANCHES_DE_PISTE.map(variationDeScene).filter((id) => id !== null);
   return (
     aUnLongSample(p) ||
     poidsDesEtats(p) + poidsDesSamples(p) + poidsDesImpressions(p) > ETATS_MAX_DE_LA_HUITIEME ||
     p.morceau.scenes.slice(8).some((s) => !estVide(scene(s))) ||
     auDela(p.morceau.reglages, 'morceau.nb_scenes', 8) ||
-    p.morceau.scenes.some(
-      (s) =>
-        s.sons !== undefined || auDela(s.reglages, 'scene.tempo', 0) || lettres.some((id) => auDela(s.reglages, id, 4)),
-    ) ||
-    p.pistes.some((x) => motif(x) || SORTES.some((s) => x.gardes?.[s] !== undefined && laissee(x.gardes[s])))
+    p.morceau.scenes.some((s) => s.sons !== undefined || auDela(s.reglages, 'scene.tempo', 0)) ||
+    ecritApres(p, PAS_PAR_MOITIE)
   );
 }
+
+/** Ce morceau se sert-il de ce que la version 9 ne dit pas ? Une section a une autre suite que celle du morceau, un accord
+ * est écrit dans une autre, ou les sections repartent de leur premier pas (S823) ; un pas écrit après le cent vingt-huitième,
+ * une lettre de I à P (S831). */
+const depasseLaNeuvieme = (p: Projet): boolean => {
+  const { reglages: dits, accords, scenes } = p.morceau;
+  return (
+    valeurParmi(dits, reglage('morceau.repart')) !== 0 ||
+    scenes.some((s) => valeurParmi(s.reglages, reglage('scene.suite')) !== 0) ||
+    accords.slice(NOMBRES.accords).some((a) => Object.keys(a).length > 0) ||
+    ecritApres(p, PAS_PAR_TOUR)
+  );
+};
 
 /** La version qu'écrit ce projet : la plus ancienne qui sache le lire en entier. Un projet sans bras imprimé, synthé en plugin, son du Lab, sample, plugin ni kit de plus reste
  * donc en version 2, à l'octet près ce qu'il était, et s'ouvre encore dans l'app d'avant ; les autres, elle les refuse au
  * lieu de les perdre. */
 function versionDe(p: Projet): number {
+  if (depasseLaNeuvieme(p)) return VERSION_DES_SUITES;
   if (depasseLaHuitieme(p)) return VERSION_DES_HUIT_LETTRES;
   if (poidsDesImpressions(p) > 0) return VERSION_DES_IMPRESSIONS;
   if (aDesSynthes(p)) return VERSION_DES_SYNTHES;
@@ -325,9 +348,9 @@ function versionDe(p: Projet): number {
   return p.places.some((t) => t !== BATTERIE && aUnKit(p, t)) ? VERSION_DES_KITS : VERSION_SANS_KIT_DE_PLUS;
 }
 
-/** La dernière version que sait lire l'app de l'iPhone installée (9 depuis le 31 décembre 2026) : elle refuse les suivantes, sans
+/** La dernière version que sait lire l'app de l'iPhone installée (10 depuis le 2 janvier 2027) : elle refuse les suivantes, sans
  * rien en perdre. Un format de plus ici, et l'app du Mac prévient d'elle-même jusqu'à ce que ce nombre suive. */
-export const LUE_PAR_L_IPHONE = 9;
+export const LUE_PAR_L_IPHONE = 10;
 /** Ce morceau s'ouvre-t-il sur l'iPhone ? */
 export const lisibleSurIPhone = (p: Projet, jusqua = LUE_PAR_L_IPHONE): boolean => versionDe(p) <= jusqua;
 
