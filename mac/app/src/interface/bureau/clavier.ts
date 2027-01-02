@@ -10,7 +10,8 @@
 //   A à ;             joue ce que montre la bande du bas (bandes/jouer/) : le piano, à partir de sa première touche, que Z et
 //                     X décalent d'une octave ; les fûts, les tranches ; les sept accords de la gamme, de A à J
 //
-// Une touche passe d'abord par le lieu, puis par ce qu'il montre à droite et en bas (« touche », page.ts).
+// Une touche passe d'abord par ce qui est devant tout (une bulle, un menu), puis par le lieu, puis par ce qu'il montre à
+// droite et en bas (« touche », page.ts).
 import { futDeLaTouche, noteDeLaTouche, octaveDeLaTouche } from '../ecrans/morceau/clavierMac';
 import { atelier } from '../etat/atelier.svelte';
 import { annulation } from '../etabli/defaire';
@@ -40,7 +41,8 @@ export class Clavier {
 
   /** Rend vrai si elle est prise : la page n'en fait alors rien d'autre. */
   enfoncer(e: KeyboardEvent): boolean {
-    for (const p of [ecran.lieu, ecran.droite, ecran.bas]) if (p?.touche?.(e) === true) return true;
+    for (const p of [...ecran.parDessus.toReversed(), ecran.lieu, ecran.droite, ecran.bas])
+      if (p?.touche?.(e) === true) return true;
     if (e.metaKey && !e.ctrlKey && !e.altKey) {
       const lettre = e.shiftKey ? e.key.toUpperCase() : e.key.toLowerCase();
       const commande = Object.hasOwn(COMMANDES, lettre) ? COMMANDES[lettre] : undefined;
