@@ -8,7 +8,7 @@ import { hertz, tempsDe } from '../../../etabli/sections/sound/etapes/motion/lfo
 import { VOIR as T } from '../../../textes/compose-voir';
 import { calme } from '../../mouvement';
 import type { Contexte } from '../../page';
-import { BLANC, CLAIR, coupe, ETEINT, FAIBLE, grain, lib, trait } from '../../traits';
+import { BLANC, CLAIR, coupe, ETEINT, FAIBLE, grain, largeurMot, lib, trait } from '../../traits';
 import { montre, son } from '../etat.svelte';
 import { menes, type Mene } from '../liens';
 import { allerVoir, type Aller } from './aller';
@@ -18,12 +18,16 @@ import { regarder } from './regarder.svelte';
 
 /** Au-delà, en tours par seconde, une onde qui défile ne se lit plus : c'est le point qui court. */
 const VITE = 3;
+const Z = 1.35;
 const signe = (q: number): string => (q > 0 ? `+${q}` : String(q));
-/** « CUTOFF +25 », et combien d'autres. */
-export function viseur(l: readonly Mene[]): string {
-  const [un, ...autres] = l;
+/** « CUTOFF +25 », et combien d'autres ; sans la place de le dire, combien en tout. */
+export function viseur(mene: readonly Mene[], place: number): string {
+  const [un, ...autres] = mene;
   if (un === undefined) return T.rien;
-  return `${un.nom.toUpperCase()} ${signe(un.quantite)}${autres.length > 0 ? ` ${T.deplus(autres.length)}` : ''}`;
+  const premier = `${un.nom.toUpperCase()} ${signe(un.quantite)}`;
+  if (autres.length === 0) return coupe(premier, place, Z);
+  const tout = `${premier}  ${T.deplus(autres.length)}`;
+  return largeurMot(tout, Z) <= place ? tout : T.combien(mene.length);
 }
 
 export function lesLfo(X: Contexte, l: number, h: number, aller: Aller = allerVoir): void {
@@ -70,5 +74,5 @@ function un(X: Contexte, p: Projet, tranche: number, i: number, l: number, r: nu
   trait(E, onde.map(([x, v]) => [x0 + x * w, m - v * haut] as const), sert ? CLAIR : FAIBLE, { teinte: sert ? son.teinte : null, gras: 0.85 }); // prettier-ignore
   if (point !== null) grain(E, x0 + point[0] * w, m - point[1] * haut, sert ? BLANC : CLAIR, 1.9);
   const u = x0 + w + 10;
-  lib(E, u, m - 3.5, coupe(viseur(mene), l - u, 1.35), { n: sert ? CLAIR : FAIBLE, z: 1.35 });
+  lib(E, u, m - 3.5, viseur(mene, l - u), { n: sert ? CLAIR : FAIBLE, z: Z });
 }

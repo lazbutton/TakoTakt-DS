@@ -14,6 +14,7 @@ export const VOIR = {
   /** Ce que mène un LFO sans fil. */
   rien: 'NOTHING',
   deplus: (n: number): string => `${n} MORE`,
+  combien: (n: number): string => `${n} SETTINGS`,
   quiBouge: 'WHAT MOVES WHAT',
   rienNeBouge: 'NOTHING MOVES YET',
   /** D'où part ce qui bouge ; les autres gardent le nom du registre. */
