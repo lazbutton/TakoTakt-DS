@@ -3,6 +3,7 @@
 import { afterEach, expect, it } from 'vitest';
 
 import { reglage, type IdReglage } from '../../src/gen/registre';
+import { MENU } from '../../src/interface/textes/compose-aide';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { laDemoReprise, regle } from './parcours';
 import { appliquer, type Projet } from '../../src/modele';
@@ -66,9 +67,9 @@ it('RAMP vient avec les répétitions ; le bouton droit coupe un fût, et le ren
   await b.image();
   const q = await b.ou('fûts');
   const muet = { tranche: KIT, rang: 1, id: 'fut_jeu.muet' } as const;
-  await b.cliquer('fûts', { droit: true, ou: [0.5, 1.5 / 8] });
+  await b.auMenu('fûts', MENU.futMuet, { ou: [0.5, 1.5 / 8] });
   expect(await b.valeur(muet)).toBe(1);
-  await b.cliquer('fûts', { droit: true, ou: [0.5, 1.5 / 8] });
+  await b.auMenu('fûts', MENU.futMuet, { ou: [0.5, 1.5 / 8] });
   expect(await b.valeur(muet)).toBe(0);
   expect(q.h).toBeGreaterThan(8 * 12);
   // Une frappe qu'on prend, qu'on fait rouler, et dont les répétitions montent.

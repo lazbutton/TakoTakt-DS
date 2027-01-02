@@ -19,6 +19,8 @@ import { atelier } from '../etat/atelier.svelte';
 import { battement, type Dessinable } from '../etabli/battement.svelte';
 import { briques } from '../etabli/briques.svelte';
 import { finesse } from '../etabli/toile';
+import { bulle } from './aide/bulle.svelte';
+import { menu } from './aide/menu.svelte';
 import { zonesDeLaBarre } from './barre/zones';
 import { ICI } from './dessin';
 import { colonne } from './colonne';
@@ -176,6 +178,9 @@ export class Ecran {
       nouveauGeste,
       echelle: () => untrack(() => this.place.s),
       bouge: () => battement.reveiller(),
+      agir: () => bulle.geste(),
+      menu: (q, g, ou) => menu.demander(q, g, ou),
+      ranger: () => menu.fermer(),
       faire: (geste) => {
         try {
           return geste();
@@ -219,6 +224,7 @@ export class Ecran {
     // Pendant qu'on tient quelque chose, rien d'autre ne s'éclaire.
     const p = this.souris.tient === null ? this.ici : null;
     const q = p === null ? null : sousLePoint(this.cibles, p.x, p.y);
+    if (this.souris.tient === null) bulle.survoler(q, p);
     const zone = q === null ? undefined : [...this.posees].find(([, z]) => z.cibles.includes(q))?.[0];
     const la = q === null || q.nue === true || zone === undefined ? null : { nom: q.nom, zone };
     if (la?.nom === this.dessus?.nom && la?.zone === this.dessus?.zone) return;

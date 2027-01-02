@@ -35,16 +35,16 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S810 | MIX et LIVE | Sonnet 5.6 · `high` | M |  | réunie (`ea3e20df` à `cef21e17`) |
 | S811 | Les morceaux et l'export | Sonnet 5.6 · `high` | M |  | |
 | S812 | Ce que le moteur doit encore dire | Opus 5.6 · `high` | M | S802 | |
-| S820 | La carte du morceau | Opus 5.6 · `high` | L | S800*, S801* | |
-| S821 | Les bras et la pieuvre | Opus 5.6 · `high` | L | S800* | |
+| S820 | La carte du morceau | Opus 5.6 · `high` | L | S800*, S801* | réunie (`0b9f7ad1` à `9b74089a`) |
+| S821 | Les bras et la pieuvre | Opus 5.6 · `high` | L | S800* | réunie (`c41a2520` à `69a8be9a`) |
 | S822 | La règle d'accords | Opus 5.6 · `high` | L | S800*, S823* | en route |
 | S823 | Le morceau apprend les accords par section | Opus 5.6 · `high` | L | S802* | contrat réuni (`3b6608eb`) |
 | S824 | Écrire dans une section | Opus 5.6 · `xhigh` | L | S800*, S801* | |
 | S825 | Le son en entier, sur place | Opus 5.6 · `high` | L | S800*, S808 | en route |
-| S826 | La bulle, les mots, le clic droit | Opus 5.6 · `high` | L | S800* | |
+| S826 | La bulle, les mots, le clic droit | Opus 5.6 · `high` | L | S800* | réunie (`075df099` à `b59a707e`), ses mots attendent l'utilisateur |
 | S827 | ARRANGE, VARY et le dé | Opus 5.6 · `high` | M | S800*, S801 | |
 | S828 | REC, les pads et LIVE suivent la section | Opus 5.6 · `high` | M | S824 | |
-| S829 | Le tour en six gestes | Sonnet 5.6 · `high` | M | S826 | |
+| S829 | Le tour en six gestes | Sonnet 5.6 · `high` | M | S826 | en route |
 | S830 | L'iPhone et l'iPad suivent | Opus 5.6 · `high` | M | S823 | |
 | S831 | Deux fois plus de motifs | Opus 5.6 · `xhigh` | L | S812, S823 | |
 | S832 | La bascule | Opus 5.6 · `xhigh` | L | toutes celles du dessus, sauf S830 et S831 | |
@@ -95,7 +95,7 @@ Mesuré sur ce Mac le 2 janvier 2027 : les types, 3 s ; ESLint sur `bureau/`, 2 
 
 - **Chacun son tour** : tout ce qui ouvre l'app ou compile le moteur passe par `python3 outils/a_son_tour.py S804 -- <commande>` (`--seul` pour le moteur, `--leger` pour les essais sans fenêtre). S'il rend 75, ton tour n'est pas venu : fais autre chose et reviens.
 - **Tes lois** : `npx vitest related <tes fichiers de src/> --run --maxWorkers=1`, et `npx svelte-check --fail-on-warnings`, `npx eslint <tes dossiers>`, `npx prettier --check <tes dossiers>`.
-- **Ton écran** : `node outils/construire.mjs`, puis un seul fichier d'essai, le tien, court : il ouvre, fait les gestes de ta fiche, photographie à 1180 × 760, 1440 × 900 et 2560 × 1440 dans `mac/build/compose-photos/`. **Regarde tes photos à côté des planches**, et corrige avant de dire fini. Pour une photo de plus : `-t <nom de l'essai>`.
+- **Ton écran** : `node outils/construire.mjs`, puis un seul fichier d'essai (`ATELIER_ESSAIS=app npx vitest run …`, sans quoi il n'est pas trouvé), le tien, court : il ouvre, fait les gestes de ta fiche, photographie à 1180 × 760, 1440 × 900 et 2560 × 1440 dans `mac/build/compose-photos/`. **Regarde tes photos à côté des planches**, et corrige avant de dire fini. Pour une photo de plus : `-t <nom de l'essai>`.
 - **Jamais** la suite entière, un paquet, le mode watch ; un sanitaire, seulement RealtimeSanitizer, une fois, sur les essais d'une fiche du moteur. Jamais un essai affaibli ou sauté : s'il casse parce que l'écran a changé à dessein, réécris-le en gardant ce qu'il vérifiait ; s'il est à une autre fiche, dis-le.
 - **Une image sous 4 ms** à 2560 × 1440, en lecture, mesurée (`ecran.releve`) : c'est la règle de la fenêtre, et ce qui rend les animations possibles.
 
@@ -105,6 +105,7 @@ Mesuré sur ce Mac le 2 janvier 2027 : les types, 3 s ; ESLint sur `bureau/`, 2 
 - **Ses dessins, tels quels** : `poserUnDessin`, jamais une copie ni une retouche. Personne n'écrit dans `pupitre/` pendant ce plan : une autre session y a du travail en cours. Aucun contrôleur dessiné ni nommé. « Plug-in », jamais « VST ».
 - **Rien n'est caché au survol** : un volume, M, S, un réglage se voient toujours. Une bulle explique, elle ne cache rien.
 - Tout se fait à la souris seule. Une cible fait 24 points, sauf une case de grille. Un geste, un « défaire ».
+- **Une cible neuve a sa phrase** : une ligne dans `textes/compose-aide.ts` (S826), sans quoi `essais/unitaires/compose-aide.test.ts` échoue ; son menu du clic droit, par `Actes.menu`. Le mode d'emploi : `bureau/aide/LISEZMOI.md`.
 - **Au repos, rien ne change** : un morceau d'avant rend les mêmes octets et ne se réécrit pas parce qu'on le regarde.
 - Ne dis jamais « ça sonne » : dis ce que tu as mesuré.
 - Le dépôt est public : aucun nom privé, aucun chemin de la machine, aucun sample de l'utilisateur.
@@ -396,7 +397,7 @@ Les pièces du nouvel écran, et ce qui manque au moteur. Chacune part à la min
 - **Écrit dans** : `mac/app/src/interface/bureau/compose/console/`, `mac/app/src/interface/bureau/compose/poulpe/`, `mac/app/src/interface/bureau/colonne.ts`, `mac/app/src/interface/bureau/gestes.ts`
 - **Tes choix** : `c-console`, `b-joue`, `b-actes`, `b-niveau`, `j-pieuvre`
 - **À voir** : les planches 01 et 07 ; `bras` et `pieuvre` de la maquette ; « Les cinq mouvements » de son `LISEZMOI.md`.
-- **La console** : le signe, le nom, le son en entier, M, S, un fader avec sa valeur en dB (`uneLigne`, `mix/colonnes.ts:108`), le niveau qui vit dessous. Une ligne fait 24 points au moins. « ··· » et le clic droit : TYPE, NAME, COPY, REMOVE, LOUDER ALONE. Les gestes d'aujourd'hui restent, et les noms des cibles aussi (`ligne 2`, `couper 3`) : les essais les cherchent.
+- **La console** : le signe, le nom, le son en entier, M, S, un fader avec sa valeur en dB (`uneLigne`, `mix/colonnes.ts:108`), le niveau qui vit dessous. Une ligne fait 24 points au moins. « ··· » et le clic droit : TYPE, NAME, SOLO, COPY, REMOVE. Les gestes d'aujourd'hui restent, et les noms des cibles aussi (`ligne 2`, `couper 3`) : les essais les cherchent.
 - **La pieuvre** : sa tête et ses yeux sont ceux du Pupitre (`pupitre/ecrans/poulpe.js`), à prendre, pas à redessiner ; ses bras sont neufs, par `bras` de `mouvement.ts`. Le bras choisi est blanc ; un bras coupé se range ; la main tombe sur la piste quand elle joue ; elle bat avec la grosse caisse ; elle regarde ce qu'on touche ; rien ne bouge depuis une demi-minute, elle s'endort. À l'arrêt il n'y a pas d'horloge, et les bras n'ondulent pas : `battement.tenir` en donne une le temps d'un geste, jamais pour rien.
 - **Un son ou un effet tiré sur un bras** (`compose.tire`) : la ligne s'éclaire, et dit ce que fera le lâcher.
 - **La colonne d'avant** (LIVE, les feuilles) gagne la même chose : ce qui joue, ce qui attend, le niveau, « ··· ».
@@ -575,7 +576,7 @@ La session qui a écrit ce plan, ou une neuve (Opus 5.6 `high`) ouverte sur sa b
 
 1. **Partir** de la branche du plan, qui vient d'`origin/main` (la `main` locale a 181 commits de retard : jamais d'elle). Fusionner `origin/main` s'il a bougé ; `sh outils/dossier_neuf.sh <un dossier déjà compilé>`, puis le moteur chez lui (`python3 outils/a_son_tour.py pilote --seul -- make -C mac moteur`). Inscrire le chantier dans `PROJETS.md`, « En chantier ».
 2. **Lancer** toutes les fiches dont l'attente est levée, d'un coup, chacune dans son worktree coupé de la branche du plan (`source_branch`, sinon il part de `main`), avec le modèle et l'effort de sa ligne. L'ordre à donner est celui de la page de suivi (`fiches.js`, `ordre`). **Seize au travail à la fois, au plus** (douze jusqu'au 2 janvier à 14 h 40, puis son « oui » à seize, et à deux essais à fenêtre ensemble : `a_son_tour.py --places 2`). Si l'app n'en ouvre pas autant d'un coup, les premières de la liste d'abord, les autres au réveil suivant. Un tour commencé par le message d'une session ne peut pas en ouvrir : demander à l'utilisateur, son « oui » ouvre. Jamais par une carte : elle perd `source_branch`, et la session partirait de `main`. Quand il y a plus de fiches prêtes que de places, dans cet ordre : S800, S802, S801, S823, S824, S820, S822, S821, S825, S828, S812, puis les autres, les grandes d'abord.
-   **En veille** : une session peut s'ouvrir d'avance. Elle attend `refs/composer/s8xx` sans rien dépenser (`until git rev-parse -q --verify refs/composer/s8xx; do sleep 20; done`, en arrière-plan), et le pilote la libère quand son attente est levée et qu'il reste une place : `git update-ref refs/composer/s8xx HEAD`.
+   **En veille** : une session peut s'ouvrir d'avance. Son ordre commence par « ne fais rien maintenant », elle rend la main aussitôt, et le pilote la réveille par `SendMessage` quand son attente est levée et qu'il reste une place. Ouvertes ainsi le 2 janvier à 15 h 30, sur le « oui » de l'utilisateur : S812, S828, S830, S831, S832, S833, S834, S835.
 3. **Réunir au fil de l'eau**, jamais par vague : dès qu'une fiche rend la main, lire ses commits et ses photos, fusionner, passer les types, `bureau-socle` sans fenêtre (les règles du code) et les lois de ce que la réunion touche, noter l'état dans le tableau et dans la page de suivi (`etat: "reunie"`, `commits`, `cout`), **et lancer aussitôt ce qu'elle débloque**. Un contrat se réunit tout de suite, avant le reste de sa fiche.
 4. **Relire pour de vrai** ce qui peut casser un morceau ou le son : S802 et S823 passent par `/code-review high` dans une session neuve avant d'être réunies.
 5. **Le lot 1** : le groupe 1 réuni, passer l'app d'aujourd'hui une fois, envoyer les photos avant et après, et proposer de l'installer. **Montrer tôt** : dès que le socle, la carte, les bras et la règle d'accords sont réunis, photographier l'écran sur un vrai morceau, l'envoyer à l'utilisateur et lui dire la commande pour l'ouvrir (`make -C mac lancer`). Il n'arrête personne ; ce qu'il en dit passe devant le reste.
@@ -619,3 +620,6 @@ Ce que chaque fiche a demandé d'écrire ailleurs, et ce qu'elle laisse. Le pilo
 - **S808** : la loi du passe-bande affichée était fausse, jusqu'à 12 dB, et celle du peigne sous 60 Hz ; corrigées dans `ecrans/son/filtre.ts`, elles changent aussi les courbes de l'ancienne fenêtre. La courbe montre la coupure réglée, sans ce que l'enveloppe, la note ou la force y changent. Les vues d'un kit n'ont pas été regardées.
 - **S804** : `bureau/LISEZMOI.md`, ajouter `compo/forces.ts`, `compo/zoom.svelte.ts` et `compo/reperes/`. Les accords, l'arpège et les boucles n'ont pas la bande VEL (la hauteur de leurs pavés dit déjà la force). Le bras en filigrane disparaît quand la grille est trop basse. Le zoom au pavé tactile n'a pas été essayé.
 - **S810** : `mac/LISEZMOI.md`, les repères et le point rouge de MIX, l'annonce de la scène qui vient dans LIVE. Lu, pas essayé : la molette sur un fader de volume de MIX ne ferait rien, et c'était déjà ainsi.
+- **S821** : les mots du bas de la colonne d'avant (TYPE, NAME, SOLO, COPY, REMOVE) font double emploi avec « ··· » ; à ôter avec S834, des essais d'avant les cliquent. Une annonce couvre une seconde ou deux la pieuvre et les deux premiers noms. À 1180 × 760, le nom du son d'un bras est petit (6,5 points). « ··· » ne s'ouvre au clic qu'avec le `souris.ts` de S826.
+- **S826** : les phrases de la carte, de la console et de la ligne de COMPOSE ont été écrites d'après le code en cours ; les relire à l'écran (S832). KEY TRACK, CUT GROUP, LOOP FROM, RND PITCH et RND LEVEL demanderaient des lettres plus petites, et seraient coupés sur l'iPhone.
+- **S820** : à seize sections, un nom garde trois lettres et le bord d'une section se tire sur moins de 24 points ; à huit bras, les deux traits vers la grille sont presque plats. Après un « défaire », la carte garde le rang montré, pas la section. `morceau.repart` est à revoir devant le moteur de S802. Le morceau des essais : `essais/app/morceau-des-sections.ts`.

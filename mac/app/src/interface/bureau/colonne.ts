@@ -1,10 +1,13 @@
 // La colonne des bras : la pieuvre qui les tient tous, une ligne par bras, et ce qu'on fait de celui qu'on a choisi. Aux
 // places de la maquette (`colonne` de source/compo.js).
 //
-// Sur une ligne : cliquer choisit, double-cliquer nomme, tirer de côté règle le volume (le trait dessous), tirer vers le
-// haut ou le bas la range ; le rond coupe, le bouton droit sur lui écoute seul. La pieuvre joue ce qu'ils jouent, et la
-// tirer de gauche à droite en choisit un. Ce que l'app annonce passe sur elle. Un fichier de son lâché du Finder sur une
-// ligne : le bras le prend (depot.svelte.ts).
+// Sur une ligne : cliquer choisit, double-cliquer nomme, tirer de côté règle le volume (le trait dessous, et ce qu'on en
+// entend sous lui), tirer vers le haut ou le bas la range ; le rond coupe, le bouton droit sur lui écoute seul ; « ··· », ou
+// le bouton droit sur la ligne, dit le reste. La lettre est la variation qui joue ; en ambre, celle qui attend, et dans
+// combien de mesures. La pieuvre joue ce qu'ils jouent, et la tirer de gauche à droite en choisit un. Ce que l'app annonce
+// passe sur elle. Un fichier de son lâché du Finder sur une ligne : le bras le prend (depot.svelte.ts).
+//
+// COMPOSE n'a pas cette colonne : ses bras sont dans compose/console/ et compose/poulpe/.
 import { estUneBoucle, mesuresDeLaBoucle, nomDeLaPiste } from '../../modele';
 import { PAS, pasGardes } from '../bras/pages/tracks/pas';
 import { attendue, jouee } from '../bras/pas/jouee';
@@ -14,14 +17,17 @@ import { atelier } from '../etat/atelier.svelte';
 import { futs } from '../etat/futs.svelte';
 import { sonEntendu } from '../etat/vues';
 import { BOUCLE } from '../textes/bureau-boucle';
-import { deplacer, nommer } from '../modes/zones/pistes/gestes';
+import { deplacer } from '../modes/zones/pistes/gestes';
 import { quiJoue } from '../pupitre/pages';
 import { BUREAU as T } from '../textes/bureau-socle';
 import { nomDuFut } from './compo/kit';
+import { enEntier, nomCoupe, points } from './compose/console/mots';
+import { niveauDe } from './compose/console/niveau';
+import { ceQuiLAttend, motDAttente } from './compose/console/vue.svelte';
 import { depot, estUnVraiKit } from './depot.svelte';
 import { poserUnDessin } from './dessin';
 import { bureau } from './etat.svelte';
-import { copierLeBras, estSeule, oterLeBras, seCopie, sOte } from './gestes';
+import { copierLeBras, estSeule, menuDuBras, nommerLeBras, oterLeBras, seCopie, sOte } from './gestes';
 import type { Contexte, Zone } from './page';
 import { BRAS_MAX, brasSous, ligneDuBras, PIEUVRE, rangeeDesMots, type Boite } from './place';
 import {
@@ -30,13 +36,11 @@ import {
   BLANC,
   champ,
   CLAIR,
-  coupe,
   couleurDuBras,
   court,
   ETEINT,
   FAIBLE,
   grain,
-  largeurMot,
   lib,
   MOT,
   mot,
@@ -61,6 +65,8 @@ export function colonne(b: Boite): readonly Zone[] {
   return [
     { nom: 'elle', ...b, h: 64 * PIEUVRE, air: [6, 4, 6, 4], dessiner: elle },
     { nom: 'bras', ...premiere, h: premiere.h * BRAS_MAX, air: [6, 0, 6, 0], dessiner: lignes },
+    // Par-dessus, et à part : ce qui bouge à chaque image ne refait pas les huit lignes.
+    { nom: 'niveaux des bras', ...premiere, x: b.x + NOM, l: b.l - NOM, h: premiere.h * BRAS_MAX, dessus: true, dessiner: niveaux }, // prettier-ignore
     { nom: 'actes', ...mots, air: [6, 0, 6, 0], dessiner: actes },
   ];
 }
@@ -104,11 +110,14 @@ function lignes(X: Contexte, l: number, h: number): void {
   X.cible(-BORD, y, l + BORD, r, { nom: 'ajouter un bras', faire: () => bureau.ouvrir('neuf') });
 }
 
-/** Un nom coupé garde son numéro : « DRUMS » et « DRUMS 2 » restent deux bras. */
-function nomCoupe(nom: string): string {
-  const numero = / \d+$/.exec(nom)?.[0] ?? '';
-  if (numero === '' || largeurMot(nom) <= LARGE) return coupe(nom, LARGE, 2);
-  return coupe(nom.slice(0, -numero.length), LARGE - largeurMot(numero) - 2, 2) + numero;
+/** Ce qu'on entend de chacun, sous son volume. */
+function niveaux(X: Contexte, l: number, h: number): void {
+  const r = h / BRAS_MAX;
+  for (const [i, t] of atelier.places.entries()) {
+    const n = niveauDe(X, 'colonne', t);
+    const y = (i + 1) * r - 1.4;
+    if (n > 0.01) trait(X.E, [[0, y], [n * l, y]], CLAIR, { teinte: couleurDuBras(i + 1), gras: 0.8 }); // prettier-ignore
+  }
 }
 
 function ligne(X: Contexte, y: number, l: number, r: number, place: number, t: number): void {
@@ -128,7 +137,7 @@ function ligne(X: Contexte, y: number, l: number, r: number, place: number, t: n
   const s = bureau.saisie;
   if (la && s?.quoi === 'bras') champ(E, NOM, m - 12, s);
   else {
-    (entend ? mot : barre)(E, NOM, m - 12, nomCoupe(court(nom, 24)), {
+    (entend ? mot : barre)(E, NOM, m - 12, nomCoupe(court(nom, 24), LARGE, 2), {
       n: la ? BLANC : entend ? CLAIR : FAIBLE,
     });
     // Une boucle n'a pas de son : ce qu'elle dure.
@@ -136,12 +145,18 @@ function ligne(X: Contexte, y: number, l: number, r: number, place: number, t: n
     // Un fichier est au-dessus : ce que le lâcher fera.
     const vise = depot.vise === t;
     const dit = !vise ? court(son, 20) : estUnVraiKit(p, t) ? T.surLeFut(nomDuFut(piste, futs.choisi)) : T.surLeBras;
-    lib(E, NOM, m + 1.4, coupe(dit, LARGE, 1.25), { n: vise ? BLANC : la ? CLAIR : FAIBLE, z: 1.25 });
+    // Ce qui l'attend passe avant le nom de son son : « A > B IN 2 ».
+    const a = vise ? null : ceQuiLAttend(t);
+    if (a !== null) lib(E, NOM, m + 1.4, motDAttente(a), { n: BLANC, z: 1.1, teinte: AMBRE });
+    else {
+      const { s: mots, z } = enEntier(dit, LARGE + 5, 1.25);
+      lib(E, NOM, m + 1.4, mots, { n: vise ? BLANC : la ? CLAIR : FAIBLE, z });
+    }
     if (vise) trait(E, [[NOM, m + 9], [NOM + LARGE, m + 9]], BLANC, { teinte, gras: 1.1, tirets: [2.4, 2.4] }); // prettier-ignore
   }
 
   // Son volume, sous sa ligne.
-  const bas = y + r - 4;
+  const bas = y + r - 4.2;
   const course = l - NOM;
   const v = leVolume(t);
   trait(E, [[NOM, bas], [l, bas]], 2, { gras: 0.6 }); // prettier-ignore
@@ -169,15 +184,15 @@ function ligne(X: Contexte, y: number, l: number, r: number, place: number, t: n
     teinte: attend === null ? null : AMBRE,
   });
   if (attend !== null) sous(E, l - 31, l - 23, m + 7, { attend: true });
-  voyant(E, l - 8, m, entend, teinte);
+  // Le rond, et dessous « ··· » : chacun la moitié de la ligne.
+  voyant(E, l - 8, y + r / 4 + 1, entend, teinte);
+  points(E, l - 8, y + (3 * r) / 4 - 3, la ? CLAIR : MOT);
 
   X.cible(-BORD, y, l - 20 + BORD, r, {
     nom: `ligne ${place}`,
     faire: () => bureau.choisir(t),
-    double: () => {
-      bureau.choisir(t);
-      nommerLeBras();
-    },
+    double: () => nommerLeBras(t),
+    menu: () => menuDuBras(t),
     viser: (q) => depot.viser(q === null ? null : t),
     deposer: (recus) => void depot.poser(t, recus),
     valeur: () => leVolume(t),
@@ -189,13 +204,8 @@ function ligne(X: Contexte, y: number, l: number, r: number, place: number, t: n
       deplacer(t, vers, g.numero);
     },
   });
-  X.cible(l - 20, y, 22, r, { nom: `couper ${place}`, faire: () => couper(t), droit: () => isoler(t) });
-}
-
-/** Le nom du bras choisi, sur sa ligne. */
-export function nommerLeBras(): void {
-  const t = atelier.piste;
-  bureau.nommer('bras', nomDeLaPiste(atelier.projet, t), (nom) => nommer(t, nom));
+  X.cible(l - 20, y, 22, r / 2, { nom: `couper ${place}`, faire: () => couper(t), droit: () => isoler(t) });
+  X.cible(l - 20, y + r / 2, 22, r / 2, { nom: `··· ${place}`, curseur: 'pointer', menu: () => menuDuBras(t) });
 }
 
 function actes(X: Contexte, _l: number, h: number): void {
@@ -209,7 +219,7 @@ function actes(X: Contexte, _l: number, h: number): void {
     h,
     [
       [A.type, () => bureau.ouvrir('type'), { la: bureau.feuille === 'type' }],
-      [A.nommer, nommerLeBras, { la: bureau.saisie?.quoi === 'bras' }],
+      [A.nommer, () => nommerLeBras(), { la: bureau.saisie?.quoi === 'bras' }],
       [A.seule, () => isoler(t), { la: estSeule(t) }],
       [A.copier, seCopie(t) ? () => copierLeBras(t) : null],
       [A.oter, sOte(t) ? () => oterLeBras(t) : null],
