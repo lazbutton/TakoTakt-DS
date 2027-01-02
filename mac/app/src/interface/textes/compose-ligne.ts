@@ -19,6 +19,10 @@ export const LIGNE = {
   /** Ce que la proposition change de plus que la section qu'on regarde. */
   avec: (noms: readonly string[]): string => `ALSO IN ${noms.join(', ')}`,
   partout: 'IN EVERY SECTION',
+  /** La même, là où la place manque. */
+  partoutCourt: 'EVERY SECTION',
+  /** Une boucle attrapée remplace celle du bras, dans toutes ses sections. */
+  attraper: 'CATCH · EVERY SECTION',
   /** ARRANGE : ce que sa carte ne dit pas. */
   arranger: 'KEEP OR GO BACK, ABOVE',
   roule: 'A ROLL LEADS TO THE DROP',

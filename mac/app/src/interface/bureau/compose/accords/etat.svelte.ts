@@ -12,6 +12,7 @@ import type { Boite } from '../../place';
 import type { Point } from '../../souris';
 import { compose, type Tire } from '../etat.svelte';
 import type { PlaceDeCompose } from '../place';
+import { menu } from '../../aide/menu.svelte';
 import { dit } from './dit.svelte';
 import { donnerLesAccords } from './loi';
 
@@ -49,7 +50,8 @@ class Ouvert {
   }
   private readonly guetter = (e: PointerEvent): void => {
     const quoi = this.tonalite ? 'tonalite' : compose.accord !== null ? 'accord' : null;
-    if (quoi === null || bureau.lieu !== 'compose') return;
+    // Une ligne du menu du clic droit parle de ce qui est ouvert, même posée à côté.
+    if (quoi === null || bureau.lieu !== 'compose' || menu.ouvert !== null) return;
     const [x, y] = ecran.enUnites(e.clientX, e.clientY);
     if (!this.garde[quoi].some((b) => dans(b, x, y))) this.fermer();
   };

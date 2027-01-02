@@ -7,9 +7,9 @@ import { join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 
 import { BORD, ditDe, type Ici } from '../../src/interface/bureau/aide/loi';
-import { EXACTS, HUIT, MENU } from '../../src/interface/textes/compose-aide';
+import { DANS_COMPOSE, EXACTS, HUIT, MENU } from '../../src/interface/textes/compose-aide';
 import { REGLAGES } from '../../src/interface/textes/compose-aide-reglages';
-import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
+import { ICI, ouvrirLeBureau, SUR_LE_MOT, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { laDemoReprise, projetFait, s } from './parcours';
 
 afterEach(toutFermer);
@@ -19,6 +19,8 @@ const PHOTOS = join(BUILD, 'compose-photos');
 mkdirSync(PHOTOS, { recursive: true });
 const A = `${ICI}.atelier`;
 const B = `${ICI}.bureau`;
+/** Ce que dit le menu de « seulement ici ». */
+const EXACT_ICI = DANS_COMPOSE.find(([la]) => la.test('seulement ici'))?.[1].clic ?? '';
 const MENU_OUVERT = /^menu : /;
 const attendre = (ms: number): Promise<void> => new Promise((ok) => setTimeout(ok, ms));
 const photo = async (b: BureauOuvert, nom: string): Promise<void> =>
@@ -42,7 +44,18 @@ const bras = [0, 1, 2, 3, 4];
 const ETATS: readonly { readonly nom: string; readonly faire: string; readonly partout?: true }[] = [
   ...bras.map((i) => ({ nom: `COMPOSE ${i + 1}`, faire: `${B}.aller('compose'); ${choisir(i)}`, ...(i % 4 === 0 ? { partout: true as const } : {}) })), // prettier-ignore
   { nom: 'COMPOSE, la banque', faire: `${B}.aller('compose'); ${choisir(0)}; ${ICI}.ecran.image(); ${ICI}.ecran.cibles.find((q) => q.nom === 'la banque de sons')?.faire()` }, // prettier-ignore
-  { nom: 'COMPOSE, tout le son', faire: `${B}.aller('compose'); ${choisir(0)}; ${ICI}.compose.etage = 'son'` },
+  {
+    nom: 'COMPOSE, la banque d’un kit',
+    faire: `${ICI}.compose.banque = false; ${choisir(4)}; ${ICI}.compose.banque = true`,
+  },
+  {
+    nom: 'COMPOSE, tout le son',
+    faire: `${ICI}.compose.banque = false; ${B}.aller('compose'); ${choisir(0)}; ${ICI}.compose.etage = 'son'`,
+  },
+  { nom: 'COMPOSE, tout le son d’un kit', faire: `${ICI}.compose.etage = 'notes'; ${B}.aller('compose'); ${choisir(4)}; ${ICI}.compose.etage = 'son'` }, // prettier-ignore
+  ...[5, 7].map((t) => ({ nom: `COMPOSE, le son de ${t}`, faire: `${ICI}.son.ouvrirLeBus(${t})` })),
+  { nom: 'COMPOSE, un accord ouvert', faire: `${ICI}.compose.etage = 'notes'; ${B}.aller('compose'); ${choisir(0)}; ${ICI}.ecran.image(); ${ICI}.ecran.cibles.find((q) => q.nom === 'accord 1').faire()` }, // prettier-ignore
+  { nom: 'COMPOSE, la tonalité ouverte', faire: `${ICI}.compose.accord = null; ${ICI}.ecran.image(); ${ICI}.ecran.cibles.find((q) => q.nom === 'la tonalité, sous la barre').faire()` }, // prettier-ignore
   ...[0, 4, 5, 6, 7].map((t) => ({ nom: `MIX ${t}`, faire: `${ICI}.compose.etage = 'notes'; ${B}.aller('mix'); ${ICI}.mix.choisir(${t})`, partout: true as const })), // prettier-ignore
   { nom: 'LIVE', faire: `${B}.aller('live'); ${choisir(0)}; ${ICI}.ecran.image(); ${ICI}.ecran.cibles.find((q) => q.nom === 'geste FILTER')?.faire()`, partout: true }, // prettier-ignore
   { nom: 'LIVE, KNOBS', faire: `${B}.aller('live'); ${ICI}.ecran.image(); ${ICI}.ecran.cibles.find((q) => q.nom === 'geste KNOBS')?.faire()` }, // prettier-ignore
@@ -205,6 +218,18 @@ it(
     await b.frapper('Enter');
     await b.image();
     expect(await b.valeur(largeur)).toBe(100);
+    expect(await b.app.page(`${B}.saisie`)).toBeNull();
+    // RESET rend ce que rendent deux clics sur son mot, où qu'on ait cliqué : sur le mot, sur le nombre, tout en bas.
+    await b.app.page(`${A}.regler(${s(largeur)}, 40)`);
+    await b.image();
+    await b.cliquer(nom, { ...SUR_LE_MOT, fois: 2 });
+    expect(await b.valeur(largeur)).toBe(100);
+    for (const ou of [SUR_LE_MOT.ou, [0.5, 0.45], [0.5, 0.9]] as const) {
+      await b.app.page(`${A}.regler(${s(largeur)}, 40)`);
+      await b.image();
+      await b.auMenu(nom, MENU.remettre, { ou });
+      expect([await b.valeur(largeur), await b.app.page(`${B}.saisie`)], String(ou)).toEqual([100, null]);
+    }
     await b.auMenu(nom, MENU.taper);
     await b.attendre('le champ', `${B}.saisie !== null`);
     await b.frapper('Escape');
@@ -213,6 +238,40 @@ it(
     await b.image();
     await photo(b, 'raccourcis');
     await b.app.page(`(${ICI}.reglages.fermer(), null)`);
+    await b.image();
+
+    // Une des huit, à droite de tout le son : la même remise que par deux clics, et elle se tape.
+    await b.app.page(`(${B}.aller('compose'), ${choisir(0)}, ${ICI}.compose.etage = 'son', null)`);
+    await b.image();
+    const reso = 'réglage à droite, macro.valeur@1';
+    const sienne = { tranche: await b.app.page<number>(`${A}.piste`), rang: 1, id: 'macro.valeur' } as const;
+    const rendue = async (par: () => Promise<void>): Promise<number> => {
+      await b.app.page(`${A}.regler(${s(sienne)}, 87)`);
+      await b.image();
+      await par();
+      return b.valeur(sienne);
+    };
+    const parDeux = await rendue(() => b.cliquer(reso, { ...SUR_LE_MOT, fois: 2 }));
+    expect(parDeux).not.toBe(87);
+    expect(await rendue(() => b.auMenu(reso, MENU.remettre))).toBe(parDeux);
+    await b.auMenu(reso, MENU.taper);
+    await b.attendre('le champ de la molette', `${B}.saisie !== null`);
+    await b.frapper('Escape');
+    await b.app.page(`(${ICI}.compose.etage = 'notes', ${B}.aller('mix'), null)`);
+    await b.image();
+
+    // Une ligne du menu posée hors de l'accord ouvert n'est pas un clic ailleurs : il reste ouvert.
+    await b.app.page(`(${B}.aller('compose'), ${choisir(0)}, null)`);
+    await b.image();
+    await b.cliquer('accord 2');
+    expect(await b.app.page(`${ICI}.compose.accord`)).toBe(1);
+    const panneau = await b.ou('l’accord ouvert');
+    await b.cliquer('seulement ici', { droit: true, ou: [0.5, 0.97] });
+    const laLigne = await b.ou(`menu : ${EXACT_ICI}`);
+    expect(laLigne.my).toBeGreaterThan(panneau.y + panneau.h);
+    await b.cliquer(`menu : ${EXACT_ICI}`);
+    expect(await b.app.page(`${ICI}.compose.accord`)).toBe(1);
+    await b.app.page(`(${ICI}.compose.accord = null, ${B}.aller('mix'), null)`);
     await b.image();
 
     // M garde le sien, direct : il rend tous les bras, sans menu.
