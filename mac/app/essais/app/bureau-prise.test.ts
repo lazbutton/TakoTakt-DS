@@ -1,6 +1,6 @@
-// REC SAMPLE dans FILES, sous une vraie souris. Une fausse entrée répond dans la page comme le moteur (les messages 57230 à
+// REC SAMPLE dans FILES, sous une vraie souris, dans COMPOSE (S834). Une fausse entrée répond dans la page comme le moteur (les messages 57230 à
 // 57245), pour débrancher la carte en route ; ce qui se range est un vrai fichier, et ce qu'un bras en fait, un vrai son.
-// Les photos : mac/build/bureau-photos/prise-…
+// Les photos : mac/build/bureau-photos/compose-prise-…
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -17,7 +17,7 @@ mkdirSync(PHOTOS, { recursive: true });
 const photo = async (b: BureauOuvert, nom: string): Promise<void> => {
   await new Promise((ok) => setTimeout(ok, 250));
   await b.image();
-  copyFileSync(await b.photo(`prise-${nom}`), join(PHOTOS, `prise-${nom}.png`));
+  copyFileSync(await b.photo(`compose-prise-${nom}`), join(PHOTOS, `compose-prise-${nom}.png`));
 };
 afterEach(toutFermer);
 
@@ -59,9 +59,11 @@ const FAUSSE = `(() => {
 })()`;
 const etat = (b: BureauOuvert, e: string): Promise<unknown> => b.attendre(`l'entrée : ${e}`, `${E}.etat === '${e}'`);
 const projetDe = (b: BureauOuvert): Promise<Projet> => b.app.page(`JSON.parse(JSON.stringify(${A}.projet))`);
+/** Les bords des sections, sur la carte, sont fins exprès : ils se tirent le long d'une ligne (S820). */
+const BORDS = /^bord \d+$/;
 const rienDeTravers = async (b: BureauOuvert): Promise<void> => {
   expect(await b.hors()).toEqual([]);
-  expect(await b.petites()).toEqual([]);
+  expect(await b.petites(BORDS)).toEqual([]);
   expect(await b.plaintes()).toEqual([]);
 };
 const rangees = (b: BureauOuvert): string[] => {
@@ -73,8 +75,7 @@ async function ouvrir(
   tranche = BASSE,
   taille: readonly [number, number] = TAILLES.portable,
 ): Promise<BureauOuvert> {
-  // prettier-ignore
-  const b = await ouvrirLeBureau(nom, taille);
+  const b = await ouvrirLeBureau(nom, taille, { lieu: 'compose' });
   await b.app.page(FAUSSE);
   await b.app.page(`${ICI}.bureau.choisir(${tranche})`);
   await b.image();

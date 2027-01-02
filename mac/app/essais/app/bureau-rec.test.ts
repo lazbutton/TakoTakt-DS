@@ -1,16 +1,14 @@
-// REC dans la nouvelle fenêtre du Mac (S614), devant le vrai moteur : une prise de quatre mesures, jouée à la souris dans la
+// REC dans la nouvelle fenêtre du Mac (S614), sur COMPOSE (S834), devant le vrai moteur : une prise de quatre mesures, jouée à la souris dans la
 // bande du bas, se rejoue comme on l'a faite, au pas près, et un seul « défaire » la retire ; un clavier branché s'écrit
 // pareil ; ce qu'on tourne s'écrit pas après pas, à la souris et sans souris ; des gestes au hasard, REC allumé.
 // Les lois sont celles de l'iPhone (bras-rec.test.ts). Le relevé : mac/build/bureau-rec.txt ; les photos :
-// mac/build/bureau-photos/rec-…
+// mac/build/bureau-photos/compose-rec-…
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { cadrer } from '../../src/interface/bureau/compo/loi';
-import type { Gamme } from '../../src/interface/ecrans/morceau/gamme';
-import type { Projet } from '../../src/modele';
+import { reglageDeScene, variationDeScene, type Projet } from '../../src/modele';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { hasard, type Bilan } from './bureau-hasard';
 import { auMorceauDe, projetNu, regle, s } from './parcours';
@@ -21,7 +19,7 @@ const BUILD = join(import.meta.dirname, '../../../build');
 const PHOTOS = join(BUILD, 'bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
 const photo = async (b: BureauOuvert, nom: string): Promise<void> =>
-  copyFileSync(await b.photo(nom), join(PHOTOS, `${nom}.png`));
+  copyFileSync(await b.photo(`compose-${nom}`), join(PHOTOS, `compose-${nom}.png`));
 const A = `${ICI}.atelier`;
 const [BASSE, MELODIE, KIT] = [1, 3, 4];
 /** Une double croche y fait 250 ms : deux fois le temps de 120 à la noire. Ce qui se juge en pas reste le même, et une machine
@@ -69,7 +67,7 @@ const OUTILS = `(() => {
   };
 })()`;
 async function ouvrir(nom: string, projet: Projet, tranche: number): Promise<BureauOuvert> {
-  const b = await ouvrirLeBureau(nom, TAILLES.portable, { projet });
+  const b = await ouvrirLeBureau(nom, TAILLES.portable, { projet, lieu: 'compose' });
   await b.app.page(OUTILS);
   await b.app.page(`void ${ICI}.bureau.choisir(${tranche})`);
   await b.image();
@@ -148,8 +146,11 @@ describe('une prise', () => {
     })()`);
     await photo(b, 'rec-ecrit');
     // La grille est allée chercher ce qu'on a joué : la recadrer ne la bougerait plus.
-    const vu = await b.app.page<{ gamme: Gamme; haut: number; notes: number[] }>(`(() => { const e = ${ICI}.ecriture; return { gamme: e.vue.gamme, haut: e.hauts[${MELODIE}], notes: e.notes.map((n) => n.hauteur) }; })()`); // prettier-ignore
-    expect(cadrer(vu.gamme, vu.notes, vu.haut, 9)).toBe(vu.haut);
+    const haut = `${ICI}.ecriture.hauts[${MELODIE}]`;
+    const vu = await b.app.page<number>(haut);
+    await b.app.page(`(${ICI}.ecriture.recadrer(), null)`);
+    await b.image();
+    expect(await b.app.page(haut)).toBe(vu);
     await b.cliquer('REC');
     expect(await b.app.page(REC)).toEqual([false, false]);
     const ecrits = await b.app.page(`${A}.projet.pistes[${MELODIE}].pas.flatMap(({ reglages: r }, pas) => r['pas.actif']
@@ -235,8 +236,17 @@ describe('une prise', () => {
     expect(await b.plaintes()).toEqual([]);
   });
 
-  it('un clavier branché s’écrit pareil ; une lettre lancée pendant la prise prend la suite ; l’arrêt ferme la prise', async () => {
-    const b = await ouvrir('bureau-rec-clavier', projetNu(LENT, ...sansAccord), MELODIE);
+  it('un clavier branché s’écrit pareil ; une section prise pendant la prise prend la suite ; l’arrêt ferme la prise', async () => {
+    // Deux sections : la première joue la lettre A, la seconde la lettre C (les pas 32 à 47).
+    const [joue, lettre] = [reglageDeScene(MELODIE), variationDeScene(MELODIE)];
+    if (joue === null || lettre === null) throw new Error('pas un bras');
+    const deux = [
+      auMorceauDe('morceau.nb_scenes', 2),
+      ...[0, 1].map((k) => auMorceauDe(joue, 1, k)),
+      auMorceauDe(lettre, 1, 0),
+      auMorceauDe(lettre, 3, 1),
+    ];
+    const b = await ouvrir('bureau-rec-clavier', projetNu(LENT, ...sansAccord, ...deux), MELODIE);
     const neuf = await morceau(b);
     await b.cliquer('REC');
     await b.cliquer('lecture');
@@ -248,8 +258,8 @@ describe('une prise', () => {
         dire(90); await window.jusqua(${pas + 0.5}); dire(0);
       })()`);
     await jouer(20, 62);
-    await b.cliquer('variation C');
-    // Un rien avant la mesure : c'est déjà le premier pas de C.
+    await b.cliquer('section 1');
+    // Un rien avant la mesure : c'est déjà le premier pas de la section, sa lettre C.
     await jouer(31.75, 64);
     await jouer(37, 65);
     await b.cliquer('lecture');
@@ -326,9 +336,13 @@ describe('une prise', () => {
   });
 });
 
+const RAMENER = `void (window.ramener ??= setInterval(() => { const { bureau } = ${ICI}; if (bureau.lieu !== 'compose') bureau.aller('compose'); }, 0))`;
+
 describe('des gestes au hasard, REC allumé', () => {
   it('quatre mille, sans erreur ; et tout défaire rend le morceau de départ', async () => {
-    const b = await ouvrirLeBureau('bureau-rec-hasard');
+    const b = await ouvrirLeBureau('bureau-rec-hasard', TAILLES.portable, { lieu: 'compose' });
+    // La barre n'a pas encore COMPOSE : les gestes au hasard en sortent, on y revient.
+    await b.app.page(RAMENER);
     const de = await morceau(b);
     const graine = Number(process.env['BUREAU_GRAINE'] ?? 81);
     for (let i = 0; i < 2; i++) {
