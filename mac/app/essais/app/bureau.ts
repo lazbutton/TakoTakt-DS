@@ -3,6 +3,7 @@
 // des essais de toutes les fiches de interface/bureau/ : essais/app/bureau-<nom>.test.ts.
 //
 //   const b = await ouvrirLeBureau('socle', TAILLES.portable);
+//   … ouvrirLeBureau('carte', TAILLES.portable, { lieu: 'compose' });      ouverte sur ce lieu
 //   await b.cliquer('ligne 2');                   une cible, par son nom (celui que lui donne sa zone)
 //   await b.cliquer('ligne 2', { fois: 2 });      deux clics de suite ; { droit: true } : le bouton droit
 //   await b.tirer('ligne 1', 60, 0);              tirée de soixante points vers la droite ; { maj: true } : fin
@@ -12,6 +13,7 @@
 //   expect(await b.petites()).toEqual([]);        aucune sous 24 points
 //
 // afterEach(toutFermer), et « node outils/construire.mjs » avant : une app pas reconstruite essaie l'ancienne.
+import type { NomDeLieu } from '../../src/interface/bureau/etat.svelte';
 import type { Adresse, Projet } from '../../src/modele';
 import { laDemoReprise, partir, s, type Depart, type Parcours } from './parcours';
 
@@ -78,12 +80,14 @@ export interface OptionsDuBureau extends Omit<Depart, 'projet'> {
   /** Le morceau ouvert ; sans rien : la démo, telle que l'app la reprend de la DS. */
   readonly projet?: Projet;
   readonly finesse?: number;
+  /** Là où elle s'ouvre ; sans rien : où elle s'ouvre d'elle-même. */
+  readonly lieu?: NomDeLieu;
 }
 
 export async function ouvrirLeBureau(
   nom: string,
   taille: readonly [number, number] = TAILLES.portable,
-  { projet = laDemoReprise(), finesse = 1, ...depart }: OptionsDuBureau = {},
+  { projet = laDemoReprise(), finesse = 1, lieu, ...depart }: OptionsDuBureau = {},
 ): Promise<BureauOuvert> {
   const p = await partir(nom, { ...depart, projet });
   const commande = (quoi: string, parametres: object): Promise<unknown> =>
@@ -179,5 +183,9 @@ export async function ouvrirLeBureau(
   // Sans quoi le réglage de la machine décide si la fenêtre fond : sur celles de GitHub, elle ne fondait jamais.
   await b.moinsDeMouvement(false);
   await b.aLaTaille(taille);
+  if (lieu !== undefined) {
+    if (!(await p.app.page<boolean>(`${ICI}.bureau.aller(${s(lieu)})`))) throw new Error(`« ${lieu} » n'est pas fait`);
+    await b.image();
+  }
   return b;
 }

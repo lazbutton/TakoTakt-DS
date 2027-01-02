@@ -22,10 +22,10 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 
 | Fiche | Quoi | Modèle · effort | Taille | Attend | État |
 |---|---|---|---|---|---|
-| S800 | Le socle de COMPOSE | Opus 5.6 · `xhigh` | L |  | |
-| S801 | Les lois des sections | Opus 5.6 · `high` | M |  | |
-| S802 | Le moteur apprend les sections | Opus 5.6 · `xhigh` | L |  | |
-| S803 | Les cinq mouvements | Opus 5.6 · `high` | M |  | |
+| S800 | Le socle de COMPOSE | Opus 5.6 · `xhigh` | L |  | contrat posé |
+| S801 | Les lois des sections | Opus 5.6 · `high` | M |  | réunie (`1f4d796c`, `e431f778`, `8e270f08`) |
+| S802 | Le moteur apprend les sections | Opus 5.6 · `xhigh` | L |  | contrat posé, à réunir avec S823 |
+| S803 | Les cinq mouvements | Opus 5.6 · `high` | M |  | contrat posé |
 | S804 | La grille des notes | Opus 5.6 · `high` | L |  | |
 | S805 | La batterie | Sonnet 5.6 · `high` | M |  | |
 | S806 | La barre du haut | Sonnet 5.6 · `high` | M |  | |
@@ -84,7 +84,7 @@ t-tour t-droit j-vivant j-de j-pieuvre
 4. **Tu n'écris que dans tes dossiers**, ceux de ta ligne « Écrit dans ». Ailleurs, une ligne quand il la faut vraiment, et tu la dis à la fin. Jamais les fichiers du pilote : ce plan, `mac/CLAUDE.md`, `mac/LISEZMOI.md`, `bureau/LISEZMOI.md`, `bureau/RESTE.md`, `PROJETS.md`, `REPRENDRE.md`, `LISEZMOI.md`, `README.md`. Ce qui doit y entrer va dans ton message de fin. Tes textes : `textes/compose-<nom>.ts`, en anglais, en capitales. Tes essais : `essais/unitaires/compose-<nom>.test.ts` et `essais/app/compose-<nom>.test.ts`.
 5. **Ce qui manque encore se bouche** : trois lignes, avec la signature convenue, ôtées quand la pièce arrive. Tu n'attends jamais une autre session. Un contrat posé se prend tout de suite : `git log --all --oneline --grep='^Contrat'`, puis `git merge <ce commit>`. Si tu es vraiment bloqué, dis-le, finis proprement et rends la main : attendre coûte plus que repartir.
 6. **Dis où tu en es**, quatre fois au plus : au départ, au milieu, bloqué, fini. Un seul document de la page de suivi, le tien, par l'outil `db_write` des artifacts (`ToolSearch`, « select:mcp__claude-artifacts__db_write ») :
-   `slug` « 89b3f04e-4200-42a7-9237-e47dd06c7f81 », une opération `merge` sur `fiches/s804` (ton numéro, en minuscules), `data` : `{ "etat": "route", "mot": "une phrase simple, pour l'utilisateur", "debut": "<heure ISO>", "maj": "<heure ISO>" }`. La réponse rend une `version` : passe-la en `ifVersion` la fois d'après. États : `route`, `contrat` (ton contrat est committé, si ta fiche en a un), `bloquee`, `reunir` (fini). La page ne réveille personne : un contrat posé, un blocage, se disent aussi d'une ligne au pilote, par `SendMessage`, avec le commit. Si l'outil te manque, continue sans lui.
+   `slug` « 89b3f04e-4200-42a7-9237-e47dd06c7f81 », une opération `merge` sur `fiches/s804` (ton numéro, en minuscules), `data` : `{ "etat": "route", "mot": "une phrase simple, pour l'utilisateur", "debut": "<heure ISO>", "maj": "<heure ISO>" }`. La réponse rend une `version` : passe-la en `ifVersion` la fois d'après. États : `route`, `contrat` (ton contrat est committé, si ta fiche en a un), `bloquee`, `reunir` (fini). La page ne réveille personne : un contrat posé, un blocage, la fin de ta fiche se disent aussi d'une ligne au pilote, par `SendMessage`, avec le commit. Rien d'autre : chaque message le réveille. Si l'outil te manque, continue sans lui.
 7. **Un commit par point**, en français, qui dit pourquoi. Ni `push`, ni fusion ailleurs que chez toi, ni installation, ni publication.
 8. **Un contexte court** : ne lis que ce qui sert, pas de sous-agent, pas de recherche web. Au-delà de 300 000 jetons, finis le point en cours et rends la main. Ce qui coûte, c'est ce qu'on relit.
 9. **Fini** : ton « Fini quand » est mesuré ; tout est committé et ton dossier est propre ; rien de toi ne tourne encore ; ton message dit, en trente lignes au plus, ce qui est fait, mesuré, pas vérifié, tes lignes hors de tes dossiers, ce que le pilote doit reporter, et les chemins de deux à quatre captures. Le pilote réunit ; un conflit est son affaire.
@@ -125,7 +125,7 @@ Mesuré sur ce Mac le 2 janvier 2027 : les types, 3 s ; ESLint sur `bureau/`, 2 
 | `morceau.repart` (n 25) | 0 : tout se compte depuis le début du morceau, comme aujourd'hui ; 1 : chaque section repart de son premier pas, motifs et accords. Un morceau neuf naît à 1 ; un morceau d'avant reste à 0 tant qu'on n'y crée ni section ni suite |
 | `section_lancer` (57300) | `scene` : part à la prochaine barre, quoi que dise `morceau.depart` |
 
-**Ce que le moteur dira de plus** (les messages au contrat de S802, leur calcul à S812 ; un écran qui ne les reçoit pas n'en montre rien) : `charge_bras` (57302), la part de chaque bras ; `niveaux_etages` (57303), le niveau après chaque étape et chaque effet du bras qu'on regarde ; `enveloppes` (57304), où en est chaque enveloppe de la dernière note ; `export_mesure` (57305), l'intensité et la crête de ce qu'on vient d'exporter.
+**Ce que le moteur dira de plus** (les messages au contrat de S802, leur calcul à S812 ; un écran qui ne les reçoit pas n'en montre rien), tant que l'app le demande par `ecoute_mesures` (57301) : `charge_bras` (57302), la part de chaque bras ; `niveaux_etages` (57303), le niveau après chaque étape et chaque effet du bras qu'on regarde ; `enveloppes` (57304), où en est chaque enveloppe de la dernière note ; `export_mesure` (57305), l'intensité et la crête de ce qu'on vient d'exporter.
 
 Messages réservés : S802, 57300 à 57309 ; S831, 57310 à 57319.
 
@@ -140,15 +140,16 @@ caseDuBras(p: Projet, section: number, tranche: number): { joue: boolean; depart
 /** Les sections où ce bras joue le même motif. */
 quiPartagent(p: Projet, section: number, tranche: number): readonly number[]
 /** Où écrire : la copie à l'écriture. copie d'abord, puis lettre ; null : rien à faire, le motif est déjà à elle.
- *  avec : plus de place, ces sections changeront aussi. */
-chezElle(p: Projet, section: number, tranche: number): { depart: number; copie: Operation | null; lettre: Operation | null; avec: readonly number[] } | null
+ *  avec : plus de place, ces sections changeront aussi ; recouvre : les lettres écrites, lues par personne, que la copie recouvre. */
+chezElle(p: Projet, section: number, tranche: number): { depart: number; copie: Operation | null; lettre: Operation | null; avec: readonly number[]; recouvre: readonly number[] } | null
 allongerLeBras(p: Projet, tranche: number, pas: number): Operation | null        // null : pas la place
 dupliquerLaSection(p: Projet, section: number): Operation | null                 // null : seize sections déjà
 secondes(p: Projet, section?: number): number                                    // le tempo de chaque section compris ; sans section, tout le morceau
 faireTaire(p: Projet, section: number, tranche: number): Operation | null
+faireJouer(p: Projet, section: number, tranche: number): Operation | null
 copierLaCase(p: Projet, tranche: number, de: number, vers: number): Operation | null
 // oreille/forme.ts
-varierDans(p: Projet, section: number, tranche: number, graine: number): PropositionDeNotes | null
+varierDans(p: Projet, section: number, tranche: number, graine: number): PropositionDansLaSection | null // de plus : etapes (copie, lettre, notes, dans l'ordre) et avec
 arranger(p: Projet, section: number): PropositionDeForme | null
 ```
 
@@ -168,7 +169,7 @@ ouSuite(): { suite: number; depuis: number }                                    
 ```ts
 // compose/piece.ts : une pièce se pose seule, compose/<nom>/piece.ts ; rien à inscrire nulle part
 export interface Piece { zones(C: PlaceDeCompose): readonly Zone[]; touche?(e: KeyboardEvent): boolean }
-// compose/place.ts, pure : une Boite par pièce, l'éditeur, le couloir du fil, et r, la hauteur d'un bras
+// compose/place.ts, pure : une Boite par pièce, l'éditeur, le couloir du fil, et r, la hauteur d'un bras ; ce qui n'est pas ouvert vaut null
 placeDeCompose(b: Boite, o: { s: number; bras: number; kit: boolean; partage: number; etage: 'notes' | 'son'; banque: boolean }): PlaceDeCompose
 colonnes(mesures: readonly number[], l: number): readonly { x: number; l: number }[]
 xDuPas(k: number, n: number, l: number): number
@@ -180,7 +181,8 @@ compose.etage: 'notes' | 'son'; compose.banque: boolean; compose.accord: number 
 lecture.mode: 'loop' | 'song'; lecture.aller(section: number): void; lecture.joue: number | null; lecture.attend: { section: number; temps: number } | null; lecture.avance: number // 0 à 1 dans la section
 // la fenêtre
 Zone.dessus?: true; Contexte.age(cle: string, duree: number): number | null; Besoins.debout?: true; bureau.ecrit: boolean
-Place.frise: Boite | null                                                        // sous la barre, dans MIX et LIVE
+Place.frise: Boite | null                                                        // sous la barre, là où le lieu dit Besoins.frise: true (lieux/mix et lieux/live, à S810) ; S806 la dessine
+bureau/<nom>/dessus.ts                                                           // une bulle, un menu : trouvés seuls, devant tout (S826)
 Actes.menu?: () => readonly { mot: string; touche?: string; faire: () => void }[] // ce que dit le clic droit
 Actes.molette : le second axe aussi (g.dx), pour zoomer de côté
 ouvrirLeBureau(nom, taille, { lieu: 'compose' })                                 // dans un essai : l'app, ouverte sur la nouvelle page
@@ -196,13 +198,15 @@ Les pièces : `poulpe`, `console`, `carte`, `accords`, `ligne`, `editeur`, `son`
 
 ```ts
 calme(): boolean                                                                 // « réduire les animations » de macOS, relu à chaque lancer
-lancer(cle: string, duree: number, force?: number): void
+lancer(cle: string, duree: number, force?: number): void;  pincer(cle: string, force?: number): void // pincer : une corde, 1,8 s
 corde(X: Contexte, cle: string, x1: number, x2: number, y: number, gris: number, o?: OptionsDeTrait & { age?: number }): void
 courant(X: Contexte, fil: readonly Point[], notes: readonly { age: number; de: number; force: number }[], teinte: Teinte | null): void
 ambre(X: Contexte, x1: number, x2: number, y: number): void
 trace(X: Contexte, cle: string, rang?: number): number                           // de 0 à 1 : ce qui se dessine
-bras(X: Contexte, cou: Point, main: Point, o: { niveau: number; long: number; rang: number; la: boolean; teinte: Teinte }): void
+bras(X: Contexte, cou: Point, main: Point, o: { niveau: number; long: number; rang: number; combien?: number; la: boolean; teinte: Teinte }): void
 ```
+
+Un seul registre de ce qui bouge, `mouvement/registre.ts` : `lancer` y écrit, `Contexte.age` (S800) le lit, et `mouvements.entendre` dit à la fenêtre quelle zone salir.
 
 ## Groupe 1 · Tout de suite, douze ensemble
 
@@ -376,6 +380,7 @@ Les pièces du nouvel écran, et ce qui manque au moteur. Chacune part à la min
 - **Ce qu'elle montre** : le nom de chaque section, ses mesures, une colonne large comme elle dure ; dans chaque case, les coups du motif ; le même motif qu'à gauche, et le trait continue. Un seul cadre, la case qu'on écrit, et ses deux traits qui l'ouvrent sur la grille. Ce qui attend la mesure : `ambre`, et le compte des temps.
 - **Ce qu'on y fait** : cliquer une case la montre, et en LOOP y passe à la barre ; ⌘D ou « + » duplique, tirer un nom en tenant ⌥ aussi ; tirer un nom le range ; deux clics le nomment ; tirer le bord d'une section change ses mesures ; tirer une case sur une autre y copie son motif ; le clic droit : couper ici, retirer la section. La séparation du bas se tire (`compose.partage`).
 - **Ce qu'on tire d'ailleurs** (un son de la banque, un effet de la chaîne) passe par `compose.tire` : la case s'éclaire, le lâcher dit où.
+- **Ranger une section** se fait par `atelier.faire` **sans numéro de geste** : avec un numéro, « défaire » ne dirait pas au moteur où est passée la section qui joue.
 - **Seize sections** dans 350 unités : 22 chacune, trois lettres au plus ; la largeur dit la durée.
 - **Ne lis pas `atelier.projet` en dessinant** : la carte se referait à chaque cran d'un fader. Un `$derived` de ce qu'elle montre. La tête de lecture et l'ambre sont des zones étroites, `dessus`.
 - **Vérifier** : `essais/app/compose-carte.test.ts` ; trois mille gestes au hasard (`essais/app/bureau-hasard.ts`).
@@ -410,7 +415,8 @@ Les pièces du nouvel écran, et ce qui manque au moteur. Chacune part à la min
 - **Attend** : S802 (son contrat).
 - **En un mot** : Le morceau garde une suite d'accords par section, et tout ce qui lit un accord lit la bonne.
 - **Écrit dans** : `mac/app/src/modele/suites.ts`, `mac/app/src/modele/lire.ts`, `mac/app/src/modele/ecrire.ts`, `mac/app/src/modele/operations.ts`, `mac/app/src/modele/projet.ts`, `mac/app/src/modele/imprimer.ts`, `mac/app/src/modele/versDs.ts`, `mac/app/src/interface/etat/suite.svelte.ts`, `mac/app/src/interface/ecrans/pas/partition.ts`, `mac/app/src/interface/bras/chords/loi.ts`, `mac/contrats/PROJET.md`, `mac/contrats/VERS-DS.md`, `mac/contrats/vecteurs/projets/`
-- **D'abord `suites.ts` et `etat/suite.svelte.ts`**, aux signatures des « Noms convenus », en un commit (titre : « Contrat des suites d'accords »). Dis `contrat` à la page de suivi : S822 l'attend.
+- **Avant tout** : fusionne le contrat de S802 (`80839216`, « Contrat des sections »), qui n'est pas encore dans la branche du plan. Il fait échouer 21 essais de l'app, et c'est à toi de les rendre verts, en premier : `projet.ts:381` et `lire.ts:630` ne gardent que seize accords, et `bureau-reste` veut savoir où se règlent les dix-sept réglages neufs.
+- **Ensuite `suites.ts` et `etat/suite.svelte.ts`**, aux signatures des « Noms convenus », en un commit (titre : « Contrat des suites d'accords »). Dis `contrat` à la page de suivi et au pilote : S822 l'attend.
 - **Un rang d'accord est toujours l'adresse entière** (suite × 16 + place). `inserer_accord`, `retirer_accord` et `deplacer_accord` en déduisent la suite : sans cela, un accord ajouté à A décale B (`operations.ts:443`).
 - **Le format** : version 10, seulement quand une section a sa suite ou que `morceau.repart` vaut 1 (le modèle : `depasseLaHuitieme`, `ecrire.ts:290`). `LUE_PAR_L_IPHONE` reste à 9 : la feuille des morceaux le dit déjà.
 - **Partout où l'on lit un accord**, une ligne, pour passer par la suite de la scène qu'on entend : `Partition` (86 à 165) d'abord, puis `etat/accords.ts:92`, `etat/capture.ts:76`, les pages du Pupitre, `bras/` (bande, pas, rec), `bureau/` (`compo/bande`, `dessin`, `entendre`, `bandes/jouer/touches`, `rec/`), `etabli/`. REC écrit le degré d'une basse sous l'accord entendu (`bras/rec/lois.ts:122`) : la mauvaise suite y écrirait de fausses notes. L'ancienne fenêtre reste sur A.
@@ -426,7 +432,7 @@ Les pièces du nouvel écran, et ce qui manque au moteur. Chacune part à la min
 - **Écrit dans** : `mac/app/src/interface/bureau/compose/editeur/`, `mac/app/src/interface/bureau/compo/etat.svelte.ts`, `mac/app/src/interface/bureau/compo/souris.ts`, `mac/app/src/interface/bureau/compo/touches.ts`, `mac/app/src/interface/bureau/compo/actes.ts`, `mac/app/src/interface/bureau/compo/loi.ts`, `mac/app/src/interface/bureau/compo/entendre.ts`, `mac/app/src/interface/bureau/harmonie/idee.svelte.ts`, `mac/app/src/interface/bureau/boucle/tranches.ts`
 - **Aujourd'hui** la grille montre la lettre que dit le moteur (`compo/etat.svelte.ts:56`). Dans COMPOSE, elle montre celle que joue `compose.section`, qu'on l'entende ou non. Dans COMPO, rien ne change : `bureau.lieu` décide.
 - **Le premier geste d'une écriture passe par `chezElle`** : la copie, puis la lettre, puis les notes, sous un même numéro. Un geste garde la lettre de son départ (`souris.ts:80-136`) : son deuxième mouvement récrirait la lettre partagée. La sélection contient la lettre (`etat.svelte.ts:63`) : la refaire, sans perdre les notes prises ni recadrer les lignes sous la souris.
-- **Plus de place** (`avec` n'est pas vide) : on écrit quand même, et l'écran dit quelles sections changent aussi.
+- **Plus de place** (`avec` n'est pas vide) : on écrit quand même, et l'écran dit quelles sections changent aussi ; `recouvre` nomme les lettres oubliées que la copie remplace. `chezElle` ne rallume pas un bras qui se tait : c'est `faireJouer`.
 - **Passer de deux à quatre mesures** range le bras (`allongerLeBras`) au lieu de jouer la lettre d'une autre section.
 - **La pièce `editeur`** pose dans sa boîte ce qui existe : hauteurs, grille, bande, kit, énergie, réglages du pas. Sous la grille, un autre bras en filigrane vient de S804.
 - **Aussi** : tirer une note en tenant ⌥ la copie (`vi-glisser`, avec S820).
@@ -460,11 +466,13 @@ Les pièces du nouvel écran, et ce qui manque au moteur. Chacune part à la min
 ### S827 · ARRANGE, VARY et le dé · Opus 5.6 `high` · M
 - **Attend** : S800 (son contrat), S801.
 - **En un mot** : Une boucle devient un morceau en un clic, un motif change un peu, et un dé surprend partout.
-- **Écrit dans** : `mac/app/src/interface/bureau/compose/ligne/`, `mac/app/src/modele/oreille/des.ts`
+- **Écrit dans** : `mac/app/src/interface/bureau/compose/ligne/`, `mac/app/src/modele/oreille/des.ts`, `mac/app/src/modele/oreille/forme.ts`
 - **Tes choix** : `vi-arranger`, `vi-varier`, `j-de`
 - **À voir** : la planche 08 ; `arranger`, `varier` et la ligne de `editeur` dans la maquette.
 - **La ligne**, sous la règle : le bras et la section, IDEA, VARY, 1 2 4 8 BARS, PATTERN (qui s'ouvre sur place), SELECT, la corbeille ; les lettres n'y sont plus. CATCH pour une boucle.
 - **ARRANGE** propose INTRO, BUILD, DROP, BREAK, OUTRO à partir de la section qui tourne (`arranger`, S801), en pointillé sur la carte : KEEP ou BACK. Se dessine sans se faire entendre : `atelier.essayer` ne sait pas défaire un changement de rang des scènes.
+- **Les roulements**, que la page de choix lui promet (« où vont les roulements ») : `arranger` ne change encore que qui joue. Ajoute celui qui mène au DROP, à la dernière mesure du BUILD, sur un motif à elle (`chezElle`) ; sans place, sans roulement, et l'écran le dit.
+- **ARRANGE se prend sans numéro de geste** (sinon « défaire » perd la section qui joue) ; **VARY**, par ses `etapes`, dans l'ordre, sous un même numéro.
 - **VARY** : une autre proposition à chaque clic, KEEP ou BACK, un seul « défaire ».
 - **Le dé** : un rythme, une suite d'accords, une chaîne d'effets, une section. Toujours dans la gamme, toujours une idée qui attend KEEP (`harmonie/idee.svelte.ts`, sans l'écrire). La graine se tient : le même dé redonne la même chose.
 - **Vérifier** : `essais/unitaires/compose-oreille.test.ts` (mille tirages par sorte), `essais/app/compose-ligne.test.ts`.
@@ -563,7 +571,7 @@ La session qui a écrit ce plan, ou une neuve (Opus 5.6 `high`) ouverte sur sa b
 3. **Réunir au fil de l'eau**, jamais par vague : dès qu'une fiche rend la main, lire ses commits et ses photos, fusionner, passer les types et les lois de ce que la réunion touche, noter l'état dans le tableau et dans la page de suivi (`etat: "reunie"`, `commits`, `cout`), **et lancer aussitôt ce qu'elle débloque**. Un contrat se réunit tout de suite, avant le reste de sa fiche.
 4. **Relire pour de vrai** ce qui peut casser un morceau ou le son : S802 et S823 passent par `/code-review high` dans une session neuve avant d'être réunies.
 5. **Le lot 1** : le groupe 1 réuni, passer l'app d'aujourd'hui une fois, envoyer les photos avant et après, et proposer de l'installer. **Montrer tôt** : dès que le socle, la carte, les bras et la règle d'accords sont réunis, photographier l'écran sur un vrai morceau, l'envoyer à l'utilisateur et lui dire la commande pour l'ouvrir (`make -C mac lancer`). Il n'arrête personne ; ce qu'il en dit passe devant le reste.
-6. **Surveiller la machine** : `python3 outils/a_son_tour.py --qui`, `memory_pressure`. Mémoire sous 15 % de libre : ne plus lancer, attendre qu'une session finisse.
+6. **Être prévenu** : la session écrit elle-même quand elle a fini (règle 6) ; l'ordre qui la lance donne l'adresse du pilote. Pas de `notify_when_idle` : il sonne à chaque attente dans la file. **Surveiller la machine** : `python3 outils/a_son_tour.py --qui`, `memory_pressure`. Mémoire sous 15 % de libre : ne plus lancer, attendre qu'une session finisse.
 7. **Une fiche qui échoue** repart un cran au-dessus, dans une session neuve : Sonnet `high`, Opus `high`, Opus `xhigh`. Une fiche floue se réécrit.
 8. **Ce qui attend l'utilisateur** s'écrit dans la page de suivi, `toi/<numéro>` : `{ "dit": "la question, en une phrase" }`, puis `"fait": true`.
 9. **Pousser, installer, publier** : seulement sur son mot. La passe entière se fait sur GitHub, par une demande de fusion vers `main`.

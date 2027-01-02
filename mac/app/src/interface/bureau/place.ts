@@ -21,6 +21,10 @@ export interface Besoins {
   readonly droite: boolean;
   /** Ce qu'on joue en bas, sa hauteur en unités ; 0 : rien. Le clavier de COMPO : 54 ; celui de SOUND : 46. */
   readonly bas: number;
+  /** Le panneau de droite descend jusqu'en bas, et ce qu'on joue s'arrête avant lui. */
+  readonly debout?: true;
+  /** La frise du morceau, sous la barre (barre/) : tout le reste commence sous elle. */
+  readonly frise?: true;
 }
 export interface Place {
   /** Points par unité ; la fenêtre, en unités. */
@@ -31,6 +35,8 @@ export interface Place {
   /** Le milieu de la barre, de haut en bas ; où son premier mot commence, après les trois feux de macOS. */
   readonly ligne: number;
   readonly debut: number;
+  /** Sous la barre, d'un bord à l'autre ; null : le lieu n'en veut pas. */
+  readonly frise: Boite | null;
   readonly milieu: Boite;
   /** null : le lieu n'en veut pas. */
   readonly bras: Boite | null;
@@ -51,9 +57,11 @@ export const COLONNE = 204;
 const [HAUT, AIR] = [52, 24];
 /** Le panneau de droite : une page de l'iPhone y tient telle quelle, et l'air avant lui. */
 export const PANNEAU = 256;
-const AVANT = 22;
+export const AVANT = 22;
 /** Sous ce qu'on joue, et au-dessus. */
 const [SOUS, SUR] = [8, 14];
+/** La frise : sa hauteur, au moins ; elle se clique, et l'air sous elle. */
+const [FRISE, SOUS_ELLE] = [20, 4];
 
 /** Les trois feux de macOS, en points de la page : leur milieu (principal/fenetre.ts), et où ils finissent. Le menu
  * « Zoom in » grossit leur place avec la page : ces points-là ne changent pas. L'air qui les suit, lui, est en unités : sur un
@@ -69,8 +77,13 @@ export function mettreEnPlace(l: number, h: number, b: Besoins): Place {
   const [L, H] = [l / s, h / s];
   const x = b.bras ? GAUCHE + COLONNE + AIR : GAUCHE;
   const xd = L - DROITE - PANNEAU;
-  const bas = b.bas > 0 ? { x, y: H - SOUS - b.bas, l: L - DROITE - x, h: b.bas } : null;
   const fin = b.droite ? xd - AVANT : L - DROITE;
+  const debout = b.droite && b.debout === true;
+  const bas = b.bas > 0 ? { x, y: H - SOUS - b.bas, l: (debout ? fin : L - DROITE) - x, h: b.bas } : null;
+  const frise =
+    b.frise === true ? { x: GAUCHE, y: BARRE, l: L - DROITE - GAUCHE, h: Math.max(FRISE, CIBLE / s) } : null;
+  const y = frise === null ? BARRE : frise.y + frise.h + SOUS_ELLE;
+  const jusque = bas === null ? H - SOUS : bas.y - SUR;
   return {
     s,
     L,
@@ -78,9 +91,10 @@ export function mettreEnPlace(l: number, h: number, b: Besoins): Place {
     barre: { x: 0, y: 0, l: L, h: BARRE },
     ligne: FEUX / s,
     debut: FIN_DES_FEUX / s + APRES_LES_FEUX,
-    milieu: { x, y: BARRE, l: fin - x, h: (bas === null ? H - SOUS : bas.y - SUR) - BARRE },
-    bras: b.bras ? { x: GAUCHE, y: HAUT, l: COLONNE, h: H - HAUT - SOUS } : null,
-    droite: b.droite ? { x: xd, y: BARRE, l: PANNEAU, h: (bas === null ? H - SOUS : bas.y - SUR) - BARRE } : null,
+    frise,
+    milieu: { x, y, l: fin - x, h: jusque - y },
+    bras: b.bras ? { x: GAUCHE, y: y + HAUT - BARRE, l: COLONNE, h: H - HAUT - SOUS - (y - BARRE) } : null,
+    droite: b.droite ? { x: xd, y, l: PANNEAU, h: (debout ? H - SOUS : jusque) - y } : null,
     bas,
   };
 }

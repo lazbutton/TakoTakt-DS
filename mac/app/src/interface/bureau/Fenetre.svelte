@@ -24,7 +24,10 @@
   import { BUREAU } from '../textes/bureau-socle';
   import { touches as lesTouches } from './bandes/jouer/touches.svelte';
   import { enregistreur } from './banque/enregistrer.svelte';
+  import { ages } from './ages';
   import { clavier } from './clavier';
+  import { compose } from './compose/etat.svelte';
+  import { lecture } from './compose/lecture.svelte';
   import { prise } from './rec/prise.svelte';
   import { metronome } from '../etat/metronome.svelte';
   import { avantLaScene, avantLeBras } from './live/attente.svelte';
@@ -46,10 +49,18 @@
   import { son } from './sound/etat.svelte';
   import type { Touches } from './souris';
   import { court } from './traits';
-  import { poserUneBande, poserUneFeuille, poserUnLieu, poserUnPanneau } from './trouver.svelte';
+  import {
+    poserUnDessus,
+    poserUneBande,
+    poserUneFeuille,
+    poserUnePiece,
+    poserUnLieu,
+    poserUnPanneau,
+  } from './trouver.svelte';
 
   let racine: HTMLElement;
   let canvas: HTMLCanvasElement;
+  let dessus: HTMLCanvasElement;
   let voile: HTMLCanvasElement;
   /** Svelte y remet null quand il s'en va. */
   let champ: HTMLInputElement | null | undefined = $state();
@@ -158,7 +169,7 @@
     while (lieux.feuille !== null) lieux.fermer();
     atelier.reprendreLaPlace();
     if (depart) montrerLesMorceaux(true);
-    const debrancher = ecran.brancher(canvas, voile);
+    const debrancher = ecran.brancher(canvas, dessus, voile);
     canvas.focus();
     // Le menu montre laquelle est là, et ce qu'elle sait ouvrir.
     window.atelier.menu?.montrer?.({ neuve: true, lieux: LIEUX.filter((l) => bureau.estFait(l)) });
@@ -201,6 +212,11 @@
         poserUneFeuille,
         poserUnPanneau,
         poserUneBande,
+        poserUnePiece,
+        poserUnDessus,
+        ages,
+        compose,
+        lecture,
       },
     });
     return () => {
@@ -282,6 +298,8 @@
     onwheel={rouler}
     oncontextmenu={(e) => e.preventDefault()}
   ></canvas>
+  <!-- Ce qui passe devant sans refaire ce qu'il couvre ; puis le fondu. La souris, elle, est à la première. -->
+  <canvas bind:this={dessus} class="dessus"></canvas>
   <canvas bind:this={voile} class="voile"></canvas>
   <!-- Les vides de la barre déplacent la fenêtre : macOS les prend, la page ne les voit pas. -->
   {#each ecran.prises as p, i (i)}
@@ -317,9 +335,12 @@
     outline: none;
     touch-action: none;
   }
+  .dessus,
+  .voile {
+    pointer-events: none;
+  }
   .voile {
     opacity: 0;
-    pointer-events: none;
   }
   .prise {
     position: absolute;

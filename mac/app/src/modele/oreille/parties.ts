@@ -26,7 +26,8 @@ const APRES: Readonly<Record<NomDePartie, NomDePartie | null>> = {
   PEAK: 'OUTRO',
   OUTRO: null,
 };
-const MODELES: Readonly<Record<NomDePartie, readonly [mesures: number, energie: number]>> = {
+/** Ce que dure d'office chaque partie, et son énergie. */
+export const MODELES: Readonly<Record<NomDePartie, readonly [mesures: number, energie: number]>> = {
   INTRO: [8, 25],
   VERSE: [16, 45],
   BUILD: [8, 70],
