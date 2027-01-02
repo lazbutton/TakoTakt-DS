@@ -2,7 +2,7 @@
 // la feuille en montre. Un morceau se lit sans s'ouvrir, un à la fois, et ne se relit que s'il a changé.
 import { untrack } from 'svelte';
 
-import { lesPistes, lireProjet, STYLES, type Projet, type Style } from '../../../../modele';
+import { lesPistes, lesSections, lireProjet, secondes, STYLES, type Projet, type Style } from '../../../../modele';
 import type { MorceauDuDossier, SorteDeDossier } from '../../../../pont/api';
 import { atelier } from '../../../etat/atelier.svelte';
 import { projetVide } from '../../../etat/departs';
@@ -15,7 +15,6 @@ import { envoyes } from '../../ds/registre.svelte';
 import { resumer, type Resume } from '../../ds/devenir';
 import { bureau } from '../../etat.svelte';
 import { versLaDs } from '../ds/etat.svelte';
-import { lesSections, secondes } from '../export/sections';
 import { convient, estUnTri, faireVoir, ranger, type Tri } from './loi';
 import { ouvertures } from './ouvertures.svelte';
 

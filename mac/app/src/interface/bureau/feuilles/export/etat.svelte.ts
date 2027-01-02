@@ -14,10 +14,9 @@ import {
   nomsDesFichiers,
   type Choix,
 } from '../../../feuilles/exporter/plan';
-import { auMorceau, valeurDe } from '../../../../modele';
+import { auMorceau, secondes, valeurDe } from '../../../../modele';
 import { bureau } from '../../etat.svelte';
 import { octets, queues } from './loi';
-import { secondes } from './sections';
 
 export const FEUILLE = 'export';
 /** Combien de secondes de rendu par seconde de son, au dernier export. */

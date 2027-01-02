@@ -203,8 +203,10 @@ function fiche(E: Contexte['E'], x: number, y: number, l: number, q: Ligne, la: 
   );
   for (const [k, { x: bx, l: bl }] of blocs.entries()) {
     forme(E, g + bx, y + 47, bl, 17, FAIBLE, { r: 3 });
-    const nom = court(lu.sections[k]?.nom ?? '', 12);
-    if (largeurMot(nom, 1.15) <= bl - 6) lib(E, g + bx + bl / 2, y + 52, nom, { a: 'c', n: MOT, z: 1.15 });
+    // Une section sans nom s'appelle « SECTION 3 » : à l'étroit, son chiffre suffit.
+    const dit = lu.sections[k]?.nom ?? '';
+    const nom = [court(dit, 12), /^SECTION (\d+)$/.exec(dit)?.[1]].find((m) => m && largeurMot(m, 1.15) <= bl - 6);
+    if (nom) lib(E, g + bx + bl / 2, y + 52, nom, { a: 'c', n: MOT, z: 1.15 });
   }
   for (const [k, place_] of lu.bras.entries()) {
     const cx = d - 6 - (lu.bras.length - 1 - k) * 15;
