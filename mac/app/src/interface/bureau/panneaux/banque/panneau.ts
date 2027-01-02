@@ -10,13 +10,15 @@ import { BANQUE as T } from '../../../textes/bureau-banque';
 import { banque, VARIATIONS } from '../../banque/etat.svelte';
 import { poserUnDessin } from '../../dessin';
 import { bureau } from '../../etat.svelte';
-import type { Contexte, Panneau } from '../../page';
+import type { Contexte, Panneau, Zone } from '../../page';
+import type { Boite } from '../../place';
 import { BLANC, bouton, champ, coupe, couleurDuBras, court, largeurMot } from '../../traits';
 import { DALLE } from '../reglage/dessin';
 import { dessinerUneLigne, HAUTEUR, LARGEUR } from '../reglage/ligne';
 import { DESSIN, LARGE, MARGE, SOUS, ZOOM } from '../reglage/place';
 
-const [VERSIONS, REGLAGES, GARDER] = [SOUS, SOUS + 32, SOUS + 92] as const;
+/** Sous le ciel, ou sous les huit molettes. */
+const [REGLAGES, GARDER] = [32, 92] as const;
 const [VARIER, MELER] = ['banque.varier', 'banque.meler'] as const;
 /** Le chemin de la souris pour une variation de plus, et pour tout un mélange. */
 const [CRAN, COURSE] = [14, 90] as const;
@@ -25,12 +27,17 @@ const NOM = 'son';
 const CIEL = cielEpure();
 const montre = () => atelier.essai ?? atelier.projet;
 
+/** Ce qu'on fait du son qu'on essaie : ses deux versions s'il en a, VARY et BLEND, le garder à soi. Ici, sous son ciel ; dans
+ * COMPOSE, sous les huit molettes, à la place des effets, tant que la bande est ouverte. */
+export const lesGestesDuSon = (b: Boite): readonly Zone[] => [
+  { ...b, nom: 'banque, ses versions', h: 28, dessiner: sesVersions },
+  { ...b, nom: 'banque, ses réglages', y: b.y + REGLAGES, h: 48, dessiner: sesReglages },
+  { ...b, nom: 'banque, le garder', y: b.y + GARDER, h: 34, dessiner: leGarder },
+];
 export const panneau: Panneau = {
   zones: (b) => [
     { ...b, nom: 'banque, le ciel', h: SOUS, dessiner: leCiel },
-    { ...b, nom: 'banque, ses versions', y: b.y + VERSIONS, h: 28, dessiner: sesVersions },
-    { ...b, nom: 'banque, ses réglages', y: b.y + REGLAGES, h: 48, dessiner: sesReglages },
-    { ...b, nom: 'banque, le garder', y: b.y + GARDER, h: 34, dessiner: leGarder },
+    ...lesGestesDuSon({ ...b, y: b.y + SOUS, h: b.h - SOUS }),
   ],
 };
 
