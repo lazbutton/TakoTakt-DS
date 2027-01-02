@@ -14,11 +14,14 @@ const AU_LARGE = { regle: REGLE, sous: 1, sur: 2, energie: ENERGIE } as const;
 const SERRE = { regle: 8, sous: 0, sur: 0, energie: 38 } as const;
 /** La ligne d'un fût que COMPOSE promet : quand les mesures au large ne la laissent pas, elles se serrent. */
 const LIGNE_PROMISE = 16;
+/** Ce qu'il faut de haut à un kit pour que rien ne s'y serre. */
+export const KIT_AU_LARGE =
+  NOMBRES.futs * LIGNE_PROMISE + AU_LARGE.regle + AU_LARGE.sous + AU_LARGE.sur + AU_LARGE.energie;
 
 export function zonesDuKit(b: Boite): readonly Zone[] {
   const t = tetes(b.l);
   const hauteur = (m: typeof AU_LARGE | typeof SERRE): number => b.h - m.regle - m.sous - m.sur - m.energie;
-  const m = hauteur(AU_LARGE) >= NOMBRES.futs * LIGNE_PROMISE ? AU_LARGE : SERRE;
+  const m = b.h >= KIT_AU_LARGE - 1e-6 ? AU_LARGE : SERRE;
   const yg = b.y + m.regle + m.sous;
   const ye = b.y + b.h - m.energie;
   const h = hauteur(m);

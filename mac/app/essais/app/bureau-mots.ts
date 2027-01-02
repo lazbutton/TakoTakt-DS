@@ -51,8 +51,11 @@ export const DETECTEUR = `(() => {
   window.releverLesMots = (sauf) => {
     brancher();
     L = []; ecran.rangees = ''; ecran.image();
-    const M = L; L = null;
     const { L: W, H } = ecran.place, dit = [], T = 0.6;
+    // Un panneau posé par-dessus, et qui prend la souris sur tout son fond, cache ce qu'il couvre : ces mots-là ne se voient pas.
+    const devant = [...ecran.posees.values()].filter((p) => p.z.dessus === true && p.cibles.some((q) => q.l >= p.z.l - T && q.h >= p.z.h - T)).map((p) => p.z);
+    const couvert = (m, z) => m.zone[0].dessus !== true && m.x + m.l / 2 > z.x && m.x + m.l / 2 < z.x + z.l && m.y + m.h / 2 > z.y && m.y + m.h / 2 < z.y + z.h;
+    const M = L.filter((m) => !devant.some((z) => couvert(m, z))); L = null;
     for (const m of M) {
       const [b, [g, h, d, z]] = m.zone;
       if (m.x < -T || m.y < -T || m.x + m.l > W + T || m.y + m.h > H + T) dit.push(m.s + ' sort de la fenêtre');

@@ -1,7 +1,7 @@
 // Faire entendre un pas, à l'arrêt : ce qu'on pose, ce qu'on touche. En lecture, la boucle s'en charge. Cela ne compte pas
 // pour ce qu'on joue à la main (atelier.prises).
 import { reglage } from '../../../gen/registre';
-import { valeurParmi } from '../../../modele';
+import { suiteDeLaScene, valeurParmi, variationJouee } from '../../../modele';
 import { Partition } from '../../ecrans/pas/partition';
 import { enPhrase } from '../../ecrans/pas/phrase';
 import { atelier } from '../../etat/atelier.svelte';
@@ -40,11 +40,12 @@ export function entendre(v: Vue, c: number): void {
   const force = valeurParmi(e.p.reglages, reglage(idsDe(v.sorte).velocite));
   if (v.sorte === 'tranche') return jouer(v.tranche, [e.fut], force);
   if (v.sorte === 'kit') return jouer(v.tranche, [futDe(c)], force);
-  jouer(
-    v.tranche,
-    new Partition(p.morceau, enPhrase(piste, v.depart), v.tranche, { suite: ouSuite().suite }).notes(c).notes,
-    force,
-  );
+  // Dans COMPOSE, sous les accords de la section qu'on montre ; et le geste a pu mettre son motif à part : sa phrase est dans la
+  // lettre qu'elle joue maintenant.
+  const { section, tranche } = v;
+  const depart = section === null ? v.depart : variationJouee(p, tranche, section);
+  const suite = section === null ? ouSuite().suite : suiteDeLaScene(p, section);
+  jouer(tranche, new Partition(p.morceau, enPhrase(piste, depart), tranche, { suite }).notes(c).notes, force);
 }
 export const entendreUneNote = (tranche: number, note: number): void => jouer(tranche, [note], 100);
 /** Un fût, tel qu'il est : son nom touché. En lecture aussi, on veut savoir lequel c'est. */

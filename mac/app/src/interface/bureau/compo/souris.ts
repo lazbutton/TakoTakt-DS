@@ -2,6 +2,7 @@
 //
 //   du vide          pose ; en tirant, allonge
 //   une note         la choisit ; en tirant, la pousse avec toutes celles qui sont prises ; par son bout droit, les allonge
+//   ⌥ une note       en tirant, la copie, avec toutes celles qui sont prises (COMPOSE)
 //   la même encore   l'ôte
 //   ⇧, ou SELECT     tire un rectangle qui prend des notes ; un clic en ajoute ou en retire une
 //   le bouton droit  ôte
@@ -18,6 +19,7 @@ import {
   allonger,
   auPas,
   caseDe,
+  copierVers,
   dedans,
   futDe,
   hauteurDeLaLigne,
@@ -59,6 +61,8 @@ interface Prise {
   readonly note: Note | null;
   /** Elle était déjà prise, et seule. */
   readonly deja: boolean;
+  /** ⌥ : celles d'où l'on part restent. */
+  readonly copie: boolean;
   bouge: boolean;
   dl: number;
 }
@@ -87,7 +91,8 @@ export function commencer(s: Surface, ou: Ici, numero: number, g: Geste): void {
   const c = caseDe(f, k);
   const note = trouver(v, s, ou);
   const avant = ecriture.sel;
-  const commun = { v, s, numero, de: ou, note, bouge: false, dl: 0 };
+  const copie = g.alt && v.section !== null;
+  const commun = { v, s, numero, de: ou, note, copie, bouge: false, dl: 0 };
   if (g.maj || ecriture.choisit) {
     prise = { ...commun, quoi: 'cadre', cs: avant, deja: false };
     return;
@@ -95,9 +100,9 @@ export function commencer(s: Surface, ou: Ici, numero: number, g: Geste): void {
   if (kit && futs.choisi !== f) futs.choisir(f);
   if (note !== null) {
     const deja = avant.includes(note.c);
-    if (!deja) ecriture.prendre(kit ? [] : [note.c]);
+    if (!deja) ecriture.prendre(kit ? [] : [note.c], false, v);
     ecriture.toucher(note.c);
-    const bout = v.sorte !== 'tranche' && !kit && ou.k > note.k + Math.max(note.duree - s.bout, POIGNEE);
+    const bout = !copie && v.sorte !== 'tranche' && !kit && ou.k > note.k + Math.max(note.duree - s.bout, POIGNEE);
     prise = {
       ...commun,
       quoi: bout ? 'allonger' : surLaBande(v) || kit ? 'choisir' : 'pousser',
@@ -118,7 +123,7 @@ export function commencer(s: Surface, ou: Ici, numero: number, g: Geste): void {
   const motif = surLaBande(v) ? poser(v, c, hauteur, Math.max(Math.round(ou.force * 127), 20)) : poser(v, c, hauteur);
   const pose = { ...v, motif };
   ecriture.ecrire(v, motif, numero);
-  ecriture.prendre(kit ? [] : [c]);
+  ecriture.prendre(kit ? [] : [c], false, v);
   ecriture.toucher(c);
   // Le reste du geste repart d'elle.
   const quoi = v.sorte === 'tranche' ? 'rien' : kit ? 'choisir' : 'allonger';
@@ -157,11 +162,11 @@ export function suivre(ou: Ici, g: Geste): void {
     case 'pousser': {
       const dl = surLaBande(v) || v.sorte === 'kit' ? 0 : Math.floor(de.l) - Math.floor(ou.l);
       if (dk === 0 && dl === 0 && !p.bouge) return;
-      const motif = pousser(v, cs, dk, dl);
+      const motif = (p.copie ? copierVers : pousser)(v, cs, dk, dl);
       if (motif === null) return;
       ecrire(motif);
       const la = cs.map((c) => c + dk);
-      if (v.sorte !== 'kit' || cs.length > 1) ecriture.prendre(la, cs.length > 1);
+      if (v.sorte !== 'kit' || cs.length > 1) ecriture.prendre(la, cs.length > 1, v);
       const [premiere] = la;
       if (premiere === undefined) return;
       ecriture.toucher(premiere);
@@ -194,7 +199,7 @@ function encadrer({ v, s, de, cs }: Prise, ou: Ici): void {
   const lignes = surLaBande(v) ? null : ([Math.floor(l0), Math.ceil(l1) - 1] as const);
   // ⇧ ajoute à ce qu'on avait pris ; SELECT repart de rien.
   const avant = ecriture.choisit ? [] : cs;
-  ecriture.prendre([...avant, ...dedans(v, s.haut, [Math.floor(k0), Math.ceil(k1) - 1], lignes)], true);
+  ecriture.prendre([...avant, ...dedans(v, s.haut, [Math.floor(k0), Math.ceil(k1) - 1], lignes)], true, v);
 }
 
 export function lacher(annule: boolean): void {
@@ -211,15 +216,15 @@ export function lacher(annule: boolean): void {
   if (p.deja) {
     // Sur un kit, celle qu'on clique, prise ou non.
     ecriture.ecrire(p.v, oter(p.v, p.v.sorte === 'kit' ? [p.note.c] : p.cs), p.numero);
-    ecriture.prendre([]);
-  } else if (p.cs.length > 1) ecriture.prendre([p.note.c]);
+    ecriture.prendre([], false, p.v);
+  } else if (p.cs.length > 1) ecriture.prendre([p.note.c], false, p.v);
 }
 /** ⇧ clic : une note de plus, ou de moins ; dans le vide, on colle là. */
 function choisirUne({ v, note, cs, de }: Prise): void {
   if (note === null) {
-    ecriture.prendre([]);
+    ecriture.prendre([], false, v);
     ecriture.toucher(caseDe(v.sorte === 'kit' ? Math.floor(de.l) : 0, Math.max(Math.floor(de.k), 0)));
-  } else ecriture.prendre(cs.includes(note.c) ? cs.filter((c) => c !== note.c) : [...cs, note.c], true);
+  } else ecriture.prendre(cs.includes(note.c) ? cs.filter((c) => c !== note.c) : [...cs, note.c], true, v);
 }
 
 /** Le bouton droit ôte celle qui est dessous. */

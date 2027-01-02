@@ -6,7 +6,7 @@
 import { lesPistes, rangEnTour, sorteDe, tourDe } from '../../../modele';
 import { nomDeNote } from '../../composants/touches';
 import { enPhrase } from '../../ecrans/pas/phrase';
-import { jouee, luA } from '../../bras/pas/jouee';
+import { luA } from '../../bras/pas/jouee';
 import { seTait } from '../../bras/pas/tours';
 import { atelier } from '../../etat/atelier.svelte';
 import { GRILLE as T } from '../../textes/bureau-grille';
@@ -44,7 +44,7 @@ const BOUT = 8;
 
 /** Où passe la lecture dans la phrase qu'on montre, en pas entiers ; null : à l'arrêt, ou elle joue une autre lettre. */
 export function tete(X: Contexte, v: Vue): number | null {
-  if (!X.joue || jouee(v.tranche) !== v.depart) return null;
+  if (!X.joue || !ecriture.sEntend) return null;
   const piste = atelier.projet.pistes[v.tranche];
   if (piste === undefined) return null;
   const w = Math.floor(luA(atelier.projet, v.tranche, enPhrase(piste, 0), X.pasEntier));
@@ -57,7 +57,7 @@ export function neuves(v: Vue): (x: Note) => boolean {
   return (x) => !ecrites.has(`${x.k} ${x.hauteur} ${x.duree} ${x.velocite}`);
 }
 export const teinteDuBras = (tranche: number): Teinte | null =>
-  moment.sEntend(tranche) ? couleurDuBras(bureau.place) : null;
+  moment.sEntend(tranche) && !ecriture.seTait ? couleurDuBras(bureau.place) : null;
 
 // --- Les noms ----------------------------------------------------------------------------------------------------
 
