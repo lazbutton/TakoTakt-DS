@@ -12,7 +12,7 @@ import type { Boite } from '../place';
 
 /** La règle, l'air sous elle, l'air sur l'énergie, l'énergie : au large, puis serré. */
 const AU_LARGE = { regle: REGLE, sous: 1, sur: 2, energie: ENERGIE } as const;
-const SERRE = { regle: 8, sous: 0, sur: 0, energie: 40 } as const;
+const SERRE = { regle: 6, sous: 0, sur: 0, energie: 40 } as const;
 /** La ligne d'un fût que COMPOSE promet : quand les mesures au large ne la laissent pas, elles se serrent. */
 const LIGNE_PROMISE = 16;
 /** Ce qu'il faut de haut à un kit pour que rien ne s'y serre. */
