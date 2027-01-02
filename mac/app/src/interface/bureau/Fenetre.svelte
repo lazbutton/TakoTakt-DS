@@ -42,7 +42,7 @@
   import { ecriture } from './compo/etat.svelte';
   import { jeu } from './compo/jeu.svelte';
   import { ecran } from './ecran.svelte';
-  import { bureau, LIEUX } from './etat.svelte';
+  import { bureau } from './etat.svelte';
   import { versLaDs } from './feuilles/ds/etat.svelte';
   import { midi } from './feuilles/reglages/midi.svelte';
   import { reglages } from './feuilles/reglages/etat.svelte';
@@ -175,7 +175,7 @@
     const debrancher = ecran.brancher(canvas, dessus, voile);
     canvas.focus();
     // Le menu montre laquelle est là, et ce qu'elle sait ouvrir.
-    window.atelier.menu?.montrer?.({ neuve: true, lieux: LIEUX.filter((l) => bureau.estFait(l)) });
+    window.atelier.menu?.montrer?.({ neuve: true, lieux: bureau.lieux.filter((l) => bureau.estFait(l)) });
     brasEntree.auSilence = direLeSilence;
     // Pour les essais, et pour qui regarde la page de près.
     Object.assign(window, {

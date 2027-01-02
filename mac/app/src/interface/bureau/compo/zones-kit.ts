@@ -6,6 +6,7 @@ import { REGLE, regle } from './futs/regle';
 import { temoins } from './futs/tetes';
 import { ENERGIE, energie } from './energie';
 import { grilleDuKit, lesFuts } from './kit';
+import { teteSeule } from './reperes/tete';
 import type { Zone } from '../page';
 import type { Boite } from '../place';
 
@@ -31,6 +32,7 @@ export function zonesDuKit(b: Boite): readonly Zone[] {
     { nom: 'les fûts', x: b.x, y: yg, l: t.temoin, h, air: [4, 0, 0, 0], dessiner: lesFuts },
     { nom: 'les témoins', x: b.x + t.temoin, y: yg, l: TEMOIN, h, dessiner: temoins },
     { nom: 'la grille', ...grille, y: yg, h, air: [0, 1, 2, 1], dessiner: grilleDuKit },
+    { nom: 'la tête', ...grille, y: yg, h, air: [0, 1, 2, 1], dessus: true, dessiner: teteSeule },
     { nom: 'l’énergie', x: b.x, y: ye, l: b.l, h: m.energie, air: [6, 1, 4, 2], dessiner: energie },
   ];
 }

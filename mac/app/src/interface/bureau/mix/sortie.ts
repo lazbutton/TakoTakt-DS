@@ -1,8 +1,6 @@
 // Tout ce qui sort, en haut de MIX : son spectre, de 40 Hz à 16 kHz ; l'intensité depuis le début de la lecture (LUFS) et ce
 // que retient le limiteur. Le moteur ne calcule le spectre que pendant qu'on le regarde (« arriver » de lieux/mix/lieu.ts).
 import { atelier } from '../../etat/atelier.svelte';
-import { magasin } from '../../etat/magasin.svelte';
-import { SILENCE } from '../../etat/niveaux.svelte';
 import { dansLAxe } from '../../modes/tiroirs/mixage/pieces/general';
 import { pageDuMixage } from '../../pupitre/pages';
 import { MIX as T } from '../../textes/bureau-mix';
@@ -10,10 +8,9 @@ import { poserUnDessin } from '../dessin';
 import type { Contexte } from '../page';
 import { BLANC, CLAIR, ETEINT, FAIBLE, lib, nombre, trait, type Teinte } from '../traits';
 import { mix } from './etat.svelte';
+import { PLANCHER, sort } from './sort.svelte';
 
 const [DE, OCTAVES] = [40, Math.log(400)] as const;
-/** Le bas du spectre, en dB. */
-const PLANCHER = -66;
 
 /** Un spectre dans cette boîte : ses repères, puis sa courbe. « points » : en dB par bande, de 20 Hz à 20 kHz, comme le
  * moteur les dit ; null : rien ne joue. */
@@ -47,14 +44,12 @@ export function spectre(
   lib(E, l / 2, h / 2 - 8, T.aLArret, { n: FAIBLE, a: 'c', z: 1.35 });
 }
 export const leSpectre = (X: Contexte, l: number, h: number): void =>
-  spectre(X, l, h, [{ points: atelier.regards.spectre(7), n: BLANC }]);
+  spectre(X, l, h, [{ points: sort.spectre, n: BLANC }]);
 
-const mesure = (v: number | undefined): string =>
-  v === undefined || v <= SILENCE ? T.rien : (Math.round(v * 10) / 10 || 0).toFixed(1);
 export function laForce({ E, joue }: Contexte, l: number): void {
-  nombre(E, l, 0, mesure(magasin.niveaux?.intensite_morceau), { a: 'd', z: 2 });
+  nombre(E, l, 0, sort.intensite, { a: 'd', z: 2 });
   lib(E, l, 26, T.intensite, { a: 'd', n: FAIBLE, z: 1.25 });
-  const retient = Math.round((magasin.baisses?.limiteur ?? 0) * 10) / 10;
+  const { retient } = sort;
   nombre(E, l, 50, joue ? (-retient || 0).toFixed(1) : T.rien, { a: 'd', z: 2, n: retient > 4 ? BLANC : CLAIR });
   lib(E, l, 76, T.limiteur, { a: 'd', n: FAIBLE, z: 1.25 });
 }

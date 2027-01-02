@@ -15,7 +15,7 @@ import { ecriture } from './etat.svelte';
 import { depot, entendus, futsVises } from './futs/commun';
 import { dessinerUnCoup } from './futs/frappe';
 import { temps } from './futs/regle';
-import { cadreDeChoix, finDeLaPhrase, invite, neuves, teinteDuBras, tete, tue } from './grille';
+import { cadreDeChoix, finDeLaPhrase, invite, neuves, teinteDuBras, tue } from './grille';
 import { jeu } from './jeu.svelte';
 import { lue, notes, type Note, type Vue, caseDe, pasDe } from './loi';
 import { commencer, lacher, oterSous, suivre, type Ici, type Surface } from './souris';
@@ -81,8 +81,6 @@ export function grilleDuKit(X: Contexte, l: number, h: number): void {
   semis(E, fond.redits, 1.4);
   semis(E, fond.pas, 2.6);
   semis(E, fond.temps, 4);
-  const ici = tete(X, v);
-  if (ici !== null && ici < v.n) trait(E, [[ici * w, 0], [ici * w, h]], CLAIR, { gras: 0.7 }); // prettier-ignore
 
   const prises = new Set(ecriture.sel);
   const neuve = neuves(v);
