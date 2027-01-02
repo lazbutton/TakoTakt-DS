@@ -70,6 +70,8 @@ export const VERS_LA_DS = {
   morceau: {
     tempo: 'WHOLE TEMPO',
     scenes: 'THE FIRST 8 SCENES',
+    accords: 'ONE SET OF CHORDS FOR ALL',
+    repart: 'SECTIONS RUN ON',
     general: 'NO EFFECTS ON ALL',
     retours: 'ONLY ECHO ON ITS RETURN',
     nom: 'SHORTER NAMES',

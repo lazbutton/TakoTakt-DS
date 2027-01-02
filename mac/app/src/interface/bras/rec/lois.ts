@@ -15,6 +15,7 @@ import {
   valeurParmi,
   type Operation,
   type Pas,
+  type PlaceDeSuite,
   type Projet,
 } from '../../../modele';
 import { NOIRE, Partition } from '../../ecrans/pas/partition';
@@ -25,9 +26,10 @@ export const DOUBLE = NOIRE / 4;
 /** Les verrous que REC pose dans un pas, au plus ; et dans tout le morceau : le moteur en tient 8 192. */
 export const [VERROUS_PAR_PAS, VERROUS_EN_TOUT] = [16, 8000];
 
-export const partitionDe = (p: Projet, tranche: number): Partition | null => {
+/** « ou » : la suite qui joue là, et d'où tout s'y compte ; sans lui, celle du morceau. */
+export const partitionDe = (p: Projet, tranche: number, ou?: PlaceDeSuite): Partition | null => {
   const piste = p.pistes[tranche];
-  return piste === undefined ? null : new Partition(p.morceau, piste, tranche);
+  return piste === undefined ? null : new Partition(p.morceau, piste, tranche, ou);
 };
 /** Le pas de cette piste le plus proche de cet instant (en doubles croches), sans son swing. */
 export function lePlusProche(p: Projet, tranche: number, pas: number): number {
@@ -82,9 +84,17 @@ export function sansRetour(p: Projet, tranche: number, k: number, rang: number, 
 /** En millisecondes. */
 const SURETE = 25;
 
-/** Le rang, parmi les pas de la piste (ou les frappes de son kit), du pas k quand elle jouait cette variation. */
-export function rangDe(p: Projet, tranche: number, k: number, variation: number, fut: number | null): number {
-  const part = partitionDe(p, tranche);
+/** Le rang, parmi les pas de la piste (ou les frappes de son kit), du pas k quand elle jouait cette variation, dans cette
+ * section. */
+export function rangDe(
+  p: Projet,
+  tranche: number,
+  k: number,
+  variation: number,
+  fut: number | null,
+  ou?: PlaceDeSuite,
+): number {
+  const part = partitionDe(p, tranche, ou);
   const piste = p.pistes[tranche];
   if (part === null || piste === undefined) return 0;
   // Passé quatre mesures, la boucle tourne dans les huit lettres (tourDe).
@@ -102,10 +112,12 @@ export interface NoteAEcrire {
   readonly duree: number;
   /** REC libre : son avance ou son retard sur le pas, en millisecondes ; rien : sur le pas. */
   readonly decalage?: number;
+  /** La section où on l'a jouée : une basse écrit le degré de l'accord qu'on y entend. */
+  readonly ou?: PlaceDeSuite;
 }
 /** Ce qu'écrit une note jouée : le pas prend la sienne, et garde ses réglages à lui (ses verrous). */
 export function ecrireLaNote(p: Projet, n: NoteAEcrire): Operation | null {
-  const part = partitionDe(p, n.tranche);
+  const part = partitionDe(p, n.tranche, n.ou);
   const piste = p.pistes[n.tranche];
   if (part === null || piste === undefined) return null;
   const kit = estUnKit(n.tranche, piste);

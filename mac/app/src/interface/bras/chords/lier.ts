@@ -1,7 +1,15 @@
 // LINK : la loi d'accord_lier (source/coeur/accords.c), refaite. D'après l'accord d'avant, le renversement et l'octave où
 // les voix du haut bougent le moins, la fondamentale dessous (« + Basse »). Sans écran.
 import { reglage } from '../../../gen/registre';
-import { auMorceau, valeurParmi, type Operation, type Projet, type Reglages } from '../../../modele';
+import {
+  auMorceau,
+  rangDAccord,
+  suiteDuRang,
+  valeurParmi,
+  type Operation,
+  type Projet,
+  type Reglages,
+} from '../../../modele';
 import { notesDe } from '../../etat/accords';
 import { lAccord, nombreDAccords } from './loi';
 
@@ -45,9 +53,13 @@ export interface Lien {
 
 /** LINK à cette place : le premier se relie au dernier. */
 export function lienDe(p: Projet, rang: number): Lien {
-  const n = nombreDAccords(p);
+  const suite = suiteDuRang(rang);
+  const n = nombreDAccords(p, suite);
+  /** Une place de sa suite, qui tourne. */
+  const au = (k: number): number => rangDAccord(suite, k % n);
+  const k = rang - au(0);
   const a = lAccord(p, rang);
-  const lie = n > 1 ? accordLie(lAccord(p, (rang + n - 1) % n), a) : a;
+  const lie = n > 1 ? accordLie(lAccord(p, au(k + n - 1)), a) : a;
   const operations = [RENV, VOICING, OCTAVE].flatMap((id): Operation[] => {
     const valeur = valeurParmi(lie, reglage(id));
     return valeur === valeurParmi(a, reglage(id)) ? [] : [{ op: 'regler', adresse: auMorceau(id, rang), valeur }];
@@ -55,6 +67,6 @@ export function lienDe(p: Projet, rang: number): Lien {
   return {
     operation: operations.length > 0 ? { op: 'ensemble', nom: 'accord', operations } : null,
     accord: lie,
-    suivant: (rang + 1) % n,
+    suivant: au(k + 1),
   };
 }

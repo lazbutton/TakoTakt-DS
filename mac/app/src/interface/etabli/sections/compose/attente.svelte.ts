@@ -13,6 +13,9 @@ import { atelier, type Atelier } from '../../../etat/atelier.svelte';
 export interface Proposee {
   readonly tranche: number;
   readonly operation: Operation;
+  /** Ce qu'on en fait entendre, et ce qu'on en garde, quand ce n'est pas elle telle quelle : sur le Mac, une section met d'abord
+   * son motif à part. */
+  readonly entendue?: Operation;
 }
 
 export class EnAttente {
@@ -26,15 +29,15 @@ export class EnAttente {
   /** Y en a-t-il une pour la piste choisie ? */
   readonly la = $derived.by(() => this.ici !== null && this.ici.tranche === this.a.piste);
 
-  entendre({ tranche, operation }: Proposee): void {
-    this.a.essayer(operation);
+  entendre(x: Proposee): void {
+    this.a.essayer(x.entendue ?? x.operation);
     const { essai } = this.a;
-    this.x = essai === null ? null : { tranche, operation, essai };
+    this.x = essai === null ? null : { ...x, essai };
   }
   garder(): void {
     const x = this.ici;
     this.x = null;
-    if (x !== null) this.a.faire(x.operation);
+    if (x !== null) this.a.faire(x.entendue ?? x.operation);
   }
   revenir(): void {
     const x = this.ici;

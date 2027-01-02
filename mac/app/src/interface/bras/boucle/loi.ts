@@ -154,10 +154,12 @@ function reposer(p: Projet, tranche: number, avant: number, apres: number): read
   ];
 }
 
-/** Ses tranches, tournées pour que chacune retombe à la mesure où on l'a entendue. */
-export function aSaPlace(b: Boucle): Boucle {
+/** Ses tranches, tournées pour que chacune retombe à la mesure où on l'a entendue. « depart » : la mesure d'où se comptent les
+ * motifs, le début du morceau ou celui de la section quand elles repartent. */
+export function aSaPlace(b: Boucle, depart = 0): Boucle {
   const n = b.tranches.length;
-  const d = ((b.mesure % b.mesures) * n) / b.mesures;
+  const mesure = (((b.mesure - depart) % b.mesures) + b.mesures) % b.mesures;
+  const d = (mesure * n) / b.mesures;
   return d === 0 ? b : { ...b, tranches: [...b.tranches.slice(n - d), ...b.tranches.slice(0, n - d)] };
 }
 export const NEUVE: Pas = { reglages: { 'frappe.actif': 1, 'frappe.velocite': 127 }, verrous: {} };

@@ -58,6 +58,14 @@ export const tempsDeLaSuite = (p: Pick<Projet, 'morceau'>, suite: number): numbe
 export const scenesDeLaSuite = (p: Projet, suite: number): readonly number[] =>
   lesSections(p).flatMap(({ rang }) => (suiteDeLaScene(p, rang) === suite ? [rang] : []));
 
+const estVide = (p: Projet, suite: number): boolean =>
+  p.morceau.accords.slice(rangDAccord(suite, 0), rangDAccord(suite + 1, 0)).every((a) => Object.keys(a).length === 0);
+/** Celle du morceau, celles que joue une scène, et celles où il reste quelque chose d'écrit. */
+export const suitesEcrites = (p: Projet): readonly number[] => {
+  const jouees = new Set(lesSections(p).map(({ rang }) => suiteDeLaScene(p, rang)));
+  return Array.from({ length: NOMBRES.suites }, (_, s) => s).filter((s) => s === 0 || jouees.has(s) || !estVide(p, s));
+};
+
 /** D'où se comptent les accords et les motifs, en impulsions depuis le début du morceau. */
 export interface PlaceDeSuite {
   readonly suite: number;
@@ -74,35 +82,69 @@ export function placeDeSuite(p: Projet, scene: number, mesure: number): PlaceDeS
   return { suite, depuis: suite !== 0 || repart ? la : 0, motifs: repart ? la : 0 };
 }
 
+/** Un accord, et d'où il vient : son rang. */
+export interface AccordSitue {
+  readonly rang: number;
+  readonly accord: Reglages;
+}
+/** Une suite, comptée depuis ce temps-là de son tour : l'accord qui y joue se coupe en deux, son début passe à la fin. Seize
+ * accords déjà, et il faudrait en couper un : il reste entier. */
+function depuisCeTemps(siens: readonly AccordSitue[], temps: number): readonly AccordSitue[] {
+  const dure = ({ accord }: AccordSitue): number => valeurParmi(accord, DUREE);
+  const total = siens.reduce((n, a) => n + dure(a), 0);
+  let reste = total === 0 ? 0 : ((temps % total) + total) % total;
+  let k = 0;
+  for (let a = siens[0]; a !== undefined && reste >= dure(a); a = siens[++k]) reste -= dure(a);
+  const coupe = siens[k];
+  const tour = [...siens.slice(k), ...siens.slice(0, k)];
+  if (coupe === undefined || reste === 0 || siens.length >= NOMBRES.accords) return tour;
+  // (À sa valeur par défaut, une durée ne s'écrit pas : le fichier rouvert ne la dirait plus.)
+  const sansDuree = Object.fromEntries(Object.entries(coupe.accord).filter(([id]) => id !== DUREE.id));
+  const part = (n: number): AccordSitue => ({
+    ...coupe,
+    accord: n === DUREE.defaut ? sansDuree : { ...coupe.accord, [DUREE.id]: n },
+  });
+  return [part(dure(coupe) - reste), ...tour.slice(1), part(reste)];
+}
+
+const vues = new WeakMap<Projet, Map<string, Projet>>();
+/** Ce morceau, tel que le lit qui ne connaît que la suite A et compte tout d'un trait (les dessins du Pupitre) : sa suite A est
+ * celle-là, comptée d'où comptent les motifs. Il se lit alors à sa place moins « ou.motifs ». Un morceau d'une seule suite qui
+ * ne repart pas se rend lui-même ; sinon, la même demande rend le même objet. Elle ne s'écrit jamais. */
+export function vueDUnTrait(p: Projet, ou: PlaceDeSuite): Projet {
+  const tours = Math.max(tempsDeLaSuite(p, ou.suite), 1) * IMPULSIONS.noire;
+  const ecart = (((ou.motifs - ou.depuis) % tours) + tours) % tours;
+  if (ou.suite === 0 && ecart === 0) return p;
+  const siennes = vues.get(p) ?? new Map<string, Projet>();
+  vues.set(p, siennes);
+  const cle = `${ou.suite} ${ecart}`;
+  const deja = siennes.get(cle);
+  if (deja !== undefined) return deja;
+  const siens = accordsDeLaSuite(p, ou.suite).map((accord, k) => ({ rang: rangDAccord(ou.suite, k), accord }));
+  const accords = depuisCeTemps(siens, ecart / IMPULSIONS.noire).map((x) => x.accord);
+  const vides = Array.from({ length: NOMBRES.accords - accords.length }, () => VIDE);
+  const vue: Projet = {
+    ...p,
+    morceau: {
+      ...p.morceau,
+      reglages: { ...p.morceau.reglages, [nombreDeLaSuite(0)]: accords.length },
+      accords: [...accords, ...vides, ...p.morceau.accords.slice(NOMBRES.accords)],
+    },
+  };
+  siennes.set(cle, vue);
+  return vue;
+}
+
 // --- Écrire --------------------------------------------------------------------------------------------------------
 
 /** Ce qu'une suite à part lui donnerait : ses accords tels qu'on les y entend, et d'où vient chacun (son rang d'avant). La
  * suite A peut en être à son milieu quand la section commence : la copie commence donc là, et l'accord qu'elle coupe se
  * partage entre le début et la fin. */
-export function accordsEntendus(
-  p: Projet,
-  scene: number,
-): readonly { readonly rang: number; readonly accord: Reglages }[] {
-  const { suite, depuis } = placeDeSuite(p, scene, lesSections(p)[scene]?.debut ?? 0);
+export function accordsEntendus(p: Projet, scene: number): readonly AccordSitue[] {
+  const mesure = lesSections(p)[scene]?.debut ?? 0;
+  const { suite, depuis } = placeDeSuite(p, scene, mesure);
   const siens = accordsDeLaSuite(p, suite).map((accord, k) => ({ rang: rangDAccord(suite, k), accord }));
-  const debut = (lesSections(p)[scene]?.debut ?? 0) * IMPULSIONS.mesure - depuis;
-  let reste = (debut / IMPULSIONS.noire) % Math.max(tempsDeLaSuite(p, suite), 1);
-  const k = siens.findIndex(({ accord }) => {
-    const d = valeurParmi(accord, DUREE);
-    if (reste < d) return true;
-    reste -= d;
-    return false;
-  });
-  const coupe = siens[k];
-  if (coupe === undefined) return siens;
-  const tour = [...siens.slice(k), ...siens.slice(0, k)];
-  // (Seize accords déjà, et il faudrait en couper un : il reste entier.)
-  if (reste === 0 || siens.length >= NOMBRES.accords) return tour;
-  const dure = (temps: number): (typeof siens)[number] => ({
-    ...coupe,
-    accord: { ...coupe.accord, [DUREE.id]: temps },
-  });
-  return [dure(valeurParmi(coupe.accord, DUREE) - reste), ...tour.slice(1), dure(reste)];
+  return depuisCeTemps(siens, (mesure * IMPULSIONS.mesure - depuis) / IMPULSIONS.noire);
 }
 
 /** Une suite que personne ne joue : la première jamais écrite, sinon la première qu'aucune scène ne joue plus ; A en dernier,
@@ -110,23 +152,24 @@ export function accordsEntendus(
 function suiteLibre(p: Projet): number | null {
   const jouees = new Set(lesSections(p).map(({ rang }) => suiteDeLaScene(p, rang)));
   const libres = [...Array.from({ length: NOMBRES.suites - 1 }, (_, i) => i + 1), 0].filter((s) => !jouees.has(s));
-  const vide = (s: number): boolean =>
-    p.morceau.accords.slice(rangDAccord(s, 0), rangDAccord(s + 1, 0)).every((a) => Object.keys(a).length === 0);
-  return libres.find((s) => s !== 0 && vide(s)) ?? libres[0] ?? null;
+  return libres.find((s) => s !== 0 && estVide(p, s)) ?? libres[0] ?? null;
 }
 
+/** Au bout de combien d'impulsions tourne chaque motif de ce morceau, ceux des fûts compris. */
+const toursDesMotifs = (p: Projet): readonly number[] =>
+  lesPistes(p).flatMap(({ piste }) =>
+    [longueurDuMotif(piste), ...piste.futs.map((_, f) => longueurDuFut(piste, f))].map(
+      (n) => n * impulsionsDUnPas(piste),
+    ),
+  );
 /** Les sections repartent désormais de leur premier pas (morceau.repart). null : elles le font déjà ; ou bien cela changerait ce
  * que joue une section d'un morceau d'avant, parce qu'elle prend un motif ou la suite A en son milieu, et le morceau garde alors
  * sa façon de compter. « sauf » : une section qui vient de prendre sa suite, dont les accords commencent déjà avec elle. */
 export function faireRepartir(p: Projet, sauf: number | null = null): Operation | null {
   if (valeurDe(p, auMorceau('morceau.repart')) !== 0) return null;
-  const pistes = lesPistes(p);
   // (Une boucle imprimée a la longueur de tout ce qu'elle écoute : on n'en juge pas ici.)
-  if (pistes.some(({ piste }) => piste.imprime !== undefined) && lesSections(p).length > 1) return null;
-  const motifs = pistes.flatMap(({ piste }) => {
-    const longueurs = [longueurDuMotif(piste), ...piste.futs.map((_, f) => longueurDuFut(piste, f))];
-    return longueurs.map((n) => n * impulsionsDUnPas(piste));
-  });
+  if (lesPistes(p).some(({ piste }) => piste.imprime !== undefined) && lesSections(p).length > 1) return null;
+  const motifs = toursDesMotifs(p);
   const justes = lesSections(p).every(({ rang, debut }) => {
     const accords = rang !== sauf && suiteDeLaScene(p, rang) === 0 ? [tempsDeLaSuite(p, 0) * IMPULSIONS.noire] : [];
     return [...motifs, ...accords].every((tour) => (debut * IMPULSIONS.mesure) % tour === 0);

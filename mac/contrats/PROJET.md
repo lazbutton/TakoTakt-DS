@@ -56,7 +56,7 @@ Le fichier d'un projet de TakoTakt Atelier. L'app seule le lit et l'écrit (`mac
 - **`sorte`** est le nom du module de l'effet : `saturation`, `fx_filtre`. Celui d'un plugin est `plugin`, avec une clé de plus, `plugin` (« Un plugin », ci-dessous).
 - **`ecran`** : `piste` et `onglet`, puis ce que chaque écran garde, sous « écran.quoi » : `pas.0` à `pas.3` (la fenêtre, les voies, les pistes derrière), `son.face.…`, `son.enveloppe`, `son.lfo`, `modulation.vue`, `batterie.fut`. Tout y est facultatif : ce qui manque ou ne se lit pas vaut le départ (`app/src/interface/etat/garder.ts`).
 - **Le coupe-continu** (`general.continu`) n'est allumé ni par le moteur ni par l'import : c'est l'app (`app/src/modele/continu.ts`). Un projet neuf l'écrit à 1 dans `general.reglages` ; la première piste passée du côté Atelier l'allume, la dernière revenue du côté DS le coupe. Un fichier qui ne le dit pas se lit coupé.
-- **Au plus** : autant de pistes que de tranches de sorte `piste` (`adresses.json`), kits compris ; 128 pas, 8 fûts, 8 emplacements, 256 fils, 8 macros, 16 accords, 16 scènes, 256 points par dessin. Au-delà, le fichier est refusé.
+- **Au plus** : autant de pistes que de tranches de sorte `piste` (`adresses.json`), kits compris ; 128 pas, 8 fûts, 8 emplacements, 256 fils, 8 macros, seize suites de 16 accords, 16 scènes, 256 points par dessin. Au-delà, le fichier est refusé.
 
 ## Ce que joue une piste
 
@@ -322,6 +322,20 @@ Ce que l'app tient pour vrai du moteur, et que les messages supposent :
 
 Un projet de la DS dont on a changé les pistes : la console ne joue que celles du `.sds`, aux tranches 0 à 4. Une piste ajoutée ou dupliquée y est donc à l'Atelier, même à une de ces tranches ; la copie d'une piste de la DS ne garde de `ds` que d'où vient son son (`prereglage`, `proche`).
 
+## Les suites d'accords
+
+Un morceau a seize suites d'accords, A à P, de seize accords au plus (S802, S823). `morceau.accords` les tient l'une après l'autre : le rang d'un accord est son adresse entière, suite × 16 + place. A, du rang 0 au rang 15, est celle du morceau, à ses places de toujours.
+
+- **`scene.suite`** : celle que joue la scène, de 0 (A) à 15 (P). Deux scènes qui disent la même partagent leurs accords.
+- **`morceau.nb_accords`** dit combien en a A ; `morceau.nb_accords_b` à `_p`, les autres.
+- **D'où elles se comptent** : A, depuis le début du morceau ; les autres, depuis leur scène.
+- **`morceau.repart`** à 1 : chaque scène repart de son premier pas, motifs et accords, A comprise. À 0, les motifs se comptent depuis le début du morceau, comme avant.
+- **La liste** s'arrête après son dernier accord écrit : les places libres d'entre deux suites sont des `{}`.
+- **Une suite que plus aucune scène ne joue** reste au fichier, jusqu'à ce qu'une section qui se détache la reprenne.
+- **Une boucle imprimée** n'a que les accords d'A : un bras qui en suit d'autres, dans une scène où il joue, ne s'imprime pas et joue ses voix.
+
+Les lois : `app/src/modele/suites.ts`.
+
 ## Les versions
 
 - **1** : cinq pistes, toujours, à leur rang : Accords, Basse, Arpège, Mélodie, Batterie. Ni `adresse`, ni `nom`, ni `teinte` ; les dernières ne s'écrivaient pas si elles étaient vides.
@@ -335,6 +349,7 @@ Un projet de la DS dont on a changé les pistes : la console ne joue que celles 
 - **7** (S641) : une piste d'instrument peut être jouée par un synthé en plugin (`synthe`, « Un synthé en plugin »). Rien d'autre ne change, et la même règle vaut.
 - **8** (S642) : une piste d'instrument peut porter son impression (`imprime`, « Un bras imprimé »). Rien d'autre ne change, et la même règle vaut.
 - **9** (S730) : cent vingt-huit pas (E à H), seize scènes, un tempo et des sons par scène. Rien à traduire : aucune adresse n'a bougé. Un projet n'y passe que s'il s'en sert, dans ce que gardent ses pistes compris (`depasseLaHuitieme`, `ecrire.ts`) ; sinon il garde sa version d'avant, à l'octet près. **Aucune app installée ne la lit avant l'installation 2** (`PLAN-PAS-ET-PRISES.md`) : S731 y a ajouté les longs samples (« Un long sample ») et la limite de 16 Mo. `LUE_PAR_L_IPHONE` (`ecrire.ts`) reste à 8 jusqu'à elle. L'app de l'iPhone la lit depuis le 31 décembre 2026 (`LUE_PAR_L_IPHONE`).
+- **10** (S823) : une section peut avoir ses accords à elle, et les sections repartir de leur premier pas (« Les suites d'accords »). Rien à traduire : la suite du morceau garde ses adresses. Un projet n'y passe que s'il s'en sert (`depasseLaNeuvieme`, `ecrire.ts`) ; sinon il garde sa version d'avant, à l'octet près. L'app de l'iPhone installée ne la lit pas encore (`LUE_PAR_L_IPHONE`) : la feuille des morceaux le dit.
 
 ## Une version de plus
 

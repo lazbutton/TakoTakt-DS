@@ -95,19 +95,25 @@ export const HAUTEUR_DES_ENVOIS = NOMS + ENVOIS.length * RANGEE;
 
 /** La taille d'un nom de colonne, et ce qu'un mot trop long en fait. */
 const Z = 1.5;
+/** La plus petite qu'un mot seul prenne pour rester d'un trait. */
+const PETITE = 0.8;
 /** Un nom en entier : sur une ligne s'il y tient, sinon sur deux ; la lettre rétrécit pour un mot plus large que la colonne. */
-export function nomEnEntier(nom: string, l: number): { readonly lignes: readonly string[]; readonly z: number } {
-  if (largeurMot(nom, Z) <= l) return { lignes: [nom], z: Z };
+export function nomEnEntier(
+  nom: string,
+  l: number,
+  grand = Z,
+): { readonly lignes: readonly string[]; readonly z: number } {
+  if (largeurMot(nom, grand) <= l) return { lignes: [nom], z: grand };
   const coupures = [...nom.matchAll(/ /g)].map((m) => [nom.slice(0, m.index), nom.slice(m.index + 1)]);
   // Un seul mot, que la lettre un peu plus petite fait tenir : le couper en deux le rendrait moins lisible.
   if (coupures.length === 0) {
-    if (largeurMot(nom, 1) <= l) return { lignes: [nom], z: l / largeurMot(nom, 1) };
+    if (largeurMot(nom, PETITE) <= l) return { lignes: [nom], z: Math.min(grand, l / largeurMot(nom, 1)) };
     const m = Math.ceil(nom.length / 2);
     coupures.push([nom.slice(0, m), nom.slice(m)]);
   }
   const large = (d: readonly string[]): number => Math.max(...d.map((x) => largeurMot(x, 1)));
   const lignes = coupures.reduce((a, b) => (large(b) < large(a) ? b : a));
-  return { lignes, z: Math.min(Z, l / large(lignes)) };
+  return { lignes, z: Math.min(grand, l / large(lignes)) };
 }
 /** Où commencent les lignes d'un nom : la dernière toujours à la même hauteur, pour que les traits soient alignés. */
 const LIGNES_DU_NOM = [4, 15] as const;

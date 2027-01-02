@@ -107,6 +107,7 @@ const pont: Pont = {
     montrer: (fenetre) => ipcRenderer.send(CANAUX.menuMontrer, fenetre),
     // Les essais de la fenêtre d'avant commencent sur elle (principal.ts) ; l'app, elle, s'ouvre sur la nouvelle.
     dOffice: process.argv.includes('--fenetre-classique') ? 'classique' : 'neuve',
+    tour: !process.argv.includes('--sans-tour'),
   },
   prete: () => ipcRenderer.send(CANAUX.interfacePrete),
 };

@@ -4,6 +4,7 @@ import { reglage } from '../../../gen/registre';
 import { sampleDeLaPiste, valeurParmi, type Projet } from '../../../modele';
 import { avecLaPiste, enMesure } from '../../ecrans/pas/phrase';
 import { atelier } from '../../etat/atelier.svelte';
+import { sousLaSuite } from '../../etat/suite.svelte';
 import type { Direct, Page as PageDuPupitre } from '../../pupitre/pages';
 import { rangDeLaNote } from '../fichiers/decoupe';
 import { ici } from './ici.svelte';
@@ -29,7 +30,7 @@ export function tete(tranche: number, pas: number): number | null {
 }
 /** L'état des oiseaux ; d'un son découpé, ils disent la tranche au lieu de sa note. */
 export function enTranches(p: Projet, page: PageDuPupitre, d: Direct): ReturnType<PageDuPupitre['etat']> {
-  const e = page.etat(p, d);
+  const e = page.etat(...sousLaSuite(p, d));
   const rang = page.ecran === 'oiseaux' ? rangDeLaNote(sampleDeLaPiste(p, page.tranche), e.v[1] ?? -1) : null;
   return rang === null ? e : { ...e, ecrits: [undefined, String(rang)] };
 }

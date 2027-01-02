@@ -9,6 +9,7 @@ import { dessinerUneCase, HAUTEUR, LARGEUR } from '../../bras/sound/case';
 import { sound } from '../../bras/sound/etat.svelte';
 import { montrer, type Montre } from '../../bras/sound/montre';
 import { atelier } from '../../etat/atelier.svelte';
+import { surLaSection } from '../../etat/suite.svelte';
 import { pageDUnPas } from '../../pupitre/pages';
 import { PAS } from '../../textes/bras-pas';
 import { KIT } from '../../textes/bureau-batterie';
@@ -158,7 +159,7 @@ function laMontre(v: Vue, k: number, c: Case, vain: boolean): Montre {
   const m = montrer(atelier.essai ?? atelier.projet, { tranche: v.tranche, rang: rangDe(v, k), id: c.reglage }, {
     nom: c.nom,
     vain,
-    dessin: { page: pageDUnPas(v.tranche, 0, -1) },
+    dessin: { page: surLaSection(pageDUnPas(v.tranche, 0, -1)) },
   }); // prettier-ignore
   if (c.crans !== undefined) return { ...m, id: c.id, place: c.crans.de(v, k) / BOUT, dit: c.crans.dit(v, k) };
   if (c.choix === undefined) return { ...m, id: c.id };

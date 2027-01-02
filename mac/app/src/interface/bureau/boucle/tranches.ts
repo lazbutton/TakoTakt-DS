@@ -2,15 +2,17 @@
 // sont celles de l'iPhone (../../bras/boucle/loi.ts, cases.ts). La hauteur et le sens sont à la tranche, pas au pas : jouée
 // deux fois, elle sonne pareil les deux fois.
 import { NOMBRES, reglage } from '../../../gen/registre';
-import { valeurDe, type Operation, type Projet } from '../../../modele';
+import { longueurDuMotif, valeurDe, type Operation, type Projet } from '../../../modele';
 import { leRuban } from '../../bras/boucle/cases';
 import { lesCases, melanger as brasser, ouEst, ranger } from '../../bras/boucle/loi';
 import { ensemble, montrer, placeDuReglage, regler, valeurALaPlace } from '../../bras/sound/montre';
 import { atelier } from '../../etat/atelier.svelte';
+import { nouveauGeste } from '../../composants/gestes';
 import { BOUCLE as T } from '../../textes/bras-boucle';
 import { ecriture } from '../compo/etat.svelte';
 import { entendreUnFut } from '../compo/entendre';
 import { auPas } from '../compo/loi';
+import { rendre, tourner } from '../manettes/tour';
 import type { Groupe, Montre } from '../panneaux/reglage/groupe';
 
 type Id = 'fut_huit.accord' | 'fut_echantillon.sens';
@@ -82,12 +84,25 @@ export function tranchesDe(cs: readonly number[]): readonly number[] {
   return v === null ? [] : [...new Set(cs.map((c) => auPas(v, c).fut))];
 }
 
+/** Les cases qu'une section fait entendre, dans un autre ordre ; celles d'après, qu'elle ne lit pas, sont peut-être à une autre
+ * section. Le morceau tourné met sa phrase au début, d'où qu'elle parte. */
+function melangerLaPhrase(p: Projet, tranche: number, depart: number): Operation | null {
+  const tourne = tourner(p, tranche, depart);
+  const piste = tourne.pistes[tranche];
+  if (piste === undefined) return null;
+  const ou = ouEst(tourne, tranche, 0);
+  const cases = lesCases(tourne, tranche, ou);
+  const n = Math.min(Math.ceil(longueurDuMotif(piste) / ou.ecart), cases.length);
+  const o = ranger(tourne, tranche, ou, [...brasser(cases.slice(0, n)), ...cases.slice(n)]);
+  return o === null ? null : rendre(p, tourne, tranche, depart, o);
+}
 /** SHUFFLE : les huit cases de la phrase dans un autre ordre. */
 export function melanger(): void {
-  const { piste: tranche, projet: p } = atelier;
-  const ou = ouEst(p, tranche, ecriture.depart());
-  const o = ranger(p, tranche, ou, brasser(lesCases(p, tranche, ou)));
-  if (o === null) return;
-  ecriture.lacher();
-  atelier.faire(o);
+  const { piste: tranche } = atelier;
+  const dans = (p: Projet, depart: number): Operation | null => {
+    if (ecriture.section !== null) return melangerLaPhrase(p, tranche, depart);
+    const ou = ouEst(p, tranche, depart);
+    return ranger(p, tranche, ou, brasser(lesCases(p, tranche, ou)));
+  };
+  if (ecriture.dans(tranche, dans, nouveauGeste())) ecriture.lacher();
 }

@@ -2,6 +2,7 @@
      répète, son avance ou son retard, son glissé. Un coup d'un kit n'a pas cet écran : il le dit. -->
 <script lang="ts">
   import { atelier } from '../../../../etat/atelier.svelte';
+  import { surLaSection } from '../../../../etat/suite.svelte';
   import { pageDUnPas } from '../../../../pupitre/pages';
   import { ETABLI_NOTES as T } from '../../../../textes/etabli-notes';
   import Brique from '../../../Brique.svelte';
@@ -20,7 +21,7 @@
 {:else}
   <Brique
     id="nid"
-    page={pageDUnPas(tranche, rang, -1, 'nid')}
+    page={surLaSection(pageDUnPas(tranche, rang, -1, 'nid'))}
     molettes={IDS.map((id) => ({ tranche, rang, id }))}
     largeur={pose.largeur}
     ou={pose.ou}

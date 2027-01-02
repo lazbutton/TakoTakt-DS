@@ -17,6 +17,7 @@ import { versCela, type Motif } from '../../../../ecrans/pas/motifs';
 import { SENS } from '../../../../ecrans/pas/partition';
 import { atelier, type Atelier } from '../../../../etat/atelier.svelte';
 import { futs } from '../../../../etat/futs.svelte';
+import { ouSuite, sousSesAccords } from '../../../../etat/suite.svelte';
 import * as un from '../../../../modes/zones/grille/lois/gestes';
 import type { Geste } from '../../../ecrans/doigt';
 import { caseEn, type Mesures } from '../../../ecrans/grille';
@@ -104,13 +105,15 @@ export class LaGrille {
 
   readonly variation = $derived.by((): number => this.prise?.variation ?? this.joueeDe(this.a.piste));
   private enPhrase(p: Projet): Projet {
-    return tourner(p, this.a.piste, this.variation);
+    return tourner(sousSesAccords(p), this.a.piste, this.variation);
   }
   private detourner(o: Operation): Operation {
     return detourner(o, this.a.piste, this.variation);
   }
   /** Le morceau tel qu'il est écrit, la piste lue comme elle se joue : sur lui se calcule ce qu'on propose. */
   readonly phrase = $derived.by((): Projet => this.enPhrase(this.a.projet));
+  /** Le même, avec toutes ses suites à leur place : ce qu'on a joué dans une autre section que celle qu'on entend s'y lit encore. */
+  readonly phraseEcrite = $derived.by((): Projet => tourner(this.a.projet, this.a.piste, this.variation));
   /** Le morceau, ou ce que l'app en propose. */
   readonly projet = $derived.by((): Projet => this.enPhrase(this.a.essai ?? this.a.projet));
   readonly presente = $derived.by(() => this.projet.pistes[this.a.piste] !== undefined);
@@ -148,9 +151,10 @@ export class LaGrille {
     if (!this.l.joue || p === null || this.a.ecoute !== null) return -1;
     return this.pasA(p.pas_morceau) % this.grille.bout;
   });
-  /** « pas » : des doubles croches depuis le début du morceau ; en pas de cette piste. */
+  /** « pas » : des doubles croches depuis le début du morceau ; en pas de cette piste, depuis le début de son motif (ou de la
+   * section, quand elles repartent). */
   pasA(pas: number): number {
-    return Math.floor((Math.max(pas, 0) * 6) / this.grille.partition.d);
+    return Math.floor(Math.max(pas * 6 - ouSuite().motifs, 0) / this.grille.partition.d);
   }
   /** Le tour du motif qu'on entend : sous un autre accord, l'arpège et l'accord ne sont plus les mêmes. */
   private readonly tour = $derived.by(() => {

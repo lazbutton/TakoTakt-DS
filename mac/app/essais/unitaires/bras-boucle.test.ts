@@ -137,10 +137,12 @@ describe('huit mesures, un seul bras', () => {
   });
 
   it('elle retombe à la mesure où on l’a entendue, quelle que soit sa durée', () => {
-    const b = (mesures: 1 | 2 | 4 | 8, mesure: number): string =>
-      aSaPlace({ ...silence(mesures), mesure, tranches: [...'01234567'] }).tranches.join('');
+    const b = (mesures: 1 | 2 | 4 | 8, mesure: number, depart = 0): string =>
+      aSaPlace({ ...silence(mesures), mesure, tranches: [...'01234567'] }, depart).tranches.join('');
     expect([b(1, 5), b(2, 4), b(2, 5)]).toEqual(['01234567', '01234567', '45670123']);
     // De la troisième mesure : elle se joue dans la troisième du motif, aux cases 5 et 6.
+    // D'une section qui repart de son premier pas, le motif se compte de son début : attrapée là, elle est à sa place.
+    expect([b(2, 5, 5), b(2, 6, 5), b(4, 4, 5)]).toEqual(['01234567', '45670123', '23456701']);
     expect([b(4, 2), b(4, 7), b(8, 3), b(8, 16)]).toEqual(['45670123', '23456701', '56701234', '01234567']);
   });
 

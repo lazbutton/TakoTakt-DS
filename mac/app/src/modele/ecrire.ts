@@ -1,7 +1,7 @@
 // Écrire un fichier .atelier. Le même projet donne toujours les mêmes octets : les clés du format dans leur ordre,
 // les réglages par ordre alphabétique (connus ou non : une version plus neuve écrit donc pareil), rien de ce qui
 // est vide ou à sa valeur par défaut.
-import { reglage, type IdReglage } from '../gen/registre';
+import { NOMBRES, reglage, type IdReglage } from '../gen/registre';
 import {
   aDesSonsDuLab,
   aDesSynthes,
@@ -53,6 +53,7 @@ import {
   VERSION_DES_PLUGINS,
   VERSION_DES_SAMPLES,
   VERSION_DES_SONS_DU_LAB,
+  VERSION_DES_SUITES,
   VERSION_DES_SYNTHES,
   VERSION_SANS_KIT_DE_PLUS,
 } from './lire';
@@ -312,10 +313,18 @@ function depasseLaHuitieme(p: Projet): boolean {
   );
 }
 
+/** Ce morceau se sert-il de ce que la version 9 ne dit pas (S823) ? Une section a une autre suite que celle du morceau, un accord
+ * est écrit dans une autre, ou les sections repartent de leur premier pas. */
+const depasseLaNeuvieme = ({ morceau: { reglages: dits, accords, scenes } }: Projet): boolean =>
+  valeurParmi(dits, reglage('morceau.repart')) !== 0 ||
+  scenes.some((s) => valeurParmi(s.reglages, reglage('scene.suite')) !== 0) ||
+  accords.slice(NOMBRES.accords).some((a) => Object.keys(a).length > 0);
+
 /** La version qu'écrit ce projet : la plus ancienne qui sache le lire en entier. Un projet sans bras imprimé, synthé en plugin, son du Lab, sample, plugin ni kit de plus reste
  * donc en version 2, à l'octet près ce qu'il était, et s'ouvre encore dans l'app d'avant ; les autres, elle les refuse au
  * lieu de les perdre. */
 function versionDe(p: Projet): number {
+  if (depasseLaNeuvieme(p)) return VERSION_DES_SUITES;
   if (depasseLaHuitieme(p)) return VERSION_DES_HUIT_LETTRES;
   if (poidsDesImpressions(p) > 0) return VERSION_DES_IMPRESSIONS;
   if (aDesSynthes(p)) return VERSION_DES_SYNTHES;
