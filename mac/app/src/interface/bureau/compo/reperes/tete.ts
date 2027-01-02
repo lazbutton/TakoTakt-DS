@@ -28,6 +28,15 @@ export function teteFine(X: Contexte): number | null {
   return ((X.pas * 6) / moment.d) % v.lus;
 }
 
+/** La tête toute seule, sur une grille de « l » × « h » à elle : une zone « dessus » d'un kit la pose telle quelle. */
+export function teteSeule(X: Contexte, l: number, h: number): void {
+  const v = ecriture.vue;
+  const k = teteFine(X);
+  if (v === null || k === null) return;
+  const x = (k * l) / v.n;
+  trait(X.E, [[x, 0], [x, h]], BLANC, { gras: 0.8 }); // prettier-ignore
+}
+
 /** « P » : les places, comptées du coin de cette zone. */
 export function laTete(X: Contexte, P: PlaceDeLaGrille): void {
   const v = ecriture.vue;
