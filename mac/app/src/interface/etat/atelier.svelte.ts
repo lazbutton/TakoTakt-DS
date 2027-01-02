@@ -220,6 +220,8 @@ export class Atelier {
 
   /** Combien de lieux montrés lisent le morceau plutôt que la boucle. */
   private meneurs = 0;
+  /** D'où part « lire », là où un lieu mène le morceau et le dit ; null : d'où il s'est arrêté. */
+  private dOu: (() => number) | null = null;
   /** Le projet qu'on a dit abandonner en laissant la place au départ : il ne se redemande pas. */
   private abandonne: Projet | null = null;
   /** Par tranche, le dernier changement fait en sourdine ; rien : le fader est à sa place. */
@@ -554,7 +556,7 @@ export class Atelier {
   /** Lire et arrêter : la barre, la barre d'espace. Ce qui se lit est la boucle, sauf là où un lieu mène le morceau. */
   basculerLecture(): void {
     if (this.vaJouer()) this.arreter();
-    else if (this.meneurs > 0) this.lireLeMorceau();
+    else if (this.meneurs > 0) this.lireLeMorceau(this.dOu?.());
     else this.lire();
   }
   /** Lire, et rien d'autre : redemandé pendant qu'elle joue, ou aussitôt après, cela ne l'arrête pas (le « Play » d'un
@@ -563,12 +565,15 @@ export class Atelier {
     if (!this.vaJouer()) this.basculerLecture();
   }
   /** Un lieu qui joue le morceau (Jouer) le dit en arrivant : « lire » lit alors ses scènes à la suite, et non la
-   * boucle. Rend de quoi le retirer : $effect(() => atelier.menerLeMorceau()). */
-  menerLeMorceau(): () => void {
+   * boucle. « dOu » : la scène du début de laquelle il part, à chaque fois (COMPOSE). Rend de quoi le retirer :
+   * $effect(() => atelier.menerLeMorceau()). */
+  menerLeMorceau(dOu: (() => number) | null = null): () => void {
     this.meneurs++;
+    if (dOu !== null) this.dOu = dOu;
     let fini = false;
     return () => {
       if (!fini) this.meneurs--;
+      if (this.dOu === dOu) this.dOu = null;
       fini = true;
     };
   }

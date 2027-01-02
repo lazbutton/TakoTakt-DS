@@ -1,6 +1,7 @@
 // COMPOSE : tout le morceau en haut, une section qu'on écrit dessous, le son du bras à droite, ce qu'on joue en bas. La page
 // ne dessine rien : elle dit où va chaque pièce (../../compose/place.ts) et pose celles qui sont faites (../../compose/<nom>/
 // piece.ts). On l'ouvre par bureau.aller('compose') ; la barre la montrera à la bascule (S832).
+import { auMorceau } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { compose } from '../../compose/etat.svelte';
 import { PIECES } from '../../compose/piece';
@@ -41,6 +42,13 @@ export const lieu: Lieu = {
   touche(e) {
     for (const nom of PIECES) if (pieceNommee(nom)?.touche?.(e) === true) return true;
     if (leSon()?.touche?.(e) === true) return true;
+    // ← et → : la section d'à côté, quand rien ne les a prises (des notes choisies, qu'elles poussent).
+    const sens = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+    if (sens !== 0 && !e.metaKey && !e.ctrlKey && !e.altKey && bureau.feuille === null) {
+      const vers = compose.section + sens;
+      if (vers >= 0 && vers < atelier.valeur(auMorceau('morceau.nb_scenes'))) compose.choisir(vers);
+      return true;
+    }
     // Le cadre d'abord, et le nom qu'on écrit : la fenêtre s'en charge.
     if (e.key !== 'Escape' || e.metaKey || bureau.saisie !== null || bureau.feuille !== null || bureau.croix !== null)
       return false;
