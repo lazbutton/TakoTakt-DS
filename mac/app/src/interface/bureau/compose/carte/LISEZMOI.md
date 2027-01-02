@@ -2,14 +2,14 @@
 
 Tous les bras par toutes les sections : qui joue où, et la tête de lecture dessus. La maquette fait foi (`outils/maquette_compose/vivant.js`, `carte` ; les planches 01, 04, 08 et 09).
 
-| Fichier            | Quoi                                                                                                          |
-| ------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `piece.ts`         | ses cinq zones, et leurs cibles                                                                               |
-| `loi.ts`           | sans écran : les colonnes, ce que montre une case, où l'on coupe, où tombe ce qu'on range                     |
-| `gestes.svelte.ts` | ce qu'on y fait, un « défaire » chacun ; le clic droit ; ce qu'on tient                                       |
-| `vue.svelte.ts`    | ce qu'elle montre du morceau, tenu par son texte : un fader ne la refait pas                                  |
+| Fichier            | Quoi                                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `piece.ts`         | ses cinq zones, et leurs cibles                                                                              |
+| `loi.ts`           | sans écran : les colonnes, ce que montre une case, où l'on coupe, où tombe ce qu'on range                    |
+| `gestes.svelte.ts` | ce qu'on y fait, un « défaire » chacun ; le clic droit ; ce qu'on tient                                      |
+| `vue.svelte.ts`    | ce qu'elle montre du morceau, tenu par son texte : un fader ne la refait pas                                 |
 | `etat.svelte.ts`   | **le contrat** avec les autres pièces : la proposition d'ARRANGE, ce qu'on vise, ce qu'il y a sous la souris |
-| `phase.ts`         | où en est la phrase de chaque bras dans la section qui joue                                                   |
+| `phase.ts`         | où en est la phrase de chaque bras dans la section qui joue                                                  |
 
 ## Ce que les autres y prennent
 
