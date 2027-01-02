@@ -25,6 +25,10 @@ export const TAILLES = {
   grande: [2560, 1440],
 } as const satisfies Record<string, readonly [number, number]>;
 
+/** Sur le mot d'un réglage, en haut de sa case : un clic le choisit, deux le remettent. Au milieu est son nombre : un clic y
+ * ouvre le champ où le taper (S807). */
+export const SUR_LE_MOT = { ou: [0.5, 0.14] } as const;
+
 /** Ce que la page dit d'elle, tant que la nouvelle fenêtre est là (bureau/Fenetre.svelte). */
 export const ICI = 'window.bureauOuvert';
 
