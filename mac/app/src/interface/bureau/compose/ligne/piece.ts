@@ -42,6 +42,7 @@ import {
   type OptionsDeBouton,
 } from '../../traits';
 import type { Piece } from '../piece';
+import { NOMS } from '../place';
 import { arrangement } from './arranger.svelte';
 import { dit } from './dit.svelte';
 import { ROULE, tirage, type Tirage } from './tirage.svelte';
@@ -56,12 +57,10 @@ const SERREE = 540;
 
 // --- La ligne ----------------------------------------------------------------------------------------------------------
 
-/** Ce que les noms de la grille prennent à gauche : la ligne commence où commencent les pas. */
-let marge = 0;
 function laLigne(X: Contexte, l: number, h: number): void {
   if (vue.bras === null) return;
   const serre = l < SERREE;
-  const u = serre ? 0 : marge;
+  const u = serre ? 0 : NOMS;
   const { garde } = vue;
   if (arrangement.tient !== null) return lArrangement(X, u, h);
   if (tirage.tient !== null) return leTirage(X, u, l, h, tirage.tient);
@@ -274,15 +273,14 @@ export const piece: Piece = {
   zones(C) {
     const { ligne } = C;
     if (ligne === null) return [];
-    marge = (C.grille?.x ?? ligne.x) - ligne.x;
     // (Toujours la même fonction : une neuve ferait refaire la ligne à chaque rangement.)
     const zones: Zone[] = [{ nom: 'la ligne', ...ligne, dessiner: laLigne }];
-    if (ouvert.quoi === 'motif' && C.grille !== null)
+    if (ouvert.quoi === 'motif')
       zones.push({
         nom: 'la ligne, le motif',
-        x: C.grille.x,
+        x: ligne.x + NOMS,
         y: ligne.y + ligne.h,
-        l: Math.min(LARGE, C.grille.l),
+        l: Math.min(LARGE, ligne.l - NOMS),
         h: Math.min(HAUT, C.editeur?.h ?? HAUT),
         dessus: true,
         dessiner: leMotifSurPlace,

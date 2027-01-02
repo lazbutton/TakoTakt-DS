@@ -1,9 +1,8 @@
 // Les réglages de CHORDS, comme ceux de SOUND (../sound/montre.ts) : BEATS et INVERT de l'accord qu'on règle, KEY et SCALE du
 // morceau, qui emmènent tout ce qui est écrit en notes ; et, sur la flûte seulement, ROOT et TYPE.
 import { auMorceau, type Operation, type Projet } from '../../../modele';
-import { rangChoisi } from '../../etabli/sections/compose/chords/accords';
+import { fluteChoisie, rangChoisi } from '../../etabli/sections/compose/chords/accords';
 import { atelier } from '../../etat/atelier.svelte';
-import { pageDUnAccord } from '../../pupitre/pages';
 import { CHORDS as T } from '../../textes/bras-chords';
 import type { Actes } from '../doigts';
 import { bras } from '../etat.svelte';
@@ -17,10 +16,10 @@ import { changerDeGamme, COULEURS, lAccord, nomDe, poser, qualiteDe, fondamental
 /** Toutes les qualités, dans l'ordre de leurs cinq mots. */
 const TYPES = COULEURS.flat();
 
-export function casesDesAccords(p: Projet): readonly Montre[] {
-  const rang = rangChoisi();
+/** « rang » : l'accord, à son rang entier (modele/suites.ts) ; celui qu'on règle, d'office. */
+export function casesDesAccords(p: Projet, rang = rangChoisi()): readonly Montre[] {
   const a = lAccord(p, rang);
-  const flute = (molette: number) => ({ page: pageDUnAccord(rang, molette) });
+  const flute = (molette: number) => ({ page: fluteChoisie(molette) });
   const fixe = (m: Montre, id: string): Montre => ({ ...m, id });
   /** Un geste part toujours du morceau d'alors : passer par douze tons et revenir rend ses notes. */
   const duMorceau = (
@@ -80,24 +79,28 @@ function remettreLeMorceau(p: Projet, avant: Projet): readonly Operation[] {
   return [...accords, ...notes];
 }
 
-/** Ces réglages, sous un doigt. À l'arrêt, l'accord qu'on change s'entend. */
-export const meneur: Meneur = {
-  lire: (id) => casesDesAccords(atelier.projet).find((m) => m.id === id) ?? null,
-  ecrire(o, depart, numero) {
-    sousLeDoigt.ecrire(o, numero);
-    if (depart.id !== 'accord.duree') dire();
-  },
-  revenir: (numero) => sousLeDoigt.ecrire(null, numero),
-};
+/** Ces réglages, sous un doigt. À l'arrêt, l'accord qu'on change s'entend. Un geste garde le meneur qu'il a pris en commençant
+ * (../pas/mener.ts), donc son accord : en jouant, la section peut changer sous le doigt. */
+export function meneur(): Meneur {
+  const rang = rangChoisi();
+  return {
+    lire: (id) => casesDesAccords(atelier.projet, rang).find((m) => m.id === id) ?? null,
+    ecrire(o, depart, numero) {
+      sousLeDoigt.ecrire(o, numero);
+      if (depart.id !== 'accord.duree') dire();
+    },
+    revenir: (numero) => sousLeDoigt.ecrire(null, numero),
+  };
+}
 const [COURSE, CRAN] = [90, 14];
 export function actesDe(m: Montre): Actes {
   const parUnite = m.choix === null ? 1 / COURSE / PAR_TRAVERSEE : 1 / CRAN / CHOIX_PAR_TRAVERSEE;
   return {
     nom: `réglage ${m.id}`,
-    faire: () => (bras.croix === m.id ? avancer(meneur, m.id) : void (bras.croix = m.id)),
+    faire: () => (bras.croix === m.id ? avancer(meneur(), m.id) : void (bras.croix = m.id)),
     glisser(d, _, g) {
       if (bras.croix !== m.id) bras.croix = m.id;
-      mener(meneur, g.numero, m.id, d * parUnite);
+      mener(meneur(), g.numero, m.id, d * parUnite);
     },
   };
 }

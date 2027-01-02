@@ -34,8 +34,20 @@ struct Rendu {
     bool pistes = false;        // un fichier par piste qui s'entend, dans le dossier « vers »
 };
 
+// Un fichier écrit, mesuré sur ce qui y est (S812) : son intensité du début à la fin, en LUFS (mixage/intensite.h ; −200 : rien ne
+// sonne), et sa vraie crête, entre les échantillons (1 : 0 dB).
+struct FichierMesure {
+    std::string chemin;
+    double intensite = -200;
+    double vraie_crete = 0;
+};
+// La ligne qui le dit au moteur qui exporte pour l'app (« --avance »), et l'inverse. Faux : ce n'en est pas une.
+std::string ligne_de_mesure(const FichierMesure& f);
+bool lire_la_mesure(const std::string& ligne, FichierMesure& f);
+
 struct Rendus {
     std::vector<std::string> fichiers;
+    std::vector<FichierMesure> fichiers_mesures;       // rendre_projet : les mêmes, dans le même ordre
     double secondes = 0;        // la durée du plus long
     double crete = 0;           // la plus haute valeur (1 : 0 dB)
     std::uint64_t ecretees = 0;

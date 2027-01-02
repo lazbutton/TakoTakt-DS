@@ -689,7 +689,15 @@ void Atelier::ecouter_le_dehors(Montage& m, std::uint32_t jouent, std::uint32_t 
 void Atelier::rendre_piste(void* moi, int k) noexcept [[clang::nonblocking]] {
     auto* a = static_cast<Atelier*>(moi);
     const std::size_t t = LES_PISTES[static_cast<std::size_t>(k)];
-    a->montage_->tranches[t]->rendre(a->ctx_, &a->ecoutes_, a->entendues_[t], a->directes_[t]);
+    a->rendre_une(static_cast<int>(t), a->entendues_[t], a->directes_[t]);
+}
+
+void Atelier::rendre_une(int t, bool entendue, bool directe) noexcept [[clang::nonblocking]] {
+    Tranche& tranche = *montage_->tranches[t];
+    if (!charge_voulue_.load(std::memory_order_relaxed)) return tranche.rendre(ctx_, &ecoutes_, entendue, directe);
+    const std::uint64_t debut = tops_horloge();
+    tranche.rendre(ctx_, &ecoutes_, entendue, directe);
+    tops_[static_cast<std::size_t>(t)].fetch_add(tops_horloge() - debut, std::memory_order_relaxed);
 }
 
 void Atelier::tour(const double* entree_g, const double* entree_d, double* sortie_g, double* sortie_d) noexcept [[clang::nonblocking]] {
@@ -827,7 +835,12 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
     // Ce que l'écran regarde.
     const int sondes = sondes_voulues_.load(std::memory_order_relaxed);
     const int chaine = effets_voulus_.load(std::memory_order_relaxed);
+    if (const int voulue = mesuree_voulue_.load(std::memory_order_relaxed); voulue != mesuree_) {
+        mesuree_ = voulue;
+        etages_ = {};
+    }
     for (int t = 0; t < TRANCHES; t++) {
+        m.tranches[t]->mesurer(t == mesuree_ ? &etages_ : nullptr);
         m.tranches[t]->regarder(t == sondes ? &prise_sondes_ : nullptr);
         m.tranches[t]->regarder_les_effets(t == chaine ? &prise_effets_ : nullptr);
         if (t == chaine) retard_effets_.store(m.tranches[t]->chaine().retard(), std::memory_order_relaxed);
@@ -852,7 +865,7 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
                 for (int i = 0; i < TOUR; i++) s[i] += e[i];
             }
         }
-        retour.rendre(ctx_, &ecoutes_, true, un_retour_seul ? coche(r, p_solo_) : !coche(r, p_muet_));
+        rendre_une(r, true, un_retour_seul ? coche(r, p_solo_) : !coche(r, p_muet_));
     }
     Tranche& general = *m.tranches[GENERAL];
     double* vers_general[2] = {general.sortie(0), general.sortie(1)};
@@ -893,7 +906,7 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
     if (live_) live_->tour(apres);
     if (filet_) filet_->a_l_entree(vers_general[0], vers_general[1], effets);
     // Coupé, il coupe tout. L'écouter seul ne voudrait rien dire : tout y passe déjà.
-    general.rendre(ctx_, &ecoutes_, true, !coche(GENERAL, p_muet_));
+    rendre_une(GENERAL, true, !coche(GENERAL, p_muet_));
     if (filet_) filet_->ecrire(ctx_.lecture, ctx_.noires - apres * ctx_.tempo / (60 * ctx_.frequence), ctx_.tempo, general.fader().gain(), live_->sonne());
     // À la sortie, tous les retards compris, la carte exceptée.
     reperes_.tour(ctx_.trame, ctx_.lecture, ctx_.noires - (alignement_.total() - alignement_.tours * TOUR) * ctx_.tempo / (60 * ctx_.frequence), ctx_.tempo);
@@ -1025,6 +1038,12 @@ void Atelier::noter() noexcept [[clang::nonblocking]] {
         const Tranche& t = *m.tranches[regardee];
         if (est_piste(regardee)) releve_.modulations = t.modulations();
         releve_.retard_effets = regardee != GENERAL ? t.retard() : 0;
+    }
+    if (mesuree_ >= 0) {
+        releve_.mesuree = mesuree_;
+        releve_.etages = etages_;
+        releve_.enveloppes = m.tranches[mesuree_]->enveloppes();
+        etages_ = {};
     }
     // Personne ne lit : ce relevé se perd plutôt que d'attendre.
     releves_.pousser(releve_);

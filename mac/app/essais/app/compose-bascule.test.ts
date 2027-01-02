@@ -162,16 +162,20 @@ describe('ce que coûte l’écran', () => {
       await faire(`${ICI}.bureau.aller('compose')`);
       await b.cliquer('lecture');
       await b.attendre('l’arrêt', `!${A}.joue`);
+      // Ce qui sonne encore (la traîne d'un écho, une douzaine de secondes ici) se voit ; puis plus rien ne bouge.
+      const refaites = (ms: number): Promise<string[]> =>
+        b.app.page<string[]>(`(async () => {
+        const { ecran: e } = ${ICI}, avant = e.releve;
+        await new Promise((ok) => setTimeout(ok, ${ms}));
+        // Elle s'endort au bout d'une demi-minute sans geste : c'est le seul mouvement de l'arrêt (compose-bras).
+        return Object.entries(e.releve).filter(([n, [k]]) => n !== 'elle' && n in avant && k !== avant[n][0]).map(([n, [k]]) => n + ' × ' + (k - avant[n][0]));
+      })()`);
+      for (let i = 0; i < 40 && (await refaites(500)).length > 0; i++);
       const bougent: string[] = [];
       for (const [nom, x] of lieux) {
         await faire(x);
-        // La dernière note s'éteint, la pieuvre s'endort.
-        await new Promise((ok) => setTimeout(ok, 5000));
-        const r = await b.app.page<string[]>(`(async () => {
-        const { ecran: e } = ${ICI}, avant = e.releve;
-        await new Promise((ok) => setTimeout(ok, 1500));
-        return Object.entries(e.releve).filter(([n, [k]]) => k !== (avant[n]?.[0] ?? 0)).map(([n, [k]]) => n + ' × ' + (k - (avant[n]?.[0] ?? 0)));
-      })()`);
+        await new Promise((ok) => setTimeout(ok, 800));
+        const r = await refaites(1000);
         if (r.length > 0) bougent.push(`${nom} : ${r.join(', ')}`);
       }
       const t = [...couts, ...bougent.map((x) => `à l’arrêt, ${x}`)].join('\n');

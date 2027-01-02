@@ -34,6 +34,11 @@ class Lecture {
   /** Celle qu'on a demandée et qu'on n'entend pas encore : elle attend dès le clic, avant que le moteur l'ait dit. */
   private voulue = $state.raw<number | null>(null);
 
+  /** Là où LOOP et SONG agissent : la barre ne les montre qu'alors. */
+  get menee(): boolean {
+    return this.mene;
+  }
+
   get mode(): 'loop' | 'song' {
     return this.choisi;
   }

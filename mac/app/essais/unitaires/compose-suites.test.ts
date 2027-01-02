@@ -12,6 +12,7 @@ import { page as pageDesAccords } from '../../src/interface/bras/pages/chords/pa
 import { rec } from '../../src/interface/bras/rec/rec.svelte';
 import { prise } from '../../src/interface/bureau/rec/prise.svelte';
 import { ecranDuBureau } from '../../src/interface/bureau/manettes/ecran.svelte';
+import { compose } from '../../src/interface/bureau/compose/etat.svelte';
 import { bureau } from '../../src/interface/bureau/etat.svelte';
 import { PriseDeLaBande } from '../../src/interface/etabli/bande/prise.svelte';
 import { laGrille } from '../../src/interface/etabli/sections/compose/notes/gestes.svelte';
@@ -457,6 +458,8 @@ describe('où l’on en est', () => {
     await ouvrir(p);
     pont.dire([position(0, 0), tours(5, 9), position(80.1, 1)]);
     const [tonique, tierce] = surLaccord(p, 16);
+    // Dans COMPOSE, les pads montrent la section qu'on regarde : celle qu'on entend, que la page suit (S832).
+    compose.montrer(1);
     const pads = ecranDuBureau.grille(1);
     expect([tonique, tierce].map((n) => pads.partition.pourJouer(0, enDur(n))['pas.degre'])).toEqual([0, 1]);
     // Le souffle de la flûte : la deuxième mesure de B est son deuxième accord.

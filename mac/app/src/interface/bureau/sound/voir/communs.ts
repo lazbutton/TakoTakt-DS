@@ -1,8 +1,10 @@
 // Ce que les vues partagent : leur titre, l'étape dont elles parlent, et la place de l'enveloppe, qui viendra du moteur.
+import { atelier } from '../../../etat/atelier.svelte';
 import type { Contexte } from '../../page';
 import { BLANC, CLAIR, coupe, largeurMot, lib } from '../../traits';
 import type { Etape } from '../etapes';
-import type { OuEnEstElle } from './loi';
+import { dIci, type OuEnEstElle } from './loi';
+import { regarder } from './regarder.svelte';
 
 /** La hauteur du titre, son air compris. */
 export const TITRE = 13;
@@ -13,7 +15,8 @@ export const tientAuTitre = (l: number, nom: string, lu: string): boolean =>
 /** Le nom de la vue, à gauche ; ce qu'on y lit, à droite. */
 export function titre({ E }: Contexte, l: number, nom: string, lu = '', n: number = BLANC): void {
   const w = lib(E, 0, 1, coupe(nom, l, Z), { n: CLAIR, z: Z });
-  if (lu !== '' && l - w > 24) lib(E, l, 1, coupe(lu, l - w - 8, Z), { n, a: 'd', z: Z });
+  // Entier, ou rien : une phrase coupée n'en dit pas plus.
+  if (lu !== '' && largeurMot(lu, Z) <= l - w - 8) lib(E, l, 1, lu, { n, a: 'd', z: Z });
 }
 
 /** La cible d'une ligne dont les mots vont d'un bord à l'autre de la vue : le filet du survol passe autour d'eux, pas dessus. L'air
@@ -29,6 +32,10 @@ export function etageDe(e: Etape): number {
   return 4;
 }
 
-/** Bouchon de S812 : le message « enveloppes » (57304) n'arrive pas encore, aucun point ne court. Il se demande par « ecoute_mesures » (57301), non par les sondes : passer par
- * « regarder » ce que S812 aura ajouté au Regard, et rendre dIci(message, laquelle), de loi.ts. */
-export const ouEnEstLEnveloppe: (tranche: number, laquelle: 0 | 1 | 2) => OuEnEstElle | null = () => null;
+/** Où en est cette enveloppe (volume, filtre, mod) de la dernière note du bras ; null : au repos, ou on ne le sait pas. À appeler
+ * en dessinant : elle se demande au moteur. */
+export function ouEnEstLEnveloppe(tranche: number, laquelle: 0 | 1 | 2): OuEnEstElle | null {
+  regarder({ mesures: tranche });
+  const e = atelier.regards.enveloppes(tranche);
+  return e === null ? null : dIci(e, laquelle);
+}

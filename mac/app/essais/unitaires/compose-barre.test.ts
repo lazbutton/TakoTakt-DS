@@ -73,6 +73,12 @@ describe('le premier rang', () => {
     expect(court.ton).not.toBeNull();
     // « Could not save » prend de la place : elle cède aussi.
     expect(aGauche(lx, P.debut, LARGES, 60, 100).ton).toBeNull();
+    // Là où LOOP et SONG n'agissent pas, CLICK prend la place de LOOP ; la tonalité et le nom ne bougent pas.
+    const avec = aGauche(lx, P.debut, LARGES, 60);
+    const sans = aGauche(lx, P.debut, LARGES, 60, 0, false);
+    expect([sans.boucle, sans.morceau]).toEqual([null, null]);
+    expect(sans.clic).toEqual({ x: avec.boucle?.x, l: LARGES.clic });
+    expect([sans.ton, sans.nom]).toEqual([avec.ton, avec.nom]);
     // Rien ne manque : la place ne devient jamais négative.
     expect(aGauche(100, 90, LARGES, 500, 300).nom).toBe(0);
   });

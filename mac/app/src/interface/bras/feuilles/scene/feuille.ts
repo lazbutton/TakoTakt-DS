@@ -1,8 +1,8 @@
 // Une scène, en grand : ce qu'elle dit de chaque bras. Sous chacun, quatre de ses huit lettres (la moitié où il joue) et
 // OFF : on touche celle qu'il y joue ; « E–H » montre l'autre moitié à tous. SOUND règle le son d'un bras pour elle seule,
 // et un rond le dit. Son nom, entre celles d'avant et d'après : le toucher ouvre le clavier. Puis sa place dans le morceau, sa longueur
-// (un toucher donne 4, 8, 16, 32 mesures, glisser la règle d'une en une), son énergie, son tempo (SONG : celui du morceau), et quand part une scène qu'on lance,
-// qui est au morceau entier. Dessous : KEEP y écrit ce qu'on entend, COPY la double, REMOVE l'ôte. Tout s'écrit au morceau et se défait.
+// (un toucher donne 4, 8, 16, 32 mesures, glisser la règle d'une en une), son énergie, son tempo (SONG : celui du morceau), quand part une scène qu'on lance,
+// qui est au morceau entier, et ses accords (le numéro de leur suite). Dessous : KEEP y écrit ce qu'on entend, COPY la double, REMOVE l'ôte. Tout s'écrit au morceau et se défait.
 import { VARIATIONS_PAR_PISTE } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { peutGarder } from '../../../modes/zones/scenes/gestes';
@@ -25,7 +25,7 @@ import { surLaDalle } from '../../pas/doigt';
 import { mener } from '../../pas/mener';
 import { actesDeLaCase, casesDeLaScene, meneur } from '../../scenes/cases';
 import { dessinerUneCase } from '../../sound/case';
-import { sound } from '../../sound/etat.svelte';
+import { montre, sound } from '../../sound/etat.svelte';
 import { enHaut } from '../../sound/haut';
 import { rangeeDActes } from '../type/types';
 
@@ -44,8 +44,12 @@ export const feuille: Page = {
     const haut = TETE + Math.max(Math.min(CASES, h - TETE - BAS - RANGS * RANGEE), DOIGT / X.E.s);
     const r = Math.min((h - haut - BAS) / RANGS, 34);
     tete(X, y, k);
-    for (const [i, m] of casesDeLaScene(atelier.projet, k).entries())
-      dessinerUneCase(X, 3 + i * ETROITE, y + TETE, haut - TETE, m, sound.lieu, BLANCHE, actesDeLaCase(m), ETROITE);
+    let x = 1;
+    for (const [i, m] of casesDeLaScene(montre(), k).entries()) {
+      const large = LARGEURS[i] ?? 0;
+      dessinerUneCase(X, x, y + TETE, haut - TETE, m, sound.lieu, BLANCHE, actesDeLaCase(m), large);
+      x += large;
+    }
     for (const [i, t] of atelier.places.entries()) colonne(X, y + haut, r, k, i, t);
     const g = T.actes;
     rangeeDActes(
@@ -65,7 +69,7 @@ export const feuille: Page = {
   },
   /** Les pierres du gué, une par scène ; l'énergie et le départ se voient sur la roue. */
   dessin() {
-    const m = casesDeLaScene(atelier.projet, ecrite.scene).find((x) => x.id === bras.croix);
+    const m = casesDeLaScene(montre(), ecrite.scene).find((x) => x.id === bras.croix);
     return m === undefined ? pageDeLOrdre(ecrite.scene, -1) : enHaut(m.dessin);
   },
   surLeDessin: () =>
@@ -75,8 +79,8 @@ export const feuille: Page = {
     }),
 };
 const BLANCHE = [1, 1, 1] as const;
-/** Cinq cases se serrent. */
-const ETROITE = 50;
+/** Six cases se partagent les 254 unités, chacune à la taille de ses mots : égales, elles coupaient ENERGY et CHORDS. */
+const LARGEURS = [38, 35, 44, 43, 44, 50] as const;
 const autre = (): number => 1 - (ecrite.moitie ?? 0);
 
 function tete(X: Contexte, y: number, k: number): void {

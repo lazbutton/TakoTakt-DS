@@ -160,6 +160,9 @@ export const EXACTS: Readonly<Record<string, Dit>> = {
   refaire: { dit: 'Puts back the change you just took back.', clic: 'REDO', commande: 'refaire' },
   charge: { dit: 'How hard this Mac is working. Click to see which track costs the most.', clic: 'SHOW THE DETAIL' },
   'la tonalité': { dit: 'The key and the scale of the song.', clic: 'CHANGE THE KEY' },
+  LOOP: { dit: 'The section you hear plays again and again.', clic: 'LOOP THE SECTION' },
+  SONG: { dit: 'The song goes on from one section to the next.', clic: 'PLAY THE WHOLE SONG' },
+  CLICK: { dit: 'A metronome while the song plays. It is never part of the song.', clic: 'TURN IT ON OR OFF' },
 
   // --- Les bras ------------------------------------------------------------------------------------------------------
   elle: { dit: 'One arm for each track. Click an arm to choose its track.' },
