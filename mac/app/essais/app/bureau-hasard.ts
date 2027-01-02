@@ -14,7 +14,7 @@ export interface Bilan {
 }
 /** « dans » : une zone où revient un geste sur deux ; sans rien, partout pareil. */
 export const hasard = (graine: number, combien: number, dans: string | null = null): string => `(async () => {
-  const { ecran, atelier, bureau, clavier, ecriture, magasin, poserUnLieu, poserUnPanneau, poserUneBande } = ${ICI};
+  const { ecran, atelier, bureau, clavier, compose, ecriture, magasin, poserUnLieu, poserUnPanneau, poserUneBande } = ${ICI};
   let g = ${graine} * 7919 + 13, t = 0;
   // Mulberry32 : l'ancien tirage, trop grand pour un nombre de JavaScript, se répétait au bout de dix mille.
   const al = () => { g = (g + 0x6d2b79f5) | 0; let t = Math.imul(g ^ (g >>> 15), 1 | g); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -23,14 +23,13 @@ export const hasard = (graine: number, combien: number, dans: string | null = nu
   console.error = (...x) => { erreurs.push(x.map((y) => y?.stack ?? String(y)).join(' ').slice(0, 400)); };
   addEventListener('error', (e) => erreurs.push(String(e.message)));
   addEventListener('unhandledrejection', (e) => erreurs.push(String(e.reason?.stack ?? e.reason).slice(0, 400)));
-  // De quoi aller partout : un lieu, un panneau et une bande d'essai, qui se touchent de toutes les façons.
+  // De quoi aller partout : un lieu, un panneau et une bande d'essai, qui se touchent de toutes les façons (LIVE a les siens).
   const zone = (nom, b) => ({ nom, ...b, dessiner(X, l, h) {
     void X.pasEntier;
     X.cible(0, 0, l / 2, h / 2, { nom: nom + ' peinte', suivre: (x, y, d, n) => atelier.regler({ tranche: atelier.piste, rang: 0, id: 'tranche.volume' }, Math.round(-40 + 40 * Math.min(Math.max(x / l, 0), 1)), n), double: () => bureau.ouvrir('type') });
     X.cible(l / 2, 0, l / 2, h / 2, { nom: nom + ' jouée', tenir: (f) => { const n = 60; atelier.jeu.jouer(atelier.piste, n, f); return () => atelier.jeu.relacher(n); } });
     X.cible(0, h / 2, l, h / 2, { nom: nom + ' tirée', molette: true, valeur: () => atelier.valeur({ tranche: atelier.piste, rang: 0, id: 'tranche.pano' }), glisser: (d, v, q) => { bureau.croix = nom; atelier.regler({ tranche: atelier.piste, rang: 0, id: 'tranche.pano' }, Math.round(Math.min(Math.max(v + d, -100), 100)), q.numero); } });
   } });
-  if (!bureau.estFait('sound')) poserUnLieu('sound', { besoins: () => ({ bras: true, droite: true, bas: 46 }), droite: () => 'essai', bas: () => 'essai', zones: (b) => [zone('le son', b)] });
   poserUnLieu('live', { besoins: () => ({ bras: false, droite: false, bas: 0 }), zones: (b) => [zone('la scène', b)] });
   poserUnPanneau('essai', { zones: (b) => [zone('le panneau', b)] });
   poserUneBande('essai', { zones: (b) => [zone('la bande', b)] });
@@ -45,7 +44,10 @@ export const hasard = (graine: number, combien: number, dans: string | null = nu
     t += 40 + al() * 500;
     const C = ecran.cibles, { L, H } = ecran.place;
     if (C.length === 0) erreurs.push('aucune cible');
-    vues.add([bureau.lieu, bureau.feuille, atelier.places.length, ecriture.sorte].join(' '));
+    const ici = bureau.lieu === 'compose' ? [compose.etage, compose.banque ? 'banque' : '', compose.accord === null ? '' : 'accord'] : [];
+    vues.add([bureau.lieu, ...ici, bureau.feuille, atelier.places.length, ecriture.sorte].join(' '));
+    const nb = atelier.valeur({ tranche: 255, rang: 0, id: 'morceau.nb_scenes' });
+    if (!(compose.section >= 0 && compose.section < nb)) erreurs.push('la section ' + compose.section + ' sur ' + nb);
     for (const q of C) if (!(q.x >= -0.5 && q.y >= -0.5 && q.x + q.l <= L + 0.5 && q.y + q.h <= H + 0.5)) dehors.add(q.nom);
     let q = C[Math.floor(al() * C.length)];
     if (${JSON.stringify(dans)} !== null && al() < 0.5) q = C.find((x) => x.nom === ${JSON.stringify(dans)}) ?? q;
