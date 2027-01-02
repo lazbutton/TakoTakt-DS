@@ -68,6 +68,6 @@ Essais : `essais/unitaires/prise.test.ts`, `essais/app/bureau-prise.test.ts` (un
 - **Garder** range dans YOURS sous un nom à soi (« Mes sons », à l'app et non au morceau) ; un nom déjà pris reçoit un numéro.
 - **Un son se lit d'un fichier, et le bras se baisse 30 ms avant qu'on l'entende** : d'ici là, on a pu passer à un autre bras, ou celui-ci devenir autre chose. Chaque geste garde sa `Demande` (son numéro, son bras, un kit ou non), et `tientEncore` la juge avant d'agir.
 
-Mesuré, à deux pixels par point : l'ouvrir la première fois, 6 à 10 ms ; ensuite, moins de 4 (`mac/build/bureau-banque-*.txt`).
+Mesuré, à deux pixels par point, de 1180 × 760 à 2560 × 1440 : ouvrir la feuille la première fois, 7 à 11 ms ; ensuite, 4,4 au pire (`mac/build/bureau-banque-*.txt`) ; ouvrir ou fermer la bande, 4,5 au pire (`compose-banque-*.txt`). Trois sons de l'app, gardés puis mesurés comme les siens : la durée à 8 ms près, la forme à 9 % au pire d'une colonne, 1,3 en moyenne.
 
-Essais : `essais/unitaires/bureau-banque.test.ts`, `essais/app/bureau-banque.test.ts`.
+Essais : `bureau-banque` et `compose-banque`, dans `essais/unitaires/` et `essais/app/`.

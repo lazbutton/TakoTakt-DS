@@ -86,7 +86,11 @@ export function laLigne(
         }
       : {}),
   });
-  X.cible(x - 5, y, ETOILE - 2, h, { nom: `étoile de ${e.son.nom}`, faire: () => gardes.basculer(id), molette: defiler });
+  X.cible(x - 5, y, ETOILE - 2, h, {
+    nom: `étoile de ${e.son.nom}`,
+    faire: () => gardes.basculer(id),
+    molette: defiler,
+  });
 }
 
 /** « WARM · DRIVEN » ; le second s'en va s'ils ne tiennent pas à deux. */
