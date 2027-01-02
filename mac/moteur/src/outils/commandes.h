@@ -4,7 +4,7 @@
 namespace atelier::outils {
 
 inline constexpr const char* AIDE_COMMANDES =
-    "atelier-moteur --rendre <x.sds | -> <x.wav> [--frequence Hz] [--format 16|24|32] [--mesures n | --deroule] [--pistes] [--avance] [--sons <takotakt/sons>] [--messages | --ds]\n"
+    "atelier-moteur --rendre <x.sds | -> <x.wav> [--frequence Hz] [--format 16|24|32] [--mesures n [--depuis n] [--tenue] | --deroule] [--pistes] [--avance] [--sons <takotakt/sons>] [--messages | --ds]\n"
     "atelier-moteur --importer <x.sds>\n"
     "atelier-moteur --vers-ds <x.json | -> <dossier> | --poser-carte <dossier> <carte/takotakt>\n"
     "atelier-moteur --imprimer <messages | -> <sortie> --tranche t --impulsions n --variations 0,2 [--avance]\n"

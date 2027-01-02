@@ -196,23 +196,52 @@ double Sequenceur::tirage(int quoi, int voie, std::int64_t pas) const noexcept [
 
 // --- Ce que joue un pas --------------------------------------------------------------------------
 
-// L'accord qui joue à cette place, et la place où il a commencé dans ce tour de la progression.
+Sequenceur::Section Sequenceur::section_a(double place_) const noexcept [[clang::nonblocking]] {
+    if (place_ < static_cast<double>(scene_debut_ * IMPULSIONS_MESURE)) return {avant_scene_, avant_scene_debut_};
+    Section s{scene_, scene_debut_};
+    const auto mesure = static_cast<std::int64_t>(std::floor(place_ / IMPULSIONS_MESURE));
+    // Celles qui viennent, une à une : celle qu'on a demandée, puis, dans le déroulé, celle qui suit. À la barre qui vient, c'est
+    // ce que dit ce_qui_commence ; le pas où finit une longue note peut en être plus loin.
+    for (int demandee = scene_attend_; mesure >= mesure_; demandee = -1) {
+        const std::int64_t fin = deroule_ ? std::max(s.debut + cycle_de(s.scene), mesure_) : JAMAIS;
+        const std::int64_t depart = demandee >= 0 ? std::min(std::max(scene_mesure_, mesure_), fin) : fin;
+        const int qui = demandee >= 0 ? demandee : apres(s.scene);
+        if (mesure < depart || qui < 0) break;
+        s = {qui, depart};
+    }
+    return s;
+}
+
+// Cette place est-elle à une section qui part après la barre qui vient, et laquelle ? Seulement quand les sections repartent : le
+// pas lointain y serait un autre pas. Sinon il se lit comme il s'est toujours lu, de la section qui joue.
+bool Sequenceur::plus_loin(double place_, Section& s) const noexcept [[clang::nonblocking]] {
+    if (!m_->repart || place_ < static_cast<double>((mesure_ + 1) * IMPULSIONS_MESURE)) return false;
+    s = section_a(place_);
+    return s.debut > mesure_;
+}
+
+// L'accord qui joue à cette place, son rang entier, et la place où il a commencé dans ce tour de sa suite : celle de la scène
+// qui joue là. La suite A se compte depuis le début du morceau, à moins que les sections repartent ; les autres sont à leurs
+// scènes, et commencent avec elles.
 int Sequenceur::accord_a(double place_, double& debut) const noexcept [[clang::nonblocking]] {
+    const Section ici = section_a(place_);
+    const int suite = m_->scenes[z(ici.scene)].suite, premier = rang_d_accord(suite, 0), nombre = m_->nb_accords[z(suite)];
     std::int64_t total = 0;
     debut = 0;
-    for (int i = 0; i < m_->nb_accords[0]; i++) total += m_->accords[z(i)].duree * IMPULSIONS_NOIRE;
-    if (total == 0) return 0;
+    for (int i = 0; i < nombre; i++) total += m_->accords[z(premier + i)].duree * IMPULSIONS_NOIRE;
+    if (total == 0) return premier;
     const auto t = static_cast<std::int64_t>(std::floor(place_ + 1e-6));
-    std::int64_t reste = t % total;
-    for (int i = 0; i < m_->nb_accords[0]; i++) {
-        const std::int64_t d = m_->accords[z(i)].duree * IMPULSIONS_NOIRE;
+    const std::int64_t origine = suite != 0 || m_->repart ? ici.debut * IMPULSIONS_MESURE : 0;
+    std::int64_t reste = std::max<std::int64_t>(t - origine, 0) % total;
+    for (int i = 0; i < nombre; i++) {
+        const std::int64_t d = m_->accords[z(premier + i)].duree * IMPULSIONS_NOIRE;
         if (reste < d) {
             debut = static_cast<double>(t - reste);
-            return i;
+            return premier + i;
         }
         reste -= d;
     }
-    return 0;
+    return premier;
 }
 
 // Ce que joue une scène qui part, et ce que des cases y ont changé. Dans le déroulé, elles se suivent seules : ce qui est
@@ -222,10 +251,11 @@ std::uint16_t Sequenceur::jouent_de(int scene, const Cases& c) const noexcept [[
     return deroule_ ? static_cast<std::uint16_t>(jouent & ~m_->muets) : jouent;
 }
 
+// Ce que dure une scène, en mesures.
+int Sequenceur::cycle_de(int scene) const noexcept [[clang::nonblocking]] { return std::max<int>(m_->scenes[z(scene)].cycle, 1); }
+
 // La mesure où finit la scène qui joue.
-std::int64_t Sequenceur::fin_de_la_scene() const noexcept [[clang::nonblocking]] {
-    return scene_debut_ + std::max<int>(m_->scenes[z(scene_)].cycle, 1);
-}
+std::int64_t Sequenceur::fin_de_la_scene() const noexcept [[clang::nonblocking]] { return scene_debut_ + cycle_de(scene_); }
 
 // La scène qui part avec la mesure à venir : celle qu'on a demandée ; ou, dans le déroulé, la suivante quand
 // celle-ci finit. Un cycle, un nombre de scènes changés en jouant valent donc tout de suite.
@@ -237,11 +267,11 @@ int Sequenceur::ce_qui_commence() const noexcept [[clang::nonblocking]] {
     return suite >= 0 ? suite : FIN_DU_MORCEAU;
 }
 
-// Celle qui suit d'elle-même celle qui joue, dans le déroulé : la suivante, ou elle encore si on la tient ; −1 : la fin.
-int Sequenceur::apres_la_scene() const noexcept [[clang::nonblocking]] {
-    const bool derniere = scene_ + 1 >= m_->nb_scenes;
-    if (tenue_ == 1 || (tenue_ == 2 && derniere)) return scene_;
-    return derniere ? -1 : scene_ + 1;
+// Celle qui suit d'elle-même celle-ci, dans le déroulé : la suivante, ou elle encore si on la tient ; −1 : la fin.
+int Sequenceur::apres(int scene) const noexcept [[clang::nonblocking]] {
+    const bool derniere = scene + 1 >= m_->nb_scenes;
+    if (tenue_ == 1 || (tenue_ == 2 && derniere)) return scene;
+    return derniere ? -1 : scene + 1;
 }
 
 void Sequenceur::tenir(int laquelle) noexcept [[clang::nonblocking]] {
@@ -265,11 +295,13 @@ double Sequenceur::fin() const noexcept [[clang::nonblocking]] {
 // joue déjà selon ce qui part avec elle.
 std::uint16_t Sequenceur::jouent_a(double place_) const noexcept [[clang::nonblocking]] {
     if (place_ < static_cast<double>(mesure_ * IMPULSIONS_MESURE)) return jouent_;
-    const int scene = ce_qui_commence();
+    Section s;
+    const bool loin = plus_loin(place_, s);
+    const int scene = loin ? s.scene : ce_qui_commence();
     std::uint16_t jouent = scene >= 0 ? jouent_de(scene, {}) : static_cast<std::uint16_t>(jouent_ ^ bascules_);
     if (attendent_ == 0) return jouent;
     for (const std::uint8_t t : LES_PISTES)
-        if (part(t)) jouent = avec_la_case(jouent, t, demandees_[t].presence, scene >= 0 ? scene : scene_);
+        if (loin ? depart_de(t) == s.debut : part(t)) jouent = avec_la_case(jouent, t, demandees_[t].presence, scene >= 0 ? scene : scene_);
     return jouent;
 }
 
@@ -290,12 +322,19 @@ bool Sequenceur::part(int tranche) const noexcept [[clang::nonblocking]] {
     return demandees_[z(tranche)] != Demande{} && (demandees_mesure_[z(tranche)] <= mesure_ || (deroule_ && mesure_ >= fin_de_la_scene()));
 }
 
+// La mesure où partira ce qu'on a demandé pour cette piste.
+std::int64_t Sequenceur::depart_de(int tranche) const noexcept [[clang::nonblocking]] {
+    const std::int64_t m = demandees_mesure_[z(tranche)];
+    return std::max(deroule_ ? std::min(m, fin_de_la_scene()) : m, mesure_);
+}
+
 // La variation que joue cette piste à cette place : un pas décidé un peu avant la mesure lit déjà ce qui part avec elle, et
 // un pas de la mesure d'avant, retenu jusqu'après, lit encore la sienne.
 int Sequenceur::variation_a(int tranche, double place_) const noexcept [[clang::nonblocking]] {
     if (place_ < static_cast<double>(avant_mesure_ * IMPULSIONS_MESURE)) return avant_[z(tranche)];
     if (place_ < static_cast<double>(mesure_ * IMPULSIONS_MESURE)) return variation_qui_joue(tranche);
     const int demandee = demandees_[z(tranche)].variation;
+    if (Section s; plus_loin(place_, s)) return demandee >= 0 && depart_de(tranche) == s.debut ? demandee : m_->variation_de(tranche, s.scene);
     const int lancee = demandee != AUCUNE && part(tranche) ? demandee : (ce_qui_commence() >= 0 ? DE_LA_SCENE : lancees_[z(tranche)]);
     return lancee >= 0 ? lancee : m_->variation_de(tranche, scene_a(place_));
 }
@@ -331,6 +370,15 @@ std::uint16_t Sequenceur::avec_la_case(std::uint16_t jouent, int tranche, Presen
     return static_cast<std::uint16_t>((jouent & ~siennes) | (jouent_de(scene, c) & siennes));
 }
 
+int Sequenceur::rang_du_pas(int voie, std::int64_t k) const noexcept [[clang::nonblocking]] {
+    if (m_->repart) {
+        // Une mesure tient un nombre entier de pas, quelle que soit leur division.
+        const int d = DIVISIONS[m_->motifs[z(piste_de(voie))].division];
+        k = std::max<std::int64_t>(k - section_a(static_cast<double>(k * d)).debut * IMPULSIONS_MESURE / d, 0);
+    }
+    return static_cast<int>(k % m_->longueur_de(voie));
+}
+
 int Sequenceur::pas_lu(int voie, std::int64_t k) const noexcept [[clang::nonblocking]] {
     const int t = piste_de(voie);
     return pas_ecrit(variation_a(t, static_cast<double>(k * DIVISIONS[m_->motifs[z(t)].division])), rang_du_pas(voie, k), m_->tour_de(voie));
@@ -360,8 +408,9 @@ Pas Sequenceur::pas_de(int voie, std::int64_t k) const noexcept [[clang::nonbloc
 
 Sequenceur::Bornes Sequenceur::scene_autour(double place_) const noexcept [[clang::nonblocking]] {
     if (place_ < static_cast<double>(scene_debut_ * IMPULSIONS_MESURE)) return {avant_scene_debut_, scene_debut_};
+    if (Section s; plus_loin(place_, s)) return {s.debut, deroule_ ? s.debut + cycle_de(s.scene) : FIN_INCONNUE};
     if (place_ >= static_cast<double>(mesure_ * IMPULSIONS_MESURE))
-        if (const int qui = ce_qui_commence(); qui >= 0) return {mesure_, deroule_ ? mesure_ + std::max<int>(m_->scenes[z(qui)].cycle, 1) : FIN_INCONNUE};
+        if (const int qui = ce_qui_commence(); qui >= 0) return {mesure_, deroule_ ? mesure_ + cycle_de(qui) : FIN_INCONNUE};
     if (!deroule_ && scene_attend_ < 0) return {scene_debut_, FIN_INCONNUE};
     std::int64_t fin = deroule_ ? fin_de_la_scene() : scene_mesure_;
     if (scene_attend_ >= 0) fin = std::min(fin, scene_mesure_);
@@ -912,6 +961,7 @@ bool Sequenceur::commencer_mesure(FileEvenements& f) noexcept [[clang::nonblocki
     }
     avant_mesure_ = mesure_;
     if (scene >= 0) {
+        avant_scene_ = scene_;
         scene_ = scene;
         avant_scene_debut_ = scene_debut_;
         scene_debut_ = mesure_;
@@ -1408,6 +1458,8 @@ std::uint32_t Sequenceur::compter(std::uint32_t n, FileEvenements& f) noexcept [
 bool Sequenceur::dire_les_imprimees(FileEvenements& f) noexcept [[clang::nonblocking]] {
     const double ici = place_a(static_cast<double>(curseur_));
     const double place_ = croche_ < 0 ? ici : static_cast<double>(croche_ * CROCHE_IMPRIMEE);
+    // Sa boucle se lit où en est le morceau, ou sa section si elles repartent, comme les pas dont elle vient.
+    const double origine = m_->repart ? static_cast<double>(section_a(place_).debut * IMPULSIONS_MESURE) : 0;
     for (const std::uint8_t t : LES_PISTES) {
         if (!m_->est_imprimee(t)) continue;
         Evenement e;
@@ -1415,7 +1467,7 @@ bool Sequenceur::dire_les_imprimees(FileEvenements& f) noexcept [[clang::nonbloc
         e.tranche = t;
         // Celle qui joue une machine se tait ici : ses notes partent par le MIDI.
         e.rang = voie_joue(voie_de(t), place_) && !m_->est_une_machine(t) ? static_cast<std::uint16_t>(variation_a(t, place_)) : IMPRIMEE_MUETTE;
-        e.valeur = ici;
+        e.valeur = std::max(ici - origine, 0.0);
         if (!dire(f, e)) return false;
     }
     croche_ = croche_ < 0 ? static_cast<std::int64_t>(std::floor(ici / CROCHE_IMPRIMEE + RIEN)) + 1 : croche_ + 1;
@@ -1430,7 +1482,7 @@ Morceau* Sequenceur::charger(Morceau* m) noexcept [[clang::nonblocking]] {
     m_ = m;
     ancre_t_ = ancre_place_ = 0;
     debut_ = curseur_ = 0;
-    scene_ = entendue_ = 0;
+    scene_ = entendue_ = avant_scene_ = 0;
     nb_poses_ = 0;                      // ce morceau-là vient avec ses tranches : elles n'ont rien entendu
     accorde_ = false;
     scene_debut_ = 0;
@@ -1508,10 +1560,10 @@ bool Sequenceur::deplacer_scene(int de, int vers, int nombre) noexcept [[clang::
     if (m_ == nullptr || !m_->deplacer_scene(de, vers)) return false;
     m_->regler(reg::tranche::morceau, 0, id::morceau_nb_scenes, nombre);
     // Où est passée la scène de ce rang ; −1 : hors du morceau.
-    auto place = [&](int s) noexcept [[clang::nonblocking]] {
-        const int la = s == de ? vers : (de < vers && s > de && s <= vers ? s - 1 : (vers < de && s >= vers && s < de ? s + 1 : s));
-        return la < m_->nb_scenes ? la : -1;
-    };
+    auto ou = [&](int s) noexcept [[clang::nonblocking]] { return s == de ? vers : (de < vers && s > de && s <= vers ? s - 1 : (vers < de && s >= vers && s < de ? s + 1 : s)); };
+    auto place = [&](int s) noexcept [[clang::nonblocking]] { return ou(s) < m_->nb_scenes ? ou(s) : -1; };
+    // Celle d'avant la barre garde sa suite, même hors du morceau : ce qui en reste à jouer est à elle.
+    avant_scene_ = ou(avant_scene_);
     for (int* s : {&scene_, &boucle_scene_, &dernier_.scene, &entendue_})
         if (const int la = place(*s); la >= 0) *s = la;
     if (scene_attend_ >= 0) scene_attend_ = place(scene_attend_);
@@ -1587,9 +1639,18 @@ void Sequenceur::partir(int mesure) noexcept [[clang::nonblocking]] {
 
 void Sequenceur::lire_deroule(int scene, int mesure) noexcept [[clang::nonblocking]] {
     if (m_ == nullptr || scene < 0 || scene >= m_->nb_scenes) return;
-    const int dedans = std::clamp(mesure, 0, std::max<int>(m_->scenes[z(scene)].cycle, 1) - 1);
+    derouler(scene, m_->debut_de(scene), std::clamp(mesure, 0, cycle_de(scene) - 1));
+}
+
+void Sequenceur::lire_section(int scene, int debut) noexcept [[clang::nonblocking]] {
+    if (m_ == nullptr || scene < 0 || scene >= m_->nb_scenes) return;
+    derouler(scene, std::max(debut, 0), 0);
+}
+
+// Le déroulé part, dans cette scène, qui commence à cette mesure du morceau.
+void Sequenceur::derouler(int scene, int debut, int dedans) noexcept [[clang::nonblocking]] {
     const bool compte = decompte_ && !lit_ && dehors_ <= 0;
-    partir(m_->debut_de(scene) + dedans);   // si le déroulé jouait déjà, la boucle vient de retrouver son état
+    partir(debut + dedans);                 // si le déroulé jouait déjà, la boucle vient de retrouver son état
     deroule_ = true;
     boucle_scene_ = scene_;
     boucle_jouent_ = jouent_;
@@ -1664,7 +1725,7 @@ std::int64_t Sequenceur::prochain_depart() const noexcept [[clang::nonblocking]]
     std::int64_t tous_les = 1;
     switch (m_->depart) {
         case 1: tous_les = 4; break;
-        case 2: tous_les = std::max<int>(m_->scenes[z(scene_)].cycle, 1); break;
+        case 2: tous_les = cycle_de(scene_); break;
         case 3: tous_les = 8; break;
         default: break;
     }
@@ -1696,7 +1757,10 @@ void Sequenceur::demander(int tranche, const Demande& d) noexcept [[clang::nonbl
     Demande& la = demandees_[z(tranche)];
     la = la == d ? Demande{} : d;
     attendent_ = static_cast<std::uint16_t>(la == Demande{} ? attendent_ & ~bit(tranche) : attendent_ | bit(tranche));
-    if (la != Demande{}) demandees_mesure_[z(tranche)] = prochain_depart();
+    if (la == Demande{}) return;
+    // Une scène attend : ce qu'on demande après elle part avec elle, même quand elle n'attend pas morceau.depart.
+    const std::int64_t depart = prochain_depart();
+    demandees_mesure_[z(tranche)] = scene_attend_ >= 0 ? std::min(depart, std::max(scene_mesure_, mesure_)) : depart;
 }
 
 void Sequenceur::oublier_les_demandes() noexcept [[clang::nonblocking]] {
@@ -1723,6 +1787,19 @@ void Sequenceur::lancer_scene(int scene) noexcept [[clang::nonblocking]] {
     scene_attend_ = scene;
     oublier_les_demandes();
     scene_mesure_ = prochain_depart();
+}
+
+void Sequenceur::lancer_section(int scene) noexcept [[clang::nonblocking]] {
+    if (m_ == nullptr || scene < 0 || scene >= m_->nb_scenes) return;
+    if (!lit_ || scene_attend_ != scene) {
+        lancer_scene(scene);
+        scene_mesure_ = mesure_;
+        return;
+    }
+    // Elle attend déjà, peut-être plus loin : elle vient à la prochaine barre, avec ce qu'on a demandé depuis pour une piste.
+    scene_mesure_ = std::min(scene_mesure_, mesure_);
+    for (const std::uint8_t t : LES_PISTES) demandees_mesure_[t] = std::min(demandees_mesure_[t], mesure_);
+    a_prevoir_ = true;
 }
 
 void Sequenceur::basculer_a_la_mesure(int cible) noexcept [[clang::nonblocking]] {
@@ -1777,7 +1854,7 @@ Place Sequenceur::place() const noexcept [[clang::nonblocking]] {
         v.joue = static_cast<std::int8_t>(variation_qui_joue(t));
         const Demande& d = demandees_[t];
         if (d == Demande{}) continue;
-        const std::int64_t mesure_du_depart = std::max(deroule_ ? std::min(demandees_mesure_[t], fin_de_la_scene()) : demandees_mesure_[t], mesure_);
+        const std::int64_t mesure_du_depart = depart_de(t);
         if (d.variation != AUCUNE) {
             v.attend = d.variation >= 0 ? d.variation : static_cast<std::int8_t>(m_->variation_de(t, scene_));
             v.mesure = mesure_du_depart;

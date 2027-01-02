@@ -192,7 +192,7 @@
       {"nom": "temps", "type": "u8", "quoi": "0 à 3."},
       {"nom": "pas", "type": "u8", "quoi": "0 à 3 dans le temps."},
       {"nom": "pas_morceau", "type": "f64", "quoi": "Le pas depuis le début, avec sa fraction."},
-      {"nom": "accord", "type": "u8"},
+      {"nom": "accord", "type": "u8", "quoi": "Son rang entier : suite × 16 + sa place."},
       {"nom": "scene", "type": "u8"},
       {"nom": "scene_suivante", "type": "u8", "quoi": "255 : aucune n'attend."},
       {"nom": "mesure_scene", "type": "u16", "quoi": "La mesure dans le cycle de la scène."},

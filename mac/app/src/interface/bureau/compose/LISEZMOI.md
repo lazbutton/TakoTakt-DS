@@ -4,13 +4,13 @@ Tout le morceau en haut, une section qu'on écrit dessous, le son du bras à dro
 
 La page ne dessine rien. `../lieux/compose/lieu.ts` demande à `place.ts` où va chaque pièce, et pose celles qu'il trouve.
 
-| Fichier             | Quoi                                                                                                |
-| ------------------- | --------------------------------------------------------------------------------------------------- |
-| `piece.ts`          | **le contrat** d'une pièce, et leurs neuf noms                                                      |
-| `place.ts`          | où va chaque pièce, en une fonction pure ; les colonnes de la carte, où tombe un pas                |
-| `etat.svelte.ts`    | `compose` : la section qu'on montre, ce qui est ouvert, la séparation, ce qu'on tire                |
-| `lecture.svelte.ts` | `lecture` : LOOP ou SONG, ce qu'on entend, ce qui attend la barre                                   |
-| `<nom>/piece.ts`    | une pièce : `poulpe`, `console`, `carte`, `accords`, `ligne`, `editeur`, `son`, `banque`, `mesures` |
+| Fichier             | Quoi                                                                                                       |
+| ------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `piece.ts`          | **le contrat** d'une pièce, et leurs dix noms                                                              |
+| `place.ts`          | où va chaque pièce, en une fonction pure ; les colonnes de la carte, où tombe un pas                       |
+| `etat.svelte.ts`    | `compose` : la section qu'on montre, ce qui est ouvert, la séparation, ce qu'on tire                       |
+| `lecture.svelte.ts` | `lecture` : LOOP ou SONG, ce qu'on entend, ce qui attend la barre                                          |
+| `<nom>/piece.ts`    | une pièce : `poulpe`, `console`, `carte`, `accords`, `ligne`, `editeur`, `son`, `banque`, `mesures`, `fil` |
 
 ## Poser une pièce
 
@@ -29,6 +29,14 @@ export const piece: Piece = {
 - **Les deux lignes d'en-tête font 18 unités**, 22 points dans la plus petite fenêtre : une cible y déborde d'une unité de chaque côté (`C.cible` : vingt-quatre points, en unités).
 - **Le panneau de droite** garde de quoi montrer neuf lignes d'effets ; il reste 90 à 110 unités à `C.mesures`.
 - **Ce que `zones` lit** range la page : n'y lire que ce qui change les places.
+
+## Le fil
+
+`fil/` (S803) : de la règle d'accords au son du bras, puis à ce qui sort. Chaque note que joue le bras choisi y court en une demi-seconde, à sa teinte et selon sa force. Elle entre à la hauteur qu'elle a dans la grille ; par le haut quand on ne l'y voit pas : tout le son est ouvert, elle est hors des lignes, ou le bras joue une autre lettre que celle qu'on regarde.
+
+- **Son heure est celle de la tête de lecture** (`X.pas`), et rien ne se lance. Une note qui n'a qu'une chance de jouer n'y court pas : le moteur ne dit pas lesquelles ont joué. Ni le swing ni le décalage d'un pas n'y sont, comme dans la grille.
+- **Où est la grille** : la zone « la grille » ou « la bande » que rend la pièce `editeur`. Sans elle, tout entre par le haut.
+- **Il part à 27 unités sous le haut de la règle d'accords** (`DEPART`), là où les accords tendent leur corde dans la maquette.
 
 ## La séparation
 

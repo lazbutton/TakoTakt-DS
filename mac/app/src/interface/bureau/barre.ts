@@ -1,19 +1,25 @@
-// La barre du haut : le nom du morceau ; COMPO, SOUND, MIX, LIVE ; défaire, refaire, REC, le tempo, où l'on en est, la
-// lecture. Aux places de la maquette (barreDuHaut de source/bureau.js), sauf trois : tout y est centré sur les trois feux de
-// macOS, le nom commence après eux, et REC a la place de CAPTURE à sa gauche. Ce qui est vide entre deux cibles déplace la fenêtre (ecran.svelte.ts).
+// La barre du haut, son premier rang : le nom du morceau ; la tonalité, LOOP et SONG, CLICK ; COMPO, SOUND, MIX, LIVE ;
+// défaire, refaire, le point de retour, REC, le tempo, la lecture. Tout y est centré sur les trois feux de macOS, le nom
+// commence après eux, et REC a la place de CAPTURE à sa gauche. Dessous, le second rang (barre/) dit la section qui joue,
+// ce qui sort, le temps et la charge. Ce qui est vide entre deux cibles déplace la fenêtre (ecran.svelte.ts).
 import { reglage } from '../../gen/registre';
 import { auMorceau } from '../../modele';
 import { atelier } from '../etat/atelier.svelte';
 import { magasin } from '../etat/magasin.svelte';
+import { metronome } from '../etat/metronome.svelte';
 import { seul } from '../etat/seul.svelte';
 import { annulation } from '../etabli/defaire';
 import { drapeau } from '../bras/drapeau';
 import { BRAS } from '../textes/bras-socle';
+import { BARRE_T } from '../textes/compose-barre';
 import { BUREAU_MORCEAUX } from '../textes/bureau-morceaux';
 import { BUREAU as T } from '../textes/bureau-socle';
+import { laBarre } from './barre/etat.svelte';
+import { aGauche, HAUT, rangs, type Mot } from './barre/loi';
+import { lecture as sens } from './compose/lecture.svelte';
 import { bureau, LIEUX } from './etat.svelte';
+import { cote } from './harmonie/cote.svelte';
 import type { Contexte } from './page';
-import { BARRE } from './place';
 import {
   BLANC,
   chevronBas,
@@ -21,7 +27,6 @@ import {
   coupe,
   court,
   ETEINT,
-  FAIBLE,
   fleche,
   grain,
   largeurMot,
@@ -30,6 +35,7 @@ import {
   MOT,
   mot,
   rondDeRec,
+  sous,
 } from './traits';
 import { feuilleNommee, leRec } from './trouver.svelte';
 
@@ -51,44 +57,71 @@ function toucherLePoint(): void {
   else atelier.revenirAuPoint();
 }
 
-export function barre(X: Contexte, L: number): void {
+/** Un petit mot qui se clique, souligné quand il est choisi. */
+function petitMot(X: Contexte, ou: Mot, texte: string, choisi: boolean, nom: string, faire: () => void): void {
+  const { ligne: m } = X.place;
+  lib(X.E, ou.x, m - 3.5, texte, { n: choisi ? BLANC : MOT });
+  if (choisi) sous(X.E, ou.x, ou.x + ou.l, m + 6.5, { n: BLANC });
+  X.cible(ou.x - 4, HAUT, ou.l + 8, rangs(m).h, { nom, faire });
+}
+
+/** Le panneau du morceau, où sa tonalité se change. */
+function ouvrirLaTonalite(): void {
+  bureau.aller('compo');
+  cote.montrer('morceau', 'morceau.tonique');
+}
+
+export function barre(X: Contexte): void {
   const { E } = X;
-  const { ligne: m, debut } = X.place;
-  const [y, h] = [2, Math.min(2 * m - 4, BARRE - 4)];
+  const { L, ligne: m, debut } = X.place;
+  const [y, { h }] = [HAUT, rangs(m)];
 
   // Les quatre lieux, au milieu.
-  const larges = LIEUX.map((l) => largeurMot(T.lieux[l]) + 28);
+  const larges = LIEUX.map((l) => largeurMot(T.lieux[l]) + 20);
   let x = L / 2 - larges.reduce((a, b) => a + b, 0) / 2;
-  const place = x - debut - 30;
+  const lx = x;
   for (const [i, lieu] of LIEUX.entries()) {
     const l = larges[i] ?? 0;
     const fait = bureau.estFait(lieu);
     const la = lieu === bureau.lieu && bureau.feuille !== MORCEAUX;
     mot(E, x + l / 2, m - 5, T.lieux[lieu], { n: la ? BLANC : fait ? MOT : ETEINT, a: 'c' });
-    if (la) grain(E, x + l / 2, m + 11, BLANC, 1.4);
+    if (la) grain(E, x + l / 2, m + 8, BLANC, 1.4);
     if (fait) X.cible(x, y, l, h, { nom: T.lieux[lieu], faire: () => void bureau.aller(lieu) });
     x += l;
   }
 
-  // Le morceau : il s'enregistre seul, et rien ne le dit, sauf quand il n'a pas pu.
+  // Le morceau : il s'enregistre seul, et rien ne le dit, sauf quand il n'a pas pu. Entre lui et les lieux, ce qu'on clique.
   const rate = seul.rate === null ? '' : BUREAU_MORCEAUX[seul.rate === 'attend' ? 'attend' : 'pasEcrit'];
-  const large = rate === '' ? 0 : largeurMot(rate, 1.25) + 14;
-  const w = mot(E, debut, m - 5, coupe(court(atelier.titre, 32), place - 20 - large, 2), { n: BLANC });
+  const titre = court(atelier.titre, 32);
+  const gauche = aGauche(
+    lx,
+    debut,
+    {
+      boucle: largeurMot(BARRE_T.boucle, 1.5),
+      morceau: largeurMot(BARRE_T.morceau, 1.5),
+      clic: largeurMot(BARRE_T.clic, 1.5),
+      ton: largeurMot(laBarre.ton, 1.5),
+    },
+    largeurMot(titre, 2),
+    rate === '' ? 0 : largeurMot(rate, 1.25) + 14,
+  );
+  const w = mot(E, debut, m - 5, coupe(titre, gauche.nom, 2), { n: BLANC });
   if (rate !== '') lib(E, debut + w + 26, m - 3, rate, { n: MOT, z: 1.25 });
   if (feuilleNommee(MORCEAUX) !== null) {
     chevronBas(E, debut + w + 8, m);
     X.cible(debut - 8, y, w + 32, h, { nom: 'le morceau', faire: () => bureau.ouvrir(MORCEAUX) });
   }
 
-  // De droite à gauche : la lecture, où l'on en est, le tempo.
+  if (gauche.ton !== null) {
+    lib(E, gauche.ton.x, m - 3.5, laBarre.ton, { n: CLAIR });
+    X.cible(gauche.ton.x - 4, y, gauche.ton.l + 8, h, { nom: 'la tonalité', faire: ouvrirLaTonalite });
+  }
+  petitMot(X, gauche.boucle, BARRE_T.boucle, sens.mode === 'loop', BARRE_T.boucle, () => (sens.mode = 'loop'));
+  petitMot(X, gauche.morceau, BARRE_T.morceau, sens.mode === 'song', BARRE_T.morceau, () => (sens.mode = 'song'));
+  petitMot(X, gauche.clic, BARRE_T.clic, metronome.clic, BARRE_T.clic, () => (metronome.clic = !metronome.clic));
+
+  // De droite à gauche : la lecture et où l'on en est (à part, plus bas), le tempo.
   const xl = L - 26;
-  lecture(E, xl, m, X.joue);
-  X.cible(xl - 16, y, 32, h, { nom: 'lecture', faire: lire });
-  const p = X.joue ? X.pasEntier : 0;
-  lib(E, xl - 26, m - 3.5, `${Math.floor(p / 16) + 1}.${(Math.floor(p / 4) % 4) + 1}`, {
-    n: X.joue ? CLAIR : FAIBLE,
-    a: 'd',
-  });
   const xt = xl - 60;
   const tempo = atelier.valeur(auMorceau('morceau.tempo'));
   const wt = lib(E, xt, m - 3.5, T.bpm(String(Math.round(tempo * 10) / 10)), { n: CLAIR, a: 'd' });
@@ -132,4 +165,11 @@ export function barre(X: Contexte, L: number): void {
     fleche(E, xx, m, sens, peut ? CLAIR : ETEINT);
     if (peut) X.cible(xx - 13, y, 27, h, { nom, faire });
   }
+}
+
+export function laLecture(X: Contexte): void {
+  const { L, ligne: m } = X.place;
+  const xl = L - 26;
+  lecture(X.E, xl, m, X.joue);
+  X.cible(xl - 16, HAUT, 32, rangs(m).h, { nom: 'lecture', faire: lire });
 }

@@ -40,7 +40,8 @@ void fermer(int& fd) {
 bool ExportAPart::lancer(std::vector<std::uint8_t> projet, const Demande& d, std::string& pourquoi) {
     std::vector<std::string> mots = {"--rendre", "-", d.vers, "--messages", "--avance", "--frequence", std::to_string(d.frequence), "--format", std::to_string(d.bits)};
     if (d.deroule) mots.emplace_back("--deroule");
-    else mots.insert(mots.end(), {"--mesures", std::to_string(d.mesures)});
+    else mots.insert(mots.end(), {"--mesures", std::to_string(d.mesures), "--depuis", std::to_string(d.depuis)});
+    if (d.tenue && !d.deroule) mots.emplace_back("--tenue");
     if (d.pistes) mots.emplace_back("--pistes");
     return partir(std::move(projet), d.vers, std::move(mots), pourquoi);
 }
