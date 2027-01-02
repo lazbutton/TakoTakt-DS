@@ -100,7 +100,7 @@ function uneSection(
     lib(E, u, LETTRES + 2.5 * (GRAND - z), a.dit, { z, n: vif || blanche ? BLANC : pareille || propose ? CLAIR : MOT });
   }
   if (propose) return;
-  X.cible(c.x - 1.5, y, c.l - 1, H, {
+  X.cible(c.x - 2.5, y, c.l, H, {
     nom: `harmonie ${k}`,
     curseur: 'grab',
     faire: () => compose.choisir(k),
