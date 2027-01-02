@@ -42,7 +42,6 @@ import {
   type OptionsDeBouton,
 } from '../../traits';
 import type { Piece } from '../piece';
-import type { PlaceDeCompose } from '../place';
 import { arrangement } from './arranger.svelte';
 import { dit } from './dit.svelte';
 import { ROULE, tirage, type Tirage } from './tirage.svelte';
@@ -57,10 +56,12 @@ const SERREE = 540;
 
 // --- La ligne ----------------------------------------------------------------------------------------------------------
 
-function laLigne(C: PlaceDeCompose, X: Contexte, l: number, h: number): void {
+/** Ce que les noms de la grille prennent à gauche : la ligne commence où commencent les pas. */
+let marge = 0;
+function laLigne(X: Contexte, l: number, h: number): void {
   if (vue.bras === null) return;
   const serre = l < SERREE;
-  const u = serre ? 0 : (C.grille?.x ?? 0) - (C.ligne?.x ?? 0);
+  const u = serre ? 0 : marge;
   const { garde } = vue;
   if (arrangement.tient !== null) return lArrangement(X, u, h);
   if (tirage.tient !== null) return leTirage(X, u, l, h, tirage.tient);
@@ -92,7 +93,7 @@ function lesMots(X: Contexte, x: number, h: number, serre: boolean): number {
       [GRILLE.choisir, () => (ecriture.choisit = !ecriture.choisit), { la: ecriture.choisit }],
       ...(seColle() ? ([[GRILLE.coller, coller]] as const) : []),
     ],
-    { ecart: serre ? 10 : 20, teinte: couleurDuBras(bureau.place) },
+    { ecart: serre ? 10 : 20, teinte: couleurDuBras(vue.place) },
   );
 }
 
@@ -100,7 +101,7 @@ function lesMots(X: Contexte, x: number, h: number, serre: boolean): number {
 function leTitre(X: Contexte, x: number, h: number, serre: boolean): number {
   const bras = coupe((vue.bras ?? '').toUpperCase(), serre ? 44 : 84, 1.5);
   const titre = serre ? bras : `${bras} · ${coupe(vue.section.toUpperCase(), 84, 1.5)}`;
-  return lib(X.E, x, h / 2 - 3.5, titre, { n: BLANC, teinte: couleurDuBras(bureau.place) });
+  return lib(X.E, x, h / 2 - 3.5, titre, { n: BLANC, teinte: couleurDuBras(vue.place) });
 }
 
 /** IDEA, VARY et le dé, leur pointillé dessous : ils proposent, ils n'écrivent pas. Une boucle ne s'invente pas : SHUFFLE, et
@@ -136,7 +137,7 @@ function pointille(X: Contexte, x: number, h: number, s: string, faire: () => vo
 
 function lesMesures(X: Contexte, x0: number, h: number, serre: boolean): number {
   const { lus } = vue;
-  const [m, la, teinte] = [h / 2 - 5, enMesures(lus), couleurDuBras(bureau.place)];
+  const [m, la, teinte] = [h / 2 - 5, enMesures(lus), couleurDuBras(vue.place)];
   let x = x0;
   // Ni une, ni deux, ni quatre, ni huit : ses pas se lisent sous elles.
   if (la === null) lib(X.E, x + (MESURES.length * CHIFFRE) / 2, m + 12, GRILLE.pas(lus), { n: BLANC, a: 'c', z: 1.15 });
@@ -262,7 +263,7 @@ function leMotifSurPlace(X: Contexte, l: number, h: number): void {
   // Ce qu'il y a dessous ne se touche pas au travers.
   X.cible(0, 0, l, h, { nom: 'le motif', nue: true });
   contour(X, 'ligne, le motif', 0.5, 0.5, l - 1, h - 1, FAIBLE);
-  const [g, teinte] = [leMotif(atelier.piste), couleurDuBras(bureau.place)];
+  const [g, teinte] = [leMotif(atelier.piste), couleurDuBras(vue.place)];
   poserLesLignes(X, BORD, 4, g.lire(atelier.essai ?? atelier.projet), g, { teinte });
   poserLEtalement(X, BORD + 2 * LARGEUR, 4 + RANG, teinte);
 }
@@ -276,7 +277,9 @@ export const piece: Piece = {
   zones(C) {
     const { ligne } = C;
     if (ligne === null) return [];
-    const zones: Zone[] = [{ nom: 'la ligne', ...ligne, dessiner: (X, l, h) => laLigne(C, X, l, h) }];
+    marge = (C.grille?.x ?? ligne.x) - ligne.x;
+    // (Toujours la même fonction : une neuve ferait refaire la ligne à chaque rangement.)
+    const zones: Zone[] = [{ nom: 'la ligne', ...ligne, dessiner: laLigne }];
     if (ouvert.quoi === 'motif' && C.grille !== null)
       zones.push({
         nom: 'la ligne, le motif',

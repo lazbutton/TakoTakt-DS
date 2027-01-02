@@ -303,8 +303,7 @@ it('une image reste sous 4 ms à 2560 × 1440, en lecture, pendant qu’un dé a
   const vingt = await fois();
   const releve = { premier: refaites(de, un), vingt: refaites(un, vingt) };
   writeFileSync(join(PHOTOS, '../compose-ligne-fader.txt'), JSON.stringify(releve));
-  // À chaque cran, rien. (Le premier fait naître « défaire » : la page entière se refait une fois.)
-  expect(releve.vingt['la ligne'] ?? 0).toBe(0);
+  expect((releve.premier['la ligne'] ?? 0) + (releve.vingt['la ligne'] ?? 0)).toBe(0);
   await b.cliquer('DICE');
   await b.cliquer('SECTION');
   await b.attendre('elle attend', `${A}.essai !== null`);

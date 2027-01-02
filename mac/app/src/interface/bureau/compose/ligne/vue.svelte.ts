@@ -4,9 +4,12 @@ import { lesSections } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { ecriture } from '../../compo/etat.svelte';
 import { aGarder } from '../../compo/ligne';
+import { bureau } from '../../etat.svelte';
 import { compose } from '../etat.svelte';
 
 class LaVue {
+  /** Celle du bras choisi, pour sa teinte. « bureau.place » lit tout le morceau : en dessinant, on passe par ici. */
+  readonly place = $derived(bureau.place);
   readonly bras = $derived(atelier.projet.pistes[atelier.piste] === undefined ? null : atelier.nomDe(atelier.piste));
   readonly noms = $derived(
     lesSections(atelier.projet)
