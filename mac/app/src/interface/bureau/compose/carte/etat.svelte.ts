@@ -3,7 +3,7 @@
 //   carte.proposer({ projet, garder, rendre })   ce morceau-là, en pointillé, à la place du nôtre, avec KEEP et BACK (ARRANGE)
 //   carte.propose = null                         il s'en va
 //   carte.arranger = () => …                     ce que fait le mot ARRANGE, après le « + » ; null : il ne se montre pas
-//   carte.vise = { section, tranche }            ce qu'éclaire ce qu'on tire d'ailleurs ; null : rien
+//   carte.vise = { section, tranche }            la case au-dessus de laquelle est ce qu'on tire d'ailleurs
 //   ceQuiEstLa(C, x, y)                          la section et le bras sous ce point de la fenêtre : où lâcher
 import { auMorceau, valeurDe, type Projet } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';

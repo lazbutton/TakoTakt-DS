@@ -38,7 +38,7 @@ export function choisir(section: number, tranche?: number): void {
   const [avant, bras] = [compose.section, atelier.piste];
   compose.choisir(section, tranche);
   if (section !== avant) pincer(`section ${section}`);
-  if (section !== avant || atelier.piste !== bras) pincer(`rang ${atelier.piste}`);
+  if (section !== avant || atelier.piste !== bras) pincer(`rang ${bureau.place}`);
 }
 
 /** Sa copie vient juste après elle, ou à cette place ; on la montre : c'est elle qu'on va retoucher. */
@@ -140,6 +140,8 @@ class Main {
       if (this.tient !== null) this.tient = null;
       return;
     }
+    // Une autre pièce tire déjà quelque chose : ce n'est pas à nous.
+    if (this.tire === null && compose.tire !== null) return;
     this.tient = m;
     if (this.tire !== null) return;
     this.tire = { sorte: m.sorte, dessiner: () => undefined, lacher: () => undefined };

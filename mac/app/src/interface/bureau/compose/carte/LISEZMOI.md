@@ -9,14 +9,15 @@ Tous les bras par toutes les sections : qui joue où, et la tête de lecture des
 | `gestes.svelte.ts` | ce qu'on y fait, un « défaire » chacun ; le clic droit ; ce qu'on tient                                      |
 | `vue.svelte.ts`    | ce qu'elle montre du morceau, tenu par son texte : un fader ne la refait pas                                 |
 | `etat.svelte.ts`   | **le contrat** avec les autres pièces : la proposition d'ARRANGE, ce qu'on vise, ce qu'il y a sous la souris |
+| `tire.svelte.ts`   | un son, un effet, une suite tirés d'une autre pièce : la case dessous, et le lâcher                          |
 | `phase.ts`         | où en est la phrase de chaque bras dans la section qui joue                                                  |
 
 ## Ce que les autres y prennent
 
 - **Les colonnes** : `colonnesDeLaCarte(mesures, C.carte.l)`, pas `colonnes` de `place.ts` ; elle garde au bout de quoi ajouter une section et en proposer. La ligne HARMONY prend les mêmes.
 - **Proposer un morceau** (ARRANGE, le dé) : `carte.arranger = …` pose le mot ; `carte.proposer({ projet, garder, rendre })` le dessine en pointillé, avec KEEP et BACK. Tant qu'il est là, rien d'autre ne se touche.
-- **Où l'on lâche** : `ceQuiEstLa(C, x, y)` rend la section et le bras sous un point de la fenêtre, console comprise. Un son tiré de la banque éclaire tout son bras ; qui tire autre chose pose `carte.vise`.
-- **Les cordes** : `section 2` et `rang 3` (sa tranche) sont les noms à pincer.
+- **Où l'on lâche** : `ceQuiEstLa(C, x, y)` rend la section et le bras sous un point de la fenêtre, console comprise. Un son ou un effet amené sur une case éclaire tout son bras ; une suite, `carte.vise` dit sur quelle section. Au lever, la carte met `compose.tire` à null et appelle `lacher({ section, tranche })`, comme la console ; s'il y est encore après, personne ne l'a pris.
+- **Les cordes** : `section 2` (son rang, de 0) et `rang 3` (la place du bras, de 1 : la même corde que la console) sont les noms à pincer.
 
 ## À savoir
 

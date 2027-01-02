@@ -246,6 +246,24 @@ it('dupliquer, ranger, nommer, copier, allonger, couper, retirer : à la souris,
     await b.image();
   }
 
+  // Un son amené d'ailleurs : son bras s'éclaire, et la carte dit où on l'a lâché. Hors d'elle, elle n'y touche pas.
+  const [vide, la] = [await b.app.page<[number, number]>(`(() => { const e = ${ICI}.ecran, z = e.zones.find((x) => x.nom === 'carte, les noms'); return [(z.x - 60) * e.place.s, (z.y + 9) * e.place.s]; })()`), await b.ou('case 2.2')]; // prettier-ignore
+  const tirer = `(window.lache = null, ${C}.tire = { sorte: 'son', dessiner() {}, lacher: (x) => (window.lache = x) }, null)`;
+  await b.souris('mousePressed', ...vide);
+  await b.app.page(tirer);
+  await b.souris('mouseMoved', la.mx, la.my);
+  await b.image();
+  expect(await b.app.page(`${ICI}.carte.vise`)).toEqual({ section: 2, tranche: places[1] });
+  await photo(b, 'un-son');
+  await b.souris('mouseReleased', la.mx, la.my);
+  expect(await b.app.page(`[window.lache, ${C}.tire, ${ICI}.carte.vise]`)).toEqual([{ section: 2, tranche: places[1] }, null, null]); // prettier-ignore
+  await b.souris('mousePressed', ...vide);
+  await b.app.page(tirer);
+  await b.souris('mouseReleased', ...vide);
+  expect(await b.app.page(`[window.lache, ${C}.tire !== null]`)).toEqual([null, true]);
+  await b.app.page(`(${C}.tire = null)`);
+  expect(await morceau(b)).toBe(avant);
+
   // Le clic droit.
   const joue = caseDuBras(p0, 0, t)?.joue === true;
   await enUneFois(b, 'la taire, la rendre', () => menu(b, `case ${rang + 1}.0`, joue ? /SILENCE/ : /PLAY/));

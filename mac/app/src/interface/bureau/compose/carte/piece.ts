@@ -32,12 +32,11 @@ import {
   plus,
   trait,
 } from '../../traits';
-import { sonTire } from '../banque/tirer.svelte';
 import { compose } from '../etat.svelte';
 import { lecture } from '../lecture.svelte';
 import type { Piece } from '../piece';
 import { ligneDeCompose, type PlaceDeCompose } from '../place';
-import { carte, ceQuiEstLa } from './etat.svelte';
+import { carte } from './etat.svelte';
 import {
   allonger,
   choisir,
@@ -53,6 +52,7 @@ import {
 } from './gestes.svelte';
 import { colonnesDeLaCarte, COUPS, coupA, mesuresTirees, parDeux, type Colonne, type LigneVue } from './loi';
 import { phaseDeLaSection } from './phase';
+import { surLaCarte } from './tire.svelte';
 import { vue } from './vue.svelte';
 
 /** L'air entre la console et la carte (place.ts) : le trait de chaque bras le traverse. */
@@ -235,7 +235,7 @@ function lesCases(C: PlaceDeCompose, X: Contexte): void {
     const teinte = couleurDuBras(i + 1);
     const tu = setait(l.tranche, seuls);
     const bas = y + C.r - 1;
-    corde(X, `rang ${l.tranche}`, -GAUCHE, C.carte.l, bas, choisi ? CLAIR : FOND, { gras: choisi ? 0.6 : 0.4, teinte: choisi ? teinte : null }); // prettier-ignore
+    corde(X, `rang ${i + 1}`, -GAUCHE, C.carte.l, bas, choisi ? CLAIR : FOND, { gras: choisi ? 0.6 : 0.4, teinte: choisi ? teinte : null }); // prettier-ignore
     peindre(X.E, (p) => {
       p.strokeStyle = couleur(teinte);
       p.lineCap = 'butt';
@@ -436,9 +436,7 @@ function ceQuOnTire(C: PlaceDeCompose, X: Contexte): void {
   // Un son, un effet, parti d'ailleurs : tout son bras s'éclaire, c'est à lui qu'on le donne.
   const sorte = compose.tire?.sorte;
   if (sorte !== 'son' && sorte !== 'effet') return;
-  const ou = sorte === 'son' ? sonTire.ou : null;
-  const vise = carte.vise ?? (ou === null ? null : ceQuiEstLa(C, ou.x, ou.y));
-  const ligne = lignes.find((x) => x.l.tranche === vise?.tranche);
+  const ligne = lignes.find((x) => x.l.tranche === carte.vise?.tranche);
   if (ligne === undefined) return;
   const y = haut + ligne.y + C.r / 2 + SOUS;
   const teinte = couleurDuBras(ligne.i + 1);
@@ -456,6 +454,7 @@ function etiquette(C: PlaceDeCompose, X: Contexte, x: number, y: number, s: stri
 
 export const piece: Piece = {
   zones(C): readonly Zone[] {
+    surLaCarte.suivre(C);
     const [tout, grille] = [toute(C), autourDeLaGrille(C)];
     return [
       { nom: 'carte, les noms', ...C.noms, air: [DEBORD, 0, 0, 0], dessiner: (X, _l, h) => lesNoms(C, X, h) },
