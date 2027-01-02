@@ -230,7 +230,7 @@ static void panneau_scenes(void)
     {
         const vue_t V = place_neuve(BAS, 4, 107, 168, 20);
         if (f)
-            croix_cadre(&V, w + (f == 1 ? 5 : 31), 107, 26, 20);
+            croix_cadre(&V, w + (f == 1 ? 9 : 37), 107, 16, 20);      // (le chevron seul : la lettre est entre les deux)
         lib(&V, PX(6), PX(114), t, GRIS_MOT, GAUCHE);
         chevron(&V, PX(w + 17), PX(118), -1, autres ? CLAIR : ETEINT);
         mot(&V, MOT_10, PX(w + 31), PX(113), (const char[2]){ (char)('A' + U.progression), 0 }, BLANC, MILIEU);
