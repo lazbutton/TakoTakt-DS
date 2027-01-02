@@ -48,10 +48,11 @@ function quatreSections(): Projet {
     p = appliquer(p, o).projet;
   return p;
 }
-/** Dans la page : chaque position que dit le moteur, avec sa scène, et chaque moment du déroulé. */
+/** Dans la page : chaque position que dit le moteur, avec sa scène, et le premier moment du déroulé depuis qu'on l'a oublié.
+ * Un pas se compte depuis le début du morceau, même quand on part du milieu. */
 const RELEVER = `(window.dites = [], ${ICI}.magasin.entendre((m) => {
   if (m.type === 'position' && m.lecture === 1) window.dites.push({ pas: m.pas_morceau, scene: m.scene, section: ${ICI}.compose.section });
-  if (m.type === 'deroule') window.deroule = m;
+  if (m.type === 'deroule' && m.lecture === 1) window.deroule ??= m;
 }), null)`;
 const L = `${ICI}.lecture`;
 const C = `${ICI}.compose`;
@@ -120,7 +121,8 @@ describe('LOOP et SONG', () => {
     await b.attendre('la section 1', `${L}.joue === 1`);
     expect((await b.app.page<Dite[]>('window.dites'))[0]).toMatchObject({ scene: 1 });
     // D'une mesure, elle se redit : trois tours plus loin, c'est encore elle.
-    await b.attendre('trois tours', 'window.dites.at(-1).pas > 50');
+    expect(await b.app.page('[window.deroule.scene, window.deroule.mesure, window.deroule.pas_scene < 4]')).toEqual([1, 0, true]); // prettier-ignore
+    await b.attendre('trois tours', 'window.dites.at(-1).pas > window.dites[0].pas + 50');
     expect(new Set((await b.app.page<Dite[]>('window.dites')).map((d) => d.scene))).toEqual(new Set([1]));
 
     // Trois passages, demandés au milieu d'une mesure : chacun tombe sur la barre.
@@ -164,10 +166,10 @@ describe('LOOP et SONG', () => {
     expect(await b.app.page(`${L}.joue`)).toBe(3);
     await b.cliquer('lecture');
     await b.attendre('l’arrêt', `${L}.joue === null`);
-    await b.app.page('(window.dites = [], null)');
+    await b.app.page('(window.dites = [], window.deroule = undefined, null)');
     await b.cliquer('lecture');
     await b.attendre('la reprise', 'window.dites.length > 2');
-    expect(await b.app.page(`[window.dites[0].scene, window.dites[0].pas < 4, window.deroule.mesure]`)).toEqual([3, true, 0]); // prettier-ignore
+    expect(await b.app.page('[window.deroule.scene, window.deroule.mesure, window.deroule.pas_scene < 4]')).toEqual([3, 0, true]); // prettier-ignore
     expect(await b.app.page(`${ICI}.atelier.modifie`)).toBe(false);
     expect(await b.plaintes()).toEqual([]);
   });
@@ -194,7 +196,10 @@ describe('LOOP et SONG', () => {
     expect(await b.app.page(`[${L}.attend, ${C}.section]`)).toEqual([null, 0]);
     await b.attendre('la fin du morceau', `${L}.joue === null`);
     // À l'arrêt, LIVE repart d'où s'arrête COMPOSE, et le morceau y suit son cours même si COMPOSE est à LOOP.
-    await b.app.page(`(${L}.mode = 'loop', ${C}.choisir(1), ${ICI}.bureau.aller('live'), window.dites = [], null)`);
+    await b.app.page(`(${L}.mode = 'loop', ${C}.choisir(1), null)`);
+    await b.image();
+    await b.cliquer('LIVE');
+    await b.app.page('(window.dites = [], null)');
     await b.cliquer('lecture');
     await b.attendre('la suite', `window.dites.some((d) => d.scene === 2)`);
     expect(await b.app.page('window.dites[0].scene')).toBe(1);
@@ -294,7 +299,7 @@ describe('bouger sans tout redessiner', () => {
     await b.image();
     // Une bulle, et une autre qui la recouvre à moitié : la première se refait, la seconde reste devant.
     await b.app.page(`(() => {
-      const E = ${ICI}, pave = (X, l, h, n) => X.E.vue({ z: 1 }).carre(l / 2 - 0.5, h / 2 - 0.5, l, n, h).finir();
+      const E = ${ICI}, pave = (X, l, h, n) => { const T = X.E.vue({ z: 1 }); T.carre(l / 2 - 0.5, h / 2 - 0.5, l, n, h); T.finir(); };
       const ou = E.ecran.zones.find((z) => z.nom === 'grille');
       window.bulle = { x: ou.x + 60, y: ou.y + 40 };
       E.poserUnDessus('a', { zones: () => [{ nom: 'bulle a', ...window.bulle, l: 60, h: 40, dessiner(X, l, h) { X.age('bulle', 0.3); pave(X, l, h, 4); X.cible(0, 0, l, h, { nom: 'bulle a', nue: true, faire: () => (window.clic = 'bulle a') }); } }],
