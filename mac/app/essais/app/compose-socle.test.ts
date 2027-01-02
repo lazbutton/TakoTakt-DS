@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { appliquer, auMorceau, type Projet } from '../../src/modele';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
-import { auMorceauDe, laDemoReprise } from './parcours';
+import { auMorceauDe, laDemoReprise, s } from './parcours';
 import { MESURER } from './vitesse';
 
 const BUILD = join(import.meta.dirname, '../../../build');
@@ -213,6 +213,15 @@ describe('bouger sans tout redessiner', () => {
       const a = X.age('essai', 0.5); window.ages = [...(window.ages ?? []), a];
       trait(X, [[0, h / 2], [l / 2, h / 2 + (a === null ? 0 : 6 * Math.sin(a * 52))], [l, h / 2]], 12);
     } }] });
+    // Elle se lance elle-même en dessinant, avant ou après avoir demandé son âge.
+    E.poserUnePiece('poulpe', { zones: (C) => [{ nom: 'nee', ...C.poulpe, dessiner(X) {
+      const quand = window.naitre; window.naitre = null;
+      if (quand === 'avant') E.mouvements.lancer('nee', 0.3);
+      const a = X.age('nee', 0.3);
+      if (quand === 'apres') E.mouvements.lancer('nee', 0.3);
+      window.nees = [...(window.nees ?? []), a];
+      X.age('reveil', 0.01);
+    } }] });
     E.poserUnePiece('editeur', { zones: (C) => [
       { nom: 'grille', ...C.editeur, dessiner(X, l, h) { for (let x = 0; x < l; x += 20) trait(X, [[x, 0], [x, h]], 5); X.cible(0, 0, l, h, { nom: 'dessous', faire: () => (window.clic = 'dessous') }); } },
       { nom: 'tete', ...C.grille, dessus: true, dessiner(X, l, h) { if (!X.joue) return; const x = ((X.pas % 16) / 16) * l; trait(X, [[x, 0], [x, h]], 15); } },
@@ -241,6 +250,17 @@ describe('bouger sans tout redessiner', () => {
     const images = await b.app.page<number>(`${ICI}.ecran.images`);
     await b.app.page('new Promise((ok) => setTimeout(ok, 400))');
     expect(await b.app.page(`${ICI}.ecran.images`)).toBe(images);
+
+    // Lancé pendant le dessin qui en lit l'âge, il va jusqu'au bout aussi.
+    for (const quand of ['avant', 'apres']) {
+      await b.app.page(
+        `(window.nees = [], window.naitre = ${s(quand)}, ${ICI}.mouvements.lancer('reveil', 0.01), null)`,
+      );
+      await b.app.page('new Promise((ok) => setTimeout(ok, 600))');
+      const nees = await b.app.page<(number | null)[]>('window.nees');
+      expect(nees.filter((a) => a !== null).length, quand).toBeGreaterThan(5);
+      expect(nees.at(-1), quand).toBeNull();
+    }
 
     // En lecture : la tête à chaque image, la grille pas une fois.
     await b.cliquer('lecture');
