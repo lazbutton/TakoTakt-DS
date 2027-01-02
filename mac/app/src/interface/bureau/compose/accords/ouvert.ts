@@ -5,9 +5,11 @@ import { HARMONIE } from '../../../textes/bureau-harmonie';
 import { ACCORDS as T } from '../../../textes/compose-accords';
 import { atelier } from '../../../etat/atelier.svelte';
 import { lAccord, tempsDe } from '../../../bras/chords/loi';
+import { ecriture } from '../../compo/etat.svelte';
 import { bureau } from '../../etat.svelte';
 import { accord, nomDe } from '../../harmonie/accord.svelte';
 import { contour, ouvert as ouverture } from '../../mouvement';
+import { peindre } from '../../mouvement/crayon';
 import type { Contexte, Zone } from '../../page';
 import type { Boite } from '../../place';
 import { lAccordChoisi, LIGNES } from '../../panneaux/accord/accord';
@@ -30,12 +32,15 @@ import { vue } from './vue.svelte';
 const [BORD, RANGEE] = [8, 26] as const;
 const LARGEUR_DE_L_ACCORD = LARGE + 2 * BORD;
 
+/** La toile de devant est transparente : ce qui s'y ouvre cache d'abord ce qu'il couvre. */
+const noir = (X: Contexte, l: number, h: number): void =>
+  peindre(X.E, (c) => {
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, l, h);
+  });
 /** Un fond noir, rien de dessous ne se touche au travers, et son contour se trace. */
 function fond(X: Contexte, nom: string, cle: string, l: number, h: number): void {
-  const { c } = X.E;
-  X.E.rendre();
-  c.fillStyle = '#000';
-  c.fillRect(0, 0, l, h);
+  noir(X, l, h);
   X.cible(0, 0, l, h, { nom, nue: true });
   contour(X, cle, 0.5, 0.5, l - 1, h - 1, CLAIR);
 }
@@ -161,10 +166,7 @@ function etiquette(): Zone | null {
     h: 16,
     dessus: true,
     dessiner(X, _l, h) {
-      const { c } = X.E;
-      X.E.rendre();
-      c.fillStyle = '#000';
-      c.fillRect(0, 0, w, h);
+      noir(X, w, h);
       forme(X.E, 0.5, 0.5, w - 1, h - 1, CLAIR);
       lib(X.E, 7, h / 2 - 4, s, { n: BLANC, z: 1.7 });
     },
@@ -184,6 +186,8 @@ function garder(C: PlaceDeCompose, accordOuvert: Boite | null, tonalite: Boite |
 }
 export function zonesOuvertes(): readonly Zone[] {
   const { C } = ouvert;
+  // Ce qui range la page (../../lieux/compose/lieu.ts) : la place qu'on vient de lire a changé avec.
+  void [compose.partage, compose.etage, compose.banque, ecriture.sorte, atelier.places.length];
   if (C === null || bureau.lieu !== 'compose' || bureau.feuille !== null) return [];
   const [a, t] = [boiteDeLAccord(C), boiteDeLaTonalite(C)];
   garder(C, a, t);

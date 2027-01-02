@@ -22,14 +22,14 @@ const dans = (b: Boite, x: number, y: number): boolean => x >= b.x && x < b.x + 
 class Ouvert {
   /** KEY, SCALE, SWING et TAP, sous la tonalité. */
   tonalite = $state(false);
-  /** Où est la page, la dernière fois qu'elle s'est rangée. */
-  C = $state.raw<PlaceDeCompose | null>(null);
+  /** Où est la page, la dernière fois qu'elle s'est rangée. Hors de Svelte : elle se range dans un calcul, qui n'écrit rien. */
+  C: PlaceDeCompose | null = null;
   /** Là où un clic ne les referme pas : chacun, et d'où il s'ouvre. Hors de Svelte : ils se posent en se dessinant. */
   garde: Readonly<Record<'accord' | 'tonalite', readonly Boite[]>> = { accord: [], tonalite: [] };
   private suivi = false;
 
   ranger(C: PlaceDeCompose): void {
-    if (this.C !== C) this.C = C;
+    this.C = C;
     if (this.suivi || typeof window === 'undefined') return;
     this.suivi = true;
     window.addEventListener('pointerdown', this.guetter, { capture: true });
