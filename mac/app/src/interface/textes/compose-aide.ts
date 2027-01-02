@@ -135,6 +135,12 @@ export const GRILLE = {
 
 /** Par leur nom exact. */
 export const EXACTS: Readonly<Record<string, Dit>> = {
+  // --- La carte du tour (bureau/tour/, S829) -------------------------------------------------------------------------
+  'skip the tour': {
+    dit: 'Leaves the tour. Your song comes back, and the Help menu starts it again.',
+    clic: 'LEAVE THE TOUR',
+  },
+  'back to my song': { dit: 'Ends the tour. Your song comes back as you left it.', clic: 'GO BACK' },
   // --- La barre ------------------------------------------------------------------------------------------------------
   COMPOSE: { dit: 'Where you write the song, section by section.', clic: 'GO THERE' },
   COMPO: { dit: 'Where you write what each track plays.', clic: 'GO THERE', commande: 'composer' },
