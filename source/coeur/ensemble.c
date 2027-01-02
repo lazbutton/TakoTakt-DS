@@ -59,7 +59,9 @@ enum
     R_MIROIR = R_FIN_V1,
     R_FLOT = R_MIROIR + 1,          // 2 octets
     R_RECU = R_FLOT + 2,            // 4 octets
-    R_FIN = R_RECU + 4
+    R_FIN_V2 = R_RECU + 4,          // la fin d'une réponse d'avant les progressions
+    R_SAIT = R_FIN_V2,              // bit 0 : il joue les accords de chaque scène du chef
+    R_FIN = R_SAIT + 1
 };
 _Static_assert(R_FIN <= ENS_TAILLE_MEMBRE && R_FIN_V1 == ENS_REPONSE_MIN, "la réponse d'un membre");
 
@@ -327,6 +329,7 @@ void ens_recevoir_membre(ens_t *e, int aid, const uint8_t *buf, int len, uint64_
     m->repond = true;
     m->id = (uint16_t)lire16(buf + R_ID);
     m->etat = buf[R_ETAT] & (ENS_CALE | ENS_JOUE);
+    m->par_scene = len > R_SAIT && (buf[R_SAIT] & 1);
     m->ecart_us = (int16_t)lire16(buf + R_ECART);
     m->vu = t;
     nom_recu(m->nom, buf + R_NOM, ENS_NOM);
@@ -367,7 +370,7 @@ void ens_recevoir_membre(ens_t *e, int aid, const uint8_t *buf, int len, uint64_
     // Le miroir : un nouveau reçoit l'état entier ; un saut est su quand il
     // ne l'attend plus ; sinon, ce qu'il a reçu du flot (un flot qu'on n'a
     // pas écrit, ou trop loin derrière : l'état entier).
-    if (len >= R_FIN && e->par_box)
+    if (len >= R_FIN_V2 && e->par_box)
     {
         uint8_t dr = buf[R_MIROIR];
         uint32_t recu = lire32(buf + R_RECU);
@@ -721,7 +724,8 @@ static bool prendre_accords(ens_t *e, const uint8_t *buf, int len)
     p->septiemes = sept;
     // Un chef d'avant les progressions : depuis le début du morceau.
     const bool dit = len >= C_FIN;
-    return seq_accords_du_chef(a, nb, dit && buf[C_PROGRESSION], dit ? lire32(buf + C_SCENE) : 0) || ton;
+    const int g = dit ? borner(buf[C_PROGRESSION], 0, NB_PROGRESSIONS - 1) : 0;
+    return seq_accords_du_chef(a, nb, g, dit ? lire32(buf + C_SCENE) : 0) || ton;
 }
 
 void ens_recevoir_chef(ens_t *e, const uint8_t *buf, int len, uint64_t t)
@@ -739,6 +743,11 @@ void ens_recevoir_chef(ens_t *e, const uint8_t *buf, int len, uint64_t t)
     uint64_t envoi = lire64(buf + C_ENVOI), heure = lire64(buf + C_HEURE), heure_change = lire64(buf + C_HEURE_CHANGE);
     if (envoi >= HEURE_MAX || heure >= HEURE_MAX || heure_change >= HEURE_MAX || t >= HEURE_MAX)
         return;
+    // Par la box, une trame peut en dépasser une autre : celle d'avant ne remet pas ses accords. (Plus vieille que cela, c'est
+    // une autre horloge : le chef a redémarré.)
+    const bool depassee = e->t_vu && envoi < e->envoi_vu && e->envoi_vu - envoi < (uint64_t)TOPS_MS(ENS_MUET_MS);
+    if (!depassee)
+        e->envoi_vu = envoi;
     e->t_vu = t;
     int64_t d = (int64_t)t - (int64_t)envoi;
     uint8_t num = buf[C_NUMERO];
@@ -767,7 +776,7 @@ void ens_recevoir_chef(ens_t *e, const uint8_t *buf, int len, uint64_t t)
     noter_arrivee(e, d, t);
 
     // Le miroir prend tout le projet du chef par son flot.
-    if (!e->mir.voulu && prendre_accords(e, buf, len))
+    if (!e->mir.voulu && !depassee && prendre_accords(e, buf, len))
         e->accords_changes++;
 
     seq_repere_t r = { 0 };
@@ -820,6 +829,7 @@ int ens_trame_membre_a(ens_t *e, uint8_t buf[ENS_TAILLE_MEMBRE], uint64_t attent
                               | (e->mir.voulu && e->mir.sourd ? 4 : 0));
     mettre16(buf + R_FLOT, e->mir.id_recu);
     mettre32(buf + R_RECU, e->mir.recu);
+    buf[R_SAIT] = 1;
     return R_FIN;
 }
 
@@ -1044,6 +1054,17 @@ int ens_miroir_paquet(ens_t *e, int aid, uint64_t t, uint8_t buf[MIR_PAQUET])
     m->t_paquet = t ? t : 1;
     e->mir.paquets++;
     return M_DONNEES + n;
+}
+
+const char *ens_sans_progressions(const ens_t *e)
+{
+    for (int aid = 1; e->role == ENS_CHEF && aid <= ENS_MEMBRES_MAX; aid++)
+    {
+        const ens_membre_t *m = &e->membres[aid];
+        if (m->present && m->repond && !m->miroir && !m->par_scene)
+            return m->nom;
+    }
+    return NULL;
 }
 
 // Le membre

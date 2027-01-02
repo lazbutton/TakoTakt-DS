@@ -10,7 +10,10 @@ static musique_t MUSIQUE;
 // La progression entière, en temps.
 static int duree_du_morceau(void)
 {
-    return projet_tour(P, U.progression);
+    int temps = 0;
+    for (int i = 0; i < nb_accords(); i++)
+        temps += les_accords()[i].duree;
+    return temps;
 }
 
 static struct

@@ -283,7 +283,7 @@ void track_prendre(track_t *t, const projet_t *p, int piste)
     t->swing = p->swing;
     t->tempo = p->tempo;
     // Les accords de la scène d'où part le morceau : ce qu'on y entend d'abord.
-    const int g = projet_progression(p, 0);
+    const int g = projet_progression(p, p->scene);
     t->nb_accords = (uint8_t)borner(*projet_nb_accords(p, g), 1, NB_ACCORDS);
     memcpy(t->accords, projet_accords(p, g), sizeof(t->accords));
     memcpy(t->pas, pi->pas, sizeof(t->pas));

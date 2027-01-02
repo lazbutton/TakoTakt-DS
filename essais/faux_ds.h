@@ -49,6 +49,8 @@ void faux_miroir(bool oui);         // l'ensemble : le premier faux membre est u
 // Le faux chef d'un miroir : son projet et la vue de son écran.
 void faux_chef_miroir(const projet_t *p, const uint8_t vue[ENS_VUE]);
 void faux_chef_envoie(void);        // le faux chef envoie son projet (« Boucle de Laz ») à ce membre
+void faux_membre_d_avant(int i);    // ce faux membre (0 à 2, −1 : aucun) a une version d'avant les progressions
+void faux_chef_progression(const projet_t *p, int g);   // le faux chef d'un membre a ce projet, et joue sa progression g
 void faux_membre_sourd(int i);      // ce faux membre (0 à 2, −1 : aucun) ne reçoit plus les morceaux
 const envoi_t *faux_membre_envoi(int i);    // ce qu'a reçu un faux membre
 int faux_notes_midi_tenues(void);

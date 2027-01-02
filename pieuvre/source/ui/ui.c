@@ -267,6 +267,20 @@ static void son_ailleurs(void)
 #endif
 }
 
+// Une console d'avant les progressions suit ce chef : elle joue les accords A sous toutes ses scènes. Dit une fois, quand la scène en
+// a d'autres.
+static void accords_d_un_ancien(void)
+{
+    const char *nom = ens_sans_progressions(ensemble());
+    if (!nom)
+        U.ancien_dit = false;
+    else if (U.progression && !U.ancien_dit)
+    {
+        U.ancien_dit = true;
+        message(MSG_ALERTE, "%s ne joue que les accords A", nom);
+    }
+}
+
 // Les samples que nomme le projet, relus dès qu'il change ; ce qui manque se
 // dit (au démarrage, une fois le logo passé).
 static void accorder_samples(void)
@@ -323,6 +337,7 @@ void ui_tache(void)
     if (U.confirmer_images > 0)
         U.confirmer_images--;
     son_ailleurs();
+    accords_d_un_ancien();
     // Le miroir montre l'écran du chef : ses touches ne font rien.
     if (seq_role() == ENS_MIROIR)
     {
@@ -660,6 +675,7 @@ void ui_init(projet_t *projet, config_t *config)
     U.mode = MODE_COMPO;
     U.page_autre = PAGE_JOUER;
     U.r_images = -1;
+    U.scene = seq_scene_jouee();
     U.scene_vue = -1;
     U.geste_doigt = -1;
     U.cibles = (1 << PISTE_ACCORDS) | (1 << PISTE_ARPEGE);

@@ -338,6 +338,7 @@ static const struct { const char *fr, *en; } MESSAGES[] =
     { "Scène supprimée", "SCENE DELETED" },
     { "« %s » a ses accords : %s", "~1 HAS ITS OWN CHORDS · %2" },
     { "« %s » joue les accords %s", "~1 PLAYS CHORDS %2" },
+    { "%s ne joue que les accords A", "~1 ONLY PLAYS CHORDS A" },
     { "« %s » est seule à les jouer", "ONLY ~1 PLAYS THESE CHORDS" },
     { "Tape encore, en mesure", "KEEP TAPPING, IN TIME" },
     { "Tempo : %d BPM", "TEMPO %1" },

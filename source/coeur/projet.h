@@ -176,7 +176,9 @@ typedef struct
     // nuls et aucune scène ne la joue). Ses accords d'après le dernier n'ont pas de sens.
     accord_t progressions[NB_PROGRESSIONS - 1][NB_ACCORDS];
     uint8_t nb_progressions[NB_PROGRESSIONS - 1];
-    uint8_t reserve11;
+    // La scène où l'on est : c'est d'elle que part la lecture, avec ses accords (le séquenceur la tient à jour, comme les
+    // coupures). Un projet tout en A n'en dit rien (projet_a_ecrire) : on repart de la première, et rien ne s'y entend.
+    uint8_t scene;
 } projet_t;
 
 // Les octets d'un projet de la version 10, d'une seule progression ; de la version 9, dont les patchs avaient 40 réglages ;
@@ -268,14 +270,24 @@ static inline uint32_t projet_progression_depuis(int g, uint32_t depart)
 // L'accord que joue la progression g, comptée depuis l'impulsion « depuis », à l'impulsion t (pas avant) : son rang, et dans
 // « debut » l'impulsion où il a commencé, dans ce tour de la progression (un accord seul recommence à chaque tour).
 int projet_accord_a(const projet_t *p, int g, uint32_t depuis, uint32_t t, uint32_t *debut);
+// Le même, pour des accords qui ne sont pas au projet (ceux du chef d'un ensemble).
+int accords_accord_a(const accord_t *a, int nb, uint32_t depuis, uint32_t t, uint32_t *debut);
 // Ce que dure un tour de la progression g, en temps.
 int projet_tour(const projet_t *p, int g);
 // La scène a sa progression à elle : une copie de celle qu'elle joue, dans la première qui n'est pas écrite, sinon dans la
 // première qu'aucune scène ne joue (A en dernier : elle est au morceau). Rend faux si elle est déjà seule à jouer la sienne.
-bool projet_detacher(projet_t *p, int scene);
-// La scène joue désormais la progression g ; pas encore écrite, elle devient une copie de celle que la scène jouait. Celle
-// qu'elle quitte s'efface si plus aucune scène ne la joue et qu'une autre est la même : on n'y perd rien.
-void projet_donner_progression(projet_t *p, int scene, int g);
+// « depart » : l'impulsion où elle a commencé, si elle joue (sinon 0). A en est peut-être à son milieu quand la scène part : la
+// copie commence là, l'accord qu'elle coupe partagé entre son début et sa fin, et rien ne change à l'oreille (à l'arpège près,
+// qui repart à chaque accord). Seize accords déjà : celui-là reste entier. C'est « accordsEntendus » de l'Atelier.
+bool projet_detacher_a(projet_t *p, int scene, uint32_t depart);
+static inline bool projet_detacher(projet_t *p, int scene)
+{
+    return projet_detacher_a(p, scene, 0);
+}
+// La scène joue désormais la progression g ; pas encore écrite, elle devient une copie de celle que la scène jouait (« depart » :
+// comme pour projet_detacher_a). Celle qu'elle quitte s'efface si plus aucune scène ne la joue et qu'une autre est la même : on
+// n'y perd rien.
+void projet_donner_progression(projet_t *p, int scene, int g, uint32_t depart);
 // Combien de scènes jouent la progression g.
 int projet_scenes_de(const projet_t *p, int g);
 // Les progressions g et h sont-elles les mêmes (les mêmes accords, aussi longs) ?

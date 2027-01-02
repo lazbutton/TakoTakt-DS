@@ -13,9 +13,8 @@
 #include "projet.h"
 
 void seq_init(projet_t *projet);
-// À l'arrêt : on repartira du début du morceau, de cette scène, sans toucher aux coupures (seq_scene, elle, met les siennes).
-// Un autre projet à la place de celui-ci : la première.
-void seq_partir_de(int scene);
+// Un autre morceau a pris la place du projet, à l'arrêt : on repartira de son début, dans la scène où il était (projet_t.scene).
+void seq_projet_change(void);
 void seq_appliquer(void);           // après un changement de tempo, d'écho, de patch…
 
 // Transport
@@ -29,8 +28,9 @@ void seq_bloc(void);
 // État pour l'affichage
 int seq_pas(int piste);             // pas en cours de la piste (ou PISTE_BATTERIE), −1 à l'arrêt
 // La progression d'accords qu'on entend : celle de la scène qu'on entend ; à l'arrêt, celle d'où l'on repartira. C'est elle
-// que l'écran montre et qu'on écrit. Un membre d'un ensemble : A, où sont les accords de son chef.
+// que l'écran montre et qu'on écrit. Un membre d'un ensemble : celle de son chef, qui n'est pas dans son projet.
 int seq_progression(void);
+const accord_t *seq_accords(int *nb);       // ses accords, et combien
 uint32_t seq_progression_impulsions(void);  // entendues depuis qu'elle a commencé (A : depuis le début du morceau)
 int seq_accord(void);               // l'accord en cours (ou celui du départ), son rang dans seq_progression()
 const accord_t *seq_accord_entendu(void);   // et lui-même
@@ -74,6 +74,7 @@ void seq_scene_annuler(void);
 int seq_scene_jouee(void);              // celle qu'on entend (à l'arrêt : la dernière lancée)
 int seq_scene_en_attente(void);         // SCENE_AUCUNE, une scène ou SCENE_FIN
 uint32_t seq_scene_impulsions(void);    // entendues depuis le départ de la scène (0 à l'arrêt)
+uint32_t seq_scene_depart(void);        // l'impulsion où elle a commencé (0 à l'arrêt)
 uint32_t seq_scene_reste(void);         // avant le départ de celle qui attend (0 : aucune)
 bool seq_fini(void);
 // Solo : seule cette cible joue (une piste, la batterie, ou un fût et lui
@@ -193,10 +194,10 @@ void seq_repere(seq_repere_t *r);
 // derniers d'un même départ sont gardés). Le tempo du chef devient celui du
 // projet quand il le joue ; un arrêt se fait aussitôt.
 void seq_suivre(const seq_repere_t *r);
-// Le membre : les accords que joue son chef, à la place de la progression A de son projet. Ils valent depuis l'impulsion
-// « des », où commence la scène du chef : si le membre n'y est pas encore (le chef décide en avance), ils l'attendent. Ils se
-// comptent depuis elle (« de_la »), ou depuis le début du morceau. Rend vrai s'ils ne sont pas ceux qu'il avait.
-bool seq_accords_du_chef(const accord_t accords[NB_ACCORDS], int nb, bool de_la, uint32_t des);
+// Le membre : les accords que joue son chef, ceux de sa progression g. Ils valent depuis l'impulsion « des », où commence la
+// scène du chef : si le membre n'y est pas encore (le chef décide en avance), ils l'attendent. Ceux de A, la progression du
+// morceau, remplacent celle de son projet ; les autres se jouent sans s'y écrire. Rend vrai s'ils ne sont pas ceux qu'il avait.
+bool seq_accords_du_chef(const accord_t accords[NB_ACCORDS], int nb, int g, uint32_t des);
 // Le membre : l'écart de son impulsion suivante à sa place, au dernier bloc,
 // en trames × 65536 (positif : en retard sur le chef).
 int32_t seq_ecart_chef(void);

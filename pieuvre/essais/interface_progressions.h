@@ -21,6 +21,15 @@ static void sur_scenes(void)
     VERIFIER(ui_essai_page() == PAGE_SCENES, "page %d", ui_essai_page());
 }
 
+static void sur_reglages_quitter(void)
+{
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    toucher(W_SECTION, SECTION_ENSEMBLE);
+    toucher(W_BOUTON, B_QUITTER);
+    toucher(W_BOUTON, B_QUITTER);
+    attendre(6);
+}
+
 static int lettre(int scene)
 {
     return projet_progression(&P, scene);
@@ -184,7 +193,7 @@ static void essai_progressions(void)
     VERIFIER(!present(W_BOUTON, B_SIENS), "le signe sur un morceau d'une scène");
     verifier_ecrans();
 
-    titre("Projets : huit scènes et huit progressions s'enregistrent et se rouvrent ; on repart de la première scène");
+    titre("Projets : huit scènes et huit progressions s'enregistrent et se rouvrent ; on repart de la scène où l'on était");
     demarrer();
     P.nb_scenes = NB_SCENES;
     for (int s = 0; s < NB_SCENES; s++)
@@ -217,9 +226,77 @@ static void essai_progressions(void)
         ouvrir_projet("Huit");
         VERIFIER(!memcmp(&P, &huit, sizeof(P)), "« %s » rouvert n'est pas le même", P.nom);
         VERIFIER(seq_progression() == 0 && seq_scene_jouee() == 0, "rouvert : la scène %d, %c", seq_scene_jouee() + 1, 'A' + seq_progression());
+        // Enregistré à la cinquième scène, il y revient : ses accords, ses coupures, et elle est choisie dans Live.
+        sur_scenes();
+        toucher(W_SCENE, 4);
+        huit = P;
         sur_accords();
+        stockage_enregistrer("huit", &P, fichier);
+        projet_defaut(&P);
+        ouvrir_projet("Huit");
+        VERIFIER(!memcmp(&P, &huit, sizeof(P)) && seq_progression() == 4 && seq_scene_jouee() == 4 && ui_essai_scene() == 4,
+                 "rouvert à la cinquième scène : la %d, %c, la %d choisie", seq_scene_jouee() + 1, 'A' + seq_progression(), ui_essai_scene() + 1);
         verifier_ecrans();
         verifier_projet();
+    }
+
+    titre("Ensemble : un membre montre les accords de la scène de son chef, sans rien écrire chez lui ; une console d'avant est nommée");
+    demarrer();
+    {
+        projet_t chef = P;
+        VERIFIER(projet_detacher(&chef, 0), "pas détachée");
+        *projet_nb_accords(&chef, 1) = 2;
+        projet_accords(&chef, 1)[0] = (accord_t){ .fond = 9, .octave = 3, .duree = 8 };
+        projet_accords(&chef, 1)[1] = (accord_t){ .fond = 2, .octave = 3, .duree = 4 };
+        C.wifi = 2;
+        C.automatique = 1;
+        reseau_demarrer(&C);
+        attendre(2);
+        toucher(W_ONGLET, PAGE_REGLAGES);
+        toucher(W_SECTION, SECTION_ENSEMBLE);
+        attendre(2);
+        faux_chef_progression(&chef, 1);
+        toucher(W_BOUTON, B_REJOINDRE);
+        attendre(6);
+        toucher(W_CHEF, 0);
+        attendre(20);
+        VERIFIER(seq_role() == ENS_MEMBRE, "pas membre");
+        toucher(W_ONGLET, PAGE_ACCORDS);
+        attendre(4);
+        int nb;
+        const accord_t *a = seq_accords(&nb);
+        VERIFIER(seq_progression() == 1 && nb == 2 && a[0].fond == 9,
+                 "le membre : %c, %d accords, le premier %d", 'A' + seq_progression(), nb, a[0].fond);
+        VERIFIER(!P.nb_progressions[0] && P.nb_accords == 3, "chez lui : %d accords en B, %d en A", P.nb_progressions[0], P.nb_accords);
+        verifier_ecrans();
+        capture("accords-membre");
+        faux_chef_progression(&chef, 0);
+        attendre(20);
+        VERIFIER(seq_progression() == 0 && *projet_nb_accords(&P, 0) == 3, "le chef revient en A : %c", 'A' + seq_progression());
+        verifier_ecrans();
+        toucher(W_ONGLET, PAGE_REGLAGES);
+        toucher(W_SECTION, SECTION_ENSEMBLE);
+        toucher(W_BOUTON, B_QUITTER);
+        attendre(6);
+        VERIFIER(seq_role() == ENS_SEUL, "pas quitté");
+
+        faux_membres(2);
+        toucher(W_BOUTON, B_MENER);
+        attendre(20);
+        VERIFIER(ens_nb_membres(ensemble()) == 2 && !ens_sans_progressions(ensemble()), "deux consoles d'aujourd'hui");
+        faux_membre_d_avant(1);
+        attendre(20);
+        VERIFIER(ens_sans_progressions(ensemble()) && !strstr(ui_essai_message(), "accords A"), "en A, il n'y a rien à dire : « %s »",
+                 ui_essai_message());
+        sur_accords();
+        toucher(W_BOUTON, B_SIENS);
+        attendre(2);
+        VERIFIER(strstr(ui_essai_message(), ens_sans_progressions(ensemble())) && strstr(ui_essai_message(), "accords A"),
+                 "la console d'avant : « %s »", ui_essai_message());
+        verifier_ecrans();
+        capture("accords-console-d-avant");
+        faux_membres(0);
+        sur_reglages_quitter();
     }
 
     titre("Le miroir montre les accords de la scène de son chef, et sa lettre");

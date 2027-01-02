@@ -137,6 +137,7 @@ static struct
     int aide_images;            // le miroir : son aide se montre (la vue n'y touche pas)
     int accent_miroir;          // le miroir : la couleur du chef (−1 : la sienne)
 
+    bool ancien_dit;            // la console d'avant qui suit ce chef a été nommée (accords_d_un_ancien)
     uint32_t sans_sample;       // les pistes dont le sample vient d'être refusé, pas encore dit (bits)
     int depart_images;          // vers le Lab : les images à attendre encore (0 : on ne part pas)
 } U;
@@ -269,14 +270,19 @@ static pas_t *pas_choisi(void)
 
 // Les accords qu'on voit et qu'on écrit : ceux de la scène qu'on entend (seq_progression). L'image commencée garde les siens :
 // le son se remplit pendant qu'elle se dessine, et une scène peut partir.
-static accord_t *les_accords(void)
-{
-    return projet_accords(P, U.progression);
-}
-
 static int nb_accords(void)
 {
-    return *projet_nb_accords(P, U.progression);
+    int nb = *projet_nb_accords(P, U.progression);
+    if (seq_role() == ENS_MEMBRE)
+        seq_accords(&nb);
+    return nb;
+}
+
+static accord_t *les_accords(void)
+{
+    // Un membre d'un ensemble montre ceux de son chef, qui ne sont pas à son projet (du_chef empêche d'y écrire).
+    int nb;
+    return seq_role() == ENS_MEMBRE ? (accord_t *)seq_accords(&nb) : projet_accords(P, U.progression);
 }
 
 static accord_t *accord_choisi(void)
@@ -355,8 +361,8 @@ static void appliquer_projet(void)
         synthe_patch(t, &P->pistes[t].patch);
     seq_appliquer();
     samples_oublier();  // ui_tache relit ceux de ce projet
-    U.scene = 0;        // le set repart de sa première scène
-    seq_partir_de(0);
+    seq_projet_change();
+    U.scene = seq_scene_jouee();        // celle où il était ; un morceau tout en A, sa première
     suivre_progression();
 }
 

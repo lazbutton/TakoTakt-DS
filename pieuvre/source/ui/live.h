@@ -233,6 +233,12 @@ static bool lettre_offerte(int s, int g)
     return projet_scenes_de(P, projet_progression(P, s)) > 1;
 }
 
+// Où elle a commencé, si c'est elle qu'on entend : ses accords neufs partent de là (projet_detacher_a).
+static uint32_t depart_de(int s)
+{
+    return s == scene_jouee() ? seq_scene_depart() : 0;
+}
+
 static void donner_lettre(int v)
 {
     const int s = borner(U.scene, 0, P->nb_scenes - 1), ici = projet_progression(P, s), sens = v > ici ? 1 : -1;
@@ -245,7 +251,7 @@ static void donner_lettre(int v)
     v = g;
     if (v == ici)
         return;
-    projet_donner_progression(P, s, v);
+    projet_donner_progression(P, s, v, depart_de(s));
     message(MSG_OK, "« %s » joue les accords %c", P->scenes[s].nom, 'A' + v);
 }
 
@@ -265,7 +271,7 @@ static void lettre_suivante(void)
 static void prendre_les_siens(void)
 {
     const int s = scene_jouee(), g = projet_progression(P, s);
-    if (projet_detacher(P, s))
+    if (projet_detacher_a(P, s, depart_de(s)))
     {
         message(MSG_OK, "« %s » a ses accords : %c", P->scenes[s].nom, 'A' + projet_progression(P, s));
         passer(COPIE, dire("Ses accords"), NULL, 0);
@@ -274,7 +280,7 @@ static void prendre_les_siens(void)
     for (int h = 0; h < NB_PROGRESSIONS; h++)
         if (h != g && projet_scenes_de(P, h) && projet_memes_accords(P, g, h))
         {
-            projet_donner_progression(P, s, h);
+            projet_donner_progression(P, s, h, 0);
             message(MSG_OK, "« %s » joue les accords %c", P->scenes[s].nom, 'A' + h);
             return;
         }

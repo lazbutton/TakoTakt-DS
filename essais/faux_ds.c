@@ -929,7 +929,8 @@ static bool miroir_faux;            // le premier faux membre est un miroir (fau
 static projet_t *ens_p, projet_chef;
 static envoi_t envoi_pj, envoi_chef, recus_v[3];
 static int membre_sourd = -1;
-static int ens_voulu, ens_attente, nb_faux_membres;
+static int ens_voulu, ens_attente, nb_faux_membres, membre_d_avant = -1;
+static uint8_t chef_progression;
 static bool ens_box;            // par la box : le Wi-Fi reste, pas de changement de mode
 static uint64_t chef_t0;                // le départ du faux chef (0 : arrêté)
 static uint8_t chef_departs, demande_vue;
@@ -970,6 +971,8 @@ void ensemble_init(projet_t *p)
     ens_etat = ENS_E_AUCUN;
     ens_box = false;
     nb_faux_membres = 0;
+    membre_d_avant = -1;
+    chef_progression = 0;
     chef_t0 = 0;
     miroir_faux = false;
 }
@@ -1056,6 +1059,17 @@ void faux_chef_joue(bool joue)
 const projet_t *faux_projet_chef(void)
 {
     return &projet_chef;
+}
+
+void faux_membre_d_avant(int i)
+{
+    membre_d_avant = i;
+}
+
+void faux_chef_progression(const projet_t *p, int g)
+{
+    projet_chef = *p;
+    chef_progression = (uint8_t)g;
 }
 
 void faux_membre_sourd(int i)
@@ -1247,7 +1261,7 @@ static void ensemble_tache(void)
             {
                 membres_v[i].numero_recu = b[3];    // la trame à laquelle il répond (par la box)
                 int n = ens_trame_membre(&membres_v[i], r);
-                ens_recevoir_membre(&ens, i + 1, r, n, t + 40000u * (uint64_t)(i + 1));
+                ens_recevoir_membre(&ens, i + 1, r, i == membre_d_avant ? n - 1 : n, t + 40000u * (uint64_t)(i + 1));
             }
         }
         if (ens_box && miroir_faux && nb_faux_membres)
@@ -1272,7 +1286,7 @@ static void ensemble_tache(void)
             demande_vue = ens.demande;
             faux_chef_joue(ens.voulu);
         }
-        seq_repere_t rp = { .departs = chef_departs, .tempo = projet_chef.tempo };
+        seq_repere_t rp = { .departs = chef_departs, .tempo = projet_chef.tempo, .progression = chef_progression };
         if (chef_t0 && t + 33513982u / 16 >= chef_t0)
         {
             uint64_t periode = 33513982ull * 60 / ((uint64_t)projet_chef.tempo * PPQN);

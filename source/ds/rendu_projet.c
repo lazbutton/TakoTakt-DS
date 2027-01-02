@@ -220,10 +220,8 @@ bool rendu_projet_lancer(const projet_t *p, int cible, int mesures, const char *
     R.a->s = S;
     R.a->futs = FUTS;
     memcpy(R.a->voix, S.voix, sizeof(R.a->voix));
-    const int scene = seq_scene_jouee();    // celle qu'on entend : des mesures se rendent avec ses accords
     entrer();
-    moteur_neuf(q);
-    seq_partir_de(scene);
+    moteur_neuf(q);         // (dans la scène du projet : des mesures se rendent avec ses accords, comme START les jouerait)
     synthe_casque(CASQUE_STEREO);       // ni clic, ni synthé et batterie séparés
     synthe_neuf();
     seq_solo(cible);
