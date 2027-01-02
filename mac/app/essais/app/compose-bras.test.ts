@@ -101,7 +101,8 @@ describe('la console', () => {
     await defaire();
     expect(await places()).toEqual(avant);
 
-    // M, S, et le bouton droit sur M.
+    // M, S, et le bouton droit sur M. Dans le Refrain, où tous jouent : l'Intro tait la basse et la batterie.
+    await b.app.page(`(${ICI}.compose.choisir(2), 0)`);
     await b.frapper(' ');
     await b.attendre('la lecture avance', `${ICI}.battement.direct.pas > 2`);
     await b.cliquer('couper 3');
