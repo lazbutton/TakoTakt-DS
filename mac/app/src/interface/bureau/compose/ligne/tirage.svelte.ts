@@ -18,6 +18,7 @@ import { LIGNE as T } from '../../../textes/compose-ligne';
 import { bureau } from '../../etat.svelte';
 import { idee } from '../../harmonie/idee.svelte';
 import { lancer, tracer } from '../../mouvement';
+import { rendreALaSection } from '../../rec/section';
 import { lesEtapes, type Ecrit } from '../editeur/ecrire';
 import { compose } from '../etat.svelte';
 import { dit } from './dit.svelte';
@@ -33,6 +34,8 @@ export interface Tirage {
   readonly avec: readonly number[];
 }
 
+/** Ceux qui récrivent des motifs. */
+const DES_MOTIFS: readonly SorteDeTirage[] = ['vary', 'rythme', 'section'];
 /** Bien des graines se redisent : on en essaie autant avant de redonner la même. */
 const ESSAIS = 24;
 /** Ce que roule le dé, en secondes ; la ligne en change la face. */
@@ -101,8 +104,13 @@ class LeTirage {
     const la = this.tient;
     if (la === null) return;
     this.x = null;
+    // Un bras lancé à la main dans LIVE masquerait ce qu'on lui écrit : il revient à sa section. Un rythme, une variation ne
+    // récrivent que leur bras, le dé d'une section plusieurs ; une suite d'accords et une chaîne d'effets, aucun motif.
+    const [avant, apres] = [atelier.projet.pistes, atelier.essai?.pistes ?? []];
+    const recrits = DES_MOTIFS.includes(la.sorte) ? atelier.places.filter((t) => apres[t] !== avant[t]) : [];
     const numero = nouveauGeste();
     this.enDouceur(la.sorte, la.tranche, () => {
+      for (const t of recrits) rendreALaSection(la.section, t);
       for (const o of la.etapes) atelier.faire(o, numero);
     });
   }

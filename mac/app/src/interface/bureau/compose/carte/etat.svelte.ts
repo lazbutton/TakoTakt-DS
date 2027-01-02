@@ -1,8 +1,10 @@
 // Ce que la carte montre de plus que le morceau, et ce que d'autres pièces y posent.
 //
-//   carte.proposer({ projet, garder, rendre })   ce morceau-là, en pointillé, à la place du nôtre, avec KEEP et BACK (ARRANGE)
+//   carte.proposer({ projet, de, garder, rendre })   ce morceau-là, en pointillé, à la place du nôtre, avec KEEP et BACK (ARRANGE)
+//                                                « de » : la section d'où il vient, et sa place dans lui ; la carte le dit
 //   carte.propose = null                         il s'en va
-//   carte.arranger = () => …                     ce que fait le mot ARRANGE, après le « + » ; null : il ne se montre pas
+//   carte.arranger = (section?) => …             ce que fait ARRANGE, de cette section (le clic droit), sinon de celle qu'on
+//                                                montre (le mot, après le « + ») ; null : il ne se montre pas
 //   carte.vise = { section, tranche }            la case au-dessus de laquelle est ce qu'on tire d'ailleurs
 //   ceQuiEstLa(C, x, y)                          la section et le bras sous ce point de la fenêtre : où lâcher
 import { auMorceau, valeurDe, type Projet } from '../../../../modele';
@@ -14,6 +16,8 @@ import { colonnesDeLaCarte } from './loi';
 /** Un morceau qu'on propose : il se dessine, il n'est pas écrit. */
 export interface PropositionSurLaCarte {
   readonly projet: Projet;
+  /** La section d'aujourd'hui dont il part, et la place qu'elle y prend. */
+  readonly de?: { readonly nom: string; readonly rang: number };
   garder(): void;
   rendre(): void;
 }
@@ -25,7 +29,7 @@ export interface Vise {
 
 class Carte {
   propose = $state.raw<PropositionSurLaCarte | null>(null);
-  arranger = $state.raw<(() => void) | null>(null);
+  arranger = $state.raw<((section?: number) => void) | null>(null);
   vise = $state.raw<Vise | null>(null);
 
   /** Elle se trace de gauche à droite, une section après l'autre. */
