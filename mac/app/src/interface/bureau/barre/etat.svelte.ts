@@ -24,10 +24,9 @@ class LaBarre {
   /** La section qu'on entend ; null : à l'arrêt. */
   readonly joue = $derived(lecture.joue);
   /** Celle qu'on entend ; à l'arrêt, celle d'où l'on partira. */
-  readonly section = $derived.by((): string => {
-    const m = live.moment;
-    return T.section(this.noms[m.scene] ?? '', m.mesure, m.mesures);
-  });
+  readonly section = $derived(this.noms[live.moment.scene] ?? '');
+  /** Et où l'on en est dans elle, à écrire juste après : « · 3/8 ». */
+  readonly mesure = $derived(T.section('', live.moment.mesure, live.moment.mesures));
   /** De 0 à 1 dans elle. */
   readonly avance = $derived(live.moment.avance);
   /** Le rang de celle qui attend la mesure ; null : aucune. */

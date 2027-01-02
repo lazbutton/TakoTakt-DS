@@ -5,7 +5,7 @@ import { magasin } from '../../etat/magasin.svelte';
 import { placeDuNiveau, SILENCE } from '../../etat/niveaux.svelte';
 import { BARRE_T as T } from '../../textes/compose-barre';
 import type { Contexte } from '../page';
-import { AMBRE, BLANC, CLAIR, coupe, ETEINT, grain, lib, MOT, ROUGE, sous, trait } from '../traits';
+import { AMBRE, BLANC, CLAIR, coupe, ETEINT, grain, largeurMot, lib, MOT, ROUGE, sous, trait } from '../traits';
 import { chargeDesBras, laBarre } from './etat.svelte';
 import { CHARGE_HAUTE, LARGE_DU_TRAIT, rangs } from './loi';
 
@@ -15,7 +15,10 @@ const Z = 1.2;
 export function laSection(X: Contexte): void {
   const { ligne: m, debut } = X.place;
   const joue = laBarre.joue !== null;
-  lib(X.E, debut, rangs(m).mot, coupe(laBarre.section, LARGE_DU_TRAIT), { n: joue ? BLANC : MOT });
+  const { section, mesure } = laBarre;
+  // Trop long, c'est le nom qui se coupe : la mesure où l'on est se lit toujours.
+  const nom = coupe(section, LARGE_DU_TRAIT - largeurMot(mesure, 1.5));
+  lib(X.E, debut, rangs(m).mot, nom + mesure, { n: joue ? BLANC : MOT });
 }
 
 /** Le trait sous elle : à part, il avance sans que le mot se refasse. */

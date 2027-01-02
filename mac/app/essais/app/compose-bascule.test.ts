@@ -210,6 +210,20 @@ describe('ce que coûte l’écran', () => {
         const r = await refaites(1000);
         if (r.length > 0) bougent.push(`${nom} : ${r.join(', ')}`);
       }
+      // Un cran de volume refait la console, et rien de ce qui ne le montre pas (S827).
+      await faire(`${choisir(1)}; ${ICI}.bureau.aller('compose'); ${ICI}.son.refermer()`);
+      await new Promise((ok) => setTimeout(ok, 800));
+      const cran = await b.app.page<string[]>(`(async () => {
+      const { ecran: e } = ${ICI}, avant = e.releve;
+      for (let i = 0; i < 20; i++) {
+        ${A}.regler({ tranche: ${A}.places[1], rang: 0, id: 'tranche.volume' }, -20 + i / 2, 832);
+        await new Promise((ok) => setTimeout(ok, 30));
+      }
+      return Object.entries(e.releve).filter(([n, [k]]) => k - (avant[n]?.[0] ?? 0) >= 10).map(([n]) => n);
+    })()`);
+      await faire(`${A}.annuler()`);
+      expect(cran).toContain('les faders');
+      expect(cran.filter((n) => /^(HARMONY|la ligne|la grille|les hauteurs|carte, )/.test(n))).toEqual([]);
       const t = [...couts, ...bougent.map((x) => `à l’arrêt, ${x}`)].join('\n');
       console.log(t);
       writeFileSync(join(PHOTOS, '../compose-bascule-images.txt'), `${t}\n`);

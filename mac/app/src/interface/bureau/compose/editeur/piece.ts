@@ -13,7 +13,6 @@ import type { Contexte } from '../../page';
 import { bouton, CLAIR, court, largeurMot, lib, MOT } from '../../traits';
 import { compose } from '../etat.svelte';
 import type { Piece } from '../piece';
-import { NOMS } from '../place';
 import { texteDe } from './dire';
 import { parole } from './parole.svelte';
 
@@ -45,9 +44,9 @@ export const piece: Piece = {
   zones({ editeur: e, grille: g, cible }) {
     const { sorte } = ecriture;
     if (e === null || g === null || sorte === null) return [];
-    // Ils commencent où commence la ligne ; la banque ouverte, ils prennent toute la largeur.
-    const gauche = e.x + NOMS;
-    const debut = e.l - NOMS >= AU_LARGE ? gauche : e.x;
+    // Sous le premier pas ; d'un kit, sous ses fûts et son énergie, au bord. La banque ouverte, les réglages prennent tout.
+    const gauche = sorte === 'kit' ? e.x : g.x;
+    const debut = e.x + e.l - gauche >= AU_LARGE ? gauche : e.x;
     const pas = { x: debut, y: e.y + e.h - REGLAGES, l: e.x + e.l - debut, h: REGLAGES };
     // Un kit passe sous ce qu'il lui faut : elle lui rend alors l'air qui l'entoure.
     const reste = e.h - REGLAGES;
