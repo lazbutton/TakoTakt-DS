@@ -2,6 +2,8 @@
 // atelier.piste ; sa place, de 1 à 8, dit sa couleur.
 //
 //   bureau.lieu        'compo' | 'sound' | 'mix' | 'live'      bureau.aller('sound')
+//                      'compose' : la page qui remplacera les deux premiers ; la barre ne la montre pas encore
+//   bureau.ecrit       on écrit ici : COMPO, ou COMPOSE
 //   bureau.feuille     ce qui est ouvert à la place du lieu ; null : rien
 //                      bureau.ouvrir('type')                   bureau.fermer()
 //   bureau.croix       ce qu'on a choisi, LE cadre de l'écran (le nom d'un réglage) ; null : rien
@@ -18,8 +20,9 @@ import type { Json } from '../../modele';
 import { feuilleNommee, lieuNomme } from './trouver.svelte';
 
 export const LIEUX = ['compo', 'sound', 'mix', 'live'] as const;
-export type NomDeLieu = (typeof LIEUX)[number];
-const estUnLieu = (v: Json): v is NomDeLieu => (LIEUX as readonly Json[]).includes(v);
+/** COMPOSE s'ouvre par « aller », à côté de ceux de la barre, jusqu'à la bascule (S832). */
+export type NomDeLieu = (typeof LIEUX)[number] | 'compose';
+const estUnLieu = (v: Json): v is NomDeLieu => v === 'compose' || (LIEUX as readonly Json[]).includes(v);
 
 /** Les feuilles qui parlent d'un bras : sans aucun bras, elles n'ont plus rien à dire. */
 const D_UN_BRAS: readonly string[] = ['type', 'banque', 'scene'];
@@ -54,6 +57,10 @@ export class Bureau {
     const l = this.garde.v;
     return this.estFait(l) ? l : (LIEUX.find((x) => this.estFait(x)) ?? 'compo');
   }
+  /** On écrit ici ce que joue un bras. */
+  get ecrit(): boolean {
+    return this.lieu === 'compo' || this.lieu === 'compose';
+  }
   /** Va à ce lieu ; ce qui était ouvert se referme. Rend faux s'il n'est pas fait. */
   aller(lieu: NomDeLieu): boolean {
     if (!this.estFait(lieu)) return false;
@@ -61,10 +68,11 @@ export class Bureau {
     this.garde.v = lieu;
     return true;
   }
-  /** Le lieu d'après, ou d'avant (−1), parmi ceux qui sont faits. */
+  /** Le lieu d'après, ou d'avant (−1), parmi ceux qui sont faits. COMPOSE a la place de COMPO. */
   voisin(sens: 1 | -1): void {
     const faits = LIEUX.filter((l) => this.estFait(l));
-    const l = faits[(faits.indexOf(this.lieu) + sens + faits.length) % faits.length];
+    const ici = this.lieu === 'compose' ? 'compo' : this.lieu;
+    const l = faits[(faits.indexOf(ici) + sens + faits.length) % faits.length];
     if (l !== undefined) this.aller(l);
   }
 

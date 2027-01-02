@@ -64,6 +64,10 @@ export class Battement {
     this.reveiller();
     return () => (this.dessins = this.dessins.filter((x) => x !== d));
   }
+  /** Tout ce qui suit l'image bouge : la lecture tourne, ou l'on vient de jouer quelque chose à la main. */
+  get vif(): boolean {
+    return this.joue || performance.now() / 1000 < this.eveil;
+  }
   /** Une image de plus, bientôt. */
   reveiller(): void {
     if (this.demandee || typeof requestAnimationFrame === 'undefined') return;
