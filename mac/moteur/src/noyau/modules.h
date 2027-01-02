@@ -31,6 +31,9 @@ struct ReglagesFil;
 namespace batterie {
 struct Echantillon;
 }
+namespace mixage {
+struct NiveauxDesVoix;
+}
 
 // Un unisson de voix entières (melange.unisson « Voix », comme sur la DS) : chaque unité sort seule des
 // oscillateurs, en mono, sans son gain ni son côté, pour avoir sa saturation et son filtre à elle. Ses
@@ -95,6 +98,13 @@ public:
     }
 };
 
+// Où en est une enveloppe (S812) : son segment, compté comme dans « enveloppes » (0 : au repos ; 1 : le délai ; 2 : l'attaque ;
+// 3 : le palier ; 4 : le déclin ; 5 : le maintien ; 6 : la relâche), la part qui en est faite, et ce qu'elle vaut, de 0 à 1.
+struct OuEnveloppe {
+    std::uint8_t segment = 0;
+    double place = 0, niveau = 0;
+};
+
 // Une source de modulation : une enveloppe, un LFO, le suiveur… Elle écrit une valeur par trame sur le
 // bus ; la grille (voix/modulation/grille.h) la mène aux réglages. De 0 à 1 pour une source d'un seul
 // signe (enveloppe, vélocité, macro, suiveur, molette, toucher), de −1 à 1 pour les autres (LFO, note,
@@ -115,6 +125,8 @@ public:
     virtual bool finie() const noexcept [[clang::nonblocking]] { return false; }
     // Un LFO : où il en est dans son cycle, de 0 à 1, à la fin du dernier lot rendu ; négatif : pas de cycle.
     virtual double phase() const noexcept [[clang::nonblocking]] { return -1; }
+    // Une enveloppe : où elle en est, à la fin du dernier lot rendu.
+    virtual OuEnveloppe ou_en_est_elle() const noexcept [[clang::nonblocking]] { return {}; }
 };
 
 // Un effet, dans un emplacement d'une tranche. Il rend le son traité seul : le mélange avec le son
@@ -217,6 +229,9 @@ public:
         return false;
     }
     virtual void lacher_echantillon(const batterie::Echantillon* e) noexcept [[clang::nonblocking]] { (void)e; }
+    // Comme sonder(), pour les niveaux (mixage/etages.h) : à chaque lot rendu, écrire là ceux de toutes ses voix ensemble (nul :
+    // plus rien). Qui n'a pas de voix à nous n'y écrit rien.
+    virtual void mesurer(mixage::NiveauxDesVoix* niveaux) noexcept [[clang::nonblocking]] { (void)niveaux; }
 };
 
 // La fabrique : qui fait quoi. Un module s'inscrit par une variable de fichier, dans son .cpp :

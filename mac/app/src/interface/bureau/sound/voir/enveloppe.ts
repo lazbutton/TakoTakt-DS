@@ -11,7 +11,6 @@ import { BLANC, CLAIR, ETEINT, FAIBLE, grain, largeurMot, lib, MOT, trait } from
 import { montre, son } from '../etat.svelte';
 import { ouEnEstLEnveloppe, TITRE, titre } from './communs';
 import { courbeDeLEnveloppe, segmentsDe, surLEnveloppe, type Segment } from './loi';
-import { regarder } from './regarder.svelte';
 
 const Z = 1.2;
 /** Entre les mots de deux temps voisins : moins, et ils n'en feraient qu'un. */
@@ -49,7 +48,6 @@ export function dit({ nom, vaut }: Segment, place: number): string {
 export function lEnveloppe(X: Contexte, l: number, h: number): void {
   const { E } = X;
   const { tranche, teinte } = son;
-  regarder({ sondes: tranche });
   const p = montre();
   const rang = laquelle(p, tranche);
   const e = lire(p, tranche, rang);

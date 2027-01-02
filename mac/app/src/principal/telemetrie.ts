@@ -24,6 +24,7 @@ export function cleDeTelemetrie(m: MessageDuMoteur): string | null {
     case 'export_avance':
     case 'plugins':
     case 'spectre_effets':
+    case 'charge_bras':
       return m.type;
     case 'plugin_valeur':
     case 'plugin_tourne':
@@ -33,6 +34,8 @@ export function cleDeTelemetrie(m: MessageDuMoteur): string | null {
     case 'sondes':
     case 'modulations':
     case 'niveaux_futs':
+    case 'niveaux_etages':
+    case 'enveloppes':
       return `${m.type} ${m.tranche}`;
     default:
       return null;
