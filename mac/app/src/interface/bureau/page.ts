@@ -32,7 +32,7 @@
 // « dessiner » n'écrit aucun $state. « besoins » et « zones » ne lisent que ce qui change les places.
 //
 // Bouger sans tout redessiner. Ce qui vibre, s'éteint, se trace, demande son âge : X.age('corde 3', 1.8). Tant qu'il vit, sa
-// zone se refait à chaque image, et elle seule ; ages.lancer('corde 3') (ages.ts) le fait partir. Ce qui passe devant une
+// zone se refait à chaque image, et elle seule ; lancer('corde 3', 1.8) (mouvement.ts) le fait partir. Ce qui passe devant une
 // grille sans la refaire (une tête de lecture, un courant, une bulle) est une zone « dessus » : elle va sur une seconde
 // toile, transparente.
 import type { Toile } from '../bras/toile';
@@ -62,7 +62,7 @@ export interface Contexte {
   readonly pasEntier: number;
   /** Le niveau d'une tranche, de 0 à 1 : redessine à chaque image. */
   niveau(tranche: number): number;
-  /** L'âge d'un mouvement, en secondes depuis qu'on l'a lancé (ages.ts) ; null : il n'a pas été lancé, ou « duree » secondes
+  /** L'âge d'un mouvement, en secondes depuis qu'on l'a lancé (mouvement.ts) ; null : il n'a pas été lancé, ou « duree » secondes
    * ont passé. Tant qu'il vit, la zone se refait à chaque image ; lancé, il la salit. Hors de là, le lire ne coûte rien. */
   age(cle: string, duree: number): number | null;
 }

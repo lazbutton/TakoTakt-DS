@@ -24,7 +24,6 @@
   import { BUREAU } from '../textes/bureau-socle';
   import { touches as lesTouches } from './bandes/jouer/touches.svelte';
   import { enregistreur } from './banque/enregistrer.svelte';
-  import { ages } from './ages';
   import { clavier } from './clavier';
   import { compose } from './compose/etat.svelte';
   import { lecture } from './compose/lecture.svelte';
@@ -32,6 +31,7 @@
   import { metronome } from '../etat/metronome.svelte';
   import { avantLaScene, avantLeBras } from './live/attente.svelte';
   import { mix } from './mix/etat.svelte';
+  import { mouvements } from './mouvement/registre';
   import { placeDuVolume } from './mix/reglages';
   import { sortie } from './feuilles/export/etat.svelte';
   import { commander } from './commandes';
@@ -214,7 +214,7 @@
         poserUneBande,
         poserUnePiece,
         poserUnDessus,
-        ages,
+        mouvements,
         compose,
         lecture,
       },
