@@ -15,6 +15,8 @@ mkdirSync(PHOTOS, { recursive: true });
 afterEach(toutFermer);
 
 const TEMPO = 120;
+/** Le couplet de la démo, où jouent la basse et la batterie : son intro les fait taire. Son premier pas. */
+const [COUPLET, DEBUT] = [1, 8 * 16] as const;
 /** Deux notes de la basse, à une seconde l'une de l'autre : son octave, en haut, et sa quinte du dessous, tout en bas. */
 const NOTES = [{ k: 0, degre: 4, ligne: 0 }, { k: 8, degre: 5, ligne: 5 }] as const; // prettier-ignore
 function morceau(): Projet {
@@ -65,14 +67,14 @@ const lire = async (b: BureauOuvert, oui = true): Promise<void> => {
 describe('le fil du son', () => {
   it('une note part à son heure, de sa hauteur ; un autre bras, une autre teinte ; au calme et à l’arrêt, le fil seul', async () => {
     const b = await ouvrirLeBureau('compose-fil', TAILLES.portable, { lieu: 'compose', projet: morceau() });
-    await b.app.page(`${ICI}.bureau.choisir(${BASSE})`);
+    await b.app.page(`${ICI}.compose.choisir(${COUPLET}, ${BASSE})`);
     await b.app.page(RELEVER);
     await b.image();
     expect(await b.app.page(`${ICI}.ecriture.sorte`)).toBe('degre');
     expect(await grains(b)).toEqual([]);
 
     await lire(b);
-    await b.attendre('deux tours', `${ICI}.battement.direct.pas > 34`);
+    await b.attendre('deux tours', `${ICI}.battement.direct.pas > ${DEBUT + 34}`);
     const vus = await grains(b);
     const { fil, grille } = await b.app.page<Place>('({ fil: window.place.fil, grille: window.place.grille })');
     // Le premier grain de chaque image dit d'où la note est partie : son chemin est connu, et son âge, c'est la lecture.
@@ -95,7 +97,7 @@ describe('le fil du son', () => {
     expect(ecarts.length).toBeGreaterThan(30);
     expect(Math.max(...ecarts)).toBeLessThan(0.5);
     // Les deux notes sont passées, et la première dès le premier tour.
-    expect(tetes.some((g) => g.pas < 4)).toBe(true);
+    expect(tetes.some((g) => g.pas < DEBUT + 4)).toBe(true);
     expect(tetes.some((g) => g.pas % 16 >= 8)).toBe(true);
     for (const [i, pas] of [0.6, 1.4, 9].entries()) {
       await b.attendre('la photo', `Math.abs(${ICI}.battement.direct.pas % 16 - ${pas}) < 0.5`);
@@ -121,9 +123,7 @@ describe('le fil du son', () => {
     expect(teintes.has(tetes[0]?.teinte ?? '')).toBe(false);
 
     // Coupé, il n'a plus rien à y mettre.
-    await b.app.page(
-      `${ICI}.atelier.regler({ portee: 'tranche', tranche: ${BATTERIE}, rang: 0, id: 'tranche.muet' }, 1, 1)`,
-    );
+    await b.app.page(`${ICI}.atelier.regler({ tranche: ${BATTERIE}, rang: 0, id: 'tranche.muet' }, 1, 1)`);
     await b.attendre('coupé', `${ICI}.atelier.entendues[${BATTERIE}] === false`);
     await b.image();
     await grains(b);
@@ -140,18 +140,27 @@ describe('le fil du son', () => {
     await b.attendre('il reprend', 'window.grains.length > 0');
 
     await lire(b, false);
-    await dormir(3500); // les dessins respirent encore un peu
+    // Ce qui sort met quelques secondes à s'éteindre, et le panneau le montre ; le fil, lui, se pose tout de suite.
+    await b.image();
     await grains(b);
-    const avant = await images(b);
-    await dormir(800);
-    expect(await images(b)).toBe(avant);
+    const avant = await b.app.page<Record<string, [number, number]>>(`${ICI}.ecran.releve`);
+    let dernieres = -1;
+    for (let i = 0; i < 40 && dernieres !== (await images(b)); i++) {
+      dernieres = await images(b);
+      await dormir(500);
+    }
+    const apres = await b.app.page<Record<string, [number, number]>>(`${ICI}.ecran.releve`);
+    const refaites = Object.keys(apres).filter((nom) => (apres[nom]?.[0] ?? 0) > (avant[nom]?.[0] ?? 0));
+    console.log('après l’arrêt se refont encore un moment :', refaites.join(', '));
+    expect(refaites).not.toContain('le fil');
+    expect(await images(b)).toBe(dernieres);
     expect(await grains(b)).toEqual([]);
     expect(await b.plaintes()).toEqual([]);
   });
 
   it('à 2560 × 1440, en lecture : une image sous 4 ms, et il ne fait redessiner personne', async () => {
     const b = await ouvrirLeBureau('compose-fil-cout', TAILLES.grande, { lieu: 'compose' });
-    await b.app.page(`${ICI}.bureau.choisir(${BATTERIE})`);
+    await b.app.page(`${ICI}.compose.choisir(${COUPLET}, ${BATTERIE})`);
     await b.app.page(RELEVER);
     await lire(b);
     await dormir(500);
