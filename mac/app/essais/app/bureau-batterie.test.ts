@@ -1,4 +1,4 @@
-// La batterie dans la nouvelle fenêtre du Mac (S611), devant le vrai moteur et sous une vraie souris : poser, adoucir,
+// La batterie dans COMPOSE (S611, S834), devant le vrai moteur et sous une vraie souris : poser, adoucir,
 // rouler, prendre, pousser ; ENERGY, FILL, WRITE IT DOWN ; un fichier de son lâché sur un fût ; des gestes au hasard, qui se
 // défont tous ; ce que coûte une image. Que la grille et le moteur disent la même chose se juge sans l'app, à l'octet près
 // (unitaires/bureau-batterie.test.ts). Les photos : mac/build/bureau-photos/.
@@ -10,7 +10,15 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { IdReglage } from '../../src/gen/registre';
 import type { Projet } from '../../src/modele';
 import { MENU } from '../../src/interface/textes/compose-aide';
-import { ICI, ouvrirLeBureau, SUR_LE_MOT, TAILLES, toutFermer, type BureauOuvert } from './bureau';
+import {
+  ICI,
+  ouvrirLeBureau,
+  SUR_LE_MOT,
+  TAILLES,
+  toutFermer,
+  type BureauOuvert,
+  type OptionsDuBureau,
+} from './bureau';
 import { hasard, type Bilan } from './bureau-hasard';
 import { laDemoReprise, projetFait, regle, s } from './parcours';
 import { MESURER } from './vitesse';
@@ -19,12 +27,22 @@ const BUILD = join(import.meta.dirname, '../../../build');
 const PHOTOS = join(BUILD, 'bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
 const photo = async (b: BureauOuvert, nom: string): Promise<void> =>
-  copyFileSync(await b.photo(nom), join(PHOTOS, `${nom}.png`));
+  copyFileSync(await b.photo(nom), join(PHOTOS, `compose-${nom}.png`));
 
 afterEach(toutFermer);
 
 const A = `${ICI}.atelier`;
 const E = `${ICI}.ecriture`;
+/** La page où l'on compose : on y écrit dans une section, pas dans une lettre (S824). */
+const ouvrir = (
+  nom: string,
+  taille: readonly [number, number] = TAILLES.portable,
+  o: OptionsDuBureau = {},
+): Promise<BureauOuvert> => ouvrirLeBureau(nom, taille, { ...o, lieu: 'compose' });
+/** La barre n'a pas encore COMPOSE (S832) : des gestes au hasard qui la quittent y sont ramenés. */
+const RAMENER = `void (window.ramener ??= setInterval(() => { const { bureau } = ${ICI}; if (bureau.lieu !== 'compose') bureau.aller('compose'); }, 0))`;
+/** Les bords des sections, sur la carte, sont fins exprès : ils se tirent le long d'une ligne (S820). */
+const BORDS = /^bord \d+$/;
 const KIT = 4;
 const [KICK, SNARE, HAT, PERC] = [0, 1, 2, 6] as const;
 const vide = (): Projet =>
@@ -41,7 +59,7 @@ const morceau = (b: BureauOuvert): Promise<string> =>
 
 describe('un kit, à la souris', () => {
   it('poser, adoucir, rouler, pousser, prendre, ôter : chaque geste, un seul « défaire »', async () => {
-    const b = await ouvrirLeBureau('bureau-kit', TAILLES.portable, { projet: vide() });
+    const b = await ouvrir('bureau-kit', TAILLES.portable, { projet: vide() });
     await b.cliquer('ligne 5');
     const { l } = await b.ou('grille');
     const w = l / 16;
@@ -97,13 +115,15 @@ describe('un kit, à la souris', () => {
     await b.attendre('le fût lâché', `${ICI}.futs.choisi === 6 && ${A}.jeu.futs.length === 0`);
     await b.app.page(`${A}.arreter()`);
     expect(await b.hors()).toEqual([]);
-    expect(await b.petites()).toEqual([]);
+    expect(await b.petites(BORDS)).toEqual([]);
     expect(await b.plaintes()).toEqual([]);
     await b.sansReproche();
   });
 
   it('ENERGY, HOLD FOR A FILL, FILL EVERY, WRITE IT DOWN', async () => {
-    const b = await ouvrirLeBureau('bureau-energie');
+    const b = await ouvrir('bureau-energie');
+    // La batterie se tait dans l'intro de la démo : le refrain, où tout joue.
+    await b.cliquer('section 2');
     await b.cliquer('ligne 5');
     const J = `${ICI}.jeu`;
     const compte = (genre: string): Promise<number> =>
@@ -167,7 +187,7 @@ describe('un kit, à la souris', () => {
   });
 
   it('une idée : on écrit dessus, on la règle, et rien n’est au morceau avant KEEP', async () => {
-    const b = await ouvrirLeBureau('bureau-idee-kit');
+    const b = await ouvrir('bureau-idee-kit');
     await b.cliquer('ligne 5');
     const tout = await morceau(b);
     const pas = (): Promise<string | null> =>
@@ -204,12 +224,12 @@ describe('un kit, à la souris', () => {
     expect((await b.cibles()).filter((q) => q.nom === 'réglage motif.energie')).toHaveLength(1);
     await photo(b, 'kit-motif');
     expect(await b.hors()).toEqual([]);
-    expect(await b.petites()).toEqual([]);
+    expect(await b.petites(BORDS)).toEqual([]);
     expect(await b.plaintes()).toEqual([]);
   });
 
   it('un fichier de son lâché sur un fût ; deux vont au suivant', async () => {
-    const b = await ouvrirLeBureau('bureau-depot', TAILLES.portable, { projet: vide() });
+    const b = await ouvrir('bureau-depot', TAILLES.portable, { projet: vide() });
     await b.cliquer('ligne 5');
     const q = await b.ou('grille');
     /** Un WAV d'un dixième de seconde, fabriqué dans la page, et tenu au-dessus de la grille. */
@@ -242,11 +262,12 @@ describe('un kit, à la souris', () => {
 
 describe('des gestes au hasard', () => {
   it('six mille sur un kit, sans erreur ; et tout défaire rend le morceau de départ', async () => {
-    const b = await ouvrirLeBureau('bureau-hasard-kit', TAILLES.portable, {
+    const b = await ouvrir('bureau-hasard-kit', TAILLES.portable, {
       projet: projetFait(laDemoReprise(), [regle(KIT, 'fut_jeu.longueur', 6, HAT)]),
     });
     await b.cliquer('ligne 5');
     const de = await morceau(b);
+    await b.app.page(RAMENER);
     const graine = Number(process.env['BUREAU_GRAINE'] ?? 31);
     for (let i = 0; i < 8; i++) {
       const r = await b.app.page<Bilan>(hasard(graine + i, 60, 'grille'));
@@ -270,7 +291,7 @@ describe('des gestes au hasard', () => {
 describe('à l’œil', () => {
   for (const [nom, taille] of Object.entries(TAILLES))
     it(`la photo à ${taille.join(' × ')}, et ce que coûte une image`, async () => {
-      const b = await ouvrirLeBureau(`bureau-kit-${nom}`, taille, { finesse: 2 });
+      const b = await ouvrir(`bureau-kit-${nom}`, taille, { finesse: 2 });
       await b.cliquer('ligne 5');
       await b.cliquer('lecture');
       await b.attendre('la lecture avance', `${ICI}.battement.direct.pas > 5`);
@@ -289,7 +310,7 @@ describe('à l’œil', () => {
       expect(seCouvrent).toEqual([]);
       await photo(b, `kit-coller-${nom}`);
       expect(await b.hors()).toEqual([]);
-      expect(await b.petites()).toEqual([]);
+      expect(await b.petites(BORDS)).toEqual([]);
       if (nom !== 'grande') return;
       // Le pire : quatre mesures, l'énergie au plus haut.
       await b.cliquer('4 mesures');

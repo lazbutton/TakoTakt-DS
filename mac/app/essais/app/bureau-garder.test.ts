@@ -1,4 +1,4 @@
-// Dans la nouvelle fenêtre du Mac, à la souris devant le vrai moteur (PLAN-POSTS, session 1) : KEEP garde le son d'un pas,
+// Dans COMPOSE, à la souris devant le vrai moteur (PLAN-POSTS, session 1 ; S834) : KEEP garde le son d'un pas,
 // le drapeau pose un point de retour et y ramène, HITS et OVER étalent des coups (SPREAD). Les photos : mac/build/bureau-photos/.
 import { spawn } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
@@ -11,14 +11,19 @@ import { DEGRES } from '../../src/interface/bureau/compo/loi';
 import { operationCharger } from '../../src/interface/ecrans/sonotheque/charger';
 import { appliquer, lireFichierSon, type Projet } from '../../src/modele';
 import { MENU } from '../../src/interface/textes/compose-aide';
-import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
+import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert, type OptionsDuBureau } from './bureau';
 import { MOTEUR } from './lancer';
 import { BUILD, enTrames, laDemoReprise, projetFait, regle, s } from './parcours';
 
 const PHOTOS = join(BUILD, '../bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
 const photo = async (b: BureauOuvert, nom: string): Promise<void> =>
-  copyFileSync(await b.photo(nom), join(PHOTOS, `${nom}.png`));
+  copyFileSync(await b.photo(nom), join(PHOTOS, `compose-${nom}.png`));
+const ouvrir = (
+  nom: string,
+  taille: readonly [number, number] = TAILLES.portable,
+  o: OptionsDuBureau = {},
+): Promise<BureauOuvert> => ouvrirLeBureau(nom, taille, { ...o, lieu: 'compose' });
 
 afterEach(toutFermer);
 
@@ -26,6 +31,8 @@ const A = `${ICI}.atelier`;
 const E = `${ICI}.ecriture`;
 const [BASSE, BATTERIE] = [1, 4] as const;
 const COUPURE: IdReglage = 'filtre1.coupure';
+/** Le premier des seize pas que COMPOSE montre : la lettre de la section qu'on regarde, ou celle de ce qu'on y essaie. */
+const DEBUT = `16 * ${E}.vue.depart`;
 
 const morceau = (b: BureauOuvert): Promise<string> =>
   b.app
@@ -36,7 +43,8 @@ const actifs = (
   ou = `${A}.projet`,
   rangee = `pistes[${BASSE}].pas`,
   id = 'pas.actif',
-): Promise<number[]> => b.app.page(`${ou}.${rangee}.slice(0, 16).flatMap((x, j) => x.reglages['${id}'] ? [j] : [])`);
+): Promise<number[]> =>
+  b.app.page(`${ou}.${rangee}.slice(${DEBUT}).slice(0, 16).flatMap((x, j) => x.reglages['${id}'] ? [j] : [])`);
 
 /** Deux mesures de ce morceau rendues hors ligne par le vrai moteur. */
 async function rendre(projet: Projet): Promise<Float32Array> {
@@ -80,7 +88,7 @@ function uneNote(): Projet {
 describe('à la souris, devant le vrai moteur', () => {
   it('KEEP : le son d’un pas va dans « mes sons », et rend le même son que le pas', async () => {
     const p = uneNote();
-    const b = await ouvrirLeBureau('bureau-garder-son', TAILLES.portable, { projet: p });
+    const b = await ouvrir('bureau-garder-son', TAILLES.portable, { projet: p });
     await b.cliquer('ligne 1');
     const miens = (): Promise<{ id: string; fichier: string }[]> =>
       b.app.page(`JSON.parse(localStorage.getItem('mes-sons') ?? '[]')`);
@@ -115,7 +123,7 @@ describe('à la souris, devant le vrai moteur', () => {
   });
 
   it('le point de retour : posé, le morceau y revient en jouant, d’un seul « défaire » ; le bouton droit le repose', async () => {
-    const b = await ouvrirLeBureau('bureau-garder-point', TAILLES.petite, { projet: uneNote() });
+    const b = await ouvrir('bureau-garder-point', TAILLES.petite, { projet: uneNote() });
     await b.cliquer('ligne 1');
     const neuf = await morceau(b);
     const passes = (): Promise<number> => b.app.page(`${ICI}.battement.direct.pas`);
@@ -154,7 +162,7 @@ describe('à la souris, devant le vrai moteur', () => {
   });
 
   it('SPREAD : HITS et OVER s’entendent en pointillé ; KEEP l’écrit d’un « défaire », BACK le rend', async () => {
-    const b = await ouvrirLeBureau('bureau-garder-spread', TAILLES.portable);
+    const b = await ouvrir('bureau-garder-spread', TAILLES.portable);
     await b.cliquer('ligne 2');
     await b.cliquer('PATTERN');
     const neuf = await morceau(b);
@@ -185,7 +193,7 @@ describe('à la souris, devant le vrai moteur', () => {
     const fut = await b.app.page<number>(`${ICI}.atelier.projet && ${E}.case >> 7`);
     const futs = (ou: string): Promise<string> =>
       b.app.page(
-        `JSON.stringify(${ou}.pistes[${BATTERIE}].futs.map((f) => f.frappes.slice(0, 16).map((x) => x.reglages['frappe.actif'] ? 1 : 0).join('')))`,
+        `JSON.stringify(${ou}.pistes[${BATTERIE}].futs.map((f) => f.frappes.slice(${DEBUT}).slice(0, 16).map((x) => x.reglages['frappe.actif'] ? 1 : 0).join('')))`,
       );
     const avant = JSON.parse(await futs(`${A}.projet`)) as string[];
     await b.cliquer('HITS');

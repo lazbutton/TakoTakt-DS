@@ -1,4 +1,4 @@
-// LOOP et ce qu'on joue en bas, dans la nouvelle fenêtre du Mac (S614), devant le vrai moteur et sous une vraie souris :
+// LOOP et ce qu'on joue en bas, dans COMPOSE (S614, S834), devant le vrai moteur et sous une vraie souris :
 // attraper ce qui vient de passer, trop tôt et à l'arrêt ; mélanger, tirer, hausser, retourner ; jouer chaque sorte de bras à
 // la souris, au clavier du Mac, et voir ce que joue un autre clavier ; des gestes au hasard, qui se défont tous.
 // Les lois de la boucle, et ce qu'elle rend, sont essayées avec l'iPhone (bras-boucle.test.ts). Les photos :
@@ -9,7 +9,15 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { IdReglage } from '../../src/gen/registre';
-import { ICI, ouvrirLeBureau, SUR_LE_MOT, TAILLES, toutFermer, type BureauOuvert } from './bureau';
+import {
+  ICI,
+  ouvrirLeBureau,
+  SUR_LE_MOT,
+  TAILLES,
+  toutFermer,
+  type BureauOuvert,
+  type OptionsDuBureau,
+} from './bureau';
 import { hasard, type Bilan } from './bureau-hasard';
 import { s } from './parcours';
 import { MESURER } from './vitesse';
@@ -23,6 +31,12 @@ const photo = async (b: BureauOuvert, nom: string): Promise<void> =>
 afterEach(toutFermer);
 
 const A = `${ICI}.atelier`;
+/** La page où l'on compose : on y écrit dans une section, pas dans une lettre (S824). */
+const ouvrir = (
+  nom: string,
+  taille: readonly [number, number] = TAILLES.portable,
+  o: OptionsDuBureau = {},
+): Promise<BureauOuvert> => ouvrirLeBureau(nom, taille, { ...o, lieu: 'compose' });
 const [ACCORDS, BASSE, , MELODIE, KIT] = [0, 1, 2, 3, 4] as const;
 const morceau = (b: BureauOuvert): Promise<string> =>
   b.app
@@ -36,7 +50,7 @@ const choisir = async (b: BureauOuvert, t: number): Promise<void> => {
 const position = `(${ICI}.magasin.position?.pas_morceau ?? 0)`;
 /** La tranche que joue chacune des huit cases de A et B ; −1 : aucune. */
 const cases = (b: BureauOuvert): Promise<number[]> =>
-  b.app.page(`[0, 1, 2, 3, 4, 5, 6, 7].map((j) => ${A}.projet.pistes[${A}.piste].futs.findIndex((f) => f.frappes[j * 4]?.reglages['frappe.actif'] === 1))`); // prettier-ignore
+  b.app.page(`(() => { const d = 16 * ${ICI}.ecriture.depart(); return [0, 1, 2, 3, 4, 5, 6, 7].map((j) => ${A}.projet.pistes[${A}.piste].futs.findIndex((f) => f.frappes[d + j * 4]?.reglages['frappe.actif'] === 1)); })()`); // prettier-ignore
 /** Attrape les deux dernières mesures, en un bras de plus. */
 async function attraper(b: BureauOuvert): Promise<number> {
   const n = await b.app.page<number>(`${A}.places.length`);
@@ -49,15 +63,18 @@ async function attraper(b: BureauOuvert): Promise<number> {
   await b.image();
   return b.app.page(`${A}.piste`);
 }
+/** La barre n'a pas encore COMPOSE (S832) : des gestes au hasard qui la quittent y sont ramenés. */
+const RAMENER = `void (window.ramener ??= setInterval(() => { const { bureau } = ${ICI}; if (bureau.lieu !== 'compose') bureau.aller('compose'); }, 0))`;
 const sain = async (b: BureauOuvert): Promise<void> => {
   expect(await b.hors()).toEqual([]);
-  expect(await b.petites()).toEqual([]);
+  // Les bords des sections, sur la carte, sont fins exprès : ils se tirent le long d'une ligne (S820).
+  expect(await b.petites(/^bord \d+$/)).toEqual([]);
   expect(await b.plaintes()).toEqual([]);
 };
 
 describe('une boucle', () => {
   it('à l’arrêt, rien ; trop tôt, elle écoute et vient d’elle-même ; les autres se taisent ; un seul « défaire »', async () => {
-    const b = await ouvrirLeBureau('bureau-boucle');
+    const b = await ouvrir('bureau-boucle');
     const [neuf, avant] = [await morceau(b), await b.app.page<number[]>(`${A}.places`)];
     await b.cliquer('ajouter un bras');
     await b.cliquer('type boucle');
@@ -93,7 +110,7 @@ describe('une boucle', () => {
   });
 
   it('SHUFFLE, SLICE, PITCH, WAY, d’une tranche ou de toutes ; CATCH la remplace ; en changer de type et revenir', async () => {
-    const b = await ouvrirLeBureau('bureau-boucle-regler', TAILLES.petite);
+    const b = await ouvrir('bureau-boucle-regler', TAILLES.petite);
     const t = await attraper(b);
     await b.app.page(`${A}.arreter()`);
     const tout = await morceau(b);
@@ -161,8 +178,8 @@ describe('une boucle', () => {
       await b.attendre('une autre', `${A}.projet.pistes[${t}].futs[0].echantillon !== window.une`);
       expect(await b.app.page(`${A}.places`)).toEqual(places);
     });
-    // Un autre type, puis LOOP : elle revient telle quelle.
-    await b.cliquer('TYPE');
+    // Un autre type, puis LOOP : elle revient telle quelle. TYPE est au menu de sa ligne.
+    await b.auMenu(`ligne ${await b.app.page<number>(`${ICI}.bureau.place`)}`, 'TYPE');
     await b.cliquer('type melodie');
     await b.attendre('une mélodie', `${ICI}.ecriture.sorte === 'note'`);
     await b.cliquer('type boucle');
@@ -173,8 +190,8 @@ describe('une boucle', () => {
 });
 
 describe('huit mesures, un seul bras', () => {
-  it('se choisissent sous LOOP ; lui seul se tait ; CATCH en reprend une, depuis COMPO', async () => {
-    const b = await ouvrirLeBureau('bureau-boucle-huit');
+  it('se choisissent sous LOOP ; lui seul se tait ; CATCH en reprend une, depuis le panneau', async () => {
+    const b = await ouvrir('bureau-boucle-huit');
     await b.app.page(`${A}.regler({ tranche: 255, rang: 0, id: 'morceau.tempo' }, 240)`);
     await b.app.page(`${A}.lire()`);
     await b.attendre('huit mesures ont passé', `${position} > ${8 * 16 + 6}`);
@@ -204,7 +221,7 @@ describe('huit mesures, un seul bras', () => {
 
 describe('ce qu’on joue en bas', () => {
   it('chaque sorte de bras, à la souris : la note part, se voit, se lâche ; glisser passe à la suivante', async () => {
-    const b = await ouvrirLeBureau('bureau-jouer');
+    const b = await ouvrir('bureau-jouer');
     const tout = await morceau(b);
     const tenu = (): Promise<[number[], number[]]> => b.app.page(`[${A}.jeu.notes, ${A}.jeu.futs]`);
     const tenir = async (de: string, vers: string, un: unknown, deux: unknown): Promise<void> => {
@@ -243,7 +260,7 @@ describe('ce qu’on joue en bas', () => {
   });
 
   it('au clavier du Mac, ce qu’on voit ; Z et X décalent ; un autre clavier s’y allume, et les touches le suivent', async () => {
-    const b = await ouvrirLeBureau('bureau-jouer-clavier');
+    const b = await ouvrir('bureau-jouer-clavier');
     const touche = (code: string, quoi: 'enfoncer' | 'lever'): Promise<unknown> =>
       b.app.page(`void ${ICI}.clavier.${quoi}(new KeyboardEvent('keydown', { code: ${s(code)}, key: 'q' }))`);
     const notes = (): Promise<number[]> => b.app.page(`${A}.jeu.notes`);
@@ -282,13 +299,14 @@ describe('des gestes au hasard', () => {
   // ramène pas toujours.
   for (const tirages of [[0, 1, 2], [3]])
     it(`quatre mille sur une boucle, sans erreur ; et tout défaire rend le morceau de départ (${tirages.join(', ')})`, async () => {
-      const b = await ouvrirLeBureau(`bureau-hasard-boucle-${tirages[0]}`);
+      const b = await ouvrir(`bureau-hasard-boucle-${tirages[0]}`);
       const t = await attraper(b);
       await b.app.page(`${A}.arreter()`);
       const de = await morceau(b);
       const graine = Number(process.env['BUREAU_GRAINE'] ?? 61);
       const defaire = `(() => { for (let n = 0; n < 20000 && ${A}.aAnnuler !== null && ${A}.aAnnuler !== window.laPrise; n++) ${A}.annuler(); ${ICI}.bureau.fermer(); ${ICI}.bureau.choisir(${t}); })()`;
       await b.app.page(`void (window.laPrise = ${A}.aAnnuler)`);
+      await b.app.page(RAMENER);
       for (const i of tirages) {
         const r = await b.app.page<Bilan>(hasard(graine + i, i < 2 ? 80 : 1900, 'grille'));
         expect(r.erreurs).toEqual([]);
@@ -304,7 +322,7 @@ describe('des gestes au hasard', () => {
 describe('à l’œil', () => {
   for (const [nom, taille] of Object.entries(TAILLES))
     it(`les photos à ${taille.join(' × ')}, et ce que coûte une image`, async () => {
-      const b = await ouvrirLeBureau(`bureau-jouer-${nom}`, taille, { finesse: 2 });
+      const b = await ouvrir(`bureau-jouer-${nom}`, taille, { finesse: 2 });
       for (const [quoi, t] of [
         ['melodie', MELODIE],
         ['basse', BASSE],

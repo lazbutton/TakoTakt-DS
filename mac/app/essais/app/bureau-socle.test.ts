@@ -1,13 +1,14 @@
 // La nouvelle fenêtre du Mac (S601) devant le vrai moteur, sous une vraie souris : la barre, la colonne des bras, un nom
 // qu'on écrit, le passage d'une fenêtre à l'autre pendant la lecture, trente morceaux de la DS, vingt mille gestes au
 // hasard, et ce que coûte une image. Les photos aux quatre tailles : mac/build/bureau-photos/.
+// Tout cela passe dans COMPO et sa colonne des bras, et dans COMPOSE, qui les remplace (S834).
 import { copyFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { auMorceau, ecrireProjet, type Adresse } from '../../src/modele';
-import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
+import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert, type OptionsDuBureau } from './bureau';
 import { hasard, type Bilan } from './bureau-hasard';
 import { morceauxDeLaDs } from './bureau-morceaux';
 import { laDemoReprise, partir, s } from './parcours';
@@ -25,14 +26,31 @@ const A = `${ICI}.atelier`;
 const volume = (tranche: number): Adresse => ({ tranche, rang: 0, id: 'tranche.volume' });
 const muet = (tranche: number): Adresse => ({ tranche, rang: 0, id: 'tranche.muet' });
 const noms = async (b: BureauOuvert): Promise<string[]> => (await b.cibles()).map((q) => q.nom);
+const LIEUX = ['compo', 'compose'] as const;
+type Lieu = (typeof LIEUX)[number];
+const ouvrir = (
+  lieu: Lieu,
+  nom: string,
+  taille: readonly [number, number] = TAILLES.portable,
+  o: OptionsDuBureau = {},
+): Promise<BureauOuvert> => ouvrirLeBureau(`${nom}-${lieu}`, taille, { ...o, lieu });
+/** Un mot du bras choisi : un bouton de sa colonne dans COMPO, une ligne de son menu dans COMPOSE (S821). */
+async function surLeBras(lieu: Lieu, b: BureauOuvert, mot: string): Promise<void> {
+  if (lieu === 'compo') return b.cliquer(mot);
+  await b.auMenu(`ligne ${await b.app.page<number>(`${ICI}.bureau.place`)}`, mot);
+}
+/** Les bords des sections, sur la carte, sont fins exprès : ils se tirent le long d'une ligne (S820). */
+const BORDS = /^bord \d+$/;
+/** La barre n'a pas encore COMPOSE (S832) : des gestes au hasard qui vont où il est venu remplacer y sont ramenés. */
+const RAMENER = `void (window.ramener ??= setInterval(() => { const { bureau } = ${ICI}; if (bureau.lieu === 'compo' || bureau.lieu === 'sound') bureau.aller('compose'); }, 0))`;
 
-describe('la barre et les bras', () => {
+describe.each(LIEUX)('la barre et les bras, dans %s', (lieu) => {
   it('lire, le tempo, défaire ; choisir, couper, écouter seul, régler, ranger, nommer', async () => {
-    const b = await ouvrirLeBureau('bureau-gestes');
+    const b = await ouvrir(lieu, 'bureau-gestes');
     const tempo = (): Promise<number> => b.valeur(auMorceau('morceau.tempo'));
     const places = (): Promise<number[]> => b.app.page(`${A}.places`);
     expect(await b.hors()).toEqual([]);
-    expect(await b.petites()).toEqual([]);
+    expect(await b.petites(BORDS)).toEqual([]);
     // Un lieu pas fait est éteint, et ne se touche pas.
     const faits = [...(await b.app.page<string[]>(`['compo', 'sound', 'mix', 'live'].filter((l) => ${ICI}.bureau.estFait(l)).map((l) => l.toUpperCase())`)), 'REC']; // prettier-ignore
     expect(faits).toContain('MIX');
@@ -104,12 +122,12 @@ describe('la barre et les bras', () => {
     await b.frapper('Enter');
     await b.image();
     expect(await b.app.page(`[${A}.nomDe(1), ${A}.joue, ${ICI}.bureau.place]`)).toEqual(['sub 2', true, 2]);
-    await b.cliquer('NAME');
+    await surLeBras(lieu, b, 'NAME');
     await b.frapper('x');
     await b.frapper('Escape');
     expect(await b.app.page(`${A}.nomDe(1)`)).toBe('sub 2');
     // Un clic ailleurs pose le nom.
-    await b.cliquer('NAME');
+    await surLeBras(lieu, b, 'NAME');
     await b.frapper('y');
     await b.cliquer('ligne 3');
     expect(await b.app.page(`[${A}.nomDe(1), ${ICI}.bureau.place]`)).toEqual(['y', 3]);
@@ -127,7 +145,7 @@ describe('la barre et les bras', () => {
   });
 
   it('ajouter, copier, ôter, changer de type ; à huit bras, un neuvième ne se demande pas', async () => {
-    const b = await ouvrirLeBureau('bureau-pistes');
+    const b = await ouvrir(lieu, 'bureau-pistes');
     const combien = (n: number): Promise<unknown> => b.attendre(`${n} bras`, `${A}.places.length === ${n}`);
     await b.cliquer('ajouter un bras');
     // Les six types, et INPUT dessous.
@@ -137,23 +155,30 @@ describe('la barre et les bras', () => {
     await combien(6);
     await b.attendre('la feuille se referme', `${ICI}.bureau.feuille === null`);
     expect(await b.app.page(`${ICI}.bureau.place`)).toBe(6);
-    await b.cliquer('COPY');
+    await surLeBras(lieu, b, 'COPY');
     await combien(7);
     await b.cliquer('ajouter un bras');
     await b.cliquer('type basse');
     await combien(8);
     await b.image();
     expect(await noms(b)).not.toContain('ajouter un bras');
-    expect(await noms(b)).not.toContain('COPY');
+    if (lieu === 'compo') expect(await noms(b)).not.toContain('COPY');
+    else {
+      await b.cliquer('ligne 8', { droit: true });
+      const menu = await noms(b);
+      expect(menu).toContain('menu : REMOVE');
+      expect(menu).not.toContain('menu : COPY');
+      await b.frapper('Escape');
+    }
     expect(await b.hors()).toEqual([]);
-    expect(await b.petites()).toEqual([]);
-    await b.cliquer('REMOVE');
+    expect(await b.petites(BORDS)).toEqual([]);
+    await surLeBras(lieu, b, 'REMOVE');
     await combien(7);
     await b.cliquer('défaire');
     await combien(8);
     // Changer de type garde sa place et ses pas.
     await b.cliquer('ligne 2');
-    await b.cliquer('TYPE');
+    await surLeBras(lieu, b, 'TYPE');
     await b.cliquer('type melodie');
     await b.attendre('une mélodie', `${A}.projet.places.length === 8 && ${ICI}.bureau.place === 2 && ${A}.aAnnuler?.op === 'changer_sorte'`); // prettier-ignore
     await b.frapper('Escape');
@@ -163,9 +188,9 @@ describe('la barre et les bras', () => {
   });
 });
 
-describe('un bras qui s’en va sous la souris', () => {
+describe.each(LIEUX)('un bras qui s’en va sous la souris, dans %s', (lieu) => {
   it('défait, l’écran le montre encore une image : il ne se choisit plus ; le dernier laisse la place à un autre', async () => {
-    const b = await ouvrirLeBureau('bureau-parti');
+    const b = await ouvrir(lieu, 'bureau-parti');
     await b.cliquer('ajouter un bras');
     await b.cliquer('type melodie');
     await b.attendre('6 bras', `${A}.places.length === 6 && ${ICI}.bureau.feuille === null`);
@@ -201,9 +226,28 @@ describe('un bras qui s’en va sous la souris', () => {
   });
 });
 
-describe('d’une fenêtre à l’autre', () => {
+describe('d’une fenêtre à l’autre, d’office', () => {
+  it('d’office, l’app s’ouvre sur la nouvelle, avec son morceau ; celle d’avant, choisie au menu, le reste', async () => {
+    const chemin = join(PHOTOS, 'd-office.atelier');
+    writeFileSync(chemin, ecrireProjet(laDemoReprise()));
+    const p = await partir('bureau-d-office', { env: { ATELIER_FENETRE: 'neuve', ATELIER_FICHIER: chemin } });
+    const bras = await p.attendre<number>(
+      'la nouvelle, sans rien toucher',
+      `${ICI}?.ecran.images > 0 && ${ICI}.atelier.places.length`,
+    );
+    expect(bras).toBe(5);
+    expect(await p.app.page('document.querySelector(".modes") === null')).toBe(true);
+    await p.app.demander({ faire: 'menu', id: 'fenetre-classique' });
+    await p.attendre('celle d’avant', `${ICI} === undefined && document.querySelector('.modes') !== null`);
+    await p.app.demander({ faire: 'tuer-la-page' });
+    await new Promise((ok) => setTimeout(ok, 800));
+    await p.attendre('celle d’avant, encore', `${ICI} === undefined && document.querySelector('.modes') !== null`);
+  });
+});
+
+describe.each(LIEUX)('d’une fenêtre à l’autre, depuis %s', (lieu) => {
   it('en lecture, rien ne part au moteur, la position ne saute pas ; et le choix se garde', async () => {
-    const b = await ouvrirLeBureau('bureau-passage');
+    const b = await ouvrir(lieu, 'bureau-passage');
     await b.cliquer('lecture');
     await b.attendre('la lecture avance', `${ICI}.battement.direct.pas > 2`);
     // Tout ce qui part vers le moteur, et le silence le plus long entre deux relevés qui s'entendent.
@@ -224,7 +268,7 @@ describe('d’une fenêtre à l’autre', () => {
       for (const [i, x] of l.entries()) { if (Math.max(...x.c) > -60) de = i; creux = Math.max(creux, i - de); }
       return { partis: [...new Set(window.partis)], sauts, creux, n: l.length };
     })()`);
-    writeFileSync(join(BUILD, 'bureau-passage.txt'), `${s(r)}\nsix passages en lecture : ce qui est parti au moteur, les sauts de la position, le plus long silence en relevés\n`); // prettier-ignore
+    writeFileSync(join(BUILD, `bureau-passage-${lieu}.txt`), `${s(r)}\nsix passages en lecture : ce qui est parti au moteur, les sauts de la position, le plus long silence en relevés\n`); // prettier-ignore
     expect(r.sauts).toEqual([]);
     expect(r.partis).toEqual([]);
     expect(r.creux).toBeLessThan(4);
@@ -243,24 +287,8 @@ describe('d’une fenêtre à l’autre', () => {
     expect(await b.app.page(`document.querySelector('.fenetre.modes')`)).toBe(null);
     expect(await b.plaintes()).toEqual([]);
   });
-  it('d’office, l’app s’ouvre sur la nouvelle, avec son morceau ; celle d’avant, choisie au menu, le reste', async () => {
-    const chemin = join(PHOTOS, 'd-office.atelier');
-    writeFileSync(chemin, ecrireProjet(laDemoReprise()));
-    const p = await partir('bureau-d-office', { env: { ATELIER_FENETRE: 'neuve', ATELIER_FICHIER: chemin } });
-    const bras = await p.attendre<number>(
-      'la nouvelle, sans rien toucher',
-      `${ICI}?.ecran.images > 0 && ${ICI}.atelier.places.length`,
-    );
-    expect(bras).toBe(5);
-    expect(await p.app.page('document.querySelector(".modes") === null')).toBe(true);
-    await p.app.demander({ faire: 'menu', id: 'fenetre-classique' });
-    await p.attendre('celle d’avant', `${ICI} === undefined && document.querySelector('.modes') !== null`);
-    await p.app.demander({ faire: 'tuer-la-page' });
-    await new Promise((ok) => setTimeout(ok, 800));
-    await p.attendre('celle d’avant, encore', `${ICI} === undefined && document.querySelector('.modes') !== null`);
-  });
   it('le choix se garde : la page revenue montre la nouvelle, sur un morceau vide ; sans bras, elle en demande un ; le départ s’y ouvre', async () => {
-    const b = await ouvrirLeBureau('bureau-garde');
+    const b = await ouvrir(lieu, 'bureau-garde');
     await b.app.demander({ faire: 'tuer-la-page' });
     // Rechargée après un plantage, l'app repart d'un morceau vide, qui a ses cinq bras.
     let vus = 0;
@@ -269,6 +297,9 @@ describe('d’une fenêtre à l’autre', () => {
       vus = await noms(b).then((l) => l.filter((n) => n.startsWith('ligne ')).length, () => 0); // prettier-ignore
     }
     expect(vus).toBe(5);
+    // Revenue, elle est sur son lieu d'office : on retourne sur celui qu'on essaie.
+    await b.app.page(`void ${ICI}.bureau.aller('${lieu}')`);
+    await b.image();
     // Sans plus aucun bras, il n'y a qu'une chose à faire, et elle ne se refuse pas.
     await b.app.page(`(() => { for (const tranche of [...${A}.places]) ${A}.faire({ op: 'retirer_piste', tranche }); })()`); // prettier-ignore
     await b.attendre('demander un bras', `${ICI}.bureau.feuille === 'neuf'`);
@@ -284,9 +315,9 @@ describe('d’une fenêtre à l’autre', () => {
   });
 });
 
-describe('les morceaux de la DS', () => {
+describe.each(LIEUX)('les morceaux de la DS, dans %s', (lieu) => {
   it('trente s’ouvrent, se lisent et sonnent', async () => {
-    const b = await ouvrirLeBureau('bureau-ds');
+    const b = await ouvrir(lieu, 'bureau-ds');
     const morceaux = morceauxDeLaDs(join(b.dossier, 'sds'));
     expect(morceaux).toHaveLength(30);
     const muets: string[] = [];
@@ -316,12 +347,16 @@ describe('les morceaux de la DS', () => {
   });
 });
 
-describe('le fondu', () => {
+describe.each(LIEUX)('le fondu, depuis %s', (lieu) => {
   it('d’un lieu à l’autre, un ; aucun quand macOS demande de réduire les animations', async () => {
-    const b = await ouvrirLeBureau('bureau-fondu');
+    const b = await ouvrir(lieu, 'bureau-fondu');
     const fondus = async (): Promise<number> => {
       const avant = await b.app.page<number>(`${ICI}.ecran.fondus`);
-      for (const lieu of ['MIX', 'COMPO']) await b.cliquer(lieu);
+      await b.cliquer('MIX');
+      if (lieu === 'compo') await b.cliquer('COMPO');
+      // La barre n'a pas encore COMPOSE (S832).
+      else await b.app.page(`void ${ICI}.bureau.aller('compose')`);
+      await b.image();
       return (await b.app.page<number>(`${ICI}.ecran.fondus`)) - avant;
     };
     await b.moinsDeMouvement(null);
@@ -334,11 +369,12 @@ describe('le fondu', () => {
   });
 });
 
-describe('des gestes au hasard', () => {
+describe.each(LIEUX)('des gestes au hasard, depuis %s', (lieu) => {
   // Une minute et demie sur le Mac, le double sur une machine de GitHub.
   it('vingt mille, sans erreur', async () => {
-    const b = await ouvrirLeBureau('bureau-hasard');
+    const b = await ouvrir(lieu, 'bureau-hasard');
     await b.app.page('void (window.peutPartir = true)');
+    if (lieu === 'compose') await b.app.page(RAMENER);
     const graine = Number(process.env['BUREAU_GRAINE'] ?? 1);
     for (let i = 0; i < 4; i++) {
       const r = await b.app.page<Bilan>(hasard(graine + i, 5000)); // prettier-ignore
@@ -353,10 +389,10 @@ describe('des gestes au hasard', () => {
   }, 900_000);
 });
 
-describe('à l’œil', () => {
+describe.each(LIEUX)('à l’œil, dans %s', (lieu) => {
   for (const [nom, taille] of Object.entries(TAILLES))
     it(`les photos à ${taille.join(' × ')}, et ce que coûte une image`, async () => {
-      const b = await ouvrirLeBureau(`bureau-photos-${nom}`, taille, { finesse: 2 });
+      const b = await ouvrir(lieu, `bureau-photos-${nom}`, taille, { finesse: 2 });
       for (const t of ['melodie', 'batterie']) {
         await b.cliquer('ajouter un bras');
         await b.cliquer(`type ${t}`);
@@ -365,9 +401,9 @@ describe('à l’œil', () => {
       await b.cliquer('ligne 3');
       await b.cliquer('lecture');
       await b.attendre('la seconde mesure', `${ICI}.battement.direct.pas > 20`);
-      await photo(b, `compo-${nom}`);
+      await photo(b, `${lieu}-${nom}`);
       expect(await b.hors()).toEqual([]);
-      expect(await b.petites()).toEqual([]);
+      expect(await b.petites(BORDS)).toEqual([]);
 
       // Le calcul de la page, à deux pixels par point, sans ce que fait la carte graphique.
       const cout = await b.app.page<Record<string, number>>(`(async () => {
@@ -382,20 +418,20 @@ describe('à l’œil', () => {
         { let t = 0; for (let i = 0; i < 20; i++) { e.rangees = ''; const de = performance.now(); e.image(); c2.getImageData(0, 0, 1, 1); t += performance.now() - de; } dit['tout, peint'] = +(t / 20).toFixed(2); }
         return dit;
       })()`);
-      writeFileSync(join(BUILD, `bureau-image-${nom}.txt`), `${s(cout)} ms, à ${taille.join(' × ')}, deux pixels par point\n`); // prettier-ignore
+      writeFileSync(join(BUILD, `bureau-image-${lieu}-${nom}.txt`), `${s(cout)} ms, à ${taille.join(' × ')}, deux pixels par point\n`); // prettier-ignore
       // La visée est 4 ms ; l'essai laisse de la marge à une machine chargée, le relevé dit le vrai chiffre.
       expect(cout['tout']).toBeLessThan(16);
 
-      await b.cliquer('TYPE');
+      await surLeBras(lieu, b, 'TYPE');
       await new Promise((ok) => setTimeout(ok, 250));
-      await photo(b, `type-${nom}`);
+      await photo(b, `type-${lieu}-${nom}`);
       expect(await b.hors()).toEqual([]);
-      expect(await b.petites()).toEqual([]);
+      expect(await b.petites(BORDS)).toEqual([]);
       await b.cliquer('DONE');
       await b.cliquer('ajouter un bras');
       await new Promise((ok) => setTimeout(ok, 250));
-      await photo(b, `neuf-${nom}`);
-      expect(await b.petites()).toEqual([]);
+      await photo(b, `neuf-${lieu}-${nom}`);
+      expect(await b.petites(BORDS)).toEqual([]);
       expect(await b.plaintes()).toEqual([]);
     });
 });
