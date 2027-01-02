@@ -262,11 +262,14 @@ describe('la suite et l’accord', () => {
     expect((f0 - f1 + 12) % 12).toBe(2);
     await b.cliquer('défaire');
     expect(await morceau(b)).toBe(tout);
-    // Quatre temps à 150, à l'heure de la page : au tempo près de ce qu'une machine chargée en fait.
-    await b.app.page(`(async () => { const e = ${ICI}.ecran, de = performance.now();
+    // Quatre temps à 150 ; une machine chargée en retarde : le tempo attendu est celui des frappes, à l'heure de la page.
+    const tape = await b.app.page<number>(`(async () => { const e = ${ICI}.ecran, de = performance.now(), l = [];
       for (let i = 0; i < 4; i++) { while (performance.now() < de + i * 400) await new Promise((ok) => setTimeout(ok, 1));
-        const q = e.cibles.find((c) => c.nom === 'TAP'); e.souris.appuyer(q.x + 5, q.y + 5, performance.now()); e.souris.lacher(); } })()`);
-    expect(Math.abs((await b.valeur(auMorceau('morceau.tempo'))) - 150)).toBeLessThan(8);
+        const q = e.cibles.find((c) => c.nom === 'TAP'); l.push(performance.now());
+        e.souris.appuyer(q.x + 5, q.y + 5, performance.now()); e.souris.lacher(); }
+      return 180000 / (l[3] - l[0]); })()`);
+    expect(tape).toBeGreaterThan(100);
+    expect(Math.abs((await b.valeur(auMorceau('morceau.tempo'))) - tape)).toBeLessThan(1);
     await b.cliquer('défaire');
     expect(await morceau(b)).toBe(tout);
     await rienDeTravers(b);

@@ -10,7 +10,7 @@ import { CHAINE as T } from '../../src/interface/textes/etabli-effects';
 import { ETAPES_DU_SON } from '../../src/interface/textes/etabli-sound';
 import { appliquer, lireProjet, type Effet, type Operation, type Projet } from '../../src/modele';
 import { ouvrirEtabli, TAILLES, toutFermerLesCoques, type EtabliOuvert } from './etabli';
-import { laDemoReprise, regle } from './parcours';
+import { laDemoReprise, passe, regle } from './parcours';
 
 afterEach(toutFermerLesCoques);
 
@@ -50,6 +50,7 @@ function morceau(...plus: Operation[]): Projet {
 /** Les aigus de la note tenue (de 1,5 à 6 kHz), en décibels : la moyenne de quinze spectres du moteur, les dix d'avant
  * oubliés, qui portent encore ce qui précède. */
 async function aigus(e: EtabliOuvert): Promise<number> {
+  await e.page(passe(`${ETAT}.magasin`));
   await e.page('window.oublier()');
   return e.attendre<number>(
     'vingt-cinq spectres',

@@ -2,7 +2,7 @@
 // spectre de ce qui sort.
 import { appliquer, auMorceau, type Operation, type Projet } from '../../src/modele';
 import type { BrasOuverts } from './bras';
-import { BASSE, BATTERIE, laDemoReprise, MELODIE, regle } from './parcours';
+import { BASSE, BATTERIE, laDemoReprise, MELODIE, passe, regle } from './parcours';
 
 const sinus = (tranche: number): Operation[] => [
   regle(tranche, 'osc1.onde', 3),
@@ -52,8 +52,11 @@ export async function ecouter(b: BrasOuverts): Promise<void> {
     window.atelier.moteur.envoyer(1, [{ type: 'ecoute', sondes: 255, spectres: 1 }]);
   })()`);
 }
+/** Sur l'iPhone, ou dans la fenêtre du Mac : les essais des deux écoutent ici. */
+const MAGASIN = '(window.brasOuverts ?? window.bureauOuvert).magasin';
 /** Le plus haut de ce qu'on entend pendant « combien » spectres, une fois passé ce qui restait en route. */
 export async function entendre(b: BrasOuverts, combien = 8, passer = 6): Promise<Entendu> {
+  await b.page(passe(MAGASIN));
   await b.page('void (window.S = [], window.C = [])');
   await b.attendre('de quoi entendre', `window.S.length >= ${passer + combien}`, 20_000);
   return b.page<Entendu>(`(() => {
