@@ -32,7 +32,7 @@ Chaque installation se fait sur ton mot, et n'arrête personne : tu juges un lot
 | S807 | Les valeurs, et le dessin qui vit | Opus 5.6 · `high` | L |  | |
 | S808 | Voir le son | Opus 5.6 · `high` | L |  | réunie (`c520cb98` à `7ecff448`) |
 | S809 | La banque | Opus 5.6 · `high` | L |  | réunie (`7bbc28ab` à `dbced532`) |
-| S810 | MIX et LIVE | Sonnet 5.6 · `high` | M |  | |
+| S810 | MIX et LIVE | Sonnet 5.6 · `high` | M |  | réunie (`ea3e20df` à `cef21e17`) |
 | S811 | Les morceaux et l'export | Sonnet 5.6 · `high` | M |  | |
 | S812 | Ce que le moteur doit encore dire | Opus 5.6 · `high` | M | S802 | |
 | S820 | La carte du morceau | Opus 5.6 · `high` | L | S800*, S801* | |
