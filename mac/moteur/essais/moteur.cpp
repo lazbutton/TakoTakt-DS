@@ -58,7 +58,7 @@ ESSAI(moteur_ignore_et_note_ce_qu_il_ne_connait_pas) {
     app.envoyer(msg::Verrou{0, 0, 0, reg::id::filtre1_coupure, 0, 0});
     app.envoyer(msg::Verrou{0, 0, 3, 65000, 800, 1});
     VERIFIER(app.attendre(ignore) && ignore == (msg::Ignore{0, 0, 3, 65000}));
-    for (const msg::Verrou& mal : {msg::Verrou{4, 0, 0, reg::id::filtre1_coupure, 800, 1}, msg::Verrou{0, 128, 0, reg::id::filtre1_coupure, 800, 1},
+    for (const msg::Verrou& mal : {msg::Verrou{4, 0, 0, reg::id::filtre1_coupure, 800, 1}, msg::Verrou{0, reg::nb::pas, 0, reg::id::filtre1_coupure, 800, 1},
                                    msg::Verrou{0, 0, 0, reg::id::tranche_muet, 1, 1}}) {
         app.envoyer(mal);
         VERIFIER(app.attendre(erreur) && erreur.code == msg::erreur::adresse);
