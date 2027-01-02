@@ -180,7 +180,8 @@ function lesAppareils(X: Contexte, l: number): void {
   const { E } = X;
   const p = montre();
   const { piste: tranche } = atelier;
-  const { telephone, ds } = ailleurs(p, tranche);
+  // Toute la conversion vers la DS pour un mot : une fois la main posée, pas à chaque cran d'un réglage.
+  const { telephone, ds } = ailleurs(son.calme(tranche), tranche);
   const teinte = couleurDuBras(bureau.place);
   // Là où un plugin manque, l'imprimé le remplace sur ce Mac aussi.
   const imprime = atelier.impressions.joue(tranche);

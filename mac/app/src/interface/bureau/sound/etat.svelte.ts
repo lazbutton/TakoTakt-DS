@@ -156,13 +156,24 @@ class Son {
   );
   /** Ce que porte chaque étape, l'une après l'autre (chaine.ts). */
   readonly portes: readonly Porte[] = Array.from({ length: ETAPES_MAX }, (_, k) => new Porte(this, k));
-  /** Change quand l'étape choisie a changé, et que plus rien n'y bouge depuis un instant. */
+  /** Change quand le morceau a changé, et que plus rien n'y bouge depuis un instant ; et tel qu'il était alors. */
   main = $state.raw(0);
+  private reposee: Projet | null = null;
   laisserPoser(): (() => void) | undefined {
     if (!this.visible) return undefined;
-    void [this.portes[this.etapes.indexOf(this.etape)]?.la, futs.choisi];
-    const fin = setTimeout(() => this.main++, POSEE);
+    const p = montre();
+    void futs.choisi;
+    const fin = setTimeout(() => {
+      this.reposee = p;
+      this.main++;
+    }, POSEE);
     return () => clearTimeout(fin);
+  }
+  /** Le morceau, une fois la main posée : pour ce qui le relit en entier, et ne changerait pas d'un cran à l'autre. */
+  calme(tranche: number): Projet {
+    void this.main;
+    const p = this.reposee;
+    return p?.pistes[tranche] === undefined ? montre() : p;
   }
   /** Huit effets : plus de place pour un autre. */
   readonly pleine: boolean = $derived(pris(montre(), this.tranche).length >= PLACES);
